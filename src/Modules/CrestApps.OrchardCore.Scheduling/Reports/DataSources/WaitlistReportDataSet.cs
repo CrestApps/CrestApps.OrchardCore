@@ -47,7 +47,7 @@ internal sealed class WaitlistReportDataSet : IndexedReportDataSet<WaitlistEntry
         var dates = S["Dates"].Value;
 
         AddField(SchedulingReportDataSets.ItemIdField, S["Waitlist entry ID"], DataFieldType.Text, record => record.ItemId, entry).Identifier();
-        AddField(nameof(WaitlistEntry.Status), S["Status"], DataFieldType.Text, record => record.Status, entry).Description = S["Waiting, Notified, Booked or Removed."].Value;
+        AddField(nameof(WaitlistEntry.Status), S["Status"], DataFieldType.Text, record => record.Status, entry).Description = S["'Waiting', 'Notified', 'Booked' or 'Removed'."].Value;
         AddField(SchedulingReportDataSets.AppointmentTypeIdField, S["Appointment type ID"], DataFieldType.Text, record => record.AppointmentTypeId, entry)
             .Identifier(SchedulingReportDataSets.Reference(SchedulingReportDataSets.AppointmentTypes));
 

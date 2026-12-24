@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Customers.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 public sealed class CustomerCheckoutSettingsDisplayDriver : CustomerSettingsDisplayDriverBase<CustomerCheckoutSettings>
 {
+    private static readonly LocalizationSource _checkoutSource = LocalizationSource.Create<CustomerCheckoutSettingsDisplayDriver>("Checkout");
+
     internal readonly IStringLocalizer S;
 
     public CustomerCheckoutSettingsDisplayDriver(
@@ -33,7 +36,7 @@ public sealed class CustomerCheckoutSettingsDisplayDriver : CustomerSettingsDisp
         => Initialize<CustomerCheckoutSettingsViewModel>("CustomerCheckoutSettings_Edit", model =>
         {
             model.BillingAddress = settings.BillingAddress;
-        }).Location(l => l.Zone("Content", "1").Card(S["Checkout"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_checkoutSource, "10"))
         .RenderWhen(CanManageCustomersAsync)
         .OnGroup(SettingsGroupId);
 

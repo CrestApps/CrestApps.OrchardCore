@@ -26,9 +26,9 @@ The video covers why every assistant needs a chat, how to chat and find past cha
 
 <YouTube video="ai-chat" title="Video of opening a chat and asking questions" start={108} end={163} />
 
-An assistant appears under **Artificial Intelligence** in the admin menu, by its name, when its profile has **Show on admin menu** turned on. Click its name to open a new chat.
+An assistant appears under **Artificial intelligence** in the admin menu, by its name, when its profile has **Show on admin menu** turned on. Click its name to open a new chat.
 
-If you manage profiles, you can also open **Artificial Intelligence** → **Profiles**, open the **Actions** menu of a chat profile, and choose:
+If you manage profiles, you can also open **Artificial intelligence** → **Profiles**, open the **Actions** menu of a chat profile, and choose:
 
 | Action | What it does |
 | --- | --- |
@@ -68,8 +68,8 @@ Your site may have ready-made prompts, such as "Summarize this conversation". Th
 <YouTube video="ai-chat" title="Video of finding and managing past chats" start={163} end={204} />
 
 - The page shows your recent chats in a list on the right (on a wide screen). Click a title to reopen that chat and continue it.
-- Click **Chat History** at the top of the page to see all your chats with the assistant. Type part of a title in **History search** and click **Search** to find one, then click **View** to open it.
-- Click **New Chat** to start over with an empty chat.
+- Click **Chat history** at the top of the page to see all your chats with the assistant. Type part of a title in **History search** and click **Search** to find one, then click **View** to open it.
+- Click **New chat** to start over with an empty chat.
 
 Chat titles are created automatically from the conversation; you cannot rename them. A chat with no title shows as *Untitled*.
 
@@ -77,8 +77,8 @@ You only see your own chats. A chat that was held automatically, such as an AI t
 
 ## Delete chats
 
-- To delete one chat, open **Chat History** and click **Delete** on its row, then confirm. You need the **Delete chat session** permission.
-- To delete all your chats with an assistant, click **Delete Chat History** on the **Chat History** page and confirm. You need the **Delete all chat sessions** permission. After deleting, a new empty chat opens.
+- To delete one chat, open **Chat history** and click **Delete** on its row, then confirm. You need the **Delete chat session** permission.
+- To delete all your chats with an assistant, click **Delete chat history** on the **Chat history** page and confirm. You need the **Delete all chat sessions** permission. After deleting, a new empty chat opens.
 
 Deleting a chat also deletes the files you attached to it.
 
@@ -115,13 +115,13 @@ If transcription fails, recording stops and the microphone button resets so you 
 
 ### Have a spoken conversation
 
-With the **Conversation** chat mode, a sound-wave button (**Start Conversation**) sits beside the message box.
+With the **Conversation** chat mode, a sound-wave button (**Start conversation**) sits beside the message box.
 
-1. Click the sound-wave button to start talking with the assistant. While the conversation runs, the message box gives way to an **End Conversation** button.
+1. Click the sound-wave button to start talking with the assistant. While the conversation runs, the message box gives way to an **End conversation** button.
 2. Speak naturally. When you finish a sentence, it appears in the chat as your message and is sent for you.
 3. The assistant answers in text and speaks the answer at the same time.
 4. To interrupt, just start talking. The assistant stops and listens to you.
-5. Click **End Conversation** to stop. The message box comes back, and anything you type continues the same chat.
+5. Click **End conversation** to stop. The message box comes back, and anything you type continues the same chat.
 
 Spoken and typed turns all end up in the same chat. Sending a typed message ends a live conversation first.
 
@@ -145,8 +145,8 @@ A numbered list of sources appears under the answer. Click a source to open it i
 
 Profiles of type **Utility** or **Agent** do not have a chat page. To check how one answers:
 
-1. Open **Artificial Intelligence** → **Profiles**.
-2. Open the profile's **Actions** menu and choose **Invoke Profile**.
+1. Open **Artificial intelligence** → **Profiles**.
+2. Open the profile's **Actions** menu and choose **Invoke profile**.
 3. Type a message and send it.
 
 Only the latest answer is shown, and nothing is saved as a chat. Use it to test a profile's instructions or tools after a change.

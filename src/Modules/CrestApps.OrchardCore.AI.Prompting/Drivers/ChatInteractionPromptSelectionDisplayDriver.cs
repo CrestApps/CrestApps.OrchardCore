@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Prompting.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.AI.Prompting.Drivers;
 /// </summary>
 public sealed class ChatInteractionPromptSelectionDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ChatInteractionPromptSelectionDisplayDriver>("Instructions");
+
     private readonly PromptTemplateSelectionService _promptTemplateSelectionService;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +49,7 @@ public sealed class ChatInteractionPromptSelectionDisplayDriver : DisplayDriver<
         {
             promptSelectionModel.PromptTemplates = model.PromptTemplates;
             promptSelectionModel.AvailablePrompts = model.AvailablePrompts;
-        }).Location(l => l.Zone("Parameters", "9").Tab(S["Settings"], "1").Card(S["Instructions"], "4"));
+        }).Location(l => l.Zone("Parameters", "9").Tab(CommonLocalizationSources.Settings, "1").Card(_instructionsSource, "4"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

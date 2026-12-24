@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ProfileTemplateDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<ProfileTemplateDisplayDriver>("Parameters");
+
     private readonly OrchestratorOptions _orchestratorOptions;
     private readonly IChatResponseHandlerResolver _handlerResolver;
 
@@ -58,32 +62,32 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
             model.Orchestrators = _orchestratorOptions.GetOrchestratorDescriptors()
             .Select(x => new SelectListItem(x.Value.Title ?? x.Key, x.Key))
             .ToList();
-        }).Location(l => l.Zone("Content", "2").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.General, "1"));
 
         var generalFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateGeneralFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location(l => l.Zone("Content", "5").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "1"));
 
         var interactionFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateInteractionFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location(l => l.Zone("Content", "6").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "6").Card(CommonLocalizationSources.General, "1"));
 
         var instructionFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateInstructionFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location(l => l.Zone("Content", "1").Card(S["Instructions"], "4"));
+        }).Location(l => l.Zone("Content", "1").Card(_instructionsSource, "4"));
 
         var systemInstructionsResult = Initialize<AIProfileTemplateParametersViewModel>("AIProfileTemplateSystemInstructions_Edit", model =>
         {
             PopulateParameters(metadata, model);
-        }).Location(l => l.Zone("Content", "5").Card(S["Instructions"], "4"));
+        }).Location(l => l.Zone("Content", "5").Card(_instructionsSource, "4"));
 
         var parametersResult = Initialize<AIProfileTemplateParametersViewModel>("AIProfileTemplateParameters_Edit", model =>
         {
             PopulateParameters(metadata, model);
-        }).Location(l => l.Zone("Content", "1").Card(S["Parameters"], "5"));
+        }).Location(l => l.Zone("Content", "1").Card(_parametersSource, "5"));
 
         var results = new List<IDisplayResult>
         {
@@ -221,6 +225,6 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
             .Select(h => new SelectListItem(h.Name, h.Name))
             .OrderBy(x => x.Text)
             .ToList();
-        }).Location(l => l.Zone("Content", "9").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "9").Card(CommonLocalizationSources.General, "1"));
     }
 }

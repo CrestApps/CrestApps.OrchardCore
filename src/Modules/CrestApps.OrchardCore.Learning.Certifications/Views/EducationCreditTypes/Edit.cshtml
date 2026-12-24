@@ -1,8 +1,8 @@
 @model EducationCreditTypeEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="LearningCreditTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Credit Type"] : T["Edit '{0}' Credit Type", Model.Name ?? string.Empty])">
-        <breadcrumb-item id="LearningCreditTypes" action="Index" controller="EducationCreditTypes" area="CrestApps.OrchardCore.Learning.Certifications">@T["Education Credits"]</breadcrumb-item>
+    <breadcrumb name="LearningCreditTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New credit type"] : T["Edit '{0}' credit type", Model.Name ?? string.Empty])">
+        <breadcrumb-item id="LearningCreditTypes" action="Index" controller="EducationCreditTypes" area="CrestApps.OrchardCore.Learning.Certifications">@T["Education credits"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

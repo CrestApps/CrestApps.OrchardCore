@@ -8,8 +8,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 /// </summary>
 public sealed class ContactCenterQueueGroupDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterQueueGroupDeploymentStep>("Contact Center");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterQueueGroupDeploymentStep>("Contact Center Queue Groups");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterQueueGroupDeploymentStep>("Contact center");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterQueueGroupDeploymentStep>("Contact center queue groups");
 
     /// <inheritdoc />
     public override string Name => ContactCenterDeploymentSteps.QueueGroup;

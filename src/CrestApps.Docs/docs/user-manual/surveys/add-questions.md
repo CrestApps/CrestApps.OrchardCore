@@ -25,11 +25,11 @@ The designer shows the pages and questions on the left and the editor on the rig
 
 <YouTube video="surveys-designer-pages-and-questions" title="Video of adding a question and choosing its type" start={128} end={177} />
 
-1. Select **Add Page** to add a page.
+1. Select **Add page** to add a page.
 2. Select the plus button of a page (**Add a question to this page**) and choose a question type.
-3. Select a page or a question in **Pages and Questions** to edit it on the right. **Save Question** or **Save Page** saves that item right away; **Save Draft** at the bottom of the page saves it too.
-4. Drag a question to move it (**Drag to move**), or use **Move Up** and **Move Down**. **Duplicate** copies it and **Delete** removes it.
-5. Select **Save Draft**. It saves the survey settings and the question or page open on the right. Respondents see nothing until you [publish](./publish-and-versions.md).
+3. Select a page or a question in **Pages and questions** to edit it on the right. **Save question** or **Save page** saves that item right away; **Save draft** at the bottom of the page saves it too.
+4. Drag a question to move it (**Drag to move**), or use **Move up** and **Move down**. **Duplicate** copies it and **Delete** removes it.
+5. Select **Save draft**. It saves the survey settings and the question or page open on the right. Respondents see nothing until you [publish](./publish-and-versions.md).
 
 If you leave the designer, or open another question, while some changes are not saved, you are asked first.
 
@@ -112,7 +112,7 @@ For a date and time question, **Earliest** and **Latest** count only what the qu
 
 ## Survey settings
 
-Select **Survey Settings** to change the whole survey. It has five tabs: **General**, **Scoring**, **Endings**, **Variables** and **Quotas**.
+Select **Survey settings** to change the whole survey. It has five tabs: **General**, **Scoring**, **Endings**, **Variables** and **Quotas**.
 
 <YouTube video="surveys-settings-and-endings" title="Video of the title and introduction of a survey" start={80} end={104} />
 
@@ -120,7 +120,7 @@ Select **Survey Settings** to change the whole survey. It has five tabs: **Gener
 
 <YouTube video="surveys-settings-and-endings" title="Video of navigation: going back, resuming and changing a finished response" start={160} end={200} />
 
-The **General** tab has three cards. **General** holds the title respondents see and the introduction. **Presentation** has **Show the title**, **Number the questions**, **Show page titles**, **Show a progress bar**, **Progress counts**, **Go straight to the first page**, **Questions per screen**, **Page order**, **CSS class** and **After the ending, go to**. **Navigation** covers going back, resuming, confirming before finishing and changing a finished response. **Scoring** has the cards **What Respondents See**, **Time Limit**, **Score Categories** and **Score Bands**; see [Quizzes](./quizzes.md). **Endings**, **Variables** and **Quotas** are described in [Logic](./logic.md).
+The **General** tab has three cards. **General** holds the title respondents see and the introduction. **Presentation** has **Show the title**, **Number the questions**, **Show page titles**, **Show a progress bar**, **Progress counts**, **Go straight to the first page**, **Questions per screen**, **Page order**, **CSS class** and **After the ending, go to**. **Navigation** covers going back, resuming, confirming before finishing and changing a finished response. **Scoring** has the cards **What respondents see**, **Time limit**, **Score categories** and **Score bands**; see [Quizzes](./quizzes.md). **Endings**, **Variables** and **Quotas** are described in [Logic](./logic.md).
 
 Some options belong to one page and are in the page editor: **Respondents may go back from this page** and **Time on the page** (a limit in seconds; leave it empty for no limit).
 

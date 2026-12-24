@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AICompletionWithConfigToolsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _toolsSource = LocalizationSource.Create<AICompletionWithConfigToolsDisplayDriver>("Tools");
+
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -83,7 +87,7 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
                     Description = entry.Value.Description,
                     IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
                 }).OrderBy(entry => entry.DisplayText).ToArray());
-        }).Location(l => l.Zone("Content", "1").Tab(S["Capabilities"], "3").Card(S["Tools"], "10"));
+        }).Location(l => l.Zone("Content", "1").Tab(_capabilitiesSource, "3").Card(_toolsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

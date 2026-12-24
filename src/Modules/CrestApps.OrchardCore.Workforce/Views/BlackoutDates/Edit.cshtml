@@ -3,8 +3,8 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 <zone Name="Title">
-    <breadcrumb name="WorkforceBlackoutDatesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Blackout Dates"] : T["Edit '{0}' Blackout Dates", Model.Name])">
-        <breadcrumb-item id="WorkforceBlackoutDates" action="Index" controller="BlackoutDates" area="CrestApps.OrchardCore.Workforce">@T["Blackout Dates"]</breadcrumb-item>
+    <breadcrumb name="WorkforceBlackoutDatesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New blackout dates"] : T["Edit '{0}' blackout dates", Model.Name])">
+        <breadcrumb-item id="WorkforceBlackoutDates" action="Index" controller="BlackoutDates" area="CrestApps.OrchardCore.Workforce">@T["Blackout dates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

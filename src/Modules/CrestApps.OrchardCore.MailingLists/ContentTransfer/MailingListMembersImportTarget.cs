@@ -108,7 +108,7 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
             new ImportColumn
             {
                 Name = StatusColumn,
-                Description = S["Subscribed (the default when empty) or Pending. The import sends no e-mail: a pending member gets a confirmation e-mail only when you send one from the list's members page, and is removed when it is not confirmed in time."],
+                Description = S["'Subscribed' (the default when empty) or 'Pending'. The import sends no e-mail: a pending member gets a confirmation e-mail only when you send one from the list's members page, and is removed when it is not confirmed in time."],
                 ValidValues = [nameof(MailingListMemberStatus.Subscribed), nameof(MailingListMemberStatus.Pending)],
             },
             new ImportColumn
@@ -168,7 +168,7 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
 
             if (!TryReadStatus(row.Get(StatusColumn), out var status))
             {
-                row.Fail(S["The status is Subscribed or Pending."], S["Did not pass validation"]);
+                row.Fail(S["The status is 'Subscribed' or 'Pending'."], S["Did not pass validation"]);
 
                 continue;
             }

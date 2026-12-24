@@ -57,7 +57,7 @@ The page says instead:
 | *This payment has been received. Thank you.* | The balance is already paid. |
 | *This payment was canceled, so there is nothing to pay.* | The transaction was canceled. |
 | *Online payment is not available right now. Please contact us to pay.* | Online payment isn't set up on the site. |
-| *This payment link no longer works* | The link is more than 60 days old, was changed, or the payment no longer exists. The customer can sign in and pay from **My Transactions**, or ask you for a new link. |
+| *This payment link no longer works* | The link is more than 60 days old, was changed, or the payment no longer exists. The customer can sign in and pay from **My transactions**, or ask you for a new link. |
 
 ## Print an invoice
 
@@ -67,7 +67,7 @@ The page says instead:
 
 The invoice page shows the invoice exactly as it prints.
 
-1. Open the transaction: **Commerce** → **Transactions** for an administrator, **Commerce** → **My Transactions** for a customer.
+1. Open the transaction: **Commerce** → **Transactions** for an administrator, **Commerce** → **My transactions** for a customer.
 2. Click the invoice number next to **Invoice**.
 3. Click **Print invoice**. Only the invoice is printed, without the site's menus.
 
@@ -118,7 +118,7 @@ A receipt shows:
 
 ### Print a receipt
 
-1. Open the transaction: **Commerce** → **Transactions** for an administrator, **Commerce** → **My Transactions** for a customer.
+1. Open the transaction: **Commerce** → **Transactions** for an administrator, **Commerce** → **My transactions** for a customer.
 2. Find the payment in the **Timeline** (administrators) or **History** (customers) and click **View receipt**.
 3. Click **Print receipt**.
 
@@ -132,7 +132,7 @@ With the **Send Payment Receipts** feature on, when a refund of a payment on a t
 
 Receipts and reminders sent to a customer with an account carry a link to the document's page: **View your receipt online** in a receipt, **View your invoice** in a reminder for an invoiced payment. The customer signs in and sees only their own documents. Guests don't get these links, because they have no account to sign in with; their pay link is all they need.
 
-The links open the customer's pages in the admin (**Commerce** → **My Transactions**) unless your administrator sets them to open the [pages on the website](transactions.md#my-transactions-on-the-website). That is a setting in the site's configuration, not on a settings screen.
+The links open the customer's pages in the admin (**Commerce** → **My transactions**) unless your administrator sets them to open the [pages on the website](transactions.md#my-transactions-on-the-website). That is a setting in the site's configuration, not on a settings screen.
 
 ## Brand your invoices and receipts
 

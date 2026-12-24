@@ -36,7 +36,7 @@ public sealed class CreateSurveyLinkTask : SurveyTaskActivity<CreateSurveyLinkTa
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Survey Link"];
+    public override LocalizedString DisplayText => S["Create survey link"];
 
     /// <inheritdoc />
     protected override string DefaultOutputName => "SurveyLink";

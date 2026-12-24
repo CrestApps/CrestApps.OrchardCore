@@ -33,7 +33,7 @@ This part of the video chooses the indexes and content types and saves the Searc
 <YouTube video="nlweb" title="Video of choosing what NLWeb answers from: the indexes, content types, number of results, default mode and the Protocol card" start={98} end={174} />
 
 
-1. Open **Settings** → **Search** → **NLWeb**. The page starts with the address the site answers questions at, and is four cards: **Search**, **Protocol**, **Data Source** and **Artificial Intelligence** (the last two show when AI is on).
+1. Open **Settings** → **Search** → **NLWeb**. The page starts with the address the site answers questions at, and is four cards: **Search**, **Protocol**, **Data source** and **Artificial intelligence** (the last two show when AI is on).
 2. In the **Search** card, tick the **Search indexes** to answer from. Each one reads as its name and its provider, such as `content (Lucene)`. The first one you tick is used unless a question names another one.
 3. Optionally, tick the **Content types** answers can include. Leave them all unticked to include every content type.
 4. Set the other fields.
@@ -54,7 +54,7 @@ This part of the video goes through the Artificial Intelligence card and the Dat
 <YouTube video="nlweb" title="Video of the AI options: follow-up questions, ranking, summaries, answers and the AI data source" start={174} end={239} />
 
 
-When AI is on, the settings page has an **Artificial Intelligence** card. Each question then costs one or more calls to the AI model.
+When AI is on, the settings page has an **Artificial intelligence** card. Each question then costs one or more calls to the AI model.
 
 | Field | What it does |
 | --- | --- |
@@ -63,7 +63,7 @@ When AI is on, the settings page has an **Artificial Intelligence** card. Each q
 | **Rank the results** | When on, the AI orders the results by how well they answer the question and drops the ones that do not. Off at first. |
 | **Allow summaries** | When on, a question can ask for a summary of the results. On at first. |
 | **Allow answers** | When on, a question can ask for an answer written only from the results, with links to them. On at first. |
-| **AI data source** | In its own **Data Source** card, shown when AI data sources are on. A data source of your content that is also searched by meaning. The results of the search indexes and of the data source are merged. **None** (the first choice) searches the indexes only. |
+| **AI data source** | In its own **Data source** card, shown when AI data sources are on. A data source of your content that is also searched by meaning. The results of the search indexes and of the data source are merged. **None** (the first choice) searches the indexes only. |
 
 ## Let AI assistants ask through MCP
 This part of the video exposes the tool, offers it to a profile and asks the chat a question.
@@ -71,9 +71,9 @@ This part of the video exposes the tool, offers it to a profile and asks the cha
 <YouTube video="nlweb" title="Video of the Ask the Site (NLWeb) tool: the MCP server, an AI profile and the chat" start={239} end={300} />
 
 
-The **Ask the Site (NLWeb)** tool exists while the **Orchard Core AI Agent** feature is on. It is in the **Content Management** group of the tool lists.
+The **Ask the site (NLWeb)** tool exists while the **Orchard Core AI Agent** feature is on. It is in the **Content Management** group of the tool lists.
 
-AI assistants that connect to the site with MCP can use NLWeb through it: open **Settings** → **Artificial Intelligence**, find the **Exposed Tools** card, and tick **Ask the Site (NLWeb)** (leave **Expose all tools** unticked to choose tools one by one). You can also offer it to the site's own AI chat: edit an AI profile, open the **Capabilities** tab, and tick it under **Tools**. The tool answers as the person or app that uses it, so it only finds content that person may see.
+AI assistants that connect to the site with MCP can use NLWeb through it: open **Settings** → **Artificial intelligence**, find the **Exposed tools** card, and tick **Ask the site (NLWeb)** (leave **Expose all tools** unticked to choose tools one by one). You can also offer it to the site's own AI chat: edit an AI profile, open the **Capabilities** tab, and tick it under **Tools**. The tool answers as the person or app that uses it, so it only finds content that person may see.
 
 ## Who can ask
 This part of the video shows the two permissions and turns on Rate Limits.
@@ -81,9 +81,9 @@ This part of the video shows the two permissions and turns on Rate Limits.
 <YouTube video="nlweb" title="Video of who can ask: the roles, the two NLWeb permissions and the Rate Limits feature" start={300} end={346} />
 
 
-Everyone can ask questions at first, including visitors who are not signed in, because the answers only hold content they could already see on the site. To limit NLWeb to some people, remove the **Ask the site questions with NLWeb** permission from the **Anonymous** and **Authenticated** roles in **Access Control** → **Roles**, and give it to the roles that may ask. **Manage the NLWeb settings**, in the same list, decides who can open the NLWeb settings page.
+Everyone can ask questions at first, including visitors who are not signed in, because the answers only hold content they could already see on the site. To limit NLWeb to some people, remove the **Ask the site questions with NLWeb** permission from the **Anonymous** and **Authenticated** roles in **Access control** → **Roles**, and give it to the roles that may ask. **Manage the NLWeb settings**, in the same list, decides who can open the NLWeb settings page.
 
-On a public site, also turn on the **Rate Limits** feature (**Tools** → **Features**): it limits how often each visitor can ask.
+On a public site, also turn on the **Rate limits** feature (**Tools** → **Features**): it limits how often each visitor can ask.
 
 ## Move the settings to another site
 This part of the video adds the NLWeb settings step to a deployment plan.
@@ -91,7 +91,7 @@ This part of the video adds the NLWeb settings step to a deployment plan.
 <YouTube video="nlweb" title="Video of moving the NLWeb settings with a deployment plan" start={346} end={378} />
 
 
-To copy these settings to another site, open **Tools** → **Deployments** → **Plans**, open a plan or add one, click **Add Step**, and choose **NLWeb settings**. The step carries what NLWeb searches and returns, with the AI choices. Run the plan, and import its file on the other site.
+To copy these settings to another site, open **Tools** → **Deployments** → **Plans**, open a plan or add one, click **Add step**, and choose **NLWeb settings**. The step carries what NLWeb searches and returns, with the AI choices. Run the plan, and import its file on the other site.
 
 ## Tips
 

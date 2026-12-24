@@ -24,7 +24,7 @@ Watch the short video of naming the statuses and priorities and saving views, th
 
 <YouTube video="service-levels-on-tickets" title="Video of pausing the service-level timers with a status" start={197} end={241} />
 
-A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service Desk** → **Statuses** and select **Add Ticket Status**, or a status to edit it.
+A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service desk** → **Statuses** and select **Add ticket status**, or a status to edit it.
 
 | Field | What it does |
 | --- | --- |
@@ -41,7 +41,7 @@ In the list, a status's **Actions** menu has **Copy**, which makes another statu
 
 <YouTube video="service-desk-statuses-priorities-and-views" title="Video of adding a priority" start={155} end={195} />
 
-Go to **Service Desk** → **Priorities** and select **Add Ticket Priority**, or a priority to edit it.
+Go to **Service desk** → **Priorities** and select **Add ticket priority**, or a priority to edit it.
 
 | Field | What it does |
 | --- | --- |

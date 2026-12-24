@@ -301,7 +301,7 @@ public sealed class SmsOmnichannelProcessorTests
     public async Task StartAsync_WhenTheActivityAlreadyHasASession_ReusesItInsteadOfStartingASecond()
     {
         // Arrange
-        // An activity can reach this code twice: the periodic pass and the "Place Call or Send Message" workflow
+        // An activity can reach this code twice: the periodic pass and the "Place call or send message" workflow
         // task both start activities, and a failed send is retried. Opening a second chat session would strand the
         // first transcript, and every later reply would be answered by a model that cannot see what was already
         // said to this customer.
@@ -350,7 +350,7 @@ public sealed class SmsOmnichannelProcessorTests
         Assert.Equal("profile-1", session.ProfileId);
         Assert.Equal(_now, session.CreatedUtc);
         Assert.Equal(_now, session.LastActivityUtc);
-        Assert.Equal("Automated SMS Activity", session.Title);
+        Assert.Equal("Automated SMS activity", session.Title);
 
         // Without this the next inbound message cannot find the conversation it belongs to.
         Assert.Equal(session.SessionId, activity.AISessionId);

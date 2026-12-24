@@ -5,7 +5,7 @@
     <div class="ocat-limited">
         <textarea asp-for="Holidays" rows="4" class="form-control font-monospace" placeholder="2026-12-25"></textarea>
         <span asp-validation-for="Holidays" class="text-danger"></span>
-        <span class="hint">@T["One date a line, such as 2026-12-25. Regular hours worked on them are paid with the Holiday pay code; overtime stays overtime."]</span>
+        <span class="hint">@T["One date a line, such as 2026-12-25. Regular hours worked on them are paid with the 'Holiday' pay code; overtime stays overtime."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">
@@ -39,6 +39,6 @@
             <input class="form-check-input" type="checkbox" name="WeekendDays" value="Sunday" id="weekend-Sunday" checked="@Model.WeekendDays.Contains("Sunday")" />
             <label class="form-check-label" for="weekend-Sunday">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(DayOfWeek.Sunday)</label>
         </div>
-        <span class="hint d-block">@T["Regular hours worked on these days are paid with the Weekend pay code instead of the regular one. Tick none for no weekend pay."]</span>
+        <span class="hint d-block">@T["Regular hours worked on these days are paid with the 'Weekend' pay code instead of the regular one. Tick none for no weekend pay."]</span>
     </div>
 </div>

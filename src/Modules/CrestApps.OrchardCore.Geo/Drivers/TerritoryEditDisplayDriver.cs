@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Geo.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Geo.Drivers;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.Geo.Drivers;
 /// </summary>
 internal sealed class TerritoryEditDisplayDriver : DisplayDriver<TerritoryEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TerritoryEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _areaSource = LocalizationSource.Create<TerritoryEditDisplayDriver>("Area");
+    private static readonly LocalizationSource _timeAndTravelSource = LocalizationSource.Create<TerritoryEditDisplayDriver>("Time and travel");
+    private static readonly LocalizationSource _whoServesItSource = LocalizationSource.Create<TerritoryEditDisplayDriver>("Who serves it");
+
     internal readonly IStringLocalizer S;
 
     public TerritoryEditDisplayDriver(IStringLocalizer<TerritoryEditDisplayDriver> stringLocalizer)
@@ -20,13 +26,13 @@ internal sealed class TerritoryEditDisplayDriver : DisplayDriver<TerritoryEditVi
     public override IDisplayResult Edit(TerritoryEditViewModel model, BuildEditorContext context)
         => Combine(
             Initialize<TerritoryEditViewModel>("TerritoryDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TerritoryEditViewModel>("TerritoryArea_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Area"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_areaSource, "20")),
             Initialize<TerritoryEditViewModel>("TerritoryTravel_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Time and Travel"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_timeAndTravelSource, "30")),
             Initialize<TerritoryEditViewModel>("TerritoryMembers_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Who Serves It"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_whoServesItSource, "40")));
 
     public override async Task<IDisplayResult> UpdateAsync(TerritoryEditViewModel model, UpdateEditorContext context)
     {

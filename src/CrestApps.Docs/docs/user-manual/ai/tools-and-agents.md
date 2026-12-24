@@ -18,7 +18,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **Tool Instances**; **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts**; **Artificial Intelligence** → **Agent to Agent Hosts** |
+| **Menu** | **Artificial intelligence** → **Tool instances**; **Artificial intelligence** → **Model context protocol** → **MCP hosts**; **Artificial intelligence** → **Agent to agent hosts** |
 | **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
@@ -33,26 +33,27 @@ With the **Orchard Core AI Agent** feature on, the **Tools** section of the **Ca
 | Category | Examples |
 | --- | --- |
 | **Content Management** | Search, create, update, publish, unpublish, clone and delete content items |
-| **Content Definitions** | List and change content types and parts |
-| **Features Management** | List, search, enable and disable site features |
-| **Users Management** / **Roles Management** | Search users, get user and role information |
+| **Content definitions** | List and change content types and parts |
+| **Features management** | List, search, enable and disable site features |
+| **Users management** / **Roles management** | Search users, get user and role information |
 | **Communications** | Send a user notification, send emails, send an SMS message |
-| **Workflow Management** | List and create workflows |
+| **Workflow management** | List and create workflows |
 | **Recipes** | Apply site configuration and run recipes |
-| **Tenants Management** | Create, set up, enable, disable and remove tenants |
-| **AI Profiles** / **AI Analytics** | List and view AI profiles; query chat analytics |
-| **Media Management** / **Search Management** | List and move media files; list, rebuild and query search indexes |
-| **Site Settings** / **Features Management** | Read and change settings; enable and disable features |
+| **Tenants management** | Create, set up, enable, disable and remove tenants |
+| **AI profiles** / **AI analytics** | List and view AI profiles; query chat analytics |
+| **Media management** / **Search management** | List and move media files; list, rebuild and query search indexes |
+| **Site settings** / **Features management** | Read and change settings; enable and disable features |
 | **Design** / **Deployment** | Admin color schemes; deployment plans |
-| **AI Models** / **AI Tool Instances** | AI deployments, voices and pricing; tool instances |
+| **AI models** / **AI Tool Instances** | AI deployments, voices and pricing; tool instances |
 | **System** | List time zones |
+| **Time Tracker** | My time status, clock my time, list time entries, get time totals, save time entry and delete time entry: see [Time Tracker tools](../../ai/tools.md#time-tracker-tools) |
 
 The list grows with the features on: a category only appears while its feature is on.
 
-To give tools to a profile, open the profile's **Capabilities** tab, find tools with **Search tools...**, and tick them, or use **Select All Tools** or **Select All in** *category*. Then **Save**.
+To give tools to a profile, open the profile's **Capabilities** tab, find tools with **Search tools...**, and tick them, or use **Select all tools** or **Select All in** *category*. Then **Save**.
 
 :::caution[Choose tools with care]
-Tools really act: a profile with **Delete Content Item** can delete content when someone asks it to. Give a public website assistant no tools that change anything, and give an admin assistant only the tools its users need.
+Tools really act: a profile with **Delete content item** can delete content when someone asks it to. Give a public website assistant no tools that change anything, and give an admin assistant only the tools its users need.
 :::
 
 The full list of tools and what each does is in the [Technical Manual](../../ai/tools.md).
@@ -66,7 +67,7 @@ Who can use a tool depends on where it is ticked.
 - **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The built-in site tools act for the person who is signed in and check the permission that the matching admin page checks, so a tool that changes content refuses a visitor who is not signed in. A tool instance calls another system, which does not know who is chatting: only tick it on a profile whose every user may see what it returns. Only tick tools that are safe for everyone the profile serves.
 - **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only use a tool when their role has **Access any AI tool**, or the permission for that one tool, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
-When a chat interaction works for an administrator but not for someone else, check that person's role under **Access Control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
+When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
 
 ## Tool instances
 
@@ -76,8 +77,8 @@ A tool instance is a tool that you set up yourself, from a ready-made kind, with
 
 ### Create a tool instance
 
-1. Open **Artificial Intelligence** → **Tool Instances** and click **Add Tool Instance**.
-2. In **Available Sources**, click **Add** on the kind of tool you need (see below).
+1. Open **Artificial intelligence** → **Tool instances** and click **Add tool instance**.
+2. In **Available sources**, click **Add** on the kind of tool you need (see below).
 3. Enter a **Name** and a **Description**, fill in the fields of that kind, and click **Save**.
 
 | Field | What it does |
@@ -94,7 +95,7 @@ A tool instance is a tool that you set up yourself, from a ready-made kind, with
 | **HTTP API Request** | Call a web service, such as your order or booking system. | **Base URL**, **HTTP method**, **Timeout**, **Headers**, which values the AI may fill in (**Model provided values**), the **Parameters** card, which says exactly what the tool accepts (the AI or the conversation fills them in), and the **Authentication type** with its credentials. Your technical team provides these. |
 | **Documentation search (sitemap)** | Search a public documentation site that has a sitemap, such as most help centers. | **Base URL** of the site, and optionally **Sitemap URL**, **Maximum results** and **Maximum pages**. |
 | **Documentation search (search index)** | Search a documentation site that publishes a search index file. | **Base URL**, and optionally **Index URL** and **Maximum results**. |
-| **Documentation search (Algolia DocSearch)** | Search a documentation site that uses Algolia search. | **Application id**, **Search-only API key** and **Index name** from the site, and optionally **Maximum results**. |
+| **Documentation search (Algolia DocSearch)** | Search a documentation site that uses Algolia search. | **Application ID**, **Search-only API key** and **Index name** from the site, and optionally **Maximum results**. |
 | **Website search (live API)** | Search a site through its own search, such as a WordPress site. | **Base URL**. The other fields are already set for WordPress. |
 | **Workflow** | Run one of your workflows when the AI calls the tool. Appears when the Workflows feature is on. | **Workflow**: a workflow that starts with the **AI Tool Called** event. |
 | **Data source search (vector)** | Let the AI search one of your [data sources](knowledge.md#data-sources) only when it needs to. | **Data source**, **Retrieval mode**, **Strictness**, **Retrieved documents** and **Filter**. |
@@ -117,7 +118,7 @@ A data source search tool cannot force the AI to answer only from your data. Whe
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of giving a tool instance to a profile" start={290} end={307} />
 
-Tick the instance under **Tool Instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. People also need permission to use it (see [Who can use tools](#who-can-use-tools)).
+Tick the instance under **Tool instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. People also need permission to use it (see [Who can use tools](#who-can-use-tools)).
 
 ## Agents
 
@@ -125,9 +126,9 @@ Tick the instance under **Tool Instances** on the **Capabilities** tab of a prof
 
 The video creates an agent, lets an assistant use it, shows the agents that come with the site, sets who may use them and tries the agent on its own.
 
-An agent is a profile of type **Agent**: a specialist with its own instructions and tools, such as a *Research Agent* or a *Writer Agent*. Another assistant can hand a job to it and use its answer. The **New AI Profile** picker has ready-made agents to start from.
+An agent is a profile of type **Agent**: a specialist with its own instructions and tools, such as a *Research Agent* or a *Writer Agent*. Another assistant can hand a job to it and use its answer. The **New AI profile** picker has ready-made agents to start from.
 
-1. Open **Artificial Intelligence** → **Profiles** and click **Add Profile**. In the **New AI Profile** window, click **Start** on **Blank profile**, give it a **Title**, choose **Profile type** **Agent**, and fill in its **Description**. Other assistants read the description to decide when to call the agent, so say exactly what it does.
+1. Open **Artificial intelligence** → **Profiles** and click **Add profile**. In the **New AI profile** window, click **Start** on **Blank profile**, give it a **Title**, choose **Profile type** **Agent**, and fill in its **Description**. Other assistants read the description to decide when to call the agent, so say exactly what it does.
 2. Choose its **Availability**:
    - **On demand**: the agent is only included when it fits the user's request, and only for assistants that pick it.
    - **Always available**: the agent is included in every AI request, for every assistant on the site. This uses more tokens and costs more, and it gives every assistant the agent's tools; use it only for agents every assistant must be able to reach.
@@ -138,15 +139,15 @@ An agent is a profile of type **Agent**: a specialist with its own instructions 
 
 <YouTube video="ai-agents" title="Video of trying an agent with Invoke Profile" start={226} end={253} />
 
-To try an agent on its own, use **Invoke Profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
+To try an agent on its own, use **Invoke profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
 
 ### Agents that come with the site's features
 
 <YouTube video="ai-agents" title="Video of the agents that come with the site's features" start={140} end={181} />
 
-Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content Agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
+Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
 
-Each of these agents looks after one part of the site and carries at most 20 tools, so it always sees all of them. An agent only has the tools whose features are on: for example, the **Content Agent** gets the tools for widgets in a Flow or Bag only when Flows is on. You cannot change their instructions or tools; for an agent of your own, create an **Agent** profile as described above.
+Each of these agents looks after one part of the site and carries at most 20 tools, so it always sees all of them. An agent only has the tools whose features are on: for example, the **Content agent** gets the tools for widgets in a Flow or Bag only when Flows is on. You cannot change their instructions or tools; for an agent of your own, create an **Agent** profile as described above.
 
 | Area | Agents |
 | --- | --- |
@@ -157,11 +158,15 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
-The five **AI** agents each look after one part of the AI setup: **AI Profiles** makes, changes and checks profiles, **AI Models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI Knowledge** works with data sources. **AI Knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
+The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
 
-Two of the platform agents show only in one place: **Parent Tenants** only on the Default tenant, with Tenant Hierarchy Platform on, and **Tenant Hierarchy** only inside a parent tenant, where its child tenants live.
+<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={116} end={179} />
 
-For field service, the **Work Orders**, **Dispatch** and **Field Service Setup** agents work in the admin chat: see [Work orders](../field-service/work-orders.md#ask-an-assistant) and [Dispatch](../field-service/dispatch.md#ask-an-assistant).
+The five **AI** agents each look after one part of the AI setup: **AI profiles** makes, changes and checks profiles, **AI models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI knowledge** works with data sources. **AI knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
+
+Two of the platform agents show only in one place: **Parent Tenants** only on the Default tenant, with Tenant Hierarchy Platform on, and **Tenant hierarchy** only inside a parent tenant, where its child tenants live.
+
+For field service, the **Work orders**, **Dispatch** and **Field Service Setup** agents work in the admin chat: see [Work orders](../field-service/work-orders.md#ask-an-assistant) and [Dispatch](../field-service/dispatch.md#ask-an-assistant).
 
 Each of these videos gives an assistant the agents of one area and asks them for real work in the admin chat:
 
@@ -189,11 +194,11 @@ Each of these videos gives an assistant the agents of one area and asks them for
 
 <YouTube video="ai-agents-contact-center" title="Video of the Contact Center Setup, Supervisor and Workspace agents" />
 
-- **AI Profiles**, **AI Models**, **AI Integrations**, **AI Operations** and **AI Knowledge**: ask for a profile, check the deployments and prices, add an MCP connection and read the chat figures.
+- **AI profiles**, **AI models**, **AI Integrations**, **AI Operations** and **AI knowledge**: ask for a profile, check the deployments and prices, add an MCP connection and read the chat figures.
 
 <YouTube video="ai-agents-ai-setup" title="Video of the AI agents that set up profiles, models, connections and reports" />
 
-- **Content**, **Content Type**, **Site Structure**, **Media**, **SEO** and **Search**: write and publish pages, add fields, change menus and the home page, tidy files, add redirects and search.
+- **Content**, **Content type**, **Site Structure**, **Media**, **SEO** and **Search**: write and publish pages, add fields, change menus and the home page, tidy files, add redirects and search.
 
 <YouTube video="ai-agents-content-and-media" title="Video of the Content, Content Type, Site Structure, Media, SEO and Search agents" />
 
@@ -201,11 +206,11 @@ Each of these videos gives an assistant the agents of one area and asks them for
 
 <YouTube video="ai-agents-users-security-and-settings" title="Video of the User Access, Security, Site Configuration, Admin Design, Tenant, Deployment and Workflow agents" />
 
-- **Data Connectors**, **Webhooks**, **Parent Tenants** and **Admin Inbox**: connect outside data, check webhooks, see the tenants and search the admin and its audit trail.
+- **Data connectors**, **Webhooks**, **Parent Tenants** and **Admin Inbox**: connect outside data, check webhooks, see the tenants and search the admin and its audit trail.
 
 <YouTube video="ai-agents-platform-and-data" title="Video of the Data Connectors, Webhooks, Parent Tenants and Admin Inbox agents" />
 
-The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
+The profile templates **Content agent**, **Workflow agent**, **AI operations agent** and **Calendar agent** in the **New AI profile** picker still work, but the agents above replace them.
 
 When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.
 
@@ -234,7 +239,7 @@ For each part of the site, give an assistant either the tools or the agent, not 
 - **Tick the tools** when the assistant needs only a few of them, or does that kind of work in most conversations. It is faster and cheaper, because nothing is handed off.
 - **Tick the agent** when the assistant does many kinds of work and the area needs many tools, such as content. The agent brings its own instructions for that area, and its tools only come into play when the job needs them.
 
-If an assistant has both the **Content Agent** and the content tools, it has two ways to do the same thing. It picks between them unpredictably, and you pay for both on every request.
+If an assistant has both the **Content agent** and the content tools, it has two ways to do the same thing. It picks between them unpredictably, and you pay for both on every request.
 
 ## MCP connections
 
@@ -248,15 +253,15 @@ The Agent-to-Agent (A2A) protocol lets AI agents on different systems work toget
 
 ## Share your tools with other AI apps
 
-With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **Authentication** and **Exposed Tools** cards of **Settings** → **Artificial Intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
+With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **Authentication** and **Exposed tools** cards of **Settings** → **Artificial intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
 
 <YouTube video="ai-mcp" title="Video of the MCP Server section of the AI settings: the authentication type and the tools to share" start={267} end={324} />
 
-1. Open **Settings** → **Artificial Intelligence** and find the **Authentication** and **Exposed Tools** cards.
+1. Open **Settings** → **Artificial intelligence** and find the **Authentication** and **Exposed tools** cards.
 2. Choose the **Authentication type** your technical team asks for: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. Tick the tools and tool instances to share under **Tools** and **Tool Instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects.
+3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects.
 4. Click **Save**. The site reloads its settings.
 
 You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
 
-The server can also share reusable prompts and data with those apps. Manage them under **Artificial Intelligence** → **Model Context Protocol** → **Prompts** (**Add Prompt**: a **Title**, a **Name**, a **Description**, optional **Arguments**, and the **Messages** with their **Role** and **Content**) and **Resources** (**Add Resource**, then a type (**File**, **Content Item**, **Content Type**, **Media**, **Recipe**, **Recipe Schema** or **Recipe Step Schema**, and **FTP** or **SFTP** when their features are on), and a **Display Text**, **Name**, **Path**, **Description** and **MIME Type**). These menus appear only with the MCP Server feature on.
+The server can also share reusable prompts and data with those apps. Manage them under **Artificial intelligence** → **Model context protocol** → **Prompts** (**Add prompt**: a **Title**, a **Name**, a **Description**, optional **Arguments**, and the **Messages** with their **Role** and **Content**) and **Resources** (**Add resource**, then a type (**File**, **Content item**, **Content type**, **Media**, **Recipe**, **Recipe schema** or **Recipe step schema**, and **FTP** or **SFTP** when their features are on), and a **Display text**, **Name**, **Path**, **Description** and **MIME type**). These menus appear only with the MCP Server feature on.

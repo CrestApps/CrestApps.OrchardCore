@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.Checks.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class CheckReprintDisplayDriver : DisplayDriver<CheckReprintViewModel>
 {
+    private static readonly LocalizationSource _printAgainSource = LocalizationSource.Create<CheckReprintDisplayDriver>("Print again");
+
     internal readonly IStringLocalizer S;
 
     public CheckReprintDisplayDriver(IStringLocalizer<CheckReprintDisplayDriver> stringLocalizer)
@@ -25,7 +28,7 @@ internal sealed class CheckReprintDisplayDriver : DisplayDriver<CheckReprintView
             model.LayoutId = source.LayoutId;
             model.Reason = source.Reason;
             model.LayoutOptions = source.LayoutOptions;
-        }).Location(l => l.Zone("Content", "1").Card(S["Print Again"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_printAgainSource, "10"));
 
     protected override void BuildPrefix(CheckReprintViewModel model, string htmlFieldPrefix)
     {

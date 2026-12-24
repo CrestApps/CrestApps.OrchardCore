@@ -7,7 +7,7 @@ technical_manual:
   - ai/prompt-templates
 ---
 
-Templates save you from setting up the same thing twice. A **profile template** is a ready-made starting point for new [AI profiles](profiles.md): pick it in the **New AI Profile** picker and the new profile gets its type, model, instructions, knowledge and tools. A **system prompt template** is a reusable piece of instructions, such as "Answer in Markdown", that you add to any profile or chat interaction.
+Templates save you from setting up the same thing twice. A **profile template** is a ready-made starting point for new [AI profiles](profiles.md): pick it in the **New AI profile** picker and the new profile gets its type, model, instructions, knowledge and tools. A **system prompt template** is a reusable piece of instructions, such as "Answer in Markdown", that you add to any profile or chat interaction.
 
 | | |
 | --- | --- |
@@ -21,10 +21,10 @@ Templates save you from setting up the same thing twice. A **profile template** 
 
 ## Create a template
 
-1. Open **Artificial Intelligence** → **Templates** and click **Add Template**.
-2. In **Available Sources**, click **Add** on the kind of template:
+1. Open **Artificial intelligence** → **Templates** and click **Add template**.
+2. In **Available sources**, click **Add** on the kind of template:
    - **Profile**: a starting point for new AI profiles.
-   - **System Prompt**: a reusable piece of instructions.
+   - **System prompt**: a reusable piece of instructions.
 3. Fill in the fields below and click **Save**.
 
 Every template has these fields:
@@ -33,16 +33,16 @@ Every template has these fields:
 | --- | --- |
 | **Title** | The name shown in lists and in the picker. |
 | **Technical name** | A unique name used behind the scenes. It cannot be changed later. |
-| **Description** | What the template is for. For a profile template, it is the text on its card in the **New AI Profile** picker. |
+| **Description** | What the template is for. For a profile template, it is the text on its card in the **New AI profile** picker. |
 | **Category** | A group name. Profile templates with the same category are grouped together in the picker. |
-| **Listable** | For a profile template: show it in the **New AI Profile** picker. For other templates: show it in the template list where you pick templates. Untick it to keep a template out of sight without deleting it. |
+| **Listable** | For a profile template: show it in the **New AI profile** picker. For other templates: show it in the template list where you pick templates. Untick it to keep a template out of sight without deleting it. |
 
 ### Profile template
 
-A profile template has the same tabs as the [profile editor](profiles.md#the-profile-editor): **General**, **Deployments & Interactions**, **Knowledge**, **Instructions**, **Parameters**, **Capabilities**, **Data Processing & Metrics**, with a **Prompt Security** card on the first tab. Whatever you fill in is copied onto every profile created from the template. Leave a field empty to let each new profile use the default.
-A profile template has the same cards and tabs as the [profile editor](profiles.md#the-profile-editor): the **General**, **Deployments & Interactions**, **Instructions**, **Parameters** and **Prompt Security** cards, the **Capabilities** and **Data Processing & Metrics** tabs, and a **Knowledge** tab when document or data source features are on. Whatever you fill in is copied onto every profile created from the template. Leave a field empty to let each new profile use the default.
+A profile template has the same tabs as the [profile editor](profiles.md#the-profile-editor): **General**, **Deployments and interactions**, **Knowledge**, **Instructions**, **Parameters**, **Capabilities**, **Data processing and metrics**, with a **Prompt security** card on the first tab. Whatever you fill in is copied onto every profile created from the template. Leave a field empty to let each new profile use the default.
+A profile template has the same cards and tabs as the [profile editor](profiles.md#the-profile-editor): the **General**, **Deployments and interactions**, **Instructions**, **Parameters** and **Prompt security** cards, the **Capabilities** and **Data processing and metrics** tabs, and a **Knowledge** tab when document or data source features are on. Whatever you fill in is copied onto every profile created from the template. Leave a field empty to let each new profile use the default.
 
-On the **General** tab, **Profile type** decides what kind of profile the template creates. Templates of type **Template generated prompt** never appear in the **New AI Profile** picker.
+On the **General** tab, **Profile type** decides what kind of profile the template creates. Templates of type **Template generated prompt** never appear in the **New AI profile** picker.
 
 Documents you upload to a template are copied to each profile created from it, so each profile owns its own copy.
 
@@ -52,7 +52,7 @@ A system prompt template has one more field, **System prompt**: the instructions
 
 ## Create a profile from a template
 
-Every listable profile template appears as a card in the **New AI Profile** picker. See [Create a profile](profiles.md#create-a-profile).
+Every listable profile template appears as a card in the **New AI profile** picker. See [Create a profile](profiles.md#create-a-profile).
 
 You can also start from the template list: click **Create profile** on a profile template (you need **Manage AI profiles**). This works for templates that are not listable, too. The same short setup step opens: check the **Title**, **Technical name** and **Chat deployment**, then click **Create profile**.
 
@@ -73,7 +73,7 @@ With the **AI Prompt Templates** feature on, profiles, profile templates, chat i
 3. Repeat to add more. Click a template's card to see its details, and **Remove** to take it off.
 4. Save the profile. A chat interaction saves by itself.
 
-The list holds your **System Prompt** templates plus ready-made templates that come with the site's features, such as **Use Markdown Syntax**.
+The list holds your **System prompt** templates plus ready-made templates that come with the site's features, such as **Use Markdown Syntax**.
 
 Some templates have settings of their own. Their card lists **Expected parameters:**, and you fill them in under **Template parameters**. Ask the person who wrote the template what to enter; the values are written in a technical format.
 

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.DataSources.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
 internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _searchIndexProfileSource = LocalizationSource.Create<AIDataSourceDisplayDriver>("Search index profile");
+    private static readonly LocalizationSource _fieldMappingSource = LocalizationSource.Create<AIDataSourceDisplayDriver>("Field mapping");
+
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IndexingOptions _indexingOptions;
     private readonly AIDataSourceFieldMappingOptions _fieldMappingOptions;
@@ -78,11 +82,11 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
     {
         return Combine(
             Initialize<EditAIDataSourceFieldsViewModel>("AIDataSourceFields_Edit", model => PopulateFieldsEditorModelAsync(dataSource, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceShared_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
-                .Location(l => l.Zone("Content", "100").Card(S["Search Index Profile"], "30")),
+                .Location(l => l.Zone("Content", "100").Card(_searchIndexProfileSource, "30")),
             Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceFieldMapping_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
-                .Location(l => l.Zone("Content", "101").Card(S["Field Mapping"], "40"))
+                .Location(l => l.Zone("Content", "101").Card(_fieldMappingSource, "40"))
         );
     }
 

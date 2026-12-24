@@ -23,8 +23,8 @@ The video offers the Support desk's tickets to a queue and shows an agent accept
 ## Set it up
 
 1. Turn on **Tickets for Contact Center** under **Tools** → **Features**.
-2. Go to **Service Desk** → **Desks** and edit a desk.
-3. Choose its **Contact Center queue** and select **Save**.
+2. Go to **Service desk** → **Desks** and edit a desk.
+3. Choose its **Contact center queue** and select **Save**.
 
 ## What happens
 

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -17,6 +18,10 @@ namespace CrestApps.OrchardCore.Transactions.Drivers;
 /// </summary>
 public sealed class TransactionReminderSettingsDisplayDriver : SiteDisplayDriver<TransactionReminderSettings>
 {
+    private static readonly LocalizationSource _remindersSource = LocalizationSource.Create<TransactionReminderSettingsDisplayDriver>("Reminders");
+    private static readonly LocalizationSource _sendingHoursSource = LocalizationSource.Create<TransactionReminderSettingsDisplayDriver>("Sending hours");
+    private static readonly LocalizationSource _cardRetriesSource = LocalizationSource.Create<TransactionReminderSettingsDisplayDriver>("Card retries");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -44,7 +49,7 @@ public sealed class TransactionReminderSettingsDisplayDriver : SiteDisplayDriver
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, TransactionReminderSettings settings, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<TransactionReminderSettingsViewModel>(shapeType, model =>
             {
                 model.Enabled = settings.Enabled;
@@ -61,9 +66,9 @@ public sealed class TransactionReminderSettingsDisplayDriver : SiteDisplayDriver
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("TransactionReminderSettingsReminders_Edit", "1", S["Reminders"], "10"),
-            Card("TransactionReminderSettingsHours_Edit", "1.1", S["Sending Hours"], "20"),
-            Card("TransactionReminderSettingsRetries_Edit", "1.2", S["Card Retries"], "30"));
+            Card("TransactionReminderSettingsReminders_Edit", "1", _remindersSource, "10"),
+            Card("TransactionReminderSettingsHours_Edit", "1.1", _sendingHoursSource, "20"),
+            Card("TransactionReminderSettingsRetries_Edit", "1.2", _cardRetriesSource, "30"));
     }
 
     /// <inheritdoc/>

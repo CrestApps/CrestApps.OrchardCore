@@ -44,20 +44,20 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<ListServiceLevelRisksTool>(ListServiceLevelRisksTool.TheName)
             .WithTitle(S["List service level risks"])
             .WithDescription(S["Lists the tickets, work orders and other work whose service-level targets are past due, at risk or due soon, most overdue first."])
-            .WithCategory(S["Service Levels"])
+            .WithCategory(S["Service levels"])
             .Selectable();
 
         services.AddCoreAITool<GetServiceLevelTimersTool>(GetServiceLevelTimersTool.TheName)
             .WithTitle(S["Get service level timers"])
             .WithDescription(S["Gets the service-level timers of one record, such as a ticket: each target, when it is due and how it stands."])
-            .WithCategory(S["Service Levels"])
+            .WithCategory(S["Service levels"])
             .Selectable();
 
         // The policy editor's targets grid is a list of objects and a new policy's scope comes from the page's address,
         // which the editor replay cannot post, so the policies are listed and read only.
         services.AddAIRecordKind<ServiceLevelPolicy>(PolicyKind, kind => kind
             .WithTitle(S["Service level policy"])
-            .WithDescription(S["a service level policy: the minutes allowed for each metric (FirstResponse, NextResponse, Resolution) at each priority, counted on a business-hours schedule (none means around the clock). A target's priority is the key its scope uses (for tickets, the priority id from listTicketOptions); an empty priority means every other priority. Read-only: changed on Service Levels"])
+            .WithDescription(S["a service level policy: the minutes allowed for each metric (FirstResponse, NextResponse, Resolution) at each priority, counted on a business-hours schedule (none means around the clock). A target's priority is the key its scope uses (for tickets, the priority id from listTicketOptions); an empty priority means every other priority. Read-only: changed on 'Service levels'"])
             .WithPermission(ServiceLevelsPermissions.ManageServiceLevelPolicies)
             .UseCatalogManager<IServiceLevelPolicyManager>()
             .WithProjection(DescribePolicy)

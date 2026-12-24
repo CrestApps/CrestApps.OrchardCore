@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -16,6 +17,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
 internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
 {
+    private static readonly LocalizationSource _dialingSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Dialing");
+    private static readonly LocalizationSource _callerIDSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Caller ID");
+    private static readonly LocalizationSource _complianceSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Compliance");
+    private static readonly LocalizationSource _abandonedCallsSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Abandoned calls");
+    private static readonly LocalizationSource _predictivePacingSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Predictive pacing");
+
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly IEnumerable<IDialerAbandonmentStatisticsProvider> _statisticsProviders;
@@ -200,12 +207,12 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
         }
 
         return Combine(
-            Initialize<DialerProfileViewModel>("DialerProfileGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<DialerProfileViewModel>("DialerProfileDialing_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Dialing"], "2")),
-            Initialize<DialerProfileViewModel>("DialerProfileCallerId_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Caller ID"], "3")),
-            Initialize<DialerProfileViewModel>("DialerProfileCompliance_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Compliance"], "4")),
-            Initialize<DialerProfileViewModel>("DialerProfileAbandonment_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Abandoned Calls"], "5")),
-            Initialize<DialerProfileViewModel>("DialerProfilePredictive_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Predictive Pacing"], "6")));
+            Initialize<DialerProfileViewModel>("DialerProfileGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<DialerProfileViewModel>("DialerProfileDialing_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_dialingSource, "2")),
+            Initialize<DialerProfileViewModel>("DialerProfileCallerId_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_callerIDSource, "3")),
+            Initialize<DialerProfileViewModel>("DialerProfileCompliance_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_complianceSource, "4")),
+            Initialize<DialerProfileViewModel>("DialerProfileAbandonment_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_abandonedCallsSource, "5")),
+            Initialize<DialerProfileViewModel>("DialerProfilePredictive_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_predictivePacingSource, "6")));
     }
 
     /// <inheritdoc/>

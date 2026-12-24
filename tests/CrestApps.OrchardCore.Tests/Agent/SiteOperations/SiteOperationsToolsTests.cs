@@ -235,7 +235,7 @@ public sealed class SiteOperationsToolsTests
 
         // Assert
         Assert.StartsWith("Nothing was saved", result);
-        Assert.Contains("valid Match URL Pattern", result);
+        Assert.Contains("valid match URL pattern", result);
         Assert.Same(stored, harness.Rules[SiteOperationsToolHarness.RedirectRuleId]);
         Assert.Equal("^old-blog/(.*)$", GetMetadata<UrlRedirectSourceMetadata>(stored).Pattern);
         Assert.Equal(0, harness.Releases);

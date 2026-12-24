@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -198,6 +199,8 @@ public class AwardCredentialTaskViewModel
 /// </summary>
 public sealed class CredentialAwardedEventDisplayDriver : ActivityDisplayDriver<CredentialAwardedEvent, CredentialAwardedEventViewModel>
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create<CredentialAwardedEventDisplayDriver>("Trigger");
+
     private readonly ICredentialDefinitionCatalog _definitions;
 
     internal readonly IStringLocalizer S;
@@ -219,7 +222,7 @@ public sealed class CredentialAwardedEventDisplayDriver : ActivityDisplayDriver<
     public override IDisplayResult Edit(CredentialAwardedEvent activity, BuildEditorContext context)
     {
         return Initialize<CredentialAwardedEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     /// <inheritdoc/>
@@ -241,6 +244,8 @@ public sealed class CredentialAwardedEventDisplayDriver : ActivityDisplayDriver<
 /// </summary>
 public sealed class AwardCredentialTaskDisplayDriver : ActivityDisplayDriver<AwardCredentialTask, AwardCredentialTaskViewModel>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<AwardCredentialTaskDisplayDriver>("Task");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -256,7 +261,7 @@ public sealed class AwardCredentialTaskDisplayDriver : ActivityDisplayDriver<Awa
     public override IDisplayResult Edit(AwardCredentialTask activity, BuildEditorContext context)
     {
         return Initialize<AwardCredentialTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
     }
 
     /// <inheritdoc/>

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Accounts.B2B.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Drivers;
 /// </summary>
 internal sealed class PriceListEditDisplayDriver : DisplayDriver<PriceListEditViewModel>
 {
+    private static readonly LocalizationSource _pricesSource = LocalizationSource.Create<PriceListEditDisplayDriver>("Prices");
+
     internal readonly IStringLocalizer S;
 
     public PriceListEditDisplayDriver(IStringLocalizer<PriceListEditDisplayDriver> stringLocalizer)
@@ -20,9 +23,9 @@ internal sealed class PriceListEditDisplayDriver : DisplayDriver<PriceListEditVi
     public override IDisplayResult Edit(PriceListEditViewModel model, BuildEditorContext context)
         => Combine(
             Initialize<PriceListEditViewModel>("PriceListGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<PriceListEditViewModel>("PriceListPrices_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Prices"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_pricesSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(PriceListEditViewModel model, UpdateEditorContext context)
     {

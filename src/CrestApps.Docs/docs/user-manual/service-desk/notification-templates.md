@@ -7,7 +7,7 @@ technical_manual:
   - modules/templated-emails
 ---
 
-Requesters hear from your service desk when their ticket is received, when an agent replies, when it's solved, and when they're asked to rate it. You write those messages once, under **Settings** → **Service Desk**.
+Requesters hear from your service desk when their ticket is received, when an agent replies, when it's solved, and when they're asked to rate it. You write those messages once, under **Settings** → **Service desk**.
 
 | | |
 | --- | --- |
@@ -23,8 +23,8 @@ The video writes a template for a message and then looks at who gets these messa
 
 ## Edit the messages
 
-1. Go to **Settings** → **Service Desk**. The page has a card **Notification Layout** and a card for each message: **Ticket received**, **Reply from an agent**, **Ticket solved** and **Rate a solved ticket**.
-2. In **Notification Layout**, give the optional **Layout**: the content around every message, such as your logo and address, with `{{ Content }}` where the message goes.
+1. Go to **Settings** → **Service desk**. The page has a card **Notification layout** and a card for each message: **Ticket received**, **Reply from an agent**, **Ticket solved** and **Rate a solved ticket**.
+2. In **Notification layout**, give the optional **Layout**: the content around every message, such as your logo and address, with `{{ Content }}` where the message goes.
 3. In a message's card, turn on **Use my template** and write its **Subject** and **Body**. A message can use the ticket's number, subject, status, requester's name and category, and a reply's message and author; the card lists the placeholders. With **Use my template** off, the message is sent as the Service Desk builds it, with the layout around it.
 4. Select **Save**.
 

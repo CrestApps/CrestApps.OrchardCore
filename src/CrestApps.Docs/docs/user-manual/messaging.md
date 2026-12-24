@@ -24,10 +24,10 @@ The **Messaging workspace** is a shared inbox for text conversations with custom
 
 1. Enable **SMS Messaging Channel** under **Tools** → **Features**. It turns on the Omnichannel Messaging Workspace and everything it needs. Without a channel such as SMS, the inbox has nothing to send or receive on.
 2. Set up the SMS provider under **Settings** → **Communication** → **SMS** (see [Phone and SMS setup](telephony-settings.md)). Each enabled provider adds a tab; **Default SMS provider** on the **Providers** tab chooses the one used by numbers that name none. Send a test text from **Tools** → **Testing** → **SMS Test** before your team relies on it.
-3. Add each SMS number under **Interaction Center** → **Management** → **Omnichannel Addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction Center** → **Management** → **Inbound Entry Points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
+3. Add each SMS number under **Interaction center** → **Management** → **Omnichannel addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction center** → **Management** → **Inbound entry points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
 4. Give the roles that staff the inbox the permissions in the table above. The permissions cover every channel; there is no separate permission per channel.
 
-For email, enable **Email Messaging Channel** instead of, or besides, **SMS Messaging Channel**, add an **Email address** under **Omnichannel Addresses**, and add an email entry point that sends its mail to an agent or a queue (see the [Email channel](../omnichannel/email.md)).
+For email, enable **Email Messaging Channel** instead of, or besides, **SMS Messaging Channel**, add an **Email address** under **Omnichannel addresses**, and add an email entry point that sends its mail to an agent or a queue (see the [Email channel](../omnichannel/email.md)).
 
 <YouTube video="messaging-email-setup" title="Video of setting up the email channel from the features to an entry point" />
 
@@ -52,11 +52,11 @@ Open **Messaging** → **Inbox**. The left side lists your customers, most recen
 | Control | What it does |
 | --- | --- |
 | **Search** | Narrows the conversation list. |
-| **Filter** (funnel button) | **All Conversations**, **My Conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
-| **More Filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Each list starts on its empty choice (*Anyone*, *Any queue*, *Any campaign*). **Campaign** lists only the campaigns that run on a messaging channel. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
+| **Filter** (funnel button) | **All conversations**, **My conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
+| **More filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Each list starts on its empty choice (*Anyone*, *Any queue*, *Any campaign*). **Campaign** lists only the campaigns that run on a messaging channel. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
 | **Unread only** (envelope button) | Shows only the conversations nobody has read yet, within the filter and channel you picked; the list then says **Unread**. The conversation you open keeps its place in the list while you answer it. Click the button again to see every conversation. |
 | **Available** switch | *Accept routed conversations to your inbox.* Only used by queues set to routed distribution: new conversations are given only to agents who are available and have the inbox open. |
-| **New Conversation** (pencil button) | Starts a conversation with a contact or a number. |
+| **New conversation** (pencil button) | Starts a conversation with a contact or a number. |
 
 <YouTube video="messaging-inbox-filters" title="Video overview of filtering the messaging inbox: the filter menu, Assigned to, Queue and Campaign, and who sees which filter" />
 
@@ -67,7 +67,7 @@ Open a conversation to read the thread. At the top:
 - The header shows the customer's name and their own number. When the conversation is linked to a contact or a lead, the name opens that record and a **Contact** or **Lead** badge says which it is. **Our number** under the header is the number the conversation runs on.
 - **Claim** makes you the owner and removes it from the shared inbox. Replying to a conversation nobody holds claims it for you too. Replying never takes a conversation from an agent who already holds it.
 - **Transfer** hands it to a person or back to a queue. See [Transfer a conversation](#transfer-a-conversation).
-- **Close** or **Mark Spam** finishes it; **Reopen** brings it back.
+- **Close** or **Mark spam** finishes it; **Reopen** brings it back.
 - The **channel tabs** show one icon per channel. The channel on screen is highlighted. A channel with unread messages carries a red badge with the count. A channel where the customer has an address but no conversation yet opens a new message on that channel. A channel where the customer cannot be reached is greyed out.
 
 This screencast opens the **Unassigned** view, claims a conversation, closes it (a closed conversation shows *This conversation is closed and cannot be replied to*), and reopens it:
@@ -121,7 +121,7 @@ Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF 
 
 Keep the customers you message most one click away.
 
-- **Add a favorite:** open their conversation and click **Add to Favorites** at the top, beside **Transfer**, or on the **Customer** card. The button then reads **Favorite**; click it again to remove them.
+- **Add a favorite:** open their conversation and click **Add to favorites** at the top, beside **Transfer**, or on the **Customer** card. The button then reads **Favorite**; click it again to remove them.
 - **See your favorites:** click the **star button** beside the filter above the conversation list, or choose **Favorites** in the filter menu, which also shows how many you have. Each favorite shows their latest conversation; one with none yet says *No conversation yet: click to write* and opens a new message. Your favorites also appear in a row above the conversation list, and the list's search narrows them too.
 
 Your favorites are your own, up to 100 customers; other agents do not see them.
@@ -151,7 +151,7 @@ Who can transfer and to whom:
 
 <YouTube video="messaging-inbox" title="Video of starting a new conversation" start={321} end={357} />
 
-1. Click the **New Conversation** (pencil) button.
+1. Click the **New conversation** (pencil) button.
 2. Pick **From**, the number you send from (it decides the channel).
 3. In **To**, search for contacts reachable on that channel; add other numbers under **Other**, separated by commas.
 4. Write your message and click **Send**.
@@ -197,7 +197,7 @@ A message the provider does not accept is tried again after 1, 5, 15 and 60 minu
 
 ## The email suppression list
 
-Nothing is sent to an address on **Interaction Center** → **Management** → **Email Suppressions**, from any of your email addresses. A row shows the address, why it is there (**Bounced**, **Kept bouncing**, **Spam complaint** or **Added by hand**), since when, and a note. Bounces and complaints add addresses by themselves. **Add an Address** suppresses one by hand: enter the **Email address** and a **Note**, and click **Suppress**. **Remove** takes an address off the list so it can be emailed again; do that only when you know the address works. Tick several rows to remove them together. See [Send email at volume](../omnichannel/email.md#send-email-at-volume).
+Nothing is sent to an address on **Interaction center** → **Management** → **Email suppressions**, from any of your email addresses. A row shows the address, why it is there (**Bounced**, **Kept bouncing**, **Spam complaint** or **Added by hand**), since when, and a note. Bounces and complaints add addresses by themselves. **Add an address** suppresses one by hand: enter the **Email address** and a **Note**, and click **Suppress**. **Remove** takes an address off the list so it can be emailed again; do that only when you know the address works. Tick several rows to remove them together. See [Send email at volume](../omnichannel/email.md#send-email-at-volume).
 
 <YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of the email suppression list" start={293} end={355} />
 

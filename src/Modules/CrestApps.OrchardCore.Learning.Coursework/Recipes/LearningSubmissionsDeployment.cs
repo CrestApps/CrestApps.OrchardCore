@@ -170,6 +170,8 @@ internal sealed class LearningSubmissionsDeploymentSource : DeploymentSourceBase
 
 internal sealed class LearningSubmissionsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningSubmissionsDeploymentStep>
 {
+    private static readonly LocalizationSource _courseworkSubmissionsSource = LocalizationSource.Create<LearningSubmissionsDeploymentStepDisplayDriver>("Coursework submissions");
+
     private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
@@ -197,7 +199,7 @@ internal sealed class LearningSubmissionsDeploymentStepDisplayDriver : DisplayDr
                     .ListAsync())
                 .Select(index => new SelectListItem(index.DisplayText, index.ContentItemId, index.ContentItemId == step.CourseworkId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "1").Card(S["Coursework Submissions"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_courseworkSubmissionsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(LearningSubmissionsDeploymentStep step, UpdateEditorContext context)
     {

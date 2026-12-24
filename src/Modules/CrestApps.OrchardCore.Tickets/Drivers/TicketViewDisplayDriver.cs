@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -13,6 +14,9 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketViewDisplayDriver : TicketSettingsDisplayDriverBase<TicketView>
 {
+    private static readonly LocalizationSource _viewSource = LocalizationSource.Create<TicketViewDisplayDriver>("View");
+    private static readonly LocalizationSource _whichTicketsItListsSource = LocalizationSource.Create<TicketViewDisplayDriver>("Which tickets it lists");
+
     private readonly ICatalog<TicketDesk> _desks;
 
     internal readonly IStringLocalizer S;
@@ -66,9 +70,9 @@ internal sealed class TicketViewDisplayDriver : TicketSettingsDisplayDriverBase<
 
         return Combine(
             Initialize<TicketViewViewModel>("TicketViewFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["View"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_viewSource, "10")),
             Initialize<TicketViewViewModel>("TicketViewFilters_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Which Tickets It Lists"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_whichTicketsItListsSource, "20")));
     }
 
     /// <inheritdoc/>

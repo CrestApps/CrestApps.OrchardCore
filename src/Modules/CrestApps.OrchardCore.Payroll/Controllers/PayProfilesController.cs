@@ -247,7 +247,7 @@ public sealed class PayProfilesController : Controller
 
         if (taxId is null)
         {
-            await _notifier.ErrorAsync(H["The tax id can't be read on this site, for example after the database was copied from another one. Enter it again."]);
+            await _notifier.ErrorAsync(H["The tax ID can't be read on this site, for example after the database was copied from another one. Enter it again."]);
 
             return RedirectToAction(nameof(Edit), new { id });
         }

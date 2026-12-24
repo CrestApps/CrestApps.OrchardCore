@@ -26,7 +26,7 @@ The video covers why the AI needs to remember each contact, how the note, the pr
 
 Each contact can have a short note, up to 2,000 characters, of what the AI remembers about them: preferences, facts that are still true, and anything still open, such as a refund they are waiting for. The note is shared by every AI profile and every channel, so a customer who texted last week is remembered when they call.
 
-Turn it on for each AI profile, on the **Data Processing & Metrics** tab:
+Turn it on for each AI profile, on the **Data processing and metrics** tab:
 
 | Option | What it does |
 | --- | --- |
@@ -45,7 +45,7 @@ To build a note from a contact's past conversations, for example after turning m
 
 <YouTube video="ai-contact-memory-and-integrations" title="Video of choosing what is remembered" start={190} end={215} />
 
-What the AI keeps in a note follows built-in instructions. To change them, for example to keep only open orders or to write the note in another language, go to **Settings** → **Artificial Intelligence** and write your own **Memory instructions** under **Contact memory**. Leave them empty to go back to the built-in ones. The note is kept to 2,000 characters either way.
+What the AI keeps in a note follows built-in instructions. To change them, for example to keep only open orders or to write the note in another language, go to **Settings** → **Artificial intelligence** and write your own **Memory instructions** under **Contact memory**. Leave them empty to go back to the built-in ones. The note is kept to 2,000 characters either way.
 
 :::note[Payment details and secrets]
 The note is written by the utility model, which is told never to keep card numbers, passwords or other secrets. Still, check the notes of profiles that handle sensitive matters, and leave **Save to contact memory** off where it is not needed.
@@ -55,7 +55,7 @@ The note is written by the utility model, which is told never to keep card numbe
 
 <YouTube video="ai-contact-memory-and-integrations" title="Video of updating memory from a workflow" start={215} end={253} />
 
-The **Update Contact Memory** task (under **AI Conversations**) rewrites a contact's note from a finished conversation, whatever the profile's own setting. Use it when only some conversations should be remembered, for example after an **If/Else** on the disposition. **Conversation** defaults to the session the event was raised for, and **Contact** to the contact the call or text was with.
+The **Update Contact Memory** task (under **AI conversations**) rewrites a contact's note from a finished conversation, whatever the profile's own setting. Use it when only some conversations should be remembered, for example after an **If/Else** on the disposition. **Conversation** defaults to the session the event was raised for, and **Contact** to the contact the call or text was with.
 
 ## Send signed webhooks
 
@@ -96,7 +96,7 @@ This video adds a webhook, picks the AI events, reads the deliveries and then ch
 
 <YouTube video="ai-webhooks" title="Video of AI Webhooks: adding a webhook, the AI events, the deliveries and managing them" />
 
-Click **Add Webhook**, enter the **Name** and the **URL** (HTTPS), leave the **On** switch on, and choose the events to send: tick **Every event, those added later too**, or tick the events you want under **AI**. Save, and the webhook's page shows the **Signing secret** to copy into the receiver. Webhooks you had added under **Artificial Intelligence** → **Webhooks** were moved there, with the same secret.
+Click **Add webhook**, enter the **Name** and the **URL** (HTTPS), leave the **On** switch on, and choose the events to send: tick **Every event, those added later too**, or tick the events you want under **AI**. Save, and the webhook's page shows the **Signing secret** to copy into the receiver. Webhooks you had added under **Artificial intelligence** → **Webhooks** were moved there, with the same secret.
 
 The form shows these events:
 
@@ -118,11 +118,11 @@ Click **Deliveries** to see what was sent: each event, the receiver's answer and
 
 <YouTube video="ai-webhooks" title="Video of the deliveries of a webhook: status, attempts, send again and the test event" start={184} end={244} />
 
-A delivery that isn't answered with a 2xx status is tried again after 1, 5 and 30 minutes, then 2, 6, 12 and 24 hours; an address on the site's own network is refused at once, and the page says so. **Send again** sends a delivery once more, and **Send a Test Event** sends `webhook.ping` to check the receiver.
+A delivery that isn't answered with a 2xx status is tried again after 1, 5 and 30 minutes, then 2, 6, 12 and 24 hours; an address on the site's own network is refused at once, and the page says so. **Send again** sends a delivery once more, and **Send a test event** sends `webhook.ping` to check the receiver.
 
-To change a webhook, click **Edit**: you can switch it **Off** without deleting it, change the events, and click **New Secret** when the receiver must get a new signing secret (the old one stops working at once). **Delete** removes the webhook and its deliveries. A role needs the **Manage webhooks** permission to do any of this.
+To change a webhook, click **Edit**: you can switch it **Off** without deleting it, change the events, and click **New secret** when the receiver must get a new signing secret (the old one stops working at once). **Delete** removes the webhook and its deliveries. A role needs the **Manage webhooks** permission to do any of this.
 
-To move webhooks to another site, add the **Webhook subscriptions** step to a deployment plan under **Tools** → **Deployments**. An AI profile can also manage webhooks in a chat: on its **Capabilities** tab, give it the **Webhooks Agent** and the **Webhooks** tools.
+To move webhooks to another site, add the **Webhook subscriptions** step to a deployment plan under **Tools** → **Deployments**. An AI profile can also manage webhooks in a chat: on its **Capabilities** tab, give it the **Webhooks agent** and the **Webhooks** tools.
 
 ## Calendars
 
@@ -143,7 +143,7 @@ The same way, workflows keep a CRM such as HubSpot or Salesforce up to date:
 - **Look a caller up before the AI answers**: in an **AI Conversation Starting** workflow, an **HTTP Request** to the CRM's search API with `{{ Workflow.Input.CustomerAddress }}`, then **Set Conversation Variables** with what it returns.
 - **Let the AI update a record**: a **Workflow** tool instance whose workflow calls the CRM's update API.
 - **Log the conversation**: an **AI Chat Session Post-Processed** workflow with an **HTTP Request** that creates a CRM activity with the summary and the transcript.
-- **Start an AI call from the CRM**: the CRM's own automation calls the [AI API](../../ai/conversations-api.md) (`POST /api/ai/v1/calls`) with an API key, or an **HTTP Request Event** workflow that runs **Create AI Activity**. You make the key under **Artificial Intelligence** → **API Keys** (see [API Keys](api-keys.md)): a server key, with the calls area ticked and a role that may create activities. This part of the video makes that key.
+- **Start an AI call from the CRM**: the CRM's own automation calls the [AI API](../../ai/conversations-api.md) (`POST /api/ai/v1/calls`) with an API key, or an **HTTP Request Event** workflow that runs **Create AI Activity**. You make the key under **Artificial intelligence** → **API keys** (see [API Keys](api-keys.md)): a server key, with the calls area ticked and a role that may create activities. This part of the video makes that key.
 
 <YouTube video="ai-api-keys" title="Video of making a server key for a CRM that starts AI calls" start={81} end={166} />
 

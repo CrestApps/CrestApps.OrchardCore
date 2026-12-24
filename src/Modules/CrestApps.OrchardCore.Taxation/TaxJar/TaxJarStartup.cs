@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Settings;
@@ -40,6 +41,9 @@ public sealed class TaxJarStartup : StartupBase
 /// </summary>
 public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettings>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<TaxJarSettingsDisplayDriver>("Connection");
+    private static readonly LocalizationSource _countriesSource = LocalizationSource.Create<TaxJarSettingsDisplayDriver>("Countries");
+
     public const string GroupId = "taxjar";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -69,11 +73,11 @@ public sealed class TaxJarSettingsDisplayDriver : SiteDisplayDriver<TaxJarSettin
     public override IDisplayResult Edit(ISite site, TaxJarSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<TaxJarSettingsViewModel>("TaxJarSettings_Edit", model => Populate(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Connection"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_connectionSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TaxationPermissions.ManageTaxation))
                 .OnGroup(SettingsGroupId),
             Initialize<TaxJarSettingsViewModel>("TaxJarSettingsCountries_Edit", model => Populate(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Countries"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_countriesSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TaxationPermissions.ManageTaxation))
                 .OnGroup(SettingsGroupId));
 

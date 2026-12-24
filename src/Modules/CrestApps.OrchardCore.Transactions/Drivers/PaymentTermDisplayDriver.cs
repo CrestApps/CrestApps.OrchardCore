@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -14,6 +15,10 @@ namespace CrestApps.OrchardCore.Transactions.Drivers;
 /// </summary>
 public sealed class PaymentTermDisplayDriver : DisplayDriver<PaymentTerm>
 {
+    private static readonly LocalizationSource _termSource = LocalizationSource.Create<PaymentTermDisplayDriver>("Term");
+    private static readonly LocalizationSource _whenItIsDueSource = LocalizationSource.Create<PaymentTermDisplayDriver>("When it is due");
+    private static readonly LocalizationSource _earlyPaymentDiscountSource = LocalizationSource.Create<PaymentTermDisplayDriver>("Early-payment discount");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -53,7 +58,7 @@ public sealed class PaymentTermDisplayDriver : DisplayDriver<PaymentTerm>
     /// <inheritdoc/>
     public override IDisplayResult Edit(PaymentTerm term, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<PaymentTermViewModel>(shapeType, model =>
             {
                 model.Name = term.Name;
@@ -74,9 +79,9 @@ public sealed class PaymentTermDisplayDriver : DisplayDriver<PaymentTerm>
             }).Location(l => l.Zone("Content", position).Card(card, cardPosition));
 
         return Combine(
-            Card("PaymentTermDetails_Edit", "1", S["Term"], "10"),
-            Card("PaymentTermDue_Edit", "1.1", S["When It Is Due"], "20"),
-            Card("PaymentTermDiscount_Edit", "1.2", S["Early-Payment Discount"], "30"));
+            Card("PaymentTermDetails_Edit", "1", _termSource, "10"),
+            Card("PaymentTermDue_Edit", "1.1", _whenItIsDueSource, "20"),
+            Card("PaymentTermDiscount_Edit", "1.2", _earlyPaymentDiscountSource, "30"));
     }
 
     /// <inheritdoc/>

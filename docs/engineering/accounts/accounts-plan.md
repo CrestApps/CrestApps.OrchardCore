@@ -30,7 +30,7 @@ description: Make the Account content item the one organization record, in its o
   the account's contact by email without knowing what a contact is. The CRM implements it on the contact's primary email.
 - **Members and locations are Accounts features, not B2B data.** After review, the users who sign in for an account
   (`AccountMembersPart`, `AccountMemberIndex`, `IAccountMemberService`, roles Member/Admin, `ManageAccountMembers`) and
-  its places (`AccountLocationsPart`) moved out of `B2BAccountPart` into the **Account Members** and **Account
+  its places (`AccountLocationsPart`) moved out of `B2BAccountPart` into the **Account members** and **Account
   Locations** features of the Accounts module, so a portal or Field Service can use them without depending on
   Commerce. B2B keeps only commerce settings: terms, price list, budget, each buyer's order limit (`OrderLimits`, by
   user id) and punchout. `B2BAccount.Buyers` is read from the members. Accounts B2B stays its own project because it

@@ -20,5 +20,5 @@ public sealed class TransactionEntryReversedEvent : TransactionEventActivity
     public override string Name => nameof(TransactionEntryReversedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Entry Taken Back"];
+    public override LocalizedString DisplayText => S["Transaction entry taken back"];
 }

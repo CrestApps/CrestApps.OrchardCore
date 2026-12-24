@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.FileUpload;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class FileUploadSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<FileUploadSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FileUploadSettingsDisplayDriver>("File upload settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FileUploadSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class FileUploadSettingsDisplayDriver : SurveyControlSettingsDispl
     protected override string ControlType => SurveyControlNames.FileUpload;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["File Upload Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

@@ -1,12 +1,12 @@
 @model TaxReturnsIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TaxReturns" title="@T["Tax Returns"]" />
+    <breadcrumb name="TaxReturns" title="@T["Tax returns"]" />
 </zone>
 
 @if (!Model.HasFilingRegistrations)
 {
-    <div class="alert alert-info">@T["No tax registration files returns yet: give a registration a filing frequency under Commerce &gt; Taxation &gt; Tax Registrations."]</div>
+    <div class="alert alert-info">@T["No tax registration files returns yet: give a registration a filing frequency under 'Commerce' &gt; 'Taxation' &gt; 'Tax registrations'."]</div>
 }
 
 @* The form gives the prepare buttons of the rows their antiforgery token. *@
@@ -21,7 +21,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary" role="button" asp-action="Index" asp-controller="TaxRegistrations">@T["Tax Registrations"]</a>
+                    <a class="btn btn-secondary" role="button" asp-action="Index" asp-controller="TaxRegistrations">@T["Tax registrations"]</a>
                 </div>
             </div>
         </div>

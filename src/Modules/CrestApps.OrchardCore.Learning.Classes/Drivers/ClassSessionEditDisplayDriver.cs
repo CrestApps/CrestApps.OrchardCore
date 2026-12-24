@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Classes.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Classes.Drivers;
 
@@ -11,6 +12,10 @@ namespace CrestApps.OrchardCore.Learning.Classes.Drivers;
 /// </summary>
 internal sealed class ClassSessionEditDisplayDriver : DisplayDriver<ClassSessionEditViewModel>
 {
+    private static readonly LocalizationSource _sessionSource = LocalizationSource.Create<ClassSessionEditDisplayDriver>("Session");
+    private static readonly LocalizationSource _whereSource = LocalizationSource.Create<ClassSessionEditDisplayDriver>("Where");
+    private static readonly LocalizationSource _registrationSource = LocalizationSource.Create<ClassSessionEditDisplayDriver>("Registration");
+
     internal readonly IStringLocalizer S;
 
     public ClassSessionEditDisplayDriver(IStringLocalizer<ClassSessionEditDisplayDriver> stringLocalizer)
@@ -22,11 +27,11 @@ internal sealed class ClassSessionEditDisplayDriver : DisplayDriver<ClassSession
     {
         return Combine(
             Initialize<ClassSessionEditViewModel>("ClassSessionGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Session"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_sessionSource, "10")),
             Initialize<ClassSessionEditViewModel>("ClassSessionWhere_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Where"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_whereSource, "20")),
             Initialize<ClassSessionEditViewModel>("ClassSessionRegistration_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Registration"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_registrationSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ClassSessionEditViewModel model, UpdateEditorContext context)

@@ -7,6 +7,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Wizard.Drivers;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Wizard.Drivers;
 /// </summary>
 public sealed class WizardPartSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<WizardPart>
 {
+    private static readonly LocalizationSource _stepsSource = LocalizationSource.Create<WizardPartSettingsDisplayDriver>("Steps");
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<WizardPartSettingsDisplayDriver>("Behavior");
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +58,7 @@ public sealed class WizardPartSettingsDisplayDriver : ContentTypePartDefinitionD
                 {
                     model.ContentTypes.Add(contentTypeDefinition.Name, contentTypeDefinition.DisplayName);
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Steps"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_stepsSource, "10")),
             Initialize<WizardPartSettingsViewModel>("WizardPartSettingsBehavior_Edit", model =>
             {
                 var settings = contentTypePartDefinition.GetSettings<WizardPartSettings>();
@@ -62,7 +66,7 @@ public sealed class WizardPartSettingsDisplayDriver : ContentTypePartDefinitionD
                 model.WizardPartSettings = settings;
                 model.RequiresAuthenticatedUser = settings.RequiresAuthenticatedUser;
                 model.CompletionPolicy = settings.CompletionPolicy;
-            }).Location(l => l.Zone("Content", "2").Card(S["Behavior"], "15")));
+            }).Location(l => l.Zone("Content", "2").Card(_behaviorSource, "15")));
     }
 
     /// <inheritdoc/>

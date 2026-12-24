@@ -15,7 +15,7 @@
 
 <zone Name="Title">
     <breadcrumb name="WaiverSignaturesDetails" title="@T["Signature of {0}", signature.SignedForName]">
-        <breadcrumb-item id="WaiverSignaturesIndex" action="Index" controller="WaiverSignatures" area="CrestApps.OrchardCore.Waivers" permission="@WaiversPermissions.ViewWaiverSignatures.Name">@T["Signed Waivers"]</breadcrumb-item>
+        <breadcrumb-item id="WaiverSignaturesIndex" action="Index" controller="WaiverSignatures" area="CrestApps.OrchardCore.Waivers" permission="@WaiversPermissions.ViewWaiverSignatures.Name">@T["Signed waivers"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -120,6 +120,6 @@
         {
             <button type="submit" class="btn btn-danger">@T["Withdraw"]</button>
         }
-        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to Signed Waivers"]</a>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to signed waivers"]</a>
     </div>
 </form>

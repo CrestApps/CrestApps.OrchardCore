@@ -3,7 +3,7 @@
 @model ProductPartSettingsViewModel
 
 <div class="ocat-wrapper" asp-validation-class-for="Type">
-    <label asp-for="Type" class="ocat-label">@T["Product Type"]</label>
+    <label asp-for="Type" class="ocat-label">@T["Product type"]</label>
     <div class="ocat-end">
         <select asp-for="Type" asp-items="Model.Types" class="form-select"></select>
         <span asp-validation-for="Type"></span>

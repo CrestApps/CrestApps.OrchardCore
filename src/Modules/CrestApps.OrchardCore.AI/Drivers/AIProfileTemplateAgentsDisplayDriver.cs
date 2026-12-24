@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AIProfileTemplateAgentsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _agentsAndToolsSource = LocalizationSource.Create<AIProfileTemplateAgentsDisplayDriver>("Agents and tools");
+
     private readonly IAIProfileManager _profileManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -66,7 +70,7 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
                 Description = agent.Description,
                 IsSelected = selectedNames.Contains(agent.Name, StringComparer.OrdinalIgnoreCase),
             }).OrderBy(entry => entry.DisplayText).ToArray();
-        }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents & Tools"], "10"))
+        }).Location(l => l.Zone("Content", "5").Tab(_capabilitiesSource, "8").Card(_agentsAndToolsSource, "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

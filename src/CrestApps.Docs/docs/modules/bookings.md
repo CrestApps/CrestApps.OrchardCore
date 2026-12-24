@@ -78,7 +78,7 @@ A time slot whose product allows it (`MaxOccurrences` of 2 or more) can be booke
 - **Booking it:** `BookingService.BookAsync` makes a `Booking` for each time, with the same `SeriesId`, `SeriesRule`, `SeriesIndex` (from 1) and `SeriesCount`, and holds them one by one, all or none. A time that's taken by then, here or on the resource calendar, gives back what the series held and refuses the order, naming the time. The line's total is split across the times by each one's own price or the product's, so each booking's `Total` is its share. Each time is a calendar event of its own, and reserves the resource of its own.
 - **Canceling it:** `CancelAsync` cancels one time; `CancelRestOfSeriesAsync` cancels a time and every later one still booked (`ListRestOfSeriesAsync`), with one refund, one order note and one email (`BookingEmailSender.SendCanceledAsync` with the bookings). `QuoteCancellationAsync` takes a list of bookings and adds up each one's refund under its own date's fee. While other bookings of the order are still booked, the balance isn't canceled: only the canceled bookings' share of it is waived on its transaction.
 
-The admin booking page lists the series, with **Cancel This Time** and **Cancel the Rest of the Series**. The `getBooking` AI tool reports `seriesIndex`, `seriesCount`, `repeats` and `restOfSeriesCancellation`, and `cancelBooking` takes `restOfSeries`.
+The admin booking page lists the series, with **Cancel this time** and **Cancel the rest of the series**. The `getBooking` AI tool reports `seriesIndex`, `seriesCount`, `repeats` and `restOfSeriesCancellation`, and `cancelBooking` takes `restOfSeries`.
 
 ## Orders and bookings
 
@@ -116,7 +116,7 @@ The balance's transaction carries its charge from the start (`DeferredBalanceDeb
 
 <YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Bookings Agent about bookings" start={245} end={271} />
 
-The **Bookings Agent** lists the coming bookings with the balance still owed, and the dates of a tour with their capacity and price. Tick it on the profile; the role needs **Access AI agent - Bookings Agent**.
+The **Bookings agent** lists the coming bookings with the balance still owed, and the dates of a tour with their capacity and price. Tick it on the profile; the role needs **Access AI agent - Bookings Agent**.
 
 ## Cancellation
 
@@ -150,12 +150,12 @@ The **Bookings Agent** lists the coming bookings with the balance still owed, an
 
 ## Waitlist
 
-When `Waitlist` is on, a departure date with no places left shows **Join the Waitlist** under the date picker. `BookingWaitlistController` (`bookings/waitlist`) calls `BookingWaitlistService.JoinAsync` (Bookings.Core), which keeps a `BookingWaitlistEntry` (name, email or account, how many places, and optionally who they are for) only while the date is full, once per person and date. Entries are stored through `IBookingWaitlistStore` and indexed by `BookingWaitlistEntryIndex`. A guest can give any address, so joining counts against the `booking-waitlist-join-network` attempt policy (60 an hour per network, apart from the checkouts the network starts), and with Orchard Core's Rate Limits feature on it is in the `booking-waitlist` request group: 10 per 10 minutes per network.
+When `Waitlist` is on, a departure date with no places left shows **Join the waitlist** under the date picker. `BookingWaitlistController` (`bookings/waitlist`) calls `BookingWaitlistService.JoinAsync` (Bookings.Core), which keeps a `BookingWaitlistEntry` (name, email or account, how many places, and optionally who they are for) only while the date is full, once per person and date. Entries are stored through `IBookingWaitlistStore` and indexed by `BookingWaitlistEntryIndex`. A guest can give any address, so joining counts against the `booking-waitlist-join-network` attempt policy (60 an hour per network, apart from the checkouts the network starts), and with Orchard Core's Rate Limits feature on it is in the `booking-waitlist` request group: 10 per 10 minutes per network.
 
 - **Offers.** When places free up (a canceled or released booking, a hold that expired unpaid, a date given more capacity or reopened), `OfferAsync` offers them to the people waiting in the order they joined. A party that doesn't fit yet keeps its place in line, so nobody jumps it. Offered places are counted in `BookingSlot.Offered` and taken off `Remaining`: nobody else can book them.
 - **The offer link.** `IBookingWaitlistHandler.OfferedAsync` sends the email with a signed link (`SignedTokenService`, purpose `CrestApps.Bookings.WaitlistOffer`) to `bookings/waitlist/offer`, which opens the product's page on the offered date. The picker posts the token as `details[booking.offer]`; the cart line keeps the entry's id, and `BookingCapacityService.HoldAsync` turns the offered places into the booking's hold and marks the entry *Booked*. Places the booking doesn't use pass to the next person.
 - **Expiry.** An offer lasts `WaitlistOfferHours`, never past the date's start. The background task ends offers that ran out and passes their places on, and closes entries whose date has passed. A hold rolled back from an offer reopens it.
-- **Admin.** **Commerce** → **Booking Waitlist** lists entries by status, product and date, and **Remove** takes someone off the list. Each departure's **Dates** page shows who is waiting and offered on each date.
+- **Admin.** **Commerce** → **Booking waitlist** lists entries by status, product and date, and **Remove** takes someone off the list. Each departure's **Dates** page shows who is waiting and offered on each date.
 - **Hooks.** `IBookingWaitlistHandler` (`JoinedAsync`, `OfferedAsync`, `OfferExpiredAsync`) follows the waitlist.
 
 Waitlist entries are exported and erased with a person's other booking data.
@@ -253,7 +253,7 @@ The product's price a provider starts from in the cart is the one the Products p
 
 <YouTube video="bookings-workflows" title="Video of the booking events in the workflow editor and a workflow for paid bookings" />
 
-With `OrchardCore.Workflows` enabled, Bookings adds these events in the **Commerce** category. `BookingWorkflowHandler` (an `IBookingHandler`) picks them when a booking is saved and triggers them in a deferred task once the session commits, correlated by the booking id. A save can raise more than one, such as **Booking Created** and **Booking Confirmed** for a booking paid at once. The payment events come from `BookingPaymentWorkflowHandler` (an `IBookingPaymentHandler`), one for each booking the money is for, also in a deferred task once the session commits.
+With `OrchardCore.Workflows` enabled, Bookings adds these events in the **Commerce** category. `BookingWorkflowHandler` (an `IBookingHandler`) picks them when a booking is saved and triggers them in a deferred task once the session commits, correlated by the booking id. A save can raise more than one, such as **Booking created** and **Booking confirmed** for a booking paid at once. The payment events come from `BookingPaymentWorkflowHandler` (an `IBookingPaymentHandler`), one for each booking the money is for, also in a deferred task once the session commits.
 
 | Event | Raised when |
 | --- | --- |
@@ -285,9 +285,9 @@ The payment events add:
 | Key | Value |
 | --- | --- |
 | `Amount`, `Currency` | What was paid, charged or refunded, for the whole order. An order with two bookings raises the event twice, each with the same amount. |
-| `PaymentKind` | `FullPayment`, `Deposit` or `Balance`; empty for **Booking Refunded**. |
+| `PaymentKind` | `FullPayment`, `Deposit` or `Balance`; empty for **Booking refunded**. |
 | `Reason` | Why the charge failed, or the refund's reason. |
-| `IsFinal` | For **Booking Payment Failed**, `true` when the charge isn't tried again and the buyer pays from the invoice's pay link. |
+| `IsFinal` | For **Booking payment failed**, `true` when the charge isn't tried again and the buyer pays from the invoice's pay link. |
 | `PaymentReference` | The order's checkout session, the balance's ledger transaction, or the refund's id. |
 
 ## Bookings on the calendar

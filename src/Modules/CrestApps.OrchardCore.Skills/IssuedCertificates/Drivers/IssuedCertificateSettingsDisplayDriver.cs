@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Skills.IssuedCertificates.Drivers;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Skills.IssuedCertificates.Drivers;
 /// </summary>
 internal sealed class IssuedCertificateSettingsDisplayDriver : DisplayDriver<Certification>
 {
+    private static readonly LocalizationSource _issuedCertificatesSource = LocalizationSource.Create<IssuedCertificateSettingsDisplayDriver>("Issued certificates");
+
     private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
@@ -44,7 +47,7 @@ internal sealed class IssuedCertificateSettingsDisplayDriver : DisplayDriver<Cer
             model.TemplateOptions = templates
                 .Select(index => new SelectListItem(index.DisplayText, index.ContentItemId, index.ContentItemId == certification.CertificateTemplateId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Issued Certificates"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_issuedCertificatesSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Certification certification, UpdateEditorContext context)

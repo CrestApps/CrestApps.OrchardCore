@@ -65,7 +65,7 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header">@T["When the Page Shows"]</div>
+            <div class="card-header">@T["When the page shows"]</div>
             <div class="card-body">
                 <div class="ocat-wrapper">
                     <label asp-for="VisibilityMode" class="ocat-label">@T["Shows"]</label>
@@ -107,12 +107,12 @@
                 <template data-repeater-template>
                     <partial name="_SurveyBranchRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Branches).ToString() }" />
                 </template>
-                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add disabled="@(Model.Targets.Count == 0)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Branch"]</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add disabled="@(Model.Targets.Count == 0)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add branch"]</button>
             </div>
         </div>
 
         <div class="card mb-3">
-            <div class="card-header">@T["Question Pools"]</div>
+            <div class="card-header">@T["Question pools"]</div>
             <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Pools)">
                 <p class="hint">@T["A pool shows each respondent a random number of its questions. Put a question in a pool from the question editor, or draw from a question bank."]</p>
                 <div data-repeater-items>
@@ -124,13 +124,13 @@
                 <template data-repeater-template>
                     <partial name="_SurveyPoolRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Pools).ToString() }" />
                 </template>
-                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Pool"]</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add pool"]</button>
             </div>
         </div>
 
         <div class="ocat-wrapper">
             <div class="ocat-end-offset">
-                <button type="submit" class="btn btn-primary">@T["Save Page"]</button>
+                <button type="submit" class="btn btn-primary">@T["Save page"]</button>
                 <span class="hint dashed d-block mt-1">@T["Saves this page to the draft. Save draft at the bottom of the page also saves it."]</span>
             </div>
         </div>

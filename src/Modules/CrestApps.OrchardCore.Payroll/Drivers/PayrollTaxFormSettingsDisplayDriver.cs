@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxForm>
 {
+    private static readonly LocalizationSource _payrollSource = LocalizationSource.Create<PayrollTaxFormSettingsDisplayDriver>("Payroll");
+
     internal readonly IStringLocalizer S;
 
     public PayrollTaxFormSettingsDisplayDriver(IStringLocalizer<PayrollTaxFormSettingsDisplayDriver> stringLocalizer)
@@ -30,7 +33,7 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
             model.PeopleJurisdiction = settings.PeopleJurisdiction;
             model.ListJurisdictionAmounts = settings.ListJurisdictionAmounts;
             model.PayCodeFieldPrefix = settings.PayCodeFieldPrefix;
-        }).Location(l => l.Zone("Content", "2").Card(S["Payroll"], "20"))
+        }).Location(l => l.Zone("Content", "2").Card(_payrollSource, "20"))
         .RenderWhen(() => Task.FromResult(IsPayroll(form)));
 
     public override async Task<IDisplayResult> UpdateAsync(TaxForm form, UpdateEditorContext context)

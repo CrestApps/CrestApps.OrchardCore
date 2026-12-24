@@ -167,7 +167,7 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
             case ClientAuthenticationType.ApiKey:
                 values.ApiKeyHeaderName = model.ApiKeyHeaderName;
                 values.ApiKeyPrefix = model.ApiKeyPrefix;
-                values.ApiKey = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.ApiKey, keep), model.ApiKey, nameof(model.ApiKey), S["API Key is required."]);
+                values.ApiKey = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.ApiKey, keep), model.ApiKey, nameof(model.ApiKey), S["API key is required."]);
                 break;
 
             case ClientAuthenticationType.Basic:
@@ -182,18 +182,18 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
 
             case ClientAuthenticationType.OAuth2ClientCredentials:
                 ApplyOAuth2CommonFields(context, model, values);
-                values.OAuth2ClientSecret = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2ClientSecret, keep), model.OAuth2ClientSecret, nameof(model.OAuth2ClientSecret), S["Client Secret is required."]);
+                values.OAuth2ClientSecret = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2ClientSecret, keep), model.OAuth2ClientSecret, nameof(model.OAuth2ClientSecret), S["Client secret is required."]);
                 break;
 
             case ClientAuthenticationType.OAuth2PrivateKeyJwt:
                 ApplyOAuth2CommonFields(context, model, values);
                 values.OAuth2KeyId = model.OAuth2KeyId;
-                values.OAuth2PrivateKey = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2PrivateKey, keep), model.OAuth2PrivateKey, nameof(model.OAuth2PrivateKey), S["Private Key is required."]);
+                values.OAuth2PrivateKey = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2PrivateKey, keep), model.OAuth2PrivateKey, nameof(model.OAuth2PrivateKey), S["Private key is required."]);
                 break;
 
             case ClientAuthenticationType.OAuth2Mtls:
                 ApplyOAuth2CommonFields(context, model, values);
-                values.OAuth2ClientCertificate = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2ClientCertificate, keep), model.OAuth2ClientCertificate, nameof(model.OAuth2ClientCertificate), S["Client Certificate is required."]);
+                values.OAuth2ClientCertificate = ApplyRequiredSecret(context, SecretDestination.Keep(metadata.OAuth2ClientCertificate, keep), model.OAuth2ClientCertificate, nameof(model.OAuth2ClientCertificate), S["Client certificate is required."]);
                 values.OAuth2ClientCertificatePassword = _dataProtectionProvider.ApplySecret(_protectionPurpose, SecretDestination.Keep(metadata.OAuth2ClientCertificatePassword, keep), model.OAuth2ClientCertificatePassword);
                 break;
 
@@ -224,11 +224,11 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
     {
         if (string.IsNullOrEmpty(model.OAuth2TokenEndpoint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["Token Endpoint is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["Token endpoint is required."]);
         }
         else if (!Uri.TryCreate(model.OAuth2TokenEndpoint, UriKind.Absolute, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["Invalid Token Endpoint URL."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["Invalid token endpoint URL."]);
         }
         else if (!(_endpointPolicy?.IsAllowed(model.OAuth2TokenEndpoint) ?? AIEgress.IsAllowedEndpoint(model.OAuth2TokenEndpoint, isDevelopment: false, options: null)))
         {

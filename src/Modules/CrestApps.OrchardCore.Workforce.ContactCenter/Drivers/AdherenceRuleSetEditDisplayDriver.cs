@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 /// </summary>
 internal sealed class AdherenceRuleSetEditDisplayDriver : DisplayDriver<AdherenceRuleSetEditViewModel>
 {
+    private static readonly LocalizationSource _ruleSetSource = LocalizationSource.Create<AdherenceRuleSetEditDisplayDriver>("Rule set");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -28,7 +31,7 @@ internal sealed class AdherenceRuleSetEditDisplayDriver : DisplayDriver<Adherenc
         var results = new List<IDisplayResult>
         {
             Initialize<AdherenceRuleSetEditViewModel>("AdherenceRuleSetGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Rule Set"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_ruleSetSource, "10")),
         };
 
         for (var i = 0; i < model.Rules.Count; i++)

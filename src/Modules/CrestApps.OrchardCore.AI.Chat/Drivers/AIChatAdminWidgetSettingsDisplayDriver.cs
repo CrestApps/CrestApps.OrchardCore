@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<AIChatAdminWidgetSettings>
 {
+    private static readonly LocalizationSource _adminWidgetSource = LocalizationSource.Create<AIChatAdminWidgetSettingsDisplayDriver>("Admin widget");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIProfileManager _profileManager;
@@ -61,7 +64,7 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
                 .OrderBy(p => p.DisplayText ?? p.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(p => new SelectListItem(p.DisplayText ?? p.Name, p.ItemId));
         })
-        .Location(l => l.Zone("Content", "7").Card(S["Admin Widget"], "1"))
+        .Location(l => l.Zone("Content", "7").Card(_adminWidgetSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AIPermissions.ManageAIProfiles));
     }

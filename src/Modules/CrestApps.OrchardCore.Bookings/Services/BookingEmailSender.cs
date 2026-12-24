@@ -117,7 +117,7 @@ public sealed class BookingEmailSender
         return SendAsync(null, entry.CustomerEmail, entry.CustomerName, () =>
             (S["Places freed up: {0}", entry.Title].Value,
             S["Places freed up on a date you're waiting for. They're kept for you until {0}; after that they pass to the next person.", expires].Value,
-            [Describe(entry)]), cancellationToken, string.IsNullOrEmpty(bookUrl) ? null : (bookUrl, S["Book Your Places"].Value));
+            [Describe(entry)]), cancellationToken, string.IsNullOrEmpty(bookUrl) ? null : (bookUrl, S["Book your places"].Value));
     }
 
     private string Describe(BookingWaitlistEntry entry)

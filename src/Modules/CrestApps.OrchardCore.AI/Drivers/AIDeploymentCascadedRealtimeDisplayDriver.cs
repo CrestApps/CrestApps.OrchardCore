@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIDeploymentCascadedRealtimeDisplayDriver : DisplayDriver<AIDeployment>
 {
+    private static readonly LocalizationSource _cascadedRealtimeSource = LocalizationSource.Create<AIDeploymentCascadedRealtimeDisplayDriver>("Cascaded realtime");
+
     private readonly IAIDeploymentStore _deploymentStore;
     private readonly IAIDeploymentCapabilityService _capabilityService;
 
@@ -73,7 +76,7 @@ internal sealed class AIDeploymentCascadedRealtimeDisplayDriver : DisplayDriver<
             model.TextToSpeechDeployments = BuildSelectList(
                 deployments.Where(candidate => _capabilityService.GetCapabilities(candidate).SupportsFeature(AIDeploymentFeatureNames.TextToSpeech)),
                 S["Select a deployment that speaks the reply"]);
-        }).Location(l => l.Zone("Content", "8").Card(S["Cascaded Realtime"], "20"));
+        }).Location(l => l.Zone("Content", "8").Card(_cascadedRealtimeSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDeployment deployment, UpdateEditorContext context)

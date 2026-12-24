@@ -71,7 +71,7 @@ Add the following section to `appsettings.json`:
 
 `ClientName` ties a deployment to its provider and `ConnectionName` to the connection it authenticates
 with. `Features` declares what the model can do; which deployment serves chat, utility, embedding and the
-rest is decided by the deployment slots under **Configuration** → **Artificial Intelligence** ->
+rest is decided by the deployment slots under **Configuration** → **Artificial intelligence** ->
 **Settings**. See [Model capabilities](../model-capabilities.md) for the full list of features and slots.
 
 Valid values for `AuthenticationType` are `Default`, `ManagedIdentity`, and `ApiKey`. If using `ApiKey`, the `ApiKey` field is required.
@@ -194,8 +194,8 @@ This is useful when:
 
 ### How to create an Azure Speech deployment
 
-1. Navigate to **Artificial Intelligence** → **Deployments** in the admin dashboard.
-2. Click **Add Deployment** and select **Azure AI Services** as the provider.
+1. Navigate to **Artificial intelligence** → **Deployments** in the admin dashboard.
+2. Click **Add deployment** and select **Azure AI services** as the provider.
 3. Enter the **Model name** (the **Technical name** follows it).
 4. On the **Model capabilities** card, enable the **Speech to text (transcription)** feature.
 5. Provide the **Endpoint** URL of your Azure Speech Service resource.
@@ -210,7 +210,7 @@ You can find your Speech Service endpoint and API key in the [Azure AI Foundry p
 
 ### Setting the default speech-to-text deployment
 
-After creating the deployment, go to **Settings** → **Artificial Intelligence** and select this deployment under **Default Speech-to-Text Deployment**.
+After creating the deployment, go to **Settings** → **Artificial intelligence** and select this deployment under **Default Speech-to-Text Deployment**.
 
 ### Configuring Azure Speech via appsettings.json
 

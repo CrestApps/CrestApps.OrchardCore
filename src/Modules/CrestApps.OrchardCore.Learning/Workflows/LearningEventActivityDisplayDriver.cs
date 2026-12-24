@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Learning.Workflows;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Learning.Workflows;
 public sealed class LearningEventActivityDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, LearningEventActivityViewModel>
     where TActivity : LearningEventActivity
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create("Trigger", typeof(LearningEventActivityDisplayDriver<>));
+
     private readonly CourseEditorOptions _editorOptions;
 
     internal readonly IStringLocalizer S;
@@ -34,7 +37,7 @@ public sealed class LearningEventActivityDisplayDriver<TActivity> : ActivityDisp
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
     {
         return Initialize<LearningEventActivityViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     /// <inheritdoc />

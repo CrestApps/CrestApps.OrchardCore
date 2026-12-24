@@ -28,7 +28,7 @@ internal sealed class TicketDistributionReport : IReport
 
     public static string Name => "tickets-distribution";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketDistributionReport>("Ticket Distribution");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketDistributionReport>("Ticket distribution");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketDistributionReport>("The tickets created in the period by channel, desk, ticket type, priority and where they stand now.");
 

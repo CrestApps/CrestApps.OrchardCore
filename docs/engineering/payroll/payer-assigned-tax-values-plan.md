@@ -75,8 +75,8 @@ Considered and not chosen:
 
 ### 3.3 The Company page
 
-- The **Tax Registrations** table loses **Rate %** and **Rate from**. Its columns become Jurisdiction, Agency, Account id, Deposits, Taxes.
-- A new **Assigned Rates** card lists the taxes the company is asked for. These are the rules that have a `PayerValue`, are in effect today or later, and are collected by one of the company's registered jurisdictions. Registering `US-TX` makes Texas SUI appear.
+- The **Tax registrations** table loses **Rate %** and **Rate from**. Its columns become Jurisdiction, Agency, Account id, Deposits, Taxes.
+- A new **Assigned rates** card lists the taxes the company is asked for. These are the rules that have a `PayerValue`, are in effect today or later, and are collected by one of the company's registered jurisdictions. Registering `US-TX` makes Texas SUI appear.
 - Each tax shows:
   - its name and code, and the kind ("Rate %" or "Times")
   - the rule's default as a placeholder
@@ -89,7 +89,7 @@ Considered and not chosen:
 
 1. **Taxation.** `PayerValue` and its kinds, `IncomeTaxRequest.PayerValues`, the provider lookup by tax code, both editors, validation, the rule tag, the migration and the recipe step compatibility, the Canada recipe, the public API baselines.
 2. **Payroll model.** `Employer.TaxValues`, the handler, the taxes step, the migration, the recipe step, schema and deployment, the sample recipe.
-3. **Company page.** The registrations table without rate columns, the **Assigned Rates** card, and the shared row script. This builds on the uncommitted Tax Registrations rework now in this worktree.
+3. **Company page.** The registrations table without rate columns, the **Assigned rates** card, and the shared row script. This builds on the uncommitted Tax Registrations rework now in this worktree.
 4. **Docs.** `modules/taxation.md` and `modules/payroll.md`, the user manuals (`income-tax.md`, `payroll-employers.md`), the 3.0.0 changelog, and the Payroll and Taxation skills.
 
 ## 5. Tests
@@ -108,7 +108,7 @@ Considered and not chosen:
   - handler validation
   - a pay run with a reduced EI multiplier
   - `EmployerScopeTests` for a clerk editing a value
-- **Browser, on a fresh site:** register `US-TX`, see Texas SUI in **Assigned Rates**, add 2.7 from January and 3.1 from July, run pay in each half, and check the line rates. Then Canada with a reduced EI multiplier.
+- **Browser, on a fresh site:** register `US-TX`, see Texas SUI in **Assigned rates**, add 2.7 from January and 3.1 from July, run pay in each half, and check the line rates. Then Canada with a reduced EI multiplier.
 - **Then once:** the full test run and the CI-style Release build.
 
 ## 6. Out of scope
@@ -129,6 +129,6 @@ Considered and not chosen:
 
 - **Taxation:** `IncomeTaxPayerValueKinds` (`Rate`, `Multiplier`, `Find`); `IncomeTaxRule.PayerValue` and `WithPayerValue`; `RateFromRegistration` is `[Obsolete]`, never written, and `true` sets `PayerValue = Rate` when a stored rule loads; the handler also maps it from recipe and deployment data that has no `PayerValue`. `IncomeTaxRequest.PayerValues` (`IncomeTaxPayerValue`); `IncomeTaxRegistration.Rate` is removed. `IncomeTaxRulesProvider.PayerValueFor` looks a value up by tax code; a share uses the payer's multiplier. The handler validates the kind against the source and method. The editors have **Each payer has its own rate** and **Each payer has its own multiplier**, and the list shows a "Payer's rate" or "Payer's multiplier" tag. The `IncomeTaxRules` schema has `PayerValue`; the Canada recipe gives `CA-QC-HSF` the kind `Rate` and both employer EI shares the kind `Multiplier`. A site that ran the Canada recipe before gets the EI multipliers only when the recipe runs again.
 - **Payroll:** `Employer.TaxValues` (`EmployerTaxValue`, reusing `DatedRate`); the registration's `Rates` is `[Obsolete]`, never written. `EmployerTaxValues` (Payroll.Core, internal) gives the values on a pay date, the kind a tax code takes, and `MoveLegacyRates`. Migration step 11 moves stored rates after the request ends; the handler moves them on import and save, and the editor on open and save. Validation: one entry per tax, a first day on each value, no two on one day, 0 to 100 for a rate, more than 0 for a multiplier. The `PayrollEmployers` schema has `TaxValues`; the sample recipe keeps Texas's 2.7 under `US-TX-SUI`.
-- **Company page:** the registrations table has no rate columns; the **Assigned Rates** card lists the rules with a payer value collected by a registered jurisdiction and in effect today or later, plus saved codes (marked unused when no rule takes them). The add and remove script is the shared `_PayrollRowRepeater` partial, used by both cards.
+- **Company page:** the registrations table has no rate columns; the **Assigned rates** card lists the rules with a payer value collected by a registered jurisdiction and in effect today or later, plus saved codes (marked unused when no rule takes them). The add and remove script is the shared `_PayrollRowRepeater` partial, used by both cards.
 - **Tests:** Taxation `IncomeTaxTests` (payer rate by tax code, two rated taxes of one agency and category, payer multiplier, legacy JSON and recipe, kind validation), `UnitedStatesStateWithholdingTests`, `CanadaIncomeTaxTests` (health services fund, reduced EI multiplier); Payroll `EmployerScopeTests` (rows, legacy move, legacy recipe import, validation), `CanadaPayrollFilingsTests` (request values on the pay date), `PayrollSampleRecipeTests` (the Texas SUI line still comes to 67.50).
 - **Checked in the browser** on a fresh local site: the rule editor saved a Michigan SUI rule with **Each payer has its own rate**; the rule list showed the new tags; the Company page listed CA-EI-ER, CA-EI-QC-ER and US-MI-SUI with their defaults; two dated Michigan rates and a 1.162 EI multiplier saved, a removed row stayed removed, and a rate of 120 was refused. Migration step 11 dropped an old Michigan registration rate (no rule read it then) with its logged warning.

@@ -20,5 +20,5 @@ public sealed class DisbursementCanceledEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementCanceledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Canceled"];
+    public override LocalizedString DisplayText => S["Disbursement canceled"];
 }

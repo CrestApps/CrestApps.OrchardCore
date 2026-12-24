@@ -7,11 +7,15 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 
 internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<ChatInteractionToolsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _agentsAndToolsSource = LocalizationSource.Create<ChatInteractionToolsDisplayDriver>("Agents and tools");
+
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -75,7 +79,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
                 Description = entry.Value.Description,
                 IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
             }).OrderBy(entry => entry.DisplayText).ToArray());
-        }).Location(l => l.Zone("Parameters", "7").Tab(S["Capabilities"], "3").Card(S["Agents & Tools"], "10"));
+        }).Location(l => l.Zone("Parameters", "7").Tab(_capabilitiesSource, "3").Card(_agentsAndToolsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

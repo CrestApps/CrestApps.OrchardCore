@@ -29,29 +29,29 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIWebCrawlersTool>(ListAIWebCrawlersTool.TheName)
-            .WithTitle(S["List AI Web Crawlers"])
-            .WithDescription(S["Lists the web crawlers that feed Web AI data sources, with site, sitemap, limits, URL patterns, data source, enabled state and schedule, with optional name search or one crawler by id."])
-            .WithCategory(S["AI Knowledge"])
+            .WithTitle(S["List AI web crawlers"])
+            .WithDescription(S["Lists the web crawlers that feed web AI data sources, with site, sitemap, limits, URL patterns, data source, enabled state and schedule, with optional name search or one crawler by ID."])
+            .WithCategory(S["AI knowledge"])
             .Selectable();
 
         services.AddCoreAITool<SaveAIWebCrawlerTool>(SaveAIWebCrawlerTool.TheName)
-            .WithTitle(S["Save AI Web Crawler"])
-            .WithDescription(S["Creates a web crawler for a public website, or updates one by id. It needs an existing Web AI data source. Saving queues a full synchronization of that data source, which crawls the site and spends embedding tokens in the background."])
-            .WithCategory(S["AI Knowledge"])
+            .WithTitle(S["Save AI web crawler"])
+            .WithDescription(S["Creates a web crawler for a public website, or updates one by ID. It needs an existing web AI data source. Saving queues a full synchronization of that data source, which crawls the site and spends embedding tokens in the background."])
+            .WithCategory(S["AI knowledge"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIWebCrawlerTool>(DeleteAIWebCrawlerTool.TheName)
-            .WithTitle(S["Delete AI Web Crawler"])
+            .WithTitle(S["Delete AI web crawler"])
             .WithDescription(S["Deletes a web crawler. Its pages stop being refreshed in the knowledge base."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<RunAIWebCrawlerTool>(RunAIWebCrawlerTool.TheName)
-            .WithTitle(S["Run AI Web Crawler"])
+            .WithTitle(S["Run AI web crawler"])
             .WithDescription(S["Re-crawls one website now and queues its new, changed and removed pages for indexing, returning the three counts. It sends requests to the website and spends embedding tokens for every changed page."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .AsExternal()
             .Selectable();
     }

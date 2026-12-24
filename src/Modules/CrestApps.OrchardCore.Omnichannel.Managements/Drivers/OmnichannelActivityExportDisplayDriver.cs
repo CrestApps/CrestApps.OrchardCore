@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 public sealed class OmnichannelActivityExportDisplayDriver : DisplayDriver<ExportRequest>
 {
+    private static readonly LocalizationSource _cRMLastActivitySource = LocalizationSource.Create<OmnichannelActivityExportDisplayDriver>("CRM last activity");
+
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly OmnichannelContentTypeProvider _contentTypeProvider;
     private readonly IStringLocalizer S;
@@ -55,7 +58,7 @@ public sealed class OmnichannelActivityExportDisplayDriver : DisplayDriver<Expor
                 .OrderBy(item => item.Text)
                 .ToArray();
             viewModel.ContactContentTypes = await _contentTypeProvider.GetContactContentTypesAsync();
-        }).Location(l => l.Zone("Content", "20").Card(S["CRM Last Activity"], "20"));
+        }).Location(l => l.Zone("Content", "20").Card(_cRMLastActivitySource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ExportRequest model, UpdateEditorContext context)

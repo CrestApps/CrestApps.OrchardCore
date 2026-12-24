@@ -5,7 +5,7 @@
     <div class="ocat-end">
         <input asp-for="Name" class="form-control" />
         <span asp-validation-for="Name" class="text-danger"></span>
-        <span class="hint">@T["A clear name, such as Premium support or Standard maintenance."]</span>
+        <span class="hint">@T["A clear name, such as premium support or standard maintenance."]</span>
     </div>
 </div>
 
@@ -28,7 +28,7 @@
     <label for="@Html.IdFor(model => model.HoursScheduleId)" class="ocat-label">@T["Counted on"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(model => model.HoursScheduleId).ToString(), selectedValue = Model.HoursScheduleId, emptyText = T["Around the clock"].Value })
-        <span class="hint">@T["The business hours the targets are counted in. Closed hours, weekends and holidays don't count. Choose Around the clock to count every hour."]</span>
+        <span class="hint">@T["The business hours the targets are counted in. Closed hours, weekends and holidays don't count. Choose 'Around the clock' to count every hour."]</span>
     </div>
 </div>
 

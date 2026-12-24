@@ -69,12 +69,12 @@ else
 
         @if (payable)
         {
-            <button type="submit" class="btn btn-success">@T["Pay Selected"]</button>
+            <button type="submit" class="btn btn-success">@T["Pay selected"]</button>
             <span class="form-text ms-2">@T["Tick the invoices to pay together. Invoices in different currencies are paid separately."]</span>
         }
         @if (model.PaidElsewhere.Count > 0)
         {
-            <p class="form-text">@T["An invoice for an order is paid through the order's own checkout, with its own Pay button, so it can't be ticked with others."]</p>
+            <p class="form-text">@T["An invoice for an order is paid through the order's own checkout, with its own 'Pay' button, so it can't be ticked with others."]</p>
         }
     </form>
 

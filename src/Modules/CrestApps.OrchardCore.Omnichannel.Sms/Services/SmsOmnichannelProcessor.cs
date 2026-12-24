@@ -155,7 +155,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
                 ProfileId = profile.ItemId,
                 CreatedUtc = _clock.UtcNow,
                 LastActivityUtc = _clock.UtcNow,
-                Title = S["Automated SMS Activity"],
+                Title = S["Automated SMS activity"],
             };
         }
 

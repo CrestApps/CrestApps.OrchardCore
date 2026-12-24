@@ -197,7 +197,7 @@
             @* Typing stays available whatever the voice toggle is doing: a typed message ends the voice
                session and is sent as an ordinary text turn into the same thread. The client hides it only
                while a session is actually live, and gives it straight back when the session ends. *@
-            <textarea class="form-control bg-transparent border-0 chat-user-prompt-input px-4" id="@userPromptHtmlId" data-session-id="@(Model.IsNew || isReadOnly ? string.Empty : Model.Session.SessionId)" disabled="@isReadOnly" data-profile-id="@(Model.Profile?.ItemId ?? Model.Session.ProfileId)" placeholder="@T["Message AI Chat"] ..." aria-label="@T["Message AI Chat"]" aria-describedby="@buttonHtmlId"></textarea>
+            <textarea class="form-control bg-transparent border-0 chat-user-prompt-input px-4" id="@userPromptHtmlId" data-session-id="@(Model.IsNew || isReadOnly ? string.Empty : Model.Session.SessionId)" disabled="@isReadOnly" data-profile-id="@(Model.Profile?.ItemId ?? Model.Session.ProfileId)" placeholder="@T["Message AI chat"] ..." aria-label="@T["Message AI chat"]" aria-describedby="@buttonHtmlId"></textarea>
 
             @* Single flex row so the "End Conversation" button (flex-grow-1) can take the space the message
                box leaves behind while a voice session runs. The shared realtime-audio controller inserts its
@@ -224,7 +224,7 @@
 
                 <div class="d-flex gap-2 align-items-center ms-auto">
 
-                    <button class="btn btn-outline-secondary stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice Input"]" style="display: none;">
+                    <button class="btn btn-outline-secondary stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice input"]" style="display: none;">
                         <i class="fa-solid fa-microphone"></i>
                     </button>
 
@@ -243,7 +243,7 @@
 
                        Idle is the soundwave on its own; the title and aria-label carry the meaning. The end
                        state keeps its words because stopping a live conversation should be unmistakable. *@
-                    <button class="btn btn-dark" type="button" id="@conversationBtnHtmlId" title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" aria-label="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-start-title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                    <button class="btn btn-dark" type="button" id="@conversationBtnHtmlId" title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])" aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])" data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])" data-end-title="@T["End conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]">
                         <i class="fa-solid fa-wave-square"></i>
                     </button>
                 }

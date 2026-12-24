@@ -51,7 +51,7 @@ public sealed class EmailBulkSendCheck : IBulkSendCheck
         }
 
         return EmailTransportSelection.Select(_transports, endpoint) is { SupportsHeaders: false }
-            ? S["{0} sends through the site's Email settings, which can't add the List-Unsubscribe header that Gmail and Yahoo require of bulk mail. Give the address its own SMTP server under Messaging > Email Addresses to send bulk mail from it.", address]
+            ? S["{0} sends through the site's 'Email' settings, which can't add the List-Unsubscribe header that Gmail and Yahoo require of bulk mail. Give the address its own SMTP server under 'Messaging' > 'Email addresses' to send bulk mail from it.", address]
             : null;
     }
 }

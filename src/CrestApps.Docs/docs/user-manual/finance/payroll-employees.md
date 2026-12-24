@@ -24,7 +24,7 @@ The video shows a pay profile from adding it to the moment it reads **Ready to p
 
 ## Add a pay profile
 
-1. On the **Payroll** card of the staff member's **Pay** section, choose **Add Pay Profile**.
+1. On the **Payroll** card of the staff member's **Pay** section, choose **Add pay profile**.
 2. The **Staff member** is the person you opened. The **Employer** is asked only with Multiple Employers on. Choose the **Pay schedule**, the **Worker type** and whether the person is paid overtime.
 3. Choose **Save**. The page opens again with every card and a list of what is still missing before the person can be paid.
 
@@ -34,17 +34,17 @@ The video shows a pay profile from adding it to the moment it reads **Ready to p
 
 The yellow box at the top lists what keeps the person from being paid, and goes green (**Ready to pay.**) once nothing is missing:
 
-- **Tax id**: type it under **New tax id**. Only its last characters show afterwards. When the same number is on file for someone else, the page says who.
-- **Tax Elections**: under **New Tax Election**, add one for each jurisdiction the box names: type the jurisdiction and the day it starts under **Jurisdiction and day**. The box names only the places whose tax reads an election today: a city with no income tax of its own, or whose tax uses the state's certificate, asks for none. An election is never edited: to change one, add a new one from the day it changes, and the old one stays in the history. When someone else adds an election, the person gets a notification (**Your tax election was changed**).
+- **Tax ID**: type it under **New tax ID**. Only its last characters show afterwards. When the same number is on file for someone else, the page says who.
+- **Tax elections**: under **New tax election**, add one for each jurisdiction the box names: type the jurisdiction and the day it starts under **Jurisdiction and day**. The box names only the places whose tax reads an election today: a city with no income tax of its own, or whose tax uses the state's certificate, asks for none. An election is never edited: to change one, add a new one from the day it changes, and the old one stays in the history. When someone else adds an election, the person gets a notification (**Your tax election was changed**).
 
   <YouTube video="payroll-tax-elections-and-pay-distribution" title="Video of entering and changing a tax election" start={92} end={206} />
-- **Net Pay**: choose how net pay is paid, in order. Each row has **Paid by** (**Deposit** or **Check**), **Bank account**, **Takes** (an amount, a percent or what is left) and **Amount or %**. A deposit needs a bank account the person owns under **Banking** (their staff record's or their user's; anyone else's account is refused, and is checked again when the deposit is made) and the account must be **Verified** before the person is paid. The card refuses an amount row with no amount above zero, percents over 100, a deposit with no bank account, and a row that takes what is left before the last one. The last row takes what is left. When someone else changes where the pay goes, the person gets a notification (**Where your pay goes was changed**).
+- **Net pay**: choose how net pay is paid, in order. Each row has **Paid by** (**Deposit** or **Check**), **Bank account**, **Takes** (an amount, a percent or what is left) and **Amount or %**. A deposit needs a bank account the person owns under **Banking** (their staff record's or their user's; anyone else's account is refused, and is checked again when the deposit is made) and the account must be **Verified** before the person is paid. The card refuses an amount row with no amount above zero, percents over 100, a deposit with no bank account, and a row that takes what is left before the last one. The last row takes what is left. When someone else changes where the pay goes, the person gets a notification (**Where your pay goes was changed**).
 
   <YouTube video="payroll-tax-elections-and-pay-distribution" title="Video of where net pay goes" start={206} end={287} />
 - **Pay rate**: enter the rate or salary on the staff member's **Pay** card.
 - **Home address**: for taxes and forms.
 
-The profile also has the **Pay Profile** card with a **Status**, a **Legal name**, a **Work site** and **Retro pay from**, and the card **Where the Cost Goes** (the department, and the activity and job). They are optional.
+The profile also has the **Pay profile** card with a **Status**, a **Legal name**, a **Work site** and **Retro pay from**, and the card **Where the cost goes** (the department, and the activity and job). They are optional.
 
 <YouTube video="payroll-pay-profiles" title="Video of what a pay profile still needs" start={290} end={329} />
 
@@ -54,18 +54,18 @@ The video below shows the tax elections and the net pay from start to finish.
 
 ## See a full tax id
 
-People who may see full tax ids get **Show the Full Number** next to the last characters. The page it opens says "This view was recorded." and has **Back to the Pay Profile**. Every time the number is shown, who saw it and when is written to the Audit Trail. Don't copy the number anywhere it isn't needed.
+People who may see full tax ids get **Show the full number** next to the last characters. The page it opens says "This view was recorded." and has **Back to the pay profile**. Every time the number is shown, who saw it and when is written to the Audit Trail. Don't copy the number anywhere it isn't needed.
 
 <YouTube video="payroll-pay-profiles" title="Video of showing a full tax id" start={218} end={260} />
 
 ## Pay items
 
-A **pay item** is an amount paid or taken every pay period until it ends: an allowance, a loan repayment, a contribution. Choose **Pay Items** at the top of the profile's page (the row on the **Payroll** card has only **Open**), then **Add Pay Item**:
+A **pay item** is an amount paid or taken every pay period until it ends: an allowance, a loan repayment, a contribution. Choose **Pay items** at the top of the profile's page (the row on the **Payroll** card has only **Open**), then **Add pay item**:
 
 1. Choose the **Pay code**.
 2. Under **Each period**, enter an **Amount** or a **Percent**, not both, with a dot for decimals.
 3. Under **From and to**, enter the first day, and the last day when there is one.
-4. On the card **Limits and Match**, **Most taken** (for a period and for a year), the **Goal** and the **Employer match** (a percent, up to a percent of pay) are optional. For a loan, enter the **Goal**: the item stops once it has been paid.
+4. On the card **Limits and match**, **Most taken** (for a period and for a year), the **Goal** and the **Employer match** (a percent, up to a percent of pay) are optional. For a loan, enter the **Goal**: the item stops once it has been paid.
 
 When **Least net pay** cuts a deduction that carries arrears, such as a loan repayment, the amount cut is carried as **In arrears** and taken from the next pay.
 

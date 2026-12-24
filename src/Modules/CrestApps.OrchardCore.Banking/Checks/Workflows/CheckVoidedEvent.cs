@@ -21,5 +21,5 @@ public sealed class CheckVoidedEvent : CheckEventActivity
     public override string Name => nameof(CheckVoidedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Voided"];
+    public override LocalizedString DisplayText => S["Check voided"];
 }

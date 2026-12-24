@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class IncomeTaxRuleDisplayDriver : DisplayDriver<IncomeTaxRule>
 {
+    private static readonly LocalizationSource _theTaxSource = LocalizationSource.Create<IncomeTaxRuleDisplayDriver>("The tax");
+    private static readonly LocalizationSource _whenSource = LocalizationSource.Create<IncomeTaxRuleDisplayDriver>("When");
+
     private readonly IncomeTaxCategoryOptions _categories;
     private readonly IncomeTaxRuleSourceOptions _sources;
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -63,9 +67,9 @@ internal sealed class IncomeTaxRuleDisplayDriver : DisplayDriver<IncomeTaxRule>
     {
         return Combine(
             Initialize<IncomeTaxRuleViewModel>("IncomeTaxRuleFields_Edit", model => Fill(model, rule, context))
-                .Location(l => l.Zone("Content", "1").Card(S["The Tax"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_theTaxSource, "10")),
             Initialize<IncomeTaxRuleViewModel>("IncomeTaxRuleWhen_Edit", model => Fill(model, rule, context))
-                .Location(l => l.Zone("Content", "20").Card(S["When"], "30")));
+                .Location(l => l.Zone("Content", "20").Card(_whenSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)

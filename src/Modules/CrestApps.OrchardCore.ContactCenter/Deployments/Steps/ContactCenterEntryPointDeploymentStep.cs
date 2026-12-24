@@ -8,8 +8,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 /// </summary>
 public sealed class ContactCenterEntryPointDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact Center");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact Center Entry Points");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact center");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact center entry points");
 
     /// <inheritdoc />
     public override string Name => ContactCenterDeploymentSteps.EntryPoint;

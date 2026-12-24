@@ -55,7 +55,7 @@
                         @if (runOnRequest)
                         {
                             <button type="submit" class="btn btn-primary">
-                                <i class="fa-solid fa-play" aria-hidden="true"></i> @T["Run Report"]
+                                <i class="fa-solid fa-play" aria-hidden="true"></i> @T["Run report"]
                             </button>
                         }
                         else if (hasFilters)
@@ -67,7 +67,7 @@
                         @if (hasFilters && !run.AwaitingRun)
                         {
                             <a class="btn btn-outline-secondary" href="@resetUrl" title="@T["Go back to the report's default filters, without picks or sorts."]">
-                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> @T["Reset Filters"]
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> @T["Reset filters"]
                             </a>
                         }
                         @if (run.Document is not null && Model.ExportFormats.Count == 1)
@@ -97,7 +97,7 @@
                         @if (!string.IsNullOrEmpty(Model.EditUrl))
                         {
                             <a class="btn btn-outline-secondary" href="@Model.EditUrl">
-                                <i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> @T["Edit Design"]
+                                <i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> @T["Edit design"]
                             </a>
                         }
                     </div>
@@ -135,7 +135,7 @@
             {
                 <div class="text-center text-muted py-4">
                     <i class="fa-solid fa-play fa-2x mb-2 opacity-50" aria-hidden="true"></i>
-                    <p class="card-text mb-0">@(hasFilters ? T["Pick the filters you want, then click Run Report to see the data."] : T["Click Run Report to see the data."])</p>
+                    <p class="card-text mb-0">@(hasFilters ? T["Pick the filters you want, then click 'Run report' to see the data."] : T["Click 'Run report' to see the data."])</p>
                 </div>
             }
             else if (run.Document is not null && run.Document.HasContent)

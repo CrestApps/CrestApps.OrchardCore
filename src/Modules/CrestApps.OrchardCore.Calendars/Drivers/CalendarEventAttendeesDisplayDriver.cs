@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarEventAttendeesDisplayDriver : DisplayDriver<CalendarEvent>
 {
+    private static readonly LocalizationSource _attendeesSource = LocalizationSource.Create<CalendarEventAttendeesDisplayDriver>("Attendees");
+
     private static readonly JsonSerializerOptions _jsonOptions = JsonSerializerOptions.Web;
 
     private readonly ICalendarService _calendarService;
@@ -60,7 +63,7 @@ internal sealed class CalendarEventAttendeesDisplayDriver : DisplayDriver<Calend
                 .Select(resource => new SelectListItem(resource.Name, resource.ItemId, model.ResourceIds.Contains(resource.ItemId)))
                 .ToList();
             model.Attendees = calendarEvent.Attendees.ToList();
-        }).Location(l => l.Zone("Content", "10").Card(S["Attendees"], "3"));
+        }).Location(l => l.Zone("Content", "10").Card(_attendeesSource, "3"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CalendarEvent calendarEvent, UpdateEditorContext context)

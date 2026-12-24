@@ -3,12 +3,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.DataConnectors.Deployments;
 
 internal sealed class DataConnectionDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, DataConnectionDeploymentStep>
 {
+    private static readonly LocalizationSource _dataConnectionsSource = LocalizationSource.Create<DataConnectionDeploymentStepDisplayDriver>("Data connections");
+
     private readonly IDataConnectionStore _connectionStore;
 
     internal readonly IStringLocalizer S;
@@ -47,7 +50,7 @@ internal sealed class DataConnectionDeploymentStepDisplayDriver : DisplayDriver<
                     IsSelected = step.ItemIds?.Contains(connection.ItemId) == true,
                 }),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Data Connections"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_dataConnectionsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataConnectionDeploymentStep step, UpdateEditorContext context)
@@ -70,6 +73,8 @@ internal sealed class DataConnectionDeploymentStepDisplayDriver : DisplayDriver<
 
 internal sealed class ConnectedDataSetDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, ConnectedDataSetDeploymentStep>
 {
+    private static readonly LocalizationSource _connectedDataSetsSource = LocalizationSource.Create<ConnectedDataSetDeploymentStepDisplayDriver>("Connected data sets");
+
     private readonly IConnectedDataSetStore _dataSetStore;
 
     internal readonly IStringLocalizer S;
@@ -108,7 +113,7 @@ internal sealed class ConnectedDataSetDeploymentStepDisplayDriver : DisplayDrive
                     IsSelected = step.ItemIds?.Contains(dataSet.ItemId) == true,
                 }),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Connected Data Sets"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_connectedDataSetsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ConnectedDataSetDeploymentStep step, UpdateEditorContext context)

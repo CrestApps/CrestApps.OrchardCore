@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.ServiceLevels.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.ServiceLevels.Drivers;
 /// </summary>
 internal sealed class ServiceLevelPolicyDisplayDriver : DisplayDriver<ServiceLevelPolicy>
 {
+    private static readonly LocalizationSource _targetsSource = LocalizationSource.Create<ServiceLevelPolicyDisplayDriver>("Targets");
+
     private readonly IEnumerable<IServiceLevelScopeProvider> _scopes;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -76,13 +79,13 @@ internal sealed class ServiceLevelPolicyDisplayDriver : DisplayDriver<ServiceLev
                 model.HoursScheduleId = policy.HoursScheduleId;
                 model.WarningPercent = policy.WarningPercent;
                 model.ScopeDisplayName = ServiceLevelScopeNames.Get(_localizerFactory, _scopes, policy.Scope);
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
             Initialize<ServiceLevelTargetsViewModel>("ServiceLevelPolicyTargets_Edit", async model =>
             {
                 model.Metrics = await GetMetricsAsync(scope);
                 model.Priorities = await GetPrioritiesAsync(scope);
                 model.Cells = ServiceLevelTargetGrid.BuildCells(policy.Targets, model.Metrics, model.Priorities);
-            }).Location(l => l.Zone("Content", "1").Card(S["Targets"], "2")));
+            }).Location(l => l.Zone("Content", "1").Card(_targetsSource, "2")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ServiceLevelPolicy policy, UpdateEditorContext context)

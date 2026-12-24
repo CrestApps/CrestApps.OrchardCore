@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.ContactCenter.Drivers;
 
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Tickets.ContactCenter.Drivers;
 /// </summary>
 internal sealed class TicketDeskQueueDisplayDriver : DisplayDriver<TicketDesk>
 {
+    private static readonly LocalizationSource _contactCenterSource = LocalizationSource.Create<TicketDeskQueueDisplayDriver>("Contact center");
+
     private readonly IActivityQueueManager _queues;
 
     internal readonly IStringLocalizer S;
@@ -36,7 +39,7 @@ internal sealed class TicketDeskQueueDisplayDriver : DisplayDriver<TicketDesk>
             model.Queues = [.. (await _queues.GetEnabledAsync())
                 .OrderBy(queue => queue.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(queue => new SelectListItem(queue.Name, queue.ItemId, queue.ItemId == current))];
-        }).Location(l => l.Zone("Content", "7").Card(S["Contact Center"], "90"));
+        }).Location(l => l.Zone("Content", "7").Card(_contactCenterSource, "90"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

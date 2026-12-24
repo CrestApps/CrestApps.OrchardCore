@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class ContactInfoSettingsDisplayDriver : DisplayDriver<SurveyQuestion>
 {
+    private static readonly LocalizationSource _contactInformationSettingsSource = LocalizationSource.Create<ContactInfoSettingsDisplayDriver>("Contact information settings");
+
     /// <summary>
     /// The field is not asked for.
     /// </summary>
@@ -62,7 +65,7 @@ public sealed class ContactInfoSettingsDisplayDriver : DisplayDriver<SurveyQuest
                     };
                 })
                 .ToList();
-        }).Location(l => l.Zone("Content", "20").Card(S["Contact Information Settings"], SurveyControlShapes.SettingsCardPosition));
+        }).Location(l => l.Zone("Content", "20").Card(_contactInformationSettingsSource, SurveyControlShapes.SettingsCardPosition));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion model, UpdateEditorContext context)

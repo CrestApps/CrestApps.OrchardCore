@@ -20,5 +20,5 @@ public sealed class AccessExpiringEvent : LearningEventActivity
     public override string Name => nameof(AccessExpiringEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Access Expiring"];
+    public override LocalizedString DisplayText => S["Access expiring"];
 }

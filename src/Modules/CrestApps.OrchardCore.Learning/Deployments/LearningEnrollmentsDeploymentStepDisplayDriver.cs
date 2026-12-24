@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Deployments;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Learning.Deployments;
 /// </summary>
 internal sealed class LearningEnrollmentsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningEnrollmentsDeploymentStep>
 {
+    private static readonly LocalizationSource _learnerRecordsSource = LocalizationSource.Create<LearningEnrollmentsDeploymentStepDisplayDriver>("Learner records");
+
     private readonly CourseEditorOptions _editorOptions;
     private readonly ILocalClock _localClock;
 
@@ -44,7 +47,7 @@ internal sealed class LearningEnrollmentsDeploymentStepDisplayDriver : DisplayDr
             model.From = step.FromUtc is { } from ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(from, DateTimeKind.Utc))).DateTime : null;
             model.To = step.ToUtc is { } to ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(to, DateTimeKind.Utc))).DateTime : null;
             model.CourseOptions = await _editorOptions.GetCourseOptionsAsync(null, [step.CourseId]);
-        }).Location(l => l.Zone("Content", "1").Card(S["Learner Records"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_learnerRecordsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(LearningEnrollmentsDeploymentStep step, UpdateEditorContext context)

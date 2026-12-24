@@ -5,12 +5,16 @@ using CrestApps.OrchardCore.AI.Documents.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 
 internal sealed class AIProfileSessionDocumentsDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileSessionDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AIProfileSessionDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
 
     internal readonly IStringLocalizer S;
@@ -38,7 +42,7 @@ internal sealed class AIProfileSessionDocumentsDisplayDriver : DisplayDriver<AIP
 
             var settings = await _siteService.GetSettingsAsync<InteractionDocumentSettings>();
             model.HasIndexProfile = !string.IsNullOrEmpty(settings.IndexProfileName);
-        }).Location(l => l.Zone("Content", "2").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"));
+        }).Location(l => l.Zone("Content", "2").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

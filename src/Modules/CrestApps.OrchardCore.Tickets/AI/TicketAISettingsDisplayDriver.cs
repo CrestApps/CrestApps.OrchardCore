@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 [RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketAISettingsDisplayDriver : SiteDisplayDriver<TicketAISettings>
 {
+    private static readonly LocalizationSource _aIAssistantSource = LocalizationSource.Create<TicketAISettingsDisplayDriver>("AI assistant");
+
     private readonly IAIProfileManager _profiles;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -51,7 +54,7 @@ internal sealed class TicketAISettingsDisplayDriver : SiteDisplayDriver<TicketAI
             model.Profiles = [.. (await _profiles.GetAsync(AIProfileType.Chat))
                 .OrderBy(profile => profile.DisplayText ?? profile.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, profile.ItemId == settings.ReplyProfileId))];
-        }).Location(l => l.Zone("Content", "1").Card(S["AI Assistant"], "1"))
+        }).Location(l => l.Zone("Content", "1").Card(_aIAssistantSource, "1"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TicketsPermissions.ManageTicketSettings))
         .OnGroup(SettingsGroupId);
 

@@ -181,13 +181,13 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
             options.AddActionType(OmnichannelConstants.ActionTypes.TryAgain, entry =>
             {
-                entry.DisplayName = S["Try Again"];
+                entry.DisplayName = S["Try again"];
                 entry.Description = S["Creates a retry activity with the same details and an incremented attempt count."];
             });
 
             options.AddActionType(OmnichannelConstants.ActionTypes.NewActivity, entry =>
             {
-                entry.DisplayName = S["New Activity"];
+                entry.DisplayName = S["New activity"];
                 entry.Description = S["Creates a brand new activity, optionally targeting a different subject type."];
             });
         });

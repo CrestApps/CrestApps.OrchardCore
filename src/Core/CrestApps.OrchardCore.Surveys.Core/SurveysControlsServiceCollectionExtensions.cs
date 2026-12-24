@@ -321,7 +321,7 @@ public static class SurveysControlsServiceCollectionExtensions
 
         services.AddSurveyControlPreset(SurveyControlNames.Nps, SurveyControlNames.Rating, preset =>
         {
-            preset.DisplayName = LocalizationSource.Create<RatingControlHandler>("Net Promoter Score");
+            preset.DisplayName = LocalizationSource.Create<RatingControlHandler>("Net promoter score");
             preset.Description = LocalizationSource.Create<RatingControlHandler>("How likely respondents are to recommend you, from 0 to 10.");
             preset.Category = SurveyControlCategories.Rating;
             preset.Icon = "fa-solid fa-gauge-high";

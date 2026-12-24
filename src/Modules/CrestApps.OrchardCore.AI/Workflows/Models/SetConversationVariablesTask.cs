@@ -40,7 +40,7 @@ public sealed class SetConversationVariablesTask : TaskActivity<SetConversationV
     public override LocalizedString DisplayText => S["Set Conversation Variables"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the variables, one <c>name: value</c> per line, rendered as a Liquid template.

@@ -80,12 +80,12 @@ Click **Save**. Agents show these links to the buyer with every checkout.
 
 <YouTube video="agentic-commerce-setup" title="Video of adding an agent platform" start={168} end={221} />
 
-1. Open **Commerce** → **AI Agents** and click **Add platform**.
+1. Open **Commerce** → **AI agents** and click **Add platform**.
 2. Fill in the fields (below). You need at least a **Name** and one **Protocol**.
 3. Click **Save**.
 4. Open the platform again and give it an API key (see [Give the platform its API key](#give-the-platform-its-api-key)).
 
-**Commerce** → **AI Agents** lists your platforms with their protocols and when they were last changed. A **Test mode** tag shows a platform in test mode, and **Disabled** one whose agents may not buy. Click **Edit** to change a platform.
+**Commerce** → **AI agents** lists your platforms with their protocols and when they were last changed. A **Test mode** tag shows a platform in test mode, and **Disabled** one whose agents may not buy. Click **Edit** to change a platform.
 
 ### The platform
 
@@ -93,7 +93,7 @@ Click **Save**. Agents show these links to the buyer with every checkout.
 | --- | --- |
 | **Name** | The business whose agents buy from your store, such as *Google* or *OpenAI*. Required. |
 | **Notes** | Anything you want to remember about it. |
-| **Protocols** | The protocols its agents use: **Universal Commerce Protocol (UCP)**, **Agentic Commerce Protocol (ACP)**, or both. Choose at least one. Agents can only use a protocol whose feature your administrator turned on. |
+| **Protocols** | The protocols its agents use: **Universal commerce protocol (UCP)**, **Agentic commerce protocol (ACP)**, or both. Choose at least one. Agents can only use a protocol whose feature your administrator turned on. |
 | **Its agents may buy** | Untick it to stop the platform's agents at once. Their open checkouts can't be completed. |
 | **Test mode** | Its agents may only pay with test credentials, which are never charged. Use it while the platform checks your store. See [Test a platform](#test-a-platform). |
 
@@ -105,7 +105,7 @@ Click **Save**. Agents show these links to the buyer with every checkout.
 | Field | What it does |
 | --- | --- |
 | **API key** | The key the platform sends with each request. Shown after the first save. See [Give the platform its API key](#give-the-platform-its-api-key). |
-| **OAuth client ID** | For a platform that signs in through your site's OpenID Connect server instead of with an API key, and for buyers who link their store account to an agent. Your administrator creates the application under **Access Control** → **OpenID Connect** → **Applications** and gives you its client ID. |
+| **OAuth client ID** | For a platform that signs in through your site's OpenID Connect server instead of with an API key, and for buyers who link their store account to an agent. Your administrator creates the application under **Access control** → **OpenID Connect** → **Applications** and gives you its client ID. |
 | **UCP profile** | The address of the platform's UCP profile, such as *https://platform.example/.well-known/ucp*. The platform gives it to you. Your store checks the platform's signed requests with the keys in it. |
 | **Allowed IP addresses** | One address, or one range such as *203.0.113.0/24*, per line. Requests from other addresses are refused. Leave it empty to allow any address. OpenAI asks stores to allow only the address ranges it publishes. |
 
@@ -140,7 +140,7 @@ Some ACP platforms sign each request with their own private key, so your store c
 
 <YouTube video="agentic-commerce-setup" title="Video of the API key and the signing secret" start={221} end={276} />
 
-1. Open the platform under **Commerce** → **AI Agents**.
+1. Open the platform under **Commerce** → **AI agents**.
 2. In **How it signs in**, click **New API key**, and confirm.
 3. A message shows the new key, which starts with *agk_*. Copy it now and give it to the platform in a safe way: it isn't shown again.
 
@@ -150,7 +150,7 @@ Afterwards, the platform's page only shows the key's last four characters, so yo
 
 ACP platforms check that order updates really come from your store with a shared secret.
 
-1. Open the platform under **Commerce** → **AI Agents**.
+1. Open the platform under **Commerce** → **AI agents**.
 2. In **Payments and order updates**, click **New secret**.
 3. A message shows the secret, which starts with *whsec_*. Copy it now and give it to the platform: it isn't shown again.
 
@@ -170,7 +170,7 @@ This video explains every setting of how agents check out and pay, and what happ
 
 <AskYourAdmin />
 
-Open **Settings** → **Commerce** → **Agentic Commerce**, change what you need, and click **Save**.
+Open **Settings** → **Commerce** → **Agentic commerce**, change what you need, and click **Save**.
 
 ### Agent checkouts
 
@@ -201,12 +201,12 @@ Some banks ask the buyer to approve a payment with 3-D Secure. Normally the agen
 
 | Field | What it does |
 | --- | --- |
-| **Let agents run 3-D Secure** | Asks agents that say they can run 3-D Secure to do it, instead of sending the buyer to your checkout. Off at first. It needs the four details below, and a payment provider that takes an outside 3-D Secure result. With Stripe, ask Stripe to turn on 3D Secure import for your account. |
+| **Let agents run 3-D secure** | Asks agents that say they can run 3-D Secure to do it, instead of sending the buyer to your checkout. Off at first. It needs the four details below, and a payment provider that takes an outside 3-D Secure result. With Stripe, ask Stripe to turn on 3D Secure import for your account. |
 | **Acquirer BIN** | Your acquirer's BIN, up to 11 characters. Your payment provider gives it to you. |
 | **Acquirer country** | Your acquirer's two-letter country code, such as *US*. |
 | **Acquirer merchant ID** | Your merchant ID at the acquirer, up to 35 characters. |
 | **Merchant name** | The name the buyer's bank shows while it checks the buyer, up to 40 characters. |
-| **3-D Secure requestor ID** | Optional. Leave it empty when your acquirer gave you none. |
+| **3-D secure requestor ID** | Optional. Leave it empty when your acquirer gave you none. |
 
 Agents that can't run 3-D Secure, and agents that use UCP, such as Google's, still send the buyer to your checkout. If the bank doesn't approve the buyer, the payment isn't taken and the agent can pay another way.
 
@@ -222,7 +222,7 @@ Test credentials need the **Test payments** feature, which your administrator tu
 | --- | --- |
 | **tok_test_success** | The payment succeeds and the order is paid. |
 | **tok_test_decline** | The payment is declined. The agent can try again. |
-| **tok_test_3ds** | The buyer's bank asks them to approve the payment. The agent gets a link that opens your checkout, where the buyer finishes it. With **Let agents run 3-D Secure** on, an agent that can run 3-D Secure is asked to instead, and the payment succeeds when it sends an approved result. |
+| **tok_test_3ds** | The buyer's bank asks them to approve the payment. The agent gets a link that opens your checkout, where the buyer finishes it. With **Let agents run 3-D secure** on, an agent that can run 3-D Secure is asked to instead, and the payment succeeds when it sends an approved result. |
 
 When the platform has finished checking your store, untick **Test mode** and click **Save**.
 
@@ -248,8 +248,8 @@ An agent's order is an ordinary order in **Commerce** → **Orders**: you fulfil
 Some UCP platforms can show your checkout inside their own page instead of sending the buyer to your site (UCP calls it embedded checkout). The buyer sees your checkout, with your prices, shipping and payment methods, and finishes it there; the platform hears when the order is placed.
 
 1. Ask the platform for the addresses of the pages that show checkouts, such as *https://agent.example*.
-2. Open the platform under **Commerce** → **AI Agents**, enter them in **Embedding origins** and click **Save**.
-3. Open **Settings** → **Commerce** → **Agentic Commerce**, tick **Allow embedded checkout** and click **Save**.
+2. Open the platform under **Commerce** → **AI agents**, enter them in **Embedding origins** and click **Save**.
+3. Open **Settings** → **Commerce** → **Agentic commerce**, tick **Allow embedded checkout** and click **Save**.
 
 Your store then tells the platform it can embed its checkouts. Your checkout only works inside the platform's page when your site uses *https://*. If the platform signs in with an OpenID Connect application, it can also prove it is the platform when it shows the checkout. To stop it, untick **Allow embedded checkout** or empty the platform's **Embedding origins**; the buyer then gets the ordinary link to your checkout.
 
@@ -273,7 +273,7 @@ Some platforms send their agent to talk to an agent of your store, instead of ca
 <YouTube video="agentic-commerce-product-feeds" title="Video of your own AI assistant and the feed tools" start={252} end={307} />
 <YouTube video="agentic-commerce-protocols" title="Video of product feeds and your own AI assistant" start={303} end={359} />
 
-AI agents also read your products from feeds. **Settings** → **Commerce** → **Agent Feeds** publishes them in OpenAI's format for ChatGPT and pushes them to the platforms that host a feed. See [Product listings](product-listings.md#feeds-for-ai-agents).
+AI agents also read your products from feeds. **Settings** → **Commerce** → **Agent feeds** publishes them in OpenAI's format for ChatGPT and pushes them to the platforms that host a feed. See [Product listings](product-listings.md#feeds-for-ai-agents).
 
 Some agents use the Model Context Protocol (MCP) instead of plain web requests. Your administrator turns on **UCP over MCP** or **ACP over MCP** for them. Nothing changes on the platform: it signs in with the same key.
 
@@ -292,7 +292,7 @@ A shopper's own browser assistant can use the same tools on your store's pages, 
 
 | Problem | What to check |
 | --- | --- |
-| **Commerce** → **AI Agents** isn't in the menu | You need **Manage AI agent platforms**, and the Agentic Commerce feature must be on. Ask your administrator. |
+| **Commerce** → **AI agents** isn't in the menu | You need **Manage AI agent platforms**, and the Agentic Commerce feature must be on. Ask your administrator. |
 | A platform's agents can't reach the store with a protocol | Your administrator must turn on that protocol's feature, and the protocol must be ticked on the platform. |
 | The platform says the store refused its key | Check that you gave it the latest key, that **Its agents may buy** is ticked, and that its address is in **Allowed IP addresses**. Give it a new key if you aren't sure. |
 | An agent can't pay | Check that Stripe is connected and, for Google's agents, that **Stripe business profile** is filled in. A platform in **Test mode** can only pay with test credentials. A **Payment handlers** list that isn't empty limits how its agents pay. |

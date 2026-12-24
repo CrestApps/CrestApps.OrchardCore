@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.SingleChoice;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class SingleChoiceSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<SingleChoiceSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<SingleChoiceSettingsDisplayDriver>("Single choice settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SingleChoiceSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class SingleChoiceSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.SingleChoice;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Single Choice Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

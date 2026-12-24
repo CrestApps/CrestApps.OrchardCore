@@ -15,7 +15,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary text-nowrap" asp-action="Create">@T["Add Vendor"]</a>
+                    <a class="btn btn-secondary text-nowrap" asp-action="Create">@T["Add vendor"]</a>
                 </div>
             </div>
         </div>
@@ -24,7 +24,7 @@
 
 <admin-list name="Vendors" context="Model.List"
             show-select-all="false"
-            empty-message="@T["<strong>Nothing here!</strong> No vendors yet. Add one, then choose it on its products under Vendor."]">
+            empty-message="@T["<strong>Nothing here!</strong> No vendors yet. Add one, then choose it on its products under 'Vendor'."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Vendor"]" />

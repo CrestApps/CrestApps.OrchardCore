@@ -11,10 +11,10 @@
         <label asp-for="Authentication" class="ocat-label">@T["Sign in with"]</label>
         <div class="ocat-end">
             <select asp-for="Authentication" class="form-select">
-                <option value="@nameof(SqlServerAuthenticationType.SqlLogin)">@T["A SQL Server login"]</option>
+                <option value="@nameof(SqlServerAuthenticationType.SqlLogin)">@T["A SQL server login"]</option>
                 @if (Model.AllowHostIdentity)
                 {
-                    <option value="@nameof(SqlServerAuthenticationType.Integrated)">@T["The site's Windows account"]</option>
+                    <option value="@nameof(SqlServerAuthenticationType.Integrated)">@T["The site's windows account"]</option>
                 }
                 <option value="@nameof(SqlServerAuthenticationType.EntraServicePrincipal)">@T["A Microsoft Entra service principal"]</option>
                 @if (Model.AllowHostIdentity)

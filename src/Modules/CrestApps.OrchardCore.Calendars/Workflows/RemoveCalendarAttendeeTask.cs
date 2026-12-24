@@ -32,7 +32,7 @@ public sealed class RemoveCalendarAttendeeTask : CalendarTaskActivity<RemoveCale
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Remove Calendar Attendee"];
+    public override LocalizedString DisplayText => S["Remove calendar attendee"];
 
     /// <summary>
     /// Gets or sets the event id field, a Liquid expression.

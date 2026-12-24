@@ -20,5 +20,5 @@ public sealed class TransactionSettledEvent : TransactionEventActivity
     public override string Name => nameof(TransactionSettledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Settled"];
+    public override LocalizedString DisplayText => S["Transaction settled"];
 }

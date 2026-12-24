@@ -26,13 +26,13 @@ Select **Responses** in the survey's menu. Search by number and filter the list 
 <YouTube video="surveys-responses" title="Video of the responses list and its filters" start={98} end={209} />
 
 <YouTube video="surveys-responses" title="Video of reading one response" start={209} end={267} />
- Open a response to see its **Summary**, the **Answers** page by page, the **Score by Category**, **Variables**, **Page Visits** and **Score History**, in your time zone. On an anonymous survey the list stays empty until the responses you filtered reach the survey's minimum group size, a status that fewer responses than that share is left out of the list (a lone abandoned response, for example), a response opens only once the survey has that many completed responses, and times show the day only. Responses of an anonymous survey show a short code instead of a number, in no particular order, and you search by the whole code: numbers count up across the whole site, so a number next to a named response's number would give the person away. A response doesn't open on its own when too few completed responses share its link (collector) or version, and its version isn't shown when too few share it. You can't void or delete a response you gave yourself. **Void** and **Delete** (in a row's **Actions** menu, on the response's own page, or for the ticked rows in the list's **Actions** menu) need the Void and delete survey responses permission, or Void and delete responses of own surveys for your own surveys. A voided response stays in the list and is left out of the results; a deleted one is gone for good.
+ Open a response to see its **Summary**, the **Answers** page by page, the **Score by category**, **Variables**, **Page visits** and **Score history**, in your time zone. On an anonymous survey the list stays empty until the responses you filtered reach the survey's minimum group size, a status that fewer responses than that share is left out of the list (a lone abandoned response, for example), a response opens only once the survey has that many completed responses, and times show the day only. Responses of an anonymous survey show a short code instead of a number, in no particular order, and you search by the whole code: numbers count up across the whole site, so a number next to a named response's number would give the person away. A response doesn't open on its own when too few completed responses share its link (collector) or version, and its version isn't shown when too few share it. You can't void or delete a response you gave yourself. **Void** and **Delete** (in a row's **Actions** menu, on the response's own page, or for the ticked rows in the list's **Actions** menu) need the Void and delete survey responses permission, or Void and delete responses of own surveys for your own surveys. A voided response stays in the list and is left out of the results; a deleted one is gone for good.
 
 ### Responses the hourly upkeep stopped trying
 
 Every hour the site abandons unfinished responses left idle too long, submits responses whose time ran out, and deletes or anonymizes old responses as the survey's retention says. If this fails on a response five runs in a row, the site stops trying it. A run that works clears the count.
 
-When that happens, a warning on the **Responses** list says how many responses it stopped trying, and those rows show **Upkeep stopped**. Select **Show Them** to list only them (or pick **Upkeep stopped** in the filter). Once the cause is fixed, select **Try Again**: the next hourly run tries those responses again. **Try Again** needs the Void and delete survey responses permission, or Void and delete responses of own surveys for your own surveys.
+When that happens, a warning on the **Responses** list says how many responses it stopped trying, and those rows show **Upkeep stopped**. Select **Show them** to list only them (or pick **Upkeep stopped** in the filter). Once the cause is fixed, select **Try again**: the next hourly run tries those responses again. **Try again** needs the Void and delete survey responses permission, or Void and delete responses of own surveys for your own surveys.
 
 ## Reports
 
@@ -45,7 +45,7 @@ Select **Results** in the survey's menu (it is missing when the Reports feature 
 | Report | Shows |
 | --- | --- |
 | **Survey Results** | How many responded and finished, how long it took, and the answers to each question, optionally compared across the choices of one question |
-| **Survey Responses** | Every response with its answers, one row each |
+| **Survey responses** | Every response with its answers, one row each |
 | **Quiz Results** | How scores spread, how many passed, averages by category, each person's best and latest score |
 | **Item Analysis** | How hard each quiz question is and how well it tells strong from weak respondents |
 | **Completion Funnel** | How many reached and left each page, and how long they spent |
@@ -64,7 +64,7 @@ The filters are **Survey**, **Versions**, **Collector**, **Include test response
 
 <YouTube video="surveys-responses-report-and-export" title="Video of the Survey Responses report" start={90} end={164} />
 
-**Survey Responses** lists completed responses unless you pick another **Status**, and shows 100 rows at a time: use **Page** to see the next ones, or export the report to get them all. Scores below the pass mark show in red, failed responses get a red **Passed** cell, and Net Promoter Score answers are red from 0 to 6, amber at 7 and 8 and green at 9 and 10. A note lists the questions left out because their question type is turned off.
+**Survey responses** lists completed responses unless you pick another **Status**, and shows 100 rows at a time: use **Page** to see the next ones, or export the report to get them all. Scores below the pass mark show in red, failed responses get a red **Passed** cell, and Net Promoter Score answers are red from 0 to 6, amber at 7 and 8 and green at 9 and 10. A note lists the questions left out because their question type is turned off.
 
 ### Follow up on responses
 

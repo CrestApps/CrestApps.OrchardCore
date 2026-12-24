@@ -1,7 +1,7 @@
 @model ExternalLearningListViewModel
 
 <zone Name="Title">
-    <breadcrumb name="LearningExternalLearning" title="@T["External Learning"]" />
+    <breadcrumb name="LearningExternalLearning" title="@T["External learning"]" />
 </zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -17,7 +17,7 @@
     </div>
 </div>
 
-<admin-list name="LearningExternalLearning" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> Nobody has recorded external learning yet. People record it on My education credits."]">
+<admin-list name="LearningExternalLearning" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> Nobody has recorded external learning yet. People record it on 'My education credits'."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Learning"]" />

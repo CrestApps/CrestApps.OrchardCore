@@ -29,8 +29,8 @@ else if (!Model.IsNew)
 {
     <div class="ocat-wrapper">
         <div class="ocat-end-offset">
-            <a class="btn btn-sm btn-secondary" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayItems" asp-action="Index" asp-route-profileId="@Model.ProfileId">@T["Pay Items"]</a>
-            <a class="btn btn-sm btn-secondary ms-1" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayPreviews" asp-action="Index" asp-route-id="@Model.ProfileId">@T["Preview the Next Pay"]</a>
+            <a class="btn btn-sm btn-secondary" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayItems" asp-action="Index" asp-route-profileId="@Model.ProfileId">@T["Pay items"]</a>
+            <a class="btn btn-sm btn-secondary ms-1" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayPreviews" asp-action="Index" asp-route-id="@Model.ProfileId">@T["Preview the next pay"]</a>
         </div>
     </div>
 }
@@ -83,12 +83,12 @@ else if (!Model.IsNew)
         <div class="form-check">
             <input asp-for="Tipped" type="checkbox" class="form-check-input" />
             <label asp-for="Tipped" class="form-check-label">@T["Paid a tipped wage"]</label>
-            <span class="hint dashed">@T["A cash wage below the minimum wage, with tips making up the rest: a week whose wage and tips fall short of the minimum wage in Settings > Payroll is made up."]</span>
+            <span class="hint dashed">@T["A cash wage below the minimum wage, with tips making up the rest: a week whose wage and tips fall short of the minimum wage in 'Settings' > 'Payroll' is made up."]</span>
         </div>
         <div class="form-check">
             <input asp-for="BackupWithholding" type="checkbox" class="form-check-input" />
             <label asp-for="BackupWithholding" class="form-check-label">@T["Withhold on a contractor's payments"]</label>
-            <span class="hint dashed">@T["For a contractor the tax agency told you to withhold on (backup withholding). A contractor with no tax id on file is withheld on anyway."]</span>
+            <span class="hint dashed">@T["For a contractor the tax agency told you to withhold on (backup withholding). A contractor with no tax ID on file is withheld on anyway."]</span>
         </div>
     </div>
 </div>

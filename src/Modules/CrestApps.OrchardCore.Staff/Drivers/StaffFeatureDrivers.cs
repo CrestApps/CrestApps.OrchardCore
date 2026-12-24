@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 
@@ -80,6 +81,8 @@ public class StaffSalaryRowViewModel
 /// </summary>
 internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _paySource = LocalizationSource.Create<StaffPayDisplayDriver>("Pay");
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
@@ -153,7 +156,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         if (await StaffPayPrivacy.DecideAsync(_httpContextAccessor.HttpContext) != StaffPayVisibility.Show)
         {
             return Dynamic(StaffPayPrivacy.PromptShape, shape => { shape.ConfirmUrl = StaffPayPrivacy.ConfirmUrl(_httpContextAccessor.HttpContext); })
-                .Location(l => l.Zone("Content", "20").Card(S["Pay"], "60"));
+                .Location(l => l.Zone("Content", "20").Card(_paySource, "60"));
         }
 
         var pay = staff.TryGet<StaffPayRates>(out var rates) ? rates : new StaffPayRates();
@@ -316,7 +319,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
             model.Rates = rates;
             model.Salaries = salaries;
             model.ShowKindOfWork = _editorOptions.ShowRatesByKindOfWork || rates.Any(row => !string.IsNullOrWhiteSpace(row.ActivityCodeId));
-        }).Location(l => l.Zone("Content", "20").Card(S["Pay"], "60"));
+        }).Location(l => l.Zone("Content", "20").Card(_paySource, "60"));
     }
 
     private async Task<bool> CanManagePayAsync()
@@ -349,6 +352,8 @@ public class StaffBadgeViewModel
 /// </summary>
 internal sealed class StaffBadgeDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _badgeSource = LocalizationSource.Create<StaffBadgeDisplayDriver>("Badge");
+
     private readonly IStaffBadgeService _badgeService;
 
     internal readonly IStringLocalizer S;
@@ -360,7 +365,7 @@ internal sealed class StaffBadgeDisplayDriver : DisplayDriver<StaffMember>
     }
 
     public override IDisplayResult Edit(StaffMember staff, BuildEditorContext context)
-        => Initialize<StaffBadgeViewModel>("StaffMemberBadge_Edit", model => model.HasPin = _badgeService.HasPin(staff)).Location(l => l.Zone("Content", "21").Card(S["Badge"], "80"));
+        => Initialize<StaffBadgeViewModel>("StaffMemberBadge_Edit", model => model.HasPin = _badgeService.HasPin(staff)).Location(l => l.Zone("Content", "21").Card(_badgeSource, "80"));
 
     public override async Task<IDisplayResult> UpdateAsync(StaffMember staff, UpdateEditorContext context)
     {

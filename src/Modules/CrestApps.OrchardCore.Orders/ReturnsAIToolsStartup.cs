@@ -31,26 +31,26 @@ public sealed class ReturnsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListOrderReturnsTool>(ListOrderReturnsTool.TheName)
-            .WithTitle(S["List Order Returns"])
+            .WithTitle(S["List order returns"])
             .WithDescription(S["Lists buyers' return requests with number, order, customer, status, whether a refund or an exchange is wanted, and quantity. Filters by text and status (open by default), with paging."])
             .WithCategory(S["Orders"])
             .Selectable();
 
         services.AddCoreAITool<GetOrderReturnTool>(GetOrderReturnTool.TheName)
-            .WithTitle(S["Get Order Return"])
+            .WithTitle(S["Get order return"])
             .WithDescription(S["Returns one return request with its lines and reasons, the buyer's comment, its order, what the order can still refund and the suggested refund for the returned items. Use it before deciding, receiving or refunding a return."])
             .WithCategory(S["Orders"])
             .Selectable();
 
         services.AddCoreAITool<UpdateOrderReturnStatusTool>(UpdateOrderReturnStatusTool.TheName)
-            .WithTitle(S["Update Order Return Status"])
+            .WithTitle(S["Update order return status"])
             .WithDescription(S["Approves a return, declines it (a reason is required), or closes an exchange once the replacement is on its way. Each of these emails the buyer, with the message given."])
             .WithCategory(S["Orders"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<ReceiveOrderReturnTool>(ReceiveOrderReturnTool.TheName)
-            .WithTitle(S["Receive Order Return"])
+            .WithTitle(S["Receive order return"])
             .WithDescription(S["Records that a return's items came back and puts the chosen lines back into stock, at a named location or where they were sold from. It does not refund."])
             .WithCategory(S["Orders"])
             .Selectable();

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Invoicing.Drivers;
@@ -11,6 +12,12 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class RecurringPlanEditDisplayDriver : DisplayDriver<RecurringPlanEditViewModel>
 {
+    private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<RecurringPlanEditDisplayDriver>("Schedule");
+    private static readonly LocalizationSource _billToSource = LocalizationSource.Create<RecurringPlanEditDisplayDriver>("Bill to");
+    private static readonly LocalizationSource _linesSource = LocalizationSource.Create<RecurringPlanEditDisplayDriver>("Lines");
+    private static readonly LocalizationSource _usageSource = LocalizationSource.Create<RecurringPlanEditDisplayDriver>("Usage");
+    private static readonly LocalizationSource _invoiceSource = LocalizationSource.Create<RecurringPlanEditDisplayDriver>("Invoice");
+
     internal readonly IStringLocalizer S;
 
     public RecurringPlanEditDisplayDriver(IStringLocalizer<RecurringPlanEditDisplayDriver> stringLocalizer)
@@ -23,16 +30,16 @@ internal sealed class RecurringPlanEditDisplayDriver : DisplayDriver<RecurringPl
     {
         return Combine(
             Initialize<RecurringPlanEditViewModel>("RecurringPlanSchedule_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Schedule"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_scheduleSource, "10")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanBillTo_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Bill To"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_billToSource, "20")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanLines_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Lines"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_linesSource, "30")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanUsage_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Usage"], "40"))
+                .Location(l => l.Zone("Content", "4").Card(_usageSource, "40"))
                 .RenderWhen(() => Task.FromResult(model.Meters is not null)),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanInvoice_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Invoice"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(_invoiceSource, "50")));
     }
 
     /// <inheritdoc/>

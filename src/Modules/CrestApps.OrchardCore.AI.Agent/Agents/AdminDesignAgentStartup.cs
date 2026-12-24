@@ -34,7 +34,7 @@ public sealed class AdminDesignAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Admin Design Agent"];
+            agent.DisplayText = S["Admin design agent"];
             agent.Description = S["Works with how the admin looks: lists the admin color schemes, adds a scheme from a logo's or a brand's colors, changes a scheme's colors, fonts, text size, corners and spacing, makes a scheme the default everyone sees, and turns on the theme menu people pick a scheme from. Hand it any job about the admin's colors, color scheme, theme colors, branding colors or matching the admin to a logo. It can't see uploaded files: when the person uploads a logo, read its colors with the image tool first and pass them as #rrggbb. Pass the scheme name too, and whether the person asked to change the default for everyone."];
             agent.Instructions = """
                 You work with the admin's color schemes.

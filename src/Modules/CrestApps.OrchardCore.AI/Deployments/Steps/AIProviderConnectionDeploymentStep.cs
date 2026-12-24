@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.AI.Deployments.Steps;
 /// </summary>
 public sealed class AIProviderConnectionDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("Artificial Intelligence");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("AI Provider Connections");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("Artificial intelligence");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("AI provider connections");
 
     /// <inheritdoc />
     public override string Name => AIProviderConnectionsStep.StepKey;

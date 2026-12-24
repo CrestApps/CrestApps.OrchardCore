@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 internal sealed class ConvertLeadDisplayDriver : DisplayDriver<ConvertLeadViewModel>
 {
+    private static readonly LocalizationSource _contactSource = LocalizationSource.Create<ConvertLeadDisplayDriver>("Contact");
+    private static readonly LocalizationSource _accountSource = LocalizationSource.Create<ConvertLeadDisplayDriver>("Account");
+    private static readonly LocalizationSource _opportunitySource = LocalizationSource.Create<ConvertLeadDisplayDriver>("Opportunity");
+    private static readonly LocalizationSource _activitiesSource = LocalizationSource.Create<ConvertLeadDisplayDriver>("Activities");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -28,23 +34,23 @@ internal sealed class ConvertLeadDisplayDriver : DisplayDriver<ConvertLeadViewMo
         var results = new List<IDisplayResult>
         {
             Initialize<ConvertLeadViewModel>("ConvertLeadContact_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Contact"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_contactSource, "10")),
         };
 
         if (model.HasAccountTypes)
         {
             results.Add(Initialize<ConvertLeadViewModel>("ConvertLeadAccount_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Account"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_accountSource, "20")));
         }
 
         if (model.OpportunityContentTypes.Count > 0)
         {
             results.Add(Initialize<ConvertLeadViewModel>("ConvertLeadOpportunity_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Opportunity"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_opportunitySource, "30")));
         }
 
         results.Add(Initialize<ConvertLeadViewModel>("ConvertLeadActivities_Edit", m => Populate(model, m))
-            .Location(l => l.Zone("Content", "4").Card(S["Activities"], "40")));
+            .Location(l => l.Zone("Content", "4").Card(_activitiesSource, "40")));
 
         return Combine(results);
     }

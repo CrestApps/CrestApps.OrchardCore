@@ -11,6 +11,7 @@ using OrchardCore.Data;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </summary>
 public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDriver<SubscriptionOnboardingSettings>
 {
+    private static readonly LocalizationSource _tenantOnboardingSource = LocalizationSource.Create<SubscriptionOnboardingSettingsDisplayDriver>("Tenant onboarding");
+    private static readonly LocalizationSource _databaseSource = LocalizationSource.Create<SubscriptionOnboardingSettingsDisplayDriver>("Database");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -86,7 +90,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
             model.DatabaseProviders = _databaseProviders
                 .Where(provider => !string.Equals(provider.Value, SubscriptionOnboardingSettings.DefaultDatabaseProvider, StringComparison.OrdinalIgnoreCase))
                 .Select(provider => new SelectListItem(provider.Name, provider.Value));
-        }).Location(l => l.Zone("Content", "5").Tab(S["Tenant Onboarding"], "5").Card(S["Database"], "10"))
+        }).Location(l => l.Zone("Content", "5").Tab(_tenantOnboardingSource, "5").Card(_databaseSource, "10"))
         .OnGroup(SettingsGroupId);
     }
 

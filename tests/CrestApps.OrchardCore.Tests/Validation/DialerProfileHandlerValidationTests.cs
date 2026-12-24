@@ -61,7 +61,7 @@ public class DialerProfileHandlerValidationTests
 
         // Assert
         var error = Assert.Single(context.Result.Errors, error => error.MemberNames.Contains(nameof(DialerProfile.Mode)));
-        Assert.Equal("Enable the Contact Center Paced Dialing feature before using Power, Progressive or Predictive dialing.", error.ErrorMessage);
+        Assert.Equal("Enable the 'Contact center paced dialing' feature before using 'Power', 'Progressive' or 'Predictive' dialing.", error.ErrorMessage);
     }
 
     [Fact]

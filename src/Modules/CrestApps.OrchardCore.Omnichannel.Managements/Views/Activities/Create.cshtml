@@ -8,7 +8,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelActivitiesCreate" title="@T["New Activity"]">
+    <breadcrumb name="OmnichannelActivitiesCreate" title="@T["New activity"]">
         @if (contact is not null)
         {
             <breadcrumb-item id="OmnichannelContact" action="Edit" controller="Admin" area="OrchardCore.Contents" route-contentItemId="@contact.ContentItemId" permission="@CommonPermissions.EditContent.Name" resource="@contact">@contact.DisplayText</breadcrumb-item>
@@ -36,7 +36,7 @@
         @T["There is no configured outbound subject yet. You can't create a scheduled activity until an outbound subject flow is configured."]
     </div>
 
-    <a class="btn btn-secondary" asp-action="List" asp-route-contentItemId="@contentItemId">@T["Back to Activities"]</a>
+    <a class="btn btn-secondary" asp-action="List" asp-route-contentItemId="@contentItemId">@T["Back to activities"]</a>
 
     return;
 }

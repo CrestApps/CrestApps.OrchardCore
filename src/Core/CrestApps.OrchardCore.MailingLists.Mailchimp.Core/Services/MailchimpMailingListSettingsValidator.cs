@@ -35,7 +35,7 @@ internal sealed class MailchimpMailingListSettingsValidator : IMailingListSettin
 
         if (!string.IsNullOrEmpty(settings.AudienceId) && !MailchimpListSettingsExtensions.IsValidAudienceId(settings.AudienceId))
         {
-            errors.Add(new ValidationResult(S["Enter the audience id as Mailchimp shows it (Audience > Settings > Audience name and defaults), letters and digits only."], [nameof(MailchimpListSettings.AudienceId)]));
+            errors.Add(new ValidationResult(S["Enter the audience ID as Mailchimp shows it ('Audience' > 'Settings' > 'Audience name and defaults'), letters and digits only."], [nameof(MailchimpListSettings.AudienceId)]));
         }
 
         foreach (var (field, tag) in settings.MergeFields ?? [])

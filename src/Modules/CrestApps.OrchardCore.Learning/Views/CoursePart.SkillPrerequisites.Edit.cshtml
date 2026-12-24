@@ -4,12 +4,12 @@
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
 <div class="card mb-3">
-    <div class="card-header">@T["Certification and Skill Prerequisites"]</div>
+    <div class="card-header">@T["Certification and skill prerequisites"]</div>
     <div class="card-body">
         <input type="hidden" asp-for="Rendered" value="true" />
         @if (Model.Certifications.Count == 0 && Model.Skills.Count == 0)
         {
-            <p class="hint">@T["Add certifications or skills under Content > Skills to require them before a learner enrolls."]</p>
+            <p class="hint">@T["Add certifications or skills under 'Content' > 'Skills' to require them before a learner enrolls."]</p>
         }
         else
         {

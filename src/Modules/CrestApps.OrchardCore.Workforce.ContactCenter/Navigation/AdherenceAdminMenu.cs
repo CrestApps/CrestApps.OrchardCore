@@ -25,7 +25,7 @@ public sealed class AdherenceAdminMenu : AdminNavigationProvider
         builder.Add(S["Workforce"], S["Workforce"].PrefixPosition("6"), workforce => workforce
             .Add(S["Adherence"], S["Adherence"].PrefixPosition("55"), adherence => adherence
                 .Id("workforceAdherence")
-                .Add(S["Real-Time"], S["Real-Time"].PrefixPosition("10"), board => board
+                .Add(S["Real-time"], S["Real-time"].PrefixPosition("10"), board => board
                     .Id("workforceAdherenceBoard")
                     .Action("Index", "Adherence", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ViewAdherence)
@@ -35,7 +35,7 @@ public sealed class AdherenceAdminMenu : AdminNavigationProvider
                     .Action("Index", "AdherenceExceptions", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ViewAdherence)
                     .LocalNav())
-                .Add(S["Rule Sets"], S["Rule Sets"].PrefixPosition("30"), rules => rules
+                .Add(S["Rule sets"], S["Rule sets"].PrefixPosition("30"), rules => rules
                     .Id("workforceAdherenceRuleSets")
                     .Action("Index", "AdherenceRuleSets", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageAdherence)

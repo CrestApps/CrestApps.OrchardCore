@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Packages.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Packages.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Learning.Packages.Drivers;
 /// </summary>
 internal sealed class PackageUploadDisplayDriver : DisplayDriver<PackageUploadViewModel>
 {
+    private static readonly LocalizationSource _scormPackageSource = LocalizationSource.Create<PackageUploadDisplayDriver>("SCORM package");
+    private static readonly LocalizationSource _scormOrCmi5PackageSource = LocalizationSource.Create<PackageUploadDisplayDriver>("SCORM or cmi5 package");
+
     internal readonly IStringLocalizer S;
 
     public PackageUploadDisplayDriver(IStringLocalizer<PackageUploadDisplayDriver> stringLocalizer)
@@ -21,7 +25,7 @@ internal sealed class PackageUploadDisplayDriver : DisplayDriver<PackageUploadVi
     /// <inheritdoc />
     public override IDisplayResult Edit(PackageUploadViewModel model, BuildEditorContext context)
     {
-        var title = model.AcceptCmi5 ? S["SCORM or cmi5 Package"] : S["SCORM Package"];
+        var title = model.AcceptCmi5 ? _scormOrCmi5PackageSource : _scormPackageSource;
 
         return Initialize<PackageUploadViewModel>("PackageUpload_Edit", m => Populate(model, m))
             .Location(l => l.Zone("Content", "1").Card(title, "10"));

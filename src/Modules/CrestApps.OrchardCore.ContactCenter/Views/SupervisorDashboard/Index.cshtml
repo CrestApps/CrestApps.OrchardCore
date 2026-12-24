@@ -57,9 +57,9 @@
             ["transfer"] = T["Transfer…"].Value,
             ["recordOn"] = T["Start recording"].Value,
             ["recordOff"] = T["Stop recording"].Value,
-            ["setAvailable"] = T["Set Available"].Value,
-            ["setNotReady"] = T["Set Not ready"].Value,
-            ["setBreak"] = T["Set Break"].Value,
+            ["setAvailable"] = T["Set available"].Value,
+            ["setNotReady"] = T["Set not ready"].Value,
+            ["setBreak"] = T["Set break"].Value,
             ["signOut"] = T["Sign out of queues"].Value,
             ["message"] = T["Message…"].Value,
             ["cannotMonitor"] = T["Cannot be monitored"].Value,
@@ -70,7 +70,7 @@
             ["freeAgentButton"] = T["Free agent"].Value,
             ["freeAgentConfirm"] = T["Release what {0} is holding that nothing backs?"].Value,
             ["freeAgentNote"] = T["A call the provider confirms is still alive is never ended; if there is one, nothing is released."].Value,
-            ["staleHint"] = T["This agent holds work nothing backs. Use Free agent in the More menu to release it."].Value,
+            ["staleHint"] = T["This agent holds work nothing backs. Use 'Free agent' in the 'More' menu to release it."].Value,
             ["openActivity"] = T["Open activity"].Value,
             ["openActivityHint"] = T["Open the activity this agent is working on. Completing it for them ends their work, so the dialer can give them the next one."].Value,
             ["staleMore"] = T["{0} (+{1} more)"].Value,
@@ -79,7 +79,7 @@
             ["stale.Presence"] = T["Marked busy with no call in progress."].Value,
             ["stale.Reservation"] = T["Holds a reservation that nothing backs."].Value,
             ["stale.QueueItem"] = T["Work is still assigned with no call in progress."].Value,
-            ["dispatchStaleAgents"] = T["{0} signed-in agents look available or busy only because of stale work. Use Free agent in the More menu on their cards."].Value,
+            ["dispatchStaleAgents"] = T["{0} signed-in agents look available or busy only because of stale work. Use 'Free agent' in the 'More' menu on their cards."].Value,
             ["signOutTitle"] = T["Sign out"].Value,
             ["transferTitle"] = T["Transfer call"].Value,
             ["messageTitle"] = T["Message"].Value,
@@ -169,7 +169,7 @@
 <script asp-name="crestapps-browser" at="Foot"></script>
 
 <zone Name="Title">
-    <breadcrumb name="ContactCenterSupervisorDashboard" title="@T["Live Dashboard"]" />
+    <breadcrumb name="ContactCenterSupervisorDashboard" title="@T["Live dashboard"]" />
 </zone>
 
 <div class="cc-workspace cc-dashboard" data-cc-dashboard data-config="@JsonSerializer.Serialize(config, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })">

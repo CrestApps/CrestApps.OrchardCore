@@ -110,6 +110,8 @@ internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentSt
 
 internal sealed class GeoDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, GeoDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<GeoDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public GeoDeploymentStepDisplayDriver(IStringLocalizer<GeoDeploymentStepDisplayDriver> stringLocalizer)
@@ -124,7 +126,7 @@ internal sealed class GeoDeploymentStepDisplayDriver : DisplayDriver<DeploymentS
 
     public override IDisplayResult Edit(GeoDeploymentStep step, BuildEditorContext context)
         => View("GeoDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

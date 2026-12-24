@@ -76,7 +76,7 @@ internal sealed class SubjectActionHandler : CatalogEntryHandlerBase<SubjectActi
             if (!string.IsNullOrWhiteSpace(metadata.SubjectContentType) &&
                 await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(metadata.SubjectContentType, cancellationToken) is null)
             {
-                context.Result.Fail(new ValidationResult(S["The selected subject must be configured under Subject Flows before it can be used by a New Activity action."], [nameof(NewActivityActionMetadata.SubjectContentType)]));
+                context.Result.Fail(new ValidationResult(S["The selected subject must be configured under 'Subject flows' before it can be used by a 'New activity' action."], [nameof(NewActivityActionMetadata.SubjectContentType)]));
             }
 
             await ValidateOwnerAsync(context, metadata.AssignmentType, metadata.NormalizedUserName);

@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
 
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
 /// </summary>
 internal sealed class WebAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<WebAIDataSourceDisplayDriver>("Source");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -30,6 +33,6 @@ internal sealed class WebAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
             return null;
         }
 
-        return View("WebAIDataSource_Edit", dataSource).Location(l => l.Zone("Content", "1").Card(S["Source"], "20"));
+        return View("WebAIDataSource_Edit", dataSource).Location(l => l.Zone("Content", "1").Card(_sourceSource, "20"));
     }
 }

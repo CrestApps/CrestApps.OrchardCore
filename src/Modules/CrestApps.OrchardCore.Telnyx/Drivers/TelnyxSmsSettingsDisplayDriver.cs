@@ -10,6 +10,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 using OrchardCore.Sms;
@@ -24,6 +25,8 @@ namespace CrestApps.OrchardCore.Telnyx.Drivers;
 /// </summary>
 public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSmsSettings>
 {
+    private static readonly LocalizationSource _telnyxSource = LocalizationSource.Create<TelnyxSmsSettingsDisplayDriver>("Telnyx");
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
@@ -71,7 +74,7 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
                 model.ApiBaseUrl = settings.ApiBaseUrl;
                 model.WebhookUrl = BuildWebhookUrl(site);
             })
-            .Location(l => l.Zone("Content", "5").Tab(S["Telnyx"], "20").Card(cardName, cardPosition))
+            .Location(l => l.Zone("Content", "5").Tab(_telnyxSource, "20").Card(cardName, cardPosition))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(
                 _httpContextAccessor.HttpContext?.User,

@@ -29,13 +29,13 @@ public sealed class DataLocalizationToolsStartup : StartupBase
         services.AddScoped<DynamicTranslationScopeChanges>();
 
         services.AddCoreAITool<ListDynamicTranslationsTool>(ListDynamicTranslationsTool.TheName)
-            .WithTitle(S["List Dynamic Translations"])
+            .WithTitle(S["List dynamic translations"])
             .WithDescription(S["Lists the translatable dynamic strings for one culture with their current translation, filterable by context, search text and \"untranslated only\", and returns translation progress per culture. Use it to find what is missing before translating."])
             .WithCategory(S["Localization"])
             .Selectable();
 
         services.AddCoreAITool<SaveDynamicTranslationsTool>(SaveDynamicTranslationsTool.TheName)
-            .WithTitle(S["Save Dynamic Translations"])
+            .WithTitle(S["Save dynamic translations"])
             .WithDescription(S["Adds or changes translations of dynamic strings for one culture; strings not sent keep their current translation. The culture must be one of the site's supported cultures."])
             .WithCategory(S["Localization"])
             .Selectable();

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayItemDisplayDriver : DisplayDriver<EmployeePayItem>
 {
+    private static readonly LocalizationSource _payItemSource = LocalizationSource.Create<PayItemDisplayDriver>("Pay item");
+    private static readonly LocalizationSource _limitsAndMatchSource = LocalizationSource.Create<PayItemDisplayDriver>("Limits and match");
+
     private readonly IPayCodeManager _codes;
 
     internal readonly IStringLocalizer S;
@@ -80,9 +84,9 @@ internal sealed class PayItemDisplayDriver : DisplayDriver<EmployeePayItem>
                     .OrderBy(code => code.Class)
                     .ThenBy(code => code.Code, StringComparer.Ordinal)
                     .Select(code => new SelectListItem($"{code.Code} · {code.Name} ({code.Class})", code.ItemId, code.ItemId == item.PayCodeId))];
-            }).Location(l => l.Zone("Content", "1").Card(S["Pay Item"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_payItemSource, "10")),
             Initialize<PayItemViewModel>("PayItemLimits_Edit", Fill)
-                .Location(l => l.Zone("Content", "1").Card(S["Limits and Match"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_limitsAndMatchSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EmployeePayItem item, UpdateEditorContext context)

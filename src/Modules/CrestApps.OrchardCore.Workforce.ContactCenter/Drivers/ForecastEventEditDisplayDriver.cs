@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 /// </summary>
 internal sealed class ForecastEventEditDisplayDriver : DisplayDriver<ForecastEventEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<ForecastEventEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _planningGroupsSource = LocalizationSource.Create<ForecastEventEditDisplayDriver>("Planning groups");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class ForecastEventEditDisplayDriver : DisplayDriver<ForecastEve
     {
         return Combine(
             Initialize<ForecastEventEditViewModel>("ForecastEventDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<ForecastEventEditViewModel>("ForecastEventPlanningGroups_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Planning Groups"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_planningGroupsSource, "20")));
     }
 
     /// <inheritdoc />

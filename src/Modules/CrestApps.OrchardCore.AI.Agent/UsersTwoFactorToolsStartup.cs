@@ -29,9 +29,9 @@ public sealed class UsersTwoFactorToolsStartup : StartupBase
     {
         // A new authenticator key cannot be undone, and both factors weaken the sign-in of another person.
         services.AddCoreAITool<ResetUserSignInFactorsTool>(ResetUserSignInFactorsTool.TheName)
-            .WithTitle(S["Reset User Sign-In Factors"])
+            .WithTitle(S["Reset user sign-in factors"])
             .WithDescription(S["Resets the second sign-in factors of a user who lost them: switches off two-factor authentication, and can also forget their authenticator app key so a lost device's codes stop working; forgetting the key also needs the permission to edit that user. The user's other sessions are signed out. It refuses for the calling user's own account and never returns a key or a recovery code. Passkeys cannot be removed here: the Orchard Core version this site runs has no passkeys."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
             .AsSecurity()
             .Selectable();
     }

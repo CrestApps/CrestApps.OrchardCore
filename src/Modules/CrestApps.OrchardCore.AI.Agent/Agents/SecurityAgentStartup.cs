@@ -37,7 +37,7 @@ public sealed class SecurityAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Security Agent"];
+            agent.DisplayText = S["Security agent"];
             agent.Description = S["Works with the site's security: lists and reads OpenID Connect client applications and scopes, lists secrets without their values, lists rate-limit policies and turns them on or off, lists, revokes and deletes shared links, and reads and changes security settings. Hand it any job about OpenID apps, secrets, rate limits, shared links or security settings. Pass the application, secret, policy or link names and the settings the user gave."];
             agent.Instructions = """
                 You work with the site's security setup.

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Shipping.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -15,6 +16,10 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 
 internal sealed class ShippingZoneDisplayDriver : DisplayDriver<ShippingZone>
 {
+    private static readonly LocalizationSource _zoneSource = LocalizationSource.Create<ShippingZoneDisplayDriver>("Zone");
+    private static readonly LocalizationSource _coverageSource = LocalizationSource.Create<ShippingZoneDisplayDriver>("Coverage");
+    private static readonly LocalizationSource _shippingMethodsSource = LocalizationSource.Create<ShippingZoneDisplayDriver>("Shipping methods");
+
     private readonly ICountryService _countryService;
     private readonly IAddressFormatProvider _formatProvider;
     private readonly IEnumerable<IShippingRateProvider> _providers;
@@ -60,9 +65,9 @@ internal sealed class ShippingZoneDisplayDriver : DisplayDriver<ShippingZone>
     public override IDisplayResult Edit(ShippingZone zone, BuildEditorContext context)
         => Combine(
             Initialize<ShippingZoneViewModel>("ShippingZoneFields_Edit", model => FillAsync(model, zone, context, includeCoverage: false))
-                .Location(l => l.Zone("Content", "1").Card(S["Zone"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_zoneSource, "10")),
             Initialize<ShippingZoneViewModel>("ShippingZoneFieldsCoverage_Edit", model => FillAsync(model, zone, context, includeCoverage: true))
-                .Location(l => l.Zone("Content", "2").Card(S["Coverage"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_coverageSource, "20")),
             Initialize<ShippingZoneMethodsViewModel>("ShippingZoneMethods_Edit", model =>
             {
                 model.Zone = zone;
@@ -77,7 +82,7 @@ internal sealed class ShippingZoneDisplayDriver : DisplayDriver<ShippingZone>
                         Summary = Summarize(method),
                     })
                     .ToArray();
-            }).Location(l => l.Zone("Content", "10").Card(S["Shipping Methods"], "30"))
+            }).Location(l => l.Zone("Content", "10").Card(_shippingMethodsSource, "30"))
             .RenderWhen(() => Task.FromResult(!context.IsNew)));
 
     // Every card of the page binds the same view model; only the coverage card needs the countries and their regions.

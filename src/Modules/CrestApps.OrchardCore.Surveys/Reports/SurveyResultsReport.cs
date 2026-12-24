@@ -42,7 +42,7 @@ internal sealed class SurveyResultsReport : IReport
 
     public static string Name => SurveyReportNames.Results;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyResultsReport>("Survey Results");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyResultsReport>("Survey results");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyResultsReport>("How many people responded and finished a survey, how long it took, and the answers to each question, optionally compared across the choices of one question.");
 

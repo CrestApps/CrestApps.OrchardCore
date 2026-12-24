@@ -23,6 +23,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.Data;
@@ -176,7 +177,7 @@ public sealed class BillableItemsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Unbilled Charges"], S["Unbilled Charges"].PrefixPosition("4.6"), charges => charges
+                .Add(S["Unbilled charges"], S["Unbilled charges"].PrefixPosition("4.6"), charges => charges
                     .Id("unbilledcharges")
                     .Action("Index", "BillableItems", new RouteValueDictionary { { "area", InvoicingConstants.Features.Area } })
                     .Permission(InvoicingPermissions.ManageInvoices)
@@ -261,6 +262,9 @@ public sealed class BillableItemsController : CatalogAdminController<BillableIte
 /// </summary>
 public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
 {
+    private static readonly LocalizationSource _chargeSource = LocalizationSource.Create<BillableItemDisplayDriver>("Charge");
+    private static readonly LocalizationSource _priceSource = LocalizationSource.Create<BillableItemDisplayDriver>("Price");
+
     private readonly IPartyDirectory _parties;
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
@@ -308,10 +312,10 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
     /// <inheritdoc/>
     public override IDisplayResult Edit(BillableItem item, BuildEditorContext context)
         => Combine(
-            CardShape("BillableItemCharge_Edit", item, "1", S["Charge"], "10"),
-            CardShape("BillableItemPrice_Edit", item, "2", S["Price"], "20"));
+            CardShape("BillableItemCharge_Edit", item, "1", _chargeSource, "10"),
+            CardShape("BillableItemPrice_Edit", item, "2", _priceSource, "20"));
 
-    private ShapeResult CardShape(string shapeType, BillableItem item, string position, LocalizedString card, string cardPosition)
+    private ShapeResult CardShape(string shapeType, BillableItem item, string position, LocalizationSource card, string cardPosition)
         => Initialize<BillableItemViewModel>(shapeType, async model =>
         {
             var settings = await _siteService.GetSettingsAsync<InvoicingSettings>();

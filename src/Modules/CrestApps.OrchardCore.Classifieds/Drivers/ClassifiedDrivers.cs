@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Classifieds.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
@@ -144,7 +145,7 @@ internal sealed class ClassifiedPartSettingsDisplayDriver : ContentTypePartDefin
 
             model.TermDays = settings.TermDays;
             model.RequireApproval = settings.RequireApproval;
-        }).Location(l => l.Zone("Content").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content").Card(CommonLocalizationSources.General, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)
     {

@@ -10,7 +10,7 @@ Structured data describes the site and each page in a standard vocabulary, [sche
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Search** → **Search Engine Optimization** → **Advanced SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
+| **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
 | **Permission** | Manage the advanced SEO settings (for the site settings); Edit content types (to add and set up the Schema.org part) |
 | **Feature** | Advanced SEO |
 
@@ -30,8 +30,8 @@ The video shows the settings page, field by field, and fills in a publisher.
 
 <YouTube video="advanced-seo" title="Video of the Advanced SEO settings page: the two cards, the publisher, its logo and its profiles" start={103} end={165} />
 
-1. Open **Settings** → **Search** → **Search Engine Optimization** → **Advanced SEO**.
-2. Fill in the fields. The page has two cards: **Structured Data**, with the three switches, and **Publisher**.
+1. Open **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**.
+2. Fill in the fields. The page has two cards: **Structured data**, with the three switches, and **Publisher**.
 3. Click **Save**.
 
 | Field | What it does |
@@ -83,7 +83,7 @@ When the content type leaves nothing to editors, the tab shows a note instead of
 
 ## Set it up with the AI assistant
 
-When AI is on, the AI assistant can do this for you, if its profile has the **Search Engine Optimization** tools. They need the **AI Services** and **Orchard Core AI Agent** features. On the profile's **Capabilities** tab, under **Tools**, the **Search Engine Optimization** group lists **Get Schema.org Options**, **Configure Content Type Schema.org**, **Configure Site Structured Data** and **Get Content Item Structured Data** (the group also has **Get Robots.txt**). The **SEO Agent**, under **Agents**, carries all of them: ticking it clears the ticks of the tools it carries and hides them from the list. Ask, for example:
+When AI is on, the AI assistant can do this for you, if its profile has the **Search engine optimization** tools. They need the **AI Services** and **Orchard Core AI Agent** features. On the profile's **Capabilities** tab, under **Tools**, the **Search engine optimization** group lists **Get Schema.org options**, **Configure content type Schema.org**, **Configure site structured data** and **Get content item structured data** (the group also has **Get Robots.txt**). The **SEO agent**, under **Agents**, carries all of them: ticking it clears the ticks of the tools it carries and hides them from the list. Ask, for example:
 
 - *"Describe blog posts as schema.org BlogPosting, with the image and tags."*
 - *"Set up the Event content type for schema.org events; editors should enter the event status."*

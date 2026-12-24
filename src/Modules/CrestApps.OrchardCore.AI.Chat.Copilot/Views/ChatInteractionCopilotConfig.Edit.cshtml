@@ -11,7 +11,7 @@
     {
         <div class="alert alert-warning">
             <i class="fas fa-exclamation-triangle"></i>
-            @T["Copilot is not configured and cannot be used until it has been configured in Settings → Artificial Intelligence → Copilot."]
+            @T["Copilot is not configured and cannot be used until it has been configured in 'Settings' → 'Artificial intelligence' → 'Copilot'."]
         </div>
     }
 
@@ -26,7 +26,7 @@
                         <i class="fas fa-check-circle"></i>
                         @T["Connected as"] <strong id="ci-github-username">@Model.GitHubUsername</strong>
                     </span>
-                    <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ci-disconnect-github" aria-label="@T["Disconnect From GitHub"]" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]" title="@T["Disconnect From GitHub"]">
+                    <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ci-disconnect-github" aria-label="@T["Disconnect From GitHub"]" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]" title="@T["Disconnect from GitHub"]">
                         <i class="fa-solid fa-power-off"></i>
                     </a>
                 </div>
@@ -37,13 +37,13 @@
                 <div class="card mb-3">
                     <div class="card-body text-center">
                         <h5 class="card-title">
-                            <i class="fab fa-github"></i> @T["GitHub Authentication"]
+                            <i class="fab fa-github"></i> @T["GitHub authentication"]
                         </h5>
                         <p class="card-text text-muted">
                             @T["Copilot requires a GitHub connection. Sign in with your GitHub account to configure and use Copilot models."]
                         </p>
                         <a href="#" class="btn btn-primary" id="ci-connect-github">
-                            <i class="fab fa-github"></i> @T["Sign In With GitHub"]
+                            <i class="fab fa-github"></i> @T["Sign in with GitHub"]
                         </a>
                     </div>
                 </div>
@@ -59,7 +59,7 @@
 
             @* Copilot Model Selection — dropdown, toggled by JS *@
             <div class="ocat-limited-wrapper @(Model.IsAuthenticated ? "" : "d-none")" id="ci-copilot-model-group">
-                <label asp-for="CopilotModel" class="ocat-label">@T["Copilot Model"]</label>
+                <label asp-for="CopilotModel" class="ocat-label">@T["Copilot model"]</label>
                 <div class="ocat-limited">
                     <select asp-for="CopilotModel" asp-items="Model.AvailableModels" class="form-select setting-input" data-setting="copilotModel">
                     </select>
@@ -97,7 +97,7 @@
     {
         @* BYOK mode — no GitHub sign-in needed *@
         <div class="ocat-wrapper" asp-validation-class-for="CopilotModel">
-            <label asp-for="CopilotModel" class="ocat-label">@T["Model Override"]</label>
+            <label asp-for="CopilotModel" class="ocat-label">@T["Model override"]</label>
             <div class="ocat-end">
                 <input asp-for="CopilotModel" class="form-control setting-input" data-setting="copilotModel" placeholder="@T["Leave empty to use the default model from settings"]" />
                 <span asp-validation-for="CopilotModel" class="text-danger"></span>

@@ -10,6 +10,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.WebMcp.Drivers;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.WebMcp.Drivers;
 /// </summary>
 internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSettings>
 {
+    private static readonly LocalizationSource _availabilitySource = LocalizationSource.Create<WebMcpSettingsDisplayDriver>("Availability");
+    private static readonly LocalizationSource _exposedToolsSource = LocalizationSource.Create<WebMcpSettingsDisplayDriver>("Exposed tools");
+
     private readonly WebMcpToolSelectionService _toolSelection;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -73,12 +77,12 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
                 model.EnableOnFrontEndPages = settings.EnableOnFrontEndPages;
                 model.EnablePageTools = settings.EnablePageTools;
                 model.EnableStorefrontTools = settings.EnableStorefrontTools;
-            }).Location(l => l.Zone("Content", "15").Card(S["Availability"], "10"))
+            }).Location(l => l.Zone("Content", "15").Card(_availabilitySource, "10"))
             .OnGroup(SettingsGroupId),
             Initialize<WebMcpSettingsViewModel>("WebMcpSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
-            }).Location(l => l.Zone("Content", "15.1").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.1").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId),
         };
 
@@ -87,7 +91,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 _toolSelection.PopulateTools(model, accessibleTools, selected);
-            }).Location(l => l.Zone("Content", "15.5").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.5").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
 
@@ -96,7 +100,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             results.Add(Initialize<EditToolInstancesViewModel>("EditToolInstances_Edit", model =>
             {
                 WebMcpToolSelectionService.PopulateInstances(model, accessibleInstances, selected);
-            }).Location(l => l.Zone("Content", "15.6").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.6").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
 

@@ -7,7 +7,7 @@
 }
 
 <div data-repeater data-repeater-prefix="@bands">
-    <p class="hint">@T["A band gives a result message to responses from a percent up, such as Excellent from 90%."]</p>
+    <p class="hint">@T["A band gives a result message to responses from a percent up, such as excellent from 90%."]</p>
     <div data-repeater-items>
         @for (var i = 0; i < Model.Bands.Count; i++)
         {
@@ -33,5 +33,5 @@
             <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </div>
     </template>
-    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Band"]</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add band"]</button>
 </div>

@@ -10,7 +10,7 @@ When products are sold online, visitors can add them to a **cart** from your pro
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Orders** for you, and **Commerce** → **My Orders** for your customers. The cart has no menu: buyers reach it from the cart link in your site's navigation bar, or from **View cart** in the message shown when they add a product. |
+| **Menu** | **Commerce** → **Orders** for you, and **Commerce** → **My orders** for your customers. The cart has no menu: buyers reach it from the cart link in your site's navigation bar, or from **View cart** in the message shown when they add a product. |
 | **Permission** | **Manage orders** to see every order. **View own orders** for customers to see theirs; signed-in users have it by default. |
 | **Feature** | Carts to show **Add to cart** and the cart. Orders, plus a [payment provider](payment-providers.md), to check out. |
 
@@ -64,7 +64,7 @@ Open an order to see what was bought, the quantities and prices, any discount su
 
 When a [gift card](gift-cards.md), [store credit or points](store-credit-and-rewards.md) paid part of the order, a line under the total says so, such as *Paid with Gift card ending 4F2K* and the amount; the rest was charged to the card or the other payment method. The invoice and the confirmation email show the same lines.
 
-Signed-in customers see their own orders under **Commerce** → **My Orders**, and can open each one from the link on their order confirmation.
+Signed-in customers see their own orders under **Commerce** → **My orders**, and can open each one from the link on their order confirmation.
 
 An order paid offline, by bank transfer, cash on delivery or Pay Later, reads **Payment due** in the list, on its page and in the buyer's account until you record the payment.
 
@@ -185,7 +185,7 @@ Sending a quote needs your site's email to be set up.
 
 With Orchard Core's **Workflows** on, the store tells your workflows what happens, so you can email someone, call another system or add a note without code. Start a workflow from **Order Paid**, **Order Canceled** or **Order Refunded**. Orders also adds two ready-made workflows under **Tools** → **Recipes**: **Automation: thank-you email** (turned on) and **Automation: canceled order alert** (turned off until you set the address it goes to).
 
-The other parts of the store add events of their own: **Subscription Started**, **Renewed**, **Past Due**, **Canceled** and **Expired**; **Stripe Payment Received**, **Payment Failed**, **Payment Refunded** and **Dispute Created**, among others; and the setup wizard's **Wizard Started**, **Step Displayed**, **Completed** and **Failed**. To send the same news to another system as soon as it happens, without a workflow, use [Webhooks](webhooks.md). The technical guides list every event with what it carries: [Orders](../../modules/carts-and-orders.md#workflow-events), [Subscriptions](../../modules/subscriptions.md) and [Payments](../../modules/payments.md#workflow-events).
+The other parts of the store add events of their own: **Subscription started**, **Renewed**, **Past Due**, **Canceled** and **Expired**; **Stripe payment received**, **Payment Failed**, **Payment Refunded** and **Dispute Created**, among others; and the setup wizard's **Wizard Started**, **Step Displayed**, **Completed** and **Failed**. To send the same news to another system as soon as it happens, without a workflow, use [Webhooks](webhooks.md). The technical guides list every event with what it carries: [Orders](../../modules/carts-and-orders.md#workflow-events), [Subscriptions](../../modules/subscriptions.md) and [Payments](../../modules/payments.md#workflow-events).
 
 ## Write your own emails
 
@@ -235,7 +235,7 @@ With the **Admin Dashboard** feature on, open **Manage Dashboard** → **Add Wid
 
 The **Sales Summary** widget shows your sales today, over the last 7 and 30 days, and the orders to ship.
 
-To build your own report, run the **Reports: store reports to adapt** recipe under **Tools** → **Recipes**. It adds the order reports to **Reports** → **Report Builder**, in the **Store** group, where you can run, change and save them as your own.
+To build your own report, run the **Reports: store reports to adapt** recipe under **Tools** → **Recipes**. It adds the order reports to **Reports** → **Report builder**, in the **Store** group, where you can run, change and save them as your own.
 
 ## Wishlists
 
@@ -282,7 +282,7 @@ A guest has no account to sign in to, so they reach their order through a **link
 - **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with. When both match a paid order, the order's link is emailed to that address; the link opens the order's page, with its shipments and where each parcel is. The page answers the same way whether or not they matched, and tries are limited, so a number and an email alone open nothing. **Find my order** links to it.
 - When your site can't send email, **Track your order** and **Find my order** say so, and ask the buyer to use the link in their confirmation email or to contact you.
 - **Find my order** (`/orders/find` on your site) asks for an email and emails a link to each order placed with it in the last year. It always answers the same way, whether or not there are orders, so it never tells anyone who has bought from you. It is limited to a few requests per visitor and per email.
-- A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My Orders**. See [Customers](customers.md#guests-who-create-an-account).
+- A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My orders**. See [Customers](customers.md#guests-who-create-an-account).
 
 <YouTube video="buyer-account-guest-orders" title="Video of turning a guest order into an account" start={248} end={281} />
 
@@ -303,9 +303,9 @@ With **Workflows** on, the moments of your store start workflows, which can send
 | **Order Refunded** | Money is given back for an order. | Orders |
 | **Low Stock** | A product or variant runs low or sells out. | Inventory |
 | **Shipment Created**, **Shipped**, **Delivered**, **Returned** | A shipment of an order changes. | Shipping |
-| **Stripe** events, such as **Stripe Payment Failed** and **Stripe Dispute Created** | Stripe tells your site. | Stripe |
+| **Stripe** events, such as **Stripe payment failed** and **Stripe dispute created** | Stripe tells your site. | Stripe |
 
-In a workflow's editor (**Design** → **Workflows**), **Add Event** shows them under **Commerce** and **Stripe**. Each event's details, such as the order number, total, customer email and the reason, are there for its tasks.
+In a workflow's editor (**Design** → **Workflows**), **Add event** shows them under **Commerce** and **Stripe**. Each event's details, such as the order number, total, customer email and the reason, are there for its tasks.
 
 Three recipes under **Tools** → **Recipes** add workflows to start from: **Automation: thank-you email** (on), **Automation: canceled order alert** and **Automation: low stock alert** (both added off). Run one, then open the workflow, set the address it goes to, and turn it on under **Properties** with **Enabled**. **Delete successfully completed workflows** keeps your list tidy; untick it to keep every run under the workflow's **Instances**.
 

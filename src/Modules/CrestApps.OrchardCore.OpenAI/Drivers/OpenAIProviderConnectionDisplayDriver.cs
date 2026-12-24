@@ -9,12 +9,15 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.OpenAI.Drivers;
 
 internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIProviderConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<OpenAIProviderConnectionDisplayDriver>("Connection");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -49,7 +52,7 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
 
             model.Endpoint = metadata.Endpoint?.ToString();
             model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
-        }).Location(l => l.Zone("Content", "5").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProviderConnection connection, UpdateEditorContext context)

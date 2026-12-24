@@ -91,7 +91,7 @@ It commits that, then starts the order's checkout with `ICheckoutEngine.StartAsy
 
 ## API
 
-`PosApiEndpoints` maps these into the commerce JSON API at `api/commerce/v1`, under the tag **Point of Sale**. Each needs a signed-in caller who may sell at the register concerned (`PosShiftService.MaySellAtAsync`: the register is on, the caller has **Sell at a register**, and is in one of its roles or has **Manage registers and shifts**); another register answers `404`. A return (`pos/returns`) also needs **Refund at a register** (`RefundAtRegister`, implied by **Manage registers and shifts**; `403` without it), and returns only a counter sale of the register's own store (the order's location, or its register's) unless the caller also has **Manage orders**.
+`PosApiEndpoints` maps these into the commerce JSON API at `api/commerce/v1`, under the tag **Point of sale**. Each needs a signed-in caller who may sell at the register concerned (`PosShiftService.MaySellAtAsync`: the register is on, the caller has **Sell at a register**, and is in one of its roles or has **Manage registers and shifts**); another register answers `404`. A return (`pos/returns`) also needs **Refund at a register** (`RefundAtRegister`, implied by **Manage registers and shifts**; `403` without it), and returns only a counter sale of the register's own store (the order's location, or its register's) unless the caller also has **Manage orders**.
 
 | Method | Path | What it does |
 | --- | --- | --- |
@@ -342,7 +342,7 @@ Content-Type: application/json
 
 ## Tips and payroll
 
-Two AI tools of the **Point of Sale** category let an assistant read and correct them: **List Register Shifts** (`listRegisterShifts`) lists shifts with their cash and difference, and **Declare Shift Tips** (`declareShiftTips`) declares a closed shift's `cardTips` and `cashTips`. They need the **AI Agent** feature and are given to an AI profile like any tool.
+Two AI tools of the **Point of Sale** category let an assistant read and correct them: **List register shifts** (`listRegisterShifts`) lists shifts with their cash and difference, and **Declare shift tips** (`declareShiftTips`) declares a closed shift's `cardTips` and `cashTips`. They need the **AI Agent** feature and are given to an AI profile like any tool.
 
 A closed shift keeps the declared tips (`RegisterShift.CardTips`, `CashTips`); `PosShiftService.DeclareTipsAsync` corrects them from the shift page until payroll took them. With Pay Setup and Staff on, `PosTipsPayInputSource` (source kind `RegisterShift`) gives them to payroll for the staff member who opened the shift, card tips on `TIPS` and cash tips on `CTIPS`, and stamps the shift (`RegisterShiftPayroll`) when a run takes them.
 
@@ -352,7 +352,7 @@ This video follows a shift at the web register, from opening it to closing it:
 
 <YouTube video="point-of-sale-web-register" title="Narrated video of a shift at the web register" />
 
-The **Point of Sale Web Register** feature (`CrestApps.OrchardCore.PointOfSale.WebRegister`) adds **Commerce** → **Point of Sale** → **Web Register** (`pos-register`, `WebRegisterController`, for **Sell at a register**). It lists the registers the user may sell at, or opens the only one, at `pos-register/Till/{registerId}`. The page calls the controller's JSON actions with the admin cookie and an antiforgery token (`RequestVerificationToken` header), and they call the same services as the API, so its sales are the same orders and checkouts:
+The **Point of Sale Web Register** feature (`CrestApps.OrchardCore.PointOfSale.WebRegister`) adds **Commerce** → **Point of Sale** → **Web register** (`pos-register`, `WebRegisterController`, for **Sell at a register**). It lists the registers the user may sell at, or opens the only one, at `pos-register/Till/{registerId}`. The page calls the controller's JSON actions with the admin cookie and an antiforgery token (`RequestVerificationToken` header), and they call the same services as the API, so its sales are the same orders and checkouts:
 
 | Action | What it does |
 | --- | --- |
@@ -368,9 +368,9 @@ Amounts are keyed in as on a cash register, cents first, and `×` multiplies. Th
 
 ## Admin
 
-- **Commerce** → **Point of Sale** → **Registers** (`point-of-sale/registers`, `RegistersAdminController`) lists registers through the `AdminList` shape, with **Add register** and each register's editor. Its **Department keys** card programs the register's keys: a department, what the key reads, and a preset amount, in order.
-- **Commerce** → **Point of Sale** → **Departments** (`pos-departments`, `PosDepartmentsAdminController`) lists departments through the `AdminList` shape, with **Add department**, each department's editor (its tax category is picked from Taxation's categories when Taxation is on), and **Delete**. A deleted department's sales keep its name.
-- **Commerce** → **Point of Sale** → **Shifts** (`point-of-sale/shifts`) lists shifts, newest first, with a register filter in the list toolbar; a shift's page shows its sales by tender and its cash drawer (float, put in less taken out, expected, counted, difference), its cash movements and its close note.
+- **Commerce** → **Point of sale** → **Registers** (`point-of-sale/registers`, `RegistersAdminController`) lists registers through the `AdminList` shape, with **Add register** and each register's editor. Its **Department keys** card programs the register's keys: a department, what the key reads, and a preset amount, in order.
+- **Commerce** → **Point of sale** → **Departments** (`pos-departments`, `PosDepartmentsAdminController`) lists departments through the `AdminList` shape, with **Add department**, each department's editor (its tax category is picked from Taxation's categories when Taxation is on), and **Delete**. A deleted department's sales keep its name.
+- **Commerce** → **Point of sale** → **Shifts** (`point-of-sale/shifts`) lists shifts, newest first, with a register filter in the list toolbar; a shift's page shows its sales by tender and its cash drawer (float, put in less taken out, expected, counted, difference), its cash movements and its close note.
 
 ## Recipes and deployment
 
@@ -413,7 +413,7 @@ Administrators and the **Store manager** role have all three by default. Give **
 
 ## Report Builder data source
 
-With **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) on, which the Report Builder needs, Point of Sale adds the **Point of Sale** data source (`PointOfSale`) to the Report Builder and to Orchard Core data pipelines. Both data sets need **Manage registers and shifts** (`ManageRegisters`), the permission of the registers and shifts admin pages. The orders data set's register and shift IDs reference these data sets, so a report can join a sale to its register and shift.
+With **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) on, which the Report Builder needs, Point of Sale adds the **Point of sale** data source (`PointOfSale`) to the Report Builder and to Orchard Core data pipelines. Both data sets need **Manage registers and shifts** (`ManageRegisters`), the permission of the registers and shifts admin pages. The orders data set's register and shift IDs reference these data sets, so a report can join a sale to its register and shift.
 
 The **Registers** data set (`Registers`) has one row per register, newest first by when it was added; it has no default date. Joins on the register and location IDs and filters on the register's name are applied in the database, and simple groups and totals of the fields its index holds (name, location and enabled) are counted there too. The store's street address is never exposed, only its country, region, city and postal code.
 

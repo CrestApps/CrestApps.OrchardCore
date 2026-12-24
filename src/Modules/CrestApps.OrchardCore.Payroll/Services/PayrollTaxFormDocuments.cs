@@ -53,7 +53,7 @@ public sealed class PayrollTaxFormDocuments
             }
             : PayrollTaxStatementDocument.TextsFor(form, person, employer);
 
-        texts.TaxIdLabel ??= S["Tax id"];
+        texts.TaxIdLabel ??= S["Tax ID"];
         texts.EmployerTaxIdLabel ??= S["Employer's number"];
         texts.StateColumns =
         [

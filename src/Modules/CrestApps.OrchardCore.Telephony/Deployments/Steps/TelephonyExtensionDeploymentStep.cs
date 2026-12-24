@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Telephony.Deployments.Steps;
 public sealed class TelephonyExtensionDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TelephonyExtensionDeploymentStep>("Telephony");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<TelephonyExtensionDeploymentStep>("Telephony Extensions");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<TelephonyExtensionDeploymentStep>("Telephony extensions");
 
     /// <inheritdoc />
     public override string Name => TelephonyDeploymentSteps.Extension;

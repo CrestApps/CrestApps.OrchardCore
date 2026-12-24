@@ -30,13 +30,13 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListLocalDncListsTool>(ListLocalDncListsTool.TheName)
-            .WithTitle(S["List Local Do-Not-Call Lists"])
+            .WithTitle(S["List local do-not-call lists"])
             .WithDescription(S["Lists the local do-not-call lists with country, status, number count, processed and imported totals and any import error."])
             .WithCategory(S["Telephony"])
             .Selectable();
 
         services.AddCoreAITool<ImportLocalDncListTool>(ImportLocalDncListTool.TheName)
-            .WithTitle(S["Import Local Do-Not-Call List"])
+            .WithTitle(S["Import local do-not-call list"])
             .WithDescription(S["Creates a local do-not-call list for a country from phone numbers given inline or from a CSV file in the media library, and queues it for background import."])
             .WithCategory(S["Telephony"])
             .AsWrite()
@@ -44,7 +44,7 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
 
         services.AddCoreAITool<SetLocalDncListImportStateTool>(SetLocalDncListImportStateTool.TheName)
-            .WithTitle(S["Set Local Do-Not-Call List Import State"])
+            .WithTitle(S["Set local do-not-call list import state"])
             .WithDescription(S["Starts or resumes processing of a queued or failed list now, or pauses a running import."])
             .WithCategory(S["Telephony"])
             .AsWrite()
@@ -52,7 +52,7 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
 
         services.AddCoreAITool<DeleteLocalDncListTool>(DeleteLocalDncListTool.TheName)
-            .WithTitle(S["Delete Local Do-Not-Call List"])
+            .WithTitle(S["Delete local do-not-call list"])
             .WithDescription(S["Deletes a local do-not-call list and all its numbers in the background. Those numbers can be dialed again afterwards, so this weakens compliance screening and cannot be undone."])
             .WithCategory(S["Telephony"])
             .AsDestructive()

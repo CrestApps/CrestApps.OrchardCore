@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Users.Cohorts;
 
@@ -23,7 +24,7 @@ internal sealed class CohortEditDisplayDriver : DisplayDriver<CohortEditViewMode
             m.CohortId = model.CohortId;
             m.Name = model.Name;
             m.Description = model.Description;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CohortEditViewModel model, UpdateEditorContext context)

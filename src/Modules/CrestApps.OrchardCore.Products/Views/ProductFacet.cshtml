@@ -67,8 +67,8 @@
                     }
                 </div>
                 <button type="button" class="product-facet-more btn btn-link btn-sm p-0 @(extraSelected ? null : "collapsed")" data-bs-toggle="collapse" data-bs-target="#@id-more" aria-expanded="@(extraSelected ? "true" : "false")" aria-controls="@id-more">
-                    <span class="product-facet-more-show">@T["Show {0} More", options.Count - visible]</span>
-                    <span class="product-facet-more-hide">@T["Show Less"]</span>
+                    <span class="product-facet-more-show">@T["Show {0} more", options.Count - visible]</span>
+                    <span class="product-facet-more-hide">@T["Show less"]</span>
                 </button>
             }
         </fieldset>

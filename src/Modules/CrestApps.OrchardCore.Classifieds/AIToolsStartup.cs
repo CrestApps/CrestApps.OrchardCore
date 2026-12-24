@@ -29,13 +29,13 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListClassifiedsTool>(ListClassifiedsTool.TheName)
-            .WithTitle(S["List Classifieds"])
+            .WithTitle(S["List classifieds"])
             .WithDescription(S["Lists posted listings by status (default: waiting for approval) with search and paging: title, type, poster, place, expiry, featured-until. Use it to see what needs moderation."])
             .WithCategory(S["Classifieds"])
             .Selectable();
 
         services.AddCoreAITool<ModerateClassifiedTool>(ModerateClassifiedTool.TheName)
-            .WithTitle(S["Moderate Classified"])
+            .WithTitle(S["Moderate classified"])
             .WithDescription(S["Approves a posted listing (publishes it and starts its term from now) or rejects it with an optional reason (takes it down and emails the poster the reason). The poster of a rejected listing can edit it and post it again."])
             .WithCategory(S["Classifieds"])
             .AsExternal()

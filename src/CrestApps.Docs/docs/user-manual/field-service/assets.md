@@ -24,7 +24,7 @@ Watch the short video of adding an asset type and an asset, then follow the step
 
 <YouTube video="field-service-assets" title="Video of adding an asset type with attributes and meters" start={84} end={137} />
 
-1. Go to **Assets** → **Asset Types** and select **Add Asset Type**.
+1. Go to **Assets** → **Asset types** and select **Add asset type**.
 2. Enter a name, such as *Boiler* or *Service van*, and choose its category.
 3. Under **Attributes**, list the values every asset of this type records, such as *Refrigerant* (text) or *Output kW* (a number).
 4. Under **Meters**, list the readings taken on it, such as *Hours run* or *Odometer*, with the unit. Leave **Only goes up** ticked for a meter that only counts up; a lower reading is then refused.
@@ -34,12 +34,12 @@ Watch the short video of adding an asset type and an asset, then follow the step
 
 <YouTube video="field-service-assets" title="Video of adding an asset" start={137} end={223} />
 
-1. Go to **Assets** → **Assets**, select **Add Asset** and choose its type.
+1. Go to **Assets** → **Assets**, select **Add asset** and choose its type.
 2. Enter its name, and its serial number, manufacturer and model. Leave the asset number empty for the next one.
 3. Under **Owner and place**, choose who owns it: the business, a customer, an account or a contact (an account and a contact are offered only while Accounts and the CRM's contact management are on), then search for them by name. Choose the asset it is part of, if any, and enter its address.
 4. Enter when it was installed and its warranty, and fill in the values its type records.
 5. Set its **State**: Active, In service, Out of service or Retired. Attach any **Documents** it needs.
-6. Select **Save**. The asset's page opens, with **Work Orders** and **Add a Part** buttons in its bar.
+6. Select **Save**. The asset's page opens, with **Work orders** and **Add a part** buttons in its bar.
 
 Search the list by name, number or serial number, and filter it by category, type and state.
 

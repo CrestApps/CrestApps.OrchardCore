@@ -43,7 +43,7 @@ public sealed class CalendarEventActivityDisplayDriver<TActivity> : ActivityDisp
     /// <inheritdoc />
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<CalendarEventActivityViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
 
     /// <inheritdoc />
     protected override async ValueTask EditActivityAsync(TActivity activity, CalendarEventActivityViewModel model)

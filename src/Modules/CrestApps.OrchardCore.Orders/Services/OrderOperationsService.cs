@@ -467,7 +467,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
-                result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the Refunds page before starting another."]);
+                result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
 
                 continue;
             }

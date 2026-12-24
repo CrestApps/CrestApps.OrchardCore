@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -192,7 +193,7 @@ public sealed class CreateInvoiceTask : InvoiceTaskActivityBase<CreateInvoiceTas
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Invoice"];
+    public override LocalizedString DisplayText => S["Create invoice"];
 
     /// <summary>
     /// Gets or sets the bill-to party, written <c>Kind:Id</c> (such as <c>Account:123</c>).
@@ -319,7 +320,7 @@ public sealed class IssueInvoiceTask : InvoiceTaskActivity<IssueInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Issue Invoice"];
+    public override LocalizedString DisplayText => S["Issue invoice"];
 
     /// <inheritdoc />
     protected override async Task<(Invoice Invoice, IList<string> Errors, IDictionary<string, object> Extra)> RunAsync(Invoice invoice, WorkflowExecutionContext workflowContext)
@@ -344,7 +345,7 @@ public sealed class SendInvoiceTask : InvoiceTaskActivity<SendInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Send Invoice"];
+    public override LocalizedString DisplayText => S["Send invoice"];
 
     /// <summary>
     /// Gets or sets the address it is sent to; the bill-to's e-mail when empty.
@@ -382,7 +383,7 @@ public sealed class RecordInvoicePaymentTask : InvoiceTaskActivity<RecordInvoice
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Record Invoice Payment"];
+    public override LocalizedString DisplayText => S["Record invoice payment"];
 
     /// <summary>
     /// Gets or sets the amount received, with a dot as the decimal separator; what is still due when empty.
@@ -465,7 +466,7 @@ public sealed class VoidInvoiceTask : InvoiceTaskActivity<VoidInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Void Invoice"];
+    public override LocalizedString DisplayText => S["Void invoice"];
 
     /// <summary>
     /// Gets or sets why the invoice is voided; required.
@@ -506,7 +507,7 @@ public sealed class CreateCreditNoteTask : InvoiceTaskActivity<CreateCreditNoteT
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Credit Note"];
+    public override LocalizedString DisplayText => S["Create credit note"];
 
     /// <summary>
     /// Gets or sets why the invoice is credited.
@@ -595,7 +596,7 @@ public sealed class InvoiceTaskDisplayDriver<TActivity> : ActivityDisplayDriver<
     /// <inheritdoc />
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<InvoiceTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(TActivity activity, InvoiceTaskViewModel model)

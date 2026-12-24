@@ -25,6 +25,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Indexing;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -32,6 +33,9 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 
 internal sealed class AIProfileDocumentsDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AIProfileDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IIndexProfileStore _indexProfileStore;
@@ -109,7 +113,7 @@ internal sealed class AIProfileDocumentsDisplayDriver : DisplayDriver<AIProfile>
             model.MaxIndexableCharacters = documentsMetadata.MaxIndexableCharacters;
             model.DescribeFiguresInUploads = documentsMetadata.DescribeFiguresInUploads;
             model.DocumentRetrievalModes = DocumentRetrievalModeSelectListBuilder.Build(S, model.DocumentRetrievalMode);
-        }).Location(l => l.Zone("Content", "2.5").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"));
+        }).Location(l => l.Zone("Content", "2.5").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"));
 
         var documentsResult = Initialize<EditAIProfileDocumentsViewModel>("AIProfileDocuments_Edit", async model =>
         {
@@ -132,7 +136,7 @@ internal sealed class AIProfileDocumentsDisplayDriver : DisplayDriver<AIProfile>
                     model.HasVectorSearchService = searchService != null;
                 }
             }
-        }).Location(l => l.Zone("Content", "8").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"));
+        }).Location(l => l.Zone("Content", "8").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"));
 
         return Combine(documentParametersResult, documentsResult);
     }
@@ -231,7 +235,7 @@ internal sealed class AIProfileDocumentsDisplayDriver : DisplayDriver<AIProfile>
                     if (!_extractorOptions.Value.EmbeddableFileExtensions.Contains(extension))
                     {
                         context.Updater.ModelState.AddModelError(Prefix, nameof(model.Files),
-                        S["File type '{0}' is not supported for AI Profile documents. Only text-based files are allowed.", extension]);
+                        S["File type '{0}' is not supported for AI profile documents. Only text-based files are allowed.", extension]);
                         continue;
                     }
 

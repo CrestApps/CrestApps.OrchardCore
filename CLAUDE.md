@@ -21,10 +21,11 @@
 - Every admin form page puts its buttons (Save, Cancel, Delete...) in Orchard Core's sticky bottom action bar: `<div class="action-bar-bottom">` inside the `<form>`, with less used ones marked `action-bar-secondary`. Never end a form with an `ocat-wrapper`/`ocat-end-offset` row of buttons.
 - Follow `.agents/skills/crestapps-admin-edit-views/SKILL.md` and the "Admin Edit (Form) Page Buttons" rules in `AGENTS.md`. Modals, card sub-forms, list filters, row actions and storefront pages keep their buttons inline.
 
-## Text Casing
+## UI Text Casing
 
-- Page titles, breadcrumb items, admin menu labels, card/tab names and every button label are Title Case, as in Orchard Core ("Add Price List", "Back to Queue", "Save & Continue"). Labels, hints, messages and tooltips that explain something stay sentence case.
-- Follow the "Text Casing" rules in `AGENTS.md`. `tests/js/lint/ui-titles-and-buttons-use-title-case.test.js` guards them.
+- Every localized string is in sentence case, as in Orchard Core (OrchardCMS/OrchardCore#20392): "Add price list", "Back to queue", "Save and continue", "Content definition". Page titles, breadcrumb items, admin menu labels, buttons, labels, tabs, cards, columns, hints and messages all follow it. Only the name of a workflow activity or event stays in Title Case.
+- Keep acronyms and product names (`API key`, `Client ID`, `JavaScript`), name other screen parts in single quotes (`Enable it on the 'Workflow' tab`), write "and" instead of "&".
+- Follow the "UI Text Casing" rules in `AGENTS.md` and `docs/engineering/ui-text-casing.md`. `tests/js/lint/ui-text-uses-sentence-case.test.js` guards them.
 
 ## Dates and Times
 

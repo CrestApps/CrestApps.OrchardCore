@@ -10,12 +10,16 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AzureAIInference.Drivers;
 
 internal sealed class AzureAIInferenceConnectionDisplayDriver : DisplayDriver<AIProviderConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureAIInferenceConnectionDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureAIInferenceConnectionDisplayDriver>("Authentication");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -47,9 +51,9 @@ internal sealed class AzureAIInferenceConnectionDisplayDriver : DisplayDriver<AI
 
         return Combine(
             Initialize<AzureAIInferenceConnectionViewModel>("AzureAIInferenceConnection_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Connection"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_connectionSource, "20")),
             Initialize<AzureAIInferenceConnectionViewModel>("AzureAIInferenceAuthentication_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "5.1").Card(_authenticationSource, "30")));
     }
 
     private void Populate(AIProviderConnection connection, AzureAIInferenceConnectionViewModel model)
@@ -61,7 +65,7 @@ internal sealed class AzureAIInferenceConnectionDisplayDriver : DisplayDriver<AI
         [
             new (S["Default authentication"], nameof(AzureAuthenticationType.Default)),
             new (S["Managed identity"], nameof(AzureAuthenticationType.ManagedIdentity)),
-            new (S["API Key"], nameof(AzureAuthenticationType.ApiKey)),
+            new (S["API key"], nameof(AzureAuthenticationType.ApiKey)),
         ];
 
         model.AuthenticationType = metadata.AuthenticationType;

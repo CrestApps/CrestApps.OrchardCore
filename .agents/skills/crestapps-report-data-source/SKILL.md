@@ -21,7 +21,7 @@ metadata:
 
 # Adding a Report Builder Data Source
 
-The **Report Builder** (`CrestApps.OrchardCore.Reports.Builder`, in the Reports module) lets people build reports
+The **Report builder** (`CrestApps.OrchardCore.Reports.Builder`, in the Reports module) lets people build reports
 with drag and drop. It is built on Orchard Core's **Data Pipelines Core** feature (`OrchardCore.DataPipelines.Core`,
 Orchard Core 4.0), which the builder depends on. Data Pipelines Core provides the data source contract, the
 built-in **Content items**, **Users** and **Queries** sources, the formula language and its function catalog, and

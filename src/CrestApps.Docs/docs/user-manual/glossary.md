@@ -82,7 +82,7 @@ The words this manual uses, in plain language. Each term links to the page that 
 
 - **Installment plan**: a payment plan for one customer: a down payment today, then a fixed number of scheduled payments, charged to their card or invoiced. See [Installment plans](commerce/installment-plans.md).
 - **Interaction**: the record of one call or conversation with a customer, shown in the agent workspace and in reports. See [Agent workspace](agent-workspace.md).
-- **Interaction Center**: the admin menu that holds the CRM and the contact center. See [Finding your way](getting-started/finding-your-way.md).
+- **Interaction center**: the admin menu that holds the CRM and the contact center. See [Finding your way](getting-started/finding-your-way.md).
 - **Invoice**: a numbered request for a payment the customer pays themselves, such as *INV-1001*, with a link that pays it. See [Invoices and receipts](commerce/invoices-and-receipts.md).
 - **IVR menu**: a keypad menu callers hear, such as "For support press 1". Each key sends the caller to a queue, a person, voicemail or another menu. See [Inbound entry points and IVR menus](entry-points-and-ivr.md).
 

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Skills.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Skills.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Skills.Drivers;
 /// </summary>
 internal sealed class CertificationRecordEditDisplayDriver : DisplayDriver<CertificationRecordEditViewModel>
 {
+    private static readonly LocalizationSource _certificateSource = LocalizationSource.Create<CertificationRecordEditDisplayDriver>("Certificate");
+
     internal readonly IStringLocalizer S;
 
     public CertificationRecordEditDisplayDriver(IStringLocalizer<CertificationRecordEditDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ internal sealed class CertificationRecordEditDisplayDriver : DisplayDriver<Certi
     public override IDisplayResult Edit(CertificationRecordEditViewModel model, BuildEditorContext context)
     {
         return Initialize<CertificationRecordEditViewModel>("CertificationRecordFields_Edit", m => Populate(model, m))
-            .Location(l => l.Zone("Content", "1").Card(S["Certificate"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_certificateSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CertificationRecordEditViewModel model, UpdateEditorContext context)

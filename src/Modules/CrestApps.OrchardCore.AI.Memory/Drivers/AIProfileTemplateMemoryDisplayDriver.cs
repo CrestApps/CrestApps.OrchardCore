@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Memory.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Memory.Drivers;
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.Memory.Drivers;
 /// </summary>
 public sealed class AIProfileTemplateMemoryDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileTemplateMemoryDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _memorySource = LocalizationSource.Create<AIProfileTemplateMemoryDisplayDriver>("Memory");
+
     private readonly ISiteService _siteService;
 
     internal readonly IStringLocalizer S;
@@ -37,7 +41,7 @@ public sealed class AIProfileTemplateMemoryDisplayDriver : DisplayDriver<AIProfi
         {
             model.EnableUserMemory = template.GetMemoryMetadata().EnableUserMemory ?? false;
             model.HasIndexProfile = !string.IsNullOrEmpty((await _siteService.GetSettingsAsync<AIMemorySettings>()).IndexProfileName);
-        }).Location(l => l.Zone("Content", "1").Tab(S["Knowledge"], "2").Card(S["Memory"], "30"))
+        }).Location(l => l.Zone("Content", "1").Tab(_knowledgeSource, "2").Card(_memorySource, "30"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

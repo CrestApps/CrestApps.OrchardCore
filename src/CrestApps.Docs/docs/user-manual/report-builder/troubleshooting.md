@@ -23,7 +23,7 @@ This page lists the problems people most often meet in the Report Builder, and w
 
 | Problem | What to do |
 | --- | --- |
-| There is no **Report Builder** under **Reports** | The Report Builder feature may be off, or you may not have the *Build reports and manage own custom reports and views* permission. People who only run shared reports see **Shared Reports** instead, once a report is shared with them. Ask your administrator. |
+| There is no **Report Builder** under **Reports** | The Report Builder feature may be off, or you may not have the *Build reports and manage own custom reports and views* permission. People who only run shared reports see **Shared reports** instead, once a report is shared with them. Ask your administrator. |
 | **Add data set** says *No data sources are enabled* or *No data sets are available to you* | Your site does not use a feature that offers data, or you do not have the permission a data source asks for. See [Data sources](data-sources.md). |
 | A data set says it is not available to you | You may not view that content type or that data. Ask your administrator. |
 | A content type shows drafts, or only published items | People who may edit a content type see the latest version of its items, drafts included; others see the published ones. Filter on **Published** to leave out the items whose latest version is a draft. |
@@ -34,7 +34,7 @@ This page lists the problems people most often meet in the Report Builder, and w
 | A recipient cannot open a share link | They must sign in with the account the link was made for: a link opens for its recipients only. A link that expired, was used as many times as allowed, or was revoked no longer opens; create a new one. |
 | You want everyone to see a report without a link | Share it with the **Anonymous** role on the **Sharing** tab. Share links are always for named people. |
 | **Edit** or **Delete** is missing on a report | You may change only your own reports, unless you have *Manage all custom reports and views*. Use **Actions** → **Clone** to make your own copy. |
-| A report opens with no data | The report is set to wait to be run (**Wait for viewers to run the report** on its **Settings** tab). Choose your filters and click **Run Report**. |
+| A report opens with no data | The report is set to wait to be run (**Wait for viewers to run the report** on its **Settings** tab). Choose your filters and click **Run report**. |
 | The export button is missing | The report's owner turned off **Let people the report is shared with export it**, or the share link does not allow export. |
 
 ## Reports that do not run

@@ -4,6 +4,7 @@ using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 
@@ -32,7 +33,7 @@ public sealed class SubscriptionPartSettingsDisplayDriver : ContentTypePartDefin
             var settings = contentTypePartDefinition.GetSettings<SubscriptionPartSettings>();
 
             model.ContentTypes = settings.ContentTypes;
-        }).Location(l => l.Zone("Content", "1").Card(S["Settings"], "20"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "20"));
     }
 
     /// <summary>

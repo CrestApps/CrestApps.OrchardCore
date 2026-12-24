@@ -19,6 +19,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayCodeDisplayDriver : DisplayDriver<PayCode>
 {
+    private static readonly LocalizationSource _payCodeSource = LocalizationSource.Create<PayCodeDisplayDriver>("Pay code");
+
     private readonly PayCodeKindOptions _kinds;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -68,7 +70,7 @@ internal sealed class PayCodeDisplayDriver : DisplayDriver<PayCode>
             model.ExportCode = code.ExportCode;
             model.Enabled = code.Enabled;
             model.KindOptions = KindOptions(code.Kind);
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay Code"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_payCodeSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PayCode code, UpdateEditorContext context)

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.DncRegistry.Drivers;
 /// </summary>
 public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<CanadaDnclRegistrySettings>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<CanadaDnclRegistrySettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = DncRegistryConstants.DataProtectionPurposes.CanadaDnclApiKey;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -52,7 +55,7 @@ public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<
             viewModel.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
             viewModel.AccountNumber = settings.AccountNumber;
             viewModel.BaseUrl = settings.BaseUrl;
-        }).Location(l => l.Zone("Content", "10").Card(S["Connection"], "10"))
+        }).Location(l => l.Zone("Content", "10").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,

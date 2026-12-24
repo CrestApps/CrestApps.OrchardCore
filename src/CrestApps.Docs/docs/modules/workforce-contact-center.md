@@ -38,7 +38,7 @@ The `ContactCenter` punch source (`WorkforceContactCenterConstants.PunchSource`)
 
 The **Contact Center Time Tracker** feature keeps every agent's states in [Time Tracker](./time-tracker.md), for any agent with a user, worker or not.
 
-- **Stages.** `ContactCenterTimeStages` (a site setting, exported with the **Contact Center time stages** deployment step) holds the stage of each `AgentPresenceStatus` by name, and of each reason by name, which comes first. A state with no stage isn't tracked. When the feature is turned on, `ContactCenterTimeStageSeeder` fills in the usual states, using a stage with the same name or making it: Available (also offered work and asking for a break), On a call, Wrap-up, Meeting and Training count toward `Paid` and `Worked`; Break and Away toward nothing until the site says. Do not disturb, after hours and offline have no stage. The stages are set on **Time Tracker** → **Contact Center Stages**.
+- **Stages.** `ContactCenterTimeStages` (a site setting, exported with the **Contact center time stages** deployment step) holds the stage of each `AgentPresenceStatus` by name, and of each reason by name, which comes first. A state with no stage isn't tracked. When the feature is turned on, `ContactCenterTimeStageSeeder` fills in the usual states, using a stage with the same name or making it: Available (also offered work and asking for a break), On a call, Wrap-up, Meeting and Training count toward `Paid` and `Worked`; Break and Away toward nothing until the site says. Do not disturb, after hours and offline have no stage. The stages are set on **Time Tracker** → **Contact center stages**.
 - **Sync.** `AgentStateTimeTrackerHandler` (an `IContactCenterEventHandler`) runs on every `AgentStateChanged` event. `ContactCenterTimeTrackerSync` reads the agent's state log (`IAgentStateHistory`) from ten minutes before the change to now and calls `ITimeTrackerService.SyncAsync` with `ReplacesRangeOnly`, so only those minutes are rebuilt. The entry running into them ends at their start, or goes on in the same stage. Back-to-back states in one stage make one entry, the reason is the entry's note, and the state the agent is in now stays open. It rebuilds from the log, so an event delivered twice changes nothing.
 - **Over the time clock.** The entries are kept under `Workforce.ContactCenter` with `Overrides` set to the time clock, so a worker's clocked work is cut around their states while they are signed in, and the time clock's next sync goes around them too. Time Tracker shows them as kept by the Contact Center's agent states, read-only.
 
@@ -59,7 +59,7 @@ The **Contact Center Time Tracker** feature keeps every agent's states in [Time 
 `AdherenceService`:
 
 - `CurrentAsync` and `BoardAsync` give each agent's state now against what is scheduled now, from the agent profile's presence and one calendar query for every shift in the 14 hours around now.
-- `RaiseAlertsAsync` raises the **Agent Out Of Adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce Adherence Alerts** background task runs it every minute.
+- `RaiseAlertsAsync` raises the **Agent out of adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce Adherence Alerts** background task runs it every minute.
 - `ComputeDayAsync` and `SaveDayAsync` work out a worker's day in their time zone (`IWorkerTimeZoneService`: theirs, else their team's, else the site's) from the schedule, the agent's state spans (`IAgentStateHistory`, the same timeline the Contact Center workforce reports build) and the exceptions, and save it as an `AdherenceDay` with its segments. The **Workforce Adherence History** background task saves every agent's previous day each hour once it is over.
 - Exceptions are `AdherenceException` documents by worker, team and time.
 
@@ -132,7 +132,7 @@ When the AI feature is on, two tools join the Workforce tools:
 
 ## Recipes
 
-The **Adherence rule sets** and **Forecasting setup** deployment steps export what the `WorkforceAdherence` and `WorkforceForecasting` steps import, with the records' ids; the stages of agent states go with the **Contact Center time stages** settings step.
+The **Adherence rule sets** and **Forecasting setup** deployment steps export what the `WorkforceAdherence` and `WorkforceForecasting` steps import, with the records' ids; the stages of agent states go with the **Contact center time stages** settings step.
 
 Each feature has a recipe step that matches records by id or name, so a second run updates them, and names the records it refers to. A name that doesn't exist is reported and its record skipped.
 

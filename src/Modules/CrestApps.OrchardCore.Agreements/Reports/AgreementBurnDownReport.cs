@@ -28,7 +28,7 @@ internal sealed class AgreementBurnDownReport : IReport
 
     public static string Name => "agreements-burn-down";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgreementBurnDownReport>("Agreement Burn-down");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgreementBurnDownReport>("Agreement burn-down");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgreementBurnDownReport>("The hours left of an agreement each day of its period, up to the last day chosen, against an even pace through the period.");
 

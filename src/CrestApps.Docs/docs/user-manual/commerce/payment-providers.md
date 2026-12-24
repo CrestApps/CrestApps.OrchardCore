@@ -11,7 +11,7 @@ technical_manual:
 A **payment provider** is how the money for a purchase is collected. Your site offers two:
 
 - **Stripe** takes card payments online, and Apple Pay or Google Pay on devices that have them. The payment is confirmed while the buyer waits.
-- **Pay Later** lets the buyer confirm the purchase now and pay afterwards. Nothing is charged at checkout; the amount owed is recorded as an outstanding balance.
+- **Pay later** lets the buyer confirm the purchase now and pay afterwards. Nothing is charged at checkout; the amount owed is recorded as an outstanding balance.
 
 For trying out your setup there is also **Test payment**, which confirms a payment without taking any money. It is only available on test and development sites; see [Try the checkout with test payments](#try-the-checkout-with-test-payments).
 
@@ -34,10 +34,10 @@ This video walks through connecting Stripe, the offline methods, transactions, r
 
 <AskYourAdmin />
 
-You need a Stripe account. Your keys are on the Stripe dashboard under **Developers** → **API Keys**; the **Test mode** switch on that page chooses between test keys and live keys. Each environment (test and production) has its own keys and its own connection, so you can connect the test account first and switch to production when you are ready.
+You need a Stripe account. Your keys are on the Stripe dashboard under **Developers** → **API keys**; the **Test mode** switch on that page chooses between test keys and live keys. Each environment (test and production) has its own keys and its own connection, so you can connect the test account first and switch to production when you are ready.
 
 1. Open **Settings** → **Payments** → **Stripe**.
-2. Leave **Enable Production** cleared to set up the test environment, or tick it to set up production. The fields below change to match.
+2. Leave **Enable production** cleared to set up the test environment, or tick it to set up production. The fields below change to match.
 3. Paste the **Publishable Key** and the **Secret Key** for that environment.
 4. Click **Save**. Saving a change reloads the site's settings.
 5. Under **Status**, click **Connect**. The button only appears once a secret key is saved. If you change a key and have not saved yet, the page shows *You changed the keys. Save the settings first, then connect with the new keys.* instead of the button.
@@ -50,7 +50,7 @@ Your administrator or hosting team can supply the Stripe keys, and whether produ
 When a value comes from the application settings:
 
 - The page shows the note *Configured from the application settings.* under it, and the box or check box cannot be changed. A banner at the top of the page says that some values are configured from the application settings.
-- A configured publishable key, and the **Enable Production** choice, are shown as they are. A configured secret key or webhook signing secret is never shown.
+- A configured publishable key, and the **Enable production** choice, are shown as they are. A configured secret key or webhook signing secret is never shown.
 - That value is used instead of anything saved on this page, and saving the page does not change it. To change it, ask the person who manages the site's application settings.
 - **Connect** works as usual with a configured secret key. If the webhook signing secret is configured too, **Connect** does not create a webhook: your developer registers it in the Stripe dashboard instead, and the message after connecting says so.
 - **Disconnect** clears only what this page saved. Configured keys stay in use until they are removed from the application settings.
@@ -78,11 +78,11 @@ Click **Disconnect** under **Status** and confirm. The confirmation warns that t
 
 | Field | What it does |
 | --- | --- |
-| **Enable Production** | Ticked: the production (live) keys and account are used and real money is taken. Cleared: the test keys and account are used. While the test environment is in use, buyers see *Stripe is in test mode. No real payment will be taken.* on the payment step. |
-| **Production Publishable Key** / **Test Publishable Key** | The public key the card form uses. It must start with `pk_live_` (production) or `pk_test_` (test). Without it, buyers who choose card see *Card payment is not fully configured* instead of the card form. |
-| **Production Secret Key** / **Test Secret Key** | The private key your site uses to talk to Stripe. It must start with `sk_live_` or `sk_test_`. It is stored encrypted and never shown again; once saved, the box reads *A secret key is stored. Provide a new value to replace it.* Leave it empty to keep the stored key. |
+| **Enable production** | Ticked: the production (live) keys and account are used and real money is taken. Cleared: the test keys and account are used. While the test environment is in use, buyers see *Stripe is in test mode. No real payment will be taken.* on the payment step. |
+| **Production publishable key** / **Test publishable key** | The public key the card form uses. It must start with `pk_live_` (production) or `pk_test_` (test). Without it, buyers who choose card see *Card payment is not fully configured* instead of the card form. |
+| **Production secret key** / **Test secret key** | The private key your site uses to talk to Stripe. It must start with `sk_live_` or `sk_test_`. It is stored encrypted and never shown again; once saved, the box reads *A secret key is stored. Provide a new value to replace it.* Leave it empty to keep the stored key. |
 | **Status** | Shows the connection and the **Connect** or **Disconnect** button for the environment you are looking at. |
-| **Advanced — webhook signing secret** | Expands to show the **Production Webhook Signing Secret** or **Test Webhook Signing Secret**. It is filled in for you when you connect. Leave it alone unless your developer asks you to enter one; it is only entered by hand when the site cannot be reached from the internet. |
+| **Advanced — webhook signing secret** | Expands to show the **Production webhook signing secret** or **Test webhook signing secret**. It is filled in for you when you connect. Leave it alone unless your developer asks you to enter one; it is only entered by hand when the site cannot be reached from the internet. |
 
 :::tip[Apple Pay and Google Pay]
 There is nothing to turn on. After a successful **Connect** on a public domain, the wallet buttons appear above the card form, followed by *or pay by card*, when all of these are true: the buyer's device and browser have a wallet set up, and the checkout has an amount greater than zero due now. On a computer with no wallet, buyers simply see the card form. If you move the site to a new domain name, disconnect, re-enter and save your keys, and connect again so the new domain is registered.
@@ -94,13 +94,13 @@ There is nothing to turn on. After a successful **Connect** on a public domain, 
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Commerce** → **Offline Payments** |
+| **Menu** | **Settings** → **Commerce** → **Offline payments** |
 | **Permission** | Manage transaction settings |
 | **Feature** | Pay Later |
 
 <AskYourAdmin />
 
-The **Pay Later** feature adds three ways to buy now and pay afterwards. None of them takes money at checkout: each records what the buyer owes as a **transaction** with an outstanding balance, which you mark paid when the money arrives. Turn each on or off under **Settings** → **Commerce** → **Offline Payments**.
+The **Pay Later** feature adds three ways to buy now and pay afterwards. None of them takes money at checkout: each records what the buyer owes as a **transaction** with an outstanding balance, which you mark paid when the money arrives. Turn each on or off under **Settings** → **Commerce** → **Offline payments**.
 
 | Method | Offered | What the buyer is told |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ The confirmation of an order paid by bank transfer or on delivery reads *Thank y
 
 ### Pay Later
 
-Pay Later isn't offered when a customer pays a balance they already owe, from **My Transactions** or from the link in a reminder: that balance has to be paid now. When the buyer picks it, the payment step says when the payment will be due, under their payment term, for example *Place your order now and pay later. Payment is due by Wednesday, December 2, 2026.*, that an invoice and a reminder will follow, and, for a subscription, that each renewal is invoiced the same way. The button reads **Place order** and the order summary shows the total as **Due later**.
+Pay Later isn't offered when a customer pays a balance they already owe, from **My transactions** or from the link in a reminder: that balance has to be paid now. When the buyer picks it, the payment step says when the payment will be due, under their payment term, for example *Place your order now and pay later. Payment is due by Wednesday, December 2, 2026.*, that an invoice and a reminder will follow, and, for a subscription, that each renewal is invoiced the same way. The button reads **Place order** and the order summary shows the total as **Due later**.
 
 When the buyer clicks **Place order** with Pay Later selected:
 
@@ -125,17 +125,17 @@ When the buyer clicks **Place order** with Pay Later selected:
 
 ### Set up the offline methods
 
-Open **Settings** → **Commerce** → **Offline Payments**, change what you need, and click **Save**.
+Open **Settings** → **Commerce** → **Offline payments**, change what you need, and click **Save**.
 
 | Field | What it does |
 | --- | --- |
-| **Offer Pay Later at checkout** | Whether Pay Later is offered. Off until you tick it. |
+| **Offer pay later at checkout** | Whether Pay Later is offered. Off until you tick it. |
 | **Payment term** | Shown when payment terms are on (Invoicing turns them on). When a Pay Later balance falls due, such as *Net 30* or *End of month*: at the end of that day. A customer whose billing profile has a payment term of their own gets theirs instead. Choose *A number of days* to use the net term below. |
 | **Net term (days)** | How many days after the purchase a Pay Later balance falls due, when no payment term applies. The due date drives the reminders. Enter 0 to record the balance without a due date; each later billing period of a subscription is then due on the day the period starts. The default is 30. |
-| **Offer Bank transfer at checkout** | Whether Bank transfer is offered. It can't be turned on without bank details. |
+| **Offer bank transfer at checkout** | Whether Bank transfer is offered. It can't be turned on without bank details. |
 | **Bank details** | The account name, bank, account number or IBAN, and anything else buyers need to transfer the money. Shown exactly as you type it, line by line. |
 | **Due within (days)** | When a transfer falls due, which drives the reminders. 0 for no due date. The default is 7. |
-| **Offer Cash on delivery at checkout** | Whether Cash on delivery is offered, for orders that are delivered. |
+| **Offer cash on delivery at checkout** | Whether Cash on delivery is offered, for orders that are delivered. |
 | **Note for buyers** | Optional, shown under Cash on delivery at checkout. |
 
 :::note[Refunds]

@@ -14,7 +14,7 @@ Watch the short video, then follow the steps below.
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Report Views** |
+| **Menu** | **Reports** → **Report views** |
 | **Permission** | Build reports and manage own custom reports and views |
 | **Feature** | Report Builder |
 
@@ -22,7 +22,7 @@ Watch the short video, then follow the steps below.
 
 ## Create a view
 
-1. Open **Reports** → **Report Views** and click **Add View**.
+1. Open **Reports** → **Report views** and click **Add view**.
 2. On the **Settings** tab, enter a **View name** (required: other reports list the view by this name, and saving without one answers "Enter a name for the view.") and a **Description** that tells other report builders what the view prepares. You can also enter the name after designing the view.
 3. Design it like a report on the **Design** and **Data model** tabs: add data sets, joins, calculated fields, filters and columns. The columns are what reports can use.
 4. Click **Save**.
@@ -50,7 +50,7 @@ A view runs every time a report reads it. For a view over a lot of data, pick a 
 
 <YouTube video="report-builder-views" title="Video of choosing a refresh schedule and clicking Refresh now" start={110} end={160} />
 
-The **Report Views** list shows each view's schedule and when it last refreshed.
+The **Report views** list shows each view's schedule and when it last refreshed.
 
 <YouTube video="report-builder-views" title="Video of the Report Views list: its badges, Edit and Delete" start={160} end={184} />
 

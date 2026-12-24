@@ -17,6 +17,9 @@ namespace CrestApps.OrchardCore.BusinessDocuments.Drivers;
 /// </summary>
 internal sealed class BusinessDocumentTemplateDisplayDriver : DisplayDriver<BusinessDocumentTemplate>
 {
+    private static readonly LocalizationSource _templateSource = LocalizationSource.Create<BusinessDocumentTemplateDisplayDriver>("Template");
+    private static readonly LocalizationSource _lookSource = LocalizationSource.Create<BusinessDocumentTemplateDisplayDriver>("Look");
+
     private const string DefaultAccentColor = "#2563EB";
 
     private readonly BusinessDocumentOptions _options;
@@ -76,7 +79,7 @@ internal sealed class BusinessDocumentTemplateDisplayDriver : DisplayDriver<Busi
             {
                 FillValues(model, template);
                 model.KindOptions = GetKindOptions(template.Kinds);
-            }).Location(l => l.Zone("Content", "1").Card(S["Template"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_templateSource, "10")),
             Initialize<BusinessDocumentTemplateViewModel>("BusinessDocumentTemplateLook_Edit", model =>
             {
                 FillValues(model, template);
@@ -86,7 +89,7 @@ internal sealed class BusinessDocumentTemplateDisplayDriver : DisplayDriver<Busi
                     new SelectListItem(S["Letter"], nameof(BusinessDocumentPaperSize.Letter)),
                     new SelectListItem(S["A4"], nameof(BusinessDocumentPaperSize.A4)),
                 ];
-            }).Location(l => l.Zone("Content", "2").Card(S["Look"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(_lookSource, "20")));
 
     private static void FillValues(BusinessDocumentTemplateViewModel model, BusinessDocumentTemplate template)
     {

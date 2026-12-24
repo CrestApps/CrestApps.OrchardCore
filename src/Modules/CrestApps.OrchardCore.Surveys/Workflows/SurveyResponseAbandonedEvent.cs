@@ -20,5 +20,5 @@ public sealed class SurveyResponseAbandonedEvent : SurveyResponseEventActivity
     public override string Name => nameof(SurveyResponseAbandonedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Abandoned"];
+    public override LocalizedString DisplayText => S["Survey response abandoned"];
 }

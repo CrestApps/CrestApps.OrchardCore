@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.WorkOrders.Agreements.Drivers;
 
@@ -21,6 +22,10 @@ namespace CrestApps.OrchardCore.WorkOrders.Agreements.Drivers;
 /// </summary>
 internal sealed class WorkOrderAgreementTermsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _visitsSource = LocalizationSource.Create<WorkOrderAgreementTermsDisplayDriver>("Visits");
+    private static readonly LocalizationSource _pricingSource = LocalizationSource.Create<WorkOrderAgreementTermsDisplayDriver>("Pricing");
+    private static readonly LocalizationSource _whoAndWhereSource = LocalizationSource.Create<WorkOrderAgreementTermsDisplayDriver>("Who and where");
+
     private readonly WorkOrderSettingManager<WorkOrderType> _types;
     private readonly WorkOrderLookups _lookups;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -68,11 +73,11 @@ internal sealed class WorkOrderAgreementTermsDisplayDriver : DisplayDriver<Agree
 
         return Combine(
             Initialize<WorkOrderAgreementTermsViewModel>("WorkOrderAgreementTerms_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "5").Card(S["Visits"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_visitsSource, "50")),
             Initialize<WorkOrderAgreementTermsViewModel>("WorkOrderAgreementPricing_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "6").Card(S["Pricing"], "60")),
+                .Location(l => l.Zone("Content", "6").Card(_pricingSource, "60")),
             Initialize<WorkOrderAgreementTermsViewModel>("WorkOrderAgreementWho_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "7").Card(S["Who and Where"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(_whoAndWhereSource, "70")));
     }
 
     private async Task<WorkOrderAgreementTermsViewModel> PopulateAsync(Agreement agreement, BuildEditorContext context)

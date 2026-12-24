@@ -122,7 +122,7 @@ public sealed class TaxJurisdictionsController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["Tax Jurisdiction"],
+            DisplayName = S["Tax jurisdiction"],
             Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
@@ -143,7 +143,7 @@ public sealed class TaxJurisdictionsController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["Tax Jurisdiction"],
+            DisplayName = S["Tax jurisdiction"],
             Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

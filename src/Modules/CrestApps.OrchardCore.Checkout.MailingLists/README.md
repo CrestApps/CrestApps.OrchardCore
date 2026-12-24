@@ -6,7 +6,7 @@ Checkout coupons for mailing lists. The **Mailing List Welcome Coupon** feature 
 
 | Feature | Feature ID | Purpose |
 | --- | --- | --- |
-| Mailing List Welcome Coupon | `CrestApps.OrchardCore.Checkout.MailingLists` | A **Welcome Coupon** card on the mailing list editor and a one-time code of a Checkout coupon for each new address, once per list and address, ever. |
+| Mailing List Welcome Coupon | `CrestApps.OrchardCore.Checkout.MailingLists` | A **Welcome coupon** card on the mailing list editor and a one-time code of a Checkout coupon for each new address, once per list and address, ever. |
 
 ## Dependencies
 

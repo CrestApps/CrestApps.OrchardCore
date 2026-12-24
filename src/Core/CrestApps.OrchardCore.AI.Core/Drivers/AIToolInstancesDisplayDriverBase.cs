@@ -35,7 +35,7 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
     /// <summary>
     /// Gets the shape location used to place the tool instances editor. The tab and card names of the location
     /// are localized by the derived driver, for instance with <c>PlacementLocationBuilder.Tab(S["Capabilities"], "9")</c>
-    /// and <c>Card(S["Agents &amp; Tools"], "10")</c>.
+    /// and <c>Card(S["Agents and tools"], "10")</c>.
     /// </summary>
     protected abstract string EditorLocation { get; }
 

@@ -36,7 +36,7 @@ public sealed class UpdateCalendarEventTask : CalendarTaskActivity<UpdateCalenda
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Update Calendar Event"];
+    public override LocalizedString DisplayText => S["Update calendar event"];
 
     /// <summary>
     /// Gets or sets the event id field, a Liquid expression.

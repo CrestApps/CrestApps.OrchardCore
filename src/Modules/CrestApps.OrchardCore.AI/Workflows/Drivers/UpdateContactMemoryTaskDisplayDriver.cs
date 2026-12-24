@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class UpdateContactMemoryTaskDisplayDriver : ActivityDisplayDriver<UpdateContactMemoryTask, UpdateContactMemoryTaskViewModel>
 {
+    private static readonly LocalizationSource _contactMemorySource = LocalizationSource.Create<UpdateContactMemoryTaskDisplayDriver>("Contact memory");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -40,7 +43,7 @@ public sealed class UpdateContactMemoryTaskDisplayDriver : ActivityDisplayDriver
     public override IDisplayResult Edit(UpdateContactMemoryTask activity, BuildEditorContext context)
     {
         return Initialize<UpdateContactMemoryTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Contact Memory"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_contactMemorySource, "10"));
     }
 
     /// <inheritdoc/>

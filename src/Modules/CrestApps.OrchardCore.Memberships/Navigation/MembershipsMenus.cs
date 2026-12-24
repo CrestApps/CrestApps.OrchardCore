@@ -42,7 +42,7 @@ public sealed class MembershipsAdminMenu : AdminNavigationProvider
                     .Action(_memberships)
                     .Permission(MembershipsPermissions.ManageMemberships)
                     .LocalNav())
-                .Add(S["Member Check-In"], S["Member Check-In"].PrefixPosition("2.61"), checkIn => checkIn
+                .Add(S["Member check-in"], S["Member check-in"].PrefixPosition("2.61"), checkIn => checkIn
                     .Id("commerceMemberCheckIn")
                     .Action(_checkIn)
                     .Permission(MembershipsPermissions.CheckInMembers)

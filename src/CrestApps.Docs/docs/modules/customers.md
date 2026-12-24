@@ -237,7 +237,7 @@ A record names its customer by id, so import the customers first. A customer wit
 
 The **Customers API** feature (`CrestApps.OrchardCore.Customers.Api`) maps into the commerce JSON API at `api/commerce/v1`:
 
-- `me` and `me/addresses`, the signed-in buyer's account and address book, through `CustomerAccountPages` and `CustomerAddressBook` with **Manage own customer profile and addresses**, held to the same rules as **My Account**.
+- `me` and `me/addresses`, the signed-in buyer's account and address book, through `CustomerAccountPages` and `CustomerAddressBook` with **Manage own customer profile and addresses**, held to the same rules as **My account**.
 - `customers` and `customers/{customerId}`, read-only, with **View customers**.
 - With Orders and the Checkout API on, `PUT checkout/{id}/contact`, the Contact step, through `CustomerContactStepService`.
 - With Store Credit or Loyalty Points and the Checkout API on, `checkout/{id}/store-credit` and `checkout/{id}/points`, for signed-in buyers.
@@ -248,13 +248,13 @@ See [Commerce API](commerce-api.md) for the endpoints, the conventions they shar
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Customer Agent about a customer" start={121} end={164} />
 
-The **Customer Agent** shows a customer's profile, addresses and recent orders, adds an address, and handles privacy requests. Tick it on the profile; the role needs **Access AI agent - Customer Agent**.
+The **Customer agent** shows a customer's profile, addresses and recent orders, adds an address, and handles privacy requests. Tick it on the profile; the role needs **Access AI agent - Customer Agent**.
 
 ## Admin
 
 **Commerce** → **Customers** lists customers, the most recently active first, with a search by name, company or email and filters for *Active*, *With an account*, *Guests*, *Businesses*, *Disabled* and *All customers*. **Add customer** creates one by hand, for example for an order taken by phone. Each customer opens an editor for their details, with their account, when they became a customer and when they were last active, and their address book (`customers/{customerId}/addresses/...`). An anonymized customer's addresses can't be edited.
 
-**My Account** (`my-account`) is the signed-in user's own page: their customer details and address book. It is an admin-area page marked `[CustomerAdminPage]`, so a customer reaches it without **Access admin panel**. The first visit makes the user's customer record with `GetOrCreateForUserAsync`; a disabled or anonymized customer can't edit it.
+**My account** (`my-account`) is the signed-in user's own page: their customer details and address book. It is an admin-area page marked `[CustomerAdminPage]`, so a customer reaches it without **Access admin panel**. The first visit makes the user's customer record with `GetOrCreateForUserAsync`; a disabled or anonymized customer can't edit it.
 
 ## Report Builder data source
 

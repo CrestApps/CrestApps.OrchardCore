@@ -1,7 +1,7 @@
 @model CrestApps.OrchardCore.Tickets.ContactCenter.ViewModels.TicketDeskQueueViewModel
 
 <div class="ocat-wrapper" asp-validation-class-for="QueueId">
-    <label asp-for="QueueId" class="ocat-label">@T["Contact Center queue"]</label>
+    <label asp-for="QueueId" class="ocat-label">@T["Contact center queue"]</label>
     <div class="ocat-end">
         <select asp-for="QueueId" asp-items="Model.Queues" class="form-select">
             <option value="">@T["None"]</option>

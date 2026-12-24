@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Reports Agent"];
+            agent.DisplayText = S["Reports agent"];
             agent.Description = S["Works with the site's reports: finds the report that answers a question, describes its filters, runs it for a period and returns its numbers and tables, exports it as CSV, Excel or PDF, and lists, creates, changes, sends and deletes the scheduled report emails. When no report fits, it looks up the data sets and runs an ad hoc query over them. Hand it any job about reports, report numbers, report exports or scheduled report emails. Pass the report name, the period, the filter values, the export format and the email addresses the user gave."];
             agent.Instructions = """
                 You work with the site's reports and the scheduled report emails.
@@ -89,8 +89,8 @@ public sealed class BuilderAIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Report Builder Agent"];
-            agent.Description = S["Works with the reports people design in the Report Builder: finds data sets and their fields, tests queries, creates, changes, restores and deletes designed reports, shares them with users and roles or by emailed links, and manages the saved report views and the report groups. Hand it any job about building or changing a report, report designs, report views, report groups or sharing a report. Pass the report name or id, the data and columns wanted, the filters, grouping and charts, the group, and the users, roles or recipients to share with."];
+            agent.DisplayText = S["Report builder agent"];
+            agent.Description = S["Works with the reports people design in the 'Report builder': finds data sets and their fields, tests queries, creates, changes, restores and deletes designed reports, shares them with users and roles or by emailed links, and manages the saved report views and the report groups. Hand it any job about building or changing a report, report designs, report views, report groups or sharing a report. Pass the report name or ID, the data and columns wanted, the filters, grouping and charts, the group, and the users, roles or recipients to share with."];
             agent.Instructions = """
                 You work with the Report Builder's designed reports, report views and report groups.
                 - Find the data with listReportDataSets, get the exact field names with getReportDataSetSchema, and test the query with queryReportData before saveReportDesign or saveReportView.

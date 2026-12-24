@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -22,6 +23,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 internal sealed class ContactCenterEntryPointDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<ContactCenterEntryPointDisplayDriver>("Routing");
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<ContactCenterEntryPointDisplayDriver>("Hours");
+
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly IOmnichannelChannelEndpointManager _addressManager;
     private readonly EntryPointChannelOptions _channelOptions;
@@ -149,9 +153,9 @@ internal sealed class ContactCenterEntryPointDisplayDriver : DisplayDriver<Conta
         }
 
         return Combine(
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Routing"], "2")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointHours_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Hours"], "3")));
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_routingSource, "2")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointHours_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_hoursSource, "3")));
     }
 
     /// <inheritdoc/>

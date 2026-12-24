@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Users.Handlers;
 using OrchardCore.Users.Models;
 
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Staff.Drivers;
 /// </summary>
 internal sealed class UserStaffDisplayDriver : DisplayDriver<User>
 {
+    private static readonly LocalizationSource _staffSource = LocalizationSource.Create<UserStaffDisplayDriver>("Staff");
+
     private readonly StaffAccounts _accounts;
     private readonly IStaffMemberManager _staffManager;
     private readonly IStaffScopeService _scopeService;
@@ -69,7 +72,7 @@ internal sealed class UserStaffDisplayDriver : DisplayDriver<User>
             model.StaffMemberId = staff?.ItemId;
             model.JobTitle = staff?.JobTitle;
             model.Status = staff?.Status.ToString();
-        }).Location(l => l.Zone("Content", "13").Card(S["Staff"], "13"));
+        }).Location(l => l.Zone("Content", "13").Card(_staffSource, "13"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(User user, UpdateEditorContext context)

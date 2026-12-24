@@ -245,7 +245,7 @@ public sealed class PayRunProcessingTests
             Assert.Equal(PayRunStatus.PartiallyPaid, run.Status);
             Assert.Equal(PayStatementStatus.Final, statement.Status);
             Assert.False(string.IsNullOrEmpty(statement.Number));
-            Assert.Equal("Turn on Paychecks to pay by check.", statement.Payments[0].Problem);
+            Assert.Equal("Turn on 'Paychecks' to pay by check.", statement.Payments[0].Problem);
         }
 
         // Paychecks only: a deposit row is paid by check.

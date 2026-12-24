@@ -28,9 +28,9 @@ public sealed class PublishLaterToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ScheduleContentItemTool>(ScheduleContentItemTool.TheName)
-            .WithTitle(S["Schedule Content Item"])
-            .WithDescription(S["Schedules a content item to be published or archived (unpublished) at a date and time given in the site's time zone, or cancels the schedule. The content type must have the Publish Later or Archive Later part; publishing is scheduled on a draft, archiving on a published item."])
-            .WithCategory(S["Content Management"])
+            .WithTitle(S["Schedule content item"])
+            .WithDescription(S["Schedules a content item to be published or archived (unpublished) at a date and time given in the site's time zone, or cancels the schedule. The content type must have the 'Publish later' or 'Archive later' part; publishing is scheduled on a draft, archiving on a published item."])
+            .WithCategory(S["Content management"])
             .Selectable();
     }
 }

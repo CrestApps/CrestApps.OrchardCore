@@ -44,7 +44,7 @@ It needs **View knowledge base feedback**, is listed under **Reports** with the 
 
 ## Data set
 
-With Data Pipelines on, the **Knowledge Base** data source (`KnowledgeBase`) has the **Knowledge article feedback** data set (`KnowledgeArticleFeedback`): one row per answer, with the answer id, the article id (referencing the Knowledge Article content item), title, category id, helpful, what was missing, when, and the reader (referencing the user). Its date is `CreatedUtc`, and the id, article, category and reader are key columns of the index. It needs **View knowledge base feedback**.
+With Data Pipelines on, the **Knowledge base** data source (`KnowledgeBase`) has the **Knowledge article feedback** data set (`KnowledgeArticleFeedback`): one row per answer, with the answer id, the article id (referencing the Knowledge Article content item), title, category id, helpful, what was missing, when, and the reader (referencing the user). Its date is `CreatedUtc`, and the id, article, category and reader are key columns of the index. It needs **View knowledge base feedback**.
 
 ## Permission
 

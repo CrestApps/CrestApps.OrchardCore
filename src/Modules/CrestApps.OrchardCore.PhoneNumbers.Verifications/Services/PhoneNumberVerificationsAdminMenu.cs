@@ -32,7 +32,7 @@ internal sealed class PhoneNumberVerificationsAdminMenu : AdminNavigationProvide
     {
         builder
             .Add(S["Tools"], tools => tools
-                .Add(S["Phone Verifications Queue"], S["Phone Verifications Queue"].PrefixPosition(), verifications => verifications
+                .Add(S["Phone verifications queue"], S["Phone verifications queue"].PrefixPosition(), verifications => verifications
                     .AddClass("phone-number-verifications")
                     .Id("phoneNumberVerifications")
                     .Action("Index", "Records", PhoneNumberVerificationsConstants.Features.Area)
@@ -43,7 +43,7 @@ internal sealed class PhoneNumberVerificationsAdminMenu : AdminNavigationProvide
 
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["Phone Number Verifications"], S["Phone Number Verifications"].PrefixPosition(), verifications => verifications
+                .Add(S["Phone number verifications"], S["Phone number verifications"].PrefixPosition(), verifications => verifications
                     .AddClass("phone-number-verifications-settings")
                     .Id("phoneNumberVerificationsSettings")
                     .Action("Index", "Admin", _settingsRouteValues)

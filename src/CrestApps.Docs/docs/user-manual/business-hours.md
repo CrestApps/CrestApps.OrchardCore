@@ -9,7 +9,7 @@ technical_manual:
   - modules/business-hours
 ---
 
-The Contact Center uses your **business hours schedules** to know when you are open. A schedule is kept once, under **Content** → **Business Hours**, and the same schedule can be used by:
+The Contact Center uses your **business hours schedules** to know when you are open. A schedule is kept once, under **Content** → **Business hours**, and the same schedule can be used by:
 
 - a **queue**, to hold or overflow callers while closed;
 - an **inbound entry point**, to pick the closed action (voicemail, overflow, reject);
@@ -29,7 +29,7 @@ The Contact Center uses your **business hours schedules** to know when you are o
 
 <YouTube video="business-hours-schedules" title="Video of creating a schedule: name, time zone, weekly hours and lunch breaks" start={86} end={206} />
 
-Create a schedule under **Content** → **Business Hours**: a name, a time zone, the hours of each day (with a lunch break if you need one), and holidays or days with special hours. See [Business Hours Schedules](administration/business-hours-schedules.md) for every field.
+Create a schedule under **Content** → **Business hours**: a name, a time zone, the hours of each day (with a lunch break if you need one), and holidays or days with special hours. See [Business Hours Schedules](administration/business-hours-schedules.md) for every field.
 
 ## Use the hours
 
@@ -47,4 +47,4 @@ Create a schedule under **Content** → **Business Hours**: a name, a time zone,
 
 ## Calendars from earlier versions
 
-Before version 3.0, the Contact Center kept its own business hours calendars under **Interaction Center** → **Management** → **Business hours**. When a site is upgraded, each calendar is copied to a business hours schedule with the same name, so every queue, entry point, dialer profile and activity load keeps its hours. A calendar whose name another schedule already has gets a number added, such as *Support (2)*. Roles that could manage the calendars can manage the schedules.
+Before version 3.0, the Contact Center kept its own business hours calendars under **Interaction center** → **Management** → **Business hours**. When a site is upgraded, each calendar is copied to a business hours schedule with the same name, so every queue, entry point, dialer profile and activity load keeps its hours. A calendar whose name another schedule already has gets a number added, such as *Support (2)*. Roles that could manage the calendars can manage the schedules.

@@ -120,6 +120,8 @@ internal sealed class AccountsDeploymentSource : DeploymentSourceBase<AccountsDe
 
 internal sealed class AccountsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AccountsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<AccountsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public AccountsDeploymentStepDisplayDriver(IStringLocalizer<AccountsDeploymentStepDisplayDriver> stringLocalizer)
@@ -134,7 +136,7 @@ internal sealed class AccountsDeploymentStepDisplayDriver : DisplayDriver<Deploy
 
     public override IDisplayResult Edit(AccountsDeploymentStep step, BuildEditorContext context)
         => Initialize<AccountsDeploymentStepViewModel>("AccountsDeploymentStep_Fields_Edit", model => model.IncludeRecords = step.IncludeRecords)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AccountsDeploymentStep step, UpdateEditorContext context)
     {

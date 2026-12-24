@@ -11,7 +11,7 @@ With AI turned on, an AI profile can draft replies for your agents and triage ne
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Service Desk**; **Service Desk** → **Desks**, for each desk |
-| **Permission** | Manage ticket settings to choose the profile; **Reply to tickets** for **Suggest a Reply**; **Edit tickets** for **Triage** |
+| **Permission** | Manage ticket settings to choose the profile; **Reply to tickets** for **Suggest a reply**; **Edit tickets** for **Triage** |
 | **Feature** | Tickets, with AI |
 
 <AskYourAdmin />
@@ -22,21 +22,21 @@ The video chooses the profile, suggests a reply, triages a ticket, builds a work
 
 ## Set it up
 
-1. Go to **Settings** → **Service Desk** and choose the **AI profile for replies**: a chat AI profile with the instructions and knowledge your agents should answer from. See [AI profiles](../ai/profiles.md).
-2. Every desk uses it, unless you edit a desk and choose another profile under **AI Assistant**, or **No AI assistant on this desk**.
+1. Go to **Settings** → **Service desk** and choose the **AI profile for replies**: a chat AI profile with the instructions and knowledge your agents should answer from. See [AI profiles](../ai/profiles.md).
+2. Every desk uses it, unless you edit a desk and choose another profile under **AI assistant**, or **No AI assistant on this desk**.
 3. On the desk, tick **A triage sets the priority it suggests** to have a triage change the priority too.
 
 <YouTube video="service-desk-ai-assistant" title="Video of choosing the profile" start={72} end={135} />
 
 ## Use it on a ticket
 
-Tickets on a desk with a profile show an **AI Assistant** card in the right column:
+Tickets on a desk with a profile show an **AI assistant** card in the right column:
 
-- **Suggest a Reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
+- **Suggest a reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
 - **Triage** adds an internal note with a short summary and a suggested priority. When the desk lets it, it may lower the priority, or raise it at most one step above the ticket type's default; anything higher is only noted for an agent, so a requester can't talk their way to the top.
 <YouTube video="service-desk-ai-assistant" title="Video of suggesting a reply" start={135} end={184} />
 
-- **Suggest a Reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
+- **Suggest a reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
 - **Triage** adds an internal note, written by **AI assistant**, with a short summary and a suggested priority.
 
 <YouTube video="service-desk-ai-assistant" title="Video of triaging a ticket" start={184} end={235} />
@@ -53,7 +53,7 @@ The assistant sends the ticket's number and subject and its latest 30 replies an
 
 ## Triage every new ticket
 
-To triage every new ticket, add the **Triage Ticket With AI** task to a workflow that starts with **Ticket Created**: open **Design** → **Workflows**, create a workflow, add the event **Ticket Created** (leave its desks and types empty to start for every desk) and the task **Triage Ticket With AI**, and connect the event's **Done** to the task. The task is in the category **Tickets**, and shows only when Workflows and an AI feature are on. See [Workflows](../workflows.md).
+To triage every new ticket, add the **Triage ticket with AI** task to a workflow that starts with **Ticket Created**: open **Design** → **Workflows**, create a workflow, add the event **Ticket Created** (leave its desks and types empty to start for every desk) and the task **Triage ticket with AI**, and connect the event's **Done** to the task. The task is in the category **Tickets**, and shows only when Workflows and an AI feature are on. See [Workflows](../workflows.md).
 
 ## Ticket tools for chat
 

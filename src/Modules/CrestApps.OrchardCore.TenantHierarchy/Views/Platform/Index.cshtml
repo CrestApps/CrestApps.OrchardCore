@@ -6,7 +6,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="TenantHierarchyPlatform" title="@T["Tenant Hierarchy"]" />
+    <breadcrumb name="TenantHierarchyPlatform" title="@T["Tenant hierarchy"]" />
 </zone>
 
 @if (!Model.HostGuardInstalled)
@@ -30,11 +30,11 @@
                 <div class="col-auto">
                     @if (canMakeParent)
                     {
-                        <a class="btn btn-secondary create" role="button" asp-action="MakeParent">@T["Make a Parent Tenant"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-action="MakeParent">@T["Make a parent tenant"]</a>
                     }
                     else if (Model.HostGuardInstalled)
                     {
-                        <a class="btn btn-secondary create" role="button" asp-area="OrchardCore.Tenants" asp-controller="Admin" asp-action="Create" data-bs-toggle="tooltip" title="@T["Every tenant is already in the hierarchy. A tenant that is set up and not in the hierarchy can become a parent."]">@T["Add Tenant"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-area="OrchardCore.Tenants" asp-controller="Admin" asp-action="Create" data-bs-toggle="tooltip" title="@T["Every tenant is already in the hierarchy. A tenant that is set up and not in the hierarchy can become a parent."]">@T["Add tenant"]</a>
                     }
                 </div>
             </div>

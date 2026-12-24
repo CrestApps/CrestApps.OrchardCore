@@ -41,7 +41,7 @@ internal sealed class SurveyParticipationReport : IReport
 
     public static string Name => SurveyReportNames.Participation;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyParticipationReport>("Survey Participation");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyParticipationReport>("Survey participation");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyParticipationReport>("Who in a user audience completed an identified survey and who has not yet.");
 

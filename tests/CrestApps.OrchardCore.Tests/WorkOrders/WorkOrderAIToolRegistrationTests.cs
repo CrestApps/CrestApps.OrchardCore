@@ -70,7 +70,7 @@ public sealed class WorkOrderAIToolRegistrationTests
         Assert.NotEqual(toolName, tool.Title);
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
         Assert.False(string.IsNullOrWhiteSpace(Create(toolName).Description));
-        Assert.Equal("Field Service", tool.Category);
+        Assert.Equal("Field service", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.Equal(requiresApproval, tool.RequiresApproval);
     }

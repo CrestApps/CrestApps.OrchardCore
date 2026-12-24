@@ -10,6 +10,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 public sealed class TaxationPartSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<TaxationPart>
 {
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<TaxationPartSettingsDisplayDriver>("Behavior");
+
     private readonly INamedCatalog<TaxCategory> _categoryStore;
 
     internal readonly IStringLocalizer S;
@@ -39,9 +42,9 @@ public sealed class TaxationPartSettingsDisplayDriver : ContentTypePartDefinitio
                 Populate(model, contentTypePartDefinition);
 
                 model.TaxCategories = await BuildCategoryListAsync();
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<TaxationPartSettingsViewModel>("TaxationPartSettingsBehavior_Edit", model => Populate(model, contentTypePartDefinition))
-                .Location(l => l.Zone("Content", "2").Card(S["Behavior"], "15")));
+                .Location(l => l.Zone("Content", "2").Card(_behaviorSource, "15")));
     }
 
     private static void Populate(TaxationPartSettingsViewModel model, ContentTypePartDefinition contentTypePartDefinition)

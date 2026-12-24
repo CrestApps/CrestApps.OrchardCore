@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Checkout.Drivers;
 
@@ -11,6 +12,13 @@ namespace CrestApps.OrchardCore.Checkout.Drivers;
 /// </summary>
 internal sealed class CouponEditDisplayDriver : DisplayDriver<CouponEditViewModel>
 {
+    private static readonly LocalizationSource _couponSource = LocalizationSource.Create<CouponEditDisplayDriver>("Coupon");
+    private static readonly LocalizationSource _discountSource = LocalizationSource.Create<CouponEditDisplayDriver>("Discount");
+    private static readonly LocalizationSource _conditionsSource = LocalizationSource.Create<CouponEditDisplayDriver>("Conditions");
+    private static readonly LocalizationSource _availabilitySource = LocalizationSource.Create<CouponEditDisplayDriver>("Availability");
+    private static readonly LocalizationSource _combinesWithSource = LocalizationSource.Create<CouponEditDisplayDriver>("Combines with");
+    private static readonly LocalizationSource _whoAndWhatItIsForSource = LocalizationSource.Create<CouponEditDisplayDriver>("Who and what it is for");
+
     internal readonly IStringLocalizer S;
 
     public CouponEditDisplayDriver(IStringLocalizer<CouponEditDisplayDriver> stringLocalizer)
@@ -22,17 +30,17 @@ internal sealed class CouponEditDisplayDriver : DisplayDriver<CouponEditViewMode
     {
         return Combine(
             Initialize<CouponEditViewModel>("CouponGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Coupon"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_couponSource, "10")),
             Initialize<CouponEditViewModel>("CouponDiscount_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Discount"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_discountSource, "20")),
             Initialize<CouponEditViewModel>("CouponConditions_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Conditions"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_conditionsSource, "30")),
             Initialize<CouponEditViewModel>("CouponAvailability_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Availability"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_availabilitySource, "40")),
             Initialize<CouponEditViewModel>("CouponCombinations_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Combines With"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_combinesWithSource, "50")),
             Initialize<CouponEditViewModel>("CouponAudience_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "6").Card(S["Who and What It Is For"], "60")));
+                .Location(l => l.Zone("Content", "6").Card(_whoAndWhatItIsForSource, "60")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CouponEditViewModel model, UpdateEditorContext context)

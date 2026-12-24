@@ -23,8 +23,8 @@ public sealed class AdminMenuSearchToolsTests
         var json = AgentToolTestContext.ReadJson(result);
         var page = Assert.Single(json.GetProperty("items").EnumerateArray());
 
-        Assert.Equal("Background Tasks", page.GetProperty("title").GetString());
-        Assert.Equal("Tools > Background Tasks", page.GetProperty("menuPath").GetString());
+        Assert.Equal("Background tasks", page.GetProperty("title").GetString());
+        Assert.Equal("Tools > Background tasks", page.GetProperty("menuPath").GetString());
         Assert.Equal("/Admin/BackgroundTasks", page.GetProperty("link").GetString());
     }
 

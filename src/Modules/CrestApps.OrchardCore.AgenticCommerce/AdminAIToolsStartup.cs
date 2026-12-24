@@ -36,9 +36,9 @@ public sealed class AdminAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAgentCheckoutsTool>(ListAgentCheckoutsTool.TheName)
-            .WithTitle(S["List Agent Checkouts"])
-            .WithDescription(S["Lists the checkouts AI agent platforms (ChatGPT, Gemini and others) opened in the store, newest first, filtered by platform, open or ended, and whether they became an order; or explains one checkout by its id or its order: platform, protocol, status, the order it became, times, and why it stopped (the payment message the agent got). Use it for \"which orders came from AI agents\" and \"why did this agent checkout fail\"."])
-            .WithCategory(S["Agentic Commerce"])
+            .WithTitle(S["List agent checkouts"])
+            .WithDescription(S["Lists the checkouts AI agent platforms (ChatGPT, Gemini and others) opened in the store, newest first, filtered by platform, open or ended, and whether they became an order; or explains one checkout by its ID or its order: platform, protocol, status, the order it became, times, and why it stopped (the payment message the agent got). Use it for \"which orders came from AI agents\" and \"why did this agent checkout fail\"."])
+            .WithCategory(S["Agentic commerce"])
             .Selectable();
 
         // The API key and the webhook secret are not editor fields: they are issued by the page's own buttons and shown

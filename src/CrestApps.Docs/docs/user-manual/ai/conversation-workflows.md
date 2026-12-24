@@ -14,7 +14,7 @@ An AI conversation can be a website chat, a text thread or a phone call. Workflo
 
 | | |
 | --- | --- |
-| **Menu** | **Design** → **Workflows**, and **Artificial Intelligence** → **Tool Instances** |
+| **Menu** | **Design** → **Workflows**, and **Artificial Intelligence** → **Tool instances** |
 | **Permission** | Manage workflows, and Manage AI tools for tool instances |
 | **Feature** | Workflows and AI Services. Conversation variables, conversation flows and the tasks that set variables or stage a conversation also need AI Chat Services. Calling a workflow as a tool also needs AI Tool Instances. AI Call Action and Transfer AI Call need Contact Center, and Create AI Activity needs Omnichannel Activities. |
 
@@ -57,10 +57,10 @@ A message without any of these is used exactly as written.
 <YouTube video="ai-conversation-workflows" title="Video of running a workflow before the conversation starts" start={96} end={174} />
 
 1. Open **Design** → **Workflows** and click **Create Workflow**.
-2. Click **Add Event**, find **AI Conversation Starting** under **AI Conversations**, and click **Add**.
+2. Click **Add event**, find **AI Conversation Starting** under **AI conversations**, and click **Add**.
 3. Optionally choose a **Channel** (**Phone calls**, **Text messages**, **Chat** or **Email**) and a **Profile**, so the workflow only runs for phone calls, say, or for one AI profile. Click **Save**.
 4. Add the tasks that look the customer up, for example an **HTTP Request** to your system, using `{{ Workflow.Input.CustomerAddress }}` or `{{ Workflow.Input.ContactId }}`.
-5. Add one or more of these tasks, found under **AI Conversations**:
+5. Add one or more of these tasks, found under **AI conversations**:
 
 | Task | What it does |
 | --- | --- |
@@ -88,13 +88,13 @@ A **Workflow** tool instance gives the AI one of your workflows as a tool. The A
 
 First, create the workflow:
 
-1. In **Design** → **Workflows**, create a workflow that starts with the **AI Tool Called** event (under **AI Conversations**).
+1. In **Design** → **Workflows**, create a workflow that starts with the **AI Tool Called** event (under **AI conversations**).
 2. Add the steps the tool needs. What the AI sent is in `Workflow.Input.Arguments`, for example `{{ Workflow.Input.Arguments.date }}`, and the conversation is in `Workflow.Input` as above.
 3. End with **Set Output** for each value the AI should get back, for example an output named `slots` with the times you found. If the workflow sets no output, the AI is told the work was done.
 
 Then create the tool:
 
-1. Open **Artificial Intelligence** → **Tool Instances**, click **Add Tool Instance** and choose **Workflow**.
+1. Open **Artificial intelligence** → **Tool instances**, click **Add tool instance** and choose **Workflow**.
 2. Give it a **Name** and a **Description**. The description is what the AI reads to decide when to call it, so say what it does and when to use it, for example *Finds free appointment times on a date the customer asks for*.
 3. Choose the **Workflow**.
 4. Optionally, set a **Time limit on calls**. On a phone call the AI waits this many seconds for the workflow, then tells the caller it could not get an answer. Leave it empty for 8 seconds, or set 0 to wait as long as the workflow takes.
@@ -111,7 +111,7 @@ The tool works in website chats, text threads and on phone calls. On a phone cal
 
 <YouTube video="ai-live-call-actions" title="Video of acting on a live AI call" start={93} end={156} />
 
-The **AI Call Action** task (under **AI Conversations**) acts on a phone call the AI is holding. Choose an **Action**:
+The **AI Call Action** task (under **AI conversations**) acts on a phone call the AI is holding. Choose an **Action**:
 
 | Action | **Value** |
 | --- | --- |
@@ -127,7 +127,7 @@ The **AI Call Action** task (under **AI Conversations**) acts on a phone call th
 
 <YouTube video="ai-live-call-actions" title="Video of warm and screened transfers, and what happens when nobody answers" start={156} end={241} />
 
-The **Transfer AI Call** task (under **AI Conversations**) transfers a live AI call to a phone number. **Call** says which call, as on **AI Call Action**. **How** is one of:
+The **Transfer AI Call** task (under **AI conversations**) transfers a live AI call to a phone number. **Call** says which call, as on **AI Call Action**. **How** is one of:
 
 - **Cold: connect the caller and drop off** connects the caller to whoever answers and the AI drops off, like **Transfer the call to a phone number** above.
 - **Warm: brief whoever answers, then connect** rings the number while the caller holds. Whoever answers hears a private **Briefing** first, which the caller does not hear, and then the two are connected. Leave the briefing empty to have the AI write it from the conversation.
@@ -160,16 +160,16 @@ The AI is told only that the number was saved and its masked value, such as *end
 
 <YouTube video="ai-conversation-routing-and-events" title="Video of the outcomes worth connecting" start={214} end={250} />
 
-A **conversation flow** is a workflow that leads the AI through a conversation in stages, such as *verify identity*, then *check the balance*, then *take a promise to pay*, each with its own instructions and its own ways out. Build it in the workflow designer with two activities, under **AI Conversations**:
+A **conversation flow** is a workflow that leads the AI through a conversation in stages, such as *verify identity*, then *check the balance*, then *take a promise to pay*, each with its own instructions and its own ways out. Build it in the workflow designer with two activities, under **AI conversations**:
 
 - **AI Conversation Flow Started** starts the flow when a conversation of the profile takes its first turn. Its input is the conversation, as for the other AI conversation events.
-- **AI Conversation Stage** is one stage: a **Stage name**, **Instructions** (Liquid) added to the profile's instructions while the conversation is in the stage, and **Ways Out**, one per line: a name, a colon, and when the AI should take it, for example `Verified: the date of birth matches`. Each way out is an outcome of the activity. A stage has one more outcome, **Not in a conversation**, for when the workflow runs outside a conversation.
+- **AI Conversation Stage** is one stage: a **Stage name**, **Instructions** (Liquid) added to the profile's instructions while the conversation is in the stage, and **Ways out**, one per line: a name, a colon, and when the AI should take it, for example `Verified: the date of birth matches`. Each way out is an outcome of the activity. A stage has one more outcome, **Not in a conversation**, for when the workflow runs outside a conversation.
 
 Connect each way out to the next stage, or to any other activity first: **If/Else** to branch on a variable, **Script**, **HTTP Request** to look something up, **Send Text Message**, **Transfer AI Call** or **AI Call Action** to end the call. The flow ends when the workflow finishes without reaching another stage.
 
 While the conversation is in a stage, the AI has a `moveToStage` tool listing the stage's ways out. When it decides one applies, it calls the tool, the workflow goes on by that outcome to the next stage, and the AI gets the new stage's instructions in the same turn.
 
-To use a flow, open the AI profile and, in its **Conversation Flow** card, choose it in **Flow**. Tick **Flexible** to give the AI every stage's instructions at once, so a caller who jumps between tasks is followed; the AI still moves between stages with the ways out.
+To use a flow, open the AI profile and, in its **Conversation flow** card, choose it in **Flow**. Tick **Flexible** to give the AI every stage's instructions at once, so a caller who jumps between tasks is followed; the AI still moves between stages with the ways out.
 
 The stages a conversation went through, the way out it left each by, and how long each move took the workflow are kept on the conversation, in its `AIConversationFlowState`, and returned by the conversations API.
 
@@ -181,7 +181,7 @@ The stages a conversation went through, the way out it left each by, and how lon
 
 <YouTube video="ai-conversation-workflows" title="Video of reacting during and after a conversation" start={347} end={392} />
 
-The **AI Conversation Turn** event (under **AI Conversations**) starts a workflow after each turn is saved, on every channel, while the conversation is still going on. What was said is in `Workflow.Input.Text`, and who said it in `Workflow.Input.Role` (`Customer` or `Assistant`). Choose **What the customer says** to run only on the customer's turns.
+The **AI Conversation Turn** event (under **AI conversations**) starts a workflow after each turn is saved, on every channel, while the conversation is still going on. What was said is in `Workflow.Input.Text`, and who said it in `Workflow.Input.Role` (`Customer` or `Assistant`). Choose **What the customer says** to run only on the customer's turns.
 
 For example, an **If/Else** on `{{ Workflow.Input.Text | downcase }}` containing *cancel* followed by **Notify** tells a supervisor, who can follow the call on the dashboard, message the AI or take the call over. These workflows run between turns, so keep them short: a slow one delays the AI's next reply.
 
@@ -213,7 +213,7 @@ Each of these is a short workflow you build once.
 
 **Post to Slack, Teams, Zapier, Make or n8n.** Add an **HTTP Request** to the incoming webhook address the service gives you, with a body such as `{"text": "{{ Workflow.Input.Results.summary.Value }}"}`.
 
-**Start an AI call or text from another system.** Start with an **HTTP Request Event** and add **Create AI Activity** (under **AI Conversations**): choose the **Channel** (**Phone call** or **Text message**), the **AI profile** and the number it comes from (**From**), set **To** to the customer's number from the request, for example `{{ Workflow.Input.phone }}`, and give it the variables the conversation starts with. **Contact**, **Subject type** and **Campaign** say who the call is with and what it is about. The call or text goes out on the next pass of the automated activities, after the usual opt-out, do-not-call and calling-hours checks. Put it inside a **For Each** to start a list of them.
+**Start an AI call or text from another system.** Start with an **HTTP Request Event** and add **Create AI Activity** (under **AI conversations**): choose the **Channel** (**Phone call** or **Text message**), the **AI profile** and the number it comes from (**From**), set **To** to the customer's number from the request, for example `{{ Workflow.Input.phone }}`, and give it the variables the conversation starts with. **Contact**, **Subject type** and **Campaign** say who the call is with and what it is about. The call or text goes out on the next pass of the automated activities, after the usual opt-out, do-not-call and calling-hours checks. Put it inside a **For Each** to start a list of them.
 
 <YouTube video="ai-live-call-actions" title="Video of starting a call or a text" start={294} end={336} />
 
@@ -221,4 +221,4 @@ Each of these is a short workflow you build once.
 
 **Follow up after a call.** Start with **Contact Center Event** filtered to **Activity disposition applied**, then **Send Text Message**, **Schedule Callback** or **Schedule Dialer Retry**.
 
-**Alert someone when things go wrong.** Start with a **Timer** (every hour, say), run a report whose rows are the problem, such as conversations handed to a person in the last hour, with **Run Report**, and connect its **Done** outcome (there are rows) to **Notify** or an email. The **No rows** outcome means all is well.
+**Alert someone when things go wrong.** Start with a **Timer** (every hour, say), run a report whose rows are the problem, such as conversations handed to a person in the last hour, with **Run report**, and connect its **Done** outcome (there are rows) to **Notify** or an email. The **No rows** outcome means all is well.

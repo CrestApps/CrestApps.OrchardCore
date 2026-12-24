@@ -18,7 +18,7 @@ A mailing list can thank each new subscriber with a discount code, such as *15% 
 
 <YouTube video="mailing-lists-welcome-coupon" title="Video of the welcome coupon of a mailing list" />
 
-The welcome coupon belongs to Checkout, where your coupons live. With only Mailing Lists on, or only Checkout, no coupon option shows anywhere: turn on **Mailing List Welcome Coupon** under **Tools** → **Features** to get the **Welcome Coupon** card on each list.
+The welcome coupon belongs to Checkout, where your coupons live. With only Mailing Lists on, or only Checkout, no coupon option shows anywhere: turn on **Mailing List Welcome Coupon** under **Tools** → **Features** to get the **Welcome coupon** card on each list.
 
 ## Before you start: the coupon
 
@@ -31,8 +31,8 @@ The codes are made from one of your [coupons](../commerce/coupons.md), and work 
 
 <YouTube video="mailing-lists-welcome-coupon" title="Video of turning on the welcome coupon of a list" start={92} end={145} />
 
-1. On **Mailing Lists** → **Lists**, click **Edit** on the list.
-2. In the **Welcome Coupon** card, tick **Give each new address a welcome coupon**.
+1. On **Mailing lists** → **Lists**, click **Edit** on the list.
+2. In the **Welcome coupon** card, tick **Give each new address a welcome coupon**.
 3. Fill in the fields below.
 4. Click **Save**.
 
@@ -69,7 +69,7 @@ More things to know:
 
 Each address gets one code per list, ever. Unsubscribing and signing up again gives no second code. Neither does another spelling of the same mailbox, such as *john.smith+news@contoso.com* for *john.smith@contoso.com*, or a Gmail address written with or without its dots.
 
-People you add yourself with **Add Member**, that you import, or that a recipe brings in, never get a code, and neither do people who join at the outside service (a Mailchimp form, or added by a Mailchimp admin). People who join through a workflow do.
+People you add yourself with **Add member**, that you import, or that a recipe brings in, never get a code, and neither do people who join at the outside service (a Mailchimp form, or added by a Mailchimp admin). People who join through a workflow do.
 
 ## See the codes
 

@@ -2,11 +2,14 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Timeline.Deployments;
 
 internal sealed class TimelineEntriesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TimelineEntriesDeploymentStep>
 {
+    private static readonly LocalizationSource _timelineEntriesSource = LocalizationSource.Create<TimelineEntriesDeploymentStepDisplayDriver>("Timeline entries");
+
     internal readonly IStringLocalizer S;
 
     public TimelineEntriesDeploymentStepDisplayDriver(IStringLocalizer<TimelineEntriesDeploymentStepDisplayDriver> stringLocalizer)
@@ -26,7 +29,7 @@ internal sealed class TimelineEntriesDeploymentStepDisplayDriver : DisplayDriver
         return Initialize<TimelineEntriesDeploymentStepViewModel>("TimelineEntriesDeploymentStep_Fields_Edit", model =>
         {
             model.SubjectKinds = step.SubjectKinds;
-        }).Location(l => l.Zone("Content", "1").Card(S["Timeline Entries"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_timelineEntriesSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimelineEntriesDeploymentStep step, UpdateEditorContext context)

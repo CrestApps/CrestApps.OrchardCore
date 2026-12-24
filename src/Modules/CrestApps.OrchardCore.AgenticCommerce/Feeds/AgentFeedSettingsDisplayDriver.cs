@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
@@ -24,6 +25,10 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 /// </summary>
 public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeedSettings>
 {
+    private static readonly LocalizationSource _openAIProductFeedSource = LocalizationSource.Create<AgentFeedSettingsDisplayDriver>("OpenAI product feed");
+    private static readonly LocalizationSource _dailySFTPPushSource = LocalizationSource.Create<AgentFeedSettingsDisplayDriver>("Daily SFTP push");
+    private static readonly LocalizationSource _aCPFeedAPIsSource = LocalizationSource.Create<AgentFeedSettingsDisplayDriver>("ACP feed APIs");
+
     /// <summary>
     /// The settings group of the page.
     /// </summary>
@@ -79,15 +84,15 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
     {
         return Combine(
             Initialize<AgentFeedSettingsViewModel>("AgentFeedSettings_Edit", model => FillAsync(model, site, settings, includeFeed: true))
-                .Location(l => l.Zone("Content", "1").Card(S["OpenAI Product Feed"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_openAIProductFeedSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgentFeedPermissions.ManageAgentFeeds))
                 .OnGroup(SettingsGroupId),
             Initialize<AgentFeedSettingsViewModel>("AgentFeedSettingsSftp_Edit", model => FillAsync(model, site, settings, includeFeed: false))
-                .Location(l => l.Zone("Content", "2").Card(S["Daily SFTP Push"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_dailySFTPPushSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgentFeedPermissions.ManageAgentFeeds))
                 .OnGroup(SettingsGroupId),
             Initialize<AgentFeedSettingsViewModel>("AgentFeedSettingsApis_Edit", model => FillAsync(model, site, settings, includeFeed: false))
-                .Location(l => l.Zone("Content", "3").Card(S["ACP Feed APIs"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_aCPFeedAPIsSource, "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgentFeedPermissions.ManageAgentFeeds))
                 .OnGroup(SettingsGroupId));
     }
@@ -235,7 +240,7 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
 
             if (!EgressNetwork.IsAllowedUrl(baseUrl, isDevelopment))
             {
-                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BaseUrl)}", S["Enter the feed API's https address, such as https://api.example.com/acp."]);
+                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BaseUrl)}", S["Enter the feed API's HTTPS address, such as https://api.example.com/acp."]);
             }
 
             var target = current ?? new AcpFeedTarget { Id = IdGenerator.GenerateId() };

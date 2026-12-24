@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Infrastructure.Html;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Waivers.Drivers;
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.Waivers.Drivers;
 /// </summary>
 internal sealed class WaiverDocumentTextDisplayDriver : DisplayDriver<WaiverDocument>
 {
+    private static readonly LocalizationSource _textSource = LocalizationSource.Create<WaiverDocumentTextDisplayDriver>("Text");
+    private static readonly LocalizationSource _versionsSource = LocalizationSource.Create<WaiverDocumentTextDisplayDriver>("Versions");
+
     private readonly IHtmlSanitizerService _sanitizer;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
@@ -40,13 +44,13 @@ internal sealed class WaiverDocumentTextDisplayDriver : DisplayDriver<WaiverDocu
         var results = new List<IDisplayResult>
         {
             Initialize<WaiverDocumentTextViewModel>("WaiverDocumentText_Edit", model => Populate(model, document))
-                .Location(l => l.Zone("Content", "1").Card(S["Text"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(_textSource, "30")),
         };
 
         if (document.Versions is { Count: > 0 })
         {
             results.Add(Initialize<WaiverDocumentTextViewModel>("WaiverDocumentVersions_Edit", model => Populate(model, document))
-                .Location(l => l.Zone("Content", "1").Card(S["Versions"], "40")));
+                .Location(l => l.Zone("Content", "1").Card(_versionsSource, "40")));
         }
 
         return Combine(results);

@@ -124,7 +124,7 @@ internal sealed class TransactionCreditSettlement
             if (credit is null || !credit.CanHold(payer))
             {
                 outcomes.Add((entry.Id, CreditOutcome.Failed, change, credit is null
-                    ? S["Customer credit is not available any more (the Store Credit feature is off)."].Value
+                    ? S["Customer credit is not available any more (the 'Store credit' feature is off)."].Value
                     : S["The payer can't hold customer credit."].Value));
 
                 continue;

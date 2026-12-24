@@ -20,5 +20,5 @@ public sealed class AppointmentRescheduledEvent : AppointmentEventActivity
     public override string Name => nameof(AppointmentRescheduledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Appointment Rescheduled"];
+    public override LocalizedString DisplayText => S["Appointment rescheduled"];
 }

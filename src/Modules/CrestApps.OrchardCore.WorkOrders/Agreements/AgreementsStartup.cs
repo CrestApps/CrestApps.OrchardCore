@@ -85,8 +85,8 @@ public sealed class AgreementsAdminMenu : AdminNavigationProvider
     /// <inheritdoc/>
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Field Service"], fieldService => fieldService
-            .Add(S["Service Agreements"], S["Service Agreements"].PrefixPosition("20"), agreements => agreements
+        builder.Add(S["Field service"], fieldService => fieldService
+            .Add(S["Service agreements"], S["Service agreements"].PrefixPosition("20"), agreements => agreements
                 .Id("serviceAgreements")
                 .Action("Index", "Agreements", AgreementsConstants.Features.Agreements)
                 .Permission(AgreementsPermissions.ViewAgreements)

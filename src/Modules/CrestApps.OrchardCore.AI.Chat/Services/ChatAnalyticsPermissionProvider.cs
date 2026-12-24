@@ -12,7 +12,7 @@ public sealed class ChatAnalyticsPermissionProvider : IPermissionProvider
 {
     public static readonly Permission ViewChatAnalytics = AIPermissions.ViewChatAnalytics;
 
-    public static readonly Permission ExportChatAnalytics = new("ExportChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("Export AI Chat Analytics"), isSecurityCritical: false);
+    public static readonly Permission ExportChatAnalytics = new("ExportChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("Export AI chat analytics"), isSecurityCritical: false);
 
     private readonly IEnumerable<Permission> _allPermissions =
     [

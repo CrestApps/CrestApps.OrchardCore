@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class EvaluateConversationTaskDisplayDriver : ActivityDisplayDriver<EvaluateConversationTask, EvaluateConversationTaskViewModel>
 {
+    private static readonly LocalizationSource _evaluationSource = LocalizationSource.Create<EvaluateConversationTaskDisplayDriver>("Evaluation");
+    private static readonly LocalizationSource _conversationSource = LocalizationSource.Create<EvaluateConversationTaskDisplayDriver>("Conversation");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -48,9 +52,9 @@ public sealed class EvaluateConversationTaskDisplayDriver : ActivityDisplayDrive
     {
         return Combine(
             Initialize<EvaluateConversationTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Evaluation"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_evaluationSource, "10")),
             Initialize<EvaluateConversationTaskViewModel>("EvaluateConversationTaskConversation_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Conversation"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_conversationSource, "20")));
     }
 
     /// <inheritdoc/>

@@ -12,7 +12,7 @@ Some jobs are best done by a specialist. An **Agent** is an AI profile with one 
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **Profiles (create agents**, and choose them on the **Capabilities** tab); **Artificial Intelligence** → **Agent to Agent Hosts** |
+| **Menu** | **Artificial Intelligence** → **Profiles (create agents**, and choose them on the **Capabilities** tab); **Artificial Intelligence** → **Agent to agent hosts** |
 | **Permission** | Manage AI profiles; Manage Agent-to-Agent Connections; Access the A2A Host (for callers of your agents) |
 | **Feature** | Agent-to-Agent (A2A) Client; Agent-to-Agent (A2A) Host |
 
@@ -22,14 +22,14 @@ Some jobs are best done by a specialist. An **Agent** is an AI profile with one 
 
 The video covers why specialist agents help, how Agent profiles, the A2A Host and the A2A Client fit together, and each task below.
 
-Each part is its own feature, so you only see the menus of the features that are turned on: **Agent to Agent Hosts** comes with the A2A Client.
+Each part is its own feature, so you only see the menus of the features that are turned on: **Agent to agent hosts** comes with the A2A Client.
 
 ## Create an agent
 
 <YouTube video="ai-a2a" title="Video of creating an agent" start={91} end={141} />
 
-1. Open **Artificial Intelligence** → **Profiles** and click **Add Profile**.
-2. In the **New AI Profile** window, click **Start** on **Blank profile**. The other cards are ready-made profiles, including agents you can start from.
+1. Open **Artificial intelligence** → **Profiles** and click **Add profile**.
+2. In the **New AI profile** window, click **Start** on **Blank profile**. The other cards are ready-made profiles, including agents you can start from.
 3. Enter a **Title**, and set the **Profile type** to **Agent**. The **Description** and **Availability** appear.
 4. Write the **Description** for the other assistants. It says exactly what the agent does and when to call it, and it is how they decide.
 5. Choose the **Availability**:
@@ -37,7 +37,7 @@ Each part is its own feature, so you only see the menus of the features that are
    - **Always available**: the agent is included in every AI request. This uses more tokens and costs more; use it only for agents every assistant must be able to reach.
 6. Under **System instructions**, tell the agent how to behave, and click **Save**.
 
-To try an agent on its own, use **Invoke Profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
+To try an agent on its own, use **Invoke profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
 
 ## Offer your agents to other systems
 
@@ -49,9 +49,9 @@ With the **Agent-to-Agent (A2A) Host** feature on, your site offers every **Agen
 
 <YouTube video="ai-a2a" title="Video of adding an A2A connection" start={185} end={234} />
 
-1. Open **Artificial Intelligence** → **Agent to Agent Hosts** and click **Add Connection**.
+1. Open **Artificial intelligence** → **Agent to agent hosts** and click **Add connection**.
 2. Enter a **Title** and the **Endpoint**, the address of the other system's A2A host. The host of a CrestApps site answers at the site's address followed by `/a2a`.
-3. Choose the **Authentication**. The options are the same as for an [MCP connection](mcp.md#choose-how-to-sign-in): **Anonymous (No Authentication)**, **API Key**, **Basic Authentication**, three **OAuth 2.0** options and **Custom Headers (Advanced)**. **Anonymous** suits an open host or a test.
+3. Choose the **Authentication**. The options are the same as for an [MCP connection](mcp.md#choose-how-to-sign-in): **Anonymous (No authentication)**, **API key**, **Basic authentication**, three **OAuth 2.0** options and **Custom headers (Advanced)**. **Anonymous** suits an open host or a test.
 4. Click **Save**.
 
 The site reads the agent card of the host when an assistant first uses the connection, so a wrong address shows up the first time an assistant calls the agent. The list shows each connection with its endpoint.
@@ -60,8 +60,8 @@ The site reads the agent card of the host when an assistant first uses the conne
 
 <YouTube video="ai-a2a" title="Video of giving an assistant the agents" start={234} end={262} />
 
-1. Open **Artificial Intelligence** → **Profiles**, edit the profile of the assistant, and open the **Capabilities** tab.
-2. Under **A2A Connections**, tick the connection. Each agent that the host offers becomes something the assistant can call.
+1. Open **Artificial intelligence** → **Profiles**, edit the profile of the assistant, and open the **Capabilities** tab.
+2. Under **A2A connections**, tick the connection. Each agent that the host offers becomes something the assistant can call.
 3. Under **Agents**, tick the agents of this site that the assistant may call. Always-available agents are already included, and the tab says how many there are.
 4. Click **Save**.
 

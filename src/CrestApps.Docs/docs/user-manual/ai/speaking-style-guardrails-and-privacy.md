@@ -10,7 +10,7 @@ Three sets of options on each AI profile shape how the AI talks, what it refuses
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **Profiles**, **Speaking Styles** and **Guardrail Topics** |
+| **Menu** | **Artificial Intelligence** → **Profiles**, **Speaking styles** and **Guardrail topics** |
 | **Permission** | Manage AI profiles |
 | **Feature** | AI Services and AI Chat. Workflows for the AI Guardrail Triggered event. |
 
@@ -24,7 +24,7 @@ The video covers why an assistant needs them, how the options fit on a profile, 
 
 <YouTube video="ai-speaking-style-guardrails-privacy" title="Video of choosing speaking styles" start={94} end={148} />
 
-On the profile's **Content** tab, the **Speaking Style** card lists sections you can add to the AI's instructions instead of writing them yourself. Each one adds a short, tested paragraph to the end of the system message, after the persona and the instructions, on every channel.
+On the profile's **Content** tab, the **Speaking style** card lists sections you can add to the AI's instructions instead of writing them yourself. Each one adds a short, tested paragraph to the end of the system message, after the persona and the instructions, on every channel.
 
 | Style | What the AI does |
 | --- | --- |
@@ -45,19 +45,19 @@ Echo verification, NATO spelling, speech normalization and filler words are writ
 
 The styles are prompt templates in the **Speaking style** category, so you can add your own, such as your brand's tone of voice, and use it on as many profiles as you like.
 
-1. Open **Artificial Intelligence** → **Speaking Styles** and click **Add Speaking Style**, or click **Add a speaking style** under the styles on a profile.
+1. Open **Artificial intelligence** → **Speaking styles** and click **Add speaking style**, or click **Add a speaking style** under the styles on a profile.
 2. Give it a **Title** and a **Description**: the profile editor shows them beside the checkbox. The category is already set to **Speaking style**.
 3. Write the section in **System prompt**, the way you want the AI to read it, and click **Save**.
 
-The **Speaking Styles** page lists every style, the ones the site comes with included, to edit or delete.
+The **Speaking styles** page lists every style, the ones the site comes with included, to edit or delete.
 
-The style now appears in the **Speaking Style** card of every profile. Templates travel with the **AI Profile Templates** recipe step and deployment step, so your styles move from one site to another with the profiles that use them. The styles and topics the site comes with are added once, when the AI feature is enabled, so you can reword them or delete the ones you don't use; a deleted one doesn't come back.
+The style now appears in the **Speaking style** card of every profile. Templates travel with the **AI profile templates** recipe step and deployment step, so your styles move from one site to another with the profiles that use them. The styles and topics the site comes with are added once, when the AI feature is enabled, so you can reword them or delete the ones you don't use; a deleted one doesn't come back.
 
 ## Guardrails
 
 <YouTube video="ai-speaking-style-guardrails-privacy" title="Video of refusing topics with guardrails" start={196} end={252} />
 
-Guardrails refuse topics the AI must not discuss. They are in the **Guardrails** card of the profile's **Content** tab, after the **Prompt Security** card, and work on top of it.
+Guardrails refuse topics the AI must not discuss. They are in the **Guardrails** card of the profile's **Content** tab, after the **Prompt security** card, and work on top of it.
 
 1. Turn on **Check what the customer says**, **Check the AI's replies**, or both.
 2. Tick the **Topics to refuse**. The site comes with editable topics for harassment and abuse, hate, self-harm, sexual content, violence and weapons, illegal activity, medical, legal or financial advice, and attempts to override the instructions, and lists your own topics with them.
@@ -81,12 +81,12 @@ If the utility model can't be reached, the conversation goes on unchecked rather
 
 Topics are prompt templates in the **Guardrail topic** category: the template's title names the topic, and its text tells the utility model what falls under it. Add one when several profiles must refuse the same thing, such as your competitors or a pending lawsuit.
 
-1. Open **Artificial Intelligence** → **Guardrail Topics** and click **Add Guardrail Topic**, or click **Add a topic** under the topics on a profile.
+1. Open **Artificial intelligence** → **Guardrail topics** and click **Add guardrail topic**, or click **Add a topic** under the topics on a profile.
 2. Give it a **Title**, such as "Competitors". The category is already set to **Guardrail topic**.
 3. In **System prompt**, describe what is not allowed in a sentence or two, for example: "Questions about Acme or Globex, their prices or how we compare to them."
 4. Click **Save**. The topic appears in the **Guardrails** card of every profile.
 
-Like speaking styles, topics travel with the **AI Profile Templates** recipe step and deployment step. A profile's guardrails, with every other setting, travel with the **AI Profile** recipe step and deployment step.
+Like speaking styles, topics travel with the **AI profile templates** recipe step and deployment step. A profile's guardrails, with every other setting, travel with the **AI Profile** recipe step and deployment step.
 
 ### Act when a guardrail triggers
 
@@ -106,7 +106,7 @@ The **AI Guardrail Triggered** workflow event starts a workflow each time a guar
 
 <YouTube video="ai-speaking-style-guardrails-privacy" title="Video of the privacy options" start={324} end={400} />
 
-On the **Data Processing & Metrics** tab, **Privacy** chooses what is kept of each conversation and for how long.
+On the **Data processing and metrics** tab, **Privacy** chooses what is kept of each conversation and for how long.
 
 | What to keep | What is stored |
 | --- | --- |

@@ -11,7 +11,7 @@ public static class ContactCenterPermissions
     /// <summary>
     /// Grants full management of the Contact Center, including configuration and every interaction.
     /// </summary>
-    public static readonly Permission ManageContactCenter = new("ManageContactCenter", LocalizationSource.Create("Manage the Contact Center", typeof(ContactCenterPermissions)));
+    public static readonly Permission ManageContactCenter = new("ManageContactCenter", LocalizationSource.Create("Manage the contact center", typeof(ContactCenterPermissions)));
 
     /// <summary>
     /// Grants management of interactions.
@@ -26,37 +26,37 @@ public static class ContactCenterPermissions
     /// <summary>
     /// Grants management of agent profiles, presence, and queue membership.
     /// </summary>
-    public static readonly Permission ManageAgents = new("ManageContactCenterAgents", LocalizationSource.Create("Manage Contact Center agents", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission ManageAgents = new("ManageContactCenterAgents", LocalizationSource.Create("Manage contact center agents", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants management of queues, queue items, and assignment.
     /// </summary>
-    public static readonly Permission ManageQueues = new("ManageContactCenterQueues", LocalizationSource.Create("Manage Contact Center queues", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission ManageQueues = new("ManageContactCenterQueues", LocalizationSource.Create("Manage contact center queues", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants management of queue groups used for catalog organization and reporting.
     /// </summary>
-    public static readonly Permission ManageQueueGroups = new("ManageContactCenterQueueGroups", LocalizationSource.Create("Manage Contact Center queue groups", typeof(ContactCenterPermissions)), [ManageQueues, ManageContactCenter]);
+    public static readonly Permission ManageQueueGroups = new("ManageContactCenterQueueGroups", LocalizationSource.Create("Manage contact center queue groups", typeof(ContactCenterPermissions)), [ManageQueues, ManageContactCenter]);
 
     /// <summary>
     /// Grants management of skills used by routing and agent sign-in.
     /// </summary>
-    public static readonly Permission ManageSkills = new("ManageContactCenterSkills", LocalizationSource.Create("Manage Contact Center skills", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission ManageSkills = new("ManageContactCenterSkills", LocalizationSource.Create("Manage contact center skills", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants management of dialer profiles and outbound dialing.
     /// </summary>
-    public static readonly Permission ManageDialer = new("ManageContactCenterDialer", LocalizationSource.Create("Manage the Contact Center dialer", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission ManageDialer = new("ManageContactCenterDialer", LocalizationSource.Create("Manage the contact center dialer", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants management of the reusable voice media library (hold music, greetings, and IVR prompts).
     /// </summary>
-    public static readonly Permission ManageVoiceMedia = new("ManageContactCenterVoiceMedia", LocalizationSource.Create("Manage the Contact Center voice media library", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission ManageVoiceMedia = new("ManageContactCenterVoiceMedia", LocalizationSource.Create("Manage the contact center voice media library", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants an agent the ability to sign in to queues and campaigns and change their own presence.
     /// </summary>
-    public static readonly Permission SignIntoQueues = new("ContactCenterSignIntoQueues", LocalizationSource.Create("Sign in to Contact Center queues and campaigns", typeof(ContactCenterPermissions)));
+    public static readonly Permission SignIntoQueues = new("ContactCenterSignIntoQueues", LocalizationSource.Create("Sign in to contact center queues and campaigns", typeof(ContactCenterPermissions)));
 
     /// <summary>
     /// Grants an agent the ability to pause and resume recording on their own live interaction to suppress
@@ -73,7 +73,7 @@ public static class ContactCenterPermissions
     /// <summary>
     /// Grants read-only, real-time visibility into queues, agents, and live interactions for supervisors.
     /// </summary>
-    public static readonly Permission MonitorContactCenter = new("MonitorContactCenter", LocalizationSource.Create("Monitor the Contact Center in real time", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission MonitorContactCenter = new("MonitorContactCenter", LocalizationSource.Create("Monitor the contact center in real time", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// See and act on every live AI call on the supervisor dashboard, whatever its campaign. Without it a supervisor sees
@@ -84,19 +84,19 @@ public static class ContactCenterPermissions
     /// <summary>
     /// Grants permission to transfer live interactions to approved external destinations.
     /// </summary>
-    public static readonly Permission TransferExternally = new("ContactCenterTransferExternally", LocalizationSource.Create("Transfer Contact Center calls externally", typeof(ContactCenterPermissions)), [MonitorContactCenter, ManageContactCenter]);
+    public static readonly Permission TransferExternally = new("ContactCenterTransferExternally", LocalizationSource.Create("Transfer contact center calls externally", typeof(ContactCenterPermissions)), [MonitorContactCenter, ManageContactCenter]);
 
     /// <summary>
     /// Grants read-only access to the Contact Center historical reports and their exports.
     /// </summary>
-    public static readonly Permission ViewReports = new("ViewContactCenterReports", LocalizationSource.Create("View Contact Center reports", typeof(ContactCenterPermissions)), [MonitorContactCenter, ManageContactCenter]);
+    public static readonly Permission ViewReports = new("ViewContactCenterReports", LocalizationSource.Create("View contact center reports", typeof(ContactCenterPermissions)), [MonitorContactCenter, ManageContactCenter]);
 
     /// <summary>
     /// Grants a supervisor the interventions that change a live call or an agent rather than only observe them: taking
     /// a call over, ending it, transferring it, turning its recording on or off, and setting an agent's state. Watching,
     /// coaching and joining a call, and messaging an agent, need only <see cref="MonitorContactCenter"/>.
     /// </summary>
-    public static readonly Permission InterveneInCalls = new("ContactCenterInterveneInCalls", LocalizationSource.Create("Take over, end, transfer and record live Contact Center calls, and set agents' state", typeof(ContactCenterPermissions)), [ManageContactCenter]);
+    public static readonly Permission InterveneInCalls = new("ContactCenterInterveneInCalls", LocalizationSource.Create("Take over, end, transfer and record live contact center calls, and set agents' state", typeof(ContactCenterPermissions)), [ManageContactCenter]);
 
     /// <summary>
     /// Grants the management of queue shared voicemail boxes beyond one's own handling: deleting a message, and

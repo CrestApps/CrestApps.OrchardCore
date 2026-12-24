@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.DataConnectors.SqlServer.Drivers;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.DataConnectors.SqlServer.Drivers;
 /// </summary>
 internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Authentication");
+
     private readonly IDataConnectionSecretManager _secretManager;
     private readonly bool _allowHostIdentity;
 
@@ -42,9 +46,9 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
 
         return Combine(
             Initialize<SqlServerConnectionViewModel>("SqlServerConnection_Edit", model => FillValues(model, connection))
-                .Location(l => l.Zone("Content", "5").Card(S["Connection"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_connectionSource, "20")),
             Initialize<SqlServerConnectionViewModel>("SqlServerConnectionAuthentication_Edit", model => FillValues(model, connection))
-                .Location(l => l.Zone("Content", "6").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "6").Card(_authenticationSource, "30")));
     }
 
     private void FillValues(SqlServerConnectionViewModel model, DataConnection connection)

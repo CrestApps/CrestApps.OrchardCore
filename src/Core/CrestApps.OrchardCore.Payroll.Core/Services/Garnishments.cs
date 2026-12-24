@@ -760,7 +760,7 @@ public sealed class GarnishmentStatementObserver : IPayStatementObserver
 
         if (string.IsNullOrEmpty(employer?.FundingBankAccountId))
         {
-            return (null, null, S["The employer has no account to pay from: choose one under its Funding account."]);
+            return (null, null, S["The employer has no account to pay from: choose one under its 'Funding account'."]);
         }
 
         var memo = string.IsNullOrEmpty(order.CaseNumber) ? statement.Snapshot?.EmployeeName : $"{order.CaseNumber} {statement.Snapshot?.EmployeeName}";
@@ -775,7 +775,7 @@ public sealed class GarnishmentStatementObserver : IPayStatementObserver
         {
             if (_services.GetService<IDisbursementService>() is not { } disbursements || _services.GetService<IBankAccountManager>() is not { } accounts)
             {
-                return (null, null, S["Turn on Disbursements to pay the payee by deposit."]);
+                return (null, null, S["Turn on 'Disbursements' to pay the payee by deposit."]);
             }
 
             var account = await accounts.FindByIdAsync(order.PayeeBankAccountId, cancellationToken);
@@ -812,7 +812,7 @@ public sealed class GarnishmentStatementObserver : IPayStatementObserver
 
         if (_services.GetService<ICheckService>() is not { } checks)
         {
-            return (null, null, S["Turn on Checks to pay the payee by check."]);
+            return (null, null, S["Turn on 'Checks' to pay the payee by check."]);
         }
 
         var issued = await checks.IssueAsync(new CheckIssueRequest

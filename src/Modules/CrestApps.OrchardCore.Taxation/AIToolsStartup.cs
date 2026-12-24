@@ -34,7 +34,7 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddAIRecordKind<TaxCategory>("taxCategory", kind => kind
             .WithTitle(S["Tax category"])
-            .WithDescription(S["a tax category (Electronics, Food...) that products and tax rules point to by its code; categories form a tree through their parent code"])
+            .WithDescription(S["a tax category (electronics, food...) that products and tax rules point to by its code; categories form a tree through their parent code"])
             .WithPermission(TaxationPermissions.ManageTaxation)
             .UseCatalogManager<INamedCatalogManager<TaxCategory>>()
             .WithProjection(category => new

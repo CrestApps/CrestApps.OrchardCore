@@ -68,7 +68,7 @@ Projects: `CrestApps.OrchardCore.Orders.Core` and the `CrestApps.OrchardCore.Ord
   session for the order. An `OrderCheckoutHandler` bills one `BillingItem` per line. Completing the checkout
   marks the order paid and empties the cart it came from. A canceled or expired checkout leaves the order a
   draft and the cart intact.
-- Screens: an admin **Orders** list and detail page under Commerce, and a customer **My Orders** list.
+- Screens: an admin **Orders** list and detail page under Commerce, and a customer **My orders** list.
 
 ### K3. Add to cart, docs and samples
 

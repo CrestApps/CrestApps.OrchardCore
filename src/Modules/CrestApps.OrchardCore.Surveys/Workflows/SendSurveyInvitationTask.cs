@@ -29,7 +29,7 @@ public sealed class SendSurveyInvitationTask : SurveyTaskActivity<SendSurveyInvi
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Send Survey Invitation"];
+    public override LocalizedString DisplayText => S["Send survey invitation"];
 
     /// <inheritdoc />
     protected override string DefaultOutputName => "SurveyInvitation";

@@ -5,7 +5,7 @@
         <span class="me-auto">@T["Payroll"]</span>
         @if (Model.CanAdd)
         {
-            <a class="btn btn-sm btn-secondary" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayProfiles" asp-action="Create" asp-route-staffMemberId="@Model.StaffMemberId">@T["Add Pay Profile"]</a>
+            <a class="btn btn-sm btn-secondary" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayProfiles" asp-action="Create" asp-route-staffMemberId="@Model.StaffMemberId">@T["Add pay profile"]</a>
         }
     </div>
     <div class="card-body">
@@ -25,7 +25,7 @@
                     <span class="badge ta-badge fw-normal">@(row.Profile.WorkerType == PayWorkerType.Contractor ? T["Contractor"] : T["Employee"])</span>
                     @if (row.Profile.TaxId is { HasValue: true })
                     {
-                        <span class="badge ta-badge fw-normal font-monospace" title="@T["Tax id"]">@row.Profile.TaxId</span>
+                        <span class="badge ta-badge fw-normal font-monospace" title="@T["Tax ID"]">@row.Profile.TaxId</span>
                     }
                     <a class="ms-auto btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Payroll" asp-controller="PayProfiles" asp-action="Edit" asp-route-id="@row.Profile.ItemId">@T["Open"]</a>
                 </div>

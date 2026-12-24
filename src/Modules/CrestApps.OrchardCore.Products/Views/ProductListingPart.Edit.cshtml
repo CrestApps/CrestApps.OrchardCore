@@ -90,7 +90,7 @@
         <div class="ocat-end">
             @if (Model.ContentTypes.Count == 0)
             {
-                <div class="alert alert-warning mb-0">@T["No content type has a Product part yet. Attach the Product part to a content type to list it here."]</div>
+                <div class="alert alert-warning mb-0">@T["No content type has a 'Product' part yet. Attach the 'Product' part to a content type to list it here."]</div>
             }
             else
             {
@@ -137,14 +137,14 @@
 
                 @if (Model.Facets.Count == 0)
                 {
-                    <p class="hint">@T["No field of these product types is marked as filterable yet. Mark fields as Filterable in the content type's field settings."]</p>
+                    <p class="hint">@T["No field of these product types is marked as filterable yet. Mark fields as 'Filterable' in the content type's field settings."]</p>
                 }
                 else
                 {
                     <button type="button" class="btn btn-sm btn-outline-secondary @(expandRows ? null : "collapsed")" data-bs-toggle="collapse" data-bs-target="#@filtersId" aria-expanded="@(expandRows ? "true" : "false")" aria-controls="@filtersId">
                         <span class="fa-solid fa-filter me-1" aria-hidden="true"></span>
-                        @T["Choose Filters"]
-                        <span class="badge text-bg-secondary ms-1" data-product-summary="filters" data-template="@T["{0} of {1} in Use"].Value"></span>
+                        @T["Choose filters"]
+                        <span class="badge text-bg-secondary ms-1" data-product-summary="filters" data-template="@T["{0} of {1} in use"].Value"></span>
                     </button>
 
                     <div class="collapse @(expandRows ? "show" : null)" id="@filtersId">
@@ -190,9 +190,9 @@
                                                         }
                                                     </div>
                                                     <div class="col-auto order-md-last">
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary collapsed" data-bs-toggle="collapse" data-bs-target="#@detailsId" aria-expanded="false" aria-controls="@detailsId" title="@T["More Settings"]">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary collapsed" data-bs-toggle="collapse" data-bs-target="#@detailsId" aria-expanded="false" aria-controls="@detailsId" title="@T["More settings"]">
                                                             <span class="fa-solid fa-sliders" aria-hidden="true"></span>
-                                                            <span class="visually-hidden">@T["More Settings for {0}", row.AttributeLabel]</span>
+                                                            <span class="visually-hidden">@T["More settings for {0}", row.AttributeLabel]</span>
                                                         </button>
                                                     </div>
                                                     <div class="col-12 col-md">
@@ -256,7 +256,7 @@
                                 </section>
                             }
                         </div>
-                        <span class="hint">@T["Drag a filter by its handle to reorder it. Style is how the filter is drawn; only the styles that suit its kind are offered, and color swatches take their colors from the field's Swatch colors settings. Under More settings: Shown after hides a filter until the filter with that URL key has a selection; Term level offers one level of a taxonomy, such as 1 for makes and 2 for models; Ranges offers ready-made ranges above a range filter, either round ones worked out from the products or your own, such as -25, 25-75, 75+ for up to 25, 25 to 75, and 75 and up."]</span>
+                        <span class="hint">@T["Drag a filter by its handle to reorder it. 'Style' is how the filter is drawn; only the styles that suit its kind are offered, and color swatches take their colors from the field's 'Swatch colors' settings. Under 'More settings': 'Shown after' hides a filter until the filter with that URL key has a selection; 'Term level' offers one level of a taxonomy, such as 1 for makes and 2 for models; 'Ranges' offers ready-made ranges above a range filter, either round ones worked out from the products or your own, such as -25, 25-75, 75+ for up to 25, 25 to 75, and 75 and up."]</span>
                     </div>
                 }
             </div>
@@ -281,8 +281,8 @@
 
                 <button type="button" class="btn btn-sm btn-outline-secondary @(expandRows ? null : "collapsed")" data-bs-toggle="collapse" data-bs-target="#@sortsId" aria-expanded="@(expandRows ? "true" : "false")" aria-controls="@sortsId">
                     <span class="fa-solid fa-arrow-down-wide-short me-1" aria-hidden="true"></span>
-                    @T["Choose Sorts"]
-                    <span class="badge text-bg-secondary ms-1" data-product-summary="sorts" data-template="@T["{0} of {1} in Use"].Value"></span>
+                    @T["Choose sorts"]
+                    <span class="badge text-bg-secondary ms-1" data-product-summary="sorts" data-template="@T["{0} of {1} in use"].Value"></span>
                 </button>
 
                 <div class="collapse @(expandRows ? "show" : null)" id="@sortsId">
@@ -413,7 +413,7 @@
                         <option value="@Model.IndexProfileName" selected>@T["{0} (not found)", Model.IndexProfileName]</option>
                     }
                 </select>
-                <span class="hint">@T["Where the listing searches. A product search index held by Elasticsearch, Lucene or Azure AI Search ranks keyword matches and stays fast with many products; create one under Search, Indexes. The database answers while the index cannot be reached."]</span>
+                <span class="hint">@T["Where the listing searches. A product search index held by Elasticsearch, Lucene or Azure AI Search ranks keyword matches and stays fast with many products; create one under 'Search', 'Indexes'. The database answers while the index cannot be reached."]</span>
                 <span asp-validation-for="IndexProfileName"></span>
             </div>
         </div>

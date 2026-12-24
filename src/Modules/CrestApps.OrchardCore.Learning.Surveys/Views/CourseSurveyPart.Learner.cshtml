@@ -48,7 +48,7 @@
                     </div>
                 }
                 <button type="submit" class="btn btn-primary">
-                    @(response is null ? T["Answer the Survey"] : response.Status == CrestApps.OrchardCore.Surveys.Models.SurveyResponseStatus.InProgress ? T["Continue"] : T["Change Your Answers"])
+                    @(response is null ? T["Answer the survey"] : response.Status == CrestApps.OrchardCore.Surveys.Models.SurveyResponseStatus.InProgress ? T["Continue"] : T["Change your answers"])
                 </button>
             </form>
         }

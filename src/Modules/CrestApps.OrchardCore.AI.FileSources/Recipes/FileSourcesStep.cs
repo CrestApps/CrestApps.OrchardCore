@@ -47,6 +47,6 @@ internal sealed class FileSourcesStep : IngestionSourceRecipeStep<FileSource>
 
     protected override string UnknownSourceError(string displayText, string source)
         => string.IsNullOrEmpty(source)
-            ? S["The file source '{0}' does not name its connector in Source.", displayText]
+            ? S["The file source '{0}' does not name its connector in 'Source'.", displayText]
             : S["The file source '{0}' uses the connector '{1}', which is not enabled on this site.", displayText, source];
 }

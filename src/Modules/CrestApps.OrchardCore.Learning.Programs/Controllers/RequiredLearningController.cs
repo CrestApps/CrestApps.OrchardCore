@@ -231,7 +231,7 @@ public sealed class RequiredLearningController : Controller
                     return RedirectToAction(nameof(People), new { id = rule.ItemId });
                 }
 
-                await _notifier.SuccessAsync(H["The rule has been saved. It runs within the hour, or click Run now."]);
+                await _notifier.SuccessAsync(H["The rule has been saved. It runs within the hour, or click 'Run now'."]);
 
                 return RedirectToAction(nameof(Index));
             }

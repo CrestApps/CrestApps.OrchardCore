@@ -20,5 +20,5 @@ public sealed class TransactionCanceledEvent : TransactionEventActivity
     public override string Name => nameof(TransactionCanceledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Canceled"];
+    public override LocalizedString DisplayText => S["Transaction canceled"];
 }

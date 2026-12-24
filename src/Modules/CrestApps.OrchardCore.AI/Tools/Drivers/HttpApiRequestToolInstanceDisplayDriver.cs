@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -22,6 +23,9 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _requestSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Request");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Authentication");
+
     private static readonly string[] _httpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -58,9 +62,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
         return Combine(
             Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstance_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Request"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_requestSource, "20")),
             Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstanceAuthentication_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "5").Card(_authenticationSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)
@@ -180,7 +184,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
                 if (string.IsNullOrEmpty(settings.ClientId))
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client id is required."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client ID is required."]);
                 }
 
                 break;
@@ -246,8 +250,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private IEnumerable<SelectListItem> GetAuthenticationTypes() =>
     [
         new SelectListItem(S["None"], nameof(HttpApiRequestAuthenticationType.None)),
-        new SelectListItem(S["API Key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
-        new SelectListItem(S["Bearer Token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
+        new SelectListItem(S["API key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
+        new SelectListItem(S["Bearer token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
         new SelectListItem(S["Basic"], nameof(HttpApiRequestAuthenticationType.Basic)),
         new SelectListItem(S["OAuth 2.0"], nameof(HttpApiRequestAuthenticationType.OAuth2)),
     ];

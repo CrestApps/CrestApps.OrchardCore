@@ -6,11 +6,11 @@ technical_manual:
   - modules/workforce
 ---
 
-This page covers what helps you set up Workforce and use what it records: the **Get Started** checklist and the sample, reports, workflows, the AI assistant, and moving settings between sites.
+This page covers what helps you set up Workforce and use what it records: the **Get started** checklist and the sample, reports, workflows, the AI assistant, and moving settings between sites.
 
 | | |
 | --- | --- |
-| **Menu** | The **Get Started With Workforce** page; Reports; Workflows; **Tools** → **Recipes**; **Tools** → **Deployments** → **Plans** |
+| **Menu** | The **Get started with workforce** page; Reports; Workflows; **Tools** → **Recipes**; **Tools** → **Deployments** → **Plans** |
 | **Permission** | Manage workforce teams for Get Started; the permission of each data set for reports |
 | **Feature** | Workforce, and Reports, Workflows, AI or Workforce API for each part |
 
@@ -22,9 +22,9 @@ This page covers what helps you set up Workforce and use what it records: the **
 
 <YouTube video="workforce-reports-and-automation" title="Video of the Get Started checklist and the Workforce sample" start={100} end={155} />
 
-Open the **Get Started With Workforce** page at `/Admin/workforce/get-started`; no menu item links to it. The page lists the steps of setting up Workforce in order: the team tree, workers, shift planning, time off, labor rules, the time clock and My Work. Each step shows what is there now, is marked **Done** once it is set up, and has a button to its page. A step whose feature is off says so, with a link to the features.
+Open the **Get started with workforce** page at `/Admin/workforce/get-started`; no menu item links to it. The page lists the steps of setting up Workforce in order: the team tree, workers, shift planning, time off, labor rules, the time clock and My Work. Each step shows what is there now, is marked **Done** once it is set up, and has a button to its page. A step whose feature is off says so, with a link to the features.
 
-To try Workforce with sample data, run **Workforce sample** under **Tools** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Staff** → **All Staff** to try My Work as them.
+To try Workforce with sample data, run **Workforce sample** under **Tools** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Staff** → **All staff** to try My Work as them.
 
 :::warning[The sample rule set is an example]
 The sample's labor rules show how rule sets work. Check the rules and numbers that apply where your teams work before you use them.
@@ -34,7 +34,7 @@ The sample's labor rules show how rule sets work. Check the rules and numbers th
 
 <YouTube video="workforce-reports-and-automation" title="Video of a Workforce report in the Report Builder" start={155} end={206} />
 
-With **Report Builder** on, the report builder has a **Workforce** data source. Each data set lists only the teams the reader manages, or all of them with **Manage the whole workforce**, and shows each row's worker and team by name.
+With **Report builder** on, the report builder has a **Workforce** data source. Each data set lists only the teams the reader manages, or all of them with **Manage the whole workforce**, and shows each row's worker and team by name.
 
 | Data set | One row per | Needs |
 | --- | --- | --- |
@@ -60,17 +60,17 @@ With **Workflows** on, workflows can start from Workforce events, in the **Workf
 
 | Event | Starts when |
 | --- | --- |
-| **Time Off Requested**, **Approved**, **Declined**, **Canceled** | Time off is asked for, approved (by a manager, an allotment or the waitlist), declined, or canceled or withdrawn |
-| **Schedule Published** | A team's schedule is published |
-| **Punched In**, **Punched Out** | A worker clocks in or out |
-| **Attendance Exception Raised** | A late start, missed punch, no-show or other exception is raised |
-| **Attendance Points Threshold Reached** | A worker's points reach their policy's threshold |
-| **Timesheet Submitted**, **Timesheet Approved** | A timesheet is submitted or approved |
-| **Shift Assigned**, **Shift Changed**, **Shift Removed** | A shift is added to the published schedule for a worker; moved, given to someone else, swapped or its breaks changed; or taken off, however the change was made |
-| **Time Off Waitlist Promoted** | A waitlisted time-off request gets a place because another was canceled |
-| **Open Shift Posted** | A shift with nobody is offered to the team; when someone gets it, **Shift Assigned** follows |
+| **Time off requested**, **Approved**, **Declined**, **Canceled** | Time off is asked for, approved (by a manager, an allotment or the waitlist), declined, or canceled or withdrawn |
+| **Schedule published** | A team's schedule is published |
+| **Punched in**, **Punched out** | A worker clocks in or out |
+| **Attendance exception raised** | A late start, missed punch, no-show or other exception is raised |
+| **Attendance points threshold reached** | A worker's points reach their policy's threshold |
+| **Timesheet submitted**, **Timesheet approved** | A timesheet is submitted or approved |
+| **Shift assigned**, **Shift changed**, **Shift removed** | A shift is added to the published schedule for a worker; moved, given to someone else, swapped or its breaks changed; or taken off, however the change was made |
+| **Time off waitlist promoted** | A waitlisted time-off request gets a place because another was canceled |
+| **Open shift posted** | A shift with nobody is offered to the team; when someone gets it, **Shift assigned** follows |
 
-Each event can be limited to some teams; a parent team doesn't include its sub-teams here, unlike most team settings of Workforce. The workflow's input has the worker and team, and the ids of what happened, so later activities can look it up. For example, an **Attendance Exception Raised** workflow can email a team's manager about each no-show.
+Each event can be limited to some teams; a parent team doesn't include its sub-teams here, unlike most team settings of Workforce. The workflow's input has the worker and team, and the ids of what happened, so later activities can look it up. For example, an **Attendance exception raised** workflow can email a team's manager about each no-show.
 
 ## The AI assistant
 
@@ -87,7 +87,13 @@ With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an A
 | **Find cover** | "Who can cover Sam's shift on Tuesday?" Lists colleagues in the same team who can take it, and why the others can't. It doesn't change the schedule. |
 | **Explain schedule problems** | "What's wrong with next week's front desk schedule?" Lists the labor rule problems of the draft. |
 
-Instead of choosing tools one by one, tick an agent under **Agents**. The **Workforce Scheduling Agent** plans, publishes and changes shifts, finds cover and handles open shifts. The **Workforce Requests Agent** decides time-off requests, reads and adjusts balances and policies, and handles shift trades. Each asks you to **Allow** an action that changes something, such as publishing a schedule or approving a request. A tool that a ticked agent already has is hidden from the list of tools. Who may use an agent is set with the permission **Access AI agent** followed by its name, in the role editor.
+The tools and agents register only while **Orchard Core AI Agent** is on, and Workforce has many more tools than these six, for time off, timesheets, attendance, open shifts, shift schedules and labor rules: see [Workforce tools](../../ai/tools.md). Instead of choosing tools one by one, tick an agent under **Agents**. The **Workforce scheduling agent** plans, publishes and changes shifts, finds cover and handles open shifts. The **Workforce requests agent** decides time-off requests, reads and adjusts balances and policies, and handles shift trades. The **Time and attendance agent** works with timesheets, punches, attendance exceptions and a worker's time clock setup, and the **My work agent** answers a worker about their own shifts, time off, open shifts and clock. Each asks you to **Allow** an action that changes something, such as publishing a schedule or approving a request. A tool that a ticked agent already has is hidden from the list of tools. Who may use an agent is set with the permission **Access AI agent** followed by its name, in the role editor.
+
+Here is how an assistant is given the My Work Agent, and what a worker asks it:
+
+<YouTube video="workforce-my-work-agent" title="Video of giving an assistant the My Work Agent" start={92} end={132} />
+
+<YouTube video="workforce-my-work-agent" title="Video of a worker asking about shifts and time off in the chat" start={132} end={183} />
 
 Here is how an assistant is given the Workforce Scheduling Agent:
 
@@ -98,6 +104,8 @@ See [Ask an assistant](./shift-planning.md#ask-an-assistant) for what the Workfo
 <YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />
 
 <YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />
+
+See [Ask an assistant](./time-clock.md#ask-an-assistant) for the Time and Attendance Agent and [Ask the assistant](./my-work-portal.md#ask-the-assistant) for the My Work Agent.
 
 ## Moving settings between sites
 

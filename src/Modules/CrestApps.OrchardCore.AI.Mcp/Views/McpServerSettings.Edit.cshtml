@@ -6,7 +6,7 @@
     <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
     <div class="ocat-end">
         <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select"></select>
-        <span class="hint">@T["Controls how MCP clients authenticate with the server. Use OpenID Connect or API key in production, and None only for local development."]</span>
+        <span class="hint">@T["Controls how MCP clients authenticate with the server. Use 'OpenID Connect' or 'API key' in production, and 'None' only for local development."]</span>
     </div>
 </div>
 
@@ -25,7 +25,7 @@
             <label class="form-check-label" asp-for="RequireAccessPermission">
                 @T["Require access permission"]
             </label>
-            <span class="hint dashed">@T["When enabled, authenticated callers must also hold the Access the MCP Server permission. Applies only to OpenID Connect authentication."]</span>
+            <span class="hint dashed">@T["When enabled, authenticated callers must also hold the 'Access the MCP server' permission. Applies only to OpenID Connect authentication."]</span>
         </div>
     </div>
 </div>

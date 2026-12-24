@@ -281,10 +281,10 @@ public sealed class UpdateTicketTask : TicketTaskActivity
         new("StatusId", S["Status"], S["Empty keeps the status."], TicketTaskFieldKind.Status),
         new("PriorityId", S["Priority"], S["Empty keeps the priority."], TicketTaskFieldKind.Priority),
         new("DeskId", S["Desk"], S["Empty keeps the desk."], TicketTaskFieldKind.Desk),
-        new("TeamId", S["Team"], S["Liquid giving a team id; empty keeps the team."], TicketTaskFieldKind.Liquid),
-        new("AssigneeId", S["Assignee"], S["Liquid giving a user id; empty keeps the assignee."], TicketTaskFieldKind.Liquid),
+        new("TeamId", S["Team"], S["Liquid giving a team ID; empty keeps the team."], TicketTaskFieldKind.Liquid),
+        new("AssigneeId", S["Assignee"], S["Liquid giving a user ID; empty keeps the assignee."], TicketTaskFieldKind.Liquid),
         new("Subject", S["Subject"], S["Liquid; empty keeps the subject."], TicketTaskFieldKind.Liquid),
-        new("CategoryId", S["Category"], S["Liquid giving a category's term id (one of the ticket type's categories); empty keeps the category. Only the category changes."], TicketTaskFieldKind.Liquid),
+        new("CategoryId", S["Category"], S["Liquid giving a category's term ID (one of the ticket type's categories); empty keeps the category. Only the category changes."], TicketTaskFieldKind.Liquid),
     ];
 
     protected override async Task<ActivityExecutionResult> RunAsync(WorkflowExecutionContext workflowContext, ITicketService tickets, string ticketId)
@@ -313,8 +313,8 @@ public sealed class AssignTicketTask : TicketTaskActivity
 
     public override IReadOnlyList<TicketTaskField> Fields =>
     [
-        new("TeamId", S["Team"], S["Liquid giving a team id; empty keeps the team."], TicketTaskFieldKind.Liquid),
-        new("AssigneeId", S["Agent"], S["Liquid giving a user id. Empty, with team assignment below, lets the team choose."], TicketTaskFieldKind.Liquid),
+        new("TeamId", S["Team"], S["Liquid giving a team ID; empty keeps the team."], TicketTaskFieldKind.Liquid),
+        new("AssigneeId", S["Agent"], S["Liquid giving a user ID. Empty, with team assignment below, lets the team choose."], TicketTaskFieldKind.Liquid),
         new("Mode", S["Then"], S["What happens without an agent."], TicketTaskFieldKind.Choice, [new(string.Empty, S["Leave it to an agent"]), new(ToTeamMember, S["Give it to a team member (desk's strategy)"])]),
     ];
 
@@ -402,7 +402,7 @@ public sealed class EscalateTicketTask : TicketTaskActivity
     public override IReadOnlyList<TicketTaskField> Fields =>
     [
         new("Level", S["Escalation level"], S["Liquid giving a number; empty raises the level by one."], TicketTaskFieldKind.Liquid),
-        new("TeamId", S["Team"], S["Liquid giving a team id; empty keeps the team."], TicketTaskFieldKind.Liquid),
+        new("TeamId", S["Team"], S["Liquid giving a team ID; empty keeps the team."], TicketTaskFieldKind.Liquid),
         new("PriorityId", S["Priority"], S["Empty keeps the priority."], TicketTaskFieldKind.Priority),
     ];
 

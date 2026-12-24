@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
@@ -13,6 +14,10 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionScoringDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _scoringSource = LocalizationSource.Create<SurveyDefinitionScoringDisplayDriver>("Scoring");
+    private static readonly LocalizationSource _whatRespondentsSeeSource = LocalizationSource.Create<SurveyDefinitionScoringDisplayDriver>("What respondents see");
+    private static readonly LocalizationSource _timeLimitSource = LocalizationSource.Create<SurveyDefinitionScoringDisplayDriver>("Time limit");
+
     internal readonly IStringLocalizer S;
 
     public SurveyDefinitionScoringDisplayDriver(IStringLocalizer<SurveyDefinitionScoringDisplayDriver> stringLocalizer)
@@ -24,11 +29,11 @@ internal sealed class SurveyDefinitionScoringDisplayDriver : DisplayDriver<Surve
     public override IDisplayResult Edit(SurveyDefinition definition, BuildEditorContext context)
         => Combine(
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionScoring_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "1").Tab(S["Scoring"], "2").Card(S["Scoring"], "10")),
+                .Location(l => l.Zone("Content", "1").Tab(_scoringSource, "2").Card(_scoringSource, "10")),
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionReview_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "2").Tab(S["Scoring"], "2").Card(S["What Respondents See"], "20")),
+                .Location(l => l.Zone("Content", "2").Tab(_scoringSource, "2").Card(_whatRespondentsSeeSource, "20")),
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionTimeLimit_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "3").Tab(S["Scoring"], "2").Card(S["Time Limit"], "30")));
+                .Location(l => l.Zone("Content", "3").Tab(_scoringSource, "2").Card(_timeLimitSource, "30")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

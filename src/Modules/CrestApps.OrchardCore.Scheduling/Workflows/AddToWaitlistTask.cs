@@ -38,7 +38,7 @@ public sealed class AddToWaitlistTask : AppointmentTaskActivity<AddToWaitlistTas
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Add to Waitlist"];
+    public override LocalizedString DisplayText => S["Add to waitlist"];
 
     /// <summary>
     /// Gets or sets the appointment type id field, a Liquid expression.

@@ -20,6 +20,9 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<OrderEmailTemplateSettings>
 {
+    private static readonly LocalizationSource _layoutSource = LocalizationSource.Create<OrderEmailTemplateSettingsDisplayDriver>("Layout");
+    private static readonly LocalizationSource _emailTemplatesSource = LocalizationSource.Create<OrderEmailTemplateSettingsDisplayDriver>("Email templates");
+
     public const string GroupId = "order-emails";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -48,7 +51,7 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
 
     public override IDisplayResult Edit(ISite site, OrderEmailTemplateSettings settings, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<OrderEmailTemplateSettingsViewModel>(shapeType, model =>
             {
                 model.Layout = settings.Layout;
@@ -68,8 +71,8 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("OrderEmailTemplateSettingsLayout_Edit", "1", S["Layout"], "10"),
-            Card("OrderEmailTemplateSettingsTemplates_Edit", "1.1", S["Email Templates"], "20"));
+            Card("OrderEmailTemplateSettingsLayout_Edit", "1", _layoutSource, "10"),
+            Card("OrderEmailTemplateSettingsTemplates_Edit", "1.1", _emailTemplatesSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderEmailTemplateSettings settings, UpdateEditorContext context)

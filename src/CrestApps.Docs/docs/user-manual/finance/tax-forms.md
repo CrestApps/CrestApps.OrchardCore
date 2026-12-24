@@ -27,7 +27,7 @@ You don't have to build the common forms yourself:
 
 - **United States Payroll Filings** adds Forms 941, 940, 945, W-2 and W-3, and 1099-NEC and 1096 the first time it's turned on.
 - **Canada Payroll Filings** adds the T4 slips and T4 Summary, and the RL-1 slips and RL-1 Summary.
-- **Tax Returns** adds the **Generic return (totals by kind)**, the return a tax registration files with when its filing schedule names no other form.
+- **Tax returns** adds the **Generic return (totals by kind)**, the return a tax registration files with when its filing schedule names no other form.
 
 They're also recipes under **Tools** → **Recipes**: **United States Payroll: federal tax forms**, **Canada Payroll: T4 and RL-1 tax forms** and **Tax Returns: generic return form**. Running one again puts the shipped fields and formulas back, replacing your changes to those forms, and leaves your other forms alone. Check the figures, such as yearly maximums and rates, against the agency's current instructions before you file.
 
@@ -37,8 +37,8 @@ The chapter shows the forms that come ready and the recipes that add them:
 
 ## Build a form
 
-1. Open **Commerce** → **Taxation** → **Tax Forms** and choose **Add Tax Form**, or **Edit** on a form to change it. When more than one module prepares forms, **Add Tax Form** is a menu with a choice for each, such as **Prepared From Payroll** or **Prepared From Sales tax returns**: the page that opens shows what that kind of form has.
-2. Under **The Form**:
+1. Open **Commerce** → **Taxation** → **Tax forms** and choose **Add tax form**, or **Edit** on a form to change it. When more than one module prepares forms, **Add tax form** is a menu with a choice for each, such as **Prepared From Payroll** or **Prepared From Sales tax returns**: the page that opens shows what that kind of form has.
+2. Under **The form**:
    - **Title** is what people see, such as *Form 941 (quarterly federal return)*.
    - **Name** is the short name filings keep, such as `US-941`: letters, digits and dashes. Once a filing has been prepared from the form, the name can't change.
    - **Jurisdiction**: a filer registered in this jurisdiction files the form, such as `US`, `CA` or `CA-QC`. For Payroll, that's the employer's registrations. A sales tax return may leave it empty: a registration chooses its return form itself.
@@ -53,13 +53,13 @@ The chapter shows the forms that come ready and the recipes that add them:
    - **Each recipient gets a statement**: a W-2, a 1099 or a T4 slip. Each statement is kept on the filing, printed, and given to the recipient once the form is filed. Without it, recipient fields are worked out only to be added up on the filing (Form 940 does this for the pay over each person's wage base).
    - **A statement for each jurisdiction under the form's**: a T4 slip for each province a person was employed in.
    - **A recipient is reported when**: a formula over the recipient fields, such as `[1] >= VALUE('ReportingThreshold') OR [4] > 0`. Leave it empty to report anyone with a field that isn't zero.
-   - **Note for no tax id**: added to the filing for a reported recipient with no tax id on file. `{0}` is their name, such as `{0}: no tax id on file.`
+   - **Note for no tax ID**: added to the filing for a reported recipient with no tax id on file. `{0}` is their name, such as `{0}: no tax id on file.`
 
    The chapter shows this card:
 
    <YouTube video="tax-form-statements-and-checks" title="Video of the recipients of a form" start={82} end={140} />
-4. The source's own card, such as **Payroll**, holds what only it needs. For Payroll that's whose pay the form reports (employees, contractors or both), **Only people taxed in** a jurisdiction (`CA-QC` reports people with a Quebec tax line), **List the income taxes below the country** (a W-2's state and local boxes 15 to 20), and the **Pay code prefix** pay codes use to report to the form's fields (`W2:` for `W2:12D`). For a sales tax return, the **Sales Tax Return** card names the **Amount due field** (see [Sales tax returns](#sales-tax-returns)).
-5. Add the **Fields**, the **Yearly Values** and the **Checks** (below), and fill in **A Recipient's Statement**.
+4. The source's own card, such as **Payroll**, holds what only it needs. For Payroll that's whose pay the form reports (employees, contractors or both), **Only people taxed in** a jurisdiction (`CA-QC` reports people with a Quebec tax line), **List the income taxes below the country** (a W-2's state and local boxes 15 to 20), and the **Pay code prefix** pay codes use to report to the form's fields (`W2:` for `W2:12D`). For a sales tax return, the **Sales tax return** card names the **Amount due field** (see [Sales tax returns](#sales-tax-returns)).
+5. Add the **Fields**, the **Yearly values** and the **Checks** (below), and fill in **A recipient's statement**.
 6. Choose **Save**. A form whose formulas don't work isn't saved: the page says which field is wrong and why.
 
 ## Fields
@@ -77,7 +77,7 @@ The chapter shows the two lists and what each one is for:
 
 <YouTube video="tax-form-statements-and-checks" title="Video of statement fields and filing fields" start={140} end={185} />
 
-Choose **Add Field**, or **Edit** on a field, to open its dialog:
+Choose **Add field**, or **Edit** on a field, to open its dialog:
 
 - **Box or line**: the agency's number, such as `1`, `5a`, `12D` or `B.A`. Other formulas read the field by this number in brackets, `[5a]`. No brackets or colons in the number.
 - **Label**: what's printed and shown, such as *5a Taxable social security wages*.
@@ -196,9 +196,9 @@ The chapter shows where a form is used: in the forms a payroll filer can prepare
 
 <YouTube video="tax-form-statements-and-checks" title="Video of where a form is used" start={384} end={412} />
 
-A tax registration's returns (**Commerce** → **Taxation** → **Tax Returns**) are worked out by a tax form prepared from **Sales tax returns**. Its fields are the return's boxes; they're all on the filing, since a return has no recipients. The **Return form** and **Annual return form** on the **Returns** card of the registration (**Commerce** → **Taxation** → **Tax Registrations**) say which form its returns use; with none chosen, it uses the **Generic return (totals by kind)**.
+A tax registration's returns (**Commerce** → **Taxation** → **Tax returns**) are worked out by a tax form prepared from **Sales tax returns**. Its fields are the return's boxes; they're all on the filing, since a return has no recipients. The **Return form** and **Annual return form** on the **Returns** card of the registration (**Commerce** → **Taxation** → **Tax registrations**) say which form its returns use; with none chosen, it uses the **Generic return (totals by kind)**.
 
-- **Amount due field**, on the **Sales Tax Return** card: the box that is what the return says is due, after credits, discounts, penalty and interest, such as `21`. It's `AmountDue` unless you name another: a new form starts with `AmountDue`, so the first save is refused until a field has that number or you name another one here. Payments recorded on the return are taken off it for the return's balance, so don't take `PAID()` off in that field.
+- **Amount due field**, on the **Sales tax return** card: the box that is what the return says is due, after credits, discounts, penalty and interest, such as `21`. It's `AmountDue` unless you name another: a new form starts with `AmountDue`, so the first save is refused until a field has that number or you name another one here. Payments recorded on the return are taken off it for the return's balance, so don't take `PAID()` off in that field.
 - A draft past its due date is worked out as filed today, so it shows its penalty and interest, and a return marked as filed is worked out again as filed that day.
 - A check that fails adds its note to the return.
 - Changing a form changes drafts when they're prepared again. Returns marked ready or filed keep their boxes.
@@ -232,7 +232,7 @@ The chapter types the late penalty of a return:
 
 ## Yearly values
 
-Figures that change by year go under **Yearly Values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
+Figures that change by year go under **Yearly values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
 
 The chapter shows the card:
 
@@ -261,13 +261,13 @@ How each recipient's statement is printed (the PDF they get, and the file name):
 
 - **Called**: what the statement is called where the recipient sees it, such as *Form W-2* or *T4 slip*.
 - **Printed title** and **Line under the title**, such as *Copy B, to be filed with the employee's federal tax return*.
-- **Recipient's tax id label** and **Masked tax id**: how the last digits are printed, with `{0}` for them, such as `XXX-XX-{0}`.
+- **Recipient's tax ID label** and **Masked tax ID**: how the last digits are printed, with `{0}` for them, such as `XXX-XX-{0}`.
 - **Filer's number label** and **Filer's number from**: the registration whose account number is printed (`CA` prints the CRA business number); empty prints the filer's tax id.
 - **File name**: the start of the PDF's name, such as `W-2` for *W-2-2026.pdf*.
 
 The statement prints the recipient fields you marked as printed, two to a row, in the order of the list.
 
-The chapter shows the card **A Recipient's Statement**:
+The chapter shows the card **A recipient's statement**:
 
 <YouTube video="tax-form-statements-and-checks" title="Video of a recipient's statement" start={333} end={384} />
 
@@ -299,6 +299,6 @@ The chapter shows the card **A Recipient's Statement**:
 | *Two recipient fields are numbered 1* | Numbers must be unique within a list | Renumber one |
 | Preparing a filing says the form's formulas don't work | A function's feature was turned off after the form was saved | Turn the feature back on, or edit the form |
 | A field shows 0 | A yearly value has no year at or before the filing's, or the records have nothing for it | Add the year's value; check the tax codes and categories |
-| *A return's amount due is read from field AmountDue* | A sales tax return has no filing field with the number its **Amount due field** names | Add the field, or name the right one on the **Sales Tax Return** card |
+| *A return's amount due is read from field AmountDue* | A sales tax return has no filing field with the number its **Amount due field** names | Add the field, or name the right one on the **Sales tax return** card |
 | *A form prepared from Sales tax returns has no recipients* | A sales tax return has a field on each recipient's statement | Make every field a filing field |
 | A return's notes say its form's formulas don't work | A formula broke after the form was saved | Edit the form; the return has no boxes until it's prepared again |

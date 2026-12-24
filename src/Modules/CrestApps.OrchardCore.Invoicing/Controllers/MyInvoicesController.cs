@@ -168,7 +168,7 @@ public sealed class MyInvoicesController : Controller
 
         foreach (var (invoice, _) in paidElsewhere)
         {
-            await _notifier.InformationAsync(H["{0} is paid through its order's checkout, so it was left out of this payment. Pay it with its own Pay button.", invoice.Number]);
+            await _notifier.InformationAsync(H["{0} is paid through its order's checkout, so it was left out of this payment. Pay it with its own 'Pay' button.", invoice.Number]);
         }
 
         if (transactionIds.Count == 0)

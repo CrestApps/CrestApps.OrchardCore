@@ -124,7 +124,7 @@ public sealed class LateFeePoliciesAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Late Fees"], S["Late Fees"].PrefixPosition("4.4"), fees => fees
+                .Add(S["Late fees"], S["Late fees"].PrefixPosition("4.4"), fees => fees
                     .Id("latefees")
                     .Action("Index", "LateFeePolicies", _routeValues)
                     .Permission(InvoicingPermissions.ManageInvoicingSettings)
@@ -249,6 +249,10 @@ public sealed class LateFeePoliciesController : CatalogAdminController<LateFeePo
 /// </summary>
 public sealed class LateFeePolicyDisplayDriver : DisplayDriver<LateFeePolicy>
 {
+    private static readonly LocalizationSource _policySource = LocalizationSource.Create<LateFeePolicyDisplayDriver>("Policy");
+    private static readonly LocalizationSource _feeSource = LocalizationSource.Create<LateFeePolicyDisplayDriver>("Fee");
+    private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<LateFeePolicyDisplayDriver>("Schedule");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -283,11 +287,11 @@ public sealed class LateFeePolicyDisplayDriver : DisplayDriver<LateFeePolicy>
     /// <inheritdoc/>
     public override IDisplayResult Edit(LateFeePolicy policy, BuildEditorContext context)
         => Combine(
-            CardShape("LateFeePolicyDetails_Edit", policy, "1", S["Policy"], "10"),
-            CardShape("LateFeePolicyFee_Edit", policy, "2", S["Fee"], "20"),
-            CardShape("LateFeePolicySchedule_Edit", policy, "3", S["Schedule"], "30"));
+            CardShape("LateFeePolicyDetails_Edit", policy, "1", _policySource, "10"),
+            CardShape("LateFeePolicyFee_Edit", policy, "2", _feeSource, "20"),
+            CardShape("LateFeePolicySchedule_Edit", policy, "3", _scheduleSource, "30"));
 
-    private ShapeResult CardShape(string shapeType, LateFeePolicy policy, string position, LocalizedString card, string cardPosition)
+    private ShapeResult CardShape(string shapeType, LateFeePolicy policy, string position, LocalizationSource card, string cardPosition)
         => Initialize<LateFeePolicyViewModel>(shapeType, model =>
         {
             model.Name = policy.Name;

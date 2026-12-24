@@ -40,7 +40,7 @@ public sealed class UnsubscribeFromMailingListTask : TaskActivity<UnsubscribeFro
 
     /// <inheritdoc/>
     public override LocalizedString Category
-        => S["Mailing Lists"];
+        => S["Mailing lists"];
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText

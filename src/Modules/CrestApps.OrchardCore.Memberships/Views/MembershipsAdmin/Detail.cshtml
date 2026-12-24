@@ -66,14 +66,14 @@
                 </dl>
                 @if (isActive)
                 {
-                    <a asp-action="End" asp-route-itemId="@membership.ItemId" class="btn btn-sm btn-danger mt-3" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["End the Membership"]" data-message="@T["Its people are taken out of its roles now, and their cards stop working. Nothing is refunded."]">@T["End Now"]</a>
+                    <a asp-action="End" asp-route-itemId="@membership.ItemId" class="btn btn-sm btn-danger mt-3" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["End the membership"]" data-message="@T["Its people are taken out of its roles now, and their cards stop working. Nothing is refunded."]">@T["End now"]</a>
                 }
             </div>
         </div>
 
         <div class="card mb-4">
             <div class="card-body">
-                <h5 class="card-title">@T["People and Cards"]</h5>
+                <h5 class="card-title">@T["People and cards"]</h5>
                 <p class="small text-body-secondary">@T["Each person has their own card, scanned or typed at check-in. A person who is a user is put in the membership's roles too."]</p>
                 <table class="table table-sm align-middle">
                     <thead>
@@ -107,7 +107,7 @@
                                 </td>
                                 <td><code>@MembershipCards.Format(member.CardNumber)</code></td>
                                 <td class="text-end">
-                                    <a href="@Url.Action("RemoveMember", "MembershipsAdmin", new { area = MembershipsConstants.Feature, itemId = membership.ItemId, memberId = member.MemberId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Take Off the Membership"]" data-confirm="@T["Take {0} off this membership? Their card stops working.", member.Name]">@T["Remove"]</a>
+                                    <a href="@Url.Action("RemoveMember", "MembershipsAdmin", new { area = MembershipsConstants.Feature, itemId = membership.ItemId, memberId = member.MemberId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Take off the membership"]" data-confirm="@T["Take {0} off this membership? Their card stops working.", member.Name]">@T["Remove"]</a>
                                 </td>
                             </tr>
                         }
@@ -127,7 +127,7 @@
                                 @await Component.InvokeAsync("PartyPicker", new { name = "party", selectedValues = Array.Empty<string>(), buttonText = T["Choose a record"].Value, smallButton = true })
                             </div>
                             <div class="col-md-auto">
-                                <button type="submit" class="btn btn-primary text-nowrap">@T["Add Person"]</button>
+                                <button type="submit" class="btn btn-primary text-nowrap">@T["Add person"]</button>
                             </div>
                         </div>
                         <span class="hint">@T["Give a name, choose the user, contact or customer they are, or both. A record's name is used when the name is left empty."]</span>
@@ -140,7 +140,7 @@
     <div class="col-lg-5">
         <div class="card mb-4">
             <div class="card-body">
-                <h5 class="card-title">@T["Latest Check-Ins"]</h5>
+                <h5 class="card-title">@T["Latest check-ins"]</h5>
                 @if (Model.Visits.Count == 0)
                 {
                     <p class="text-body-secondary mb-0">@T["No one has checked in with this membership yet."]</p>

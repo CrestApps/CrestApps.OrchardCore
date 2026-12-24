@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Matching;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class MatchingSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<MatchingSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<MatchingSettingsDisplayDriver>("Matching settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MatchingSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class MatchingSettingsDisplayDriver : SurveyControlSettingsDisplay
     protected override string ControlType => SurveyControlNames.Matching;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Matching Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

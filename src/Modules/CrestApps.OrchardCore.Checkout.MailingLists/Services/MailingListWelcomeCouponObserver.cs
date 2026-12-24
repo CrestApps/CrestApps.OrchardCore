@@ -198,7 +198,7 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
             Highlight = result.Code.Code,
             Text = Describe(result.Coupon),
             UntilUtc = result.Code.ExpiresUtc,
-            LinkText = S["Use My Offer"],
+            LinkText = S["Use my offer"],
             LinkUrl = url,
         });
     }

@@ -57,7 +57,7 @@
                         <div class="card-header d-flex justify-content-between align-items-center py-2">
                             <a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 entry-collapse-toggle" data-bs-toggle="collapse" href="#entryCollapse_@i" role="button" aria-expanded="true">
                                 <i class="fa-solid fa-chevron-down me-1"></i>
-                                <span class="entry-name-display fw-semibold">@(string.IsNullOrWhiteSpace(Model.Entries[i].Name) ? T["New Entry"] : Model.Entries[i].Name)</span>
+                                <span class="entry-name-display fw-semibold">@(string.IsNullOrWhiteSpace(Model.Entries[i].Name) ? T["New entry"] : Model.Entries[i].Name)</span>
                             </a>
                             <button type="button" class="btn btn-sm btn-danger remove-entry-btn" title="@T["Remove"]">
                                 <i class="fa-solid fa-trash"></i>
@@ -108,7 +108,7 @@
                                 </div>
                                 <div class="form-check mb-2">
                                     <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Entries[i].AllowMultipleValues)" value="true" @(Model.Entries[i].AllowMultipleValues ? "checked" : "") />
-                                    <label class="form-check-label">@T["Allow Multiple Values"]</label>
+                                    <label class="form-check-label">@T["Allow multiple values"]</label>
                                     <span class="hint dashed">@T["When enabled, the field can accumulate multiple extracted values across messages (e.g., a list of mentioned product names)."]</span>
                                 </div>
                                 <div class="form-check mb-2">
@@ -121,7 +121,7 @@
                     </div>
                 }
             </div>
-            <button type="button" class="btn btn-sm btn-success" id="addExtractionEntry"><i class="fa-solid fa-plus"></i> @T["Add Entry"]</button>
+            <button type="button" class="btn btn-sm btn-success" id="addExtractionEntry"><i class="fa-solid fa-plus"></i> @T["Add entry"]</button>
         </div>
     </div>
 </div>
@@ -138,7 +138,7 @@
 
         var container = document.getElementById('extractionEntriesContainer');
         // The texts of a new entry's editor, localized and HTML-encoded on the server.
-        var texts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["newEntry"] = T["New Entry"].Value, ["remove"] = T["Remove"].Value, ["name"] = T["Name"].Value, ["namePlaceholder"] = T["e.g., customer_name"].Value, ["nameHint"] = T["A unique identifier for this field. Only alphanumeric characters and underscores are allowed."].Value, ["description"] = T["Description"].Value, ["descriptionPlaceholder"] = T["What to extract"].Value, ["descriptionHint"] = T["Describes what data to extract from the conversation. The AI model uses this to understand what to look for."].Value, ["type"] = T["Type"].Value, ["allowedValues"] = T["Allowed values"].Value, ["allowedValuesPlaceholder"] = T["One per line"].Value, ["contactField"] = T["Write to contact field"].Value, ["contactFieldPlaceholder"] = T["e.g., Contact.Company"].Value, ["how"] = T["How"].Value, ["overwrite"] = T["Replace what it holds"].Value, ["fillIfEmpty"] = T["Fill only when empty"].Value, ["append"] = T["Add to a text field"].Value, ["allowMultiple"] = T["Allow Multiple Values"].Value, ["allowMultipleHint"] = T["When enabled, the field can accumulate multiple extracted values across messages (e.g., a list of mentioned product names)."].Value, ["updatable"] = T["Updatable"].Value, ["updatableHint"] = T["When enabled, the extracted value can be replaced if the user provides updated information in a later message."].Value }.ToDictionary(pair => pair.Key, pair => System.Net.WebUtility.HtmlEncode(pair.Value))));
+        var texts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["newEntry"] = T["New entry"].Value, ["remove"] = T["Remove"].Value, ["name"] = T["Name"].Value, ["namePlaceholder"] = T["e.g., customer_name"].Value, ["nameHint"] = T["A unique identifier for this field. Only alphanumeric characters and underscores are allowed."].Value, ["description"] = T["Description"].Value, ["descriptionPlaceholder"] = T["What to extract"].Value, ["descriptionHint"] = T["Describes what data to extract from the conversation. The AI model uses this to understand what to look for."].Value, ["type"] = T["Type"].Value, ["allowedValues"] = T["Allowed values"].Value, ["allowedValuesPlaceholder"] = T["One per line"].Value, ["contactField"] = T["Write to contact field"].Value, ["contactFieldPlaceholder"] = T["e.g., Contact.Company"].Value, ["how"] = T["How"].Value, ["overwrite"] = T["Replace what it holds"].Value, ["fillIfEmpty"] = T["Fill only when empty"].Value, ["append"] = T["Add to a text field"].Value, ["allowMultiple"] = T["Allow multiple values"].Value, ["allowMultipleHint"] = T["When enabled, the field can accumulate multiple extracted values across messages (e.g., a list of mentioned product names)."].Value, ["updatable"] = T["Updatable"].Value, ["updatableHint"] = T["When enabled, the extracted value can be replaced if the user provides updated information in a later message."].Value }.ToDictionary(pair => pair.Key, pair => System.Net.WebUtility.HtmlEncode(pair.Value))));
         var typeOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(string.Concat(typeNames.Select(pair => $"<option value=\"{pair.Key}\">{System.Net.WebUtility.HtmlEncode(pair.Value)}</option>"))));
 
         // A choice or a list shows its allowed values.

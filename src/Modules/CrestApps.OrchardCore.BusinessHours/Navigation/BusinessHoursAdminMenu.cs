@@ -25,7 +25,7 @@ public sealed class BusinessHoursAdminMenu : AdminNavigationProvider
         // Schedules are records shared by queues, service levels, tickets and automations, so they sit under Content
         // (like Teams) rather than under any one of the modules that read them; Settings is for site settings.
         builder.Add(S["Content"], content => content
-            .Add(S["Business Hours"], S["Business Hours"].PrefixPosition(), hours => hours
+            .Add(S["Business hours"], S["Business hours"].PrefixPosition(), hours => hours
                 .Id("businessHoursSchedules")
                 .Action("Index", "Schedules", BusinessHoursConstants.Features.BusinessHours)
                 .Permission(BusinessHoursPermissions.ManageBusinessHoursSchedules)

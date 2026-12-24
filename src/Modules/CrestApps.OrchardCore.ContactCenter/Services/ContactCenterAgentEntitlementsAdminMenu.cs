@@ -25,13 +25,13 @@ public sealed class ContactCenterAgentEntitlementsAdminMenu : AdminNavigationPro
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Agent Entitlements"], S["Agent Entitlements"].PrefixPosition(), entitlements => entitlements
+                    .Add(S["Agent entitlements"], S["Agent entitlements"].PrefixPosition(), entitlements => entitlements
                     .AddClass("contact-center-agent-entitlements")
                     .Id("contactCenterAgentEntitlements")
                     .Action("Index", "AgentEntitlements", "CrestApps.OrchardCore.ContactCenter")

@@ -96,9 +96,9 @@ The `Memberships` recipe step (`MembershipsStep`) creates or updates memberships
 
 ## Pages
 
-- **Commerce** → **Memberships** (`ManageMemberships`) lists memberships with their buyer, people, visits left, roles and end date, filtered by status and searched by member or card. **End Now** ends one without a refund. A membership's page shows its people and cards, adds a person by name or record (the `PartyPicker`), removes one, and lists its latest check-ins.
-- **Commerce** → **Member Check-In** (`CheckInMembers`, which `ManageMemberships` implies) takes a scanned or typed card.
-- The storefront account's **Memberships** page (`account/memberships`, the `AccountMemberships` shape) lists the memberships a user bought and those that cover them. **Cards and People** (`account/memberships/{itemId}/card`) shows the buyer every card, adds and removes people by name; a covered person sees their own card.
+- **Commerce** → **Memberships** (`ManageMemberships`) lists memberships with their buyer, people, visits left, roles and end date, filtered by status and searched by member or card. **End now** ends one without a refund. A membership's page shows its people and cards, adds a person by name or record (the `PartyPicker`), removes one, and lists its latest check-ins.
+- **Commerce** → **Member check-in** (`CheckInMembers`, which `ManageMemberships` implies) takes a scanned or typed card.
+- The storefront account's **Memberships** page (`account/memberships`, the `AccountMemberships` shape) lists the memberships a user bought and those that cover them. **Cards and people** (`account/memberships/{itemId}/card`) shows the buyer every card, adds and removes people by name; a covered person sees their own card.
 
 ## Personal data
 

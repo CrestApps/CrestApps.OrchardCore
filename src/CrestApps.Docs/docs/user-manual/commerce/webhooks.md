@@ -34,11 +34,11 @@ The system that receives the messages is called the **receiver**. Whoever builds
 
 <YouTube video="webhooks" title="Video of adding a webhook" start={81} end={137} />
 
-1. Open **Settings** → **Webhooks** and click **Add Webhook**.
+1. Open **Settings** → **Webhooks** and click **Add webhook**.
 2. Fill in the fields of the **General** and **Events** cards (below).
 3. Click **Save**.
 
-*The webhook was added. Copy its signing secret into the system that receives it.* confirms it, and the webhook's page opens again with a third card, **Signing Secret**. Copy the secret into the receiver.
+*The webhook was added. Copy its signing secret into the system that receives it.* confirms it, and the webhook's page opens again with a third card, **Signing secret**. Copy the secret into the receiver.
 
 | Field | What it does |
 | --- | --- |
@@ -106,7 +106,7 @@ Each try is signed again when it's sent, so a retry has a fresh timestamp.
 Your developers find this check written out in C# and Node.js in [Checking the signature](../../modules/commerce-webhooks.md#checking-the-signature), in the Technical Manual.
 
 :::warning[Keep the secret secret]
-Keep the signing secret in the receiver's settings or secret store, never in a web page or an app. If it may have leaked, click **New Secret** on the webhook's page (below).
+Keep the signing secret in the receiver's settings or secret store, never in a web page or an app. If it may have leaked, click **New secret** on the webhook's page (below).
 :::
 
 ## Deliveries and retries
@@ -141,7 +141,7 @@ Click **Deliveries**, on the list or on a webhook's page, to see every message s
 
 The status filter in the list header (**Filter by status**) shows **Any status**, **Pending**, **Delivered** or **Failed** messages.
 
-Click **Send Again** to send a message now, for example once you've fixed the receiver. It starts over: if it fails, it's tried again on the same schedule. *Sent again; the receiver answered 200.* confirms it was taken.
+Click **Send again** to send a message now, for example once you've fixed the receiver. It starts over: if it fails, it's tried again on the same schedule. *Sent again; the receiver answered 200.* confirms it was taken.
 
 If a message failed with *The webhook's signing secret can't be read. Give it a new secret, then send it again.*, the site can no longer read the secret it stored, for example after its encryption keys were lost. Click **New secret**, put it in the receiver, and send the failed messages again.
 
@@ -149,7 +149,7 @@ Delivered and failed messages are kept for 30 days, then deleted.
 
 ## Send a test event
 
-On the deliveries log, click **Send a Test Event** to check the receiver is set up. It sends a `webhook.ping` event to this webhook only, signed like any other, whatever events the webhook takes. Its `data` holds the webhook's id and its **Name**, such as *Warehouse*.
+On the deliveries log, click **Send a test event** to check the receiver is set up. It sends a `webhook.ping` event to this webhook only, signed like any other, whatever events the webhook takes. Its `data` holds the webhook's id and its **Name**, such as *Warehouse*.
 
 *The receiver answered 200.* means it was taken. Otherwise the message says why, such as *The receiver didn't take it: 401 Unauthorized*, which usually means the receiver has a different secret. The test is listed in the log like any other message.
 
@@ -157,7 +157,7 @@ On the deliveries log, click **Send a Test Event** to check the receiver is set 
 
 <YouTube video="webhooks" title="Video of a new signing secret, pausing a webhook and removing it" start={309} end={351} />
 
-On the webhook's page, click **New Secret** next to **Signing secret**. *The webhook has a new signing secret. Deliveries are signed with it from now on, so put it in the receiver.* From that moment, every message, including retries of earlier ones, is signed with the new secret. Put it in the receiver straight away; messages it refuses in between are tried again later.
+On the webhook's page, click **New secret** next to **Signing secret**. *The webhook has a new signing secret. Deliveries are signed with it from now on, so put it in the receiver.* From that moment, every message, including retries of earlier ones, is signed with the new secret. Put it in the receiver straight away; messages it refuses in between are tried again later.
 
 ## Who can use it, and moving webhooks
 
@@ -165,7 +165,7 @@ On the webhook's page, click **New Secret** next to **Signing secret**. *The web
 
 Under **Tools** → **Features**, **Webhooks** adds the page, the signing and the log, and **Commerce Webhooks** turns it on and adds the order, shipment, stock and customer events.
 
-The permission **Manage webhooks** opens the page, in the role's list under **Access Control** → **Roles**. Whoever has it can read every signing secret, so give it with care.
+The permission **Manage webhooks** opens the page, in the role's list under **Access control** → **Roles**. Whoever has it can read every signing secret, so give it with care.
 
 To copy your webhooks to another site, add the **Webhook subscriptions** step to a deployment plan under **Tools** → **Deployments** → **Plans**. Signing secrets are left out: each webhook gets a secret of its own on the other site.
 

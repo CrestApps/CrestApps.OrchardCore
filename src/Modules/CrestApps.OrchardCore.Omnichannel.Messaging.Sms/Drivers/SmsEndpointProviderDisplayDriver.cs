@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Drivers;
 /// </summary>
 public sealed class SmsEndpointProviderDisplayDriver : DisplayDriver<OmnichannelChannelEndpoint>
 {
+    private static readonly LocalizationSource _textMessagesSource = LocalizationSource.Create<SmsEndpointProviderDisplayDriver>("Text messages");
+
     private readonly IOptionsMonitor<SmsProviderOptions> _smsProviderOptions;
 
     internal readonly IStringLocalizer S;
@@ -44,7 +47,7 @@ public sealed class SmsEndpointProviderDisplayDriver : DisplayDriver<Omnichannel
                 .Select(entry => new SelectListItem(entry.Key, entry.Key))
                 .OrderBy(item => item.Text)
                 .ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["Text Messages"], "3"));
+        }).Location(l => l.Zone("Content", "1").Card(_textMessagesSource, "3"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelChannelEndpoint endpoint, UpdateEditorContext context)

@@ -96,7 +96,7 @@ internal sealed class ExternalToolHandler : CatalogEntryHandlerBase<ExternalTool
             // Only the editor writes the tool's OpenID application, so only the editor is refused here: a recipe
             // imports the application with the OpenID applications step and the tool with its own step, and never
             // writes the application through the tool.
-            context.Result.Fail(new ValidationResult(S["An OpenID application that External Tools did not make uses this client ID. Choose another client ID."], [nameof(ExternalTool.ClientId)]));
+            context.Result.Fail(new ValidationResult(S["An OpenID application that 'External tools' did not make uses this client ID. Choose another client ID."], [nameof(ExternalTool.ClientId)]));
         }
 
         if (string.IsNullOrWhiteSpace(tool.DeploymentId))

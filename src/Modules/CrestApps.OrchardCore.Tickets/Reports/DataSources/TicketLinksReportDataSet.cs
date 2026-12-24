@@ -29,7 +29,7 @@ internal sealed class TicketLinksReportDataSet : IndexedReportDataSet<ContentIte
             new DataSetDescriptor(
                 TicketReportDataSets.TicketLinks,
                 stringLocalizer["Ticket links"],
-                stringLocalizer["One row per link of a ticket you can see: the linked record's kind and id and how they relate, such as Related, Duplicate or Problem."]),
+                stringLocalizer["One row per link of a ticket you can see: the linked record's kind and ID and how they relate, such as Related, Duplicate or Problem."]),
             session,
             authorizationService,
             collection: null)

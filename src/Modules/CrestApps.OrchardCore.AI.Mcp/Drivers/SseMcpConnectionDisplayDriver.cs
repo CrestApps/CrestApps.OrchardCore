@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDriverBase<McpConnection>
 {
     private readonly IAIEndpointPolicy _endpointPolicy;
+
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<SseMcpConnectionDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SseMcpConnectionDisplayDriver>("Authentication");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SseMcpConnectionDisplayDriver"/> class.
@@ -41,9 +45,9 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
 
         return Combine(
             Initialize<SseConnectionFieldsViewModel>("SseMcpConnectionEndpoint_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Connection"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_connectionSource, "20")),
             Initialize<SseConnectionFieldsViewModel>("SseMcpConnectionAuthentication_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "2").Card(_authenticationSource, "30")));
     }
 
     private static void Populate(McpConnection connection, SseConnectionFieldsViewModel model)
@@ -73,7 +77,7 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         }
         else if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out endpoint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Invalid Endpoint value."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Invalid endpoint value."]);
         }
         else if (!_endpointPolicy.IsAllowed(model.Endpoint))
         {

@@ -6,7 +6,7 @@ technical_manual:
   - modules/tickets
 ---
 
-The **Service Desk** is where your team answers requests. Each request is a **ticket**: a customer who can't sign in, an employee who needs a laptop. Each ticket belongs to a **desk**, such as Support, IT or HR, which decides who may see it. Agents reply to the requester, write internal notes for each other, and move the ticket through its statuses until it is solved. Customers send requests from their account on your site or a form on a page, and find answers on their own in the help center.
+The **Service desk** is where your team answers requests. Each request is a **ticket**: a customer who can't sign in, an employee who needs a laptop. Each ticket belongs to a **desk**, such as Support, IT or HR, which decides who may see it. Agents reply to the requester, write internal notes for each other, and move the ticket through its statuses until it is solved. Customers send requests from their account on your site or a form on a page, and find answers on their own in the help center.
 
 Watch the short video of how the Service Desk fits together, then use the pages below.
 
@@ -37,7 +37,7 @@ Watch the short video of how the Service Desk fits together, then use the pages 
 
 The [Knowledge Base](../knowledge-base/index.md) is a feature of its own: it works with or without the Service Desk. With both on, agents and requesters get its articles as suggestions while they write.
 
-**Settings** → **Service Desk** holds the **Notification templates**, the messages requesters get, and, with AI on, the **AI profile for replies**.
+**Settings** → **Service desk** holds the **Notification templates**, the messages requesters get, and, with AI on, the **AI profile for replies**.
 
 The permissions to view and work tickets exist for each desk, so HR tickets can stay with HR. Give a role **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me** on a desk to decide what its users see there.
 

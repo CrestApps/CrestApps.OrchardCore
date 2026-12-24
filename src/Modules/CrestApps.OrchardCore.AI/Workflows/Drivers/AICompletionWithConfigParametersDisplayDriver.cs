@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Workflows.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigParametersDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _contentSource = LocalizationSource.Create<AICompletionWithConfigParametersDisplayDriver>("Content");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AICompletionWithConfigParametersDisplayDriver>("Parameters");
+
     internal readonly IStringLocalizer S;
 
     public AICompletionWithConfigParametersDisplayDriver(IStringLocalizer<AICompletionWithConfigParametersDisplayDriver> stringLocalizer)
@@ -33,7 +37,7 @@ public sealed class AICompletionWithConfigParametersDisplayDriver : DisplayDrive
             model.TopP = interaction.TopP;
             model.FrequencyPenalty = interaction.FrequencyPenalty;
             model.PresencePenalty = interaction.PresencePenalty;
-        }).Location(l => l.Zone("Content", "4").Tab(S["Content"], "1").Card(S["Parameters"], "30"));
+        }).Location(l => l.Zone("Content", "4").Tab(_contentSource, "1").Card(_parametersSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

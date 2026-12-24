@@ -14,7 +14,7 @@
 
 @if (Model.TaxEditors.Count == 0)
 {
-    <p class="text-muted">@T["No tax of this company's registered jurisdictions takes a rate of its own. A tax rule asks for one with Each payer has its own rate."]</p>
+    <p class="text-muted">@T["No tax of this company's registered jurisdictions takes a rate of its own. A tax rule asks for one with 'Each payer has its own rate'."]</p>
 }
 
 @for (var t = 0; t < Model.TaxEditors.Count; t++)
@@ -67,7 +67,7 @@
             <partial name="_EmployerTaxValueRow" model="templateRow" />
         </template>
 
-        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @(tax.IsMultiplier ? T["Add Multiplier"] : T["Add Rate"])</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @(tax.IsMultiplier ? T["Add multiplier"] : T["Add rate"])</button>
     </div>
 }
 

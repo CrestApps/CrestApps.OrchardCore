@@ -25,7 +25,7 @@ public sealed class SurveyResponseMatchesConditionEvent : SurveyResponseEventAct
     public override string Name => nameof(SurveyResponseMatchesConditionEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Matches Condition"];
+    public override LocalizedString DisplayText => S["Survey response matches condition"];
 
     /// <summary>
     /// Gets or sets the rule. Its sources are question names, question ids or question.row; its values are choice values,

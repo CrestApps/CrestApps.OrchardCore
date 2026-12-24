@@ -20,5 +20,5 @@ public sealed class CourseItemCompletedEvent : LearningEventActivity
     public override string Name => nameof(CourseItemCompletedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Course Item Completed"];
+    public override LocalizedString DisplayText => S["Course item completed"];
 }

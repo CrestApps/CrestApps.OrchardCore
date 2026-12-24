@@ -24,7 +24,7 @@ This video walks through zones, methods, pickup, Try rates and shipping an order
 
 A zone is a set of countries, such as *Domestic* or *Europe*. Buyers see the methods of the zone their address is in.
 
-1. Go to **Commerce** → **Shipping** and click **Add Shipping Zone**.
+1. Go to **Commerce** → **Shipping** and click **Add shipping zone**.
 2. Give it a **Name** (only you see it) and choose its **Countries**.
 3. Click **Save**. The zone's page opens, where you add its methods.
 
@@ -140,7 +140,7 @@ A paid order with goods gets a **Shipments** section on its page (**Commerce** �
 2. Enter the **Carrier** and the **Tracking number**. A carrier listed under **Settings** → **Commerce** → **Shipping** fills in the tracking link itself; otherwise paste the **Tracking link**.
 3. Leave **It has left: mark it shipped now** ticked, and click **Create shipment**. Untick it to set the items aside while they're packed: the shipment shows as *Being packed*, and **Mark shipped** sends it later.
 
-The buyer gets an email that the shipment is on its way, with what's in it and the tracking link, and sees the shipment and its link on their order page: under **My Orders** for a customer, on the order link a guest has, or through **Track your order** with their order number and email (see [Guests and their orders](carts-and-orders.md#guests-and-their-orders)).
+The buyer gets an email that the shipment is on its way, with what's in it and the tracking link, and sees the shipment and its link on their order page: under **My orders** for a customer, on the order link a guest has, or through **Track your order** with their order number and email (see [Guests and their orders](carts-and-orders.md#guests-and-their-orders)).
 
 When the carrier says it arrived, click **Delivered**. If it comes back, click **Returned**: its items count as not shipped, so they can be sent again. A shipment still being packed can be **Removed**, which puts its items back.
 

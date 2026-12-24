@@ -26,6 +26,11 @@ namespace CrestApps.OrchardCore.Staff.Drivers;
 /// </summary>
 internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _personSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Person");
+    private static readonly LocalizationSource _employmentSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Employment");
+    private static readonly LocalizationSource _placeOfWorkSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Place of work");
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Capabilities");
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IStaffCapabilityService _capabilities;
@@ -215,15 +220,15 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
 
         // One shape per card, all of the same editor values, so the fields are bound once.
         var person = Initialize<StaffEditViewModel>("StaffMemberPerson_Edit", Populate)
-            .Location(l => l.Zone("Content", "1").Card(S["Person"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_personSource, "10"));
         var employment = Initialize<StaffEditViewModel>("StaffMemberEmployment_Edit", Populate)
-            .Location(l => l.Zone("Content", "2").Card(S["Employment"], "20"));
+            .Location(l => l.Zone("Content", "2").Card(_employmentSource, "20"));
         var results = new List<IDisplayResult> { person, employment };
 
         if (showPlace)
         {
             results.Add(Initialize<StaffEditViewModel>("StaffMemberPlace_Edit", Populate)
-                .Location(l => l.Zone("Content", "3").Card(S["Place of Work"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_placeOfWorkSource, "30")));
         }
 
         if (capabilityOptions.Count == 0)
@@ -236,7 +241,7 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         {
             model.Capabilities = values.Capabilities;
             model.CapabilityOptions = capabilityOptions;
-        }).Location(l => l.Zone("Content", "20").Card(S["Capabilities"], "50"));
+        }).Location(l => l.Zone("Content", "20").Card(_capabilitiesSource, "50"));
 
         results.Add(capabilities);
 

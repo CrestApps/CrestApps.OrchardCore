@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Skills.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Skills.Drivers;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Skills.Drivers;
 /// </summary>
 internal sealed class CertificationDisplayDriver : DisplayDriver<Certification>
 {
+    private static readonly LocalizationSource _certificationSource = LocalizationSource.Create<CertificationDisplayDriver>("Certification");
+
     internal readonly IStringLocalizer S;
 
     public CertificationDisplayDriver(IStringLocalizer<CertificationDisplayDriver> stringLocalizer)
@@ -32,7 +35,7 @@ internal sealed class CertificationDisplayDriver : DisplayDriver<Certification>
             model.RequiresDocument = certification.RequiresDocument;
             model.ReminderDays = string.Join(", ", certification.ReminderDays);
             model.Enabled = certification.Enabled;
-        }).Location(l => l.Zone("Content", "1").Card(S["Certification"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_certificationSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Certification certification, UpdateEditorContext context)

@@ -46,9 +46,9 @@ Publish the report to apply the settings.
 
 Report groups arrange the reports in the admin menu, like folders. A group can be nested in another one, so **Sales** can hold **Regional**, which holds the regional reports. In the admin menu, each group is an item under **Reports**, with the groups nested in it first and then its reports. A group shows only when it holds a report in the menu that you may open, so people never see empty groups.
 
-To manage the groups, open **Reports** → **Report Groups**. You need the *Manage report groups* permission.
+To manage the groups, open **Reports** → **Report groups**. You need the *Manage report groups* permission.
 
-1. Click **Add Group**, or choose **Add a Group Inside** from a group's actions to nest the new group in it.
+1. Click **Add group**, or choose **Add a group inside** from a group's actions to nest the new group in it.
 2. Enter the **Name**.
 3. Choose the **Parent group**, or **None (top level)**. A group cannot be placed in itself or in a group nested in it, so those groups are not offered.
 4. Set the **Display order**. Lower numbers come first among the groups that share a parent; groups with the same number are sorted by name.
@@ -77,7 +77,7 @@ On the **Sharing** tab:
 | **People** | Search by user name or email and pick the people who may run the report. |
 | **Roles** | Everyone in a checked role may run the report. **Authenticated** means everyone who is signed in. **Anonymous** means everyone, including visitors who are not signed in, and needs the *Share custom reports publicly and through share links* permission. |
 
-Publish the report to apply the sharing. The people you share with find the report under **Reports** → **Shared Reports** (or **Report Builder** if they build reports), and in the admin menu when it is pinned there.
+Publish the report to apply the sharing. The people you share with find the report under **Reports** → **Shared reports** (or **Report builder** if they build reports), and in the admin menu when it is pinned there.
 
 :::warning[A shared report shows data with your access]
 A shared report reads data with **your** access: people see what the report shows even when they could not open that data themselves. Share only what they should see. If your account is disabled or deleted, your reports stop running; someone who designs reports can clone them and share the copies again.
@@ -122,32 +122,32 @@ To stop a link working before it expires, click **Revoke**.
 
 When a recipient opens the link, the site asks them to sign in if they are not signed in yet. Someone else who signs in with the link is refused, and a link that expired, was used up or was revoked no longer opens. Pages opened through a share link are hidden from search engines, and every opening and export through a link is recorded in the site's logs.
 
-The links of every feature of the site, such as report links and the files of data pipelines, are listed together under **Tools** → **Shared Links** for people with the *Manage shared links* permission. They can revoke and delete links there too. A link is deleted a day after it stops working, and a report's links are deleted with the report.
+The links of every feature of the site, such as report links and the files of data pipelines, are listed together under **Tools** → **Shared links** for people with the *Manage shared links* permission. They can revoke and delete links there too. A link is deleted a day after it stops working, and a report's links are deleted with the report.
 
 ## Run and export a report
 
 <YouTube video="report-builder-links-sorting-and-run-on-request" title="Video overview of links, header sorting and reports that run on request" />
 
-The video below runs a report with **Show** and **Reset Filters**.
+The video below runs a report with **Show** and **Reset filters**.
 
 <YouTube video="report-builder-filters" title="Video of the report page with Show and Reset Filters" start={239} end={269} />
 
 <YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={158} end={197} />
 
-**Reports** → **Report Builder** (or **Shared Reports**) lists every report you can open. Click **Run**, or the report's title, to open it. A report pinned to the menu also opens from **Reports** > *its group* (or directly from **Reports** when it is in no group).
+**Reports** → **Report builder** (or **Shared reports**) lists every report you can open. Click **Run**, or the report's title, to open it. A report pinned to the menu also opens from **Reports** > *its group* (or directly from **Reports** when it is in no group).
 
-1. Change the filters shown above the report, if any, and click **Show**. **Reset Filters** goes back to the report's default filters, without picks or sorts.
+1. Change the filters shown above the report, if any, and click **Show**. **Reset filters** goes back to the report's default filters, without picks or sorts.
 2. To download the report, click **Export CSV**. When the Reports (OpenXml) or Reports (PDF) feature is on, the button becomes an **Export** menu with **Export CSV**, **Export Excel (.xlsx)** and **Export PDF**. The PDF lays the report out as it looks on the page, with a band for each container, its charts as drawn, and numbered pages.
 
 The export uses the filters on screen. People the report is shared with can export it when **Let people the report is shared with export it** is on; people who may change the report can always export it. A share link exports only when its **Allow export** is checked.
 
-When you may change the report, **Edit Design** opens it in the builder.
+When you may change the report, **Edit design** opens it in the builder.
 
 ### Reports that wait to be run
 
 <YouTube video="report-builder-links-sorting-and-run-on-request" title="Video of a report that waits to be run" start={185} end={230} />
 
-On the **Settings** tab, check **Wait for viewers to run the report** to open the report with its filters only, like pausing auto updates in Tableau. Viewers pick their filters and click **Run Report**; only then does the report read its data. Use it for reports over a lot of data, or when every viewer should pick filters first. The lists of filter choices are still filled when the report opens. Exports, workflows, share link exports and dashboard widgets always run the report. Until a viewer clicks **Run Report**, the page shows no **Export** and no **Reset Filters**, and **Reset Filters** makes the report wait again.
+On the **Settings** tab, check **Wait for viewers to run the report** to open the report with its filters only, like pausing auto updates in Tableau. Viewers pick their filters and click **Run report**; only then does the report read its data. Use it for reports over a lot of data, or when every viewer should pick filters first. The lists of filter choices are still filled when the report opens. Exports, workflows, share link exports and dashboard widgets always run the report. Until a viewer clicks **Run report**, the page shows no **Export** and no **Reset filters**, and **Reset filters** makes the report wait again.
 
 ## Show a report on the dashboard
 

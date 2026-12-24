@@ -23,7 +23,7 @@ Bank accounts hold the accounts money is sent from and sent to: the business's o
 
 <YouTube video="banking-bank-accounts" title="Video of adding a bank account" start={86} end={144} />
 
-1. Open **Banking** → **Bank Accounts** and choose **Add Bank Account**.
+1. Open **Banking** → **Bank accounts** and choose **Add bank account**.
 2. Fill in the account and its bank, and choose **Save**.
 
 | Field | What it does |
@@ -71,7 +71,7 @@ Changing the routing number or the account number always takes the account back 
 
 When **Plaid Bank Account Linking** is set up, the account holder can link their bank instead of anyone typing the numbers: they sign in to their bank in a Plaid window and choose the account. The bank's own routing and account numbers are saved and the account is **Verified** at once, with **Plaid** as how it was checked. Their bank password goes to the bank, never to this site.
 
-- On **Banking** → **My Bank Accounts**, choose **Add Bank Account**, then **Link your Bank**. Enter the name of the account holder, choose **Link your Bank** and follow the Plaid window. The account is named after the bank and its last digits unless you give it a name.
+- On **Banking** → **My bank accounts**, choose **Add bank account**, then **Link your bank**. Enter the name of the account holder, choose **Link your bank** and follow the Plaid window. The account is named after the bank and its last digits unless you give it a name.
 - To replace the numbers of an account you already have, open it and choose **Link your Bank instead**.
 - An administrator can open any account and choose **Link with Plaid** from the action bar's menu, for example while sitting with the account holder, who signs in to their own bank.
 
@@ -91,17 +91,17 @@ If the bank can't give the numbers at once, nothing is saved and you can enter t
 
 1. In your Plaid dashboard, copy the client id and the secret of the environment you want: **Sandbox** links Plaid's test banks only, **Production** links real banks.
 2. Under **Tools** → **Security** → **Secrets**, add a text secret holding the Plaid secret, such as one named Plaid.Secret. The Plaid settings never keep the secret itself.
-3. Under **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. Choose **Test the Connection** to check that Plaid accepts them.
+3. Under **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. Choose **Test the connection** to check that Plaid accepts them.
 
-The **Link your Bank** buttons show once the Plaid feature is on and its settings work. Plaid bills each linked account. To turn Plaid off, empty the client id.
+The **Link your bank** buttons show once the Plaid feature is on and its settings work. Plaid bills each linked account. To turn Plaid off, empty the client id.
 
-If your provider supplies the Plaid keys for you, the page says so and has nothing to fill in; **Test the Connection** checks their keys.
+If your provider supplies the Plaid keys for you, the page says so and has nothing to fill in; **Test the connection** checks their keys.
 
 ## See a full account number
 
 <YouTube video="banking-bank-accounts" title="Video of seeing a full account number" start={231} end={253} />
 
-People with **Reveal bank account numbers** see **Show the Full Number** at the bottom of the account page. The number opens on a page of its own, and every time someone opens it, it is recorded in the Audit Trail with who and when. Ask your administrator to keep the Audit Trail on: the site also writes each opening to its log, but the Audit Trail is where you can look it up.
+People with **Reveal bank account numbers** see **Show the full number** at the bottom of the account page. The number opens on a page of its own, and every time someone opens it, it is recorded in the Audit Trail with who and when. Ask your administrator to keep the Audit Trail on: the site also writes each opening to its log, but the Audit Trail is where you can look it up.
 
 ## Remove an account
 
@@ -113,7 +113,7 @@ People with **Reveal bank account numbers** see **Show the Full Number** at the 
 
 <YouTube video="banking-bank-accounts" title="Video of My Bank Accounts" start={320} end={386} />
 
-**Banking** → **My Bank Accounts** lists the accounts you are paid into. Choose **Add Bank Account** to add one, or open one to change it. A changed account goes back to unverified until someone checks it. Choose **Close** in an account's menu when you no longer use it. You never see the full number of an account after you save it, and you never see anyone else's accounts.
+**Banking** → **My bank accounts** lists the accounts you are paid into. Choose **Add bank account** to add one, or open one to change it. A changed account goes back to unverified until someone checks it. Choose **Close** in an account's menu when you no longer use it. You never see the full number of an account after you save it, and you never see anyone else's accounts.
 
 ## Move accounts to another site
 

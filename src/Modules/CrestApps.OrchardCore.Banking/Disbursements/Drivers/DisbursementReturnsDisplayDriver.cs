@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Drivers;
 /// </summary>
 internal sealed class DisbursementReturnsDisplayDriver : DisplayDriver<DisbursementReturnsViewModel>
 {
+    private static readonly LocalizationSource _returnAndChangeFileSource = LocalizationSource.Create<DisbursementReturnsDisplayDriver>("Return and change file");
+
     internal readonly IStringLocalizer S;
 
     public DisbursementReturnsDisplayDriver(IStringLocalizer<DisbursementReturnsDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ internal sealed class DisbursementReturnsDisplayDriver : DisplayDriver<Disbursem
 
     public override IDisplayResult Edit(DisbursementReturnsViewModel source, BuildEditorContext context)
         => Initialize<DisbursementReturnsViewModel>("DisbursementReturns_Edit", model => model.Result = source.Result)
-            .Location(l => l.Zone("Content", "1").Card(S["Return and Change File"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_returnAndChangeFileSource, "10"));
 
     protected override void BuildPrefix(DisbursementReturnsViewModel model, string htmlFieldPrefix)
     {

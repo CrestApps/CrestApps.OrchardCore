@@ -21,7 +21,7 @@ public sealed class TriageTicketTask : TicketTaskActivity
     public override string Name => nameof(TriageTicketTask);
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Triage Ticket With AI"];
+    public override LocalizedString DisplayText => S["Triage ticket with AI"];
 
     /// <inheritdoc/>
     public override IReadOnlyList<TicketTaskField> Fields => [];

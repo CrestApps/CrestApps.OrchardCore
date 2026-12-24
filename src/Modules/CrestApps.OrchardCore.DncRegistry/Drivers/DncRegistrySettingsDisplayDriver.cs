@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.DncRegistry.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.DncRegistry.Drivers;
 /// </summary>
 public sealed class DncRegistrySettingsDisplayDriver : SiteDisplayDriver<DncRegistrySettings>
 {
+    private static readonly LocalizationSource _enforcementSource = LocalizationSource.Create<DncRegistrySettingsDisplayDriver>("Enforcement");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<INationalDoNotCallRegistry> _registries;
@@ -55,7 +58,7 @@ public sealed class DncRegistrySettingsDisplayDriver : SiteDisplayDriver<DncRegi
                 DisplayName = r.DisplayName,
                 Description = r.Description,
             }).ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["Enforcement"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_enforcementSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,

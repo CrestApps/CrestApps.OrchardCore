@@ -198,7 +198,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
         if (status is null)
         {
-            errors.Add(S["Add a ticket status in the New category first."]);
+            errors.Add(S["Add a ticket status in the 'New' category first."]);
         }
 
         // What the request says (its priority, or the desk's matrix for its impact and urgency), then its category, then
@@ -676,7 +676,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
             if (closed is null)
             {
-                return Refuse(S["Add a ticket status in the Closed category first."], ticket);
+                return Refuse(S["Add a ticket status in the 'Closed' category first."], ticket);
             }
 
             var now = _clock.UtcNow;

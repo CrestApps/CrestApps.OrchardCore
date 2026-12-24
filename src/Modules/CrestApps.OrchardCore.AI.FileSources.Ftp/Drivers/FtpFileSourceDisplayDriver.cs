@@ -11,6 +11,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
@@ -24,6 +25,10 @@ namespace CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
 /// </remarks>
 internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBase<FileSource>
 {
+    private static readonly LocalizationSource _serverSource = LocalizationSource.Create<FtpFileSourceDisplayDriver>("Server");
+    private static readonly LocalizationSource _folderSource = LocalizationSource.Create<FtpFileSourceDisplayDriver>("Folder");
+    private static readonly LocalizationSource _connectionOptionsSource = LocalizationSource.Create<FtpFileSourceDisplayDriver>("Connection options");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpFileSourceDisplayDriver"/> class.
     /// </summary>
@@ -49,11 +54,11 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
 
         return Combine(
             Initialize<FtpFileSourceViewModel>("FtpFileSourceServer_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Server"], "40")),
+                .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
             Initialize<FtpFileSourceViewModel>("FtpFileSourceFolder_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Folder"], "50")),
+                .Location(l => l.Zone("Content", "5.1").Card(_folderSource, "50")),
             Initialize<FtpFileSourceViewModel>("FtpFileSourceConnection_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")));
+                .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")));
     }
 
     private static void Populate(FileSource fileSource, FtpFileSourceViewModel model)

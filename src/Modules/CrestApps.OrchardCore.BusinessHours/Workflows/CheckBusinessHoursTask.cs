@@ -55,7 +55,7 @@ public sealed class CheckBusinessHoursTask : TaskActivity<CheckBusinessHoursTask
     private IStringLocalizer S { get; }
 
     /// <inheritdoc />
-    public override LocalizedString Category => S["Business Hours"];
+    public override LocalizedString Category => S["Business hours"];
 
     /// <inheritdoc />
     public override LocalizedString DisplayText => S["Check Business Hours"];

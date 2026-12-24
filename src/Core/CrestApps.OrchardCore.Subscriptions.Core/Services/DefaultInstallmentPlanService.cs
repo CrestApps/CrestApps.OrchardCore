@@ -721,7 +721,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             if (_chargeService is null)
             {
-                return result.Fail(string.Empty, S["Saved cards are charged through the Transactions feature. Enable it to charge one."]);
+                return result.Fail(string.Empty, S["Saved cards are charged through the 'Transactions' feature. Enable it to charge one."]);
             }
 
             var transaction = await FindTransactionAsync(payment, cancellationToken);

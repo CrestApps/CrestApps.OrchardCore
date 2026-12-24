@@ -20,5 +20,5 @@ public sealed class CheckStopPaymentEvent : CheckEventActivity
     public override string Name => nameof(CheckStopPaymentEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Stop Payment"];
+    public override LocalizedString DisplayText => S["Check stop payment"];
 }

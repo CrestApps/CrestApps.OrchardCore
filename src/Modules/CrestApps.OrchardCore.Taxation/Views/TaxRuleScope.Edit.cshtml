@@ -13,7 +13,7 @@
     <label asp-for="CategoryCode" class="ocat-label">@T["Category"]</label>
     <div class="ocat-end">
         <select asp-for="CategoryCode" asp-items="Model.Categories" class="form-select"></select>
-        <span class="hint">@T["The tax category the rule applies to. Leave as Any category to match every category."]</span>
+        <span class="hint">@T["The tax category the rule applies to. Leave as 'Any category' to match every category."]</span>
         <span asp-validation-for="CategoryCode" class="text-danger"></span>
     </div>
 </div>

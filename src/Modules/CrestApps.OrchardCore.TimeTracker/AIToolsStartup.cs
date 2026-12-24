@@ -36,44 +36,44 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<GetMyTimeStatusTool>(GetMyTimeStatusTool.ToolName)
             .WithTitle(S["My time status"])
             .WithDescription(S["Says whether the user is clocked in, in which stage and since when, with today's entries, the week's hours by category and the stages they can switch to."])
-            .WithCategory(S["Time Tracker"])
+            .WithCategory(S["Time tracker"])
             .Selectable();
 
         services.AddCoreAITool<ClockMyTimeTool>(ClockMyTimeTool.ToolName)
             .WithTitle(S["Clock my time"])
-            .WithDescription(S["Clocks the user in or switches them to another stage (such as Work, Break or Lunch), or clocks them out. When the Workforce time clock keeps their time, it punches there, with that clock's rules."])
-            .WithCategory(S["Time Tracker"])
+            .WithDescription(S["Clocks the user in or switches them to another stage (such as work, break or lunch), or clocks them out. When the Workforce time clock keeps their time, it punches there, with that clock's rules."])
+            .WithCategory(S["Time tracker"])
             .Selectable();
 
         services.AddCoreAITool<ListTimeEntriesTool>(ListTimeEntriesTool.ToolName)
             .WithTitle(S["List time entries"])
             .WithDescription(S["Lists anyone's time entries filtered by user, stage and a date range, with who changed each and why."])
-            .WithCategory(S["Time Tracker"])
+            .WithCategory(S["Time tracker"])
             .Selectable();
 
         services.AddCoreAITool<GetTimeTotalsTool>(GetTimeTotalsTool.ToolName)
             .WithTitle(S["Get time totals"])
-            .WithDescription(S["Totals tracked time per person, optionally per day, by category (such as Payable or Billable) and by stage for a date range. Use it for \"how many hours did X work\"."])
-            .WithCategory(S["Time Tracker"])
+            .WithDescription(S["Totals tracked time per person, optionally per day, by category (such as payable or billable) and by stage for a date range. Use it for \"how many hours did X work\"."])
+            .WithCategory(S["Time tracker"])
             .Selectable();
 
         services.AddCoreAITool<SaveTimeEntryTool>(SaveTimeEntryTool.ToolName)
             .WithTitle(S["Save time entry"])
             .WithDescription(S["Adds a time entry for a user or changes one's stage, start, end or note. A reason is required and is kept in the entry's history."])
-            .WithCategory(S["Time Tracker"])
+            .WithCategory(S["Time tracker"])
             .Selectable();
 
         services.AddCoreAITool<DeleteTimeEntryTool>(DeleteTimeEntryTool.ToolName)
             .WithTitle(S["Delete time entry"])
             .WithDescription(S["Deletes a time entry, with a reason."])
-            .WithCategory(S["Time Tracker"])
+            .WithCategory(S["Time tracker"])
             .Selectable()
             .AsDestructive();
 
         // The Stages and Categories pages bind their own forms (no display driver), so the records are read-only here.
         services.AddAIRecordKind<TimeStage>("timeStage", kind => kind
             .WithTitle(S["Time stage"])
-            .WithDescription(S["a Time Tracker stage (Work, Break, Lunch...) people clock in to, with the categories its time counts toward and whether people may choose it themselves; read-only, changed on the Stages page"])
+            .WithDescription(S["a Time Tracker stage (work, break, lunch...) people clock in to, with the categories its time counts toward and whether people may choose it themselves; read-only, changed on the 'Stages' page"])
             .WithPermission(TimeTrackerPermissions.ManageTimeTrackerSettings)
             .UseCatalogManager<ITimeStageManager>()
             .WithProjection(stage => new
@@ -91,7 +91,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<TimeCategory>("timeCategory", kind => kind
             .WithTitle(S["Time category"])
-            .WithDescription(S["a Time Tracker category (Payable, Billable, Vacation...) that stages count time toward, with the factor each minute counts; read-only, changed on the Categories page"])
+            .WithDescription(S["a Time Tracker category (payable, billable, vacation...) that stages count time toward, with the factor each minute counts; read-only, changed on the 'Categories' page"])
             .WithPermission(TimeTrackerPermissions.ManageTimeTrackerSettings)
             .UseCatalogManager<ITimeCategoryManager>()
             .WithProjection(category => new

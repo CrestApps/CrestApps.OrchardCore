@@ -27,9 +27,9 @@ public sealed class SearchToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SearchIndexTool>(SearchIndexTool.TheName)
-            .WithTitle(S["Search Index"])
+            .WithTitle(S["Search index"])
             .WithDescription(S["Runs a plain-text search against an index profile (the default site search index when none is named) the way the site's search page does, and returns the matching content items with highlights, paged. Use it to check what visitors find for a term or to verify an index after indexing."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .Selectable();
     }
 }

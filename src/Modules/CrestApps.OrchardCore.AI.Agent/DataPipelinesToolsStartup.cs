@@ -29,9 +29,9 @@ public sealed class DataPipelinesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListDataPipelineStepTypesTool>(ListDataPipelineStepTypesTool.TheName)
-            .WithTitle(S["List Data Pipeline Step Types"])
+            .WithTitle(S["List data pipeline step types"])
             .WithDescription(S["Lists the step types available on this site by category (source, transform, file, destination) with their input and output ports."])
-            .WithCategory(S["Data Pipelines"])
+            .WithCategory(S["Data pipelines"])
             .Selectable();
     }
 }

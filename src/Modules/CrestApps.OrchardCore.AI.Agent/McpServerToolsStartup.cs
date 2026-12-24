@@ -29,41 +29,41 @@ public sealed class McpServerToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListMcpPromptsTool>(ListMcpPromptsTool.TheName)
-            .WithTitle(S["List MCP Prompts"])
+            .WithTitle(S["List MCP prompts"])
             .WithDescription(S["Lists the prompts the site's MCP server offers, with their arguments and messages."])
-            .WithCategory(S["MCP Server"])
+            .WithCategory(S["MCP server"])
             .Selectable();
 
         services.AddCoreAITool<SaveMcpPromptTool>(SaveMcpPromptTool.TheName)
-            .WithTitle(S["Save MCP Prompt"])
+            .WithTitle(S["Save MCP prompt"])
             .WithDescription(S["Creates or updates an MCP server prompt: name, title, description, arguments and the user and assistant messages."])
-            .WithCategory(S["MCP Server"])
+            .WithCategory(S["MCP server"])
             .Selectable();
 
         services.AddCoreAITool<DeleteMcpPromptTool>(DeleteMcpPromptTool.TheName)
-            .WithTitle(S["Delete MCP Prompts"])
-            .WithDescription(S["Deletes MCP server prompts by id."])
-            .WithCategory(S["MCP Server"])
+            .WithTitle(S["Delete MCP prompts"])
+            .WithDescription(S["Deletes MCP server prompts by ID."])
+            .WithCategory(S["MCP server"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<ListMcpResourcesTool>(ListMcpResourcesTool.TheName)
-            .WithTitle(S["List MCP Resources"])
+            .WithTitle(S["List MCP resources"])
             .WithDescription(S["Lists the resources the site's MCP server offers, with type, URI pattern and MIME type, and whether credentials are stored. With includeTypes it lists the resource types and the URI variables each supports."])
-            .WithCategory(S["MCP Server"])
+            .WithCategory(S["MCP server"])
             .Selectable();
 
         services.AddCoreAITool<SaveMcpResourceTool>(SaveMcpResourceTool.TheName)
-            .WithTitle(S["Save MCP Resource"])
+            .WithTitle(S["Save MCP resource"])
             .WithDescription(S["Creates or updates an MCP server resource of a given type and URI pattern. A resource makes files, media, content or a remote FTP/SFTP folder readable by MCP clients, so confirm what it exposes. Credentials are never taken: FTP and SFTP resources, and file resources (which read files of the server), are created and changed on the admin page."])
-            .WithCategory(S["MCP Server"])
+            .WithCategory(S["MCP server"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteMcpResourceTool>(DeleteMcpResourceTool.TheName)
-            .WithTitle(S["Delete MCP Resources"])
-            .WithDescription(S["Deletes MCP server resources by id."])
-            .WithCategory(S["MCP Server"])
+            .WithTitle(S["Delete MCP resources"])
+            .WithDescription(S["Deletes MCP server resources by ID."])
+            .WithCategory(S["MCP server"])
             .AsDestructive()
             .Selectable();
     }

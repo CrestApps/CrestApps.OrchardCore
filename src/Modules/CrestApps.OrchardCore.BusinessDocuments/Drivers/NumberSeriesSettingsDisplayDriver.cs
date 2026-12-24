@@ -21,6 +21,8 @@ namespace CrestApps.OrchardCore.BusinessDocuments.Drivers;
 /// </summary>
 public sealed class NumberSeriesSettingsDisplayDriver : SiteDisplayDriver<NumberSeriesSettings>
 {
+    private static readonly LocalizationSource _howNumbersAreWrittenSource = LocalizationSource.Create<NumberSeriesSettingsDisplayDriver>("How numbers are written");
+
     /// <summary>
     /// The settings group.
     /// </summary>
@@ -71,7 +73,7 @@ public sealed class NumberSeriesSettingsDisplayDriver : SiteDisplayDriver<Number
         var results = new List<IDisplayResult>
         {
             Initialize<NumberSeriesSettingsViewModel>("NumberSeriesSettingsHelp_Edit", model => PopulateAsync(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["How Numbers Are Written"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_howNumbersAreWrittenSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, BusinessDocumentsPermissions.ManageNumberSeries))
                 .OnGroup(SettingsGroupId),
         };

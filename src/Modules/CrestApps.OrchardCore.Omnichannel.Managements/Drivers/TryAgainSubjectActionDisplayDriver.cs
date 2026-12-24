@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Users.Indexes;
 using OrchardCore.Users.Models;
 using YesSql;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class TryAgainSubjectActionDisplayDriver : DisplayDriver<SubjectAction>
 {
+    private static readonly LocalizationSource _actionSource = LocalizationSource.Create<TryAgainSubjectActionDisplayDriver>("Action");
+
     private readonly ISession _session;
     private readonly IDisplayNameProvider _displayNameProvider;
 
@@ -68,7 +71,7 @@ internal sealed class TryAgainSubjectActionDisplayDriver : DisplayDriver<Subject
             }
 
             model.SelectedUsers ??= [];
-        }).Location(l => l.Zone("Content", "5").Card(S["Action"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_actionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SubjectAction action, UpdateEditorContext context)

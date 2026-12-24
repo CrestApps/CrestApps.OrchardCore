@@ -12,14 +12,14 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="CampaignEdit" title="@(Model.IsNew ? T["Add Campaign"] : T["Edit Campaign"])">
+    <breadcrumb name="CampaignEdit" title="@(Model.IsNew ? T["Add campaign"] : T["Edit campaign"])">
         <breadcrumb-item id="Campaigns" action="Index" controller="CampaignsAdmin" area="@MarketingConstants.Feature" permission="@MarketingPermissions.ManageMarketing.Name">@T["Campaigns"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 @if (!Model.CanEmail || !Model.HasBaseUrl)
 {
-    <div class="alert alert-warning">@T["Campaigns go out once the business has an e-mail address to send from (add one under Messaging, with the Email Messaging Channel) and the site has a base URL, for each email's unsubscribe link."]</div>
+    <div class="alert alert-warning">@T["Campaigns go out once the business has an e-mail address to send from (add one under 'Messaging', with the 'Email messaging channel') and the site has a base URL, for each email's unsubscribe link."]</div>
 }
 
 @if (!string.IsNullOrEmpty(Model.BulkSendProblem))
@@ -29,7 +29,7 @@
 
 @if (Model.SendsToMailingList && !Model.CanSendToMailingLists)
 {
-    <div class="alert alert-warning">@T["This campaign goes to a mailing list, but the Mailing Lists feature is off. Turn it on, or send the campaign to a segment."]</div>
+    <div class="alert alert-warning">@T["This campaign goes to a mailing list, but the 'Mailing lists' feature is off. Turn it on, or send the campaign to a segment."]</div>
 }
 
 @if (Model.Campaign is { } campaign && campaign.Status is not CampaignStatus.Draft)
@@ -77,7 +77,7 @@
         @if (campaign.Status is CampaignStatus.Scheduled or CampaignStatus.Sending || (campaign.Status == CampaignStatus.Sent && progress.Queued > 0))
         {
             <form method="post" class="no-multisubmit">
-                <button type="submit" name="submit" value="cancel" class="btn btn-sm btn-outline-danger">@T["Cancel the Campaign"]</button>
+                <button type="submit" name="submit" value="cancel" class="btn btn-sm btn-outline-danger">@T["Cancel the campaign"]</button>
             </form>
         }
     </div>
@@ -90,8 +90,8 @@
 
         <div class="action-bar-bottom">
             <button type="submit" name="submit" value="send" class="btn btn-primary">@T["Send"]</button>
-            <button type="submit" name="submit" value="save" class="btn btn-secondary">@T["Save Draft"]</button>
-            <a asp-action="Index" class="btn btn-link">@T["Back to Campaigns"]</a>
+            <button type="submit" name="submit" value="save" class="btn btn-secondary">@T["Save draft"]</button>
+            <a asp-action="Index" class="btn btn-link">@T["Back to campaigns"]</a>
         </div>
     </fieldset>
 </form>

@@ -27,16 +27,16 @@ Opening the page changes nothing. The person must click a button, so an e-mail s
 
 | The link came from | The page asks | Buttons |
 | --- | --- | --- |
-| A mailing list e-mail | *Unsubscribe from Weekly News?* | **Unsubscribe** leaves that list. **Stop All Marketing E-mail** leaves every list and stops all your marketing. |
+| A mailing list e-mail | *Unsubscribe from Weekly News?* | **Unsubscribe** leaves that list. **Stop all marketing e-mail** leaves every list and stops all your marketing. |
 | A Marketing campaign e-mail | *Unsubscribe from all marketing e-mail?* | **Unsubscribe** stops all your marketing. |
-| A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop All Marketing E-mail**. |
+| A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop all marketing e-mail**. |
 | A messaging broadcast, or an e-mail your automation sent first | *Unsubscribe from our e-mail?* | **Unsubscribe** stops all your e-mail to the address, and ticks **Do not email** on every contact that holds it. |
 
-After leaving one list, the page offers **Stop All Marketing E-mail** too.
+After leaving one list, the page offers **Stop all marketing e-mail** too.
 
-Below the buttons, **Your Subscriptions** lists every mailing list the address is on, and the lists you offer to everyone (**Show on the e-mail preferences page**), each with a switch. The person turns lists on or off and clicks **Save Preferences**. Turning a list off leaves the others as they are. Turning one on signs them up, and a list that asks people to confirm sends its confirmation e-mail first.
+Below the buttons, **Your subscriptions** lists every mailing list the address is on, and the lists you offer to everyone (**Show on the e-mail preferences page**), each with a switch. The person turns lists on or off and clicks **Save preferences**. Turning a list off leaves the others as they are. Turning one on signs them up, and a list that asks people to confirm sends its confirmation e-mail first.
 
-After **Save Preferences** the page says what happened: *Your preferences are saved.*, then, for a list that asks people to confirm, *We sent an e-mail to ...: confirm it to get ... again.*, and, for a list that could not be turned on, that it can't be turned on for the address. Under the switch of a list that waits for its confirmation, the hint reads *Waiting for you to confirm by the e-mail we sent.*
+After **Save preferences** the page says what happened: *Your preferences are saved.*, then, for a list that asks people to confirm, *We sent an e-mail to ...: confirm it to get ... again.*, and, for a list that could not be turned on, that it can't be turned on for the address. Under the switch of a list that waits for its confirmation, the hint reads *Waiting for you to confirm by the e-mail we sent.*
 
 When the person stops all marketing, the page tells them that e-mails they asked for, such as order and account notices, still come.
 

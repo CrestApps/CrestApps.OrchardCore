@@ -23,7 +23,7 @@ Watch the short video of adding a desk and setting its routing, hours, solved ti
 
 ## Add or edit a desk
 
-Go to **Service Desk** → **Desks** and select **Add Desk**, or a desk's name to edit it. The editor groups its fields in cards.
+Go to **Service desk** → **Desks** and select **Add desk**, or a desk's name to edit it. The editor groups its fields in cards.
 
 ### Desk
 
@@ -47,7 +47,7 @@ Only members who can take work now, and who hold the skills the ticket type asks
 
 ### Business hours and service level
 
-The card is titled **Business Hours and Service Level**.
+The card is titled **Business hours and service level**.
 <YouTube video="service-levels-policies" title="Video of choosing a service level policy for tickets: the ticket type, the desk and the category" start={257} end={298} />
 
 | Field | What it does |
@@ -86,7 +86,7 @@ The priority a ticket gets for each impact and urgency. When an agent sets a tic
 
 <YouTube video="service-desk-time-agreements-and-work-orders" title="Video of turning on time on tickets for a desk" start={78} end={118} />
 
-With Time Tracker on, the **Time Tracking** card has:
+With Time Tracker on, the **Time tracking** card has:
 
 | Field | What it does |
 | --- | --- |
@@ -97,7 +97,7 @@ See [Time on tickets](./time-on-tickets.md).
 
 ### AI assistant
 
-With AI on, the **AI Assistant** card lets you choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. See [AI assistant](./ai-assistant.md).
+With AI on, the **AI assistant** card lets you choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. See [AI assistant](./ai-assistant.md).
 
 ### Contact Center queue
 

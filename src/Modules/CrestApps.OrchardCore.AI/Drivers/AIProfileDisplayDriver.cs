@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 
 internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIProfileDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileDisplayDriver>("Parameters");
+
     private readonly IAIProfileStore _profileStore;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IAuthorizationService _authorizationService;
@@ -152,7 +156,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             model.Name = profile.Name;
             model.DisplayText = profile.DisplayText;
             model.IsNew = context.IsNew;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
 
         var connectionFieldResult = Initialize<EditConnectionProfileViewModel>("AIProfileConnection_Edit", model =>
         {
@@ -165,22 +169,22 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
                 .Select(x => new SelectListItem(x.Value.Title ?? x.Key, x.Key))
                 .ToArray();
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.General, "1"));
 
         var generalFieldsResult = Initialize<EditProfileViewModel>("AIProfileFields_Edit", PopulateProfileFields)
-            .Location(l => l.Zone("Content", "5").Card(S["General"], "1"));
+            .Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "1"));
 
         var interactionFieldsResult = Initialize<EditProfileViewModel>("AIProfileInteractionFields_Edit", PopulateProfileFields)
-            .Location(l => l.Zone("Content", "6").Card(S["General"], "1"));
+            .Location(l => l.Zone("Content", "6").Card(CommonLocalizationSources.General, "1"));
 
         var instructionFieldsResult = Initialize<EditProfileViewModel>("AIProfileInstructionFields_Edit", PopulateProfileFields)
-            .Location(l => l.Zone("Content", "1").Card(S["Instructions"], "4"));
+            .Location(l => l.Zone("Content", "1").Card(_instructionsSource, "4"));
 
         var systemInstructionsResult = Initialize<ProfileMetadataViewModel>("AIProfileSystemInstructions_Edit", PopulateParameters)
-            .Location(l => l.Zone("Content", "5").Card(S["Instructions"], "4"));
+            .Location(l => l.Zone("Content", "5").Card(_instructionsSource, "4"));
 
         var parametersResult = Initialize<ProfileMetadataViewModel>("AIProfileParameters_Edit", PopulateParameters)
-            .Location(l => l.Zone("Content", "1").Card(S["Parameters"], "5"));
+            .Location(l => l.Zone("Content", "1").Card(_parametersSource, "5"));
 
         return Combine(
             mainFieldsResult,
@@ -234,7 +238,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             }
             else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid liquid template used for Prompt template."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid Liquid template used for prompt template."]);
             }
         }
 
@@ -271,7 +275,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
 
         if (model.ProfileType == AIProfileType.Chat && model.AddInitialPrompt && string.IsNullOrWhiteSpace(metadata.InitialPrompt))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when Start the conversation automatically is enabled."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when 'Start the conversation automatically' is enabled."]);
         }
 
         if (model.ProfileType == AIProfileType.Chat)

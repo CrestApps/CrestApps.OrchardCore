@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Approvals.ViewModels;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
@@ -21,6 +22,11 @@ namespace CrestApps.OrchardCore.Approvals.Drivers;
 /// </summary>
 internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy>
 {
+    private static readonly LocalizationSource _thePolicySource = LocalizationSource.Create<ApprovalPolicyDisplayDriver>("The policy");
+    private static readonly LocalizationSource _whenItIsUsedSource = LocalizationSource.Create<ApprovalPolicyDisplayDriver>("When it is used");
+    private static readonly LocalizationSource _stagesSource = LocalizationSource.Create<ApprovalPolicyDisplayDriver>("Stages");
+    private static readonly LocalizationSource _builtInRulesSource = LocalizationSource.Create<ApprovalPolicyDisplayDriver>("Built-in rules");
+
     private readonly IApproverDirectory _directory;
     private readonly IApprovalTypeCatalog _types;
     private readonly IEnumerable<IApproverRuleProvider> _providers;
@@ -77,13 +83,13 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
     public override IDisplayResult Edit(ApprovalPolicy policy, BuildEditorContext context)
         => Combine(
             Initialize<ApprovalPolicyViewModel>("ApprovalPolicyFields_Edit", model => Fill(model, policy, context))
-                .Location(l => l.Zone("Content", "1").Card(S["The Policy"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_thePolicySource, "10")),
             Initialize<ApprovalPolicyViewModel>("ApprovalPolicyUsage_Edit", model => Fill(model, policy, context))
-                .Location(l => l.Zone("Content", "1").Card(S["When It Is Used"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_whenItIsUsedSource, "20")),
             Initialize<ApprovalPolicyViewModel>("ApprovalPolicyStages_Edit", model => Fill(model, policy, context))
-                .Location(l => l.Zone("Content", "10").Card(S["Stages"], "40")),
+                .Location(l => l.Zone("Content", "10").Card(_stagesSource, "40")),
             Initialize<ApprovalPolicyViewModel>("ApprovalPolicyRules_Edit", model => Fill(model, policy, context))
-                .Location(l => l.Zone("Content", "11").Card(S["Built-in Rules"], "50")));
+                .Location(l => l.Zone("Content", "11").Card(_builtInRulesSource, "50")));
 
     private void Fill(ApprovalPolicyViewModel model, ApprovalPolicy policy, BuildEditorContext context)
     {

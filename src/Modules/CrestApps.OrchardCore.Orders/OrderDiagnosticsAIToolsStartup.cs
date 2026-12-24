@@ -30,7 +30,7 @@ public sealed class OrderDiagnosticsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<DiagnoseOrderTool>(DiagnoseOrderTool.TheName)
-            .WithTitle(S["Diagnose Order"])
+            .WithTitle(S["Diagnose order"])
             .WithDescription(S["Explains why an order is stuck, unpaid or not shipped: what is owed and refundable, its fulfillment status, open disputes and payment risk and, for people who may see the payment ledgers, its payment attempts, refunds waiting to be settled by hand and open payment issues, with a list of findings. It changes nothing."])
             .WithCategory(S["Orders"])
             .Selectable();

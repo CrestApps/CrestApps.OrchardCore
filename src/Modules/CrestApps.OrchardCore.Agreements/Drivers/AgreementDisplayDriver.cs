@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -82,7 +83,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             {
                 model.AccountName = account.DisplayText;
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

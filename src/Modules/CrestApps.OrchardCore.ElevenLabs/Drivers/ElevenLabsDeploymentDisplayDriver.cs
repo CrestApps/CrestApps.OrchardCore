@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.ElevenLabs.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.ElevenLabs.Drivers;
 /// </summary>
 internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeployment>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<ElevenLabsDeploymentDisplayDriver>("Connection");
+
     private const string ApiKeyProperty = "ApiKey";
     private const string EndpointProperty = "Endpoint";
 
@@ -46,7 +49,7 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
         {
             model.Endpoint = GetProperty(deployment, EndpointProperty);
             model.HasApiKey = !string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty));
-        }).Location(l => l.Zone("Content", "5").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDeployment deployment, UpdateEditorContext context)

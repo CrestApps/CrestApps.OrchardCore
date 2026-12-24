@@ -1,11 +1,11 @@
 @model WorkforceSetupViewModel
 
-<zone Name="Title"><breadcrumb name="WorkforceGetStarted" title="@T["Get Started With Workforce"]" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceGetStarted" title="@T["Get started with workforce"]" /></zone>
 
 <p class="text-muted">@T["Set up Workforce in this order. Each step shows what is there now."]
     @if (Model.HasRecipes)
     {
-        <span>@T["To try it with sample teams, workers and settings, run the Workforce sample under"] <a href="@Url.Content("~/Admin/Recipes")">@T["Configuration > Recipes"]</a>.</span>
+        <span>@T["To try it with sample teams, workers and settings, run the 'Workforce sample' under"] <a href="@Url.Content("~/Admin/Recipes")">@T["Configuration > recipes"]</a>.</span>
     }
 </p>
 

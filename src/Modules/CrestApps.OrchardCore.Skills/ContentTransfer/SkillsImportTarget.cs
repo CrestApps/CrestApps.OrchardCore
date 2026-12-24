@@ -58,7 +58,7 @@ internal sealed class SkillsImportTarget : IContentTransferRecordImporter
             new ImportColumn
             {
                 Name = "Category",
-                Description = S["The competency framework (skill category), such as Customer Service. A name another category already holds is left out."],
+                Description = S["The competency framework (skill category), such as customer service. A name another category already holds is left out."],
             },
             new ImportColumn
             {

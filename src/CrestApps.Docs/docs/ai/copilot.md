@@ -54,7 +54,7 @@ The video shows the **Copilot** and **Claude** cards, and how a profile chooses 
 
 ## Configuration
 
-Configure the Copilot orchestrator at **Settings** → **Artificial Intelligence** → **Copilot**. The main choice is which **authentication type** you want to use.
+Configure the Copilot orchestrator at **Settings** → **Artificial intelligence** → **Copilot**. The main choice is which **authentication type** you want to use.
 
 | Authentication type | When to use | What you configure |
 |---|---|---|
@@ -86,9 +86,9 @@ The **Copilot** card shows these steps, with your site's callback URL ready to c
 5. Under **Permissions**, grant **Copilot Chat** → **Read-only** under **Account permissions**, to allow model listing.
 6. Choose where the app can be installed, and click **Create GitHub App**.
 7. Copy the **Client ID**, then click **Generate a new client secret** and copy the secret.
-8. In Orchard Core, go to **Settings** → **Artificial Intelligence** → **Copilot** and enter the client ID and secret.
+8. In Orchard Core, go to **Settings** → **Artificial intelligence** → **Copilot** and enter the client ID and secret.
 
-The **Client Secret** field only needs a value the first time you configure GitHub OAuth. After that, leave it empty to keep the existing encrypted secret, or enter a new value to replace it.
+The **Client secret** field only needs a value the first time you configure GitHub OAuth. After that, leave it empty to keep the existing encrypted secret, or enter a new value to replace it.
 
 #### Required OAuth scopes
 
@@ -105,7 +105,7 @@ You only need to define “Bring your own key” once—after configuration, thi
 
 - **Provider Type** — which provider the API key targets
 - **Base URL** — provider endpoint
-- **API Key** — stored encrypted (optional for local providers like Ollama). It is kept when the field is left blank only while the base URL keeps its scheme, host and port; changing any of them drops it, so it must be entered again.
+- **API key** — stored encrypted (optional for local providers like Ollama). It is kept when the field is left blank only while the base URL keeps its scheme, host and port; changing any of them drops it, so it must be entered again.
 - **Default Model** — model/deployment name used for sessions
 - **Wire API Format** — `completions` or `responses`
 - **Azure API Version** — required when Provider Type is Azure OpenAI
@@ -125,7 +125,7 @@ The **Wire API Format** controls the HTTP format used by the underlying SDK:
 
 #### Setup steps
 
-1. Go to **Settings** → **Artificial Intelligence** → **Copilot**.
+1. Go to **Settings** → **Artificial intelligence** → **Copilot**.
 2. Set **Authentication type** to **API key (BYOK)**.
 3. Choose a **Provider Type**.
 4. Configure the settings listed above.
@@ -133,7 +133,7 @@ The **Wire API Format** controls the HTTP format used by the underlying SDK:
 
 ## Usage
 
-Usage differs slightly depending on the authentication type selected in **Settings** → **Artificial Intelligence** → **Copilot**. The fields appear in the **General** card of the AI profile editor and on the **Settings** tab of chat interactions; see [AI profiles](../user-manual/ai/profiles.md#general) and [Chat interactions](../user-manual/ai/chat-interactions.md#settings-tab) in the User Manual.
+Usage differs slightly depending on the authentication type selected in **Settings** → **Artificial intelligence** → **Copilot**. The fields appear in the **General** card of the AI profile editor and on the **Settings** tab of chat interactions; see [AI profiles](../user-manual/ai/profiles.md#general) and [Chat interactions](../user-manual/ai/chat-interactions.md#settings-tab) in the User Manual.
 
 In all modes, **Allow All** is checked by default (passes `--allow-all` to the Copilot CLI) and settings are saved automatically via SignalR using the extensible `IChatInteractionSettingsHandler` pipeline.
 
@@ -142,7 +142,7 @@ In all modes, **Allow All** is checked by default (passes `--allow-all` to the C
 #### Chat Interactions
 
 1. The user authenticates with GitHub (via the **Sign in with GitHub** button).
-2. The **Copilot Model** dropdown shows available models from the user's GitHub account.
+2. The **Copilot model** dropdown shows available models from the user's GitHub account.
 3. Each model label includes its Copilot cost multiplier when GitHub reports one, making it easier to compare premium and standard models before saving.
 4. The first model is auto-selected; there is no site-level “Default model” because model availability depends on the signed-in identity.
 
@@ -161,15 +161,15 @@ In all modes, **Allow All** is checked by default (passes `--allow-all` to the C
 
 #### Credential scope
 
-- **Chat Interactions** are typically **user-scoped**: the access token is stored on the user account (encrypted), and each user signs in individually.
-- **AI Profiles** can be **profile-scoped**: when you sign in while editing a profile, the encrypted credentials can be stored on the profile so any chat session using the profile can authenticate without requiring each user to sign in.
+- **Chat interactions** are typically **user-scoped**: the access token is stored on the user account (encrypted), and each user signs in individually.
+- **AI profiles** can be **profile-scoped**: when you sign in while editing a profile, the encrypted credentials can be stored on the profile so any chat session using the profile can authenticate without requiring each user to sign in.
 
 ### API Key authentication
 
 #### Chat Interactions
 
 - No GitHub sign-in is required.
-- The session uses the **Default Model** configured in **Settings** → **Artificial Intelligence** → **Copilot**.
+- The session uses the **Default Model** configured in **Settings** → **Artificial intelligence** → **Copilot**.
 - AI Profiles, AI Profile templates, and Chat Interactions can still override the model name and **Effort level** for that specific Copilot-backed session.
 
 #### AI Profiles

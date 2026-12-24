@@ -40,7 +40,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(WorkOrdersAgentName, agent =>
         {
-            agent.DisplayText = S["Work Orders Agent"];
+            agent.DisplayText = S["Work orders agent"];
             agent.Description = S["Works with work orders: creates and finds them, gives their status, details and history, changes them and adds notes, moves them through their statuses, answers their checklists, records the parts used, completes, cancels and closes them, and checks their service-level timers and which work is overdue or at risk. It also finds and reads assets and records their meter readings. Hand it any job about work orders, jobs for customers, checklists, parts used, assets, equipment or meter readings. Pass the work order numbers (such as WO-000012), the customer, address and problem, the asset names or numbers, and the quantities, readings and notes the user gave."];
             agent.Instructions = """
                 You work with work orders and the assets they are done on.
@@ -72,7 +72,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(FieldServiceSetupAgentName, agent =>
         {
-            agent.DisplayText = S["Field Service Setup Agent"];
+            agent.DisplayText = S["Field service setup agent"];
             agent.Description = S["Works with how field service is set up: work order types, checklists, service levels and sub-statuses; service agreements with their customer, schedules, pricing and status, including making the work orders that are due now; and service territories with their shapes, postal codes and members. Hand it any job about setting up work order types or checklists, service agreements and preventive maintenance, or service territories. Pass the names or ids, the customer and agreement terms, the schedules, postal codes and other settings the user gave."];
             agent.Instructions = """
                 You work with the setup of field service.

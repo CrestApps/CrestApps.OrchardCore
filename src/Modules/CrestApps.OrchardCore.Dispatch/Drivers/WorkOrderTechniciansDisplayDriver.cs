@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Dispatch.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Dispatch.Drivers;
 /// </summary>
 internal sealed class WorkOrderTechniciansDisplayDriver : DisplayDriver<WorkOrder>
 {
+    private static readonly LocalizationSource _techniciansSource = LocalizationSource.Create<WorkOrderTechniciansDisplayDriver>("Technicians");
+
     private readonly IDispatchSettingsProvider _settingsProvider;
 
     internal readonly IStringLocalizer S;
@@ -31,7 +34,7 @@ internal sealed class WorkOrderTechniciansDisplayDriver : DisplayDriver<WorkOrde
             model.PreferredWorkerIds = [.. workOrder.PreferredWorkerIds ?? []];
             model.ExcludedWorkerIds = [.. workOrder.ExcludedWorkerIds ?? []];
             model.Capabilities = string.Join(",", (await _settingsProvider.GetAsync()).GetTechnicianCapabilities());
-        }).Location(l => l.Zone("Content", "6").Card(S["Technicians"], "6"));
+        }).Location(l => l.Zone("Content", "6").Card(_techniciansSource, "6"));
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrder workOrder, UpdateEditorContext context)
     {

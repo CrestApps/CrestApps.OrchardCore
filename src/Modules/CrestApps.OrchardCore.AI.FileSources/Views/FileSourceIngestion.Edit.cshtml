@@ -24,12 +24,12 @@
     <label asp-for="UtilityDeploymentName" class="ocat-label">@T["Utility deployment"]</label>
     <div class="ocat-end">
         <select asp-for="UtilityDeploymentName" asp-items="Model.UtilityDeployments" class="form-select">
-            <option value="">@T["Use the deployment in the Utility slot"]</option>
+            <option value="">@T["Use the deployment in the utility slot"]</option>
         </select>
         @if (!Model.HasUtilityDeployments)
         {
             <div class="alert alert-warning mt-2 mb-0">
-                @T["No deployment can fill the Utility slot. Add one before relying on the short prompts ingestion runs."]
+                @T["No deployment can fill the 'Utility' slot. Add one before relying on the short prompts ingestion runs."]
             </div>
         }
         <span class="hint">@T["The deployment that answers the short prompts ingestion runs, such as reading a document's front matter."]</span>

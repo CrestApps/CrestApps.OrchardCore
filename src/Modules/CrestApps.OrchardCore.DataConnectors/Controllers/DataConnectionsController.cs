@@ -126,7 +126,7 @@ public sealed class DataConnectionsController : Controller
             {
                 Id = "modalAddConnection",
                 Title = H["Which kind of system should the connection reach?"],
-                EmptyMessage = H["No connector is enabled. Enable a connector feature, such as <strong>HTTP API Data Connector</strong> or <strong>SQL Server Data Connector</strong>, under <strong>Configuration › Features</strong>."],
+                EmptyMessage = H["No connector is enabled. Enable a connector feature, such as <strong>HTTP API data connector</strong> or <strong>SQL Server data connector</strong>, under <strong>Configuration › Features</strong>."],
                 Items =
                 [
                     .. _connectorManager.GetConnectors()

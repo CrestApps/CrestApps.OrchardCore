@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Marketing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Marketing.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Marketing.Drivers;
 /// </summary>
 internal sealed class SegmentEditDisplayDriver : DisplayDriver<SegmentEditViewModel>
 {
+    private static readonly LocalizationSource _customersWhoSource = LocalizationSource.Create<SegmentEditDisplayDriver>("Customers who");
+
     internal readonly IStringLocalizer S;
 
     public SegmentEditDisplayDriver(IStringLocalizer<SegmentEditDisplayDriver> stringLocalizer)
@@ -21,9 +24,9 @@ internal sealed class SegmentEditDisplayDriver : DisplayDriver<SegmentEditViewMo
     {
         return Combine(
             Initialize<SegmentEditViewModel>("SegmentGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<SegmentEditViewModel>("SegmentRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Customers Who"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_customersWhoSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SegmentEditViewModel model, UpdateEditorContext context)

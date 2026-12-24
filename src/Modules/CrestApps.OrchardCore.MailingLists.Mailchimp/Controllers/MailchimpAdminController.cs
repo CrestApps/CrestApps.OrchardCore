@@ -203,7 +203,7 @@ public sealed class MailchimpAdminController : Controller
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var webhookUrl))
         {
-            await _notifier.ErrorAsync(H["The webhook address could not be built. Set the site's base URL under Settings > General."]);
+            await _notifier.ErrorAsync(H["The webhook address could not be built. Set the site's base URL under 'Settings' > 'General'."]);
 
             return RedirectBack(listId, returnUrl);
         }
@@ -276,7 +276,7 @@ public sealed class MailchimpAdminController : Controller
 
         if (credentials is null)
         {
-            await _notifier.ErrorAsync(H["Mailchimp is not set up: choose the secret that holds the API key under Settings > Mailing Lists."]);
+            await _notifier.ErrorAsync(H["Mailchimp is not set up: choose the secret that holds the API key under 'Settings' > 'Mailing lists'."]);
 
             return default;
         }

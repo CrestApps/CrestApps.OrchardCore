@@ -11,7 +11,7 @@
                 <div class="ocat-wrapper">
                     <label asp-for="Locations[i].Name" class="ocat-label">@T["Name"]</label>
                     <div class="ocat-end">
-                        <input asp-for="Locations[i].Name" class="form-control" placeholder="@T["Head office, Warehouse…"]" />
+                        <input asp-for="Locations[i].Name" class="form-control" placeholder="@T["Head office, warehouse…"]" />
                     </div>
                 </div>
                 @await DisplayAsync(Model.Locations[i].AddressEditor)

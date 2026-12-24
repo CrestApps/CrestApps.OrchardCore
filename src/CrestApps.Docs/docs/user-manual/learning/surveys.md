@@ -10,7 +10,7 @@ A **feedback survey** asks learners what they thought of a course. A **choice** 
 
 | | |
 | --- | --- |
-| **Menu** | A course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit Questions**, **Access and Settings** and **Totals** |
+| **Menu** | A course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit questions**, **Access and settings** and **Totals** |
 | **Permission** | Manage courses, or Manage the courses you teach for the course's staff, to build surveys and read the totals; Access learning to answer |
 | **Feature** | Learning Surveys (with Surveys) |
 
@@ -24,9 +24,9 @@ This video shows how to add a feedback survey and a choice to a course, what lea
 
 1. Open the course and, in its list of lessons, create a **Feedback survey**.
 2. Give it a title and, if you like, an introduction, and save it. Saving makes the survey that holds its questions.
-3. Select **Edit Questions**. The survey designer opens with a course feedback survey to start from: change, add or remove questions.
-4. Select **Save and Publish** in the designer, then **Publish Version 1** on the page that follows. Learners can answer only once the survey is published.
-5. Use **Access and Settings** to choose when it closes and whether it is anonymous. On the designer's settings, choose whether learners may change a finished response and when they see the totals.
+3. Select **Edit questions**. The survey designer opens with a course feedback survey to start from: change, add or remove questions.
+4. Select **Save and publish** in the designer, then **Publish Version 1** on the page that follows. Learners can answer only once the survey is published.
+5. Use **Access and settings** to choose when it closes and whether it is anonymous. On the designer's settings, choose whether learners may change a finished response and when they see the totals.
 6. Publish the lesson and add it to the course outline.
 
 <YouTube video="learning-course-surveys" title="Video of adding a feedback survey" start={82} end={134} />
@@ -41,7 +41,7 @@ Create a **Choice** instead. Its survey starts as a poll with one question. To s
 
 ## What learners see
 
-The learner opens the survey in the course and selects **Answer the Survey**. The questions open on the survey page; the learner answers and finishes, and the last page links back to the course. Afterwards the lesson says *You completed this item.* For a survey that is not anonymous it also shows the date they answered, and **Change Your Answers** when the survey lets them. When a learner cannot answer, the lesson says so.
+The learner opens the survey in the course and selects **Answer the survey**. The questions open on the survey page; the learner answers and finishes, and the last page links back to the course. Afterwards the lesson says *You completed this item.* For a survey that is not anonymous it also shows the date they answered, and **Change your answers** when the survey lets them. When a learner cannot answer, the lesson says so.
 
 An anonymous survey tells learners that the course staff see their answers without their name. The learner's progress records that they answered it by the day only, not the time, so the time can't tie them to their answers. For an anonymous survey the lesson shows neither the date nor a button after the learner answered. It records the completion only: a score never reaches the gradebook, and grading the response later changes nobody's progress.
 

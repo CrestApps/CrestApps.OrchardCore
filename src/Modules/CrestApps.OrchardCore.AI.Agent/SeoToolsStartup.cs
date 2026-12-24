@@ -29,7 +29,7 @@ public sealed class SeoToolsStartup : StartupBase
         services.AddCoreAITool<GetRobotsTxtTool>(GetRobotsTxtTool.TheName)
             .WithTitle(S["Get Robots.txt"])
             .WithDescription(S["Returns the robots.txt content the site currently serves, and says whether it comes from the robots settings or from a physical robots.txt file that overrides them. Use it to check the effect of the robots settings before or after changing them."])
-            .WithCategory(S["Search Engine Optimization"])
+            .WithCategory(S["Search engine optimization"])
             .Selectable();
     }
 }

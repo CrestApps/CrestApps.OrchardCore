@@ -53,7 +53,7 @@ public sealed class AgentAvailabilityReportProviderTests
 
         var campaign = QueueRow(document, "ghost", "Spring promo");
         Assert.Equal("No", campaign.Cells[6]);
-        Assert.Contains("Not Available (presence is Busy).", campaign.Cells[7], StringComparison.Ordinal);
+        Assert.Contains("Not available (presence is Busy).", campaign.Cells[7], StringComparison.Ordinal);
     }
 
     [Fact]

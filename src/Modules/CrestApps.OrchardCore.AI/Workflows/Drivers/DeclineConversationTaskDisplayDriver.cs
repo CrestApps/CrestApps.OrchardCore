@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class DeclineConversationTaskDisplayDriver : ActivityDisplayDriver<DeclineConversationTask, DeclineConversationTaskViewModel>
 {
+    private static readonly LocalizationSource _declineSource = LocalizationSource.Create<DeclineConversationTaskDisplayDriver>("Decline");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -41,7 +44,7 @@ public sealed class DeclineConversationTaskDisplayDriver : ActivityDisplayDriver
     public override IDisplayResult Edit(DeclineConversationTask activity, BuildEditorContext context)
     {
         return Initialize<DeclineConversationTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Decline"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_declineSource, "10"));
     }
 
     /// <inheritdoc/>

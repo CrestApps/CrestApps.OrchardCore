@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Checkout.MailingLists.Drivers;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Checkout.MailingLists.Drivers;
 /// </summary>
 internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<MailingList>
 {
+    private static readonly LocalizationSource _welcomeCouponSource = LocalizationSource.Create<MailingListWelcomeCouponDisplayDriver>("Welcome coupon");
+
     private readonly ICouponStore _coupons;
 
     internal readonly IStringLocalizer S;
@@ -59,7 +62,7 @@ internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<Mail
                     string.IsNullOrWhiteSpace(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})",
                     coupon.ItemId,
                     coupon.ItemId == couponId))];
-        }).Location(l => l.Zone("Content", "20").Card(S["Welcome Coupon"], "50"));
+        }).Location(l => l.Zone("Content", "20").Card(_welcomeCouponSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

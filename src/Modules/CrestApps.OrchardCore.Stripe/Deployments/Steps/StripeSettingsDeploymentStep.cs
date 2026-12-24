@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Stripe.Deployments.Steps;
 public sealed class StripeSettingsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<StripeSettingsDeploymentStep>("Payments");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<StripeSettingsDeploymentStep>("Stripe Settings");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<StripeSettingsDeploymentStep>("Stripe settings");
 
     /// <inheritdoc />
     public override string Name => StripeDeploymentSteps.Settings;

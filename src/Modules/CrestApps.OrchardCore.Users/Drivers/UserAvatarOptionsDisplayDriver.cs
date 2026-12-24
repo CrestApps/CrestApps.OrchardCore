@@ -7,6 +7,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Users.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Users.Drivers;
 /// </summary>
 public sealed class UserAvatarOptionsDisplayDriver : SiteDisplayDriver<UserAvatarOptions>
 {
+    private static readonly LocalizationSource _avatarSource = LocalizationSource.Create<UserAvatarOptionsDisplayDriver>("Avatar");
+
     public const string GroupId = "avatarOptions";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -52,7 +55,7 @@ public sealed class UserAvatarOptionsDisplayDriver : SiteDisplayDriver<UserAvata
         {
             model.Required = settings.Required;
             model.UseDefaultStyle = settings.UseDefaultStyle;
-        }).Location(l => l.Zone("Content", "5").Card(S["Avatar"], "10"))
+        }).Location(l => l.Zone("Content", "5").Card(_avatarSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, UserPermissions.ManageAvatarSettings));
     }

@@ -30,7 +30,7 @@ public sealed class RegradeSurveyResponseTask : SurveyTaskActivity<RegradeSurvey
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Regrade Survey Response"];
+    public override LocalizedString DisplayText => S["Regrade survey response"];
 
     /// <inheritdoc />
     protected override IEnumerable<string> OutcomeNames => ["Done", "NotFound", "Failed"];

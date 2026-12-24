@@ -52,7 +52,7 @@ The keys and the mode can also come from the tenant's application configuration,
 section (`IsLive`, and `PublishableKey`, `SecretKey` and `WebhookSecret` under `Test` and `Live`), for example
 `OrchardCore__CrestApps_Stripe__Test__SecretKey` as an environment variable. A configured value wins over the
 settings page and is shown read-only there. The `StripeSettings` recipe step imports the settings and protects any
-clear-text secret, and the **Stripe Settings** deployment step exports them without any secret.
+clear-text secret, and the **Stripe settings** deployment step exports them without any secret.
 
 ## Documentation
 

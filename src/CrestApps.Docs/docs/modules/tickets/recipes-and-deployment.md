@@ -15,7 +15,7 @@ user_manual: user-manual/service-desk/help-desk-starter
 
 <YouTube video="service-desk-getting-started" title="Video of moving the setup to another site" start={305} end={337} />
 
-Each has a deployment step, titled **Desks**, **Ticket statuses**, **Ticket priorities**, **Ticket views** and **Ticket boards** on the **Add Step** page, and schemas for CrestApps Recipes. A record whose `ItemId` isn't a valid id (26 letters and digits) is refused with its name and id rather than imported under a new id, which would cut the links other records make to it. A status's or priority's color must be a hex color or a color name, in the editor and in a recipe. Tickets themselves are content items and travel with Orchard Core's content step; their entries with the `TimelineEntries` step. The backlog snapshots are history the site records and have no step.
+Each has a deployment step, titled **Desks**, **Ticket statuses**, **Ticket priorities**, **Ticket views** and **Ticket boards** on the **Add step** page, and schemas for CrestApps Recipes. A record whose `ItemId` isn't a valid id (26 letters and digits) is refused with its name and id rather than imported under a new id, which would cut the links other records make to it. A status's or priority's color must be a hex color or a color name, in the editor and in a recipe. Tickets themselves are content items and travel with Orchard Core's content step; their entries with the `TimelineEntries` step. The backlog snapshots are history the site records and have no step.
 
 <YouTube video="service-desk-workflows-and-automation" title="Video of adding the service desk to a deployment plan" start={418} end={492} />
 

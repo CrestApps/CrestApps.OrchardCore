@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.WebCrawlers.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
 internal sealed class SitemapWebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
 {
     private readonly IAIEndpointPolicy _endpointPolicy;
+
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<SitemapWebCrawlerDisplayDriver>("Source");
+    private static readonly LocalizationSource _crawlLimitsSource = LocalizationSource.Create<SitemapWebCrawlerDisplayDriver>("Crawl limits");
 
     internal readonly IStringLocalizer S;
 
@@ -41,9 +45,9 @@ internal sealed class SitemapWebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
 
         return Combine(
             Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerSource_Edit", model => Populate(crawler, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Source"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_sourceSource, "20")),
             Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerLimits_Edit", model => Populate(crawler, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Crawl Limits"], "30")));
+                .Location(l => l.Zone("Content", "5.1").Card(_crawlLimitsSource, "30")));
     }
 
     private static void Populate(WebCrawler crawler, SitemapWebCrawlerViewModel model)

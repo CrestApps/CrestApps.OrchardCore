@@ -26,7 +26,7 @@ Feature ids, tool names and template ids are constants in `LearningAIConstants`;
 
 The **Learning tutor** profile template (`Templates/Profiles/learning-tutor.md`, id `learning-tutor`, listed when Learning Assistant is on) is a chat profile with the tools `getMyLearningProgress`, `getMyNextLesson` and `explainMyQuizResult`, and a system message that tells the model to answer only from the course content it is given, never to give or hint at the answers to quiz or exam questions, and to explain a quiz result only with what the result tool returns.
 
-A profile created from the template in the **New AI Profile** flow is marked as a tutor (`LearningTutorTemplateApplicationHandler` stores `LearningTutorProfileMetadata { IsTutor = true }` in the profile's properties). The **Knowledge** tab of every AI profile has a **Learning tutor** checkbox that sets the same mark, so a profile made another way can be marked too. The `CreateAIProfileFromTemplate` recipe step runs the template application handlers, as the New AI Profile flow does, so a tutor it makes from the template is marked; in another recipe step, set `Properties.LearningTutorProfileMetadata.IsTutor` on the profile.
+A profile created from the template in the **New AI profile** flow is marked as a tutor (`LearningTutorTemplateApplicationHandler` stores `LearningTutorProfileMetadata { IsTutor = true }` in the profile's properties). The **Knowledge** tab of every AI profile has a **Learning tutor** checkbox that sets the same mark, so a profile made another way can be marked too. The `CreateAIProfileFromTemplate` recipe step runs the template application handlers, as the New AI Profile flow does, so a tutor it makes from the template is marked; in another recipe step, set `Properties.LearningTutorProfileMetadata.IsTutor` on the profile.
 
 To answer from lessons, give the tutor profile an AI data source over a content index that holds the lesson content types (**Page lesson**, **Video lesson**, **File lesson**). Show it to learners with the AI Chat widget, for example in a layer on the learner pages.
 
@@ -64,7 +64,7 @@ The scope of the two staff tools is everyone for a person who holds **View learn
 
 ## Author prompts
 
-**Learning** → **Authoring Assistant** (feature Learning Authoring Assistant, permission `UseLearningAuthoringAssistant`) has four author prompts. Each renders a prompt template, calls the site's utility deployment (or the default one), reads the JSON answer and saves **drafts**: nothing is published, and an author reviews and publishes them as usual. The lesson lists offer only lessons the author may edit (`EditContent`).
+**Learning** → **Authoring assistant** (feature Learning Authoring Assistant, permission `UseLearningAuthoringAssistant`) has four author prompts. Each renders a prompt template, calls the site's utility deployment (or the default one), reads the JSON answer and saves **drafts**: nothing is published, and an author reviews and publishes them as usual. The lesson lists offer only lessons the author may edit (`EditContent`).
 
 | Prompt | Template | Needs | Saves |
 | --- | --- | --- | --- |

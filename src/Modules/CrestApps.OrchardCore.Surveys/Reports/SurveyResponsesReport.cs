@@ -57,7 +57,7 @@ internal sealed class SurveyResponsesReport : IReport
 
     public static string Name => SurveyReportNames.Responses;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyResponsesReport>("Survey Responses");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyResponsesReport>("Survey responses");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyResponsesReport>("Every response to a survey with its answers, one row each, to read or to export to CSV or Excel.");
 

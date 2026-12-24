@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.WorkOrders.Workflows;
@@ -36,7 +37,7 @@ public sealed class WorkOrderEventActivityDisplayDriver<TActivity> : ActivityDis
     /// <inheritdoc />
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<WorkOrderEventActivityViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
 
     /// <inheritdoc/>
     protected override async ValueTask EditActivityAsync(TActivity activity, WorkOrderEventActivityViewModel model)

@@ -18,7 +18,7 @@
                 <textarea name="@(name).Description" rows="2" class="form-control" maxlength="2000">@Model.Criterion.Description</textarea>
             </div>
             <div class="col-12 col-md-1 text-md-end">
-                <button type="button" class="btn btn-sm btn-outline-danger mt-md-4" data-rubric-remove-criterion title="@T["Remove the Criterion"]" aria-label="@T["Remove the Criterion"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger mt-md-4" data-rubric-remove-criterion title="@T["Remove the criterion"]" aria-label="@T["Remove the criterion"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
         </div>
         <div class="mt-2" data-rubric-levels>
@@ -29,17 +29,17 @@
                 <div class="row g-2 align-items-center mb-1" data-rubric-level>
                     <input type="hidden" name="@(name).Levels[@j].Id" value="@level.Id" />
                     <div class="col">
-                        <input type="text" name="@(name).Levels[@j].Title" value="@level.Title" class="form-control form-control-sm" maxlength="255" aria-label="@T["Level"]" placeholder="@T["Level, such as Excellent"]" />
+                        <input type="text" name="@(name).Levels[@j].Title" value="@level.Title" class="form-control form-control-sm" maxlength="255" aria-label="@T["Level"]" placeholder="@T["Level, such as excellent"]" />
                     </div>
                     <div class="col-4 col-md-2">
                         <input type="number" step="0.01" min="0" name="@(name).Levels[@j].Points" value="@(level.Points?.ToString(System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm" aria-label="@T["Points"]" placeholder="@T["Points"]" />
                     </div>
                     <div class="col-auto">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-rubric-remove-level title="@T["Remove the Level"]" aria-label="@T["Remove the Level"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-rubric-remove-level title="@T["Remove the level"]" aria-label="@T["Remove the level"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                     </div>
                 </div>
             }
         </div>
-        <button type="button" class="btn btn-sm btn-link px-0" data-rubric-add-level><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add a Level"]</button>
+        <button type="button" class="btn btn-sm btn-link px-0" data-rubric-add-level><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add a level"]</button>
     </div>
 </div>

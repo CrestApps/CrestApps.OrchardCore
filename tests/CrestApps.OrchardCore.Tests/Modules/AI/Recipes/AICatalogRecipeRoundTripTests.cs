@@ -307,7 +307,7 @@ public sealed class AICatalogRecipeRoundTripTests
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var options = new AIDataSourceSourceOptions();
-        options.AddOrUpdate("SearchIndexProfile", new("Search Index Profile", "Search Index Profile"), new("Index profile.", "Index profile."));
+        options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Index profile.", "Index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Azure AI Search index.", "Azure AI Search index."));
         var handler = new AIDataSourceStep(manager.Object, Options.Create(options), new EphemeralDataProtectionProvider(), Options.Create(new IngestionSourceSecretOptions()), new PassThroughLocalizer<AIDataSourceStep>());
 

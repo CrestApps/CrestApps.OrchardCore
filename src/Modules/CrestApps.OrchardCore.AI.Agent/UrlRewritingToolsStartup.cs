@@ -29,23 +29,23 @@ public sealed class UrlRewritingToolsStartup : StartupBase
         services.AddScoped<UrlRewriteRuleScopeChanges>();
 
         services.AddCoreAITool<ListUrlRewriteRulesTool>(ListUrlRewriteRulesTool.TheName)
-            .WithTitle(S["List URL Rewrite Rules"])
+            .WithTitle(S["List URL rewrite rules"])
             .WithDescription(S["Lists the URL redirect and rewrite rules in the order they are applied, with their patterns and options. Call it before adding a rule so it does not conflict with an existing one."])
-            .WithCategory(S["URL Rewriting"])
+            .WithCategory(S["URL rewriting"])
             .Selectable();
 
         // One rule can redirect the whole public site, so the save asks first (review of pull request 1334, M6).
         services.AddCoreAITool<SaveUrlRewriteRuleTool>(SaveUrlRewriteRuleTool.TheName)
-            .WithTitle(S["Save URL Rewrite Rule"])
+            .WithTitle(S["Save URL rewrite rule"])
             .WithDescription(S["Creates or updates one redirect or rewrite rule (pattern, substitution and options); a new rule is applied after the existing ones. Rules apply to live requests at once; a wrong pattern can make site pages unreachable."])
-            .WithCategory(S["URL Rewriting"])
+            .WithCategory(S["URL rewriting"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteUrlRewriteRuleTool>(DeleteUrlRewriteRuleTool.TheName)
-            .WithTitle(S["Delete URL Rewrite Rule"])
-            .WithDescription(S["Deletes one or more URL rewriting rules by id."])
-            .WithCategory(S["URL Rewriting"])
+            .WithTitle(S["Delete URL rewrite rule"])
+            .WithDescription(S["Deletes one or more URL rewriting rules by ID."])
+            .WithCategory(S["URL rewriting"])
             .AsDestructive()
             .Selectable();
     }

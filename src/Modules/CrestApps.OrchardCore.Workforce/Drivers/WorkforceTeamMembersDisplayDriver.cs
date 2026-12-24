@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class WorkforceTeamMembersDisplayDriver : DisplayDriver<Team>
 {
+    private static readonly LocalizationSource _membersSource = LocalizationSource.Create<WorkforceTeamMembersDisplayDriver>("Members");
+
     private readonly IStaffMemberManager _workerManager;
     private readonly IClock _clock;
 
@@ -48,6 +51,6 @@ internal sealed class WorkforceTeamMembersDisplayDriver : DisplayDriver<Team>
                 worker.DisplayName,
                 worker.MembershipsOn(today).FirstOrDefault(membership => membership.TeamId == team.ItemId)?.Role.ToString(),
                 !string.IsNullOrEmpty(worker.UserId)))];
-        }).Location(l => l.Zone("Content", "6").Card(S["Members"], "60"));
+        }).Location(l => l.Zone("Content", "6").Card(_membersSource, "60"));
     }
 }

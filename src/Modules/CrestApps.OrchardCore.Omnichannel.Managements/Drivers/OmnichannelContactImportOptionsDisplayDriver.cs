@@ -14,6 +14,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -24,6 +25,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver<ImportContent>
 {
+    private static readonly LocalizationSource _importOptionsSource = LocalizationSource.Create<OmnichannelContactImportOptionsDisplayDriver>("Import options");
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IOmnichannelContactTypeProvider _contactTypeProvider;
@@ -94,7 +97,7 @@ public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver
                     .ToList();
                 viewModel.LeadSources = await _leadSources.GetOptionsAsync(options.LeadSourceId);
             }
-        }).Location(l => l.Zone("Content", "5").Card(S["Import Options"], "10"));
+        }).Location(l => l.Zone("Content", "5").Card(_importOptionsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ImportContent model, UpdateEditorContext context)

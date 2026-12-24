@@ -24,17 +24,17 @@ public sealed class ContactCenterAgentDesktopAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
-                .Add(S["My Workspace"], "before.5", workspace => workspace
+                .Add(S["My workspace"], "before.5", workspace => workspace
                     .AddClass("contact-center-workspace")
                     .Id("contactCenterWorkspace")
                     .Action("Index", "AgentWorkspace", "CrestApps.OrchardCore.ContactCenter")
                     .Permission(ContactCenterPermissions.SignIntoQueues)
                     .LocalNav()
                 )
-                .Add(S["My Voicemail Greeting"], S["My Voicemail Greeting"].PrefixPosition(), greeting => greeting
+                .Add(S["My voicemail greeting"], S["My voicemail greeting"].PrefixPosition(), greeting => greeting
                     .AddClass("contact-center-my-voicemail-greeting")
                     .Id("contactCenterMyVoicemailGreeting")
                     .Action("Index", "MyVoicemailGreeting", "CrestApps.OrchardCore.ContactCenter")

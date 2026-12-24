@@ -32,7 +32,7 @@ internal sealed class MessagingRoutingRulesAdminMenu : AdminNavigationProvider
             .Add(S["Messaging"], S["Messaging"].PrefixPosition(), messaging => messaging
                 .AddClass("messaging")
                 .Id("messaging")
-                .Add(S["Routing Rules"], S["Routing Rules"].PrefixPosition(), rules => rules
+                .Add(S["Routing rules"], S["Routing rules"].PrefixPosition(), rules => rules
                     .Action("Index", "RoutingRules", MessagingConstants.Feature.Workspace)
                     .Permission(MessagingPermissions.ManageRoutingRules)
                     .LocalNav()

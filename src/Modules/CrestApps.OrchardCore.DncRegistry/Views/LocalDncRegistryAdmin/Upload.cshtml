@@ -2,8 +2,8 @@
 @model IShape
 
 <zone Name="Title">
-    <breadcrumb name="LocalDncRegistryUpload" title="@T["Upload DNC List"]">
-        <breadcrumb-item id="LocalDncRegistry" action="Index" controller="LocalDncRegistryAdmin" area="CrestApps.OrchardCore.DncRegistry" permission="@DncRegistryPermissions.ManageDncRegistrySettings.Name">@T["Local Do Not Call Registry"]</breadcrumb-item>
+    <breadcrumb name="LocalDncRegistryUpload" title="@T["Upload DNC list"]">
+        <breadcrumb-item id="LocalDncRegistry" action="Index" controller="LocalDncRegistryAdmin" area="CrestApps.OrchardCore.DncRegistry" permission="@DncRegistryPermissions.ManageDncRegistrySettings.Name">@T["Local do not call registry"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -22,7 +22,7 @@
 </form>
 
 <div class="card mb-3">
-    <div class="card-header fw-bold">@T["File Requirements"]</div>
+    <div class="card-header fw-bold">@T["File requirements"]</div>
     <div class="card-body">
         <ul>
             <li>@T["The uploaded file must be a CSV file (comma-separated values)."]</li>
@@ -32,7 +32,7 @@
             <li>@T["Numbers that do not start with a + are read as numbers of the selected country."]</li>
             <li>@T["Each number is converted to its international (E.164) format before it is stored. Numbers that cannot be converted to a valid international number are rejected."]</li>
             <li>@T["Blank rows, rows with more than one value, and duplicate phone numbers are also skipped and tracked as rejected records."]</li>
-            <li>@T["After the import completes, use Download errors in the list's actions to download the rejected records, with the reason for each, as a CSV file."]</li>
+            <li>@T["After the import completes, use 'Download errors' in the list's actions to download the rejected records, with the reason for each, as a CSV file."]</li>
             <li>@T["To replace an existing list, upload the new file and then delete the old list from the registry."]</li>
         </ul>
     </div>

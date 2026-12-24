@@ -25,8 +25,8 @@ internal sealed class SeatNotificationObserver : ILicensePoolObserver
         _sender.Send(seat.UserId, new LearningNotificationMessage
         {
             Subject = S["You have a seat in {0}", pool.Title ?? string.Empty],
-            Summary = S["Your account gave you a seat in {0}. It is in My courses.", pool.Title ?? string.Empty],
-            TextBody = S["Your account gave you a seat in {0}. It is in My courses.", pool.Title ?? string.Empty],
+            Summary = S["Your account gave you a seat in {0}. It is in 'My courses'.", pool.Title ?? string.Empty],
+            TextBody = S["Your account gave you a seat in {0}. It is in 'My courses'.", pool.Title ?? string.Empty],
             Type = LearningCommerceConstants.SeatGivenNotificationType,
             ReferenceId = seat.ItemId,
             Url = "~/learning",

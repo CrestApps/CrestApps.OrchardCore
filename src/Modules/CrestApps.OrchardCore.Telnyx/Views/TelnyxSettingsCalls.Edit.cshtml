@@ -1,12 +1,12 @@
 @model TelnyxSettingsViewModel
 
 <div class="ocat-wrapper" asp-validation-class-for="DefaultOutboundCallerId">
-    <label asp-for="DefaultOutboundCallerId" class="ocat-label">@T["Default outbound caller id"]</label>
+    <label asp-for="DefaultOutboundCallerId" class="ocat-label">@T["Default outbound caller ID"]</label>
     <div class="ocat-end">
         <select class="form-select" asp-for="DefaultOutboundCallerId" asp-items="Model.CallerIdOptions">
             <option value="">@T["None"]</option>
         </select>
-        <span class="hint">@T["The number presented on outbound calls (a Telnyx-owned number), picked from the Omnichannel Addresses used for voice calls. Connect suggests one from your account; change it here anytime. A dialer profile's Caller ID replaces it for the calls that profile places, and a caller sent on from a phone menu to an outside number is shown as the number they dialled."]</span>
+        <span class="hint">@T["The number presented on outbound calls (a Telnyx-owned number), picked from the 'Omnichannel addresses' used for voice calls. 'Connect' suggests one from your account; change it here anytime. A dialer profile's 'Caller ID' replaces it for the calls that profile places, and a caller sent on from a phone menu to an outside number is shown as the number they dialled."]</span>
     </div>
 </div>
 
@@ -25,7 +25,7 @@
             <option value="@TelnyxOrphanedCallHandling.Report">@T["Report"]</option>
             <option value="@TelnyxOrphanedCallHandling.EndCall">@T["End call"]</option>
         </select>
-        <span class="hint">@T["What to do when this connection has a call up that the platform has no interaction for - one placed immediately before a restart. Report records it and leaves it connected; End call speaks an apology and hangs up. Reporting is the default because an orphaned call may still be a conversation that is working."]</span>
+        <span class="hint">@T["What to do when this connection has a call up that the platform has no interaction for - one placed immediately before a restart. 'Report' records it and leaves it connected; 'End call' speaks an apology and hangs up. Reporting is the default because an orphaned call may still be a conversation that is working."]</span>
     </div>
 </div>
 
@@ -37,7 +37,7 @@
             <option value="@TelnyxAnsweringMachineDetection.Standard">@T["Standard"]</option>
             <option value="@TelnyxAnsweringMachineDetection.Disabled">@T["Off"]</option>
         </select>
-        <span class="hint">@T["How an automated call learns whether a person or a voicemail answered, so a voicemail is left one message after its tone instead of being talked to. Premium and Standard are billed by Telnyx per call. With detection off, a voicemail is still recognised from its greeting or from a line nobody speaks on."]</span>
+        <span class="hint">@T["How an automated call learns whether a person or a voicemail answered, so a voicemail is left one message after its tone instead of being talked to. 'Premium' and 'Standard' are billed by Telnyx per call. With detection off, a voicemail is still recognised from its greeting or from a line nobody speaks on."]</span>
     </div>
 </div>
 

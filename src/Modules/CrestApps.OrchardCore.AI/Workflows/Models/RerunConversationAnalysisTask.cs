@@ -70,7 +70,7 @@ public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversati
     public override LocalizedString DisplayText => S["Rerun AI Conversation Analysis"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets a Liquid expression for the AI session to analyze again.

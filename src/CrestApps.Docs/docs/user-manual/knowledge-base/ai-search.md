@@ -10,7 +10,7 @@ An AI assistant can answer questions from your own help articles instead of from
 
 | | |
 | --- | --- |
-| **Menu** | **Search** → **Indexes**; **Artificial Intelligence** → **Data Sources**; **Artificial Intelligence** → **Profiles**; **Design** → **Widgets**; **Access Control** → **Roles** |
+| **Menu** | **Search** → **Indexes**; **Artificial Intelligence** → **Data sources**; **Artificial Intelligence** → **Profiles**; **Design** → **Widgets**; **Access control** → **Roles** |
 | **Permission** | Manage Indexes; Manage AI data sources; Manage AI profiles; Manage layers; Manage Roles |
 | **Feature** | Knowledge Base, Elasticsearch, AI Data Sources - Elasticsearch, AI Chat, Widgets, Layers |
 
@@ -34,7 +34,7 @@ The next section sets up the tools. The rest of the page sets up the indexed kno
 <YouTube video="knowledge-base-ai-answers" title="Video of giving a profile the Knowledge Base tools and asking it in the admin chat" start={76} end={167} />
 
 1. Turn on **AI Chat** and **Orchard Core AI Agent** under **Tools** → **Features**, next to **Knowledge Base**.
-2. Go to **Artificial Intelligence** → **Profiles** and edit the profile, or add one. In **Instructions**, tell it to search the articles for every question, to answer only from what it finds, and to end every answer with the link of the article it used.
+2. Go to **Artificial intelligence** → **Profiles** and edit the profile, or add one. In **Instructions**, tell it to search the articles for every question, to answer only from what it finds, and to end every answer with the link of the article it used.
 3. On the **Capabilities** tab, search for *knowledge* and tick **Search knowledge base** and **Get knowledge article**. Save the profile.
 4. Open the profile's **Actions** menu and click **New chat**. Ask a question one of your articles answers. A **Search knowledge base** card shows under the answer, and the answer ends with a link to the article.
 
@@ -95,19 +95,19 @@ The new index shows in the list, and the site adds your published articles to it
 ## 3. Create the AI knowledge base index
 
 1. Go to **Search** → **Indexes** and click **Add index**.
-2. On **AI Knowledge Base Index (Elasticsearch)**, click **Add**.
+2. On **AI knowledge base index (Elasticsearch)**, click **Add**.
 3. Enter an **Index Name**, such as *helpcenterknowledge*, and a **Name**, such as *Help center knowledge*.
 4. Choose the **Embedding deployment** of your AI connection. It can't be changed once the index is created.
 5. Click **Save**.
 
 ## 4. Create the AI data source
 
-1. Go to **Artificial Intelligence** → **Data Sources** and click **Add Data Source**.
-2. On **Search Index Profile**, click **Add**.
+1. Go to **Artificial intelligence** → **Data sources** and click **Add data source**.
+2. On **Search index profile**, click **Add**.
 3. Enter a **Name**, such as *Help center articles*.
 4. Under **Source**, choose the **Source index** *Knowledge articles* from step 2.
 5. Choose the **Destination index** *Help center knowledge* from step 3. It can't be changed once you save.
-6. Under **Field Mapping**, keep the values filled in for you: **Content field** `Content.ContentItem.FullText`, **Title field** `Content.ContentItem.DisplayText.Keyword` (or another display text field), and **Key field** left as the content item id. The key is what links each answer's sources to the articles, so don't change it.
+6. Under **Field mapping**, keep the values filled in for you: **Content field** `Content.ContentItem.FullText`, **Title field** `Content.ContentItem.DisplayText.Keyword` (or another display text field), and **Key field** left as the content item id. The key is what links each answer's sources to the articles, so don't change it.
 7. Click **Save**.
 
 The data source copies your articles into the knowledge base in the background. To run it again by hand, open the data source's **Actions** menu and choose **Sync index**.
@@ -116,7 +116,7 @@ Give it a minute, then go on to step 5 and ask the profile a question one of you
 
 ## 5. Create the AI profile
 
-1. Go to **Artificial Intelligence** → **Profiles** and create a profile of type **Chat**, such as *Help center assistant*. The **Website assistant** starting point is made for a public assistant. See [AI profiles](../ai/profiles.md).
+1. Go to **Artificial intelligence** → **Profiles** and create a profile of type **Chat**, such as *Help center assistant*. The **Website assistant** starting point is made for a public assistant. See [AI profiles](../ai/profiles.md).
 2. Choose your chat connection and deployment.
 3. Write its instructions, for example:
 
@@ -138,7 +138,7 @@ To try it, open the profile's **Actions** menu and click **New chat**. Ask a que
    - **Help center**, made by the Knowledge Base recipe, shows it on `/help` and on every article;
    - a layer whose rule is a **Boolean** condition set to true, often named *Always*, shows it on every page.
 3. Choose the **Profile** *Help center assistant* and publish the widget.
-4. Go to **Access Control** → **Roles** and edit **Anonymous**. Tick only **Query AI profile - Help center assistant** and save. Never tick **Query any AI profile**: it would open every profile of the site to visitors.
+4. Go to **Access control** → **Roles** and edit **Anonymous**. Tick only **Query AI profile - Help center assistant** and save. Never tick **Query any AI profile**: it would open every profile of the site to visitors.
 5. To let signed-in readers use it too, give the same permission to **Authenticated**.
 
 Check it as a visitor: open `/help` in a private browser window, where you are signed out. The round chat button shows in the corner; ask a question and check the sources under the answer.
@@ -149,10 +149,10 @@ More about the widget, what visitors see, and how a public assistant is protecte
 
 Staff can chat with the profile without a widget:
 
-- Open **Artificial Intelligence** → **Profiles**, then **New chat** in the profile's **Actions** menu.
-- Or tick **Show on admin menu** on the profile, so it shows by its name under **Artificial Intelligence**.
+- Open **Artificial intelligence** → **Profiles**, then **New chat** in the profile's **Actions** menu.
+- Or tick **Show on admin menu** on the profile, so it shows by its name under **Artificial intelligence**.
 
-Give the staff roles **Query AI profile - Help center assistant** under **Access Control** → **Roles**. See [Chat with an AI assistant](../ai/chat.md). The admin chat answers from the same knowledge base, so staff get the articles for everyone too.
+Give the staff roles **Query AI profile - Help center assistant** under **Access control** → **Roles**. See [Chat with an AI assistant](../ai/chat.md). The admin chat answers from the same knowledge base, so staff get the articles for everyone too.
 
 ## Keep it up to date
 

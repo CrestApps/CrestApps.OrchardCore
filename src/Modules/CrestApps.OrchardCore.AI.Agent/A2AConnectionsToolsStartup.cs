@@ -29,22 +29,22 @@ public sealed class A2AConnectionsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListA2AConnectionsTool>(ListA2AConnectionsTool.TheName)
-            .WithTitle(S["List A2A Connections"])
+            .WithTitle(S["List A2A connections"])
             .WithDescription(S["Lists A2A connections with title, endpoint, authentication type, whether credentials are stored and which profiles use them."])
-            .WithCategory(S["Agent-to-Agent"])
+            .WithCategory(S["Agent-to-agent"])
             .Selectable();
 
         services.AddCoreAITool<SaveA2AConnectionTool>(SaveA2AConnectionTool.TheName)
-            .WithTitle(S["Save A2A Connection"])
+            .WithTitle(S["Save A2A connection"])
             .WithDescription(S["Creates or updates a connection to a remote A2A host: title, HTTP or HTTPS endpoint and authentication. Credentials are never taken: a person enters them on the admin page. Profiles that use it send conversation content to that host."])
-            .WithCategory(S["Agent-to-Agent"])
+            .WithCategory(S["Agent-to-agent"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<DeleteA2AConnectionTool>(DeleteA2AConnectionTool.TheName)
-            .WithTitle(S["Delete A2A Connections"])
-            .WithDescription(S["Deletes A2A connections by id. Profiles that used them lose those remote agents."])
-            .WithCategory(S["Agent-to-Agent"])
+            .WithTitle(S["Delete A2A connections"])
+            .WithDescription(S["Deletes A2A connections by ID. Profiles that used them lose those remote agents."])
+            .WithCategory(S["Agent-to-agent"])
             .AsDestructive()
             .Selectable();
     }

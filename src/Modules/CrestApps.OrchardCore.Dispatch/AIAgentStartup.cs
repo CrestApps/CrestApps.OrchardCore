@@ -34,8 +34,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Dispatch Agent"];
-            agent.Description = S["Works with field service visits and the dispatch board: lists and reads visits, makes visits for work orders, finds the technicians who can do a visit, moves a visit to another time or technician, pins and unassigns visits, moves them to Dispatched, En route, On site or Paused, and closes them. It also shows a day's dispatch board, proposes a better day, gives the field service KPIs and finds the service territory that covers an address. Hand it any job about visits, technicians' days, scheduling or dispatching field work, or field service KPIs. Pass the visit or work order numbers (such as V-000012 or WO-000012), the days, technicians, teams and addresses the user gave."];
+            agent.DisplayText = S["Dispatch agent"];
+            agent.Description = S["Works with field service visits and the dispatch board: lists and reads visits, makes visits for work orders, finds the technicians who can do a visit, moves a visit to another time or technician, pins and unassigns visits, moves them to 'Dispatched', 'En route', 'On site' or 'Paused', and closes them. It also shows a day's dispatch board, proposes a better day, gives the field service KPIs and finds the service territory that covers an address. Hand it any job about visits, technicians' days, scheduling or dispatching field work, or field service KPIs. Pass the visit or work order numbers (such as V-000012 or WO-000012), the days, technicians, teams and addresses the user gave."];
             agent.Instructions = """
                 You work with field service visits and the dispatch board.
                 - Find a visit with listVisits or getVisit, or a work order's visits with workOrderStatus, before you change it. Days and times are in the dispatch time zone.

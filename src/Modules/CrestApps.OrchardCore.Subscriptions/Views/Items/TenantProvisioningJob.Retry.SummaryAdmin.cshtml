@@ -6,11 +6,11 @@
 <form asp-action="Retry" asp-route-itemId="@Model.Value.ItemId" method="post" class="d-inline">
     <button type="submit" class="btn btn-secondary btn-sm"
             data-url-af="RemoveUrl"
-            data-title="@T["Retry Now"]"
+            data-title="@T["Retry now"]"
             data-confirm="@T["Try to create the site {0} again now?", Model.Value.TenantName]"
-            data-ok-text="@T["Retry Now"]"
+            data-ok-text="@T["Retry now"]"
             data-cancel-text="@T["Cancel"]">
-        @T["Retry Now"]
+        @T["Retry now"]
     </button>
 </form>
 <script asp-name="crestapps-browser" at="Foot"></script>

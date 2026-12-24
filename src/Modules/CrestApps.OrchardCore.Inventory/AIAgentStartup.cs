@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Inventory Agent"];
+            agent.DisplayText = S["Inventory agent"];
             agent.Description = S["Works with the store's stock and purchase orders: looks up what is on hand, held and available, receives, adjusts, counts and moves stock between locations, imports stock counts, manages stock locations, and creates, orders, receives, cancels and deletes purchase orders. Hand it any job about stock levels, stock locations or buying stock from suppliers. Pass the SKUs or products, the locations, the quantities and the reason the user gave."];
             agent.Instructions = """
                 You work with the store's stock and purchase orders.

@@ -1,8 +1,8 @@
 @model TimeOffRequestEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceTimeOffCreate" title="@T["Request Time Off"]">
-        <breadcrumb-item id="WorkforceTimeOff" action="Index" controller="TimeOff" area="CrestApps.OrchardCore.Workforce">@T["Time Off"]</breadcrumb-item>
+    <breadcrumb name="WorkforceTimeOffCreate" title="@T["Request time off"]">
+        <breadcrumb-item id="WorkforceTimeOff" action="Index" controller="TimeOff" area="CrestApps.OrchardCore.Workforce">@T["Time off"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -12,7 +12,7 @@
 
     <div class="action-bar-bottom">
         <button class="btn btn-primary" type="submit">@T["Submit"]</button>
-        <button class="btn btn-outline-secondary" type="submit" name="check" value="true">@T["Check First"]</button>
+        <button class="btn btn-outline-secondary" type="submit" name="check" value="true">@T["Check first"]</button>
         <a class="btn btn-secondary cancel" asp-action="Index">@T["Cancel"]</a>
     </div>
 </form>

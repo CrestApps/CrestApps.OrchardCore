@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketMacroDisplayDriver : DisplayDriver<MessageTemplate>
 {
+    private static readonly LocalizationSource _onATicketAlsoSource = LocalizationSource.Create<TicketMacroDisplayDriver>("On a ticket, also");
+
     private readonly ICatalog<TicketStatus> _statuses;
     private readonly ICatalog<TicketPriority> _priorities;
 
@@ -39,7 +42,7 @@ internal sealed class TicketMacroDisplayDriver : DisplayDriver<MessageTemplate>
             model.TeamId = MessagingTicketReplyTemplateSource.Read(template, TicketReplyTemplate.PropertyKeys.TeamId);
             model.Statuses = [.. (await _statuses.GetAllAsync()).OrderBy(status => status.Order).Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == model.StatusId))];
             model.Priorities = [.. (await _priorities.GetAllAsync()).OrderByDescending(priority => priority.Rank).Select(priority => new SelectListItem(priority.Name, priority.ItemId, priority.ItemId == model.PriorityId))];
-        }).Location(l => l.Zone("Content", "5").Card(S["On a Ticket, Also"], "50"));
+        }).Location(l => l.Zone("Content", "5").Card(_onATicketAlsoSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MessageTemplate template, UpdateEditorContext context)
     {

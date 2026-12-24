@@ -47,7 +47,7 @@ public sealed class AIChatConversionGoalsReport : IReport, IReportFilterMetadata
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatConversionGoalsReport>("AI Chat Conversion Goals");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatConversionGoalsReport>("AI chat conversion goals");
 
     /// <summary>
     /// Gets the description of the report.

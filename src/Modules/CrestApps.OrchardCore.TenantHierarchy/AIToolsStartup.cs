@@ -30,83 +30,83 @@ public sealed class ParentAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListChildTenantsTool>(ListChildTenantsTool.TheName)
-            .WithTitle(S["List Child Tenants"])
-            .WithDescription(S["Lists this parent tenant's child tenants with entry id, name, address, state, description and creation date; filter by text and state, and optionally include the limits and setup recipes the platform allows. Call it first: every other child tenant tool needs the entry id."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithTitle(S["List child tenants"])
+            .WithDescription(S["Lists this parent tenant's child tenants with entry ID, name, address, state, description and creation date; filter by text and state, and optionally include the limits and setup recipes the platform allows. Call it first: every other child tenant tool needs the entry ID."])
+            .WithCategory(S["Tenant hierarchy"])
             .Selectable();
 
         services.AddCoreAITool<SaveChildTenantTool>(SaveChildTenantTool.TheName)
-            .WithTitle(S["Save Child Tenant"])
+            .WithTitle(S["Save child tenant"])
             .WithDescription(S["Creates a child tenant (name, slug, description, setup recipe) and starts its setup, or changes the name, slug and description of an existing one. Creating provisions a database and fails when the policy's child limit is reached or the address is taken."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<ChangeChildTenantStateTool>(ChangeChildTenantStateTool.TheName)
-            .WithTitle(S["Change Child Tenant State"])
+            .WithTitle(S["Change child tenant state"])
             .WithDescription(S["Suspends, resumes or reloads one or more child tenants. Suspending takes the site offline for its users; a tenant pending removal must be restored before it can be resumed."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<RemoveChildTenantTool>(RemoveChildTenantTool.TheName)
-            .WithTitle(S["Remove Child Tenant"])
+            .WithTitle(S["Remove child tenant"])
             .WithDescription(S["Removes a suspended child tenant and its database, at once or after the policy's grace period. Requires the tenant's exact display name as confirmation."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<RestoreChildTenantTool>(RestoreChildTenantTool.TheName)
-            .WithTitle(S["Restore Child Tenant"])
+            .WithTitle(S["Restore child tenant"])
             .WithDescription(S["Cancels the pending removal of a child tenant during its grace period. The tenant stays suspended until resumed."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<RetryChildTenantSetupTool>(RetryChildTenantSetupTool.TheName)
-            .WithTitle(S["Retry Child Tenant Setup"])
-            .WithDescription(S["Creates a child tenant whose setup failed again, with the same name, address and recipe, and runs the setup. Use it only on entries in the Failed state."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithTitle(S["Retry child tenant setup"])
+            .WithDescription(S["Creates a child tenant whose setup failed again, with the same name, address and recipe, and runs the setup. Use it only on entries in the 'Failed' state."])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DiscardChildTenantTool>(DiscardChildTenantTool.TheName)
-            .WithTitle(S["Discard Child Tenant"])
+            .WithTitle(S["Discard child tenant"])
             .WithDescription(S["Deletes the leftovers of a child tenant that cannot be used: discards a failed setup with its registry entry, or dismisses the entry of a tenant the platform removed or moved."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<ListChildTenantFeaturesTool>(ListChildTenantFeaturesTool.TheName)
-            .WithTitle(S["List Child Tenant Features"])
+            .WithTitle(S["List child tenant features"])
             .WithDescription(S["Lists the features a running child tenant may enable, by category, with whether each is on."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .Selectable();
 
         services.AddCoreAITool<SetChildTenantFeaturesTool>(SetChildTenantFeaturesTool.TheName)
-            .WithTitle(S["Set Child Tenant Features"])
+            .WithTitle(S["Set child tenant features"])
             .WithDescription(S["Enables or disables features in a child tenant. Blocked and always-on features are ignored; the tenant must be running."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<ListChildTenantAccessGrantsTool>(ListChildTenantAccessGrantsTool.TheName)
-            .WithTitle(S["List Child Tenant Access Grants"])
+            .WithTitle(S["List child tenant access grants"])
             .WithDescription(S["Lists who may enter child tenants: the grants for all children or for one child (with the inherited ones), plus the parent roles and child roles a grant can use."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .Selectable();
 
         services.AddCoreAITool<GrantChildTenantAccessTool>(GrantChildTenantAccessTool.TheName)
-            .WithTitle(S["Grant Child Tenant Access"])
+            .WithTitle(S["Grant child tenant access"])
             .WithDescription(S["Lets a parent user (by user name or email) or a parent role enter one child tenant or all of them, with the given child roles."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<RevokeChildTenantAccessTool>(RevokeChildTenantAccessTool.TheName)
-            .WithTitle(S["Revoke Child Tenant Access"])
-            .WithDescription(S["Removes an access grant by its id. Open sessions end at their next validation."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithTitle(S["Revoke child tenant access"])
+            .WithDescription(S["Removes an access grant by its ID. Open sessions end at their next validation."])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
     }
@@ -136,50 +136,50 @@ public sealed class PlatformAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetTenantHierarchyOverviewTool>(GetTenantHierarchyOverviewTool.TheName)
-            .WithTitle(S["Get Tenant Hierarchy Overview"])
+            .WithTitle(S["Get tenant hierarchy overview"])
             .WithDescription(S["Shows the tenant hierarchy from the Default tenant: parent tenants with their children, orphaned children, tenants that can become parents, the database pools and whether the host guard is installed. Pass a parent to get its policy and children."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .Selectable();
 
         services.AddCoreAITool<SaveParentTenantTool>(SaveParentTenantTool.TheName)
-            .WithTitle(S["Save Parent Tenant"])
-            .WithDescription(S["Makes an ordinary tenant a parent tenant (slug, display name, policy) or changes the display name and policy of an existing parent. Making a parent changes the tenant's host and forces the Parent feature on; it fails until AddTenantHierarchy() is in the host."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithTitle(S["Save parent tenant"])
+            .WithDescription(S["Makes an ordinary tenant a parent tenant (slug, display name, policy) or changes the display name and policy of an existing parent. Making a parent changes the tenant's host and forces the 'Parent' feature on; it fails until AddTenantHierarchy() is in the host."])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<ChangeParentTenantStateTool>(ChangeParentTenantStateTool.TheName)
-            .WithTitle(S["Change Parent Tenant State"])
+            .WithTitle(S["Change parent tenant state"])
             .WithDescription(S["Suspends a parent tenant with all its running children, or resumes it with exactly the children suspended with it."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<UnmakeParentTenantTool>(UnmakeParentTenantTool.TheName)
-            .WithTitle(S["Unmake Parent Tenant"])
+            .WithTitle(S["Unmake parent tenant"])
             .WithDescription(S["Turns a parent tenant back into an ordinary tenant. Only works when it has no children left."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<RemoveParentTenantTool>(RemoveParentTenantTool.TheName)
-            .WithTitle(S["Remove Parent Tenant"])
+            .WithTitle(S["Remove parent tenant"])
             .WithDescription(S["Removes a suspended parent tenant and all its child tenants with their data. Requires the parent's exact tenant name as confirmation."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<MoveChildTenantTool>(MoveChildTenantTool.TheName)
-            .WithTitle(S["Move Child Tenant"])
+            .WithTitle(S["Move child tenant"])
             .WithDescription(S["Moves a child tenant to another parent, or gives an orphaned child a parent. Its address follows the new parent's pattern and sessions from the old parent end."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DetachChildTenantTool>(DetachChildTenantTool.TheName)
-            .WithTitle(S["Detach Child Tenant"])
+            .WithTitle(S["Detach child tenant"])
             .WithDescription(S["Makes an orphaned child tenant an ordinary tenant that no parent manages."])
-            .WithCategory(S["Tenant Hierarchy"])
+            .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .Selectable();
     }

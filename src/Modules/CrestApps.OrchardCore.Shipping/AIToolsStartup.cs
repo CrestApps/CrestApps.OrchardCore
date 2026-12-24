@@ -37,59 +37,59 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetOrderFulfillmentTool>(GetOrderFulfillmentTool.TheName)
-            .WithTitle(S["Get Order Fulfillment"])
+            .WithTitle(S["Get order fulfillment"])
             .WithDescription(S["Returns, for one order, the lines and quantities still to ship and its shipments with number, status, lines, carrier, tracking number and link, tracking events, label cost and dates. Use it before creating or changing a shipment."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
         services.AddCoreAITool<CreateShipmentTool>(CreateShipmentTool.TheName)
-            .WithTitle(S["Create Shipment"])
+            .WithTitle(S["Create shipment"])
             .WithDescription(S["Creates a shipment to pack for a paid order from some or all of the lines still to ship, with an optional note, and leaves it pending. Use shipShipment when it leaves."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
         services.AddCoreAITool<ShipShipmentTool>(ShipShipmentTool.TheName)
-            .WithTitle(S["Ship Shipment"])
+            .WithTitle(S["Ship shipment"])
             .WithDescription(S["Marks a pending shipment as shipped with its carrier, tracking number and optional tracking link; or, given an order instead, creates and ships in one step everything still to ship on it. The buyer is emailed that the order is on its way when shipped emails are on."])
             .WithCategory(S["Shipping"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<UpdateShipmentStatusTool>(UpdateShipmentStatusTool.TheName)
-            .WithTitle(S["Update Shipment Status"])
+            .WithTitle(S["Update shipment status"])
             .WithDescription(S["Marks a shipped shipment as delivered, or as returned so its items count as not shipped and can be shipped again."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
         services.AddCoreAITool<DeleteShipmentTool>(DeleteShipmentTool.TheName)
-            .WithTitle(S["Delete Shipment"])
+            .WithTitle(S["Delete shipment"])
             .WithDescription(S["Removes a shipment that has not left yet and puts its items back among those still to ship."])
             .WithCategory(S["Shipping"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<GetShipmentLabelRatesTool>(GetShipmentLabelRatesTool.TheName)
-            .WithTitle(S["Get Shipment Label Rates"])
-            .WithDescription(S["Asks the default carrier provider (such as EasyPost) what each carrier would charge to send a pending shipment, from its weight and parcel size, and returns the rates with a quote id for buyShipmentLabel. It needs a ship-from address and the order's shipping address; nothing is bought."])
+            .WithTitle(S["Get shipment label rates"])
+            .WithDescription(S["Asks the default carrier provider (such as EasyPost) what each carrier would charge to send a pending shipment, from its weight and parcel size, and returns the rates with a quote ID for buyShipmentLabel. It needs a ship-from address and the order's shipping address; nothing is bought."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
         services.AddCoreAITool<BuyShipmentLabelTool>(BuyShipmentLabelTool.TheName)
-            .WithTitle(S["Buy Shipment Label"])
+            .WithTitle(S["Buy shipment label"])
             .WithDescription(S["Buys the chosen carrier label for a pending shipment from a quote of getShipmentLabelRates, at the rate's amount and currency, which costs money on the carrier account, then marks the shipment shipped with the label's carrier and tracking number and returns the label link. A bought label cannot be refunded from here. Every call needs a new idempotency key."])
             .WithCategory(S["Shipping"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<TestShippingRatesTool>(TestShippingRatesTool.TheName)
-            .WithTitle(S["Test Shipping Rates"])
+            .WithTitle(S["Test shipping rates"])
             .WithDescription(S["Shows which shipping zone a country and region fall in and what each of its methods would charge for a test parcel of a given item count, subtotal, weight and shipping class, without placing an order. Use it to check rates after changing zones or methods; with carrier rates it asks the carrier for a live quote."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
         services.AddAIRecordKind<ShippingZone>("shippingZone", kind => kind
             .WithTitle(S["Shipping zone"])
-            .WithDescription(S["a shipping zone: the countries and regions it covers (or the rest of the world), in order, with its shipping methods (flat rate, table rate, free shipping, local delivery or carrier rates) and their rate settings. Read-only here; zones and methods are changed on Commerce › Shipping or with the ShippingZones recipe step"])
+            .WithDescription(S["a shipping zone: the countries and regions it covers (or the rest of the world), in order, with its shipping methods (flat rate, table rate, free shipping, local delivery or carrier rates) and their rate settings. Read-only here; zones and methods are changed on 'Commerce' › 'Shipping' or with the ShippingZones recipe step"])
             .WithPermission(ShippingPermissions.ManageShipping)
             .UseCatalogManager<INamedCatalogManager<ShippingZone>>()
             .WithProjection(zone => new

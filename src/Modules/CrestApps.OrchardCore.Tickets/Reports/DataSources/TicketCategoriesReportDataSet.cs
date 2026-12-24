@@ -34,7 +34,7 @@ internal sealed class TicketCategoriesReportDataSet : RecordDataSet<TicketCatego
         AddField("ParentId", S["Parent ID"], DataFieldType.Text, row => row.ParentId, category);
         AddField("Parent", S["Parent"], DataFieldType.Text, row => _names?.Category(row.ParentId)?.Name, category);
         AddField("Level", S["Level"], DataFieldType.Integer, row => row.Level, category).Description = S["0 for a top category, 1 below it, and so on."].Value;
-        AddField("PathText", S["Path"], DataFieldType.Text, row => row.PathText, category).Description = S["The category with those above it, such as Hardware > Laptop."].Value;
+        AddField("PathText", S["Path"], DataFieldType.Text, row => row.PathText, category).Description = S["The category with those above it, such as hardware > laptop."].Value;
         AddField("HasChildren", S["Has sub-categories"], DataFieldType.Boolean, row => row.HasChildren, category);
         AddField("CustomersCanChoose", S["Customers can choose it"], DataFieldType.Boolean, row => row.CustomersCanChoose, category);
         AddField("DeskId", S["Desk ID"], DataFieldType.Text, row => row.DeskId, routing);

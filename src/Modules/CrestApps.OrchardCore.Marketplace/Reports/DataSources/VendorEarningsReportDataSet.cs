@@ -58,8 +58,8 @@ public sealed class VendorEarningsReportDataSet : IndexedReportDataSet<VendorEar
         AddField(nameof(VendorEarning.LineId), S["Order line ID"], DataFieldType.Text, record => record.LineId, earning)
             .Identifier(new DataFieldReference(CommerceReportDataSets.OrderSource.Name, CommerceReportDataSets.OrderSource.OrderLines, nameof(OrderLine.LineId)));
         AddField(nameof(VendorEarning.Title), S["Item"], DataFieldType.Text, record => record.Title, earning);
-        AddField(nameof(VendorEarning.Kind), S["Kind"], DataFieldType.Text, record => record.Kind, earning).Description = S["Sale or Refund."].Value;
-        AddField(nameof(VendorEarning.Status), S["Status"], DataFieldType.Text, record => record.Status, earning).Description = S["Held in escrow, Available to pay out, or PaidOut."].Value;
+        AddField(nameof(VendorEarning.Kind), S["Kind"], DataFieldType.Text, record => record.Kind, earning).Description = S["'Sale' or 'Refund'."].Value;
+        AddField(nameof(VendorEarning.Status), S["Status"], DataFieldType.Text, record => record.Status, earning).Description = S["'Held in escrow', 'Available to pay out', or 'PaidOut'."].Value;
         AddField(nameof(VendorEarning.AwaitsFulfillment), S["Waits for fulfillment"], DataFieldType.Boolean, record => record.AwaitsFulfillment, earning);
         AddField(nameof(VendorEarning.PayoutId), S["Payout ID"], DataFieldType.Text, record => record.PayoutId, earning)
             .Identifier(CommerceReportDataSets.Reference(CommerceReportDataSets.MarketplaceSource.Name, CommerceReportDataSets.MarketplaceSource.Payouts));

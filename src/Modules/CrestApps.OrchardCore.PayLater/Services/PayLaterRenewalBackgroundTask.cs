@@ -277,7 +277,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
         {
             CreatedUtc = now,
             Type = TransactionEventType.Created,
-            Message = localizer["An outstanding Pay Later balance was recorded for the billing period starting {0:d}.", localPeriodStart].Value,
+            Message = localizer["An outstanding Pay later balance was recorded for the billing period starting {0:d}.", localPeriodStart].Value,
         });
 
         return next;

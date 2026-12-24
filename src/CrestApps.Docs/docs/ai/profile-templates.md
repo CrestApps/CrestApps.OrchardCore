@@ -28,13 +28,13 @@ Use profile templates when you want to:
 
 After enabling the base AI module, Orchard adds:
 
-- **Artificial Intelligence** → **Templates** (permission `ManageAIProfileTemplates`)
+- **Artificial intelligence** → **Templates** (permission `ManageAIProfileTemplates`)
 
-This screen is backed by the Orchard profile-template manager and related display drivers contributed by enabled AI features. The template sources (**Profile** and **System Prompt**) are registered by CrestApps.Core. Creating and editing templates in the admin is described in the User Manual under [Templates](../user-manual/ai/prompt-templates.md).
+This screen is backed by the Orchard profile-template manager and related display drivers contributed by enabled AI features. The template sources (**Profile** and **System prompt**) are registered by CrestApps.Core. Creating and editing templates in the admin is described in the User Manual under [Templates](../user-manual/ai/prompt-templates.md).
 
 ## Creating a profile from a starting point
 
-Profile templates are how new profiles begin. Instead of opening a single page with every setting, **Add Profile** opens the **New AI Profile** picker, asks only what the chosen starting point needs (title, technical name and an optional chat deployment) on a setup step (`ProfileWizardController`, route `ai/profile/new/{templateId}`), and creates the profile for you. Everything else stays optional and lives in the usual profile editor. The picker and the setup step are described, with screenshots, in the User Manual under [Create a profile](../user-manual/ai/profiles.md#create-a-profile).
+Profile templates are how new profiles begin. Instead of opening a single page with every setting, **Add profile** opens the **New AI profile** picker, asks only what the chosen starting point needs (title, technical name and an optional chat deployment) on a setup step (`ProfileWizardController`, route `ai/profile/new/{templateId}`), and creates the profile for you. Everything else stays optional and lives in the usual profile editor. The picker and the setup step are described, with screenshots, in the User Manual under [Create a profile](../user-manual/ai/profiles.md#create-a-profile).
 
 Because the profile is built from the template itself rather than from the editor's form, every value the template carries reaches the profile, including values that have no field in the editor. Documents attached to the template are copied, so the new profile owns its copies and they are indexed for retrieval. The setup step validates the title, the technical name and the deployment through the profile manager, and shows the setup step again with the error next to the field.
 
@@ -50,7 +50,7 @@ The picker builds its cards from the profile templates themselves, so a new temp
 
 Templates come from every source the site has: the ones created under **Artificial Intelligence** → **Templates**, the files shipped in modules (including the starter scenarios and the building-block agents), and files placed in `App_Data`. A template created under **Artificial Intelligence** → **Templates** gets a card with its title, description and category; only template files can be featured today (see [Featuring your own template](#featuring-your-own-template)).
 
-A template left out of the picker can still create a profile: **Artificial Intelligence** → **Templates** shows a **Create profile** button on every profile template, for users who can manage AI profiles, and it opens the same setup step.
+A template left out of the picker can still create a profile: **Artificial intelligence** → **Templates** shows a **Create profile** button on every profile template, for users who can manage AI profiles, and it opens the same setup step.
 
 `/Admin/ai/profile/new` opens the profiles list with the picker showing, so it can be linked to directly.
 
@@ -65,7 +65,7 @@ The AI module ships four featured scenarios:
 | Guided intake | Chat | Talk to people | AI Chat |
 | Background summarizer | Utility | Do work in the background | |
 
-After creating **Answers from your docs**, upload its documents in the editor's **Knowledge** tab. After creating **Guided intake**, choose the fields it collects in the **Data Extraction** card.
+After creating **Answers from your docs**, upload its documents in the editor's **Knowledge** tab. After creating **Guided intake**, choose the fields it collects in the **Data extraction** card.
 
 ### Text messaging and phone call starting points
 
@@ -97,9 +97,9 @@ The Orchard Core AI Agent and Calendars modules ship **Agent** templates that ea
 
 | Template file | Title | Category | `RequiresFeatures` | Tools ticked |
 | --- | --- | --- | --- | --- |
-| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/content-agent.md` | Content Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Contents`, `OrchardCore.ContentTypes` | The **Content Management** and **Content Definitions** tools (17) |
-| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/workflow-agent.md` | Workflow Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Workflows` | The **Workflow Management** tools (4) |
-| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/ai-operations-agent.md` | AI Operations Agent | Site management | `CrestApps.OrchardCore.AI.Agent` | The **AI Profiles**, **AI Conversations**, **AI Quality** and **AI Analytics** tools (10). The built-in **AI Operations Agent** has fourteen tools, and changing profiles belongs to the **AI Profiles Agent**: tick those agents instead on a site that has them |
+| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/content-agent.md` | Content Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Contents`, `OrchardCore.ContentTypes` | The **Content Management** and **Content definitions** tools (17) |
+| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/workflow-agent.md` | Workflow Agent | Site management | `CrestApps.OrchardCore.AI.Agent`, `OrchardCore.Workflows` | The **Workflow management** tools (4) |
+| `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/ai-operations-agent.md` | AI Operations Agent | Site management | `CrestApps.OrchardCore.AI.Agent` | The **AI profiles**, **AI conversations**, **AI Quality** and **AI analytics** tools (10). The built-in **AI operations agent** has fourteen tools, and changing profiles belongs to the **AI profiles agent**: tick those agents instead on a site that has them |
 | `CrestApps.OrchardCore.Calendars/Templates/Profiles/calendar-agent.md` | Calendar Agent | Calendar | `CrestApps.OrchardCore.Calendars` | The **Calendar** and **Scheduling** tools (10) |
 
 Each sets `ProfileType: Agent`, `AgentAvailability: OnDemand` and `AllowToolInvocation: true`, and lists its tools in `ToolNames`. A tool whose feature is off is skipped when the agent runs, so the Calendar Agent works without Scheduling and simply has no appointment tools. No template ticks the tenant, feature, recipe or settings tools: they check the signed-in user's permission, but they change the whole site, so add them to an agent on purpose (see [AI Agents](agent.md#agent-tools-and-permissions)).

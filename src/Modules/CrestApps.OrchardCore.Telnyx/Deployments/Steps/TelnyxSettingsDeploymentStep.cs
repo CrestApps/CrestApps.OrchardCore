@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Telnyx.Deployments.Steps;
 public sealed class TelnyxSettingsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TelnyxSettingsDeploymentStep>("Telephony");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<TelnyxSettingsDeploymentStep>("Telnyx Settings");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<TelnyxSettingsDeploymentStep>("Telnyx settings");
 
     /// <inheritdoc />
     public override string Name => TelnyxDeploymentSteps.Settings;

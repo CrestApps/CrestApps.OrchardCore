@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Tools.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Descriptors;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class AIProfileTemplateToolInstancesDisplayDriver : AIToolInstancesDisplayDriverBase<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AIProfileTemplateToolInstancesDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _agentsAndToolsSource = LocalizationSource.Create<AIProfileTemplateToolInstancesDisplayDriver>("Agents and tools");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -35,7 +39,7 @@ internal sealed class AIProfileTemplateToolInstancesDisplayDriver : AIToolInstan
     /// <inheritdoc/>
     protected override string EditorLocation => new PlacementLocationBuilder()
         .Zone("Content", "7")
-        .Tab(S["Capabilities"], "8")
-        .Card(S["Agents & Tools"], "10")
+        .Tab(_capabilitiesSource, "8")
+        .Card(_agentsAndToolsSource, "10")
         .ToString();
 }

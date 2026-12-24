@@ -7,7 +7,7 @@ technical_manual:
   - modules/report-builder/permissions
 ---
 
-The **Report Builder** lets you build your own reports without writing code. You pick the data you need (for example your customers and their orders), drag fields onto the report, choose how numbers are added up, and add charts, headline numbers, and pivot tables. You can save a report, put it in the admin menu so you can run it again with one click, and share it with people and roles, or send people a link to it.
+The **Report builder** lets you build your own reports without writing code. You pick the data you need (for example your customers and their orders), drag fields onto the report, choose how numbers are added up, and add charts, headline numbers, and pivot tables. You can save a report, put it in the admin menu so you can run it again with one click, and share it with people and roles, or send people a link to it.
 
 This video shows how to build a report, add totals, formulas, filters and charts, join data sets, save reusable views, and share your reports.
 
@@ -19,13 +19,13 @@ An AI assistant with the report tools can build, share and schedule reports for 
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Report Builder**, and **Reports** → **Report Views** |
+| **Menu** | **Reports** → **Report Builder**, and **Reports** → **Report views** |
 | **Permissions** | Build reports and manage own custom reports and views (to design); Share custom reports publicly and through share links (to share with everyone or create links); Manage all custom reports and views (to change other people's reports) |
 | **Features** | Report Builder, which turns on Orchard Core's Data Pipelines Core. Your content types (such as customers or orders) are offered as data when Contents is on, and your saved queries when Queries is on. Emailing share links needs Email. |
 
 <AskYourAdmin />
 
-People who only run reports that were shared with them need no permission: they see **Reports** → **Shared Reports**, and any report pinned to the menu that they may open.
+People who only run reports that were shared with them need no permission: they see **Reports** → **Shared reports**, and any report pinned to the menu that they may open.
 
 ## What you can do
 

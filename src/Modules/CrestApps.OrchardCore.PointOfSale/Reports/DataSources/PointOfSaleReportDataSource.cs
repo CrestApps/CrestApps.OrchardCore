@@ -26,7 +26,7 @@ public sealed class PointOfSaleReportDataSource : RecordDataSource, IDataSource
     public static string Name => CommerceReportDataSets.PointOfSaleSource.Name;
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PointOfSaleReportDataSource>("Point of Sale");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PointOfSaleReportDataSource>("Point of sale");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PointOfSaleReportDataSource>("The store's registers and the shifts worked at them: their staff, the cash in the drawer, and what each shift sold.");

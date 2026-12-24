@@ -52,7 +52,7 @@ public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<LateFeePolicy>(LateFeePolicyKind, kind => kind
             .WithTitle(S["Late-fee policy"])
-            .WithDescription(S["a late-fee policy that charges overdue invoices a fixed or percent fee as linked debit notes, after grace days, repeating up to a limit or cap; turning one on or raising its fees is done on the Late fees page"])
+            .WithDescription(S["a late-fee policy that charges overdue invoices a fixed or percent fee as linked debit notes, after grace days, repeating up to a limit or cap; turning one on or raising its fees is done on the 'Late fees' page"])
             .WithPermission(InvoicingPermissions.ManageInvoicingSettings)
             .UseCatalogManager<ILateFeePolicyManager>()
             .WithProjection(policy => new

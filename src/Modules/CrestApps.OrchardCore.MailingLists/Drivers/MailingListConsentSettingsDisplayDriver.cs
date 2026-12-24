@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.MailingLists.Drivers;
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.MailingLists.Drivers;
 /// </summary>
 internal sealed class MailingListConsentSettingsDisplayDriver : SiteDisplayDriver<MailingListConsentSettings>
 {
+    private static readonly LocalizationSource _proofOfConsentSource = LocalizationSource.Create<MailingListConsentSettingsDisplayDriver>("Proof of consent");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ResumableSteps _steps;
@@ -41,7 +44,7 @@ internal sealed class MailingListConsentSettingsDisplayDriver : SiteDisplayDrive
 
     public override IDisplayResult Edit(ISite site, MailingListConsentSettings settings, BuildEditorContext context)
         => Initialize<MailingListConsentSettingsViewModel>("MailingListConsentSettings_Edit", model => model.RemoteAddressMode = settings.RemoteAddressMode)
-            .Location(l => l.Zone("Content", "1").Card(S["Proof of Consent"], "1"))
+            .Location(l => l.Zone("Content", "1").Card(_proofOfConsentSource, "1"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId);
 

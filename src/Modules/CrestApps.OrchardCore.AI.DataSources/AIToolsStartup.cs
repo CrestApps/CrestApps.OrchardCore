@@ -30,22 +30,22 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIDataSourcesTool>(ListAIDataSourcesTool.TheName)
-            .WithTitle(S["List AI Data Sources"])
-            .WithDescription(S["Lists the AI data sources (knowledge bases) with their source type, destination index and field mapping, with optional name search, source type filter, paging, or one data source by id. Also returns the source types that can be created on this site. Secrets are never returned."])
-            .WithCategory(S["AI Knowledge"])
+            .WithTitle(S["List AI data sources"])
+            .WithDescription(S["Lists the AI data sources (knowledge bases) with their source type, destination index and field mapping, with optional name search, source type filter, paging, or one data source by ID. Also returns the source types that can be created on this site. Secrets are never returned."])
+            .WithCategory(S["AI knowledge"])
             .Selectable();
 
         services.AddCoreAITool<SyncAIDataSourceTool>(SyncAIDataSourceTool.TheName)
-            .WithTitle(S["Sync AI Data Source"])
+            .WithTitle(S["Sync AI data source"])
             .WithDescription(S["Queues a full synchronization of one data source into its AI knowledge base index, which re-reads the source and generates embeddings in the background. Use it when answers are stale; it costs embedding tokens in proportion to the size of the source."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<SearchAIDataSourceTool>(SearchAIDataSourceTool.TheName)
-            .WithTitle(S["Search AI Data Source"])
+            .WithTitle(S["Search AI data source"])
             .WithDescription(S["Runs a test vector search of one data source for a query and returns the best matching chunks with their titles and references, as an assistant would receive them. Use it to check what a knowledge base returns before or after a change; it makes one embedding call."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .Selectable();
     }
 }

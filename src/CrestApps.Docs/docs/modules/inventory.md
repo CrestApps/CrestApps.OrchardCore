@@ -73,7 +73,7 @@ A stock item's level is `StockLevel.InStock` (more than the threshold available)
 - Handlers in the module:
   - `LowStockNotificationHandler` (with **Notifications**) sends `RanLow` changes to the enabled users of `InventorySettings.LowStockNotificationRoles`, at most 100.
   - `LowStockWorkflowHandler` (with **Workflows**) triggers `LowStockEvent` with the product as `ContentItem`, `StockItem`, `StockItemId`, `ContentItemId`, `VariantId`, `Sku`, `Title`, `Available`, `LowStockThreshold` and `SoldOut`, correlated by the stock item id.
-  - `StockSearchIndexHandler` (with **Product Listing**) refreshes the product's search record when it sold out or came back.
+  - `StockSearchIndexHandler` (with **Product listing**) refreshes the product's search record when it sold out or came back.
 
 ## Listings
 
@@ -132,7 +132,7 @@ With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties
 
 <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Inventory Agent about stock" start={162} end={214} />
 
-The **Inventory Agent** tells what is on hand, held and available to sell, adjusts the stock with your reason, moves stock between locations and works purchase orders: ask how many of a product are in stock, or to record a delivery. Tick it on the profile; the role needs **Access AI agent - Inventory Agent**.
+The **Inventory agent** tells what is on hand, held and available to sell, adjusts the stock with your reason, moves stock between locations and works purchase orders: ask how many of a product are in stock, or to record a delivery. Tick it on the profile; the role needs **Access AI agent - Inventory Agent**.
 
 ## Reports
 

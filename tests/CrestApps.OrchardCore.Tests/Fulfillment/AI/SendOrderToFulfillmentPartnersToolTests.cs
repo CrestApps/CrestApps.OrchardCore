@@ -210,7 +210,7 @@ public sealed class SendOrderToFulfillmentPartnersToolTests : IAsyncLifetime
         Assert.True(tools.TryGetValue(SendOrderToFulfillmentPartnersTool.TheName, out var tool));
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Fulfillment Partners", tool.Category);
+        Assert.Equal("Fulfillment partners", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.True(tool.RequiresApproval);
         Assert.Equal(SendOrderToFulfillmentPartnersTool.TheName, new SendOrderToFulfillmentPartnersTool().Name);

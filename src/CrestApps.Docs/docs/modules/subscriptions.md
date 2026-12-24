@@ -35,7 +35,7 @@ The module ships several composable features:
 Payment options are contributed by other modules rather than by dedicated Subscriptions sub-features:
 
 - **Stripe** — enable the **Stripe** module (`CrestApps.OrchardCore.Stripe`). When it is enabled alongside Subscriptions, the Stripe payment method is wired into the subscription checkout automatically; there is no separate *Subscriptions - Stripe* feature to switch on.
-- **Pay Later** — enable the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It contributes an offline pay-later option to the checkout framework for both subscriptions and one-time purchases.
+- **Pay later** — enable the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It contributes an offline pay-later option to the checkout framework for both subscriptions and one-time purchases.
 
 ## The Subscription part
 
@@ -59,7 +59,7 @@ Each content item of that type becomes a purchasable plan, editable and securabl
 Plans are listed by the [Product Listing](products#product-listing) feature, like any other product. There is no built-in plans page. To publish one:
 
 1. Enable **Product Listing** under **Tools** → **Features**.
-2. Create a **Product Listing** content item (**Commerce** → **Product Listings** or **Content** → **New** → **Product Listing**), give it a title and a permalink such as `plans`, choose **Only these product types** and tick your plan content types.
+2. Create a **Product listing** content item (**Commerce** → **Product listings** or **Content** → **New** → **Product listing**), give it a title and a permalink such as `plans`, choose **Only these product types** and tick your plan content types.
 3. Choose its default sort. **Recommended** orders the plans by the **Position** on their **Product** part (or their `Sort` value when they have none); *Price: low to high* is the other common choice.
 4. Plans rarely need filters, so untick **Show filters** and **Let visitors change the sort**, then publish it.
 
@@ -118,7 +118,7 @@ Receipts come from the **Send Payment Receipts** feature of the [Transactions](t
 Administrators get a **Subscriptions** admin area with two screens:
 
 - **Agreements** — every durable subscription agreement, filterable by status. From an agreement's detail page an administrator can cancel it (immediately or at the close of the paid period), pause billing, and resume it. Every one of those actions goes through the lifecycle service rather than editing the record, so an administrator cannot race a gateway webhook or the nightly sweep, and each action is written to the agreement's own history.
-- **My Plans** — the matching customer screen, where a subscriber sees what they subscribe to and cancels it themselves. Cancelling there defaults to ending at the close of the period they already paid for, because they bought that time.
+- **My plans** — the matching customer screen, where a subscriber sees what they subscribe to and cancels it themselves. Cancelling there defaults to ending at the close of the period they already paid for, because they bought that time.
 
 Payments, refunds, and outstanding balances live in the [Transactions](transactions) module rather than here, because they are not specific to subscriptions.
 
@@ -158,7 +158,7 @@ A background sweep runs every thirty minutes. It expires agreements whose grace 
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Subscriptions Agent about subscriptions" start={258} end={304} />
 
-The **Subscriptions Agent** lists subscriptions with their status in the chat, and pauses, resumes or cancels one. Tick it on the profile; the role needs **Access AI agent - Subscriptions Agent**.
+The **Subscriptions agent** lists subscriptions with their status in the chat, and pauses, resumes or cancels one. Tick it on the profile; the role needs **Access AI agent - Subscriptions Agent**.
 
 ## Renewals and cancellation
 
@@ -235,11 +235,11 @@ would be wrong, and a setting for each would never end, so the module raises wor
 
 | Workflow event | Raised when |
 | --- | --- |
-| **Subscription Started** | A subscriber's first payment settles and the agreement is created. |
-| **Subscription Renewed** | A cycle is paid, including a recovery from past due. |
-| **Subscription Past Due** | A renewal payment fails and the dunning window starts. |
-| **Subscription Canceled** | The customer, an administrator, or the gateway ends the agreement. |
-| **Subscription Expired** | The grace window elapses, or the agreed cycles are all billed. |
+| **Subscription started** | A subscriber's first payment settles and the agreement is created. |
+| **Subscription renewed** | A cycle is paid, including a recovery from past due. |
+| **Subscription past due** | A renewal payment fails and the dunning window starts. |
+| **Subscription canceled** | The customer, an administrator, or the gateway ends the agreement. |
+| **Subscription expired** | The grace window elapses, or the agreed cycles are all billed. |
 
 Each event carries the subscription id, title, owner, current and previous status, amount, the date access
 runs through, and the grace end date. Events are correlated by the subscription id, so one workflow can wait
@@ -312,7 +312,7 @@ from its name, so the sites stay apart without anybody inventing a prefix per pu
 
 The providers offered are the ones Orchard Core registers (`IEnumerable<DatabaseProvider>`). The editor needs **Manage subscriptions settings** (`ManageSubscriptionSettings`). The connection string is stored protected with ASP.NET Core data protection (purpose `SubscriptionOnboardingConnectionString`, in `SubscriptionOnboardingSettings.ProtectedConnectionString`) and is never sent back to the browser: leaving the field blank keeps the stored one, as long as the provider doesn't change. Choosing a provider that needs no connection string drops the stored one.
 
-Customers watch progress under **My Sites**. Administrators see every job under **Subscriptions** → **Site Provisioning**, including the abandoned ones. A waiting or failed job can be retried once the cause is fixed. A job waiting for its payment (Pay Later, a bank transfer) can't: it is created once the payment arrives, which `TenantProvisioningPaymentRelease` decides from a paid transaction of the site's obligation or from a fully paid installment plan that replaced it. Its **Check for the payment** button (`ReleasePaid`) runs the same check again; it never releases an unpaid site. Its **Abandon Site** button (`Abandon`) gives the job up, for an order that will never be paid. A payment that arrives for a site already given up unpaid is kept and nothing is built, so it is recorded as a payment issue for staff to refund or apply by hand. A site whose subscription has ended (expired, or canceled with no paid time left) is never built: a payment that arrives late abandons its job instead, with the error *The subscription this site was bought with ended before the site was built*, and so does a queued job that reaches setup after its subscription ended. A site whose subscription stopped being current while it was being built (paused, or lapsed during setup) is suspended as soon as it exists. An abandoned job has already dropped the administrator password, so it can't be retried: the administrator creates the site by hand and closes the job with **Mark as created** (`TenantProvisioningAdminController.MarkCreated`). That sets it to `Succeeded`, optionally with the site's URL. `TenantProvisioningJobActions` holds the rules for both buttons, and the screen and the actions share them.
+Customers watch progress under **My sites**. Administrators see every job under **Subscriptions** → **Site provisioning**, including the abandoned ones. A waiting or failed job can be retried once the cause is fixed. A job waiting for its payment (Pay Later, a bank transfer) can't: it is created once the payment arrives, which `TenantProvisioningPaymentRelease` decides from a paid transaction of the site's obligation or from a fully paid installment plan that replaced it. Its **Check for the payment** button (`ReleasePaid`) runs the same check again; it never releases an unpaid site. Its **Abandon Site** button (`Abandon`) gives the job up, for an order that will never be paid. A payment that arrives for a site already given up unpaid is kept and nothing is built, so it is recorded as a payment issue for staff to refund or apply by hand. A site whose subscription has ended (expired, or canceled with no paid time left) is never built: a payment that arrives late abandons its job instead, with the error *The subscription this site was bought with ended before the site was built*, and so does a queued job that reaches setup after its subscription ended. A site whose subscription stopped being current while it was being built (paused, or lapsed during setup) is suspended as soon as it exists. An abandoned job has already dropped the administrator password, so it can't be retried: the administrator creates the site by hand and closes the job with **Mark as created** (`TenantProvisioningAdminController.MarkCreated`). That sets it to `Succeeded`, optionally with the site's URL. `TenantProvisioningJobActions` holds the rules for both buttons, and the screen and the actions share them.
 
 ### What a sold site may enable
 

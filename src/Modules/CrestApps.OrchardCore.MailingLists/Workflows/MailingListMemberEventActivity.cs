@@ -27,7 +27,7 @@ public abstract class MailingListMemberEventActivity : EventActivity
 
     /// <inheritdoc/>
     public override LocalizedString Category
-        => S["Mailing Lists"];
+        => S["Mailing lists"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

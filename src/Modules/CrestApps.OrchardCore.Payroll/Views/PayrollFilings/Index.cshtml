@@ -9,7 +9,7 @@
 
 @if (string.IsNullOrEmpty(Model.EmployerId) && !EmployerOptions.Value.MultipleEmployers)
 {
-    <div class="alert alert-info">@T["Set up your company under Payroll > Management > Company first."]</div>
+    <div class="alert alert-info">@T["Set up your company under 'Payroll' > 'Management' > 'Company' first."]</div>
 }
 
 @if (!string.IsNullOrEmpty(Model.EmployerId))

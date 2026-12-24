@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.Drivers;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBase<A2AConnection>
 {
     private readonly IAIEndpointPolicy _endpointPolicy;
+
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<A2AConnectionDisplayDriver>("Authentication");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="A2AConnectionDisplayDriver"/> class.
@@ -64,9 +67,9 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
     {
         return Combine(
             Initialize<A2AConnectionFieldsViewModel>("A2AConnectionGeneral_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<A2AConnectionFieldsViewModel>("A2AConnectionAuthentication_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Authentication"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_authenticationSource, "20")));
     }
 
     private static void Populate(A2AConnection connection, A2AConnectionFieldsViewModel model)
@@ -85,17 +88,17 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Title is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The Endpoint is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint is required."]);
         }
         else if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The Endpoint must be a valid HTTP or HTTPS URL."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
         else if (!_endpointPolicy.IsAllowed(model.Endpoint))
         {

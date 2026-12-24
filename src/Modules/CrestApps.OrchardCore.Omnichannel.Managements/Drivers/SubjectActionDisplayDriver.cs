@@ -5,11 +5,15 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class SubjectActionDisplayDriver : DisplayDriver<SubjectAction>
 {
+    private static readonly LocalizationSource _dispositionSource = LocalizationSource.Create<SubjectActionDisplayDriver>("Disposition");
+    private static readonly LocalizationSource _communicationPreferencesSource = LocalizationSource.Create<SubjectActionDisplayDriver>("Communication preferences");
+
     private readonly ICatalog<OmnichannelDisposition> _dispositionsCatalog;
 
     internal readonly IStringLocalizer S;
@@ -26,9 +30,9 @@ internal sealed class SubjectActionDisplayDriver : DisplayDriver<SubjectAction>
     {
         return Combine(
             Initialize<SubjectActionViewModel>("SubjectActionFields_Edit", async model => await PopulateAsync(model, action))
-                .Location(l => l.Zone("Content", "1").Card(S["Disposition"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_dispositionSource, "10")),
             Initialize<SubjectActionViewModel>("SubjectActionCommunicationPreferences_Edit", async model => await PopulateAsync(model, action))
-                .Location(l => l.Zone("Content", "100").Card(S["Communication Preferences"], "90")));
+                .Location(l => l.Zone("Content", "100").Card(_communicationPreferencesSource, "90")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SubjectAction action, UpdateEditorContext context)

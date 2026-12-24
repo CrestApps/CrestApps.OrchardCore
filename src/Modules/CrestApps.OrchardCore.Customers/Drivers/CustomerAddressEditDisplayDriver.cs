@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Customers.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 internal sealed class CustomerAddressEditDisplayDriver : DisplayDriver<CustomerAddressViewModel>
 {
+    private static readonly LocalizationSource _addressSource = LocalizationSource.Create<CustomerAddressEditDisplayDriver>("Address");
+    private static readonly LocalizationSource _defaultsSource = LocalizationSource.Create<CustomerAddressEditDisplayDriver>("Defaults");
+
     internal readonly IStringLocalizer S;
 
     public CustomerAddressEditDisplayDriver(IStringLocalizer<CustomerAddressEditDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class CustomerAddressEditDisplayDriver : DisplayDriver<CustomerA
     {
         return Combine(
             Initialize<CustomerAddressViewModel>("CustomerAddress_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Address"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_addressSource, "10")),
             Initialize<CustomerAddressViewModel>("CustomerAddressDefaults_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Defaults"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_defaultsSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CustomerAddressViewModel model, UpdateEditorContext context)

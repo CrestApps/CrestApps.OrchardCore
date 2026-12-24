@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 using YesSql;
 
@@ -27,6 +28,8 @@ public class ReturnCourseworkTaskViewModel
 public sealed class CourseworkEventDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, CourseworkEventViewModel>
     where TActivity : CourseworkEventActivity
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create("Trigger", typeof(CourseworkEventDisplayDriver<>));
+
     private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
@@ -42,7 +45,7 @@ public sealed class CourseworkEventDisplayDriver<TActivity> : ActivityDisplayDri
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
     {
         return Initialize<CourseworkEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(TActivity activity, CourseworkEventViewModel model)
@@ -62,6 +65,8 @@ public sealed class CourseworkEventDisplayDriver<TActivity> : ActivityDisplayDri
 
 public sealed class ReturnCourseworkTaskDisplayDriver : ActivityDisplayDriver<ReturnCourseworkTask, ReturnCourseworkTaskViewModel>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<ReturnCourseworkTaskDisplayDriver>("Task");
+
     internal readonly IStringLocalizer S;
 
     public ReturnCourseworkTaskDisplayDriver(IStringLocalizer<ReturnCourseworkTaskDisplayDriver> stringLocalizer)
@@ -72,7 +77,7 @@ public sealed class ReturnCourseworkTaskDisplayDriver : ActivityDisplayDriver<Re
     public override IDisplayResult Edit(ReturnCourseworkTask activity, BuildEditorContext context)
     {
         return Initialize<ReturnCourseworkTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
     }
 
     protected override void EditActivity(ReturnCourseworkTask activity, ReturnCourseworkTaskViewModel model)

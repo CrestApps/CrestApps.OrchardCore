@@ -8,12 +8,16 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.OpenAI.Azure.Drivers;
 
 internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeployment>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Authentication");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -45,9 +49,9 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
 
         return Combine(
             Initialize<AzureSpeechDeploymentViewModel>("AzureSpeechDeployment_Edit", model => Populate(deployment, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Connection"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_connectionSource, "20")),
             Initialize<AzureSpeechDeploymentViewModel>("AzureSpeechDeploymentAuthentication_Edit", model => Populate(deployment, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "5.1").Card(_authenticationSource, "30")));
     }
 
     private void Populate(AIDeployment deployment, AzureSpeechDeploymentViewModel model)

@@ -351,7 +351,7 @@ public sealed class AssetsController : Controller
 
         if (reasons.Count > 0)
         {
-            await _notifier.WarningAsync(H["{0} can't be deleted: {1} Set its state to Retired instead.", item.Name, string.Join(" ", reasons)]);
+            await _notifier.WarningAsync(H["{0} can't be deleted: {1} Set its state to 'Retired' instead.", item.Name, string.Join(" ", reasons)]);
 
             return RedirectToAction(nameof(Details), new { id });
         }

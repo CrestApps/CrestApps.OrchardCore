@@ -20,7 +20,7 @@ The **AI Chat Session Analytics** feature captures detailed metrics about every 
 
 ### Enabling Analytics
 
-Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data Processing & Metrics** tab). The feature depends on **Reports** (`CrestApps.OrchardCore.Reports`), which is enabled with it. The reports are under **Reports** → **Artificial Intelligence Reports**: **AI Chat Session Analytics** (`/Admin/Reports/view/ai-chat-session-analytics`), **AI Chat Extracted Data** (`ai-chat-extracted-data`) and **AI Chat Conversion Goals** (`ai-chat-conversion-goals`), all gated by `ViewChatAnalytics`. **AI Usage Analytics** (`ai-usage-analytics`) belongs to the **AI Usage Analytics** feature, needs the same permission, and is listed under **Reports** → **Billing & Usage**.
+Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data processing and metrics** tab). The feature depends on **Reports** (`CrestApps.OrchardCore.Reports`), which is enabled with it. The reports are under **Reports** → **Artificial Intelligence Reports**: **AI Chat Session Analytics** (`/Admin/Reports/view/ai-chat-session-analytics`), **AI Chat Extracted Data** (`ai-chat-extracted-data`) and **AI Chat Conversion Goals** (`ai-chat-conversion-goals`), all gated by `ViewChatAnalytics`. **AI Usage Analytics** (`ai-usage-analytics`) belongs to the **AI Usage Analytics** feature, needs the same permission, and is listed under **Reports** → **Billing & Usage**.
 
 > **Note:** Session metrics collection is disabled by default. You must enable it per-profile in the profile editor.
 
@@ -35,7 +35,7 @@ Running and reading the reports is described in the User Manual under [Analytics
 
 ## Analytics Report
 
-The **AI Chat Session Analytics** report (`AIChatSessionAnalyticsReport`) gives a view of your AI chat performance in sections: the overview, sessions by time of day and by day of week (in the site's time zone), who chats, performance, resolution and conversion, and feedback. It is filtered by the Reports date range, which applies to the session start, and an optional AI profile. The three reports start on **All Time**, every session, as the old pages did (`DefaultDateRange => ReportDefaultDateRange.AllTime`), and take a single bound as "on or after" or "on or before"; relative ranges such as *Last 30 Days*, or custom dates, are a click away. Each section says what it measures, each figure has a tooltip, and a section with no data says how to start collecting it, such as turning on resolution detection. The performance section shows the average total, input and output tokens per session. The extracted data and conversion goals reports need an AI profile, since each profile extracts its own fields and has its own goals. The User Manual page [Analytics](../user-manual/ai/analytics.md#ai-chat-session-analytics) walks through the report with a screencast.
+The **AI Chat Session Analytics** report (`AIChatSessionAnalyticsReport`) gives a view of your AI chat performance in sections: the overview, sessions by time of day and by day of week (in the site's time zone), who chats, performance, resolution and conversion, and feedback. It is filtered by the Reports date range, which applies to the session start, and an optional AI profile. The three reports start on **All time**, every session, as the old pages did (`DefaultDateRange => ReportDefaultDateRange.AllTime`), and take a single bound as "on or after" or "on or before"; relative ranges such as *Last 30 Days*, or custom dates, are a click away. Each section says what it measures, each figure has a tooltip, and a section with no data says how to start collecting it, such as turning on resolution detection. The performance section shows the average total, input and output tokens per session. The extracted data and conversion goals reports need an AI profile, since each profile extracts its own fields and has its own goals. The User Manual page [Analytics](../user-manual/ai/analytics.md#ai-chat-session-analytics) walks through the report with a screencast.
 
 ---
 
@@ -218,7 +218,7 @@ Analytics events are stored as documents in the YesSql database using the AI col
 
 Session metrics collection is **disabled by default**. To enable it for a specific AI profile:
 
-Tick **Enable session metrics** in the analytics section of the profile editor's **Data Processing & Metrics** tab. The analytics fields only appear on profiles saved with the **Chat** type.
+Tick **Enable session metrics** in the analytics section of the profile editor's **Data processing and metrics** tab. The analytics fields only appear on profiles saved with the **Chat** type.
 
 When enabled, the following data is captured for each chat session:
 - Session start/end timestamps and duration
@@ -238,7 +238,7 @@ Ratings are per-session (not per-message). The most recent rating is stored and 
 
 ### Inactivity Timeout
 
-Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data Processing & Metrics** tab (default 30 minutes). The background task runs every 10 minutes to close inactive sessions.
+Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data processing and metrics** tab (default 30 minutes). The background task runs every 10 minutes to close inactive sessions.
 
 ### AI Resolution Detection
 
@@ -254,7 +254,7 @@ Conversion metrics allow you to define **custom goals** for each AI profile and 
 
 #### Configuring Conversion Goals
 
-Goals are added under **Enable conversion metrics** on the profile editor's **Data Processing & Metrics** tab (see [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics)). Each goal has:
+Goals are added under **Enable conversion metrics** on the profile editor's **Data processing and metrics** tab (see [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics)). Each goal has:
 
 - **Name**: A unique identifier for the goal (alphanumeric + underscores).
 - **Description**: Instructions for the AI on how to evaluate this goal. Required.
@@ -399,25 +399,25 @@ Retrieves detailed configuration for a specific AI profile including analytics s
 
 ## Post-Session Processing
 
-Post-session processing runs after a chat session is closed and performs AI-powered analysis on the full conversation transcript. Configure tasks in the **Data Processing & Metrics** tab of each AI profile.
+Post-session processing runs after a chat session is closed and performs AI-powered analysis on the full conversation transcript. Configure tasks in the **Data processing and metrics** tab of each AI profile.
 
 ### Task Types
 
 | Type | Description |
 | --- | --- |
-| **Predefined Options** | The AI selects one or more values from a predefined list. Used for dispositions, classifications, or any scenario where outcomes are known upfront. Each option has a **Value** (the identifier stored as the result) and an optional **Description** (helps the AI understand when to select this option). An **Allow Multiple Values** checkbox controls whether the AI can select more than one option. |
+| **Predefined options** | The AI selects one or more values from a predefined list. Used for dispositions, classifications, or any scenario where outcomes are known upfront. Each option has a **Value** (the identifier stored as the result) and an optional **Description** (helps the AI understand when to select this option). An **Allow multiple values** checkbox controls whether the AI can select more than one option. |
 | **Semantic** | The AI generates freeform text based on the provided instructions. Used for summaries, sentiment analysis, or any open-ended analysis task. |
 
 ### Configuring Tasks
 
-Tasks are configured under **Enable post-session processing** on the profile editor's **Data Processing & Metrics** tab; the fields are described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics). Rules enforced on save:
+Tasks are configured under **Enable post-session processing** on the profile editor's **Data processing and metrics** tab; the fields are described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics). Rules enforced on save:
 
 - Task names must be unique and use only letters, digits and underscores.
-- A **Predefined Options** task needs at least one option, and option values must be unique.
+- A **Predefined options** task needs at least one option, and option values must be unique.
 - Enabling post-session processing requires at least one task.
 - The **Instructions** field uses a Markdown editor, and tools selected on the post-session **Capabilities** tab are only available during post-session processing.
 
-For data extraction entries on the same **Data Processing & Metrics** tab, entry descriptions use multiline textareas so longer extraction guidance is easier to author and review.
+For data extraction entries on the same **Data processing and metrics** tab, entry descriptions use multiline textareas so longer extraction guidance is easier to author and review.
 
 ### Tool Capabilities
 

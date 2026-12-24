@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -53,6 +54,8 @@ internal sealed class UserAudienceConditionEvaluator : ConditionEvaluator<UserAu
 /// </summary>
 internal sealed class UserAudienceConditionDisplayDriver : DisplayDriver<Condition, UserAudienceCondition>
 {
+    private static readonly LocalizationSource _audienceSource = LocalizationSource.Create<UserAudienceConditionDisplayDriver>("Audience");
+
     private readonly IUserAudienceService _audiences;
 
     internal readonly IStringLocalizer S;
@@ -77,7 +80,7 @@ internal sealed class UserAudienceConditionDisplayDriver : DisplayDriver<Conditi
             model.Audiences = (await _audiences.ListAsync())
                 .Select(audience => new SelectListItem(audience.DisplayName, audience.Name, string.Equals(audience.Name, condition.AudienceName, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
-        }).Location(l => l.Zone("Content", "1").Card(S["Audience"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_audienceSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(UserAudienceCondition condition, UpdateEditorContext context)
     {

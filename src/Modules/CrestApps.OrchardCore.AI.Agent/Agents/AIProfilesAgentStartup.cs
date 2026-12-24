@@ -37,7 +37,7 @@ public sealed class AIProfilesAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Profiles Agent"];
+            agent.DisplayText = S["AI profiles agent"];
             agent.Description = S["Works with the site's AI profiles, the assistants and agents people chat with: lists and reads them, creates and edits their instructions and settings, sets which tools, tool instances and agents they use, checks what would stop one working, sends one a test message, lists and restores their saved versions and deletes them. It also manages AI profile templates, including speaking styles and guardrail topics, and AI personas. Hand it any job about AI assistants, AI agents, AI profiles and their capabilities, profile templates or personas. Pass the profile, template or persona names or ids and every setting the user gave."];
             agent.Instructions = """
                 You work with the site's AI profiles, agents, profile templates and personas.

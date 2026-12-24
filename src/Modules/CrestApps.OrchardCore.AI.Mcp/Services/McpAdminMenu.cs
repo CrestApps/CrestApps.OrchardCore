@@ -20,11 +20,11 @@ internal sealed class McpAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Model Context Protocol"], S["Model Context Protocol"].PrefixPosition(), mcp => mcp
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Model context protocol"], S["Model context protocol"].PrefixPosition(), mcp => mcp
                     .AddClass("ai-mcp")
                     .Id("aiMcp")
-                    .Add(S["MCP Hosts"], S["MCP Hosts"].PrefixPosition(), connections => connections
+                    .Add(S["MCP hosts"], S["MCP hosts"].PrefixPosition(), connections => connections
                         .AddClass("ai-mcp-connections")
                         .Id("aiMcpConnections")
                         .Action("Index", "Connections", "CrestApps.OrchardCore.AI.Mcp")

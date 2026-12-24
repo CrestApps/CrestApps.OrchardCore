@@ -2,7 +2,7 @@
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
-<zone Name="Title"><breadcrumb name="WorkforceAdherenceRuleSetsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add an Adherence Rule Set"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceAdherenceRuleSetsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add an adherence rule set"] : T["Edit {0}", Model.Name])" /></zone>
 
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger"></div>

@@ -23,7 +23,7 @@ The A2A Client feature allows your Orchard Core application to connect to extern
 
 ### Add a Connection
 
-Connections are managed under **Artificial Intelligence** → **Agent to Agent Hosts** (permission `ManageA2AConnections`). Each connection has a **Title**, an **Endpoint** (the base URL of the A2A host, e.g. `https://agents.example.com`; the agent card is automatically resolved at `/.well-known/agent-card.json`), and an **Authentication** method. The admin steps are in the User Manual under [A2A connections](../../user-manual/ai/tools-and-agents.md#a2a-connections).
+Connections are managed under **Artificial intelligence** → **Agent to agent hosts** (permission `ManageA2AConnections`). Each connection has a **Title**, an **Endpoint** (the base URL of the A2A host, e.g. `https://agents.example.com`; the agent card is automatically resolved at `/.well-known/agent-card.json`), and an **Authentication** method. The admin steps are in the User Manual under [A2A connections](../../user-manual/ai/tools-and-agents.md#a2a-connections).
 
 Each connection represents a single A2A host that may expose multiple agents through its agent card. A2A 1.0-style cards advertise protocol endpoints through `supportedInterfaces`; older cards that still expose a top-level URL are handled by the shared A2A client support.
 
@@ -38,22 +38,22 @@ The A2A client supports the same authentication types available for MCP SSE conn
 | Type | Description |
 |------|-------------|
 | **Anonymous** | No authentication (default). |
-| **API Key** | Sends an API key via a configurable HTTP header with an optional prefix. |
-| **Basic Authentication** | Standard HTTP Basic authentication with username and password. |
-| **OAuth 2.0 Client Credentials** | Acquires a Bearer token using the client credentials grant. |
-| **OAuth 2.0 + Private Key JWT** | Uses a PEM-encoded private key to sign a JWT client assertion. |
-| **OAuth 2.0 + Mutual TLS (mTLS)** | Authenticates using a client certificate (PFX/PKCS#12). |
+| **API key** | Sends an API key via a configurable HTTP header with an optional prefix. |
+| **Basic authentication** | Standard HTTP Basic authentication with username and password. |
+| **OAuth 2.0 client credentials** | Acquires a Bearer token using the client credentials grant. |
+| **OAuth 2.0 + private key JWT** | Uses a PEM-encoded private key to sign a JWT client assertion. |
+| **OAuth 2.0 + mutual TLS (mTLS)** | Authenticates using a client certificate (PFX/PKCS#12). |
 | **Custom Headers** | Sends arbitrary HTTP headers defined as a JSON object. |
 
 Sensitive fields (API keys, passwords, secrets, private keys, certificates) are encrypted at rest using ASP.NET Core Data Protection.
 
-For the OAuth-based options, **Token Endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
+For the OAuth-based options, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
 
 ---
 
 ## Assigning Agent Connections to AI Profiles
 
-Once connections are created, you can assign them to specific AI profiles, profile templates (Profile source), chat interactions, and the **AI Completion using Direct Config** workflow task: each of these editors has an **A2A Connections** section on its **Capabilities** tab. The section only renders when at least one connection exists.
+Once connections are created, you can assign them to specific AI profiles, profile templates (Profile source), chat interactions, and the **AI Completion using Direct Config** workflow task: each of these editors has an **A2A connections** section on its **Capabilities** tab. The section only renders when at least one connection exists.
 
 ---
 

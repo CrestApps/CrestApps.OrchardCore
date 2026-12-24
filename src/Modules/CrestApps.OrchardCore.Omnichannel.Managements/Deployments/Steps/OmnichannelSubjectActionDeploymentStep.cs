@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
 public sealed class OmnichannelSubjectActionDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<OmnichannelSubjectActionDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelSubjectActionDeploymentStep>("Omnichannel Subject Actions");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelSubjectActionDeploymentStep>("Omnichannel subject actions");
 
     /// <inheritdoc />
     public override string Name => OmnichannelDeploymentSteps.SubjectAction;

@@ -142,7 +142,7 @@ Almost every deferral has one cause: the service the admin page uses exists only
 | `withdrawApprovalRequest` | new-approvals | Not built: one click on the request's page, which `getApprovalRequest` links to and reports (`canWithdraw`). If wanted, it would call `ApprovalRequestAccess.CanWithdrawAsync` and `IApprovalService.CancelAsync` and ask for approval (a withdrawn request cannot be reopened) |
 | Bulk decide | new-approvals | Not built: each decision is final and acts on its subject; one approval prompt per request is the point |
 | `reassignApprovalRequest`, `remindApprovers` | new-approvals | Not built: the module has no reassign and no reminder service; reminders are the `approvals-reminder.recipe.json` workflow |
-| `requestApproval` | new-approvals | Not built: requests are submitted by the module that owns the subject (Payroll's pay run submission computes the subject version and scope) or by the **Request Approval** workflow task |
+| `requestApproval` | new-approvals | Not built: requests are submitted by the module that owns the subject (Payroll's pay run submission computes the subject version and scope) or by the **Request approval** workflow task |
 | Fulfillment request record kind | new-fulfillment | Not built: requests are operational records, not setup; the store is a `DocumentCatalog`, and `listRecords` has no status filter |
 | Fulfillment partner record kind | new-fulfillment | Not built: partners are `IFulfillmentProvider` code, and their settings are the `fulfillment-partners` settings group (`getSiteSettings`, `updateSiteSettings`) |
 | Partner connection test | new-fulfillment | Not built: no admin page calls `TestConnectionAsync`, and no provider exists yet |

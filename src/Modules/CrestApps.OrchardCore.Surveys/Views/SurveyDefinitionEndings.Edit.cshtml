@@ -18,6 +18,6 @@
     <template data-repeater-template>
         <partial name="_SurveyEndingRow" model="new SurveyRepeaterRowViewModel<SurveyEndingsEditViewModel> { Editor = Model, Prefix = prefix, RulesPrefix = rules, SharedName = defaultName }" />
     </template>
-    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Ending"]</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add ending"]</button>
     <span asp-validation-for="Endings" class="text-danger"></span>
 </div>

@@ -20,5 +20,5 @@ public sealed class CertificationExpiredEvent : SkillsEventActivity
     public override string Name => nameof(CertificationExpiredEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Certificate Expired"];
+    public override LocalizedString DisplayText => S["Certificate expired"];
 }

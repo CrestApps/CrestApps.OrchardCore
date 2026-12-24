@@ -62,7 +62,7 @@ The A2A Host supports the same authentication patterns as the MCP Server:
 | Authentication Type | Description |
 |---|---|
 | **None** | No authentication required. Suitable for development environments. |
-| **API Key** | Clients must provide an API key for access. |
+| **API key** | Clients must provide an API key for access. |
 | **OpenId** | Clients authenticate using OpenID Connect tokens. Enable the OrchardCore OpenIddict server feature for automatic integration. |
 
 ### Configuration

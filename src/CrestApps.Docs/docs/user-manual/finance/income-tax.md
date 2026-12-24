@@ -11,7 +11,7 @@ Taxes on income are set up in **Taxation**, not in Payroll: income tax withheld 
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Taxation** → **Income Tax Rules**, **Commerce** → **Taxation** → **Tables**, **Settings** → **Payroll**, and **Preview the Next Pay** on a pay profile |
+| **Menu** | **Commerce** → **Taxation** → **Income tax rules**, **Commerce** → **Taxation** → **Tables**, **Settings** → **Payroll**, and **Preview the next pay** on a pay profile |
 | **Permission** | Manage income tax rules for the rules (only Administrators have it until it is given to another role); View pay profiles for the preview |
 | **Feature** | Income Tax (turns on Tax Tables); a country pack such as United States Income Tax or Canada Income Tax |
 
@@ -23,7 +23,7 @@ The video goes through the rules of a country pack, a flat rate rule, state and 
 
 ## Add an income tax rule
 
-1. Open **Commerce** → **Taxation** → **Income Tax Rules** and choose **Add income tax rule**.
+1. Open **Commerce** → **Taxation** → **Income tax rules** and choose **Add income tax rule**.
 2. In the dialog **Which kind of income tax rule?**, choose the kind of rule. It can't be changed after you save, and the form shows only the fields that kind needs:
    - **Flat rate**: a rate on pay, such as Social Security, Medicare, unemployment insurance, CPP or EI.
    - **Share of another tax**: a multiple of another tax of the same pay, such as the employer's EI premium.
@@ -33,7 +33,7 @@ The video goes through the rules of a country pack, a flat rate rule, state and 
 3. Enter the **Name** shown on pay statements, a **Tax code** that stays the same for every version of the tax (such as US-SS or CA-CPP), and the **Jurisdiction** (such as US, US-CA, CA or CA-ON). The tax applies to employers registered in the jurisdiction; one below a country (with a dash) applies only to people who live or work there.
 4. When another agency collects the tax, enter it under **Collected by**: a province's tax that the CRA collects is collected by CA. Under **Not for people in**, list the jurisdictions the tax doesn't apply to, such as CA-QC for the Canada Pension Plan.
 5. Choose the **Income taxed** (income tax, pensionable earnings, insurable earnings, or one a country pack adds), the **Kinds of income** it is for when it isn't employment income, and who pays it: the earner or the payer. For a local tax, choose who it **Applies to** (anyone there, residents only, or nonresidents who work there), put rules of which only one may apply in the same group under **Only one of the group** (the lowest **priority** wins), and under **Election of** name the jurisdiction whose withholding certificate the rule reads, such as US-MI for a Michigan city.
-6. The form's cards are **The Tax**, the kind's own (**Rate**, **Share of Another Tax**, **Table**, **Bonuses and Commissions** or **Amount**) and **When**. Fill in the kind's own card:
+6. The form's cards are **The tax**, the kind's own (**Rate**, **Share of another tax**, **Table**, **Bonuses and commissions** or **Amount**) and **When**. Fill in the kind's own card:
    - **Flat rate**: the **Rate (%)**, or **Each payer has its own rate** when the agency gives each employer a rate (such as an unemployment insurance rate): each employer enters it under **Assigned rates** on its company page, and the rate here is used for one that has none. For a city tax with an amount per exemption, enter **Each exemption** (such as 600): the exemptions are read from the person's certificate. Add the limits the tax has: the **Wage base** (the most income taxed in a year), the **Wage threshold** (only a year's income above it is taxed, such as an additional rate on high earners or a pension plan's second tier), the **Yearly exemption** (an amount never taxed, taken off each pay in proportion to the pay periods of a year, such as the 3,500 basic exemption of the Canada Pension Plan) and the **Yearly maximum** (the most tax taken in a year).
    - **Share of another tax**: how many **Times** which tax code, such as 1.4 times CA-EI, and its **Yearly maximum**. Check **Each payer has its own multiplier** when an agency can give an employer its own, such as a reduced EI rate; the employer enters it under **Assigned rates**.
    - **Tax table or brackets**: how it is **Worked out** (a table, brackets or a threshold), the **Tax table** (under **Commerce** → **Taxation** → **Tables**, with rates as fractions: 0.1 for 10%), whether to **Work it out on a year's income**, whether **The person's election applies** with what **Each allowance** lowers a year's income by, and the rates for **Bonuses and commissions**.
@@ -91,6 +91,6 @@ Under **Settings** → **Payroll**, **Tax provider** says what works out taxes w
 
 ## Preview what a person will be paid
 
-On a pay profile, choose **Preview the Next Pay**. The page, **Next Pay of** the person's name, works out the current period of the person's pay schedule from the hours and amounts there are now, the pay items and the income tax rules. It shows each line, the taxes, net pay and how it is paid, with any warning (such as a deduction cut because pay was too small). Nothing is kept.
+On a pay profile, choose **Preview the next pay**. The page, **Next Pay of** the person's name, works out the current period of the person's pay schedule from the hours and amounts there are now, the pay items and the income tax rules. It shows each line, the taxes, net pay and how it is paid, with any warning (such as a deduction cut because pay was too small). Nothing is kept.
 
 <YouTube video="payroll-pay-items" title="Video of the pay preview" start={192} end={259} />

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.DataSources.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
 internal sealed class AIProfileDataSourceDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileDataSourceDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<AIProfileDataSourceDisplayDriver>("Data source");
+
     private readonly ISiteService _siteService;
     private readonly IODataValidator _oDataValidator;
     private readonly IAIDataSourceStore _dataSourceStore;
@@ -44,17 +48,17 @@ internal sealed class AIProfileDataSourceDisplayDriver : DisplayDriver<AIProfile
         var dataSourceResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSources_Edit", async model =>
         {
             await PopulateViewModelAsync(profile, model);
-        }).Location(l => l.Zone("Content", "4").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"));
+        }).Location(l => l.Zone("Content", "4").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         var parametersResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSourceParameters_Edit", async model =>
         {
             await PopulateViewModelAsync(profile, model);
-        }).Location(l => l.Zone("Content", "5").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"));
+        }).Location(l => l.Zone("Content", "5").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         var retrievalParametersResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSourceRetrieval_Edit", async model =>
         {
             await PopulateViewModelAsync(profile, model);
-        }).Location(l => l.Zone("Content", "6").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"));
+        }).Location(l => l.Zone("Content", "6").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         return Combine(dataSourceResult, parametersResult, retrievalParametersResult);
     }

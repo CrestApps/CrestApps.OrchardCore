@@ -244,7 +244,7 @@ public sealed class MarketingMailingListCampaignTests
         var listErrors = await RecipeRoundTrip.RunAsync(new MarketingCampaignsStep(withoutList, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>(), [MailingListsAudience().Object]), recipe);
 
         // Assert
-        Assert.Equal(["The campaign 'News' goes to a mailing list. Turn on the Mailing Lists feature first."], featureErrors);
+        Assert.Equal(["The campaign 'News' goes to a mailing list. Turn on the 'Mailing lists' feature first."], featureErrors);
         Assert.Equal(["The campaign 'News' goes to a mailing list that doesn't exist. Import the mailing lists first."], listErrors);
         Assert.Empty(withoutFeature.Entries);
         Assert.Empty(withoutList.Entries);

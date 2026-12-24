@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -42,7 +43,7 @@ public sealed class TicketEventDisplayDriver<TActivity> : ActivityDisplayDriver<
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
     {
         return Initialize<TicketEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(TActivity activity, TicketEventViewModel model)
@@ -217,7 +218,7 @@ public sealed class TicketTaskDisplayDriver<TActivity> : ActivityDisplayDriver<T
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
     {
         return Initialize<TicketTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(TActivity activity, TicketTaskViewModel model)

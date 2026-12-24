@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class MerchantTaxRegistrationFilingDisplayDriver : DisplayDriver<MerchantTaxRegistration>
 {
+    private static readonly LocalizationSource _returnsSource = LocalizationSource.Create<MerchantTaxRegistrationFilingDisplayDriver>("Returns");
+
     private readonly ITaxReturnService _returns;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -73,7 +76,7 @@ internal sealed class MerchantTaxRegistrationFilingDisplayDriver : DisplayDriver
                     .Select(candidate => new SelectListItem(_localizerFactory.Localize(candidate.DisplayName).Value, candidate.Name))
                     .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase),
             ];
-        }).Location(l => l.Zone("Content", "5").Card(S["Returns"], "30"));
+        }).Location(l => l.Zone("Content", "5").Card(_returnsSource, "30"));
 
     public override async Task<IDisplayResult> UpdateAsync(MerchantTaxRegistration registration, UpdateEditorContext context)
     {

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -12,6 +13,11 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreateViewModel>
 {
+    private static readonly LocalizationSource _requesterSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Requester");
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Routing");
+    private static readonly LocalizationSource _messageSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Message");
+    private static readonly LocalizationSource _protectedInformationSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Protected information");
+
     /// <summary>
     /// The group of the cards above the ticket type's fields: who the ticket is for and where it goes.
     /// </summary>
@@ -38,16 +44,16 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
     {
         return Combine(
             Initialize<TicketCreateViewModel>("TicketCreateRequester_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Requester"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_requesterSource, "10"))
                 .OnGroup(RequestGroup),
             Initialize<TicketCreateViewModel>("TicketCreateRouting_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Routing"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_routingSource, "20"))
                 .OnGroup(RequestGroup),
             Initialize<TicketCreateViewModel>("TicketCreateMessage_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Message"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_messageSource, "10"))
                 .OnGroup(MessageGroup),
             Initialize<TicketCreateViewModel>("TicketCreateProtected_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Protected Information"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_protectedInformationSource, "20"))
                 .OnGroup(MessageGroup));
     }
 

@@ -53,12 +53,12 @@ public sealed class B2BAccountsAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["B2B Accounts"], S["B2B Accounts"].PrefixPosition("3"), accounts => accounts
+                .Add(S["B2B accounts"], S["B2B accounts"].PrefixPosition("3"), accounts => accounts
                     .Id("commerceB2BAccounts")
                     .Action(accountsRoute)
                     .Permission(B2BAccountsPermissions.ManageB2BAccounts)
                     .LocalNav())
-                .Add(S["Price Lists"], S["Price Lists"].PrefixPosition("3.1"), priceLists => priceLists
+                .Add(S["Price lists"], S["Price lists"].PrefixPosition("3.1"), priceLists => priceLists
                     .Id("commercePriceLists")
                     .Action(_priceLists)
                     .Permission(B2BAccountsPermissions.ManageB2BAccounts)

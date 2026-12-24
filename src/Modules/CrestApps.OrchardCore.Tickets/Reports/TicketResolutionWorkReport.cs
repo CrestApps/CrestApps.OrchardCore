@@ -33,7 +33,7 @@ internal sealed class TicketResolutionWorkReport : IReport
 
     public static string Name => "tickets-resolution-work-time";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketResolutionWorkReport>("Ticket Resolution and Work Time");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketResolutionWorkReport>("Ticket resolution and work time");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketResolutionWorkReport>("For the tickets solved in the period: how long they took against the time people worked on them, the people on each ticket and the touch ratio, by desk, priority, ticket type and assignee.");
 

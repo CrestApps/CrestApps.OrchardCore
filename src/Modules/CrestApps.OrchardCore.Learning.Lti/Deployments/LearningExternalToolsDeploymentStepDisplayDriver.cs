@@ -2,6 +2,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Lti.Deployments;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Learning.Lti.Deployments;
 /// </summary>
 internal sealed class LearningExternalToolsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningExternalToolsDeploymentStep>
 {
+    private static readonly LocalizationSource _externalToolsSource = LocalizationSource.Create<LearningExternalToolsDeploymentStepDisplayDriver>("External tools");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -29,5 +32,5 @@ internal sealed class LearningExternalToolsDeploymentStepDisplayDriver : Display
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(LearningExternalToolsDeploymentStep step, BuildEditorContext context)
-        => View("LearningExternalToolsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["External Tools"], "10"));
+        => View("LearningExternalToolsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_externalToolsSource, "10"));
 }

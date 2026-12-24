@@ -31,19 +31,19 @@ Logic shows each respondent only what applies to them.
 
 A rule may read only questions on the same page or earlier pages. When an earlier answer changes so that a question hides, its answer is removed.
 
-**Required when** decides when an answer is required. **Can be answered when** decides when the question can be answered; otherwise it shows read-only. A choice has **Show this choice only when**, and a page has **When the Page Shows**. A question, a page and a branch can also have a formula (**And this formula holds**), such as `[age] >= 18`, checked on the server.
+**Required when** decides when an answer is required. **Can be answered when** decides when the question can be answered; otherwise it shows read-only. A choice has **Show this choice only when**, and a page has **When the page shows**. A question, a page and a branch can also have a formula (**And this formula holds**), such as `[age] >= 18`, checked on the server.
 
 ## Jump to a later page or an ending
 
 <YouTube video="surveys-logic" title="Video of branches that jump to a later page or an ending" start={250} end={293} />
 
-In the page editor, under **Branches**, select **Add Branch**, set the rule (and, if you need one, a formula) and **Go to** a later page or an ending. When respondents leave the page, the first branch whose rule holds is used.
+In the page editor, under **Branches**, select **Add branch**, set the rule (and, if you need one, a formula) and **Go to** a later page or an ending. When respondents leave the page, the first branch whose rule holds is used.
 
 ## Endings
 
 <YouTube video="surveys-settings-and-endings" title="Video of the endings of a survey" start={229} end={289} />
 
-In **Survey Settings** → **Endings**, each ending has a **Title**, a **Code**, a **Message**, an optional **Redirect to**, an **Outcome** (**Completed** or **Screened out**) and **Use this ending when**. **Add Ending** adds another. After the last page, the first ending whose rule holds is used, else the **Default ending**: the round button in front of an ending marks it.
+In **Survey settings** → **Endings**, each ending has a **Title**, a **Code**, a **Message**, an optional **Redirect to**, an **Outcome** (**Completed** or **Screened out**) and **Use this ending when**. **Add ending** adds another. After the last page, the first ending whose rule holds is used, else the **Default ending**: the round button in front of an ending marks it.
 
 ## Variables and quotas
 
@@ -51,7 +51,7 @@ In **Survey Settings** → **Endings**, each ending has a **Title**, a **Code**,
 
 <YouTube video="surveys-variables-quotas-and-pools" title="Video of quotas that close part of a survey" start={144} end={195} />
 
-In **Survey Settings**, the **Variables** tab holds values a survey keeps besides its answers, such as a hidden value or a calculated one, and the **Quotas** tab limits how many responses of a kind the survey takes.
+In **Survey settings**, the **Variables** tab holds values a survey keeps besides its answers, such as a hidden value or a calculated one, and the **Quotas** tab limits how many responses of a kind the survey takes.
 
 ## Pools and random order
 
@@ -59,10 +59,10 @@ In **Survey Settings**, the **Variables** tab holds values a survey keeps beside
 
 <YouTube video="surveys-variables-quotas-and-pools" title="Video of question pools" start={219} end={262} />
 
-A page's **Question order** can be **Shuffled (pinned questions keep their place)**. A pool (**Add Pool**) shows each respondent a number of its questions (**Questions drawn**), at random, and can draw from a [question bank](./question-banks.md). **Present evenly** shows the least-shown questions first. Each respondent keeps the same draw when they come back.
+A page's **Question order** can be **Shuffled (pinned questions keep their place)**. A pool (**Add pool**) shows each respondent a number of its questions (**Questions drawn**), at random, and can draw from a [question bank](./question-banks.md). **Present evenly** shows the least-shown questions first. Each respondent keeps the same draw when they come back.
 
 ## Logic overview
 
 <YouTube video="surveys-logic" title="Video of the Logic Overview" start={293} end={329} />
 
-Select **Logic** in the survey's menu to open **Logic Overview**, which reads the rules of the draft in plain words, with the **Problems to Fix Before Publishing**.
+Select **Logic** in the survey's menu to open **Logic overview**, which reads the rules of the draft in plain words, with the **Problems to fix before publishing**.

@@ -10,7 +10,7 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **B2B Accounts**, **Commerce** → **Price Lists** |
+| **Menu** | **Commerce** → **B2B accounts**, **Commerce** → **Price lists** |
 | **Permission** | Manage B2B accounts (the **Members** card also needs Manage the users who sign in for accounts) |
 | **Feature** | Accounts B2B (it needs Accounts and Orders) |
 
@@ -28,7 +28,7 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 4. Fill in **Payment terms** and the other sections below, and click **Publish**.
 5. Once the members are saved, give a buyer an **Order limit** under **Buyers** if their bigger orders need approval.
 
-**Commerce** → **B2B Accounts** lists the accounts that buy as a business. Its search box holds the term `b2b:true`; change it to `b2b:false` to list the accounts that do not, or add a name after it to find one account. A user is a member of one account, and buys for it. Switch **This account buys as a business** off to let its buyers buy for themselves again; its orders keep the account.
+**Commerce** → **B2B accounts** lists the accounts that buy as a business. Its search box holds the term `b2b:true`; change it to `b2b:false` to list the accounts that do not, or add a name after it to find one account. A user is a member of one account, and buys for it. Switch **This account buys as a business** off to let its buyers buy for themselves again; its orders keep the account.
 
 When a buyer's email is the email of one of the account's contacts, the buyer is linked to that contact, and the account's page shows a **Contact** link next to them.
 
@@ -69,7 +69,7 @@ The account's **Locations** are the places it has orders shipped to. At checkout
 
 A **price list** gives the accounts on it their own prices.
 
-1. On **Commerce** → **Price Lists**, click **Add Price List**.
+1. On **Commerce** → **Price lists**, click **Add price list**.
 2. Name it, such as *Wholesale*. Only staff see the name.
 3. Enter a **Percentage off everything else** if you like, such as 10.
 4. Under **Prices by SKU**, enter a SKU and its price for each unit on each line, apart by a comma, such as *HAT-22069, 24.50*. Paste them from a spreadsheet if you have many. A variant's own SKU prices that variant.
@@ -126,7 +126,7 @@ To stop a key working, tick **Make a new key** and publish, or turn punchout off
 
 ## Moving price lists to another site
 
-Price lists can be exported with the **Price Lists** deployment step and imported with a recipe. Accounts, with their business settings, move with the ordinary content export.
+Price lists can be exported with the **Price lists** deployment step and imported with a recipe. Accounts, with their business settings, move with the ordinary content export.
 
 ## Related pages
 

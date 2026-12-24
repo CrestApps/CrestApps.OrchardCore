@@ -72,7 +72,7 @@ Every commerce record is a document in the tenant's own database, and digital fi
 | Permission | Feature | For |
 | --- | --- | --- |
 | **Manage orders** | Orders | Seeing every order, and refunding, canceling, annotating and resending them |
-| **View own orders** | Orders | Customers, for **My Orders** |
+| **View own orders** | Orders | Customers, for **My orders** |
 | **Ship orders and update their shipments** | Shipping | Warehouse staff |
 | **Manage shipping zones, methods and settings** | Shipping | Whoever sets shipping prices |
 | **Manage inventory** / **View inventory** | Inventory | Receiving and counting stock / looking it up |

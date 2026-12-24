@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Orders.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Orders.Drivers;
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 internal sealed class GiftCardEditDisplayDriver : DisplayDriver<GiftCardEditViewModel>
 {
+    private static readonly LocalizationSource _recipientSource = LocalizationSource.Create<GiftCardEditDisplayDriver>("Recipient");
+
     internal readonly IStringLocalizer S;
 
     public GiftCardEditDisplayDriver(IStringLocalizer<GiftCardEditDisplayDriver> stringLocalizer)
@@ -23,9 +26,9 @@ internal sealed class GiftCardEditDisplayDriver : DisplayDriver<GiftCardEditView
     {
         return Combine(
             Initialize<GiftCardEditViewModel>("GiftCardEditRecipient_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Recipient"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_recipientSource, "10")),
             Initialize<GiftCardEditViewModel>("GiftCardEditSettings_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Settings"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.Settings, "20")));
     }
 
     /// <inheritdoc/>

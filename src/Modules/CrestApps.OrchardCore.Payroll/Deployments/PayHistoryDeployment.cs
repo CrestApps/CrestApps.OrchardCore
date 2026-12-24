@@ -105,6 +105,8 @@ internal sealed class PayHistoryDeploymentSource : DeploymentSourceBase<PayHisto
 
 internal sealed class PayHistoryDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, PayHistoryDeploymentStep>
 {
+    private static readonly LocalizationSource _payHistorySource = LocalizationSource.Create<PayHistoryDeploymentStepDisplayDriver>("Pay history");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -123,7 +125,7 @@ internal sealed class PayHistoryDeploymentStepDisplayDriver : DisplayDriver<Depl
             View("PayHistoryDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(PayHistoryDeploymentStep step, BuildEditorContext context)
-        => View("PayHistoryDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Pay History"], "10"));
+        => View("PayHistoryDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_payHistorySource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayHistoryDeploymentStep step, UpdateEditorContext context)
     {

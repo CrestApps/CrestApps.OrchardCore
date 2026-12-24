@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.TextBlock;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Infrastructure.Html;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -12,6 +14,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class TextBlockSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<TextBlockSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<TextBlockSettingsDisplayDriver>("Text block settings");
+
     private readonly IHtmlSanitizerService _htmlSanitizer;
 
     /// <summary>
@@ -31,7 +35,8 @@ public sealed class TextBlockSettingsDisplayDriver : SurveyControlSettingsDispla
     protected override string ControlType => SurveyControlNames.TextBlock;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Text Block Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, TextBlockSettings settings, UpdateEditorContext context)

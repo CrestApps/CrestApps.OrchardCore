@@ -52,7 +52,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(WorkforceSchedulingAgentName, agent =>
         {
-            agent.DisplayText = S["Workforce Scheduling Agent"];
+            agent.DisplayText = S["Workforce scheduling agent"];
             agent.Description = S["Works with the shift schedules of the teams the user manages: lists and reads schedule periods, starts draft schedules, adds, changes and removes draft shifts, fills a draft from rotations, another period or the auto-scheduler, checks it against the labor rules, publishes it, changes published shifts and deletes drafts. It also says who is working, finds cover for a shift, lists labor rule overrides, and posts, gives out and cancels open shifts. Hand it any job about rosters, shift schedules, shifts, cover or open shifts. Pass the team and worker names, the dates, the shift times and the reasons the user gave."];
             agent.Instructions = """
                 You work with the shift schedules of the teams the user manages.
@@ -88,7 +88,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(WorkforceRequestsAgentName, agent =>
         {
-            agent.DisplayText = S["Workforce Requests Agent"];
+            agent.DisplayText = S["Workforce requests agent"];
             agent.Description = S["Works with the time-off requests and shift trades of the teams the user manages: lists the requests and approves, declines or cancels them, reads a worker's time-off balances and ledger, adjusts a balance, assigns or removes time-off policies, and lists, offers and decides shift trades and giveaways. Hand it any job about the team's vacation, sick days or other time off, time-off balances and policies, or shift swaps and giveaways. Pass the worker and team names, the dates, the time-off type or policy, the hours and the reasons the user gave."];
             agent.Instructions = """
                 You work with time off and shift trades for the teams the user manages.
@@ -117,7 +117,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(TimeAndAttendanceAgentName, agent =>
         {
-            agent.DisplayText = S["Time and Attendance Agent"];
+            agent.DisplayText = S["Time and attendance agent"];
             agent.Description = S["Works with timesheets, punches, attendance and tracked time: lists, prepares and reads timesheets, approves them, sends them back or reopens them, adds, corrects and removes punches and manual lines, decides punch corrections, confirms or excuses attendance exceptions such as late, absent or missed punches, reads a worker's time clock setup, and approves or waives predictability pay. It also lists, totals, adds, changes and deletes Time Tracker entries, and compares a pay run with the one before it. Hand it any job about timesheets, punches, clock-ins, attendance, hours worked or what changed in a pay run. Pass the worker and team names, the pay period or dates, the times and the reasons the user gave."];
             agent.Instructions = """
                 You work with timesheets, punches, attendance and tracked time.
@@ -152,7 +152,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(MyWorkAgentName, agent =>
         {
-            agent.DisplayText = S["My Work Agent"];
+            agent.DisplayText = S["My work agent"];
             agent.Description = S["Works with the signed-in staff member's own work: clocks them in or out or onto a break and says whether they are clocked in, lists their own shifts, gives their time-off balances and asks for time off for them, lists the open shifts they can pick up and claims one or withdraws a claim, and explains their own pay statement. Hand it any job a person asks about their own time clock, schedule, time off, open shifts or pay. Pass the dates, the time-off type, the shift and the pay statement number the user gave."];
             agent.Instructions = """
                 You work with the signed-in person's own time clock, shifts, time off and pay; your tools never act for anyone else.

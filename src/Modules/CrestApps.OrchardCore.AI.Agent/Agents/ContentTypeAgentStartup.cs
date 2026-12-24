@@ -34,7 +34,7 @@ public sealed class ContentTypeAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Content Type Agent"];
+            agent.DisplayText = S["Content type agent"];
             agent.Description = S["Works with the site's content definitions: lists and reads content types, content parts and the available field types, adds, changes and removes the parts of a content type and the fields of a part, creates or updates types and parts from a recipe, deletes content types and parts, and lists the template names used to show a type. Hand it any job about content types, content parts, fields or how a type is built. Pass the type, part and field names, the field types and the settings the user gave."];
             agent.Instructions = """
                 You work with the site's content types, content parts and fields.

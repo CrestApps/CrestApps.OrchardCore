@@ -11,7 +11,7 @@ public sealed class EmailConnectionNotSecureException : Exception
     /// </summary>
     /// <param name="host">The mail server's host.</param>
     public EmailConnectionNotSecureException(string host)
-        : base($"The mail server at '{host}' did not offer an encrypted connection, so the password was not sent. Choose STARTTLS or SSL/TLS, or None to send it unencrypted.")
+        : base($"The mail server at '{host}' did not offer an encrypted connection, so the password was not sent. Choose STARTTLS or SSL/TLS, or 'None' to send it unencrypted.")
     {
         Host = host;
     }

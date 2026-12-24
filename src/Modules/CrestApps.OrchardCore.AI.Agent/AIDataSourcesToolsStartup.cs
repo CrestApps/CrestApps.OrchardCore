@@ -36,17 +36,17 @@ public sealed class AIDataSourcesToolsStartup : StartupBase
         services.AddScoped<IAIRunningAssistantGuard, AIRunningAssistantGuard>();
 
         services.AddCoreAITool<SaveAIDataSourceTool>(SaveAIDataSourceTool.TheName)
-            .WithTitle(S["Save AI Data Source"])
-            .WithDescription(S["Creates an AI data source of a given source type, or updates an existing one by id. Use it after listAIDataSources shows the source types; an existing data source whose configuration is locked can only be renamed. Prefer a data connection or the default connection over typing credentials; credentials are never taken."])
-            .WithCategory(S["AI Knowledge"])
+            .WithTitle(S["Save AI data source"])
+            .WithDescription(S["Creates an AI data source of a given source type, or updates an existing one by ID. Use it after listAIDataSources shows the source types; an existing data source whose configuration is locked can only be renamed. Prefer a data connection or the default connection over typing credentials; credentials are never taken."])
+            .WithCategory(S["AI knowledge"])
             .AsWrite()
             .RequireApproval()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIDataSourceTool>(DeleteAIDataSourceTool.TheName)
-            .WithTitle(S["Delete AI Data Source"])
+            .WithTitle(S["Delete AI data source"])
             .WithDescription(S["Deletes an AI data source. Profiles, web crawlers and file sources that point at it stop having knowledge to search; this cannot be undone."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .AsDestructive()
             .Selectable();
     }

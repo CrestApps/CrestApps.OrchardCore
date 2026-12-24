@@ -268,7 +268,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             if (eventId.Length > InvoiceIndexProvider.IdLength * 2)
             {
-                return result.Fail(S["The event id can be at most {0} characters.", InvoiceIndexProvider.IdLength * 2]);
+                return result.Fail(S["The event ID can be at most {0} characters.", InvoiceIndexProvider.IdLength * 2]);
             }
 
             var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockPrefix + meter.ItemId + ":" + eventId, _lockTimeout, _lockExpiration);

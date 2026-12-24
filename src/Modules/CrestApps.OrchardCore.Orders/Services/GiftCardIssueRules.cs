@@ -56,7 +56,7 @@ internal static class GiftCardIssueRules
 
         if (sendEmail && string.IsNullOrWhiteSpace(recipientEmail))
         {
-            yield return ("RecipientEmail", S["Enter the email to send the card to, or clear Email the card."]);
+            yield return ("RecipientEmail", S["Enter the email to send the card to, or clear 'Email the card'."]);
         }
     }
 }

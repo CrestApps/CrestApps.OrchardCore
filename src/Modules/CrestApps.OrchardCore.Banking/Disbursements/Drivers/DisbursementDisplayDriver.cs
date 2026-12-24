@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Drivers;
 /// </summary>
 internal sealed class DisbursementDisplayDriver : DisplayDriver<Disbursement>
 {
+    private static readonly LocalizationSource _paymentSource = LocalizationSource.Create<DisbursementDisplayDriver>("Payment");
+    private static readonly LocalizationSource _payeeSource = LocalizationSource.Create<DisbursementDisplayDriver>("Payee");
+
     private readonly IBankAccountManager _bankAccounts;
     private readonly IDisbursementService _disbursementService;
 
@@ -99,9 +103,9 @@ internal sealed class DisbursementDisplayDriver : DisplayDriver<Disbursement>
 
         return Combine(
             Initialize<DisbursementViewModel>("DisbursementFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Payment"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_paymentSource, "10")),
             Initialize<DisbursementViewModel>("DisbursementPayee_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Payee"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_payeeSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Disbursement disbursement, UpdateEditorContext context)

@@ -4,7 +4,7 @@
     <div class="ocat-end">
         <div class="form-check">
             <input asp-for="Enabled" type="checkbox" class="form-check-input" />
-            <label asp-for="Enabled" class="form-check-label">@T["Offer Pay Later at checkout"]</label>
+            <label asp-for="Enabled" class="form-check-label">@T["Offer pay later at checkout"]</label>
             <span class="hint dashed">@T["The buyer confirms now and pays the invoice by its due date, from their account. Works for subscriptions too."]</span>
         </div>
     </div>
@@ -19,7 +19,7 @@
                 <option value="">@T["A number of days"]</option>
             </select>
             <span asp-validation-for="PaymentTermId"></span>
-            <span class="hint">@T["When a Pay Later balance is due. A customer who has a payment term of their own, on their billing profile, gets theirs instead. Payment terms are kept under Commerce > Payment Terms."]</span>
+            <span class="hint">@T["When a Pay later balance is due. A customer who has a payment term of their own, on their billing profile, gets theirs instead. Payment terms are kept under 'Commerce' > 'Payment terms'."]</span>
         </div>
     </div>
 }
@@ -29,7 +29,7 @@
     <div class="ocat-limited">
         <input asp-for="NetTermDays" type="number" min="0" class="form-control" />
         <span asp-validation-for="NetTermDays"></span>
-        <span class="hint">@T["The number of days a Pay Later balance is allowed before it is due, when no payment term applies. The due date drives the reminder cadence. Use 0 to record the balance without a due date."]</span>
+        <span class="hint">@T["The number of days a Pay later balance is allowed before it is due, when no payment term applies. The due date drives the reminder cadence. Use 0 to record the balance without a due date."]</span>
     </div>
 </div>
 

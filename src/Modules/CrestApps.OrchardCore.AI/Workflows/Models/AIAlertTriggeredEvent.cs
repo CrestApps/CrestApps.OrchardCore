@@ -29,7 +29,7 @@ public sealed class AIAlertTriggeredEvent : EventActivity
     public override LocalizedString DisplayText => S["AI Alert Triggered"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

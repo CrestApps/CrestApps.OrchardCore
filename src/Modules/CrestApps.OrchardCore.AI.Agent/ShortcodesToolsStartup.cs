@@ -27,7 +27,7 @@ public sealed class ShortcodesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListShortcodesTool>(ListShortcodesTool.TheName)
-            .WithTitle(S["List Shortcodes"])
+            .WithTitle(S["List shortcodes"])
             .WithDescription(S["Lists every shortcode available on the site (built-in and template-based) with its hint, usage, default value and categories. Use it to learn which shortcodes can be used in HTML or Markdown bodies before writing content."])
             .WithCategory(S["Design"])
             .Selectable();

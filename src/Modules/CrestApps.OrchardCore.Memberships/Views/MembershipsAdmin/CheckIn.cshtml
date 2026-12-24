@@ -15,7 +15,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="MembershipsCheckIn" title="@T["Member Check-In"]" />
+    <breadcrumb name="MembershipsCheckIn" title="@T["Member check-in"]" />
 </zone>
 
 @if (result is not null)
@@ -82,7 +82,7 @@
             <label asp-for="Card" class="form-label">@T["Member card"]</label>
             <div class="input-group input-group-lg">
                 <input asp-for="Card" class="form-control font-monospace" autofocus required maxlength="40" placeholder="@T["Scan or type the card number"]" />
-                <button type="submit" class="btn btn-primary">@T["Check In"]</button>
+                <button type="submit" class="btn btn-primary">@T["Check in"]</button>
             </div>
             <span class="hint">@T["A scanner reads the QR code on the member's card or phone. Each check-in uses one visit of a visit pack or drop-in pass; checking in again the same day uses none."]</span>
         </form>

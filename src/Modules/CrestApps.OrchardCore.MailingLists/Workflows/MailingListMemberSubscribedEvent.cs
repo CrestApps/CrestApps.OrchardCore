@@ -22,5 +22,5 @@ public sealed class MailingListMemberSubscribedEvent : MailingListMemberEventAct
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Mailing List Member Subscribed"];
+        => S["Mailing list member subscribed"];
 }

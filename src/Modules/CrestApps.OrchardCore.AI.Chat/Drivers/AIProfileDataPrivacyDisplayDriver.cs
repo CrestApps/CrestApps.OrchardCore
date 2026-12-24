@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileDataPrivacyDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileDataPrivacyDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _privacySource = LocalizationSource.Create<AIProfileDataPrivacyDisplayDriver>("Privacy");
+
     private const int MaxRetentionDays = 3650;
 
     private readonly IClock _clock;
@@ -43,7 +47,7 @@ public sealed class AIProfileDataPrivacyDisplayDriver : DisplayDriver<AIProfile>
             model.StorageMode = settings.StorageMode;
             model.RetentionDays = settings.RetentionDays;
             model.NamesToKeep = string.Join(Environment.NewLine, settings.NamesToKeep ?? []);
-        }).Location(l => l.Zone("Content", "20").Tab(S["Data Processing & Metrics"], "12").Card(S["Privacy"], "20"));
+        }).Location(l => l.Zone("Content", "20").Tab(_dataProcessingAndMetricsSource, "12").Card(_privacySource, "20"));
     }
 
     /// <inheritdoc/>

@@ -1,7 +1,7 @@
 @model CoverageEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceCoverageEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Coverage Requirement"] : T["Edit '{0}' Coverage Requirement", Model.Name])">
+    <breadcrumb name="WorkforceCoverageEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New coverage requirement"] : T["Edit '{0}' coverage requirement", Model.Name])">
         <breadcrumb-item id="WorkforceCoverage" action="Index" controller="Coverage" area="CrestApps.OrchardCore.Workforce" route-teamId="@Model.TeamId">@T["Coverage"]</breadcrumb-item>
     </breadcrumb>
 </zone>

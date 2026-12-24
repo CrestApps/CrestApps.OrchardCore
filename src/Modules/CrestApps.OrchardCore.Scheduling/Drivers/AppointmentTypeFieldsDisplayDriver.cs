@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Scheduling.Drivers;
 
@@ -16,6 +17,10 @@ namespace CrestApps.OrchardCore.Scheduling.Drivers;
 /// </summary>
 internal sealed class AppointmentTypeFieldsDisplayDriver : DisplayDriver<AppointmentType>
 {
+    private static readonly LocalizationSource _timeSource = LocalizationSource.Create<AppointmentTypeFieldsDisplayDriver>("Time");
+    private static readonly LocalizationSource _whoSource = LocalizationSource.Create<AppointmentTypeFieldsDisplayDriver>("Who");
+    private static readonly LocalizationSource _bookingRulesSource = LocalizationSource.Create<AppointmentTypeFieldsDisplayDriver>("Booking rules");
+
     private readonly AppointmentTypeStore _typeStore;
     private readonly SchedulingResourceStore _resourceStore;
 
@@ -88,13 +93,13 @@ internal sealed class AppointmentTypeFieldsDisplayDriver : DisplayDriver<Appoint
     {
         return Combine(
             Initialize<AppointmentTypeViewModel>("AppointmentTypeFields_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AppointmentTypeViewModel>("AppointmentTypeTime_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Time"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_timeSource, "20")),
             Initialize<AppointmentTypeViewModel>("AppointmentTypeWho_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Who"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(_whoSource, "30")),
             Initialize<AppointmentTypeViewModel>("AppointmentTypeRules_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Booking Rules"], "40")));
+                .Location(l => l.Zone("Content", "1").Card(_bookingRulesSource, "40")));
     }
 
     private string Key(string name)

@@ -16,7 +16,7 @@ internal static class OrchardCorePermissions
     /// <summary>
     /// Gets the permission to manage features.
     /// </summary>
-    public static readonly Permission ManageFeatures = new("ManageFeatures", LocalizationSource.Create("Manage Features", typeof(OrchardCorePermissions)));
+    public static readonly Permission ManageFeatures = new("ManageFeatures", LocalizationSource.Create("Manage features", typeof(OrchardCorePermissions)));
 
     /// <summary>
     /// Gets the permission to manage tenants.
@@ -36,7 +36,7 @@ internal static class OrchardCorePermissions
     /// <summary>
     /// Gets the security-critical permission to manage recipes.
     /// </summary>
-    public static readonly Permission ManageRecipes = new("ManageRecipes", LocalizationSource.Create("Manage Recipes", typeof(OrchardCorePermissions)), isSecurityCritical: true);
+    public static readonly Permission ManageRecipes = new("ManageRecipes", LocalizationSource.Create("Manage recipes", typeof(OrchardCorePermissions)), isSecurityCritical: true);
 
     /// <summary>
     /// Gets the security-critical permission to manage workflows.
@@ -70,7 +70,7 @@ internal static class OrchardCorePermissions
     /// Gets the security-critical permission to run SQL queries. Orchard Core declares it in OrchardCore.Queries.Core,
     /// a package this repository does not reference.
     /// </summary>
-    public static readonly Permission ManageSqlQueries = new("ManageSqlQueries", LocalizationSource.Create("Manage SQL Queries", typeof(OrchardCorePermissions)), isSecurityCritical: true);
+    public static readonly Permission ManageSqlQueries = new("ManageSqlQueries", LocalizationSource.Create("Manage SQL queries", typeof(OrchardCorePermissions)), isSecurityCritical: true);
 
     /// <summary>
     /// Gets the permission to create, change, move and delete secrets. The Secrets module declares it in its module
@@ -90,7 +90,7 @@ internal static class OrchardCorePermissions
     /// </summary>
     public static readonly Permission ViewUserAuditTrailEvents = new(
         "ViewUserAuditTrailEvents",
-        LocalizationSource.Create("View Audit Trail events about users", typeof(OrchardCorePermissions)),
+        LocalizationSource.Create("View audit trail events about users", typeof(OrchardCorePermissions)),
         [],
         isSecurityCritical: true);
 
@@ -100,7 +100,7 @@ internal static class OrchardCorePermissions
     /// </summary>
     public static readonly Permission ViewOwnUserAuditTrailEvents = new(
         "ViewOwnUserAuditTrailEvents",
-        LocalizationSource.Create("View Audit Trail events about own user", typeof(OrchardCorePermissions)),
+        LocalizationSource.Create("View audit trail events about own user", typeof(OrchardCorePermissions)),
         [ViewUserAuditTrailEvents],
         isSecurityCritical: true);
 
@@ -108,13 +108,13 @@ internal static class OrchardCorePermissions
     /// Gets the permission to arrange the widgets of the admin dashboard. The Admin Dashboard module declares it in its
     /// module assembly.
     /// </summary>
-    public static readonly Permission ManageAdminDashboard = new("ManageAdminDashboard", LocalizationSource.Create("Manage the Admin Dashboard", typeof(OrchardCorePermissions)));
+    public static readonly Permission ManageAdminDashboard = new("ManageAdminDashboard", LocalizationSource.Create("Manage the admin dashboard", typeof(OrchardCorePermissions)));
 
     /// <summary>
     /// Gets the permission to see the admin dashboard. As in the Admin Dashboard module, the permission to manage the
     /// dashboard implies it.
     /// </summary>
-    public static readonly Permission AccessAdminDashboard = new("AccessAdminDashboard", LocalizationSource.Create("Access the Admin Dashboard", typeof(OrchardCorePermissions)), [ManageAdminDashboard]);
+    public static readonly Permission AccessAdminDashboard = new("AccessAdminDashboard", LocalizationSource.Create("Access the admin dashboard", typeof(OrchardCorePermissions)), [ManageAdminDashboard]);
 
     /// <summary>
     /// Gets the permission to manage the custom admin menus. Orchard Core declares it in
@@ -126,7 +126,7 @@ internal static class OrchardCorePermissions
     /// Gets the permission to apply a theme, which also manages the admin color schemes. Orchard Core declares it in the
     /// OrchardCore.Themes module, a package this repository does not reference.
     /// </summary>
-    public static readonly Permission ApplyTheme = new("ApplyTheme", LocalizationSource.Create("Apply a Theme", typeof(OrchardCorePermissions)));
+    public static readonly Permission ApplyTheme = new("ApplyTheme", LocalizationSource.Create("Apply a theme", typeof(OrchardCorePermissions)));
 
     /// <summary>
     /// Gets the permission to manage the tenant feature profiles. The Tenants module declares it in its module assembly.
@@ -166,7 +166,7 @@ internal static class OrchardCorePermissions
     // The Users module declares this template in its module assembly. As there, the permission to manage users implies it.
     private static readonly PermissionTemplate _manageOwnCustomUserSettings = new(
         "ManageOwnCustomUserSettings_{0}",
-        LocalizationSource.Create("Manage Own Custom User Settings - {0}", typeof(OrchardCorePermissions)),
+        LocalizationSource.Create("Manage own custom user settings - {0}", typeof(OrchardCorePermissions)),
         UsersPermissions.ManageUsers);
 
     /// <summary>

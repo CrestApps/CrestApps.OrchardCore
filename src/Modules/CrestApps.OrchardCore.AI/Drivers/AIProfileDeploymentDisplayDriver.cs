@@ -6,12 +6,15 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
 internal sealed class AIProfileDeploymentDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _deploymentsAndInteractionsSource = LocalizationSource.Create<AIProfileDeploymentDisplayDriver>("Deployments and interactions");
+
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ISiteService _siteService;
 
@@ -57,9 +60,9 @@ internal sealed class AIProfileDeploymentDisplayDriver : DisplayDriver<AIProfile
 
         return Combine(
             Initialize<EditProfileDeploymentViewModel>("AIProfileChatDeployment_Edit", PopulateAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Deployments & Interactions"], "2")),
+                .Location(l => l.Zone("Content", "1").Card(_deploymentsAndInteractionsSource, "2")),
             Initialize<EditProfileDeploymentViewModel>("AIProfileUtilityDeployment_Edit", PopulateAsync)
-                .Location(l => l.Zone("Content", "2").Card(S["Deployments & Interactions"], "2")));
+                .Location(l => l.Zone("Content", "2").Card(_deploymentsAndInteractionsSource, "2")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

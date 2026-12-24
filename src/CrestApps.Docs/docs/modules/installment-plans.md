@@ -45,7 +45,7 @@ For the admin screens, see the User Manual page [Installment Plans](../user-manu
 
 ## Configuration
 
-The settings are site settings, edited on **Settings** → **Installment Plans** (site settings group `installment-plans`). Editing them requires the *Manage installment plans and charge customers' saved cards* permission. The *Manage subscriptions settings* permission also still lets a user edit them, because they used to be a card on **Settings** → **Subscriptions**.
+The settings are site settings, edited on **Settings** → **Installment plans** (site settings group `installment-plans`). Editing them requires the *Manage installment plans and charge customers' saved cards* permission. The *Manage subscriptions settings* permission also still lets a user edit them, because they used to be a card on **Settings** → **Subscriptions**.
 
 | Setting | Property | Default | Meaning |
 | --- | --- | --- | --- |
@@ -148,11 +148,11 @@ Nothing is scheduled until the first payment (the down payment, or payment `1` o
 | Collection method | On the due date |
 | --- | --- |
 | Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`, or the customer's saved card for a schedule set by staff), on its due date, retried on `RetryDays`. The [saved card charge service](transactions#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
-| Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My Transactions** and gets an invoice number, and the reminders send a pay link. |
+| Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My transactions** and gets an invoice number, and the reminders send a pay link. |
 
 A payment can also be paid another way:
 
-- the customer pays it early from **My Transactions** or a pay link;
+- the customer pays it early from **My transactions** or a pay link;
 - an administrator records it in the Transactions console.
 
 Either way it is picked up from its transaction, so it is never charged again.
@@ -346,7 +346,7 @@ The plan's computed values (`DownPayment`, `FirstPayment`, `AmountPaid`, `Amount
 
 When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the feature adds the `InstallmentPlans` and `Installments` data sets to the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The feature registers the source itself, so the data sets are there without the **Subscriptions** feature; with it, the source also has the subscription data sets (see [Subscriptions](subscriptions#report-builder-data-source)).
 
-Both data sets need **Manage installment plans** (`ManageInstallmentPlans`), the permission of the **Installment Plans** screens. Without it, or without a principal, they are not listed and give no rows. The rows come newest first by when the plan was created. A date range on the creation date, a join on the plan, its customer or the transaction it replaces, and a filter on the status or the currency narrow the read. The `InstallmentPlans` rows can be grouped and added up in the database by the fields the index holds unchanged. The index cuts the title, the customer's name and email, and the record type and identifier to 255 characters, so the report groups by those itself, as it does for the computed amounts and for the payments.
+Both data sets need **Manage installment plans** (`ManageInstallmentPlans`), the permission of the **Installment plans** screens. Without it, or without a principal, they are not listed and give no rows. The rows come newest first by when the plan was created. A date range on the creation date, a join on the plan, its customer or the transaction it replaces, and a filter on the status or the currency narrow the read. The `InstallmentPlans` rows can be grouped and added up in the database by the fields the index holds unchanged. The index cuts the title, the customer's name and email, and the record type and identifier to 255 characters, so the report groups by those itself, as it does for the computed amounts and for the payments.
 
 Money is in the plan's own currency, which the `Currency` field names. The saved card, the note, the history messages and what the payment provider said about a declined charge are not exposed.
 
@@ -562,7 +562,7 @@ Plan payments use the Transactions services. Each can be replaced like any other
 
 | Service | Default | Replace it to |
 | --- | --- | --- |
-| `IFinancialDocumentNumberGenerator` | `SequentialFinancialDocumentNumberGenerator`: an adapter over the shared number series, one series per kind of document with a format the site chooses under **Settings** → **Business Documents** → **Number Series** (`R-{seq}` for receipts, `INV-{seq}` for invoices, from 1001), numbered in the caller's unit of work under the series lock. | Take numbers from somewhere else, such as an accounting system. A yearly series is a format, not a replacement. |
+| `IFinancialDocumentNumberGenerator` | `SequentialFinancialDocumentNumberGenerator`: an adapter over the shared number series, one series per kind of document with a format the site chooses under **Settings** → **Business Documents** → **Number series** (`R-{seq}` for receipts, `INV-{seq}` for invoices, from 1001), numbered in the caller's unit of work under the series lock. | Take numbers from somewhere else, such as an accounting system. A yearly series is a format, not a replacement. |
 | `ITransactionInvoiceService` | Gives a transaction its invoice number the first time its owner is told about it. | Change when invoices are numbered. |
 | `ITransactionPayLinkService` | Signed links to `/transactions/pay/{token}` that expire after 60 days. | Change the link's format or lifetime. |
 

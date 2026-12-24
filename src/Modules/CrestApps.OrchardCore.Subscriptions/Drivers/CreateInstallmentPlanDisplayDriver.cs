@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Subscriptions.Drivers;
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </summary>
 internal sealed class CreateInstallmentPlanDisplayDriver : DisplayDriver<CreateInstallmentPlanViewModel>
 {
+    private static readonly LocalizationSource _customerSource = LocalizationSource.Create<CreateInstallmentPlanDisplayDriver>("Customer");
+    private static readonly LocalizationSource _planSource = LocalizationSource.Create<CreateInstallmentPlanDisplayDriver>("Plan");
+    private static readonly LocalizationSource _collectingThePaymentsSource = LocalizationSource.Create<CreateInstallmentPlanDisplayDriver>("Collecting the payments");
+    private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<CreateInstallmentPlanDisplayDriver>("Schedule");
+
     internal readonly IStringLocalizer S;
 
     public CreateInstallmentPlanDisplayDriver(IStringLocalizer<CreateInstallmentPlanDisplayDriver> stringLocalizer)
@@ -23,13 +29,13 @@ internal sealed class CreateInstallmentPlanDisplayDriver : DisplayDriver<CreateI
     {
         return Combine(
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanCustomer_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Customer"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_customerSource, "10")),
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Plan"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_planSource, "20")),
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanCollection_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Collecting the Payments"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_collectingThePaymentsSource, "30")),
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanSchedule_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Schedule"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_scheduleSource, "40")));
     }
 
     /// <inheritdoc/>

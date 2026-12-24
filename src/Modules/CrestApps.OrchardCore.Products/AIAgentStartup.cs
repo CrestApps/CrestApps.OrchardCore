@@ -36,8 +36,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Catalog Agent"];
-            agent.Description = S["Works with the store's catalog: finds products, sets their options, variants, SKUs, prices and sales, checks the product feed for Google, Meta and TikTok and changes its access key, checks and pushes the AI agent product feed, lists the checkouts AI agents opened, approves, rejects and deletes product reviews, moderates classified listings, reads marketplace vendors, manages currencies and AI agent platforms, and runs the store setup steps. Hand it any job about products, variants, prices, sales, product feeds, product reviews, classified listings, vendors, currencies or setting up the store. Pass the product names, SKUs or ids, the prices, currencies and sale dates, and whether to publish."];
+            agent.DisplayText = S["Catalog agent"];
+            agent.Description = S["Works with the store's catalog: finds products, sets their options, variants, SKUs, prices and sales, checks the product feed for Google, Meta and TikTok and changes its access key, checks and pushes the AI agent product feed, lists the checkouts AI agents opened, approves, rejects and deletes product reviews, moderates classified listings, reads marketplace vendors, manages currencies and AI agent platforms, and runs the store setup steps. Hand it any job about products, variants, prices, sales, product feeds, product reviews, classified listings, vendors, currencies or setting up the store. Pass the product names, SKUs or IDs, the prices, currencies and sale dates, and whether to publish."];
             agent.Instructions = """
                 You work with the store's catalog: products, product feeds, reviews, classifieds, vendors and store setup.
                 - Find the product with listProducts and use its content item id before you change its options and variants with saveProductVariants, or its prices and sale dates with updateProductPricing. Both save a draft unless the job says to publish.

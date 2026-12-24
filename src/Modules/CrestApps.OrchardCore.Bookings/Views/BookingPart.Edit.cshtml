@@ -36,7 +36,7 @@
         <div class="ocat-end-offset">
             @if (!string.IsNullOrEmpty(Model.ContentItemId))
             {
-                <a class="btn btn-secondary btn-sm" asp-area="@CrestApps.OrchardCore.Bookings.BookingsConstants.Feature" asp-controller="BookingsAdmin" asp-action="Dates" asp-route-contentItemId="@Model.ContentItemId">@T["Manage Dates"]</a>
+                <a class="btn btn-secondary btn-sm" asp-area="@CrestApps.OrchardCore.Bookings.BookingsConstants.Feature" asp-controller="BookingsAdmin" asp-action="Dates" asp-route-contentItemId="@Model.ContentItemId">@T["Manage dates"]</a>
                 <span class="hint d-block">@T["The departures buyers can choose, each with its seats and, optionally, its own price."]</span>
             }
             else
@@ -68,7 +68,7 @@
             {
                 <div class="row g-2 mb-2">
                     <input type="hidden" asp-for="Occupancies[i].Id" />
-                    <div class="col-12 col-md-6"><input asp-for="Occupancies[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as Double room or Child"]" aria-label="@T["Option, row {0}", i + 1]" /></div>
+                    <div class="col-12 col-md-6"><input asp-for="Occupancies[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as double room or child"]" aria-label="@T["Option, row {0}", i + 1]" /></div>
                     <div class="col-6 col-md-2"><input asp-for="Occupancies[i].People" type="number" min="1" max="50" class="form-control" placeholder="1" aria-label="@T["People, row {0}", i + 1]" /></div>
                     <div class="col-6 col-md-4"><input asp-for="Occupancies[i].PriceAdjustment" type="number" step="@moneyStep" class="form-control" placeholder="0" aria-label="@T["Price change, row {0}", i + 1]" /></div>
                 </div>
@@ -197,7 +197,7 @@
                 <input asp-for="AskForTravelers" type="checkbox" class="form-check-input" />
                 <label asp-for="AskForTravelers" class="form-check-label">@T["Ask for each traveler's details at checkout"]</label>
             </div>
-            <span class="hint dashed">@T["The fields of the Traveler content type, once per person. Add them under Content definition, Content types, Traveler."]</span>
+            <span class="hint dashed">@T["The fields of the 'Traveler' content type, once per person. Add them under 'Content definition', 'Content types', 'Traveler'."]</span>
         </div>
     </div>
 

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Marketplace.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -95,6 +96,10 @@ internal sealed class VendorDisplayDriver : DisplayDriver<Vendor>
 /// </summary>
 internal sealed class MarketplaceSettingsDisplayDriver : SiteDisplayDriver<MarketplaceSettings>
 {
+    private static readonly LocalizationSource _commissionSource = LocalizationSource.Create<MarketplaceSettingsDisplayDriver>("Commission");
+    private static readonly LocalizationSource _holdingSalesSource = LocalizationSource.Create<MarketplaceSettingsDisplayDriver>("Holding sales");
+    private static readonly LocalizationSource _payoutsSource = LocalizationSource.Create<MarketplaceSettingsDisplayDriver>("Payouts");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IVendorPayoutProvider> _payoutProviders;
@@ -120,15 +125,15 @@ internal sealed class MarketplaceSettingsDisplayDriver : SiteDisplayDriver<Marke
     {
         return Combine(
             Initialize<MarketplaceSettingsViewModel>("MarketplaceSettings_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Commission"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_commissionSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MarketplacePermissions.ManageMarketplace))
                 .OnGroup(SettingsGroupId),
             Initialize<MarketplaceSettingsViewModel>("MarketplaceSettingsRelease_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Holding Sales"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_holdingSalesSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MarketplacePermissions.ManageMarketplace))
                 .OnGroup(SettingsGroupId),
             Initialize<MarketplaceSettingsViewModel>("MarketplaceSettingsPayouts_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "3").Card(S["Payouts"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_payoutsSource, "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MarketplacePermissions.ManageMarketplace))
                 .OnGroup(SettingsGroupId));
     }

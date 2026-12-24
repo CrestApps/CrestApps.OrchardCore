@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<SendSignedWebhookTask, SendSignedWebhookTaskViewModel>
 {
+    private static readonly LocalizationSource _webhookSource = LocalizationSource.Create<SendSignedWebhookTaskDisplayDriver>("Webhook");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
@@ -51,7 +54,7 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
     public override IDisplayResult Edit(SendSignedWebhookTask activity, BuildEditorContext context)
     {
         return Initialize<SendSignedWebhookTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Webhook"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_webhookSource, "10"));
     }
 
     /// <inheritdoc/>

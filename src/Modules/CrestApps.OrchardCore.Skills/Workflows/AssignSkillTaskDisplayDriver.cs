@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Skills.Workflows;
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Skills.Workflows;
 /// </summary>
 public sealed class AssignSkillTaskDisplayDriver : ActivityDisplayDriver<AssignSkillTask, AssignSkillTaskViewModel>
 {
+    private static readonly LocalizationSource _skillSource = LocalizationSource.Create<AssignSkillTaskDisplayDriver>("Skill");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -24,7 +27,7 @@ public sealed class AssignSkillTaskDisplayDriver : ActivityDisplayDriver<AssignS
     /// <inheritdoc />
     public override IDisplayResult Edit(AssignSkillTask activity, BuildEditorContext context)
         => Initialize<AssignSkillTaskViewModel>("AssignSkillTask_Fields_Edit", model => EditActivity(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Skill"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_skillSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(AssignSkillTask activity, AssignSkillTaskViewModel model)

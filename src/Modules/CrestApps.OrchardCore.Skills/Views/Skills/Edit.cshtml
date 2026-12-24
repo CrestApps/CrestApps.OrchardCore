@@ -1,7 +1,7 @@
 @model SkillEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="SkillsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Skill"] : T["Edit '{0}' Skill", Model.Name])">
+    <breadcrumb name="SkillsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New skill"] : T["Edit '{0}' skill", Model.Name])">
         <breadcrumb-item id="Skills" action="Index" controller="Skills" area="CrestApps.OrchardCore.Skills">@T["Skills"]</breadcrumb-item>
     </breadcrumb>
 </zone>

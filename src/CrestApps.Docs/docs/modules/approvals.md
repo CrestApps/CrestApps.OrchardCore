@@ -182,7 +182,7 @@ if (!result.Succeeded)
 
 Name a policy with `Policy` (id or technical name) to use it whatever its conditions, as Payroll does with `PayRunApproval`; a named policy that doesn't serve the type is refused. Asking again while a request is pending returns it; asking with another `SubjectVersion` withdraws it and asks again.
 
-From a workflow: **Request Approval** takes the approval type, an optional policy, the subject's id, scope, title, page, amount and currency (Liquid), and writes `ApprovalRequestId`. The **Approval Requested**, **Approval Partly Approved**, **Approval Stage Approved**, **Approval Approved**, **Approval Rejected** and **Approval Canceled** events take an optional **Approval type**, so a workflow starts only for its type.
+From a workflow: **Request approval** takes the approval type, an optional policy, the subject's id, scope, title, page, amount and currency (Liquid), and writes `ApprovalRequestId`. The **Approval requested**, **Approval partly approved**, **Approval stage approved**, **Approval approved**, **Approval rejected** and **Approval canceled** events take an optional **Approval type**, so a workflow starts only for its type.
 
 ## Add fields with display drivers
 

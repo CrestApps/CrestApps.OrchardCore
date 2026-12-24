@@ -1,8 +1,8 @@
 @model TimeOffTypeEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceTimeOffTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Time-Off Type"] : T["Edit '{0}' Time-Off Type", Model.Name])">
-        <breadcrumb-item id="WorkforceTimeOffTypes" action="Index" controller="TimeOffTypes" area="CrestApps.OrchardCore.Workforce">@T["Time-Off Types"]</breadcrumb-item>
+    <breadcrumb name="WorkforceTimeOffTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New time-off type"] : T["Edit '{0}' time-off type", Model.Name])">
+        <breadcrumb-item id="WorkforceTimeOffTypes" action="Index" controller="TimeOffTypes" area="CrestApps.OrchardCore.Workforce">@T["Time-off types"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

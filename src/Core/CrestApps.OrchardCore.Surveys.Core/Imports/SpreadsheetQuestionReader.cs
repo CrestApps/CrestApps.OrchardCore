@@ -101,7 +101,7 @@ public sealed class SpreadsheetQuestionReader
         if (headers is null || !headers.Any(header => string.Equals(header?.Trim(), TypeColumn, StringComparison.OrdinalIgnoreCase))
             || !headers.Any(header => string.Equals(header?.Trim(), QuestionColumn, StringComparison.OrdinalIgnoreCase)))
         {
-            result.Errors.Add(S["The file needs a Type column and a Question column."]);
+            result.Errors.Add(S["The file needs a 'Type' column and a 'Question' column."]);
 
             return result;
         }

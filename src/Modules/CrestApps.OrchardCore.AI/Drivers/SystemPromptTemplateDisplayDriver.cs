@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class SystemPromptTemplateDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _systemPromptSource = LocalizationSource.Create<SystemPromptTemplateDisplayDriver>("System prompt");
+
     internal readonly IStringLocalizer S;
 
     public SystemPromptTemplateDisplayDriver(IStringLocalizer<SystemPromptTemplateDisplayDriver> stringLocalizer)
@@ -27,7 +30,7 @@ internal sealed class SystemPromptTemplateDisplayDriver : DisplayDriver<AIProfil
         {
             var metadata = template.GetOrCreate<SystemPromptTemplateMetadata>();
             model.SystemMessage = metadata.SystemMessage;
-        }).Location(l => l.Zone("Content", "10").Card(S["System Prompt"], "20"))
+        }).Location(l => l.Zone("Content", "10").Card(_systemPromptSource, "20"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.SystemPrompt));
     }
 

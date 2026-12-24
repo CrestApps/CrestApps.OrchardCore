@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 public sealed class LoyaltySettingsDisplayDriver : CustomerSettingsDisplayDriverBase<LoyaltySettings>
 {
+    private static readonly LocalizationSource _loyaltyPointsSource = LocalizationSource.Create<LoyaltySettingsDisplayDriver>("Loyalty points");
+
     internal readonly IStringLocalizer S;
 
     public LoyaltySettingsDisplayDriver(
@@ -37,7 +40,7 @@ public sealed class LoyaltySettingsDisplayDriver : CustomerSettingsDisplayDriver
             model.PointsPerUnit = settings.PointsPerUnit;
             model.PointValue = settings.PointValue;
             model.MinimumPointsToRedeem = settings.MinimumPointsToRedeem;
-        }).Location(l => l.Zone("Content", "1").Card(S["Loyalty Points"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_loyaltyPointsSource, "10"))
         .RenderWhen(CanManageCustomersAsync)
         .OnGroup(SettingsGroupId);
 

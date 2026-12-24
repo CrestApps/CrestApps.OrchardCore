@@ -366,7 +366,7 @@ public sealed class ContactCenterTimeTrackerDeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterTimeStages, ContactCenterTimeTrackerDeploymentStartup>(
-            S => S["Contact Center time stages"],
+            S => S["Contact center time stages"],
             S => S["The Time Tracker stage of each agent state and break reason."]);
     }
 }

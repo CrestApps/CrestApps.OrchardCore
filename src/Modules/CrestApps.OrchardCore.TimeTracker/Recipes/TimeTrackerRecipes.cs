@@ -150,8 +150,8 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
                 UserId = await _userManager.GetUserIdAsync(user),
                 UserName = user.UserName,
                 StageId = stage.ItemId,
-                StartUtc = node["startUtc"].GetValue<DateTime>().ToUniversalTime(),
-                EndUtc = node["endUtc"].GetValue<DateTime>().ToUniversalTime(),
+                StartUtc = Utc(node, "startUtc"),
+                EndUtc = Utc(node, "endUtc"),
                 Source = Text(node, "source") ?? TimeTrackerConstants.Sources.Import,
                 Note = Text(node, "note"),
             };
@@ -192,6 +192,12 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
     private static string Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
+    // A recipe file holds a time as text, an export holds it as a date: read either as UTC.
+    private static DateTime Utc(JsonObject node, string name)
+        => node[name] is JsonValue value && value.TryGetValue<DateTime>(out var date)
+            ? date.ToUniversalTime()
+            : DateTime.Parse(node[name].ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+
     private static decimal? Number(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<decimal>(out var number) ? number : null;
 
@@ -228,7 +234,7 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 /// </summary>
 public sealed class TimeTrackerDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time Tracker");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time stages, categories and entries");
 
     /// <inheritdoc/>
@@ -338,6 +344,8 @@ public class TimeTrackerDeploymentStepViewModel
 
 internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TimeTrackerDeploymentStep>
 {
+    private static readonly LocalizationSource _timeTrackerSource = LocalizationSource.Create<TimeTrackerDeploymentStepDisplayDriver>("Time tracker");
+
     internal readonly IStringLocalizer S;
 
     public TimeTrackerDeploymentStepDisplayDriver(IStringLocalizer<TimeTrackerDeploymentStepDisplayDriver> stringLocalizer)
@@ -355,7 +363,7 @@ internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<Dep
         {
             model.IncludeEntries = step.IncludeEntries;
             model.Days = step.Days;
-        }).Location(l => l.Zone("Content").Card(S["Time Tracker"], "10"));
+        }).Location(l => l.Zone("Content").Card(_timeTrackerSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(TimeTrackerDeploymentStep step, UpdateEditorContext context)
     {

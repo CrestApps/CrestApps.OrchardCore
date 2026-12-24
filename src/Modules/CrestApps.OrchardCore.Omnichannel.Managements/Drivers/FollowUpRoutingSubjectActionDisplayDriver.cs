@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -28,6 +29,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </remarks>
 internal sealed class FollowUpRoutingSubjectActionDisplayDriver : DisplayDriver<SubjectAction>
 {
+    private static readonly LocalizationSource _actionSource = LocalizationSource.Create<FollowUpRoutingSubjectActionDisplayDriver>("Action");
+
     private readonly BulkActivityAdminFormOptionsProvider _formOptions;
     private readonly ISession _session;
     private readonly IDisplayNameProvider _displayNameProvider;
@@ -118,7 +121,7 @@ internal sealed class FollowUpRoutingSubjectActionDisplayDriver : DisplayDriver<
                 .OrderBy(role => role, StringComparer.OrdinalIgnoreCase)
                 .Select(role => new SelectListItem(role, role, model.PoolRoleNames.Contains(role, StringComparer.OrdinalIgnoreCase)))
                 .ToList();
-        }).Location(l => l.Zone("Content", "6").Card(S["Action"], "20"));
+        }).Location(l => l.Zone("Content", "6").Card(_actionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SubjectAction action, UpdateEditorContext context)

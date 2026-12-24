@@ -96,9 +96,9 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<NLWebAskTool>(NLWebConstants.AskToolName)
-            .WithTitle(S["Ask the Site (NLWeb)"])
+            .WithTitle(S["Ask the site (NLWeb)"])
             .WithDescription(S["Asks the site a question in natural language and returns the matching content items as schema.org objects."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
             .Selectable();
     }
 }

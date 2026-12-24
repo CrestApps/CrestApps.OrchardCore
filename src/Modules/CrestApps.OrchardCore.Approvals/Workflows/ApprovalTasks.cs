@@ -90,7 +90,7 @@ public sealed class RequestApprovalTask : ApprovalTaskActivity<RequestApprovalTa
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Request Approval"];
+    public override LocalizedString DisplayText => S["Request approval"];
 
     /// <summary>
     /// Gets or sets the policy, by id or technical name (Liquid).
@@ -286,7 +286,7 @@ public sealed class ApproveRequestTask : DecideRequestTask<ApproveRequestTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Approve Request"];
+    public override LocalizedString DisplayText => S["Approve request"];
 
     /// <inheritdoc />
     protected override ApprovalDecisionKind Decision => ApprovalDecisionKind.Approve;
@@ -312,7 +312,7 @@ public sealed class RejectRequestTask : DecideRequestTask<RejectRequestTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Reject Request"];
+    public override LocalizedString DisplayText => S["Reject request"];
 
     /// <inheritdoc />
     protected override ApprovalDecisionKind Decision => ApprovalDecisionKind.Reject;
@@ -339,7 +339,7 @@ public sealed class GetApprovalRequestTask : ApprovalTaskActivity<GetApprovalReq
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Get Approval Request"];
+    public override LocalizedString DisplayText => S["Get approval request"];
 
     /// <inheritdoc />
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

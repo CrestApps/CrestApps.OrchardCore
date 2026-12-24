@@ -29,9 +29,9 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIProfileDocumentsTool>(ListAIProfileDocumentsTool.TheName)
-            .WithTitle(S["List AI Profile Documents"])
+            .WithTitle(S["List AI profile documents"])
             .WithDescription(S["Lists the documents an AI profile answers from, with file name, type and size. Use it to see what knowledge a profile has before adding or removing a document."])
-            .WithCategory(S["AI Knowledge"])
+            .WithCategory(S["AI knowledge"])
             .Selectable();
     }
 }

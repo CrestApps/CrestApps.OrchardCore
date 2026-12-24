@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.AI.A2A;
 /// </summary>
 public static class A2APermissions
 {
-    public static readonly Permission ManageA2AConnections = new("ManageA2AConnections", LocalizationSource.Create("Manage Agent-to-Agent Connections", typeof(A2APermissions)));
+    public static readonly Permission ManageA2AConnections = new("ManageA2AConnections", LocalizationSource.Create("Manage agent-to-agent connections", typeof(A2APermissions)));
 
-    public static readonly Permission AccessA2AHost = new("AccessA2AHost", LocalizationSource.Create("Access the A2A Host", typeof(A2APermissions)), isSecurityCritical: true);
+    public static readonly Permission AccessA2AHost = new("AccessA2AHost", LocalizationSource.Create("Access the A2A host", typeof(A2APermissions)), isSecurityCritical: true);
 }

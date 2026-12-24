@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Banking.Checks.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -25,6 +26,9 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class CheckRecordDisplayDriver : DisplayDriver<CheckRecord>
 {
+    private static readonly LocalizationSource _theCheckSource = LocalizationSource.Create<CheckRecordDisplayDriver>("The check");
+    private static readonly LocalizationSource _payeeSAddressSource = LocalizationSource.Create<CheckRecordDisplayDriver>("Payee's address");
+
     private readonly IBankAccountManager _bankAccounts;
     private readonly ILocalClock _localClock;
     private readonly IAddressEditorService _addressEditor;
@@ -114,9 +118,9 @@ internal sealed class CheckRecordDisplayDriver : DisplayDriver<CheckRecord>
 
         return Combine(
             Initialize<CheckRecordViewModel>("CheckRecordFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["The Check"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_theCheckSource, "10")),
             Initialize<CheckRecordViewModel>("CheckRecordPayee_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Payee's Address"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_payeeSAddressSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CheckRecord check, UpdateEditorContext context)

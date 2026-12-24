@@ -249,7 +249,7 @@ public sealed class ShipmentLabelsAdminController : Controller
 
         if (carrier is null)
         {
-            await _notifier.WarningAsync(H["Choose a default carrier provider, such as EasyPost, in Settings › Commerce › Shipping to buy labels."]);
+            await _notifier.WarningAsync(H["Choose a default carrier provider, such as EasyPost, in 'Settings' › 'Commerce' › 'Shipping' to buy labels."]);
 
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }

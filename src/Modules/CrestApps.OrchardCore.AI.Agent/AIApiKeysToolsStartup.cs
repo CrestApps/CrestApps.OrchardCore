@@ -29,22 +29,22 @@ public sealed class AIApiKeysToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIApiKeysTool>(ListAIApiKeysTool.TheName)
-            .WithTitle(S["List AI API Keys"])
+            .WithTitle(S["List AI API keys"])
             .WithDescription(S["Lists API keys with name, kind, prefix, scopes, roles, allowed origins and profiles, expiry, enabled state and last use. The key value and its hash are never returned."])
-            .WithCategory(S["AI API Keys"])
+            .WithCategory(S["AI API keys"])
             .Selectable();
 
         services.AddCoreAITool<SaveAIApiKeyTool>(SaveAIApiKeyTool.TheName)
-            .WithTitle(S["Save AI API Key"])
+            .WithTitle(S["Save AI API key"])
             .WithDescription(S["Enables or disables an existing API key, or sets or removes its expiry. It cannot create a key or change its name, scopes, roles, web sites or allowed profiles; send the user to the API keys page for those. A browser key whose profiles run tools not safe for visitors is not enabled again."])
-            .WithCategory(S["AI API Keys"])
+            .WithCategory(S["AI API keys"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIApiKeyTool>(DeleteAIApiKeyTool.TheName)
-            .WithTitle(S["Delete AI API Keys"])
-            .WithDescription(S["Deletes (revokes) API keys by id. Clients using them stop working at once."])
-            .WithCategory(S["AI API Keys"])
+            .WithTitle(S["Delete AI API keys"])
+            .WithDescription(S["Deletes (revokes) API keys by ID. Clients using them stop working at once."])
+            .WithCategory(S["AI API keys"])
             .AsSecurity()
             .Selectable();
     }

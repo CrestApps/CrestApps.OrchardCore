@@ -36,7 +36,7 @@ public sealed class DataSourceSearchToolInstanceRegistrationTests
     /// <summary>
     /// The source is registered by a second feature, after the tool instances feature has already registered
     /// its own. Both sets must survive: a source list that silently loses one of them is exactly what the
-    /// "Available Sources" dialog renders.
+    /// "Available sources" dialog renders.
     /// </summary>
     [Fact]
     public void DataSourcesToolInstancesStartup_AddsToTheSourcesTheToolInstancesFeatureRegistered()

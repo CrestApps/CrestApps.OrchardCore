@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class CadenceDisplayDriver : DisplayDriver<Cadence>
 {
+    private static readonly LocalizationSource _followUpStepsSource = LocalizationSource.Create<CadenceDisplayDriver>("Follow-up steps");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -65,8 +68,8 @@ internal sealed class CadenceDisplayDriver : DisplayDriver<Cadence>
         }
 
         return Combine(
-            Initialize<CadenceViewModel>("CadenceGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<CadenceViewModel>("CadenceSteps_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Follow-up Steps"], "2")));
+            Initialize<CadenceViewModel>("CadenceGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<CadenceViewModel>("CadenceSteps_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_followUpStepsSource, "2")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Cadence schedule, UpdateEditorContext context)

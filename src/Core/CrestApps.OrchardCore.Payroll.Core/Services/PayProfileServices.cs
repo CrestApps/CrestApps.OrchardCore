@@ -256,7 +256,7 @@ public sealed class PayProfileHandler : CatalogEntryHandlerBase<EmployeePayProfi
 
         if (string.IsNullOrEmpty(item.EmployerId) || await _employers.FindByIdAsync(item.EmployerId, cancellationToken) is null)
         {
-            context.Result.Fail(new ValidationResult(S["Choose the employer, or set up your company under Payroll > Management > Company first."], [nameof(EmployeePayProfile.EmployerId)]));
+            context.Result.Fail(new ValidationResult(S["Choose the employer, or set up your company under 'Payroll' > 'Management' > 'Company' first."], [nameof(EmployeePayProfile.EmployerId)]));
         }
         else if (await _store.FindAsync(item.StaffMemberId, item.EmployerId, cancellationToken) is { } other && other.ItemId != item.ItemId)
         {
@@ -726,7 +726,7 @@ public sealed class DefaultPayProfileService : IPayProfileService
 
         if (profile.WorkerType == PayWorkerType.Employee && profile.TaxId is not { HasValue: true })
         {
-            blockers.Add(new PayBlocker("NoTaxId", S["Enter the tax id."]));
+            blockers.Add(new PayBlocker("NoTaxId", S["Enter the tax ID."]));
         }
 
         if (profile.WorkerType == PayWorkerType.Employee)
@@ -757,8 +757,8 @@ public sealed class DefaultPayProfileService : IPayProfileService
             if (profile.WorkerType != PayWorkerType.Contractor && (pay.PayBasis == StaffPayBasis.Salary ? pay.SalaryOn(today) is null : pay.RateOn(today) is null))
             {
                 blockers.Add(new PayBlocker("NoPayRate", pay.PayBasis == StaffPayBasis.Salary
-                    ? S["Enter the salary in the staff member's Pay card."]
-                    : S["Enter a pay rate in the staff member's Pay card."]));
+                    ? S["Enter the salary in the staff member's 'Pay' card."]
+                    : S["Enter a pay rate in the staff member's 'Pay' card."]));
             }
         }
         else

@@ -79,5 +79,5 @@ The instructors and assistants on the staff of a class's course manage the sessi
 ## Not in this version
 
 - **Course offerings** (`CourseOffering`, a dated run of a course with its own staff and enrollment window) are not built yet.
-- Attendance is not written to the **Time Tracker**: it is kept on the session's Scheduling registrations.
+- Attendance is not written to the **Time tracker**: it is kept on the session's Scheduling registrations.
 - Nothing creates online meeting links; paste one on the class or the session.

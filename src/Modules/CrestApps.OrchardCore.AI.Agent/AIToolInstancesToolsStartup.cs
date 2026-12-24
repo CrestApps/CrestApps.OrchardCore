@@ -29,22 +29,22 @@ public sealed class AIToolInstancesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIToolInstancesTool>(ListAIToolInstancesTool.TheName)
-            .WithTitle(S["List AI Tool Instances"])
+            .WithTitle(S["List AI tool instances"])
             .WithDescription(S["Lists tool instances with source, name, description, function name, owner, non-secret settings and which profiles use them. With includeSources it also lists the available sources and the settings each one takes. Stored credentials are reported only as present or absent."])
-            .WithCategory(S["AI Tool Instances"])
+            .WithCategory(S["AI tool instances"])
             .Selectable();
 
         services.AddCoreAITool<SaveAIToolInstanceTool>(SaveAIToolInstanceTool.TheName)
-            .WithTitle(S["Save AI Tool Instance"])
-            .WithDescription(S["Creates a tool instance from a source or updates one by id. An instance can call an outside address with stored credentials, so check the address with the user. The name cannot change after creation. An instance attached to the running assistant cannot be changed."])
-            .WithCategory(S["AI Tool Instances"])
+            .WithTitle(S["Save AI tool instance"])
+            .WithDescription(S["Creates a tool instance from a source or updates one by ID. An instance can call an outside address with stored credentials, so check the address with the user. The name cannot change after creation. An instance attached to the running assistant cannot be changed."])
+            .WithCategory(S["AI tool instances"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIToolInstanceTool>(DeleteAIToolInstanceTool.TheName)
-            .WithTitle(S["Delete AI Tool Instances"])
-            .WithDescription(S["Deletes tool instances by id. Instances owned by someone else are skipped unless the user may manage those."])
-            .WithCategory(S["AI Tool Instances"])
+            .WithTitle(S["Delete AI tool instances"])
+            .WithDescription(S["Deletes tool instances by ID. Instances owned by someone else are skipped unless the user may manage those."])
+            .WithCategory(S["AI tool instances"])
             .AsDestructive()
             .Selectable();
     }

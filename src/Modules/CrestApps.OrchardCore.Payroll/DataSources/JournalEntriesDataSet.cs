@@ -29,7 +29,7 @@ public sealed class JournalEntriesDataSet : RecordDataSet<JournalEntryRow>, IPay
     private readonly IServiceProvider _services;
 
     public JournalEntriesDataSet(PayrollReportReader reader, IPayCodeManager codes, ISiteService siteService, IServiceProvider services, IStringLocalizer<JournalEntriesDataSet> stringLocalizer)
-        : base(new DataSetDescriptor("JournalEntries", stringLocalizer["Journal entries"], stringLocalizer["Two rows per line of each final pay statement, a debit and a credit, with the ledger accounts of Settings > Payroll and the department's ledger code. Group them by pay date and account for a journal entry."]))
+        : base(new DataSetDescriptor("JournalEntries", stringLocalizer["Journal entries"], stringLocalizer["Two rows per line of each final pay statement, a debit and a credit, with the ledger accounts of 'Settings' > 'Payroll' and the department's ledger code. Group them by pay date and account for a journal entry."]))
     {
         _reader = reader;
         _codes = codes;

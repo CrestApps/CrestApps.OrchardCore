@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Invoicing.Drivers;
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class InvoiceSendDisplayDriver : DisplayDriver<InvoiceSendViewModel>
 {
+    private static readonly LocalizationSource _recipientsSource = LocalizationSource.Create<InvoiceSendDisplayDriver>("Recipients");
+
     internal readonly IStringLocalizer S;
 
     public InvoiceSendDisplayDriver(IStringLocalizer<InvoiceSendDisplayDriver> stringLocalizer)
@@ -23,7 +26,7 @@ internal sealed class InvoiceSendDisplayDriver : DisplayDriver<InvoiceSendViewMo
     {
         return Combine(
             Initialize<InvoiceSendViewModel>("InvoiceSendRecipients_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Recipients"], "10")));
+                .Location(l => l.Zone("Content", "1").Card(_recipientsSource, "10")));
     }
 
     /// <inheritdoc/>

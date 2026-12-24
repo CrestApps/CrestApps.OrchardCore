@@ -10,7 +10,7 @@ technical_manual:
 
 **Subscriptions** let you sell recurring plans: a membership billed every month, a service billed every year, or anything else paid on a regular cycle. A plan is an ordinary content item that people buy through the site's [checkout](checkout.md). Every purchase creates a **subscription** that records what the subscriber is entitled to, how much they pay, when they renew, and what happened to it over time.
 
-This page covers three screens: setting up the plans you sell, the administrator's list of subscriptions, and the subscriber's own **My Plans** page.
+This page covers three screens: setting up the plans you sell, the administrator's list of subscriptions, and the subscriber's own **My plans** page.
 
 ## Set up a plan
 
@@ -31,7 +31,7 @@ This video walks through plans, signing up, agreements, the settings and members
 A plan type is a content type whose items are plans. You create it once, then create as many plans of that type as you sell.
 
 1. Open **Design** → **Content Definition** → **Content Types** and click **Create new type**.
-2. Enter a **Display Name** such as *Membership Plan* and click **Create**.
+2. Enter a **Display name** such as *Membership Plan* and click **Create**.
 3. In the type's settings, set **Stereotype** to *Subscription* and click **Save**. The **Subscription** part is added to the type for you, with the billing fields described below.
 4. Click **Add Parts** and add **Title** (so each plan has a name). The **Product** part, which gives each plan its price, is added with the stereotype. To offer the same plan at more than one price, add **Product prices** as well; see [Offer more than one price](#offer-more-than-one-price).
 5. Optionally add **Subscription Entitlements** to give subscribers roles while they are subscribed; see [Give subscribers access](#give-subscribers-access).
@@ -75,7 +75,7 @@ On the plan's card on your site, the buyer picks one under **Choose your plan** 
 Plans are products, so you show them to visitors with a [product listing](product-listings.md), like any other product. Each plan shows its price with its billing period, such as *$10 / month*, and its **Sign up** button.
 
 1. Make sure the **Product Listing** feature is on.
-2. Open **Commerce** → **Product Listings**, click **New**, and give the page a **Title** such as *Plans* and a **Permalink** such as *plans*.
+2. Open **Commerce** → **Product listings**, click **New**, and give the page a **Title** such as *Plans* and a **Permalink** such as *plans*.
 3. Under **Products**, choose **Only these product types** and tick your plan type.
 4. Plans rarely need filters: untick **Show filters** and **Let visitors change the sort**, and set **Default sort** to **Recommended** to show the plans in the order of their **Position**.
 5. Click **Publish**, and add the page to your site's menu.
@@ -192,14 +192,14 @@ Each action is written to the subscription's **History**.
 
 | | |
 | --- | --- |
-| **Menu** | **Subscriptions** → **My Plans** |
+| **Menu** | **Subscriptions** → **My plans** |
 | **Permission** | Manage own subscriptions (given to every signed-in user by default) |
 | **Feature** | Subscriptions |
 
 <AskYourAdmin />
 
 
-**My Plans** lists every plan the subscriber subscribes to, and lets them cancel one themselves.
+**My plans** lists every plan the subscriber subscribes to, and lets them cancel one themselves.
 
 ### See your plans
 
@@ -220,7 +220,7 @@ Use the status filter in the list header to show one status, or **Any status** f
 
 The page then says *Your subscription will not renew. You keep access until the end of the period you have paid for.*
 
-At the bottom of the page, the note *Cancelling stops the next payment. You keep access until the end of the period you have already paid for.* explains what cancelling does. It is shown only when at least one of your plans can still be cancelled. Cancelling from **My Plans** never ends your access early and never refunds the current period: you bought that time, so you keep it.
+At the bottom of the page, the note *Cancelling stops the next payment. You keep access until the end of the period you have already paid for.* explains what cancelling does. It is shown only when at least one of your plans can still be cancelled. Cancelling from **My plans** never ends your access early and never refunds the current period: you bought that time, so you keep it.
 
 ## Tips and troubleshooting
 

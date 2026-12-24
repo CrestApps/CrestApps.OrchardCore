@@ -30,7 +30,7 @@ public sealed class AIGuardrailTriggeredEvent : EventActivity
     public override LocalizedString DisplayText => S["AI Guardrail Triggered"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the AI profile this workflow is for, or empty for every profile.

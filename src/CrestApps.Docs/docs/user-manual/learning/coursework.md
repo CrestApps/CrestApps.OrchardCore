@@ -50,7 +50,7 @@ After the close date, learners see that the coursework no longer takes work. Wor
 
 <YouTube video="learning-coursework" title="Video of building a rubric" start={80} end={145} />
 
-A rubric describes what a grader looks for. Create a **Rubric** in **Content** → **Content Items** and add its criteria with **Add a Criterion**. Each criterion has a title, **What the grader looks for**, and levels added with **Add a Level**, each with a title and points. Rows without a title are left out.
+A rubric describes what a grader looks for. Create a **Rubric** in **Content** → **Content Items** and add its criteria with **Add a criterion**. Each criterion has a title, **What the grader looks for**, and levels added with **Add a level**, each with a title and points. Rows without a title are left out.
 
 The grader picks one level of each criterion. The grade is the points of the chosen levels out of the best level of every criterion.
 
@@ -58,9 +58,9 @@ The grader picks one level of each criterion. The grade is the points of the cho
 
 <YouTube video="learning-coursework" title="Video of handing in work" start={267} end={320} />
 
-A learner enrolled in the course opens the coursework in the course player. It shows the due date, the file rules, the late penalty and the close date. They type their answer or add their files and select **Hand In**.
+A learner enrolled in the course opens the coursework in the course player. It shows the due date, the file rules, the late penalty and the close date. They type their answer or add their files and select **Hand in**.
 
-They then see their work with its state: waiting for a grader, graded with the grade and feedback, or returned to hand in again. A late hand-in says so. When the coursework allows it, or a grader returned the work, **Hand In Again** sends a new attempt. The earlier attempt is kept.
+They then see their work with its state: waiting for a grader, graded with the grade and feedback, or returned to hand in again. A late hand-in says so. When the coursework allows it, or a grader returned the work, **Hand in again** sends a new attempt. The earlier attempt is kept.
 
 ## Grade work
 
@@ -82,8 +82,8 @@ You cannot grade your own work.
 
 <YouTube video="learning-coursework-grading" title="Video of returning work and grading again" start={182} end={230} />
 
-- **Return for Resubmission** sends the work back to the learner with your feedback. Its grade leaves the course grade until they hand it in again.
-- **Grade Again** changes a grade. Give the reason in **Why grade again**. The earlier grade is kept under **Earlier grades**.
+- **Return for resubmission** sends the work back to the learner with your feedback. Its grade leaves the course grade until they hand it in again.
+- **Grade again** changes a grade. Give the reason in **Why grade again**. The earlier grade is kept under **Earlier grades**.
 
 A returned hand-in cannot be graded until the learner hands in again. Both need **Override grades** once the work is graded. A grader without it sees graded work without the grading form.
 
@@ -91,4 +91,4 @@ A returned hand-in cannot be graded until the learner hands in again. Both need 
 
 <YouTube video="learning-coursework-grading" title="Video of signing off work" start={230} end={264} />
 
-When **Learners hand in** is **Nothing: a grader signs it off**, learners hand nothing in, as for practical work a mentor watches. On the **Submissions** page, choose the learner under **Sign off a learner** and select **Sign Off**. Grade the work you saw them do on the page that opens. See also [Grading](./grading.md#sign-off-coursework-with-nothing-handed-in).
+When **Learners hand in** is **Nothing: a grader signs it off**, learners hand nothing in, as for practical work a mentor watches. On the **Submissions** page, choose the learner under **Sign off a learner** and select **Sign off**. Grade the work you saw them do on the page that opens. See also [Grading](./grading.md#sign-off-coursework-with-nothing-handed-in).

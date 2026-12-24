@@ -12,12 +12,15 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Drivers;
 
 internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<ElasticsearchAIDataSourceDisplayDriver>("Connection");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ElasticsearchDataSourceOptions _options;
     private readonly AIDataSourceConnectionPicker _connectionPicker;
@@ -81,7 +84,7 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             model.HasBase64ApiKey = ProtectedSettingExtensions.HasSecret(metadata.Base64ApiKey);
             model.HasDefaultConnection = _options.HasConnection;
             model.UseDefaultConnection = _options.HasConnection && !HasStoredConnection(metadata) && model.DataConnectionId is null;
-        }).Location(l => l.Zone("Content", "11").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSource dataSource, UpdateEditorContext context)

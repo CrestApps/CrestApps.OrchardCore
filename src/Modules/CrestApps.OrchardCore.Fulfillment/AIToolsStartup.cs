@@ -31,15 +31,15 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListFulfillmentRequestsTool>(ListFulfillmentRequestsTool.TheName)
-            .WithTitle(S["List Fulfillment Requests"])
-            .WithDescription(S["Lists orders sent, or waiting to be sent, to fulfillment partners: each partner's status and why, its message and order id, the lines and times; for one order, also whether it can be sent now. Tracking is in getOrderFulfillment."])
-            .WithCategory(S["Fulfillment Partners"])
+            .WithTitle(S["List fulfillment requests"])
+            .WithDescription(S["Lists orders sent, or waiting to be sent, to fulfillment partners: each partner's status and why, its message and order ID, the lines and times; for one order, also whether it can be sent now. Tracking is in getOrderFulfillment."])
+            .WithCategory(S["Fulfillment partners"])
             .Selectable();
 
         services.AddCoreAITool<SendOrderToFulfillmentPartnersTool>(SendOrderToFulfillmentPartnersTool.TheName)
-            .WithTitle(S["Send Order To Fulfillment Partners"])
-            .WithDescription(S["Queues a paid order for the fulfillment partners that don't have it yet, and again where a request is waiting or needs attention; or queues one request again by its id. It is sent within about a minute and the partner then makes and ships the items, which cannot be undone here."])
-            .WithCategory(S["Fulfillment Partners"])
+            .WithTitle(S["Send order to fulfillment partners"])
+            .WithDescription(S["Queues a paid order for the fulfillment partners that don't have it yet, and again where a request is waiting or needs attention; or queues one request again by its ID. It is sent within about a minute and the partner then makes and ships the items, which cannot be undone here."])
+            .WithCategory(S["Fulfillment partners"])
             .AsExternal()
             .Selectable();
     }

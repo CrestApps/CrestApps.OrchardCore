@@ -7,7 +7,7 @@ user_manual: user-manual/administration/service-levels
 
 <YouTube video="service-levels-policies" title="Video overview of service level policies in the admin" />
 
-**Service Levels** measures how long work takes against targets: how soon a record must first be answered, answered again, or resolved, at its priority, counted on a business hours schedule or around the clock. Any module can use it. Work Orders keeps its response and resolution timers in it.
+**Service levels** measures how long work takes against targets: how soon a record must first be answered, answered again, or resolved, at its priority, counted on a business hours schedule or around the clock. Any module can use it. Work Orders keeps its response and resolution timers in it.
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ services.AddServiceLevelObserver<InspectionServiceLevelObserver>();
 services.AddServiceLevelPolicyUsage<InspectionDeskPolicyUsage>();
 ```
 
-With one scope, **Add Policy** opens the editor for it; with several, it lists them.
+With one scope, **Add policy** opens the editor for it; with several, it lists them.
 
 ## Timers
 

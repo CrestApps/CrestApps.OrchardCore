@@ -83,7 +83,7 @@
                 <input asp-for="ExternalButtonText" class="form-control" placeholder="@T["Buy now"]" aria-label="@T["Button label"]" />
             </div>
         </div>
-        <span class="hint">@T["Optional, for an external or affiliate product. It isn't sold here: instead of Add to cart, its card and page link to this address, with this label."]</span>
+        <span class="hint">@T["Optional, for an external or affiliate product. It isn't sold here: instead of 'Add to cart', its card and page link to this address, with this label."]</span>
         <span asp-validation-for="ExternalUrl"></span>
     </div>
 </div>
@@ -156,7 +156,7 @@
                 <div class="col-6"><input type="number" min="0" max="100" step="0.01" asp-for="RoleDiscounts[i].PercentOff" class="form-control" aria-label="@T["Percentage off, row {0}", i + 1]" /></div>
             </div>
         }
-        <span class="hint">@T["Optional. Signed-in buyers in the role pay this much less, such as 20% off for Wholesale. A buyer gets the best of their role and volume discounts, not both."]</span>
+        <span class="hint">@T["Optional. Signed-in buyers in the role pay this much less, such as 20% off for wholesale. A buyer gets the best of their role and volume discounts, not both."]</span>
         <span asp-validation-for="RoleDiscounts"></span>
     </div>
 </div>
@@ -180,7 +180,7 @@
         {
             <div class="row g-2 mb-2 align-items-center">
                 <input type="hidden" asp-for="AddOns[i].AddOnId" />
-                <div class="col-12 col-md-4"><input asp-for="AddOns[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as Engraving or Gift wrap"]" aria-label="@T["Label, row {0}", i + 1]" /></div>
+                <div class="col-12 col-md-4"><input asp-for="AddOns[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as engraving or gift wrap"]" aria-label="@T["Label, row {0}", i + 1]" /></div>
                 <div class="col-6 col-md-2">
                     <select asp-for="AddOns[i].Kind" class="form-select" aria-label="@T["What the buyer does, row {0}", i + 1]">
                         <option value="@CrestApps.OrchardCore.Products.Core.Models.ProductAddOnKind.Text">@T["Types a text"]</option>
@@ -235,7 +235,7 @@
             <input type="checkbox" class="form-check-input" asp-for="Featured" />
             <label class="form-check-label" asp-for="Featured">@T["Featured"]</label>
         </div>
-        <span class="hint dashed">@T["Listings can show featured products first, and offer a Featured filter."]</span>
+        <span class="hint dashed">@T["Listings can show featured products first, and offer a 'Featured' filter."]</span>
     </div>
 </div>
 
@@ -253,7 +253,7 @@
     <label asp-for="Position" class="ocat-label">@T["Position"]</label>
     <div class="ocat-end">
         <input type="number" step="1" asp-for="Position" class="form-control" />
-        <span class="hint">@T["Where the product appears when a listing sorts by Recommended: lower numbers come first, and products without a position come last."]</span>
+        <span class="hint">@T["Where the product appears when a listing sorts by 'Recommended': lower numbers come first, and products without a position come last."]</span>
         <span asp-validation-for="Position"></span>
     </div>
 </div>

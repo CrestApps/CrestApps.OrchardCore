@@ -10,7 +10,7 @@ technical_manual:
 
 | | |
 | --- | --- |
-| **Menu** | **Staff** → **My Profile** → **My pay** (opens the **Pay** section of your profile) |
+| **Menu** | **Staff** → **My profile** → **My pay** (opens the **Pay** section of your profile) |
 | **Permission** | View own pay; Manage own pay details to change your elections and where your pay goes |
 | **Feature** | My Pay |
 
@@ -20,13 +20,13 @@ technical_manual:
 
 ## Confirm your password
 
-Pay is private: every time you open your profile's **Pay** section, it asks for your password, so nobody can read your pay at a computer you left signed in. Choose **Confirm Your Password**, type it and choose **Confirm**: the profile opens at **Pay**. Reopening your profile later asks again. A statement, a stub or your elections opened from **Pay** don't ask again for 10 minutes. If you sign in only with an outside account, set a password on your profile first.
+Pay is private: every time you open your profile's **Pay** section, it asks for your password, so nobody can read your pay at a computer you left signed in. Choose **Confirm your password**, type it and choose **Confirm**: the profile opens at **Pay**. Reopening your profile later asks again. A statement, a stub or your elections opened from **Pay** don't ask again for 10 minutes. If you sign in only with an outside account, set a password on your profile first.
 
 <YouTube video="payroll-my-pay" title="Video of opening My Pay" start={80} end={110} />
 
 ## See your pay statements
 
-Open **My pay**. **Pay statements** lists your statements, the newest first, with the pay date, the employer and your net pay. **Open** shows a statement: each line with its hours and amount, gross and net pay, and how your net pay was paid (by deposit to which account, or by which check). **Stub** or **Download the Stub** gives the statement as a PDF, with the year's totals; **Print** prints the statement page.
+Open **My pay**. **Pay statements** lists your statements, the newest first, with the pay date, the employer and your net pay. **Open** shows a statement: each line with its hours and amount, gross and net pay, and how your net pay was paid (by deposit to which account, or by which check). **Stub** or **Download the stub** gives the statement as a PDF, with the year's totals; **Print** prints the statement page.
 
 <YouTube video="payroll-my-pay" title="Video of pay statements and stubs" start={110} end={159} />
 
@@ -40,7 +40,7 @@ Once your employer files the year's wage statements, **Tax forms** lists yours w
 
 ## Review your coming pay
 
-Where your employer asks for it, you're told when your pay is calculated, before it is approved. **My pay** then shows **Your coming pay**: click **Review** to see the pay statement as it stands, with its lines, your net pay and your time-off balances. Click **This Looks Right**, or write what looks wrong (such as missing hours) and click **Ask About It**: payroll sees your question on the pay run before it is submitted. If your pay changes after you looked, you're told again. Once the run is submitted, the pay can no longer be reviewed.
+Where your employer asks for it, you're told when your pay is calculated, before it is approved. **My pay** then shows **Your coming pay**: click **Review** to see the pay statement as it stands, with its lines, your net pay and your time-off balances. Click **This looks right**, or write what looks wrong (such as missing hours) and click **Ask about it**: payroll sees your question on the pay run before it is submitted. If your pay changes after you looked, you're told again. Once the run is submitted, the pay can no longer be reviewed.
 
 <YouTube video="payroll-my-pay" title="Video of reviewing your coming pay" start={159} end={208} />
 
@@ -53,7 +53,7 @@ If your site has an AI assistant with the payroll tools, ask it to explain your 
 Under **Your pay details**, choose **Tax elections and where your pay goes** for the employer:
 
 1. To add a tax election, choose the jurisdiction, the day it counts from (today by default) and fill in its values. It applies to pay that is not approved yet.
-2. Under **Net Pay**, choose how your pay is paid, in order: a deposit to one of your bank accounts or a check, for an amount, a percent or what is left. Pay is deposited only to a verified account of yours: add or change your accounts under **My bank accounts**.
+2. Under **Net pay**, choose how your pay is paid, in order: a deposit to one of your bank accounts or a check, for an amount, a percent or what is left. Pay is deposited only to a verified account of yours: add or change your accounts under **My bank accounts**.
 3. Choose **Save**.
 
 <YouTube video="payroll-my-pay" title="Video of changing your pay details" start={224} end={285} />

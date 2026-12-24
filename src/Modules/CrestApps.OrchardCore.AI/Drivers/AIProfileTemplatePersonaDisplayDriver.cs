@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIProfileTemplatePersonaDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIProfileTemplatePersonaDisplayDriver>("Instructions");
+
     private readonly IAIPersonaManager _personaManager;
 
     internal readonly IStringLocalizer S;
@@ -35,7 +38,7 @@ internal sealed class AIProfileTemplatePersonaDisplayDriver : DisplayDriver<AIPr
     public override IDisplayResult Edit(AIProfileTemplate template, BuildEditorContext context)
     {
         return Initialize<AIPersonaPickerViewModel>("AIPersonaPicker_Edit", model => _personaManager.PopulatePersonaPickerAsync(model, template))
-            .Location(l => l.Zone("Content", "3").Card(S["Instructions"], "4"))
+            .Location(l => l.Zone("Content", "3").Card(_instructionsSource, "4"))
             .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

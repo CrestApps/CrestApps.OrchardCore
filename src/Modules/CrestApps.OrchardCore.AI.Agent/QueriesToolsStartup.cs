@@ -27,15 +27,15 @@ public sealed class QueriesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListQueriesTool>(ListQueriesTool.TheName)
-            .WithTitle(S["List Queries"])
+            .WithTitle(S["List queries"])
             .WithDescription(S["Lists the saved queries with name, source (Sql, Lucene, Elasticsearch), template, target index, result schema and whether they return content items, plus the query sources enabled on the site; supports a name filter and paging. Use it to find a query to run or edit."])
-            .WithCategory(S["Query Management"])
+            .WithCategory(S["Query management"])
             .Selectable();
 
         services.AddCoreAITool<RunQueryTool>(RunQueryTool.TheName)
-            .WithTitle(S["Run Query"])
+            .WithTitle(S["Run query"])
             .WithDescription(S["Executes a saved query by name with optional parameters and returns its rows or content items. Use it to answer data questions with queries an administrator already defined."])
-            .WithCategory(S["Query Management"])
+            .WithCategory(S["Query management"])
             .Selectable();
     }
 }

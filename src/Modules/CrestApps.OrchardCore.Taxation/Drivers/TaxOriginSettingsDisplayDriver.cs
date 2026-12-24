@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 public sealed class TaxOriginSettingsDisplayDriver : SiteDisplayDriver<TaxOriginSettings>
 {
+    private static readonly LocalizationSource _originSource = LocalizationSource.Create<TaxOriginSettingsDisplayDriver>("Origin");
+
     public const string GroupId = "tax-origin";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -46,7 +49,7 @@ public sealed class TaxOriginSettingsDisplayDriver : SiteDisplayDriver<TaxOrigin
             model.City = settings.Origin?.City;
             model.PostalCode = settings.Origin?.PostalCode;
             model.AddressLine1 = settings.Origin?.AddressLine1;
-        }).Location(l => l.Zone("Content", "1").Card(S["Origin"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_originSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TaxationPermissions.ManageTaxation))
         .OnGroup(SettingsGroupId);
 

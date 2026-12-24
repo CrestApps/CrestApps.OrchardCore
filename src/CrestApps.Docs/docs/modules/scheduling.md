@@ -24,7 +24,7 @@ The **Scheduling** module books appointments with staff, rooms and equipment. It
 | Scheduling Self-Service | `CrestApps.OrchardCore.Scheduling.SelfService` | Scheduling | Public booking pages (`book/{slug}`) and manage links (`book/manage/{id}/{token}`) |
 | Scheduling API | `CrestApps.OrchardCore.Scheduling.Api` | Scheduling | The `/api/scheduling/v1` endpoints |
 
-Workflow activities are registered when `OrchardCore.Workflows` is enabled; **Appointment Starting Soon** also needs Calendar Reminders (`CrestApps.OrchardCore.Calendars.Reminders`). The [AI tools](#ai-tools) are registered when `CrestApps.OrchardCore.AI` is enabled.
+Workflow activities are registered when `OrchardCore.Workflows` is enabled; **Appointment starting soon** also needs Calendar Reminders (`CrestApps.OrchardCore.Calendars.Reminders`). The [AI tools](#ai-tools) are registered when `CrestApps.OrchardCore.AI` is enabled.
 
 ## Permissions
 
@@ -121,7 +121,7 @@ Who counts as self-service:
 
 `MinimumNoticeMinutes`, `HorizonDays`, `MaxPerDay` and `MaxPerWeek` shape the open times themselves, so they apply to everyone.
 
-A group session (`Capacity` > 1) shares one calendar event per time, with `SourceId = session:...`. A new booking is `Confirmed`, or `Requested` when the type asks for confirmation. Cancelling or moving an appointment frees its time: the oldest waiting `WaitlistEntry` whose range covers that time is marked `Notified` and the **Waitlist Slot Available** change is raised.
+A group session (`Capacity` > 1) shares one calendar event per time, with `SourceId = session:...`. A new booking is `Confirmed`, or `Requested` when the type asks for confirmation. Cancelling or moving an appointment frees its time: the oldest waiting `WaitlistEntry` whose range covers that time is marked `Notified` and the **Waitlist slot available** change is raised.
 
 `AppointmentHoldsBackgroundTask` runs every minute and calls `ExpireHoldsAsync`: each expired hold is set to `Expired` and its calendar event is cancelled (for a group session, the customer is taken off the shared event).
 
@@ -182,7 +182,7 @@ Changes reach `IAppointmentObserver` after they commit, as for any appointment, 
 
 With Scheduling Self-Service on, an appointment type with **Customers can book it themselves** (`AllowSelfService`) and a slug gets a public page at `/book/{slug}`: pick a day, pick an open time (shown in the site's time zone), enter a name, email, phone and notes, and book. The customer lands on their manage page, `/book/manage/{id}/{token}`, whose secret `ManageToken` lets them move the appointment to another open time or cancel it without signing in. A disabled type, or one without self-service, returns `404`.
 
-Scheduling sends no email of its own, except the confirmation link below. To send the confirmation and the manage link, add a workflow on **Appointment Confirmed** (or **Appointment Requested**) with a **Send Email** task; the input has `AppointmentId` and `ManageToken` to build the link.
+Scheduling sends no email of its own, except the confirmation link below. To send the confirmation and the manage link, add a workflow on **Appointment confirmed** (or **Appointment requested**) with a **Send Email** task; the input has `AppointmentId` and `ManageToken` to build the link.
 
 The booking post is guarded against scripts that would book every open time:
 
@@ -211,7 +211,7 @@ Activities are in the **Scheduling** category.
 | Waitlist Slot Available (`WaitlistSlotAvailableEvent`) | A freed time matched a waiting customer. |
 | Appointment Starting Soon (`AppointmentStartingSoonEvent`) | An appointment starts within **Minutes before the start**. Needs Calendar Reminders. |
 
-Each event can be limited to some appointment types (`AppointmentTypeIds`, empty for all). The input holds `Appointment` (the appointment's fields), `AppointmentId`, `Id`, `AppointmentTypeId`, `AppointmentTypeName`, `ResourceIds`, `StartUtc`, `EndUtc`, `Status`, `CustomerName`, `CustomerEmail`, `CustomerPhone`, `UserId`, `Notes`, `CalendarEventId`, `ManageToken`, `Source`, `CancelReason`, `Actor` and `PreviousStartUtc`. **Waitlist Slot Available** holds `AppointmentTypeId`, `AppointmentTypeName`, `WaitlistEntryId`, `CustomerName`, `CustomerEmail`, `CustomerPhone` and `StartUtc` (the freed time). Times are ISO 8601 UTC.
+Each event can be limited to some appointment types (`AppointmentTypeIds`, empty for all). The input holds `Appointment` (the appointment's fields), `AppointmentId`, `Id`, `AppointmentTypeId`, `AppointmentTypeName`, `ResourceIds`, `StartUtc`, `EndUtc`, `Status`, `CustomerName`, `CustomerEmail`, `CustomerPhone`, `UserId`, `Notes`, `CalendarEventId`, `ManageToken`, `Source`, `CancelReason`, `Actor` and `PreviousStartUtc`. **Waitlist slot available** holds `AppointmentTypeId`, `AppointmentTypeName`, `WaitlistEntryId`, `CustomerName`, `CustomerEmail`, `CustomerPhone` and `StartUtc` (the freed time). Times are ISO 8601 UTC.
 
 Tasks take Liquid fields; each can rename its output with **OutputName**.
 
@@ -295,7 +295,7 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
 
-The **Calendar Agent** works with appointments for staff; the **Visitor Help Agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
+The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
 
 The video shows the Scheduling tools in an AI profile:
 

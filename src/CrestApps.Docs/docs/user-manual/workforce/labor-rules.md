@@ -10,7 +10,7 @@ Labor rules keep schedules within the limits your teams must follow, such as the
 
 | | |
 | --- | --- |
-| **Menu** | **Workforce** → **Labor Rules**, **Workforce** → **Rule Overrides**, **Workforce** → **Time Management** → **Predictability Pay** |
+| **Menu** | **Workforce** → **Labor rules**, **Workforce** → **Rule overrides**, **Workforce** → **Time management** → **Predictability pay** |
 | **Permission** | Manage labor rules, Override labor rules, Approve predictability pay, Manage the whole workforce |
 | **Feature** | Workforce Labor Rules (it needs Workforce Shift Planning) |
 
@@ -24,7 +24,7 @@ Laws change and differ from place to place, so no rule set is set up for you. Ch
 
 ## Rule sets
 
-Open **Workforce** → **Labor Rules** and choose **Add rule set**.
+Open **Workforce** → **Labor rules** and choose **Add rule set**.
 
 <YouTube video="workforce-labor-rules" title="Video of creating a rule set" start={104} end={145} />
 
@@ -46,7 +46,7 @@ Choose a rule under **Add rule** and choose **Add rule**. Each rule shows what i
 | --- | --- |
 | **Warn** | The change goes ahead and the problem is shown. |
 | **Block** | The change is refused. |
-| **Needs an override** | The change goes ahead only when someone with **Override labor rules** gives a reason. The reason is recorded under **Rule Overrides**. |
+| **Needs an override** | The change goes ahead only when someone with **Override labor rules** gives a reason. The reason is recorded under **Rule overrides**. |
 
 | Rule | What it checks |
 | --- | --- |
@@ -85,7 +85,7 @@ Claims of [open shifts](./shift-planning.md#open-shifts), [shift trades](./shift
 
 <YouTube video="workforce-labor-rules" title="Video of the rule overrides list" start={274} end={292} />
 
-**Workforce** → **Rule Overrides** lists every broken rule that went ahead with an override, newest first: the rule, the worker, what was broken, the reason, who allowed it and when. Choose **Schedule** to open the schedule it was published in.
+**Workforce** → **Rule overrides** lists every broken rule that went ahead with an override, newest first: the rule, the worker, what was broken, the reason, who allowed it and when. Choose **Schedule** to open the schedule it was published in.
 
 ## Predictability pay
 
@@ -101,7 +101,7 @@ Add the **Predictability pay** rule to a rule set to record a premium when the e
 
 Changes a worker asked for, such as trades, claims and time off, owe nothing.
 
-Open **Workforce** → **Time Management** → **Predictability Pay** to see what is owed for the teams you manage. Choose **Approve** to have it paid, or give the reason it isn't owed, such as an emergency closure, and choose **Waive**. Filter by status to see approved, waived and exported entries.
+Open **Workforce** → **Time management** → **Predictability pay** to see what is owed for the teams you manage. Choose **Approve** to have it paid, or give the reason it isn't owed, such as an emergency closure, and choose **Waive**. Filter by status to see approved, waived and exported entries.
 
 ## Permissions
 

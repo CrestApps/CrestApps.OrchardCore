@@ -7,12 +7,15 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Products.Drivers;
 
 public sealed class ProductPartSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<ProductPart>
 {
+    private static readonly LocalizationSource _pricingSource = LocalizationSource.Create<ProductPartSettingsDisplayDriver>("Pricing");
+
     private readonly IProductCurrencyProvider _currencyProvider;
 
     internal readonly IStringLocalizer S;
@@ -29,9 +32,9 @@ public sealed class ProductPartSettingsDisplayDriver : ContentTypePartDefinition
     {
         return Combine(
             Initialize<ProductPartSettingsViewModel>("ProductPartSettings_Edit", model => FillAsync(model, contentTypePartDefinition))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<ProductPartSettingsViewModel>("ProductPartSettingsPricing_Edit", model => FillAsync(model, contentTypePartDefinition))
-                .Location(l => l.Zone("Content", "2").Card(S["Pricing"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_pricingSource, "20")));
     }
 
     private async ValueTask FillAsync(ProductPartSettingsViewModel model, ContentTypePartDefinition contentTypePartDefinition)

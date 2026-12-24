@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Certifications.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Drivers;
 /// </summary>
 internal sealed class EducationCreditTypeEditDisplayDriver : DisplayDriver<EducationCreditTypeEditViewModel>
 {
+    private static readonly LocalizationSource _creditTypeSource = LocalizationSource.Create<EducationCreditTypeEditDisplayDriver>("Credit type");
+    private static readonly LocalizationSource _externalLearningSource = LocalizationSource.Create<EducationCreditTypeEditDisplayDriver>("External learning");
+
     internal readonly IStringLocalizer S;
 
     public EducationCreditTypeEditDisplayDriver(IStringLocalizer<EducationCreditTypeEditDisplayDriver> stringLocalizer)
@@ -21,9 +25,9 @@ internal sealed class EducationCreditTypeEditDisplayDriver : DisplayDriver<Educa
     {
         return Combine(
             Initialize<EducationCreditTypeEditViewModel>("EducationCreditTypeGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Credit Type"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_creditTypeSource, "10")),
             Initialize<EducationCreditTypeEditViewModel>("EducationCreditTypeExternalLearning_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["External Learning"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_externalLearningSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EducationCreditTypeEditViewModel model, UpdateEditorContext context)

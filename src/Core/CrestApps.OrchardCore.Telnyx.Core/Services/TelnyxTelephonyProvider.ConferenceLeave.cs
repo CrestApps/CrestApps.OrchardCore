@@ -41,7 +41,7 @@ public sealed partial class TelnyxTelephonyProvider
 
         if (string.IsNullOrWhiteSpace(call.CallId))
         {
-            return TelephonyResult.Failed(S["A call id is required to hang up the call."].Value);
+            return TelephonyResult.Failed(S["A call ID is required to hang up the call."].Value);
         }
 
         try

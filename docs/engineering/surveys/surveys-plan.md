@@ -10,7 +10,7 @@ Read first, in this order: `AGENTS.md` (Building Blocks and Reuse, Admin Index p
 
 The LMS (`d4f7733b9`, #1343) ships two survey-like engines that cannot be used outside a course:
 
-- **Learning Surveys** (`Learning.Surveys`): four question types in a closed enum stored inline in `SurveyPart`, one response per enrollment, answers stored as option **text**. It has no recipe step, deployment step, data source, workflow events or reports.
+- **Learning surveys** (`Learning.Surveys`): four question types in a closed enum stored inline in `SurveyPart`, one response per enrollment, answers stored as option **text**. It has no recipe step, deployment step, data source, workflow events or reports.
 - **Learning Assessments** (`Learning.Assessments`): 13 question types as content items, an options-based type registry (`AddQuestionType<TScorer>`) that the player, the form reader and the grading view still bypass with hardcoded switches, plus attempts, draws, deadlines, grading, overrides and item analysis.
 
 Surveys have many uses beyond learning: customer satisfaction, NPS, employee engagement, event feedback, registrations, polls, inspections, post-call and post-ticket surveys, certification exams outside a course. The Contact Center report catalog already waits on "survey responses" for CSAT and NPS (`src/CrestApps.Docs/docs/contact-center/report-catalog.md:392`).
@@ -80,7 +80,7 @@ Design problems **not to repeat** (all seen in that module):
 ### 2.4 What we take from Learning (already in this repo)
 
 - From **Assessments**: the scorers for 13 question types (`src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/Scoring/*.cs`), the start/save/check/submit/deadline flow (`DefaultAssessmentAttemptService`), the review options matrix (`QuizReviewOptions`, `ReviewShows`, `ReviewMoment`), immediate feedback mode, overrides with a reason, the score history with actor and reason, regrade, void, the grading queue with a scope, the leased deadline queue (`AttemptDeadlineWork` on `LeasedWorkItemIndexSchema`), `ItemAnalysisCalculator`, the QTI reader, the per-item answer index for item analysis, and the rule that the key and the feedback never reach the browser before the review policy allows.
-- From **Learning Surveys**: results visibility for respondents (Never, AfterAnswer, AfterClose, Always), close date, change answer after submit, the single-question "Choice" poll, the reusable answer checks in `SurveyRules`.
+- From **Learning surveys**: results visibility for respondents (Never, AfterAnswer, AfterClose, Always), close date, change answer after submit, the single-question "Choice" poll, the reusable answer checks in `SurveyRules`.
 - **Not** taken: content items as questions (they needed a handler that **fails** `ViewContent` so keys would not leak through the content API, GraphQL and search), the hardcoded `AttemptFormReader` and `_AttemptQuestion.cshtml` switches, answers stored as option text, and the quiz grading method and navigation read live from the quiz instead of pinned.
 
 ### 2.5 Versioning best practice (applied in section 11)

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -18,6 +19,13 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
 {
+    private static readonly LocalizationSource _theFormSource = LocalizationSource.Create<TaxFormDisplayDriver>("The form");
+    private static readonly LocalizationSource _recipientsSource = LocalizationSource.Create<TaxFormDisplayDriver>("Recipients");
+    private static readonly LocalizationSource _fieldsSource = LocalizationSource.Create<TaxFormDisplayDriver>("Fields");
+    private static readonly LocalizationSource _yearlyValuesSource = LocalizationSource.Create<TaxFormDisplayDriver>("Yearly values");
+    private static readonly LocalizationSource _checksSource = LocalizationSource.Create<TaxFormDisplayDriver>("Checks");
+    private static readonly LocalizationSource _aRecipientSStatementSource = LocalizationSource.Create<TaxFormDisplayDriver>("A recipient's statement");
+
     private readonly IEnumerable<ITaxFormUsage> _usages;
     private readonly TaxFormFunctionCatalog _functions;
     private readonly TaxFormSourceOptions _sources;
@@ -137,18 +145,18 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
                 Populate(model, form, typed, isNew);
 
                 model.IsUsed = !isNew && !string.IsNullOrEmpty(form.Name) && await IsUsedAsync(form);
-            }).Location(l => l.Zone("Content", "1").Card(S["The Form"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_theFormSource, "10")),
             Initialize<TaxFormViewModel>("TaxFormRecipients_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "2").Card(S["Recipients"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_recipientsSource, "20"))
                 .RenderWhen(() => Task.FromResult(hasRecipients)),
             Initialize<TaxFormViewModel>("TaxFormFieldList_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "3").Card(S["Fields"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_fieldsSource, "30")),
             Initialize<TaxFormViewModel>("TaxFormValues_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "4").Card(S["Yearly Values"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_yearlyValuesSource, "40")),
             Initialize<TaxFormViewModel>("TaxFormChecks_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "5").Card(S["Checks"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_checksSource, "50")),
             Initialize<TaxFormViewModel>("TaxFormStatement_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "6").Card(S["A Recipient's Statement"], "60"))
+                .Location(l => l.Zone("Content", "6").Card(_aRecipientSStatementSource, "60"))
                 .RenderWhen(() => Task.FromResult(hasRecipients)));
     }
 

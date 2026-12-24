@@ -54,7 +54,7 @@ The price, the product's type, whether it can be bought online and whether it is
 <YouTube video="product-listings-and-attributes" title="Setting up the listing page" start={160} end={211} />
 <YouTube video="products" title="Video of a product listing page's settings and the shop" start={331} end={387} />
 
-1. Open **Commerce** → **Product Listings** and click **New**.
+1. Open **Commerce** → **Product listings** and click **New**.
 2. Enter a **Title**, and a **Permalink** such as *shop* or *homes* for the page's address.
 3. Fill in the listing settings below, and click **Publish**.
 
@@ -108,7 +108,7 @@ Leave **Offer the standard sorts and every sortable field** ticked to offer **Re
 | **Image shape** | The shape of the product images on the cards: landscape, square, portrait or wide. Images are cropped to fit. |
 | **Page sizes** | The numbers of products per page visitors can pick from, such as *12, 24, 48*. |
 | **Default page size** | The page size visitors see first. |
-| **Paging** | How visitors move through the products: **Numbered pages**, **A Load more button** that adds the next products below, or **Infinite scroll**, which adds them as the visitor scrolls down. Numbered page links stay underneath for search engines and for visitors without JavaScript. |
+| **Paging** | How visitors move through the products: **Numbered pages**, **A load more button** that adds the next products below, or **Infinite scroll**, which adds them as the visitor scrolls down. Numbered page links stay underneath for search engines and for visitors without JavaScript. |
 | **Keyword search** | Adds a search box that matches titles, SKUs and searchable fields. |
 | **Search index** | Where the listing searches: **The database**, the default, or a product search index you created; see [Search with Elasticsearch, Lucene or Azure AI Search](#search-with-elasticsearch-lucene-or-azure-ai-search). Shown once such an index exists. |
 
@@ -183,10 +183,10 @@ With the SEO feature on, add the **SEO** part to the **Product Listing** type an
 
 <YouTube video="product-import-and-feeds" title="Product feeds" start={169} end={211} />
 
-With **Product Feeds** on, your products are published as a feed for Google Merchant Center, Meta (Facebook and Instagram shops) and TikTok, so they show in shopping ads and shops.
+With **Product feeds** on, your products are published as a feed for Google Merchant Center, Meta (Facebook and Instagram shops) and TikTok, so they show in shopping ads and shops.
 
 1. Set your site's base URL under **Settings** → **General**: the feed's links and photos need it.
-2. Open **Settings** → **Commerce** → **Product Feeds**. It shows the feed's address, how many products are in it, and why any are left out, such as a product with no photo.
+2. Open **Settings** → **Commerce** → **Product feeds**. It shows the feed's address, how many products are in it, and why any are left out, such as a product with no photo.
 3. Give Google Merchant Center, Meta Commerce Manager or TikTok the feed's address as a scheduled feed. Add a market's currency, such as *?currency=EUR*, for a feed in it.
 
 Each product you sell online is in the feed with its price, sale price, photos and whether it's in stock; a product sold in variants is in it once for each variant. To give a product a brand, a GTIN (the barcode's number) or an MPN, add the **Product Feed** part to its content type, or set the store's **Brand** under the feed's settings. Products whose brand is in a taxonomy named for brands get it from there. Tick **Leave it out of shopping feeds** on a product to keep it out.
@@ -205,16 +205,16 @@ This video shows which products agents may show, the OpenAI product feed, the da
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Commerce** → **Agent Feeds** |
+| **Menu** | **Settings** → **Commerce** → **Agent feeds** |
 | **Permission** | Manage agent product feeds |
 | **Feature** | Agent Product Feeds (it turns on Agentic Commerce and Product Feeds) |
 
 <AskYourAdmin />
 
-AI agents read your products from feeds too. **Settings** → **Commerce** → **Agent Feeds** publishes them in OpenAI's format for ChatGPT, pushes them to the agent platforms you sell through, and shows how the last pushes went. It uses the products, prices, photos and stock of the shopping feed, the store's name, website and policy links from **Settings** → **Commerce** → **Store**, the shipping rates and the return settings.
+AI agents read your products from feeds too. **Settings** → **Commerce** → **Agent feeds** publishes them in OpenAI's format for ChatGPT, pushes them to the agent platforms you sell through, and shows how the last pushes went. It uses the products, prices, photos and stock of the shopping feed, the store's name, website and policy links from **Settings** → **Commerce** → **Store**, the shipping rates and the return settings.
 
 1. Set your site's base URL under **Settings** → **General**, and the links to your terms of service and privacy policy under **Settings** → **Commerce** → **Store**: agents can only check out products whose feed has both.
-2. Open **Settings** → **Commerce** → **Agent Feeds**. The **OpenAI product feed** card shows the feed's addresses, how many products are in it, and why any are left out, such as a product with no brand.
+2. Open **Settings** → **Commerce** → **Agent feeds**. The **OpenAI product feed** card shows the feed's addresses, how many products are in it, and why any are left out, such as a product with no brand.
 3. Enter the **Target countries** you sell to through agents, such as *US, CA*, or leave it empty for the store's own country.
 4. Set up the push your agent platform asks for, and choose **Save**.
 
@@ -247,7 +247,7 @@ The store pushes every product once a day, and pushes a product again after it i
 
 ## Find your products and listings
 
-**Commerce** → **Products** lists every product of every product type, including subscription plans, with a filter by type; its **New** button offers only product types. **Commerce** → **Product Listings** lists your listing pages.
+**Commerce** → **Products** lists every product of every product type, including subscription plans, with a filter by type; its **New** button offers only product types. **Commerce** → **Product listings** lists your listing pages.
 
 ## Try a sample
 

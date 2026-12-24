@@ -20,5 +20,5 @@ public sealed class DisbursementCreatedEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementCreatedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Created"];
+    public override LocalizedString DisplayText => S["Disbursement created"];
 }

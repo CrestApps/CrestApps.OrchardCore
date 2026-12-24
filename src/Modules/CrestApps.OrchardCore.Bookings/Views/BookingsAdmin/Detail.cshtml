@@ -132,7 +132,7 @@
                             @await Component.InvokeAsync("PartyPicker", new { name = BookingDetailViewModel.AttendeeField + person, selectedValues = linked is { IsEmpty: false } party ? new[] { party.ToString() } : Array.Empty<string>(), buttonText = T["Choose who it is"].Value, smallButton = true })
                         </div>
                     }
-                    <button type="submit" class="btn btn-primary btn-sm">@T["Save Attendees"]</button>
+                    <button type="submit" class="btn btn-primary btn-sm">@T["Save attendees"]</button>
                 </form>
             </div>
         </div>
@@ -172,7 +172,7 @@
                     @if (balance.Status is BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed)
                     {
                         <form asp-action="ChargeBalance" asp-route-itemId="@booking.ItemId" method="post" class="no-multisubmit">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm" data-url-af="RemoveUrl" data-title="@T["Charge the Card Now"]" data-message="@T["Charge the balance to the buyer's saved card now?"]" data-ok-text="@T["Charge"]" data-cancel-text="@T["Cancel"]">@T["Charge the Card Now"]</button>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" data-url-af="RemoveUrl" data-title="@T["Charge the Card Now"]" data-message="@T["Charge the balance to the buyer's saved card now?"]" data-ok-text="@T["Charge"]" data-cancel-text="@T["Cancel"]">@T["Charge the card now"]</button>
                         </form>
                     }
                 </div>
@@ -187,7 +187,7 @@
                         <button type="submit" class="btn btn-success btn-sm">@T["Complete"]</button>
                     </form>
                     <form asp-action="Complete" asp-route-itemId="@booking.ItemId" asp-route-noShow="true" method="post">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">@T["No-Show"]</button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm">@T["No-show"]</button>
                     </form>
                 </div>
             </div>
@@ -197,7 +197,7 @@
         {
             <div class="card mb-4">
                 <div class="card-body">
-                    <h5 class="card-title">@(inSeries ? T["Cancel This Time"] : T["Cancel"])</h5>
+                    <h5 class="card-title">@(inSeries ? T["Cancel this time"] : T["Cancel"])</h5>
                     <p class="small">
                         @T["{0} days before the date, the policy keeps {1}%. Of {2} paid toward it, {3} is refunded.", cancellation.DaysBefore, cancellation.FeePercent.ToString("0.##", culture), ProductPriceFormatter.Format(cancellation.Paid, booking.Currency), ProductPriceFormatter.Format(cancellation.Refund, booking.Currency)]
                     </p>
@@ -211,7 +211,7 @@
                             <label for="reason" class="form-label small">@T["Reason"]</label>
                             <input id="reason" name="reason" class="form-control form-control-sm" maxlength="200" />
                         </div>
-                        <button type="submit" class="btn btn-danger btn-sm">@(inSeries ? T["Cancel This Time"] : T["Cancel the Booking"])</button>
+                        <button type="submit" class="btn btn-danger btn-sm">@(inSeries ? T["Cancel this time"] : T["Cancel the booking"])</button>
                     </form>
                 </div>
             </div>
@@ -221,7 +221,7 @@
         {
             <div class="card mb-4">
                 <div class="card-body">
-                    <h5 class="card-title">@T["Cancel the Rest of the Series"]</h5>
+                    <h5 class="card-title">@T["Cancel the rest of the series"]</h5>
                     <p class="small">
                         @T["Cancels this time and the {0} after it that are still booked. Under the policy, {1} of {2} paid toward them is refunded.", Model.RestOfSeries.Count - 1, ProductPriceFormatter.Format(seriesCancellation.Refund, booking.Currency), ProductPriceFormatter.Format(seriesCancellation.Paid, booking.Currency)]
                     </p>
@@ -235,7 +235,7 @@
                             <label for="series-reason" class="form-label small">@T["Reason"]</label>
                             <input id="series-reason" name="reason" class="form-control form-control-sm" maxlength="200" />
                         </div>
-                        <button type="submit" class="btn btn-danger btn-sm">@T["Cancel the Rest of the Series"]</button>
+                        <button type="submit" class="btn btn-danger btn-sm">@T["Cancel the rest of the series"]</button>
                     </form>
                 </div>
             </div>

@@ -2,12 +2,12 @@
 
 @model PayrollTaskViewModel
 
-<p class="hint">@T["Calculates a pay run. Ends in Blocked when a person has a blocker. Writes Statements to the output."]</p>
+<p class="hint">@T["Calculates a pay run. Ends in 'Blocked' when a person has a blocker. Writes Statements to the output."]</p>
 <div class="ocat-wrapper">
-    <label asp-for="PayRunId" class="ocat-label">@T["Pay run id"]</label>
+    <label asp-for="PayRunId" class="ocat-label">@T["Pay run ID"]</label>
     <div class="ocat-end">
         <input asp-for="PayRunId" class="form-control code" />
-        <span class="hint">@T["The run's id or number. Liquid."]</span>
+        <span class="hint">@T["The run's ID or number. Liquid."]</span>
     </div>
 </div>
 

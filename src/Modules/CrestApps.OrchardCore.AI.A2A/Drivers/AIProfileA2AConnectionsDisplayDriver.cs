@@ -6,11 +6,15 @@ using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 
 internal sealed class AIProfileA2AConnectionsDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AIProfileA2AConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _a2AConnectionsSource = LocalizationSource.Create<AIProfileA2AConnectionsDisplayDriver>("A2A connections");
+
     private readonly ICatalog<A2AConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -49,7 +53,7 @@ internal sealed class AIProfileA2AConnectionsDisplayDriver : DisplayDriver<AIPro
                 IsSelected = a2aMetadata.ConnectionIds?.Contains(entry.ItemId) ?? false,
             }).OrderBy(entry => entry.DisplayText)
         .ToArray();
-        }).Location(l => l.Zone("Content", "4").Tab(S["Capabilities"], "8").Card(S["A2A Connections"], "30"));
+        }).Location(l => l.Zone("Content", "4").Tab(_capabilitiesSource, "8").Card(_a2AConnectionsSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

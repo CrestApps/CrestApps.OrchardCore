@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeClockKioskEditDisplayDriver : DisplayDriver<TimeClockKioskEditViewModel>
 {
+    private static readonly LocalizationSource _kioskSource = LocalizationSource.Create<TimeClockKioskEditDisplayDriver>("Kiosk");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,7 +29,7 @@ internal sealed class TimeClockKioskEditDisplayDriver : DisplayDriver<TimeClockK
     {
         return Combine(
             Initialize<TimeClockKioskEditViewModel>("TimeClockKioskDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Kiosk"], "10")));
+                .Location(l => l.Zone("Content", "1").Card(_kioskSource, "10")));
     }
 
     /// <inheritdoc />

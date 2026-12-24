@@ -20,6 +20,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarSubscriptionDisplayDriver : DisplayDriver<Calendar>
 {
+    private static readonly LocalizationSource _subscriptionSource = LocalizationSource.Create<CalendarSubscriptionDisplayDriver>("Subscription");
+
     private readonly CalendarSyncService _syncService;
     private readonly ICalendarTypeManager _typeManager;
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -72,7 +74,7 @@ internal sealed class CalendarSubscriptionDisplayDriver : DisplayDriver<Calendar
                 new SelectListItem(S["The external calendar's copy wins"], nameof(CalendarSyncConflictPolicy.ExternalWins)),
                 new SelectListItem(S["This calendar's copy wins"], nameof(CalendarSyncConflictPolicy.LocalWins)),
             ];
-        }).Location(l => l.Zone("Content", "20").Card(S["Subscription"], "5"));
+        }).Location(l => l.Zone("Content", "20").Card(_subscriptionSource, "5"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

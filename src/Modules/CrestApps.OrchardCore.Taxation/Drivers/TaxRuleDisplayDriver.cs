@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -18,6 +19,11 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
 {
+    private static readonly LocalizationSource _taxSource = LocalizationSource.Create<TaxRuleDisplayDriver>("Tax");
+    private static readonly LocalizationSource _appliesToSource = LocalizationSource.Create<TaxRuleDisplayDriver>("Applies to");
+    private static readonly LocalizationSource _calculationSource = LocalizationSource.Create<TaxRuleDisplayDriver>("Calculation");
+    private static readonly LocalizationSource _effectiveDatesSource = LocalizationSource.Create<TaxRuleDisplayDriver>("Effective dates");
+
     private readonly INamedCatalog<TaxJurisdiction> _jurisdictionStore;
     private readonly INamedCatalog<TaxCategory> _categoryStore;
     private readonly INamedCatalog<TaxType> _typeStore;
@@ -64,7 +70,7 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
     {
         return Combine(
             Initialize<TaxRuleViewModel>("TaxRuleFields_Edit", model => Populate(model, rule, context))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<TaxRuleViewModel>("TaxRuleTax_Edit", async model =>
             {
                 Populate(model, rule, context);
@@ -81,7 +87,7 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
                 {
                     model.TaxTypes.Insert(0, new SelectListItem(rule.TaxType, rule.TaxType));
                 }
-            }).Location(l => l.Zone("Content", "2").Card(S["Tax"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_taxSource, "20")),
             Initialize<TaxRuleViewModel>("TaxRuleScope_Edit", async model =>
             {
                 Populate(model, rule, context);
@@ -113,11 +119,11 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
                         .OrderBy(c => c.Name)
                         .Select(c => new SelectListItem($"{c.Name} ({c.Code})", c.Code)),
                 ];
-            }).Location(l => l.Zone("Content", "3").Card(S["Applies To"], "30")),
+            }).Location(l => l.Zone("Content", "3").Card(_appliesToSource, "30")),
             Initialize<TaxRuleViewModel>("TaxRuleCalculation_Edit", model => Populate(model, rule, context))
-                .Location(l => l.Zone("Content", "6").Card(S["Calculation"], "40")),
+                .Location(l => l.Zone("Content", "6").Card(_calculationSource, "40")),
             Initialize<TaxRuleViewModel>("TaxRuleDates_Edit", model => Populate(model, rule, context))
-                .Location(l => l.Zone("Content", "7").Card(S["Effective Dates"], "50")));
+                .Location(l => l.Zone("Content", "7").Card(_effectiveDatesSource, "50")));
     }
 
     private static void Populate(TaxRuleViewModel model, TaxRule rule, BuildEditorContext context)

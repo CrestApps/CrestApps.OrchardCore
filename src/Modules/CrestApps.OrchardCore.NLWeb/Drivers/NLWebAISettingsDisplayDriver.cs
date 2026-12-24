@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.NLWeb.Drivers;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.NLWeb.Drivers;
 /// </summary>
 internal sealed class NLWebAISettingsDisplayDriver : SiteDisplayDriver<NLWebSettings>
 {
+    private static readonly LocalizationSource _artificialIntelligenceSource = LocalizationSource.Create<NLWebAISettingsDisplayDriver>("Artificial intelligence");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIDeploymentManager _deploymentManager;
@@ -67,7 +70,7 @@ internal sealed class NLWebAISettingsDisplayDriver : SiteDisplayDriver<NLWebSett
             model.AllowGenerate = settings.AllowGenerate;
             model.DeploymentName = settings.DeploymentName;
             model.Deployments = deployments;
-        }).Location(l => l.Zone("Content", "5").Card(S["Artificial Intelligence"], "30"))
+        }).Location(l => l.Zone("Content", "5").Card(_artificialIntelligenceSource, "30"))
         .OnGroup(SettingsGroupId);
     }
 

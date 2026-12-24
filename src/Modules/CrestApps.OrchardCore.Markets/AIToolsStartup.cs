@@ -34,7 +34,7 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddAIRecordKind<Market>("market", kind => kind
             .WithTitle(S["Market"])
-            .WithDescription(S["a market the store sells to: its two-letter countries (each in one market only), the currency and exchange rate its shoppers see and pay prices in, the price rounding, the language, whether prices include tax, and whether it is enabled. Read-only here; markets are changed on Commerce › Markets"])
+            .WithDescription(S["a market the store sells to: its two-letter countries (each in one market only), the currency and exchange rate its shoppers see and pay prices in, the price rounding, the language, whether prices include tax, and whether it is enabled. Read-only here; markets are changed on 'Commerce' › 'Markets'"])
             .WithPermission(MarketsPermissions.ManageMarkets)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<IMarketStore>().FindByIdAsync(id, cancellationToken))
             .ListUsing(ListAsync)

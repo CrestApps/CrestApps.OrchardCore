@@ -258,7 +258,7 @@ public sealed class AdminController : Controller
 
         if (_reminderService is null)
         {
-            await _notifier.WarningAsync(H["Reminders are unavailable. Enable the Transaction Reminders feature to send reminders."]);
+            await _notifier.WarningAsync(H["Reminders are unavailable. Enable the 'Transaction reminders' feature to send reminders."]);
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }

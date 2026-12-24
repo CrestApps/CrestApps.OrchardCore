@@ -16,6 +16,7 @@ using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -174,6 +175,9 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
 /// </summary>
 internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<FundraisingSettings>
 {
+    private static readonly LocalizationSource _organizationSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Organization");
+    private static readonly LocalizationSource _receiptsSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Receipts");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -196,11 +200,11 @@ internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<Fundr
     {
         return Combine(
             Initialize<FundraisingSettingsViewModel>("FundraisingSettings_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Organization"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_organizationSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
                 .OnGroup(SettingsGroupId),
             Initialize<FundraisingSettingsViewModel>("FundraisingSettingsReceipts_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Receipts"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_receiptsSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
                 .OnGroup(SettingsGroupId));
     }

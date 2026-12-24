@@ -4,5 +4,5 @@
 
 @model ActivityViewModel<DisbursementBatchCanceledEvent>
 
-<header><h4><i class="fa-solid fa-ban" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Disbursement Batch Canceled"])</h4></header>
+<header><h4><i class="fa-solid fa-ban" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Disbursement batch canceled"])</h4></header>
 <p class="hint">@T["Starts when an open batch is cancelled and its disbursements go back to pending. Input: BatchId, Provider, SourceBankAccountId, SourceBankAccountName, EffectiveDate, Count, TotalAmount, Currency, Status, PreviousStatus, SourceKind, AccessScope, FileName, ProviderReference, Change, Reason, Settled and Actor."]</p>

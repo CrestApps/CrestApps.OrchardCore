@@ -38,10 +38,10 @@ Everything is under **Reports** in the admin menu:
 
 | Menu | Who sees it | What it opens |
 | --- | --- | --- |
-| **Report Builder** | People who may build reports. | The list of every report you can open, and **New Report**. |
-| **Shared Reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. See [what a viewer sees](share-and-run.md#share-a-report). |
-| **Report Views** | People who may build reports. | The list of [reusable views](views.md). |
-| **Report Groups** | People who may manage report groups. | The list of [report groups](share-and-run.md#organize-reports-into-groups). |
+| **Report Builder** | People who may build reports. | The list of every report you can open, and **New report**. |
+| **Shared reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. See [what a viewer sees](share-and-run.md#share-a-report). |
+| **Report views** | People who may build reports. | The list of [reusable views](views.md). |
+| **Report groups** | People who may manage report groups. | The list of [report groups](share-and-run.md#organize-reports-into-groups). |
 | *A group*, such as **Sales** | Everyone who can run a report pinned to the menu in that group. | The reports put in the admin menu in that group, and the groups nested in it. |
 | *A report* | Everyone who can run it. | A report put in the admin menu that is in no group. |
 
@@ -49,10 +49,10 @@ Everything is under **Reports** in the admin menu:
 
 <YouTube video="report-builder-managing-reports" title="Video of the list of reports and its badges" start={70} end={103} />
 
-The **Report Builder** page lists the reports you can open.
+The **Report builder** page lists the reports you can open.
 
 - Type in **Search reports** to find a report by its title or group, and press Enter or click the search button.
-- **New Report** opens the builder on a new report. It is shown to people who build reports.
+- **New report** opens the builder on a new report. It is shown to people who build reports.
 - The header of the list says how many reports it shows. If you build reports, the **Status** menu on the right of it shows **All** reports, only the **Published** ones, or only the ones **Not published**.
 
 Reports you started but never published are listed first, with a **Not published** badge. Only you, and the people who manage every report, can see them. Click **Edit** to keep working on one, or choose **Delete** from its actions to throw it away.

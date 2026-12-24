@@ -32,14 +32,14 @@ public sealed class AIToolsStartup : StartupBase
         services.AddScoped<StoreSetupToolScope>();
 
         services.AddCoreAITool<GetStoreSetupGuideTool>(GetStoreSetupGuideTool.TheName)
-            .WithTitle(S["Get Store Setup Guide"])
+            .WithTitle(S["Get store setup guide"])
             .WithDescription(S["Lists the \"Set up your store\" steps in order with whether each is done, skipped or optional, what is set up now, the admin page that does it in full, and the fields its quick action takes. Use it when asked what is left before the store can sell, and before running a step."])
             .WithCategory(S["Commerce"])
             .Selectable();
 
         services.AddCoreAITool<RunStoreSetupStepTool>(RunStoreSetupStepTool.TheName)
-            .WithTitle(S["Run Store Setup Step"])
-            .WithDescription(S["Runs one setup step's quick action with the given field values (for example add the Product type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles."])
+            .WithTitle(S["Run store setup step"])
+            .WithDescription(S["Runs one setup step's quick action with the given field values (for example add the 'Product' type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles."])
             .WithCategory(S["Commerce"])
             .AsSecurity()
             .Selectable();

@@ -62,7 +62,7 @@ public sealed class AIChatAGUITests
 
         var entry = Assert.Single(context.Entries);
         Assert.Equal("Content item being edited", entry.Description);
-        Assert.Equal("\"Hello world\", a Blog Post (content type BlogPost, content item id item-1, draft)", entry.Value);
+        Assert.Equal("\"Hello world\", a Blog Post (content type BlogPost, content item ID item-1, draft)", entry.Value);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class AIChatAGUITests
     [Fact]
     public void UIConfiguration_AddsTheAGUITextsAndAToolLabelForEveryTool_KeepingValuesTheViewSet()
     {
-        var configuration = CreateUIConfiguration(("deleteContent", "Delete Content Item"));
+        var configuration = CreateUIConfiguration(("deleteContent", "Delete content item"));
 
         var json = JsonNode.Parse(configuration.SerializeChatConfig(new { signalRHubUrl = "/hub", aguiAllowLabel = "Yes, do it" }))!.AsObject();
 
@@ -105,7 +105,7 @@ public sealed class AIChatAGUITests
         Assert.Equal("Current page", json["aguiCurrentPageLabel"]!.GetValue<string>());
 
         var labels = json["aguiToolLabels"]!.AsObject();
-        Assert.Equal("Delete Content Item", labels["deleteContent"]!.GetValue<string>());
+        Assert.Equal("Delete content item", labels["deleteContent"]!.GetValue<string>());
         Assert.Equal("Opening a page", labels["page_navigate"]!.GetValue<string>());
         Assert.Equal("Reading the page's content", labels["page_read_content"]!.GetValue<string>());
     }

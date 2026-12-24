@@ -255,6 +255,6 @@ public sealed class PayLaterTransactionCheckoutHandler : CheckoutHandlerBase
             .Select(item => item.Description)
             .FirstOrDefault(description => !string.IsNullOrEmpty(description));
 
-        return firstDescription ?? S["Pay Later balance"].Value;
+        return firstDescription ?? S["Pay later balance"].Value;
     }
 }

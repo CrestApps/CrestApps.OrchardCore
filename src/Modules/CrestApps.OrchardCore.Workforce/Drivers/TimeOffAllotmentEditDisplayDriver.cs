@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeOffAllotmentEditDisplayDriver : DisplayDriver<TimeOffAllotmentEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TimeOffAllotmentEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _placesSource = LocalizationSource.Create<TimeOffAllotmentEditDisplayDriver>("Places");
+    private static readonly LocalizationSource _approvalSource = LocalizationSource.Create<TimeOffAllotmentEditDisplayDriver>("Approval");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,11 +31,11 @@ internal sealed class TimeOffAllotmentEditDisplayDriver : DisplayDriver<TimeOffA
     {
         return Combine(
             Initialize<TimeOffAllotmentEditViewModel>("TimeOffAllotmentDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TimeOffAllotmentEditViewModel>("TimeOffAllotmentPlaces_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Places"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_placesSource, "20")),
             Initialize<TimeOffAllotmentEditViewModel>("TimeOffAllotmentApproval_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Approval"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_approvalSource, "30")));
     }
 
     /// <inheritdoc />

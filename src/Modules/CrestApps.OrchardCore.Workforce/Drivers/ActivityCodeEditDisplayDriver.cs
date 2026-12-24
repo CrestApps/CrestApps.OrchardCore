@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class ActivityCodeEditDisplayDriver : DisplayDriver<ActivityCodeEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<ActivityCodeEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _howItCountsSource = LocalizationSource.Create<ActivityCodeEditDisplayDriver>("How it counts");
+    private static readonly LocalizationSource _timeTrackerSource = LocalizationSource.Create<ActivityCodeEditDisplayDriver>("Time tracker");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -27,16 +32,16 @@ internal sealed class ActivityCodeEditDisplayDriver : DisplayDriver<ActivityCode
         var results = new List<IDisplayResult>
         {
             Initialize<ActivityCodeEditViewModel>("ActivityCodeDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<ActivityCodeEditViewModel>("ActivityCodeCounting_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["How It Counts"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_howItCountsSource, "20")),
         };
 
         // The stages are offered only when the time clock keeps time in Time Tracker.
         if (model.StageOptions is not null)
         {
             results.Add(Initialize<ActivityCodeEditViewModel>("ActivityCodeTimeTracker_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Time Tracker"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_timeTrackerSource, "30")));
         }
 
         return Combine([.. results]);

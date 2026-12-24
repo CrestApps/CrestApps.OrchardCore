@@ -156,7 +156,7 @@ public sealed class ConnectionsController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["A2A Host Connection"].Value,
+            DisplayName = S["A2A host connection"].Value,
             Editor = await _displayDriver.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

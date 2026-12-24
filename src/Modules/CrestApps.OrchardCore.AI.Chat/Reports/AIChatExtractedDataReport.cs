@@ -46,7 +46,7 @@ public sealed class AIChatExtractedDataReport : IReport, IReportFilterMetadata
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatExtractedDataReport>("AI Chat Extracted Data");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatExtractedDataReport>("AI chat extracted data");
 
     /// <summary>
     /// Gets the description of the report.

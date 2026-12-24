@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AIConversationTurnEventDisplayDriver : ActivityDisplayDriver<AIConversationTurnEvent, AIConversationTurnEventViewModel>
 {
+    private static readonly LocalizationSource _filterSource = LocalizationSource.Create<AIConversationTurnEventDisplayDriver>("Filter");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +54,7 @@ public sealed class AIConversationTurnEventDisplayDriver : ActivityDisplayDriver
     public override IDisplayResult Edit(AIConversationTurnEvent activity, BuildEditorContext context)
     {
         return Initialize<AIConversationTurnEventViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Filter"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_filterSource, "10"));
     }
 
     /// <inheritdoc/>

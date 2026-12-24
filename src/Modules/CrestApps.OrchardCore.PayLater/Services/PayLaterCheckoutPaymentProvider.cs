@@ -45,7 +45,7 @@ public sealed class PayLaterCheckoutPaymentProvider : OfflineCheckoutPaymentProv
     public override string Key => ProcessorKey;
 
     /// <inheritdoc/>
-    public override string DisplayName => S["Pay Later"];
+    public override string DisplayName => S["Pay later"];
 
     /// <inheritdoc/>
     public override string Description => S["Confirm now and pay later."];

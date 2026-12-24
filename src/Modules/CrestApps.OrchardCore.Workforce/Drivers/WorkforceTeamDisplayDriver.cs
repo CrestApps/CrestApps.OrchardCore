@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -19,6 +20,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
 {
+    private static readonly LocalizationSource _workSiteSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Work site");
+    private static readonly LocalizationSource _timeClockSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Time clock");
+    private static readonly LocalizationSource _shiftPlanningSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Shift planning");
+
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly IEnumerable<ITimeClockPolicyManager> _timeClockPolicyManagers;
 
@@ -75,19 +80,19 @@ internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
         var results = new List<IDisplayResult>
         {
             Initialize<WorkforceTeamEditViewModel>("WorkforceTeamSite_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Work Site"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_workSiteSource, "50")),
         };
 
         if (showTimeClock)
         {
             results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamTimeClock_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Time Clock"], "51")));
+                .Location(l => l.Zone("Content", "5").Card(_timeClockSource, "51")));
         }
 
         if (showShiftPlanning)
         {
             results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamShifts_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Shift Planning"], "52")));
+                .Location(l => l.Zone("Content", "5").Card(_shiftPlanningSource, "52")));
         }
 
         return Combine([.. results]);

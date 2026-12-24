@@ -363,7 +363,7 @@ public sealed class PayRunHandler : CatalogEntryHandlerBase<PayRun>
 
         if (string.IsNullOrEmpty(run.EmployerId))
         {
-            context.Result.Fail(new ValidationResult(S["Choose the employer, or set up your company under Payroll > Management > Company first."], [nameof(PayRun.EmployerId)]));
+            context.Result.Fail(new ValidationResult(S["Choose the employer, or set up your company under 'Payroll' > 'Management' > 'Company' first."], [nameof(PayRun.EmployerId)]));
         }
 
         if (string.IsNullOrEmpty(run.PayScheduleId) && run.StaffMemberIds.Count == 0)

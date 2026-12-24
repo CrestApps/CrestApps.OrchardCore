@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.MailingLists.Deployments;
 /// </summary>
 public sealed class MailingListMembersDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<MailingListMembersDeploymentStep>("Mailing Lists");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<MailingListMembersDeploymentStep>("Mailing lists");
     private static readonly LocalizationSource _title = LocalizationSource.Create<MailingListMembersDeploymentStep>("Mailing list members");
 
     /// <inheritdoc/>

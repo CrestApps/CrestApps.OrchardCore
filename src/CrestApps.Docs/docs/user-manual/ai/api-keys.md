@@ -10,7 +10,7 @@ An **API key** lets another system or a web page use the site's AI without a per
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **API Keys** |
+| **Menu** | **Artificial Intelligence** → **API keys** |
 | **Permission** | Manage AI API keys |
 | **Feature** | AI Chat WebAPI |
 
@@ -35,7 +35,7 @@ This part of the video makes a key for a CRM that starts AI calls.
 
 <YouTube video="ai-api-keys" title="Video of making a server key: name, areas, roles and the one-time key" start={81} end={166} />
 
-1. Open **Artificial Intelligence** → **API Keys** and click **Add API Key**. (If the menu is missing, ask your administrator to turn on the **AI Chat WebAPI** feature.)
+1. Open **Artificial Intelligence** → **API keys** and click **Add API key**. (If the menu is missing, ask your administrator to turn on the **AI Chat WebAPI** feature.)
 2. In the **General** card, type a **Name** that says what the key is for, such as `Contoso CRM`, and choose **Server key** under **Kind**.
 3. In the **Access** card, tick the **Areas** the key may use, such as the one for starting, watching and controlling AI calls and texts. Each area has a code name and a one-line description. Tick only what the system needs.
 4. Under **Roles**, choose the roles whose permissions the key acts with. A key can never do more than these roles allow.
@@ -50,7 +50,7 @@ This part of the video makes a key for a chat on a web page.
 
 <YouTube video="ai-api-keys" title="Video of making a browser key: web sites and profiles" start={166} end={212} />
 
-1. Click **Add API Key**, type a **Name**, and choose **Browser key** under **Kind**. The **Areas** and **Roles** disappear, and **Web sites** and **Profiles** appear.
+1. Click **Add API key**, type a **Name**, and choose **Browser key** under **Kind**. The **Areas** and **Roles** disappear, and **Web sites** and **Profiles** appear.
 2. Type the web sites that may use the key, such as `https://www.example.com`. A request from another site is refused.
 3. Under **Profiles**, choose the AI profiles the page may chat with.
 4. Click **Save**, then **Done**. A browser key is public, so you can open it again with **Edit** and see it.
@@ -67,8 +67,8 @@ The list shows each key's name, the first characters of the key, and when it was
 
 - **Disable a key:** click **Edit**, clear **Enabled** and click **Save**. The system using it is refused from then on, and you can switch it on again later.
 - **Delete a key:** open the row's actions, choose **Delete** and confirm. Deleting cannot be undone.
-- **Who can manage keys:** give the **Manage AI API keys** permission to the roles that may, under **Access Control** → **Roles**. Search for `API keys`.
-- **Let an AI profile manage keys:** on a profile's **Capabilities** tab, search the tools for `API key`. The **AI API Keys** group has **List AI API Keys**, **Save AI API Key** and **Delete AI API Keys** (they need **Orchard Core AI Agent**). The save tool can switch a key on or off and set or remove its end date, but it cannot make a key.
+- **Who can manage keys:** give the **Manage AI API keys** permission to the roles that may, under **Access control** → **Roles**. Search for `API keys`.
+- **Let an AI profile manage keys:** on a profile's **Capabilities** tab, search the tools for `API key`. The **AI API keys** group has **List AI API keys**, **Save AI API key** and **Delete AI API keys** (they need **Orchard Core AI Agent**). The save tool can switch a key on or off and set or remove its end date, but it cannot make a key.
 
 ## Tips
 

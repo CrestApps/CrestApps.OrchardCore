@@ -18,7 +18,7 @@ internal sealed class LtiAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["External Tools"], S["External Tools"].PrefixPosition(), tools => tools
+            .Add(S["External tools"], S["External tools"].PrefixPosition(), tools => tools
                 .AddClass("learning-external-tools")
                 .Id("learningExternalTools")
                 .Action("Index", "ExternalTools", LtiConstants.Features.ExternalTools)

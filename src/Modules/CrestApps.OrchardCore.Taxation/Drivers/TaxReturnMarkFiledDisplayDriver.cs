@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class TaxReturnMarkFiledDisplayDriver : DisplayDriver<TaxReturnMarkFiledViewModel>
 {
+    private static readonly LocalizationSource _markAsFiledSource = LocalizationSource.Create<TaxReturnMarkFiledDisplayDriver>("Mark as filed");
+
     internal readonly IStringLocalizer S;
 
     public TaxReturnMarkFiledDisplayDriver(IStringLocalizer<TaxReturnMarkFiledDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ internal sealed class TaxReturnMarkFiledDisplayDriver : DisplayDriver<TaxReturnM
 
     public override IDisplayResult Edit(TaxReturnMarkFiledViewModel source, BuildEditorContext context)
         => Initialize<TaxReturnMarkFiledViewModel>("TaxReturnMarkFiled_Edit", model => model.Today = source.Today)
-            .Location(l => l.Zone("Content", "1").Card(S["Mark as Filed"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_markAsFiledSource, "10"));
 
     protected override void BuildPrefix(TaxReturnMarkFiledViewModel model, string htmlFieldPrefix)
     {

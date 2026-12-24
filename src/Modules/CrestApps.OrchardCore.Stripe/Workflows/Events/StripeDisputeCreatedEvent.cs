@@ -22,5 +22,5 @@ public sealed class StripeDisputeCreatedEvent : StripeEventActivity
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Stripe Dispute Created"];
+        => S["Stripe dispute created"];
 }

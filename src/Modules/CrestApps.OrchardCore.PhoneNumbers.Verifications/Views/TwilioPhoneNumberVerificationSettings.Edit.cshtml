@@ -19,9 +19,9 @@
         <div class="ocat-end">
             <select asp-for="AuthenticationType" class="form-select auth-type-select">
                 <option value="@TwilioPhoneNumberVerificationAuthenticationType.ApiKey">@T["API key SID and secret"]</option>
-                <option value="@TwilioPhoneNumberVerificationAuthenticationType.AccountCredentials">@T["Account SID and Auth Token"]</option>
+                <option value="@TwilioPhoneNumberVerificationAuthenticationType.AccountCredentials">@T["Account SID and auth token"]</option>
             </select>
-            <span class="hint">@T["Twilio recommends API keys for production. Account SID and Auth Token authentication is available for local testing."]</span>
+            <span class="hint">@T["Twilio recommends API keys for production. Account SID and auth token authentication is available for local testing."]</span>
         </div>
     </div>
 
@@ -58,22 +58,22 @@
             <div class="ocat-end">
                 <input type="text" class="form-control" asp-for="AccountSid" autocomplete="off" />
                 <span asp-validation-for="AccountSid" class="text-danger"></span>
-                <span class="hint">@T["The Twilio Account SID used as the Basic authentication username when account credential authentication is selected."]</span>
+                <span class="hint">@T["The Twilio account SID used as the Basic authentication username when account credential authentication is selected."]</span>
             </div>
         </div>
 
         <div class="ocat-wrapper">
-            <label asp-for="AuthToken" class="ocat-label @(Model.HasAuthToken ? "" : "ocat-label-required")">@T["Auth Token"]</label>
+            <label asp-for="AuthToken" class="ocat-label @(Model.HasAuthToken ? "" : "ocat-label-required")">@T["Auth token"]</label>
             <div class="ocat-end">
-                <input type="password" class="form-control" asp-for="AuthToken" autocomplete="new-password" placeholder='@T["Enter a new Auth Token to replace the saved value"]' data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <input type="password" class="form-control" asp-for="AuthToken" autocomplete="new-password" placeholder='@T["Enter a new auth token to replace the saved value"]' data-1p-ignore data-lpignore="true" data-bwignore="true" />
                 <span asp-validation-for="AuthToken" class="text-danger"></span>
                 @if (Model.HasAuthToken)
                 {
-                    <span class="hint text-success">@T["An Auth Token has been securely stored. Enter a new value to replace it, or leave empty to keep the existing token."]</span>
+                    <span class="hint text-success">@T["An auth token has been securely stored. Enter a new value to replace it, or leave empty to keep the existing token."]</span>
                 }
                 else
                 {
-                    <span class="hint">@T["The Twilio Auth Token used as the Basic authentication password when account credential authentication is selected."]</span>
+                    <span class="hint">@T["The Twilio auth token used as the Basic authentication password when account credential authentication is selected."]</span>
                 }
             </div>
         </div>

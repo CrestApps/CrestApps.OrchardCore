@@ -20,5 +20,5 @@ public sealed class ApprovalRejectedEvent : ApprovalEventActivity
     public override string Name => nameof(ApprovalRejectedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Approval Rejected"];
+    public override LocalizedString DisplayText => S["Approval rejected"];
 }

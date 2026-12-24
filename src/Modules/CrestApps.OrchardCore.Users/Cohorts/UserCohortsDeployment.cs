@@ -82,6 +82,8 @@ internal sealed class UserCohortsDeploymentSource : DeploymentSourceBase<UserCoh
 
 internal sealed class UserCohortsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, UserCohortsDeploymentStep>
 {
+    private static readonly LocalizationSource _cohortsSource = LocalizationSource.Create<UserCohortsDeploymentStepDisplayDriver>("Cohorts");
+
     internal readonly IStringLocalizer S;
 
     public UserCohortsDeploymentStepDisplayDriver(IStringLocalizer<UserCohortsDeploymentStepDisplayDriver> stringLocalizer)
@@ -95,7 +97,7 @@ internal sealed class UserCohortsDeploymentStepDisplayDriver : DisplayDriver<Dep
             View("UserCohortsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(UserCohortsDeploymentStep step, BuildEditorContext context)
-        => View("UserCohortsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Cohorts"], "10"));
+        => View("UserCohortsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_cohortsSource, "10"));
 }
 
 internal sealed class UserCohortsDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

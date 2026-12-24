@@ -263,7 +263,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
                 return result.Fail(S["Only {0} was paid on this invoice, so a refund of {1} made elsewhere can't be recorded against it.", Money(limit.Value, currency), Money(total, currency)]);
 
             case CreditNoteDisposition.CustomerCredit when _serviceProvider.GetService<ICustomerCreditService>() is not { } credit || !credit.CanHold(invoice.BillTo?.Party ?? default):
-                return result.Fail(S["The customer can't hold credit (the Store Credit feature is off, or the invoice is billed to someone without an account). Choose another way to credit it."]);
+                return result.Fail(S["The customer can't hold credit (the 'Store credit' feature is off, or the invoice is billed to someone without an account). Choose another way to credit it."]);
         }
 
         var number = await UnusedDocumentNumbers.NextAsync(
@@ -276,7 +276,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
         {
             await _session.CancelAsync();
 
-            return result.Fail(S["The credit note number series keeps giving numbers other credit notes already hold. Change its format under Settings > Business Documents > Number Series."]);
+            return result.Fail(S["The credit note number series keeps giving numbers other credit notes already hold. Change its format under 'Settings' > 'Business documents' > 'Number series'."]);
         }
 
         creditNote.Number = number.PublicToken;

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 /// </summary>
 internal sealed class ContactCenterTimeStagesEditDisplayDriver : DisplayDriver<ContactCenterTimeStagesViewModel>
 {
+    private static readonly LocalizationSource _agentStatesSource = LocalizationSource.Create<ContactCenterTimeStagesEditDisplayDriver>("Agent states");
+    private static readonly LocalizationSource _reasonsSource = LocalizationSource.Create<ContactCenterTimeStagesEditDisplayDriver>("Reasons");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class ContactCenterTimeStagesEditDisplayDriver : DisplayDriver<C
     {
         return Combine(
             Initialize<ContactCenterTimeStagesViewModel>("ContactCenterTimeStagesStates_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Agent States"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_agentStatesSource, "10")),
             Initialize<ContactCenterTimeStagesViewModel>("ContactCenterTimeStagesReasons_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Reasons"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_reasonsSource, "20")));
     }
 
     /// <inheritdoc />

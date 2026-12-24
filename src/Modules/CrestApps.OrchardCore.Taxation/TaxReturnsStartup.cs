@@ -193,7 +193,7 @@ internal sealed class TaxReturnsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.AddTaxation(S, taxation => taxation
-            .Add(S["Tax Returns"], S["Tax Returns"].PrefixPosition(), returns => returns
+            .Add(S["Tax returns"], S["Tax returns"].PrefixPosition(), returns => returns
                 .Id("taxationReturns")
                 .Action("Index", "TaxReturns", "CrestApps.OrchardCore.Taxation")
                 .Permission(TaxationPermissions.ManageTaxReturns)

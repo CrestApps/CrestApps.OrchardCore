@@ -1,7 +1,7 @@
 @model ListCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="AIAlertRules" title="@T["Alert Rules"]" />
+    <breadcrumb name="AIAlertRules" title="@T["Alert rules"]" />
 </zone>
 
 <form asp-action="Index" asp-route-pageSize="@Context.Request.Query["pageSize"]" method="post" class="no-multisubmit">
@@ -17,7 +17,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                                        <a class="btn btn-secondary create" asp-action="Create">@T["Add Alert Rule"]</a>
+                                        <a class="btn btn-secondary create" asp-action="Create">@T["Add alert rule"]</a>
                 </div>
             </div>
         </div>

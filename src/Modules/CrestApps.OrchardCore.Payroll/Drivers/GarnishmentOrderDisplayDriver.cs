@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -26,6 +27,12 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentOrder>
 {
+    private static readonly LocalizationSource _orderSource = LocalizationSource.Create<GarnishmentOrderDisplayDriver>("Order");
+    private static readonly LocalizationSource _amountSource = LocalizationSource.Create<GarnishmentOrderDisplayDriver>("Amount");
+    private static readonly LocalizationSource _payeeSource = LocalizationSource.Create<GarnishmentOrderDisplayDriver>("Payee");
+    private static readonly LocalizationSource _sentToThePayeeSource = LocalizationSource.Create<GarnishmentOrderDisplayDriver>("Sent to the payee");
+    private static readonly LocalizationSource _payeeSMailingAddressSource = LocalizationSource.Create<GarnishmentOrderDisplayDriver>("Payee's mailing address");
+
     private readonly IPayProfileManager _profiles;
     private readonly IPayCodeManager _codes;
     private readonly IPayrollScopeService _scope;
@@ -202,24 +209,24 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
                 model.IsNew = isNew;
                 await ProfileOptionsAsync(model, order);
                 await PayCodeOptionsAsync(model, order);
-            }).Location(l => l.Zone("Content", "1").Card(S["Order"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_orderSource, "10")),
             Initialize<GarnishmentOrderViewModel>("GarnishmentOrderAmounts_Edit", model =>
             {
                 Fill(model, order);
                 model.IsNew = isNew;
-            }).Location(l => l.Zone("Content", "1").Card(S["Amount"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_amountSource, "20")),
             Initialize<GarnishmentOrderViewModel>("GarnishmentOrderPayee_Edit", async model =>
             {
                 Fill(model, order);
                 await BankAccountOptionsAsync(model, order);
-            }).Location(l => l.Zone("Content", "1").Card(S["Payee"], "30")),
+            }).Location(l => l.Zone("Content", "1").Card(_payeeSource, "30")),
             address,
         };
 
         if (order.Remittances.Count > 0)
         {
             shapes.Add(Initialize<GarnishmentOrderViewModel>("GarnishmentOrderRemittances_Edit", model => Fill(model, order))
-                .Location(l => l.Zone("Content", "5").Card(S["Sent to the Payee"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(_sentToThePayeeSource, "50")));
         }
 
         return Combine([.. shapes]);
@@ -308,7 +315,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location(l => l.Zone("Content", "3").Card(S["Payee's Mailing Address"], "40"));
+        }).Location(l => l.Zone("Content", "3").Card(_payeeSMailingAddressSource, "40"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

@@ -17,7 +17,7 @@
     <div class="ocat-end" role="group" aria-labelledby="survey-audiences-label">
         @if (Model.AudienceOptions.Count == 0)
         {
-            <p class="form-text mb-1">@(!Model.AudiencesAvailable ? T["Turn on the User Audiences feature to choose audiences."] : Model.CanAddAudiences ? T["No audience exists yet. Add one under Content > User Audiences."] : T["This survey has no audiences. Only a person who may manage user audiences can add one."])</p>
+            <p class="form-text mb-1">@(!Model.AudiencesAvailable ? T["Turn on the 'User audiences' feature to choose audiences."] : Model.CanAddAudiences ? T["No audience exists yet. Add one under 'Content' > 'User audiences'."] : T["This survey has no audiences. Only a person who may manage user audiences can add one."])</p>
         }
         else if (!Model.CanAddAudiences)
         {
@@ -34,7 +34,7 @@
             </div>
         }
         <span asp-validation-for="AudienceIds" class="text-danger"></span>
-        <span class="hint">@T["Used when the audience is Members of chosen audiences: a person may respond when they belong to any audience checked here."]</span>
+        <span class="hint">@T["Used when the audience is 'Members of chosen audiences': a person may respond when they belong to any audience checked here."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">

@@ -130,7 +130,7 @@ public sealed class DeclareShiftTipsToolTests
 
         // Assert
         Assert.True(tool.RequiresApproval);
-        Assert.Equal("Point of Sale", tool.Category);
+        Assert.Equal("Point of sale", tool.Category);
         Assert.True(tool.IsSelectable());
     }
 

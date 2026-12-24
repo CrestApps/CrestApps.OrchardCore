@@ -28,7 +28,7 @@ internal sealed class TicketVolumeReport : IReport
 
     public static string Name => "tickets-volume-backlog";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketVolumeReport>("Ticket Volume and Backlog");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketVolumeReport>("Ticket volume and backlog");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketVolumeReport>("Tickets created and solved each day, the open backlog and its age, and the backlog at the start of each day.");
 

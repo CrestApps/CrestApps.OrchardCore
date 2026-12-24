@@ -6,7 +6,7 @@
     private async Task<DateTime> LocalAsync(DateTime utc)
         => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
 }
-<zone Name="Title"><breadcrumb name="MyWork" title="@T["My Work"]" /></zone>
+<zone Name="Title"><breadcrumb name="MyWork" title="@T["My work"]" /></zone>
 <partial name="~/Areas/CrestApps.OrchardCore.Workforce/Views/Shared/_MyWorkAssets.cshtml" />
 
 <p class="lead">@T["Hello, {0}", Model.Nav.WorkerName]</p>
@@ -26,7 +26,7 @@ else
         <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 text-muted text-uppercase">@T["Next Shift"]</h2>
+                    <h2 class="h6 text-muted text-uppercase">@T["Next shift"]</h2>
                     @if (Model.NextShift is null)
                     {
                         <p class="mb-0">@T["No shifts in the next four weeks."]</p>
@@ -68,7 +68,7 @@ else
                 <h2 class="h6 text-muted text-uppercase mb-0 me-auto">@T["Notifications"]</h2>
                 @if (Model.Nav.Unread > 0)
                 {
-                    <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/inbox/read")"><button type="submit" class="btn btn-link btn-sm p-0">@T["Mark All Read"]</button></form>
+                    <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/inbox/read")"><button type="submit" class="btn btn-link btn-sm p-0">@T["Mark all read"]</button></form>
                 }
             </div>
             @if (Model.Inbox.Count == 0)
@@ -79,7 +79,7 @@ else
                 @foreach (var item in Model.Inbox)
                 {
                     <li class="list-group-item px-0 @(item.ReadUtc.HasValue ? null : "fw-semibold")">
-                        <a href="@Url.Content("~/" + (item.Url ?? "my-work"))" class="text-reset text-decoration-none">@item.Title</a>
+                        <a href="@Url.Content("~/" + (item.Url ?? "my-work").TrimStart('~', '/'))" class="text-reset text-decoration-none">@item.Title</a>
                         @if (!string.IsNullOrEmpty(item.Body))
                         {
                             <div class="small text-muted fw-normal">@item.Body</div>

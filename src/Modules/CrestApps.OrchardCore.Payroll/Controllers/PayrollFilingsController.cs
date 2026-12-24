@@ -432,7 +432,7 @@ public sealed class PayrollFilingsController : Controller
             : await _service.CloseYearAsync(employer, year, User, HttpContext.RequestAborted);
 
         await (result.Succeeded
-            ? _notifier.SuccessAsync(reopen ? H["The year {0} has been reopened.", year] : H["The year {0} has been closed; its wage statements are prepared under Filings.", year])
+            ? _notifier.SuccessAsync(reopen ? H["The year {0} has been reopened.", year] : H["The year {0} has been closed; its wage statements are prepared under 'Filings'.", year])
             : _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]));
 
         return RedirectToAction(nameof(YearEnd), new { employerId, year });

@@ -9,6 +9,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -66,7 +67,7 @@ public sealed class GeneralAISettingsDisplayDriver : SiteDisplayDriver<GeneralAI
             model.EnableOpenTelemetry = settings.OverrideEnableOpenTelemetry
                 ? settings.EnableOpenTelemetry
                 : _defaultAIOptions.EnableOpenTelemetry;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"))
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

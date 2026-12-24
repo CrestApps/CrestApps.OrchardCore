@@ -90,7 +90,7 @@ public sealed class SuppressionsController : Controller
 
         options.BulkActions =
         [
-            new SelectListItem(S["Remove From the List"], nameof(EmailSuppressionBulkAction.Remove)),
+            new SelectListItem(S["Remove from the list"], nameof(EmailSuppressionBulkAction.Remove)),
         ];
 
         // The admin-list tag builds a row per address, in the layout (List or Grid) the site or the user picked.
@@ -233,7 +233,7 @@ public sealed class SuppressionsController : Controller
 
         if (await _suppressions.RemoveAsync(address, HttpContext.RequestAborted))
         {
-            await _notifier.SuccessAsync(H["{0} is no longer suppressed. A contact marked Do not email still is not emailed.", address]);
+            await _notifier.SuccessAsync(H["{0} is no longer suppressed. A contact marked 'Do not email' still is not emailed.", address]);
         }
         else
         {

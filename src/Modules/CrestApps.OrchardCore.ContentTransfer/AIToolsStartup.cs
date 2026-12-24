@@ -30,33 +30,33 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListContentTransferTypesTool>(ListContentTransferTypesTool.TheName)
-            .WithTitle(S["List Content Transfer Types"])
+            .WithTitle(S["List content transfer types"])
             .WithDescription(S["Lists the content types the user may bulk import or bulk export, the file formats enabled, and, for one content type, the column names an import file takes and an export file contains. Use it before an import or export to know the columns."])
-            .WithCategory(S["Content Transfer"])
+            .WithCategory(S["Content transfer"])
             .Selectable();
 
         services.AddCoreAITool<ListContentTransferEntriesTool>(ListContentTransferEntriesTool.TheName)
-            .WithTitle(S["List Content Transfer Entries"])
+            .WithTitle(S["List content transfer entries"])
             .WithDescription(S["Lists bulk import or export entries with content type, file name, status, who started them and when, filtered by direction and status, with paging."])
-            .WithCategory(S["Content Transfer"])
+            .WithCategory(S["Content transfer"])
             .Selectable();
 
         services.AddCoreAITool<GetContentTransferEntryTool>(GetContentTransferEntryTool.TheName)
-            .WithTitle(S["Get Content Transfer Entry"])
+            .WithTitle(S["Get content transfer entry"])
             .WithDescription(S["Returns one import or export entry with its progress: total rows, processed, imported, failed rows with their error messages, and the download link of a completed export. Use it to report progress or explain failures."])
-            .WithCategory(S["Content Transfer"])
+            .WithCategory(S["Content transfer"])
             .Selectable();
 
         services.AddCoreAITool<SetContentImportStateTool>(SetContentImportStateTool.TheName)
-            .WithTitle(S["Set Content Import State"])
+            .WithTitle(S["Set content import state"])
             .WithDescription(S["Pauses a running import or resumes a pending, paused or failed one. A resumed import continues from its last saved row."])
-            .WithCategory(S["Content Transfer"])
+            .WithCategory(S["Content transfer"])
             .Selectable();
 
         services.AddCoreAITool<DeleteContentTransferEntryTool>(DeleteContentTransferEntryTool.TheName)
-            .WithTitle(S["Delete Content Transfer Entry"])
+            .WithTitle(S["Delete content transfer entry"])
             .WithDescription(S["Deletes an import or export entry and its stored file in the background. Content items already imported are not removed."])
-            .WithCategory(S["Content Transfer"])
+            .WithCategory(S["Content transfer"])
             .AsDestructive()
             .Selectable();
     }

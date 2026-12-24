@@ -13,6 +13,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources.Files;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.DataConnectors.Drivers;
@@ -22,6 +23,9 @@ namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 /// </summary>
 internal sealed class HttpApiDataSetDisplayDriver : DisplayDriver<ConnectedDataSet>
 {
+    private static readonly LocalizationSource _requestSource = LocalizationSource.Create<HttpApiDataSetDisplayDriver>("Request");
+    private static readonly LocalizationSource _pagingSource = LocalizationSource.Create<HttpApiDataSetDisplayDriver>("Paging");
+
     private readonly DataSetConnectionResolver _resolver;
     private readonly IDataFileFormatManager _fileFormatManager;
 
@@ -47,9 +51,9 @@ internal sealed class HttpApiDataSetDisplayDriver : DisplayDriver<ConnectedDataS
         // The request, and how it pages, are two cards.
         return Combine(
             Initialize<HttpApiDataSetViewModel>("HttpApiDataSet_Edit", model => FillValues(model, dataSet))
-                .Location(l => l.Zone("Content", "5").Card(S["Request"], "30")),
+                .Location(l => l.Zone("Content", "5").Card(_requestSource, "30")),
             Initialize<HttpApiDataSetViewModel>("HttpApiDataSetPaging_Edit", model => FillValues(model, dataSet))
-                .Location(l => l.Zone("Content", "5").Card(S["Paging"], "35")));
+                .Location(l => l.Zone("Content", "5").Card(_pagingSource, "35")));
     }
 
     private void FillValues(HttpApiDataSetViewModel model, ConnectedDataSet dataSet)
@@ -144,6 +148,8 @@ internal sealed class HttpApiDataSetDisplayDriver : DisplayDriver<ConnectedDataS
 /// </summary>
 internal sealed class ElasticsearchDataSetDisplayDriver : DisplayDriver<ConnectedDataSet>
 {
+    private static readonly LocalizationSource _searchSource = LocalizationSource.Create<ElasticsearchDataSetDisplayDriver>("Search");
+
     private readonly DataSetConnectionResolver _resolver;
 
     internal readonly IStringLocalizer S;
@@ -169,7 +175,7 @@ internal sealed class ElasticsearchDataSetDisplayDriver : DisplayDriver<Connecte
 
             model.Query = settings.Query;
             model.ScrollMinutes = settings.ScrollMinutes;
-        }).Location(l => l.Zone("Content", "5").Card(S["Search"], "30"));
+        }).Location(l => l.Zone("Content", "5").Card(_searchSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ConnectedDataSet dataSet, UpdateEditorContext context)
@@ -221,6 +227,8 @@ internal sealed class ElasticsearchDataSetDisplayDriver : DisplayDriver<Connecte
 /// </summary>
 internal sealed class RelationalDataSetDisplayDriver : DisplayDriver<ConnectedDataSet>
 {
+    private static readonly LocalizationSource _querySource = LocalizationSource.Create<RelationalDataSetDisplayDriver>("Query");
+
     private readonly DataSetConnectionResolver _resolver;
 
     internal readonly IStringLocalizer S;
@@ -246,7 +254,7 @@ internal sealed class RelationalDataSetDisplayDriver : DisplayDriver<ConnectedDa
 
             model.Query = settings.Query;
             model.CommandTimeoutSeconds = settings.CommandTimeoutSeconds;
-        }).Location(l => l.Zone("Content", "5").Card(S["Query"], "30"));
+        }).Location(l => l.Zone("Content", "5").Card(_querySource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ConnectedDataSet dataSet, UpdateEditorContext context)
@@ -299,6 +307,8 @@ internal sealed class RelationalDataSetDisplayDriver : DisplayDriver<ConnectedDa
 /// </summary>
 internal sealed class MediaFileDataSetDisplayDriver : DisplayDriver<ConnectedDataSet>
 {
+    private static readonly LocalizationSource _fileSource = LocalizationSource.Create<MediaFileDataSetDisplayDriver>("File");
+
     private readonly DataSetConnectionResolver _resolver;
 
     internal readonly IStringLocalizer S;
@@ -325,7 +335,7 @@ internal sealed class MediaFileDataSetDisplayDriver : DisplayDriver<ConnectedDat
             model.Delimiter = settings.Delimiter;
             model.HasHeaderRow = settings.HasHeaderRow;
             model.SheetName = settings.SheetName;
-        }).Location(l => l.Zone("Content", "5").Card(S["File"], "30"));
+        }).Location(l => l.Zone("Content", "5").Card(_fileSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ConnectedDataSet dataSet, UpdateEditorContext context)

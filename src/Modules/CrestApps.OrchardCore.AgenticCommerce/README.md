@@ -27,7 +27,7 @@ Commerce, Store Profile, Checkout, Orders, Products and Webhooks. Payments go th
 
 ## Getting started
 
-1. Enable **Agentic Commerce** and the protocols of the platforms you sell through, or run the `AgenticCommerceSample` recipe on a test site.
+1. Enable **Agentic commerce** and the protocols of the platforms you sell through, or run the `AgenticCommerceSample` recipe on a test site.
 2. Fill in **Website and policies** under **Settings > Commerce > Store**, and connect Stripe.
 3. Add each platform under **Commerce > AI Agents** and give it an API key.
 

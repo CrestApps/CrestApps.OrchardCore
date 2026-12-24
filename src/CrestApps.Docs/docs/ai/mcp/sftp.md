@@ -47,14 +47,14 @@ When creating an SFTP resource in the admin UI, you can configure:
 | **Username** | SSH authentication username |
 | **Host key fingerprint** | Required. The server's host key fingerprint as `ssh-keygen -lf` prints it: `SHA256:...` (the prefix and the padding are optional), or the older MD5 form (`MD5:16:27:...`, or 32 hexadecimal digits). Separate several with commas, semicolons or spaces, such as while a key is being replaced. The editor accepts exactly the forms the connection matches. The connection is refused when it is missing or the server shows another key. |
 | **Password** | SSH authentication password (encrypted in storage) |
-| **Private Key** | SSH private key for key-based authentication (encrypted in storage) |
+| **Private key** | SSH private key for key-based authentication (encrypted in storage) |
 
 ## Usage
 
 ### Creating an SFTP Resource via Admin UI
 
-1. Navigate to **Artificial Intelligence** → **Model Context Protocol** → **Resources**
-2. Click **Add Resource**
+1. Navigate to **Artificial intelligence** → **Model context protocol** → **Resources**
+2. Click **Add resource**
 3. Select **SFTP** as the resource type
 4. Fill in the connection details:
    - Display Text: A friendly name for the resource

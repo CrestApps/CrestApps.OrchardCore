@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using OrchardCore.Users;
 
@@ -111,6 +112,6 @@ internal sealed class ChatInteractionCopilotDisplayDriver : DisplayDriver<ChatIn
             {
                 model.AvailableModels = [];
             }
-        }).Location(l => l.Zone("Parameters", "4").Tab(S["Settings"], "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Parameters", "4").Tab(CommonLocalizationSources.Settings, "1").Card(CommonLocalizationSources.General, "1"));
     }
 }

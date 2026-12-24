@@ -21,7 +21,7 @@ The **MCP Server Feature** allows your Orchard Core application to expose its AI
 
 The Orchard Core server feature builds on the shared `AddCoreAIMcpServer()` registrations from `CrestApps.Core.AI.Mcp`, then layers Orchard-specific prompt, resource, admin, and permission services on top.
 
-When **OrchardCore.Deployment** is enabled, the deployment-plan editor groups the MCP **Connection**, **Prompt**, and **Resource** export steps under the **Artificial Intelligence** category.
+When **OrchardCore.Deployment** is enabled, the deployment-plan editor groups the MCP **Connection**, **Prompt**, and **Resource** export steps under the **Artificial intelligence** category.
 
 ## Supported Capabilities
 
@@ -38,7 +38,7 @@ The MCP server exposes the following capabilities:
 
 Tool exposure is **opt-in**. Nothing is listed or callable by default: the server only exposes the AI tools and configured [tool instances](../tool-instances.md) that you explicitly allow. The allow-list is enforced by both the list and the call handlers, so a tool that is not exposed can neither be discovered nor invoked.
 
-You configure the exposed tools from the **Settings** → **Artificial Intelligence** page, on the **MCP Server** card. The card has two ways to control exposure:
+You configure the exposed tools from the **Settings** → **Artificial intelligence** page, on the **MCP server** card. The card has two ways to control exposure:
 
 - **Expose all tools** — when enabled, every *selectable* tool and every configured tool instance is exposed and the selection below is ignored. System tools and hidden tools are never exposed, even in this mode. Enabling it hides the **Tools** and **Tool instances** selectors, because the selection no longer applies. Use this only when you trust every client of the server.
 - **Tools** and **Tool instances** selectors — when **Expose all tools** is disabled (the default), only the tools and tool instances you select are exposed. The selectors list only the tools and instances the current user is allowed to access, exactly like the AI Profile editor.
@@ -54,12 +54,12 @@ A common reason to run an MCP server is to let an external AI agent answer quest
 The following steps expose three documentation sites — [core.crestapps.com](https://core.crestapps.com), [orchardcore.crestapps.com](https://orchardcore.crestapps.com), and [docs.orchardcore.net](https://docs.orchardcore.net) — to MCP clients:
 
 1. Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). This registers the built-in documentation search sources alongside the HTTP API request source.
-2. Navigate to **Artificial Intelligence** → **Tool Instances** and add one instance per site. All three sites are Docusaurus sites that publish a standard `sitemap.xml`, so use the **Documentation search (sitemap)** source for each:
+2. Navigate to **Artificial intelligence** → **Tool instances** and add one instance per site. All three sites are Docusaurus sites that publish a standard `sitemap.xml`, so use the **Documentation search (sitemap)** source for each:
    - **Name** `crestapps-core-docs`, **Description** "Search the CrestApps Core documentation.", **Base URL** `https://core.crestapps.com`.
    - **Name** `crestapps-orchardcore-docs`, **Description** "Search the CrestApps OrchardCore documentation.", **Base URL** `https://orchardcore.crestapps.com`.
    - **Name** `orchardcore-docs`, **Description** "Search the Orchard Core framework documentation.", **Base URL** `https://docs.orchardcore.net`.
-3. Enable the **MCP Server** feature and configure its authentication.
-4. Navigate to **Settings** → **Artificial Intelligence**, open the **MCP Server** card, leave **Expose all tools** disabled, and select the three documentation instances under **Tool instances**. Save.
+3. Enable the **MCP server** feature and configure its authentication.
+4. Navigate to **Settings** → **Artificial intelligence**, open the **MCP server** card, leave **Expose all tools** disabled, and select the three documentation instances under **Tool instances**. Save.
 
 MCP clients now discover exactly three tools — one per documentation site — and can search each site on demand, while every other tool and instance stays private.
 
@@ -79,7 +79,7 @@ When `OpenId` is used, you can also require the `AccessMcpServer` permission for
 
 ## Configuration
 
-You can configure the MCP server from the admin **Settings** → **Artificial Intelligence** page (on the **MCP Server** card) without redeploying. The stored site settings are also the source of the [tool exposure](#tool-exposure) allow-list.
+You can configure the MCP server from the admin **Settings** → **Artificial intelligence** page (on the **MCP server** card) without redeploying. The stored site settings are also the source of the [tool exposure](#tool-exposure) allow-list.
 
 For deployment scenarios, the same options can be set in `appsettings.json`, which overrides the stored site settings:
 
@@ -172,7 +172,7 @@ Use only for local development and testing.
 1. Enable **Model Context Protocol (MCP) Server** under **Tools** → **Features**.
 2. Choose and configure an authentication mode.
 3. Grant the `AccessMcpServer` permission when you use `OpenId` with access checks enabled.
-4. Opt in the tools and tool instances to expose from **Settings** → **Artificial Intelligence** on the **MCP Server** card. Nothing is exposed until you select it (or enable **Expose all tools**).
+4. Opt in the tools and tool instances to expose from **Settings** → **Artificial intelligence** on the **MCP server** card. Nothing is exposed until you select it (or enable **Expose all tools**).
 5. Connect an MCP client to the server endpoint.
 
 ## MCP endpoint
@@ -280,7 +280,7 @@ Prompts are listed by clients via `ListPrompts` and invoked via `GetPrompt`, whi
 
 ### Managing Prompts via Admin UI
 
-Prompts are managed under **Artificial Intelligence** → **Model Context Protocol** → **Prompts** (permission `ManageMcpPrompts`; the menu appears only when the MCP Server feature is enabled). **Add Prompt** opens an editor with:
+Prompts are managed under **Artificial Intelligence** → **Model context protocol** → **Prompts** (permission `ManageMcpPrompts`; the menu appears only when the MCP Server feature is enabled). **Add prompt** opens an editor with:
 
 - **Title**: a human-readable name shown in the admin list
 - **Name**: a unique identifier for the prompt, used by MCP clients to reference it
@@ -300,7 +300,7 @@ MCP **Resources** represent data that MCP clients can read. A resource has a URI
 - **Templated Resources**: Have a URI containing `{variable}` placeholders (e.g., `file://abc123/{fileName}`). The client fills in the variables when reading the resource. These appear in `ListResourceTemplates` and allow dynamic content resolution.
 
 Resources can be:
-- Created and managed via the admin UI under **Artificial Intelligence** → **Model Context Protocol** → **Resources**
+- Created and managed via the admin UI under **Artificial intelligence** → **Model context protocol** → **Resources**
 - Registered programmatically in code
 - Discovered and accessed by external MCP clients
 
@@ -308,13 +308,13 @@ Resources can be:
 
 <YouTube video="ai-mcp-resources" title="Video overview of MCP resources in the admin" />
 
-Resources are managed under **Artificial Intelligence** → **Model Context Protocol** → **Resources** (permission `ManageMcpResources`; the menu appears only when the MCP Server feature is enabled). **Add Resource** opens **Available Resource Types**; each type defines what kind of data the resource serves and which URI variables are available. The editor then has:
+Resources are managed under **Artificial Intelligence** → **Model context protocol** → **Resources** (permission `ManageMcpResources`; the menu appears only when the MCP Server feature is enabled). **Add resource** opens **Available resource types**; each type defines what kind of data the resource serves and which URI variables are available. The editor then has:
 
-- **Display Text**: a friendly name for the resource shown in the admin list
+- **Display text**: a friendly name for the resource shown in the admin list
 - **Name**: the MCP resource name, used by clients to identify the resource
 - **Path**: the path portion of the URI. For templated resources, include variable placeholders from the supported variables list shown in the UI (e.g., `{fileName}`, `{contentType}`). The editor shows the resulting full URI
 - **Description**: optional text that helps clients understand the resource
-- **MIME Type**: the content type of the resource (e.g., `application/json`, `text/plain`)
+- **MIME type**: the content type of the resource (e.g., `application/json`, `text/plain`)
 - type-specific fields, such as the connection settings of the FTP/FTPS and SFTP types
 
 The system automatically constructs the full URI by prepending the scheme and a unique resource ID to your path. For example, if you select the **File** resource type and enter `{fileName}` as the path, the full URI might be `file://abc123/{fileName}`.
@@ -325,10 +325,10 @@ The system automatically constructs the full URI by prepending the scheme and a 
 |------|---------------------|-------------|
 | **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below); paths outside the folder, links that leave it, dot-prefixed files and files over the size limit are refused |
 | **Media** (`media`) | `{path}` | Orchard Core media library files |
-| **Content Item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item by ID or version |
-| **Content Type** (`content-type`) | `{contentType}` | List all published content items of a type |
-| **Recipe Schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
-| **Recipe Step Schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
+| **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item by ID or version |
+| **Content type** (`content-type`) | `{contentType}` | List all published content items of a type |
+| **Recipe schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
+| **Recipe step schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
 | **Recipe** (`recipe`) | `{recipeName}` | Recipe content by name |
 | **FTP/FTPS** (`ftp`) | `{path}` | Remote files via FTP (separate module) |
 | **SFTP** (`sftp`) | `{path}` | Remote files via SSH (separate module) |
@@ -451,7 +451,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 
 - Verify the required Orchard Core and CrestApps features are enabled.
 - Check that the expected AI tools, prompts, or resources are registered.
-- Confirm the tool or tool instance is opted in on the **MCP Server** card under **Settings** → **Artificial Intelligence** (or that **Expose all tools** is enabled). Tools are not exposed until you select them.
+- Confirm the tool or tool instance is opted in on the **MCP server** card under **Settings** → **Artificial intelligence** (or that **Expose all tools** is enabled). Tools are not exposed until you select them.
 - Confirm the calling identity is authorized for the tool, because exposed tools still respect Orchard Core permissions.
 
 ### Configuration does not apply

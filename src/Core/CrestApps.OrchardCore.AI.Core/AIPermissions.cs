@@ -12,7 +12,7 @@ public static class AIPermissions
     /// <summary>
     /// Gets the permission to manage AI provider connections.
     /// </summary>
-    public static readonly Permission ManageProviderConnections = new("ManageProviderConnections", LocalizationSource.Create("Manage AI Provider Connections", typeof(AIPermissions)));
+    public static readonly Permission ManageProviderConnections = new("ManageProviderConnections", LocalizationSource.Create("Manage AI provider connections", typeof(AIPermissions)));
 
     /// <summary>
     /// Gets the permission to manage AI profiles.

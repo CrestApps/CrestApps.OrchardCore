@@ -1,7 +1,7 @@
 @model BulkExportViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ContentTransferExport" title="@T["Bulk Export"]" />
+    <breadcrumb name="ContentTransferExport" title="@T["Bulk export"]" />
 </zone>
 
 <div id="export-request-panel" class="collapse mb-3 @((Model.Exporter.ContentTypes.Count == 0 || !ViewData.ModelState.IsValid) ? "show" : string.Empty)">
@@ -43,14 +43,14 @@
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" id="exportPartial" name="partialExport" type="radio" value="true" checked="@(Model.Exporter.FilteredExport ? "checked" : null)" />
-                                <label class="form-check-label" for="exportPartial">@T["Filtered Export"]</label>
+                                <label class="form-check-label" for="exportPartial">@T["Filtered export"]</label>
                             </div>
                         </div>
                     </div>
 
                     <div id="partial-export-filters" style="display: @(Model.Exporter.FilteredExport ? "block" : "none");">
                         <hr />
-                        <h6 class="text-muted mb-3">@T["Filter Options"]</h6>
+                        <h6 class="text-muted mb-3">@T["Filter options"]</h6>
 
                         <div class="ocat-limited-wrapper">
                             <label for="createdFrom" class="ocat-label">@T["Created from"]</label>
@@ -120,7 +120,7 @@
 
                     <div class="ocat-wrapper">
                         <div class="ocat-end-offset">
-                            <button type="submit" id="export_contents_button" class="btn btn-primary" disabled>@T["Export Data"]</button>
+                            <button type="submit" id="export_contents_button" class="btn btn-primary" disabled>@T["Export data"]</button>
                         </div>
                     </div>
                 </form>

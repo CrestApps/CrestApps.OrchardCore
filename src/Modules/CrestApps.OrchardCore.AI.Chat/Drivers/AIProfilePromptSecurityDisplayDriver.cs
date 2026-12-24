@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfilePromptSecurityDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _promptSecuritySource = LocalizationSource.Create<AIProfilePromptSecurityDisplayDriver>("Prompt security");
+
     private readonly IOptions<PromptSecurityOptions> _promptSecurityOptions;
 
     internal readonly IStringLocalizer S;
@@ -40,7 +43,7 @@ public sealed class AIProfilePromptSecurityDisplayDriver : DisplayDriver<AIProfi
             {
                 AIProfilePromptSecurityMapper.PopulateOverrides(model, settings);
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Prompt Security"], "100"));
+        }).Location(l => l.Zone("Content", "1").Card(_promptSecuritySource, "100"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

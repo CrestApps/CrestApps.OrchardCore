@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Invoicing Agent"];
+            agent.DisplayText = S["Invoicing agent"];
             agent.Description = S["Works with invoices and estimates: finds and reads invoices, sums what customers owe on open invoices, drafts and issues invoices, approves or rejects invoices waiting for approval, records payments, voids or writes off invoices, issues credit notes, emails invoice reminders and customer statements, drafts and sends estimates and turns them into invoices, pauses or resumes recurring invoice plans, and reads usage meters, billable items and late-fee policies. Hand it any job about invoices, receivables, overdue invoices, statements, estimates or quotes, or recurring invoices. Pass the invoice or estimate number, the customer, the lines with amounts and currency, the dates, and the reason the user gave."];
             agent.Instructions = """
                 You work with the store's invoices, estimates and recurring invoice plans.

@@ -72,7 +72,7 @@ An incoming call opens the **Incoming call** window in the soft phone, even when
 | Button | What it does |
 | --- | --- |
 | **Answer** | Connects the call. It reads *Answering…* until the call connects. |
-| **Answer & open** | Shown on each matched record. Connects the call and opens that record. |
+| **Answer and open** | Shown on each matched record. Connects the call and opens that record. |
 | **Open** | Opens the matched record without answering. |
 | **Voicemail** | Sends the caller to voicemail. Shown only when your phone system supports it. |
 | **Ignore** | Declines the call on this phone. |

@@ -38,7 +38,7 @@ internal sealed class SurveyItemAnalysisReport : IReport
 
     public static string Name => SurveyReportNames.ItemAnalysis;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyItemAnalysisReport>("Item Analysis");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyItemAnalysisReport>("Item analysis");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyItemAnalysisReport>("For each scored question of a quiz: how hard it is and how well it tells strong respondents from weak ones.");
 

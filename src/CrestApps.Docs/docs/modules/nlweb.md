@@ -35,7 +35,7 @@ This video shows the settings, the AI options, the ask tool, the permissions and
 | Orchard Core **Search** (`OrchardCore.Search`) | The keyword retriever over the search indexes you select. It covers Lucene, Elasticsearch and Azure AI Search. Their search services are only registered while Orchard Core's Search feature is on. |
 | **AI** (`CrestApps.OrchardCore.AI`) | Query rewriting for follow-up questions, AI ranking, `summarize` and `generate` modes, and the `ask` AI tool. |
 | **AI Data Sources** (`CrestApps.OrchardCore.AI.DataSources`) | The vector retriever. It searches an AI data source's knowledge base index by meaning. |
-| Orchard Core **Rate Limits** (`OrchardCore.RateLimits`) | Limits each visitor (IP address) to 30 questions a minute, in the `NLWeb` rate limit group. |
+| Orchard Core **Rate limits** (`OrchardCore.RateLimits`) | Limits each visitor (IP address) to 30 questions a minute, in the `NLWeb` rate limit group. |
 
 ## Protocol support
 
@@ -129,7 +129,7 @@ The AI steps use the deployment picked in the settings, or the default utility d
 
 The `ask` AI tool takes the same `query`, `context` and `prefer` arguments as `POST /ask`, and returns the NLWeb JSON response. It answers as the user who calls it. Select it like any AI tool:
 
-- on the **MCP Server** card, to offer it to MCP clients (see [MCP Server](../ai/mcp/server.md));
+- on the **MCP server** card, to offer it to MCP clients (see [MCP Server](../ai/mcp/server.md));
 - on the **WebMCP** card;
 - in an AI profile.
 

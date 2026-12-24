@@ -30,22 +30,22 @@ internal sealed class CertificationNotificationObserver : ICertificationRecordOb
     public Task IssuedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
         => NotifyHolderAsync(context.Record, CertificationsConstants.NotificationTypes.Issued,
             S["Your {0} certificate is issued", context.Certification?.Name ?? string.Empty],
-            S["Your {0} certificate is issued. Open My certifications to see it and its verification page.", context.Certification?.Name ?? string.Empty]);
+            S["Your {0} certificate is issued. Open 'My certifications' to see it and its verification page.", context.Certification?.Name ?? string.Empty]);
 
     public Task RenewedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
         => NotifyHolderAsync(context.Record, CertificationsConstants.NotificationTypes.Issued,
             S["Your {0} certificate is renewed", context.Certification?.Name ?? string.Empty],
-            S["Your {0} certificate is renewed. Open My certifications to see the new certificate.", context.Certification?.Name ?? string.Empty]);
+            S["Your {0} certificate is renewed. Open 'My certifications' to see the new certificate.", context.Certification?.Name ?? string.Empty]);
 
     public Task RevokedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
         => NotifyHolderAsync(context.Record, CertificationsConstants.NotificationTypes.Revoked,
             S["Your {0} certificate was revoked", context.Certification?.Name ?? string.Empty],
-            S["Your {0} certificate was revoked. Open My certifications to see your certificates.", context.Certification?.Name ?? string.Empty]);
+            S["Your {0} certificate was revoked. Open 'My certifications' to see your certificates.", context.Certification?.Name ?? string.Empty]);
 
     public Task RenewalOpenedAsync(CertificationPathProgress progress, CertificationPath path, CancellationToken cancellationToken = default)
         => NotifyAsync(progress.UserId, progress.ItemId, CertificationsConstants.NotificationTypes.RenewalOpened,
             S["Renew your certificate"],
-            S["The renewal of your certificate is open. Open My certifications to see what renews it."]);
+            S["The renewal of your certificate is open. Open 'My certifications' to see what renews it."]);
 
     public Task LapsedAsync(CertificationPathProgress progress, CertificationPath path, CancellationToken cancellationToken = default)
         => NotifyAsync(progress.UserId, progress.ItemId, CertificationsConstants.NotificationTypes.Lapsed,

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
 public sealed class OmnichannelCampaignGroupDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<OmnichannelCampaignGroupDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelCampaignGroupDeploymentStep>("Omnichannel Campaign Groups");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelCampaignGroupDeploymentStep>("Omnichannel campaign groups");
 
     /// <inheritdoc />
     public override string Name => OmnichannelDeploymentSteps.CampaignGroup;

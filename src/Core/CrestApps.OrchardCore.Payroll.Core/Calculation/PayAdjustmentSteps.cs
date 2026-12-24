@@ -181,7 +181,7 @@ public sealed class TipCreditPayCalculationStep : IPayCalculationStep
 
         if (code is null)
         {
-            context.Warnings.Add(S["The cash wage and tips fell {0} short of the minimum wage, but no pay code pays a tip credit make-up: add one with Pays for set to it.", makeup.ToString("0.00", CultureInfo.InvariantCulture)]);
+            context.Warnings.Add(S["The cash wage and tips fell {0} short of the minimum wage, but no pay code pays a tip credit make-up: add one with 'Pays for' set to it.", makeup.ToString("0.00", CultureInfo.InvariantCulture)]);
 
             return Task.CompletedTask;
         }

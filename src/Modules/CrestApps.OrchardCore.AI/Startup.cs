@@ -300,7 +300,7 @@ public sealed class CascadedRealtimeStartup : StartupBase
         // The deployment carries no connection of its own; it only names the deployments to chain.
         services.AddCoreAIDeploymentProvider(AIConstants.CascadedRealtimeClientName, options =>
         {
-            options.DisplayName = S["Cascaded Realtime"];
+            options.DisplayName = S["Cascaded realtime"];
             options.Description = S["Answers speech with speech by chaining a speech-to-text, a chat, and a text-to-speech deployment."];
             options.UseContainedConnection = true;
         });
@@ -399,7 +399,7 @@ public sealed class WorkflowToolInstancesStartup : StartupBase
         services.AddAIToolInstanceSource<WorkflowToolInstanceSource>(WorkflowToolConstants.SourceName, entry =>
         {
             entry.DisplayName = S["Workflow"];
-            entry.Description = S["Runs a workflow that starts with the AI Tool Called event, and answers with the workflow's output."];
+            entry.Description = S["Runs a workflow that starts with the 'AI Tool Called' event, and answers with the workflow's output."];
             entry.Category = S["Automation"];
             entry.Parameters = new AIToolInstanceParameterCapabilities
             {

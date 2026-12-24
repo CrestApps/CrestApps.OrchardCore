@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
@@ -24,6 +25,12 @@ namespace CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
 /// </remarks>
 internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverBase<FileSource>
 {
+    private static readonly LocalizationSource _serverSource = LocalizationSource.Create<SftpFileSourceDisplayDriver>("Server");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SftpFileSourceDisplayDriver>("Authentication");
+    private static readonly LocalizationSource _folderSource = LocalizationSource.Create<SftpFileSourceDisplayDriver>("Folder");
+    private static readonly LocalizationSource _connectionOptionsSource = LocalizationSource.Create<SftpFileSourceDisplayDriver>("Connection options");
+    private static readonly LocalizationSource _proxySource = LocalizationSource.Create<SftpFileSourceDisplayDriver>("Proxy");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SftpFileSourceDisplayDriver"/> class.
     /// </summary>
@@ -47,15 +54,15 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
 
         return Combine(
             Initialize<SftpFileSourceViewModel>("SftpFileSourceServer_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Server"], "40")),
+                .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceAuthentication_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.05").Card(S["Authentication"], "45")),
+                .Location(l => l.Zone("Content", "5.05").Card(_authenticationSource, "45")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceFolder_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Folder"], "50")),
+                .Location(l => l.Zone("Content", "5.1").Card(_folderSource, "50")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceConnection_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")),
+                .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceProxy_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.3").Card(S["Proxy"], "70")));
+                .Location(l => l.Zone("Content", "5.3").Card(_proxySource, "70")));
     }
 
     private static void Populate(FileSource fileSource, SftpFileSourceViewModel model)

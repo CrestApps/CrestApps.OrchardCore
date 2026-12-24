@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigTaskDisplayDriver : ActivityDisplayDriver<AICompletionWithConfigTask, AICompletionWithConfigTaskViewModel>
 {
+    private static readonly LocalizationSource _contentSource = LocalizationSource.Create<AICompletionWithConfigTaskDisplayDriver>("Content");
+    private static readonly LocalizationSource _promptSource = LocalizationSource.Create<AICompletionWithConfigTaskDisplayDriver>("Prompt");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -39,7 +43,7 @@ public sealed class AICompletionWithConfigTaskDisplayDriver : ActivityDisplayDri
         {
             model.PromptTemplate = activity.PromptTemplate;
             model.ResultPropertyName = activity.ResultPropertyName;
-        }).Location(l => l.Zone("Content", "1").Tab(S["Content"], "1").Card(S["Prompt"], "10"));
+        }).Location(l => l.Zone("Content", "1").Tab(_contentSource, "1").Card(_promptSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)
@@ -50,16 +54,16 @@ public sealed class AICompletionWithConfigTaskDisplayDriver : ActivityDisplayDri
 
         if (string.IsNullOrEmpty(model.PromptTemplate))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The Prompt template is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The Prompt template is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template is invalid."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.ResultPropertyName))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ResultPropertyName), S["The Property name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ResultPropertyName), S["The property name is required."]);
         }
 
         activity.PromptTemplate = model.PromptTemplate;

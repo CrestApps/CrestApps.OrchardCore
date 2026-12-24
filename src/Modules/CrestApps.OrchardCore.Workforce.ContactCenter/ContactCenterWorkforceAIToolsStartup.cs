@@ -35,7 +35,7 @@ public sealed class ContactCenterWorkersAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<CreateWorkersForAgentsTool>(CreateWorkersForAgentsTool.ToolName)
             .WithTitle(S["Create workers for agents"])
-            .WithDescription(S["Creates a worker profile for every contact center agent that has none, optionally in a team, and returns how many were created. Use it after turning Workforce on for a contact center that already has agents."])
+            .WithDescription(S["Creates a worker profile for every contact center agent that has none, optionally in a team, and returns how many were created. Use it after turning 'Workforce' on for a contact center that already has agents."])
             .WithCategory(S["Workforce"])
             .Selectable();
     }
@@ -71,7 +71,7 @@ public sealed class ContactCenterTimeStagesAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveContactCenterTimeStagesTool>(SaveContactCenterTimeStagesTool.ToolName)
             .WithTitle(S["Save contact center time stages"])
-            .WithDescription(S["Sets which Time Tracker stage each agent state and each not-ready reason is recorded in. Only existing stage ids are accepted."])
+            .WithDescription(S["Sets which Time Tracker stage each agent state and each not-ready reason is recorded in. Only existing stage IDs are accepted."])
             .WithCategory(S["Workforce"])
             .Selectable();
     }
@@ -126,7 +126,7 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<AdherenceRuleSet>("adherenceRuleSet", kind => kind
             .WithTitle(S["Adherence rule set"])
-            .WithDescription(S["an adherence rule set: for the teams it names, which agent states and reasons count as adherent during each scheduled activity, with start and end grace, the minimum minutes out and when to alert. Read-only here; it is changed on the Adherence Rule Sets page"])
+            .WithDescription(S["an adherence rule set: for the teams it names, which agent states and reasons count as adherent during each scheduled activity, with start and end grace, the minimum minutes out and when to alert. Read-only here; it is changed on the 'Adherence rule sets' page"])
             .WithPermission(WorkforcePermissions.ManageAdherence)
             .UseCatalogManager<AdherenceRuleSetManager>()
             .ListUsing(ContactCenterRecordKinds.ListByName<AdherenceRuleSet, AdherenceRuleSetManager>(set => set.Name))
@@ -187,7 +187,7 @@ public sealed class IntradayAIToolsStartup : StartupBase
 
         services.AddCoreAITool<PostIntradayOfferTool>(PostIntradayOfferTool.ToolName)
             .WithTitle(S["Post intraday offer"])
-            .WithDescription(S["Offers voluntary overtime or voluntary time off to a team for a time range, for a number of places. Workers see it in My Work and take a place until none are left."])
+            .WithDescription(S["Offers voluntary overtime or voluntary time off to a team for a time range, for a number of places. Workers see it in 'My work' and take a place until none are left."])
             .WithCategory(S["Workforce"])
             .Selectable()
             .AsWrite()
@@ -244,7 +244,7 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<PlanningGroup>("planningGroup", kind => kind
             .WithTitle(S["Planning group"])
-            .WithDescription(S["a forecasting planning group: the contact center queues and channel it forecasts, the team that staffs it, its service goal (percent answered in seconds, or average speed of answer), maximum occupancy, concurrency, patience, shrinkage and weeks of history. Read-only here; it is changed on the Planning Groups page"])
+            .WithDescription(S["a forecasting planning group: the contact center queues and channel it forecasts, the team that staffs it, its service goal (percent answered in seconds, or average speed of answer), maximum occupancy, concurrency, patience, shrinkage and weeks of history. Read-only here; it is changed on the 'Planning groups' page"])
             .WithPermission(WorkforcePermissions.ManageForecasts)
             .UseCatalogManager<PlanningGroupManager>()
             .ListUsing(ContactCenterRecordKinds.ListByName<PlanningGroup, PlanningGroupManager>(group => group.Name))
@@ -268,7 +268,7 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<ForecastEvent>("forecastEvent", kind => kind
             .WithTitle(S["Forecast event"])
-            .WithDescription(S["a forecast event: a named date range (holiday, closure, promotion, outage...) that multiplies the forecast volume of planning groups, once or every year. Read-only here; it is changed on the Forecast Events page"])
+            .WithDescription(S["a forecast event: a named date range (holiday, closure, promotion, outage...) that multiplies the forecast volume of planning groups, once or every year. Read-only here; it is changed on the 'Forecast events' page"])
             .WithPermission(WorkforcePermissions.ManageForecasts)
             .UseCatalogManager<ForecastEventManager>()
             .ListUsing(ContactCenterRecordKinds.ListByName<ForecastEvent, ForecastEventManager>(item => item.Name))
@@ -289,7 +289,7 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<CapacityPlan>("capacityPlan", kind => kind
             .WithTitle(S["Capacity plan"])
-            .WithDescription(S["a long-range capacity plan of a planning group: start, weeks, weekly workload (or the recent history), growth, hours per full-time agent, current agents, attrition and hiring classes. Read-only here; getCapacityPlanProjection gives its projection, and it is changed on the Capacity Plans page"])
+            .WithDescription(S["a long-range capacity plan of a planning group: start, weeks, weekly workload (or the recent history), growth, hours per full-time agent, current agents, attrition and hiring classes. Read-only here; getCapacityPlanProjection gives its projection, and it is changed on the 'Capacity plans' page"])
             .WithPermission(WorkforcePermissions.ManageForecasts)
             .UseCatalogManager<CapacityPlanManager>()
             .ListUsing(ContactCenterRecordKinds.ListByName<CapacityPlan, CapacityPlanManager>(plan => plan.Name))

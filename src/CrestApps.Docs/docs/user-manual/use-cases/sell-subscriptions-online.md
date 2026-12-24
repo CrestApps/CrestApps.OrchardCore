@@ -17,7 +17,7 @@ When it is done:
 - visitors pick a plan on your site and pay through a checkout, with or without an account;
 - they pay by card, Apple Pay or Google Pay through Stripe, or choose to pay later;
 - coupons and taxes are applied at checkout;
-- each subscriber gets a receipt after every payment and can manage their plan under **My Plans**;
+- each subscriber gets a receipt after every payment and can manage their plan under **My plans**;
 - you see every subscriber under **Subscriptions** → **Agreements**, every payment under **Commerce** → **Payments**, and every unpaid balance under **Commerce** → **Transactions**.
 
 <YouTube video="commerce" title="Narrated video of a visitor signing up to a plan, and the Agreements screen" start={160} end={232} />
@@ -53,11 +53,11 @@ Use Stripe's test mode and its test card, so no real money moves.
 2. The checkout confirms the purchase and a receipt is sent.
 3. Under **Subscriptions** → **Agreements**, the new subscriber is listed as active.
 4. Under **Commerce** → **Payments**, the payment is listed as succeeded.
-5. Signed in as the customer, **My Plans** shows the plan and its next payment.
+5. Signed in as the customer, **My plans** shows the plan and its next payment.
 
 ## Tips
 
 - Test everything in Stripe's test mode first, then switch to live keys.
 - A subscriber who cancels keeps access until the end of the period they have already paid for.
 - A refund does not cancel a subscription. Cancel the subscription as well when you want to stop it.
-- If a customer can't pay online, choose **Pay Later** at checkout: the balance is tracked under **Commerce** → **Transactions**, and you record the payment when it arrives.
+- If a customer can't pay online, choose **Pay later** at checkout: the balance is tracked under **Commerce** → **Transactions**, and you record the payment when it arrives.

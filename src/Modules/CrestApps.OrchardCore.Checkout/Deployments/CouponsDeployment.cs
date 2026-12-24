@@ -72,6 +72,8 @@ internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDepl
 
 internal sealed class CouponsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, CouponsDeploymentStep>
 {
+    private static readonly LocalizationSource _couponsSource = LocalizationSource.Create<CouponsDeploymentStepDisplayDriver>("Coupons");
+
     internal readonly IStringLocalizer S;
 
     public CouponsDeploymentStepDisplayDriver(IStringLocalizer<CouponsDeploymentStepDisplayDriver> stringLocalizer)
@@ -85,5 +87,5 @@ internal sealed class CouponsDeploymentStepDisplayDriver : DisplayDriver<Deploym
             View("CouponsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(CouponsDeploymentStep step, BuildEditorContext context)
-        => View("CouponsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Coupons"], "10"));
+        => View("CouponsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_couponsSource, "10"));
 }

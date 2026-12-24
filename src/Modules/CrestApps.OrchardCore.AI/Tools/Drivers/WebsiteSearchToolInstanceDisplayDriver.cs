@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 internal sealed class WebsiteSearchToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
     private readonly IAIEndpointPolicy _endpointPolicy;
+
+    private static readonly LocalizationSource _searchEndpointSource = LocalizationSource.Create<WebsiteSearchToolInstanceDisplayDriver>("Search endpoint");
+    private static readonly LocalizationSource _responseMappingSource = LocalizationSource.Create<WebsiteSearchToolInstanceDisplayDriver>("Response mapping");
 
     internal readonly IStringLocalizer S;
 
@@ -41,9 +45,9 @@ internal sealed class WebsiteSearchToolInstanceDisplayDriver : DisplayDriver<AIT
 
         return Combine(
             Initialize<WebsiteSearchToolInstanceViewModel>("WebsiteSearchToolInstance_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Search Endpoint"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_searchEndpointSource, "20")),
             Initialize<WebsiteSearchToolInstanceViewModel>("WebsiteSearchToolInstanceMapping_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Response Mapping"], "30")));
+                .Location(l => l.Zone("Content", "5").Card(_responseMappingSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

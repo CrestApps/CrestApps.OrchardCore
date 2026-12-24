@@ -36,7 +36,7 @@ public sealed class Startup : StartupBase
         services.AddKeyedScoped<IMemoryVectorSearchService, AzureAISearchMemoryVectorSearchService>(AzureAISearchConstants.ProviderName);
         services.AddAzureAISearchIndexingSource(MemoryConstants.IndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Memory (Azure AI Search)"];
+            o.DisplayName = S["AI memory (Azure AI Search)"];
             o.Description = S["Create an Azure AI Search index for persistent user memories."];
         });
     }

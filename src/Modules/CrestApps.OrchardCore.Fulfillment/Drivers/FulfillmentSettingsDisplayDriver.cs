@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Fulfillment.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Fulfillment.Drivers;
 /// </summary>
 internal sealed class FulfillmentSettingsDisplayDriver : SiteDisplayDriver<FulfillmentSettings>
 {
+    private static readonly LocalizationSource _sendingOrdersSource = LocalizationSource.Create<FulfillmentSettingsDisplayDriver>("Sending orders");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -34,7 +37,7 @@ internal sealed class FulfillmentSettingsDisplayDriver : SiteDisplayDriver<Fulfi
 
     public override IDisplayResult Edit(ISite site, FulfillmentSettings settings, BuildEditorContext context)
         => Initialize<FulfillmentSettingsViewModel>("FulfillmentSettings_Edit", model => model.SendAutomatically = settings.SendAutomatically)
-            .Location(l => l.Zone("Content", "2").Card(S["Sending Orders"], "20"))
+            .Location(l => l.Zone("Content", "2").Card(_sendingOrdersSource, "20"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FulfillmentPermissions.ManageFulfillmentPartners))
             .OnGroup(SettingsGroupId);
 

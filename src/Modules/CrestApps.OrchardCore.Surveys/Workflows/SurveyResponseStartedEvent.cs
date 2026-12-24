@@ -20,5 +20,5 @@ public sealed class SurveyResponseStartedEvent : SurveyResponseEventActivity
     public override string Name => nameof(SurveyResponseStartedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Started"];
+    public override LocalizedString DisplayText => S["Survey response started"];
 }

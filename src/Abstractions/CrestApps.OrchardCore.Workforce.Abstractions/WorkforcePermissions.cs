@@ -97,7 +97,7 @@ public static class WorkforcePermissions
     /// <summary>
     /// Use the My Work portal: one's own schedule, time off, shifts to claim and trade, and notifications.
     /// </summary>
-    public static readonly Permission UseWorkforcePortal = new("UseWorkforcePortal", LocalizationSource.Create("Use the My Work portal", typeof(WorkforcePermissions)));
+    public static readonly Permission UseWorkforcePortal = new("UseWorkforcePortal", LocalizationSource.Create("Use the 'My work' portal", typeof(WorkforcePermissions)));
 
     /// <summary>
     /// Request one's own time off.

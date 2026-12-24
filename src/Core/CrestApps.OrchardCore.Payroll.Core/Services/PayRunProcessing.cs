@@ -505,7 +505,7 @@ public sealed partial class DefaultPayRunService
 
         if (payer is null)
         {
-            problem = method == NetPayMethod.Check ? S["Turn on Paychecks to pay by check."] : S["Turn on Direct Deposit to pay to a bank account."];
+            problem = method == NetPayMethod.Check ? S["Turn on 'Paychecks' to pay by check."] : S["Turn on 'Direct deposit' to pay to a bank account."];
         }
         else
         {

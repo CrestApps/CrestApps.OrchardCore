@@ -32,25 +32,25 @@ public sealed class RecordToolsStartup : StartupBase
         services.AddScoped<AIRecordScopeChanges>();
 
         services.AddCoreAITool<ListRecordsTool>(ListRecordsTool.TheName)
-            .WithTitle(S["List Records"])
-            .WithDescription(S["Lists the records of one kind (a setup catalog such as tax categories), a page at a time, optionally filtered by a text in their names. Returns each record's id and main fields."])
+            .WithTitle(S["List records"])
+            .WithDescription(S["Lists the records of one kind (a setup catalog such as tax categories), a page at a time, optionally filtered by a text in their names. Returns each record's ID and main fields."])
             .WithCategory(S["Records"])
             .Selectable();
 
         services.AddCoreAITool<GetRecordTool>(GetRecordTool.TheName)
-            .WithTitle(S["Get Record"])
-            .WithDescription(S["Gets one record of a kind by its id, with its main fields."])
+            .WithTitle(S["Get record"])
+            .WithDescription(S["Gets one record of a kind by its ID, with its main fields."])
             .WithCategory(S["Records"])
             .Selectable();
 
         services.AddCoreAITool<SaveRecordTool>(SaveRecordTool.TheName)
-            .WithTitle(S["Save Record"])
-            .WithDescription(S["Creates a record of a kind, or changes one when an id is given, through the same editor and rules as its admin page. Returns the saved record, or the errors and the field schema. With dryRun true it only checks the values."])
+            .WithTitle(S["Save record"])
+            .WithDescription(S["Creates a record of a kind, or changes one when an ID is given, through the same editor and rules as its admin page. Returns the saved record, or the errors and the field schema. With dryRun true it only checks the values."])
             .WithCategory(S["Records"])
             .Selectable();
 
         services.AddCoreAITool<DeleteRecordTool>(DeleteRecordTool.TheName)
-            .WithTitle(S["Delete Record"])
+            .WithTitle(S["Delete record"])
             .WithDescription(S["Deletes records of a kind by their ids. A record that is still in use is not deleted. This cannot be undone."])
             .WithCategory(S["Records"])
             .Selectable()

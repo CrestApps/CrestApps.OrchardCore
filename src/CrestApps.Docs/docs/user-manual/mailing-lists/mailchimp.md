@@ -28,11 +28,11 @@ This feature is a preview and hasn't been tried with a real Mailchimp account ye
 
 1. In Mailchimp, create an API key: **Profile** → **Extras** → **API keys**. Copy it.
 2. On your site, save the key as a **text secret** under **Security** → **Secrets**, for example named *Mailchimp.ApiKey*. A Mailchimp key never expires and opens your whole Mailchimp account, so let only the people who need it see the secret.
-3. On **Settings** → **Mailing Lists**, find the **Mailchimp** card.
+3. On **Settings** → **Mailing lists**, find the **Mailchimp** card.
 4. In **API key secret**, choose the secret.
 5. Leave **Server prefix** empty, unless your key doesn't end with a dash and its data center (such as *-us21*). Then enter the data center, which is also at the start of the address of your Mailchimp pages.
 6. Click **Save**.
-7. Click **Test the Connection**. The message *Mailchimp answered at ...: the settings work.* confirms it.
+7. Click **Test the connection**. The message *Mailchimp answered at ...: the settings work.* confirms it.
 
 To turn Mailchimp off, empty **API key secret** and save.
 
@@ -41,19 +41,19 @@ To turn Mailchimp off, empty **API key secret** and save.
 <YouTube video="mailing-lists-mailchimp" title="Video of moving a list to Mailchimp and the confirmation and webhook" start={123} end={259} />
 
 1. Create the audience in Mailchimp first.
-2. On **Mailing Lists** → **Lists**, click **Edit** on the list.
+2. On **Mailing lists** → **Lists**, click **Edit** on the list.
 3. In the **Provider** card, choose **Mailchimp** in **Where the list lives**, and click **Save**. The **Mailchimp** card shows.
 4. Fill in the **Mailchimp** card (see below), and click **Save**.
-5. Once the list is saved with its audience and the connection works, click **Register the Webhook**, so changes made in Mailchimp come back at once. The button shows only then.
+5. Once the list is saved with its audience and the connection works, click **Register the webhook**, so changes made in Mailchimp come back at once. The button shows only then.
 
 | Field | What it does |
 | --- | --- |
 | **Audience** | The Mailchimp audience the list's people are kept in. When Mailchimp can't list your audiences, the card shows a warning and a plain **Audience** box instead: enter the audience id. Changing it forgets the list's webhook: register it again, and delete the old one in Mailchimp (**Audience** → **Settings** → **Webhooks**). |
 | **Tags** | Tags added to each person sent to Mailchimp, separated by commas, such as *website-signup*. Mailchimp creates a tag that doesn't exist yet. |
 | **Send the name in the FNAME and LNAME merge fields** | The first word of the name goes in FNAME and the rest in LNAME. Name changes made in Mailchimp come back to the site. |
-| **Merge fields** | One row for each extra detail the site keeps on people, labelled with the detail's name and "merge field" (such as **Welcome code merge field**), such as the [welcome coupon](welcome-coupon.md)'s code and its end: type the Mailchimp merge field it goes to, such as *WCODE*, or leave it empty to keep it on the site only. **Create the Merge Field in Mailchimp** adds it to the audience. To let Mailchimp send the welcome code, map **Welcome code** first. |
+| **Merge fields** | One row for each extra detail the site keeps on people, labelled with the detail's name and "merge field" (such as **Welcome code merge field**), such as the [welcome coupon](welcome-coupon.md)'s code and its end: type the Mailchimp merge field it goes to, such as *WCODE*, or leave it empty to keep it on the site only. **Create the merge field in Mailchimp** adds it to the audience. To let Mailchimp send the welcome code, map **Welcome code** first. |
 | **Confirmation e-mail** | Says who sends the confirmation e-mail. To let Mailchimp send it, set **Confirm sign-ups** in the **Confirmation** card to **The provider sends its own confirmation e-mail**. |
-| **Webhook** | Whether the webhook is registered. **Register the Webhook** (or **Register the Webhook Again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
+| **Webhook** | Whether the webhook is registered. **Register the webhook** (or **Register the webhook again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
 
 ## What goes to Mailchimp
 

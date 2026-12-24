@@ -35,38 +35,38 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListMessagingConversationsTool>(ListMessagingConversationsTool.TheName)
-            .WithTitle(S["List Messaging Conversations"])
+            .WithTitle(S["List messaging conversations"])
             .WithDescription(S["Lists messaging conversations the caller may see, filtered by scope (mine, unassigned, all), channel, unread, holder, queue, campaign and open, with last message preview and first-response state. The previews are customer messages and are sent to the model provider."])
             .WithCategory(S["Messaging"])
             .Selectable();
 
         services.AddCoreAITool<GetMessagingConversationTool>(GetMessagingConversationTool.TheName)
-            .WithTitle(S["Get Messaging Conversation"])
+            .WithTitle(S["Get messaging conversation"])
             .WithDescription(S["Returns one conversation with its recent messages, contact, assignment, status, summary and history of transfers. The messages are the customer's own words and are sent to the model provider."])
             .WithCategory(S["Messaging"])
             .Selectable();
 
         services.AddCoreAITool<SendMessagingMessageTool>(SendMessagingMessageTool.TheName)
-            .WithTitle(S["Send Messaging Message"])
+            .WithTitle(S["Send messaging message"])
             .WithDescription(S["Sends a message to a customer, either as a reply in an existing conversation or as a new conversation from a chosen address to one recipient. Refused when the recipient opted out, the address is invalid, or quiet hours apply."])
             .WithCategory(S["Messaging"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<UpdateMessagingConversationTool>(UpdateMessagingConversationTool.TheName)
-            .WithTitle(S["Update Messaging Conversation"])
+            .WithTitle(S["Update messaging conversation"])
             .WithDescription(S["Changes a conversation's handling state: claim it, set status open/snoozed/closed, mark it read, or set/clear it as a favorite."])
             .WithCategory(S["Messaging"])
             .Selectable();
 
         services.AddCoreAITool<TransferMessagingConversationTool>(TransferMessagingConversationTool.TheName)
-            .WithTitle(S["Transfer Messaging Conversation"])
+            .WithTitle(S["Transfer messaging conversation"])
             .WithDescription(S["Hands a conversation to another agent or to a queue with an optional note. Use the listed transfer targets; an agent who cannot take it is refused."])
             .WithCategory(S["Messaging"])
             .Selectable();
 
         services.AddCoreAITool<SetMessagingAvailabilityTool>(SetMessagingAvailabilityTool.TheName)
-            .WithTitle(S["Set Messaging Availability"])
+            .WithTitle(S["Set messaging availability"])
             .WithDescription(S["Sets whether the calling user is available to be assigned new messaging conversations."])
             .WithCategory(S["Messaging"])
             .Selectable();
@@ -87,13 +87,13 @@ public sealed class AIToolsStartup : StartupBase
             .UseEditorReplay());
 
         services.AddCoreAITool<ListMessagingBroadcastsTool>(ListMessagingBroadcastsTool.TheName)
-            .WithTitle(S["List Messaging Broadcasts"])
+            .WithTitle(S["List messaging broadcasts"])
             .WithDescription(S["Lists broadcasts with status and sent, failed and skipped counts."])
             .WithCategory(S["Messaging"])
             .Selectable();
 
         services.AddCoreAITool<SendMessagingBroadcastTool>(SendMessagingBroadcastTool.TheName)
-            .WithTitle(S["Send Messaging Broadcast"])
+            .WithTitle(S["Send messaging broadcast"])
             .WithDescription(S["Queues one message to many existing CRM contacts (by contact ID, never typed numbers) from a chosen address; each contact gets an individual 1:1 thread at their own address. Opted-out numbers are skipped and text messages wait for quiet hours to end. Costs carrier fees per message."])
             .WithCategory(S["Messaging"])
             .AsExternal()

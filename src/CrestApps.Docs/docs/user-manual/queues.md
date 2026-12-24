@@ -12,7 +12,7 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Management** → **Queues (and Queue Groups)** |
+| **Menu** | **Interaction center** → **Management** → **Queues (and Queue Groups)** |
 | **Permission** | Manage Contact Center queues (queue groups also accept Manage Contact Center queue groups) |
 | **Feature** | Contact Center Work Distribution |
 
@@ -26,7 +26,7 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 Queue groups only organize queues for administration and reports, for example *Sales* and *Service*. They never change routing.
 
-1. Open **Interaction Center** → **Management** → **Queue Groups** and click **Add queue group**.
+1. Open **Interaction center** → **Management** → **Queue groups** and click **Add queue group**.
 2. Enter a **Name** and, optionally, a **Description**, then **Save**.
 
 :::note[AI answering]
@@ -37,7 +37,7 @@ A queue holds callers and texts for people; it has no AI setting. To have an AI 
 
 <YouTube video="ai-agents-contact-center" title="Video of creating a queue and adding it to an agent by chat" start={118} end={181} />
 
-The **Contact Center Setup Agent** makes queues, entry points and business hours and changes what an agent may work. Tick it on the profile; the role needs **Access AI agent - Contact Center Setup Agent**. Changing what an agent may work asks you to click **Allow** first.
+The **Contact center setup agent** makes queues, entry points and business hours and changes what an agent may work. Tick it on the profile; the role needs **Access AI agent - Contact Center Setup Agent**. Changing what an agent may work asks you to click **Allow** first.
 
 ## Clone a queue
 
@@ -47,7 +47,7 @@ To start a queue from an existing one, open its **Actions** menu in the queue li
 
 ## Create a queue
 
-1. Open **Interaction Center** → **Management** → **Queues** and click **Add Queue**.
+1. Open **Interaction center** → **Management** → **Queues** and click **Add queue**.
 2. Fill in the cards described below. Only **Name** is required; every other value has a sensible default.
 3. Click **Save**.
 
@@ -80,7 +80,7 @@ To send phone calls to the queue, point an [inbound entry point](entry-points-an
 
 | Field | What it does |
 | --- | --- |
-| **Service Level Agreement (SLA) threshold (seconds)** | A waiting item that waits longer than this breaches the service level. The live dashboard counts breaches. Default 120. |
+| **Service level agreement (SLA) threshold (seconds)** | A waiting item that waits longer than this breaches the service level. The live dashboard counts breaches. Default 120. |
 | **Age waiting items past the SLA threshold** | Raise the priority of an item by one level once it has waited twice the threshold, and by one more level for each further threshold, so old items are not stuck behind new high-priority ones. The wait counts from the first time the caller joined a queue, so it survives overflow, and the raise has no ceiling. |
 | **First-response target (seconds)** | Messaging only: how quickly the first reply to a new conversation should go out. 0 means no target. |
 

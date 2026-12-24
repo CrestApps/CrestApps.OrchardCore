@@ -49,7 +49,7 @@ public sealed class ProductsReportDataSet : ProductContentReportDataSet<ContentI
         AddField(ContentTypeField, S["Product type"], DataFieldType.Text, item => item.ContentType, product);
         AddField("Title", S["Product"], DataFieldType.Text, item => item.DisplayText, product);
         AddField(nameof(ProductPart.Sku), S["SKU"], DataFieldType.Text, item => ProductReportValues.Part<ProductPart>(item)?.Sku, product);
-        AddField("ProductType", S["Kind of product"], DataFieldType.Text, item => Types.GetSettings(item.ContentType)?.Type ?? ProductType.Undefined, product).Description = S["Good, Service or Digital, as the product's content type sets it."].Value;
+        AddField("ProductType", S["Kind of product"], DataFieldType.Text, item => Types.GetSettings(item.ContentType)?.Type ?? ProductType.Undefined, product).Description = S["'Good', 'Service' or 'Digital', as the product's content type sets it."].Value;
         AddField(nameof(ProductPart.IsPurchasable), S["For sale"], DataFieldType.Boolean, item => ProductReportValues.Part<ProductPart>(item)?.CanBePurchased(Types.GetSettings(item.ContentType)) == true, product).Description = S["Whether the product can be bought online, rather than only listed or bought elsewhere."].Value;
         AddField(nameof(ProductPart.Featured), S["Featured"], DataFieldType.Boolean, item => ProductReportValues.Part<ProductPart>(item)?.Featured == true, product);
         AddField("IsBundle", S["Bundle"], DataFieldType.Boolean, item => ProductReportValues.Part<ProductBundlePart>(item)?.Items?.Count > 0, product);

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeOffRequestEditDisplayDriver : DisplayDriver<TimeOffRequestEditViewModel>
 {
+    private static readonly LocalizationSource _requestSource = LocalizationSource.Create<TimeOffRequestEditDisplayDriver>("Request");
+    private static readonly LocalizationSource _whatThisRequestWouldDoSource = LocalizationSource.Create<TimeOffRequestEditDisplayDriver>("What this request would do");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -27,13 +31,13 @@ internal sealed class TimeOffRequestEditDisplayDriver : DisplayDriver<TimeOffReq
         var results = new List<IDisplayResult>
         {
             Initialize<TimeOffRequestEditViewModel>("TimeOffRequestDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Request"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_requestSource, "10")),
         };
 
         if (model.Preview is not null)
         {
             results.Add(Initialize<TimeOffRequestEditViewModel>("TimeOffRequestPreview_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["What This Request Would Do"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_whatThisRequestWouldDoSource, "20")));
         }
 
         return Combine([.. results]);

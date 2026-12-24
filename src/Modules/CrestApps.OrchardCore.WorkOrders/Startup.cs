@@ -197,7 +197,7 @@ public sealed class OmnichannelStartup : StartupBase
         {
             options.AddActionType(Integrations.WorkOrderSubjectActions.CreateWorkOrder, entry =>
             {
-                entry.DisplayName = S["Create Work Order"];
+                entry.DisplayName = S["Create work order"];
                 entry.Description = S["Makes a work order of the chosen type for the activity's contact, with the activity's notes, once per activity."];
             });
         });

@@ -117,7 +117,7 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
     private readonly IDataProtectionProvider _dataProtection;
 
     public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
-        : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax ids), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]))
+        : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax IDs), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]))
     {
         _filings = filings;
         _employers = employers;

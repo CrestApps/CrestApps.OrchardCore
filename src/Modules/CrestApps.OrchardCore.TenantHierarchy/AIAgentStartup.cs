@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Tenant Hierarchy Agent"];
+            agent.DisplayText = S["Tenant hierarchy agent"];
             agent.Description = S["Works with this parent tenant's child tenants: lists them, creates a child tenant and starts its setup, renames it, suspends, resumes or reloads it, retries a failed setup, turns its features on or off, decides which parent users and roles may enter it and with which child roles, and removes, restores or discards it. Hand it any job about child tenants, their features or who may enter them. Pass the child tenant names or addresses, the setup recipe, the features, the user names, emails or roles, and the state the user asked for."];
             agent.Instructions = """
                 You work with this parent tenant's child tenants.
@@ -92,7 +92,7 @@ public sealed class PlatformAIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Parent Tenants Agent"];
+            agent.DisplayText = S["Parent tenants agent"];
             agent.Description = S["Works with the tenant hierarchy from the Default tenant: shows the parent tenants with their children, orphaned children and the tenants that can become parents, makes a tenant a parent or changes its policy, suspends or resumes a parent with its children, turns a parent back into an ordinary tenant, removes a parent with all its children, and moves or detaches a child tenant. Hand it any job about parent tenants or which parent a child tenant belongs to. Pass the tenant names, slugs and display names, the policy, and the state the user asked for."];
             agent.Instructions = """
                 You work with the tenant hierarchy from the Default tenant.

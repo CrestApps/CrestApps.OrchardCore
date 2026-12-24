@@ -10,7 +10,7 @@ The calendar keeps everyone's time in one place: company events, your own meetin
 
 | | |
 | --- | --- |
-| **Menu** | **Calendars** → **Calendar**, **Calendars** → **Manage Calendars** |
+| **Menu** | **Calendars** → **Calendar**, **Calendars** → **Manage calendars** |
 | **Permission** | Use calendars (to create calendars of your own: Create calendars) |
 | **Feature** | Calendars, plus the calendar features below for more types |
 
@@ -43,7 +43,7 @@ Which types you can choose depends on the features your administrator turned on.
 | **Equipment** | Resource Calendars | Something that can be reserved, such as a projector or a vehicle. | Reservation, Maintenance |
 | **Office** | Office Calendars | Who is in an office and which desks are booked, up to the number of desks. | In office, Desk booking, Visitor, Office closed |
 
-Two more types are kept by other features and can't be added by hand: **Appointments**, one per staff member, room or piece of equipment that takes appointments (see [Scheduling](./scheduling.md)), and **Bookings**, which holds the store's bookings (see [Bookings](../commerce/bookings.md#bookings-on-the-calendar)). Other modules you add can bring types of their own, such as a calendar of employees' shifts and time off: with Workforce Shift Planning on, each team's **Workforce** calendar holds its published shifts, and **Calendars** → **Shift Schedules** plans them (see [Shift Planning](../workforce/shift-planning.md)).
+Two more types are kept by other features and can't be added by hand: **Appointments**, one per staff member, room or piece of equipment that takes appointments (see [Scheduling](./scheduling.md)), and **Bookings**, which holds the store's bookings (see [Bookings](../commerce/bookings.md#bookings-on-the-calendar)). Other modules you add can bring types of their own, such as a calendar of employees' shifts and time off: with Workforce Shift Planning on, each team's **Workforce** calendar holds its published shifts, and **Calendars** → **Shift schedules** plans them (see [Shift Planning](../workforce/shift-planning.md)).
 
 Some kinds of events have their own behavior:
 
@@ -83,11 +83,11 @@ Each person sees only the calendars they may open. In the widget, use the tabs t
 
 <YouTube video="calendars-create-and-share" title="Video of creating a calendar and sharing it" start={18} end={122} />
 
-1. Open **Calendars** → **Manage Calendars**.
+1. Open **Calendars** → **Manage calendars**.
 2. Choose **Add calendar** and pick the type.
 3. Fill in the sections below and choose **Save**.
 
-When you create a calendar, you manage it. **Manage Calendars** lists the calendars you can see, with a search box and a **Type** filter. **Open** shows a calendar in the calendar view, and on a calendar you manage, **Edit** opens its settings and the menu next to it has **Delete calendar**, which deletes the calendar and every event on it.
+When you create a calendar, you manage it. **Manage calendars** lists the calendars you can see, with a search box and a **Type** filter. **Open** shows a calendar in the calendar view, and on a calendar you manage, **Edit** opens its settings and the menu next to it has **Delete calendar**, which deletes the calendar and every event on it.
 
 ### General
 
@@ -237,7 +237,7 @@ Categories are yours to make: "Sales calls", "Admin", "Personal", whatever helps
 
 To see what people have scheduled, such as a manager checking a team's workload, use **Whose schedule** under the calendar list on **Calendars** → **Calendar**. Choose **Choose people** and pick one or more users in the box that appears, or choose **Everyone**, then **Show**. The calendar shows the events on those people's own calendars and the events they attend on any calendar. Events you aren't allowed to open show as **Busy**, with their time but no title. **Back to my calendars** returns to your own calendars. The address of the page keeps the choice, so you can bookmark it.
 
-**Whose schedule** only appears for people allowed to see others' schedules. Two pairs of permissions decide this, under **Access Control** → **Roles**:
+**Whose schedule** only appears for people allowed to see others' schedules. Two pairs of permissions decide this, under **Access control** → **Roles**:
 
 | Permission | What it allows |
 | --- | --- |
@@ -254,7 +254,7 @@ Being able to read a calendar, because it's shared with you or visible to everyo
 
 <YouTube video="calendars-schedules-and-team" title="Video of the Team Availability page" start={104} end={170} />
 
-With Team Calendars on, open **Calendars** → **Team Availability**. Choose the **Team** (its calendar), the **Day** and the **Meeting length (minutes)**, then **Show**. Each member of the team's role gets a row, with a cell for each half hour, showing when they are **Busy**, **Tentative** or **Free**, from all of their calendars. **When everyone is free** lists the gaps long enough for the meeting that everyone shares.
+With Team Calendars on, open **Calendars** → **Team availability**. Choose the **Team** (its calendar), the **Day** and the **Meeting length (minutes)**, then **Show**. Each member of the team's role gets a row, with a cell for each half hour, showing when they are **Busy**, **Tentative** or **Free**, from all of their calendars. **When everyone is free** lists the gaps long enough for the meeting that everyone shares.
 
 ## Invitations
 
@@ -289,7 +289,7 @@ Calendar Reminders also runs every minute to notice when events are about to sta
 
 <YouTube video="calendars-feeds-and-subscriptions" title="Video of the subscription address, and exporting and importing a calendar file" />
 
-With **Calendar Feeds** on, a calendar's menu on **Manage Calendars** has:
+With **Calendar Feeds** on, a calendar's menu on **Manage calendars** has:
 
 - **Subscription address**: choose **Make an address**, then **Copy** it. Add it to Google Calendar (**Other calendars** → **From URL**), Outlook (**Add calendar** → **Subscribe from web**) or a phone, and they show the calendar's events and keep them up to date. Anyone with the address can see the events, so share it only with people you trust; private events show as busy time. **Make a new address** stops the old one working, and **Remove the address** turns it off.
 - **Export .ics** downloads the calendar as a file.
@@ -313,8 +313,8 @@ Signing in to Google Calendar or Microsoft 365 to keep calendars in step both wa
 
 With the **Workflows** feature on, the **Calendar** category of the workflow editor has:
 
-- **Events** that start a workflow: **Calendar Event Created**, **Calendar Event Updated**, **Calendar Event Cancelled**, **Calendar Event Deleted**, **Calendar Attendee Invited** and **Calendar Attendee Response Received**, and with Calendar Reminders, **Calendar Event Starting Soon** (set **Minutes before the start**) and **Calendar Event Completed**. Each can be limited to some **Calendars**, **Calendar types** or **Kinds of events**. **Ignore changes made by workflows** is ticked by default, so a workflow that changes events doesn't start itself again.
-- **Tasks** that act on the calendar: **Create Calendar Event**, **Update Calendar Event**, **Cancel Calendar Event**, **Get Calendar Event**, **Find Calendar Events**, **Add Calendar Attendee**, **Remove Calendar Attendee** and **Find Free Time**.
+- **Events** that start a workflow: **Calendar event created**, **Calendar event updated**, **Calendar event cancelled**, **Calendar event deleted**, **Calendar attendee invited** and **Calendar attendee response received**, and with Calendar Reminders, **Calendar event starting soon** (set **Minutes before the start**) and **Calendar event completed**. Each can be limited to some **Calendars**, **Calendar types** or **Kinds of events**. **Ignore changes made by workflows** is ticked by default, so a workflow that changes events doesn't start itself again.
+- **Tasks** that act on the calendar: **Create calendar event**, **Update calendar event**, **Cancel calendar event**, **Get calendar event**, **Find calendar events**, **Add calendar attendee**, **Remove calendar attendee** and **Find free time**.
 
 For example: when an **Out of office** event is created on a team calendar, email the team lead; or when a meeting is starting soon, send its attendees the room and the agenda. The values each event hands to the next steps are listed in the [Technical Manual](../../modules/calendars.md#workflows).
 
@@ -328,7 +328,7 @@ With the AI features on, an AI profile can use calendar tools. Edit the profile 
 
 Calendars, their events and the categories travel between sites with a deployment plan (**Tools** → **Deployments** → **Plans**, with the **Deployment** feature on):
 
-1. Open or create a deployment plan and choose **Add Step**.
+1. Open or create a deployment plan and choose **Add step**.
 2. Under **Calendar**, add **Calendars**. Tick **Include events** to take every calendar's events (up to 10,000 per calendar) and **Include categories** (on by default) to take everyone's categories, so the events keep their colors.
 3. **Execute** the plan to download it, then import the file on the other site (**Tools** → **Deployments** → **Package Import**), or send it with a remote deployment.
 

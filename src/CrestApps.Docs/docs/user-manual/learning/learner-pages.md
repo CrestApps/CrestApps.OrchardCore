@@ -26,9 +26,9 @@ Open the course page. Under its title, the top of the page shows the course's su
 
 - **Enroll**, to start at once;
 - an **Enrollment key** box for the key your trainer gave you;
-- **Ask to Enroll**, after which a training manager approves you. Until then the page says your request waits for approval.
+- **Ask to enroll**, after which a training manager approves you. Until then the page says your request waits for approval.
 
-A visitor who is not signed in sees **Sign In to Enroll**. A wrong key gives *The enrollment key is not right.*, and a course with prerequisites gives *Complete the prerequisite courses first.*
+A visitor who is not signed in sees **Sign in to enroll**. A wrong key gives *The enrollment key is not right.*, and a course with prerequisites gives *Complete the prerequisite courses first.*
 
 <YouTube video="learning-learner-pages" title="Video of the course page" start={107} end={154} />
 
@@ -40,11 +40,11 @@ A course your organization enrolls you in says so and has no button. A lesson ma
 
 ## Take the course
 
-Select **Start the Course** or **Continue Where You Left Off** on the course page, or open the course from **My learning**. The player shows the course outline beside the lesson on a desktop and under it on a phone. Above the lesson, a line says what kind of lesson it is, its section, where it is in the course (*3 of 8*) and about how long it takes. **Previous** and **Next** move through the lessons. Text between lessons shows with the lesson it belongs to, never in the outline. Select **Collapse all** above the outline to fold its sections, as in Moodle's course index; the section you are in stays open. A lesson that is not open yet says when it opens, or which lesson to finish first, with a button to go to it. When a lesson completes while you are on it (after its minimum time, when a video reaches its share, or when a package reports it), the outline's ticks and locks, the section counts, the progress and **Next** update at once, without reloading the page.
+Select **Start the course** or **Continue where you left off** on the course page, or open the course from **My learning**. The player shows the course outline beside the lesson on a desktop and under it on a phone. Above the lesson, a line says what kind of lesson it is, its section, where it is in the course (*3 of 8*) and about how long it takes. **Previous** and **Next** move through the lessons. Text between lessons shows with the lesson it belongs to, never in the outline. Select **Collapse all** above the outline to fold its sections, as in Moodle's course index; the section you are in stays open. A lesson that is not open yet says when it opens, or which lesson to finish first, with a button to go to it. When a lesson completes while you are on it (after its minimum time, when a video reaches its share, or when a package reports it), the outline's ticks and locks, the section counts, the progress and **Next** update at once, without reloading the page.
 
 Each lesson says what completes it, under its title in the player and beside it in the course page's outline, as Moodle's completion conditions do: *To do: Mark it as done*, *To do: Watch 80% of the video*, *To do: Pass with 70%*, *To do: Confirm the statement*. It turns into *Done: ...* once you meet it, and *Not passed: ...* after a result below the pass mark. Optional lessons say **Optional**. The outline also shows each lesson's kind and about how long it takes.
 
-- A page counts when you open it, or when you select **Mark as Done**, as the course says.
+- A page counts when you open it, or when you select **Mark as done**, as the course says.
 - A video counts when you have watched enough of it.
 - An acknowledgement counts when you tick the statement and select **Confirm**.
 
@@ -65,7 +65,7 @@ The **Course catalog**, linked from **My learning**, lists the published courses
 
 **My courses**, in the menu under your name at the top of every page, lists the courses you are taking. Select a course to open it where you left off, or **My courses** (or **See all**, when you take more than five) to open **My learning**.
 
-**My learning** shows a card for each of your courses, as Moodle's course overview does: the course's picture (or a colored pattern with its initials), its category, title and code, your progress (*3 of 7 complete · 43%*), its due date and **Start**, **Continue** or **Review**. Filter the cards with **All**, **In progress**, **Not started** and **Completed** (each with its count), search your courses by title or code, and switch between **Cards** and **List** with the buttons beside the search. A course that has not started yet says when it starts; a course waiting for approval or paused says so. A course whose end date has passed says **Ended on**: it stays open, so you can still finish it. **My Transcript** lists every course you completed, as it was when you completed it, in the columns **Course**, **Completed**, **Grade**, **Time spent** and **Enrollment**: the date, the grade (*No grade* when there is none) and the time you spent on its lessons and quizzes (*Less than a minute*, *12 min*, *1 h 05 min*). A completed course shows **Review**, and a course waiting for approval shows **View the Course**.
+**My learning** shows a card for each of your courses, as Moodle's course overview does: the course's picture (or a colored pattern with its initials), its category, title and code, your progress (*3 of 7 complete · 43%*), its due date and **Start**, **Continue** or **Review**. Filter the cards with **All**, **In progress**, **Not started** and **Completed** (each with its count), search your courses by title or code, and switch between **Cards** and **List** with the buttons beside the search. A course that has not started yet says when it starts; a course waiting for approval or paused says so. A course whose end date has passed says **Ended on**: it stays open, so you can still finish it. **My transcript** lists every course you completed, as it was when you completed it, in the columns **Course**, **Completed**, **Grade**, **Time spent** and **Enrollment**: the date, the grade (*No grade* when there is none) and the time you spent on its lessons and quizzes (*Less than a minute*, *12 min*, *1 h 05 min*). A completed course shows **Review**, and a course waiting for approval shows **View the course**.
 
 <YouTube video="learning-my-learning-and-transcript" title="Video of My Learning" start={78} end={119} />
 

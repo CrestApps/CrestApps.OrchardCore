@@ -35,7 +35,7 @@ public sealed class Startup : StartupBase
         services.AddKeyedScoped<IMemoryVectorSearchService, ElasticsearchMemoryVectorSearchService>(ElasticsearchConstants.ProviderName);
         services.AddElasticsearchIndexingSource(MemoryConstants.IndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Memory (Elasticsearch)"];
+            o.DisplayName = S["AI memory (Elasticsearch)"];
             o.Description = S["Create an Elasticsearch index for persistent user memories."];
         });
     }

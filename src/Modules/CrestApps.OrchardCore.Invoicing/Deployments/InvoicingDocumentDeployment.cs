@@ -189,6 +189,8 @@ internal sealed class InvoicesDeploymentStepSchema : DeploymentStepSchemaDefinit
 
 internal sealed class InvoicesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, InvoicesDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<InvoicesDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public InvoicesDeploymentStepDisplayDriver(IStringLocalizer<InvoicesDeploymentStepDisplayDriver> stringLocalizer)
@@ -203,7 +205,7 @@ internal sealed class InvoicesDeploymentStepDisplayDriver : DisplayDriver<Deploy
 
     public override IDisplayResult Edit(InvoicesDeploymentStep step, BuildEditorContext context)
         => Initialize<InvoicesDeploymentStepViewModel>("InvoicesDeploymentStep_Fields_Edit", model => model.IncludeTransactions = step.IncludeTransactions)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(InvoicesDeploymentStep step, UpdateEditorContext context)
     {

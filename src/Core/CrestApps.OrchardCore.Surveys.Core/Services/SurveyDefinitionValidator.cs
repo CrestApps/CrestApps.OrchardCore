@@ -107,11 +107,11 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
         {
             if (string.IsNullOrWhiteSpace(id))
             {
-                context.AddError("missing-id", S["A {0} has no id.", what], questionId, pageId);
+                context.AddError("missing-id", S["A {0} has no ID.", what], questionId, pageId);
             }
             else if (!ids.Add(id))
             {
-                context.AddError("duplicate-id", S["The id {0} is used more than once.", id], questionId, pageId);
+                context.AddError("duplicate-id", S["The ID {0} is used more than once.", id], questionId, pageId);
             }
         }
 
@@ -141,7 +141,7 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
                 {
                     if (string.IsNullOrWhiteSpace(choice.Id) || !choiceIds.Add(choice.Id))
                     {
-                        context.AddError("duplicate-choice-id", S["The question {0} has a choice without an id or with a repeated id.", Label(question)], question.Id, page.Id);
+                        context.AddError("duplicate-choice-id", S["The question {0} has a choice without an ID or with a repeated ID.", Label(question)], question.Id, page.Id);
                     }
                 }
 
@@ -151,13 +151,13 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
                 {
                     if (string.IsNullOrWhiteSpace(row.Id) || !rowIds.Add(row.Id))
                     {
-                        context.AddError("duplicate-row-id", S["The question {0} has a row without an id or with a repeated id.", Label(question)], question.Id, page.Id);
+                        context.AddError("duplicate-row-id", S["The question {0} has a row without an ID or with a repeated ID.", Label(question)], question.Id, page.Id);
                     }
                     else if (row.Id.Length > SurveyAnswerIndex.KeyLength)
                     {
                         // The answer index keeps the first characters of a row id only, so two longer ids that share them
                         // would merge into one in results and filters.
-                        context.AddError("long-row-id", S["The question {0} has a row id longer than {1} characters.", Label(question), SurveyAnswerIndex.KeyLength], question.Id, page.Id);
+                        context.AddError("long-row-id", S["The question {0} has a row ID longer than {1} characters.", Label(question), SurveyAnswerIndex.KeyLength], question.Id, page.Id);
                     }
                 }
             }
@@ -658,7 +658,7 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
             {
                 // A category is read by its Code, not the Name the editor shows first, so say so when the formula reads one.
                 context.AddError("invalid-formula", formula.Contains("[score:", StringComparison.OrdinalIgnoreCase)
-                    ? S["The formula {0} is not valid: {1} A category score is read by the category's Code, such as [score:skills].", formula, error ?? string.Empty]
+                    ? S["The formula {0} is not valid: {1} A category score is read by the category's 'Code', such as [score:skills].", formula, error ?? string.Empty]
                     : S["The formula {0} is not valid: {1}", formula, error ?? string.Empty], questionId, pageId);
             }
         }

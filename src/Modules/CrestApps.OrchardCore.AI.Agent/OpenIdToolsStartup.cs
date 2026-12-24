@@ -28,19 +28,19 @@ public sealed class OpenIdToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListOpenIdApplicationsTool>(ListOpenIdApplicationsTool.TheName)
-            .WithTitle(S["List OpenID Applications"])
-            .WithDescription(S["Lists the OpenID Connect client applications registered on this site with id, client id, display name and type; optional search by display name and paging."])
+            .WithTitle(S["List OpenID applications"])
+            .WithDescription(S["Lists the OpenID Connect client applications registered on this site with ID, client ID, display name and type; optional search by display name and paging."])
             .WithCategory(S["OpenID Connect"])
             .Selectable();
 
         services.AddCoreAITool<GetOpenIdApplicationTool>(GetOpenIdApplicationTool.TheName)
-            .WithTitle(S["Get OpenID Application"])
-            .WithDescription(S["Gets one OpenID application by id or client id: type, consent type, redirect URIs, allowed flows and endpoints, PKCE and PAR requirements, roles and scopes. It never returns the client secret."])
+            .WithTitle(S["Get OpenID application"])
+            .WithDescription(S["Gets one OpenID application by ID or client ID: type, consent type, redirect URIs, allowed flows and endpoints, PKCE and PAR requirements, roles and scopes. It never returns the client secret."])
             .WithCategory(S["OpenID Connect"])
             .Selectable();
 
         services.AddCoreAITool<ListOpenIdScopesTool>(ListOpenIdScopesTool.TheName)
-            .WithTitle(S["List OpenID Scopes"])
+            .WithTitle(S["List OpenID scopes"])
             .WithDescription(S["Lists the OpenID scopes with name, display name, description and resources."])
             .WithCategory(S["OpenID Connect"])
             .Selectable();

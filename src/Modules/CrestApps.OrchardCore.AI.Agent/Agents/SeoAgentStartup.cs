@@ -36,7 +36,7 @@ public sealed class SeoAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["SEO Agent"];
+            agent.DisplayText = S["SEO agent"];
             agent.Description = S["Works with what search engines see: reads the robots.txt the site serves, lists, creates, changes and deletes sitemaps, lists, adds, changes and deletes URL redirect and rewrite rules, sets up schema.org structured data for the site and for content types, and shows the JSON-LD a page publishes. Hand it any job about SEO, sitemaps, redirects, URL rewrites, robots.txt or structured data. Pass the paths, URLs, content types and pages the user named."];
             agent.Instructions = """
                 You work with what search engines see on this site.

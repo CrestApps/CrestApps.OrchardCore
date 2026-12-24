@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -12,6 +13,14 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
 internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Routing");
+    private static readonly LocalizationSource _serviceLevelsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Service levels");
+    private static readonly LocalizationSource _skillsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Skills");
+    private static readonly LocalizationSource _hoursAndOverflowSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Hours and overflow");
+    private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Limits");
+    private static readonly LocalizationSource _whileCallersWaitSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("While callers wait");
+    private static readonly LocalizationSource _callbackSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Callback");
+
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly IActivityQueueGroupManager _queueGroupManager;
     private readonly bool _routesFromEntryPoints;
@@ -126,14 +135,14 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
         }
 
         return Combine(
-            Initialize<QueueViewModel>("ActivityQueueGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<QueueViewModel>("ActivityQueueRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Routing"], "2")),
-            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Service Levels"], "3")),
-            Initialize<QueueViewModel>("ActivityQueueSkills_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Skills"], "4")),
-            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Hours and Overflow"], "5")),
-            Initialize<QueueViewModel>("ActivityQueueLimits_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Limits"], "6")),
-            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["While Callers Wait"], "7")),
-            Initialize<QueueViewModel>("ActivityQueueCallback_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Callback"], "8")));
+            Initialize<QueueViewModel>("ActivityQueueGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<QueueViewModel>("ActivityQueueRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_routingSource, "2")),
+            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_serviceLevelsSource, "3")),
+            Initialize<QueueViewModel>("ActivityQueueSkills_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_skillsSource, "4")),
+            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_hoursAndOverflowSource, "5")),
+            Initialize<QueueViewModel>("ActivityQueueLimits_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_limitsSource, "6")),
+            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_whileCallersWaitSource, "7")),
+            Initialize<QueueViewModel>("ActivityQueueCallback_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_callbackSource, "8")));
     }
 
     /// <inheritdoc/>

@@ -14,7 +14,7 @@ user_manual:
 
 <YouTube video="phone-number-verification" title="Video overview of Phone Number Verification: providers, status icons, the queue and the report" />
 
-The **Phone Number Verifications** module provides a provider-agnostic framework for verifying phone numbers and storing the results directly on content items through a content part. It manages verification providers, content-part storage helpers, SQL indexing, and a background revalidation process. When the shared [Reports](reports) module is enabled, this module also contributes its report automatically.
+The **Phone number verifications** module provides a provider-agnostic framework for verifying phone numbers and storing the results directly on content items through a content part. It manages verification providers, content-part storage helpers, SQL indexing, and a background revalidation process. When the shared [Reports](reports) module is enabled, this module also contributes its report automatically.
 
 The core feature does not depend on any external verification provider. Providers ship as separate features (for example, **AbstractAPI Phone Number Verification**, **Veriphone Phone Number Verification**, and **Twilio Phone Number Verification**) and are discovered dynamically, so adding a provider never requires changes to the core feature.
 
@@ -32,7 +32,7 @@ architecture, data model, background processing, permissions and extension point
 | Permission | Key | Grants |
 | --- | --- | --- |
 | Manage phone number verification settings | `ManagePhoneNumberVerificationSettings` | **Settings** → **Phone Number Verifications** and the provider tabs. |
-| Run 'Phone Number Verifications' Report | `RunPhoneNumberVerificationsReport` | **Tools** → **Phone Verifications Queue** and the report under **Reports**. Granted to the built-in **Supervisor** role by default. |
+| Run 'Phone Number Verifications' Report | `RunPhoneNumberVerificationsReport` | **Tools** → **Phone verifications queue** and the report under **Reports**. Granted to the built-in **Supervisor** role by default. |
 | Verify phone numbers | `VerifyPhoneNumbers` | Re-queuing records from the queue (**Retry now**, **Retry selected**, **Retry all failed**). |
 
 All three are granted to the **Administrator** role by default.
@@ -95,7 +95,7 @@ The entire normalized response is stored, so future providers can expose additio
 
 ## Content item integration
 
-Verification data is stored on contact content items through the **Phone Number Verification** content part (`PhoneNumberVerificationPart`). Attach the part to any content type that represents a contact under **Content** → **Content Definition** → **Content Types**.
+Verification data is stored on contact content items through the **Phone number verification** content part (`PhoneNumberVerificationPart`). Attach the part to any content type that represents a contact under **Content** → **Content Definition** → **Content Types**.
 
 The part stores:
 
@@ -144,7 +144,7 @@ Failed records are retried automatically by the background task until `FailedAtt
 
 ## Phone Verifications Queue
 
-A **Phone Verifications Queue** dashboard is available under **Tools** for users who have the `RunPhoneNumberVerificationsReport` permission. It lists every content item carrying verification data, with status tiles (**All**, **Verified**, **Invalid**, **Failed**, **Pending**, **Needs attention**), search by raw or normalized phone number, sorting, paging, and per-record details including the most recent provider error. The status buckets are mutually exclusive and always sum to the total: **Pending** counts records awaiting verification (unverified status, including records just re-queued), **Failed** counts records whose last request failed but can still be retried automatically, and **Needs attention** counts records that have reached the maximum failed attempts. Re-queuing (**Retry now**, **Retry selected**, **Retry all failed**, which spans all pages that match the current search) requires the `VerifyPhoneNumbers` permission. The operator walkthrough is in the [User Manual](../user-manual/administration/phone-number-verification.md#work-the-verification-queue).
+A **Phone verifications queue** dashboard is available under **Tools** for users who have the `RunPhoneNumberVerificationsReport` permission. It lists every content item carrying verification data, with status tiles (**All**, **Verified**, **Invalid**, **Failed**, **Pending**, **Needs attention**), search by raw or normalized phone number, sorting, paging, and per-record details including the most recent provider error. The status buckets are mutually exclusive and always sum to the total: **Pending** counts records awaiting verification (unverified status, including records just re-queued), **Failed** counts records whose last request failed but can still be retried automatically, and **Needs attention** counts records that have reached the maximum failed attempts. Re-queuing (**Retry now**, **Retry selected**, **Retry all failed**, which spans all pages that match the current search) requires the `VerifyPhoneNumbers` permission. The operator walkthrough is in the [User Manual](../user-manual/administration/phone-number-verification.md#work-the-verification-queue).
 
 All retry actions are **queued, not synchronous**: they reset the affected records' failure counters and mark them **Pending** immediately, then deferred verification work runs after the pending state is saved. The scheduled background task remains a safety net for any records still due later. This keeps the page responsive even when re-queuing many records and lets the throttle space out provider calls to avoid rate limits (HTTP 429).
 
@@ -174,7 +174,7 @@ External verification APIs are paid services, so the framework minimizes provide
 
 ## Reporting
 
-Enable **Reports** (`CrestApps.OrchardCore.Reports`) alongside **Phone Number Verifications** to surface the report under **Reports** → **General** → **Phone Number Verifications** for users who have the `RunPhoneNumberVerificationsReport` permission. The report declares no category, so the Reports menu places it in the **General** group. The report uses the shared Reports module renderer and export pipeline, and it surfaces operational metrics such as total contacts, verified and unverified numbers, invalid numbers, mobile/landline/VoIP counts, numbers pending verification, numbers requiring revalidation, verification success rate, verification failures, and provider usage counts. The reporting infrastructure is built on the SQL index and is extensible for future dashboard widgets.
+Enable **Reports** (`CrestApps.OrchardCore.Reports`) alongside **Phone number verifications** to surface the report under **Reports** → **General** → **Phone number verifications** for users who have the `RunPhoneNumberVerificationsReport` permission. The report declares no category, so the Reports menu places it in the **General** group. The report uses the shared Reports module renderer and export pipeline, and it surfaces operational metrics such as total contacts, verified and unverified numbers, invalid numbers, mobile/landline/VoIP counts, numbers pending verification, numbers requiring revalidation, verification success rate, verification failures, and provider usage counts. The reporting infrastructure is built on the SQL index and is extensible for future dashboard widgets.
 
 ![Phone number verifications report dashboard](/img/docs/phone-number-verifications-report.png)
 
@@ -186,7 +186,7 @@ The verification records are also a data source of Orchard Core, so the [Report 
 | --- | --- |
 | **Data source** | **Phone number verifications** (`PhoneNumberVerifications`) |
 | **Registered when** | **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) and **Phone Number Verifications** are enabled. |
-| **Permission** | **Run 'Phone Number Verifications' Report** (`RunPhoneNumberVerificationsReport`), the permission of the **Phone Verifications Queue**. |
+| **Permission** | **Run 'Phone Number Verifications' Report** (`RunPhoneNumberVerificationsReport`), the permission of the **Phone verifications queue**. |
 
 The **Phone number verifications** data set (`Verifications`) has one row for each content item that carries a `PhoneNumberVerificationPart`, in its latest version. The fields are the details the queue shows:
 
@@ -201,7 +201,7 @@ The raw provider response, the provider's reference and the user who triggered t
 
 ## Configuration
 
-Configure the module under **Settings** → **Phone Number Verifications** (requires `ManagePhoneNumberVerificationSettings`). The settings are described for administrators in the [User Manual](../user-manual/administration/phone-number-verification.md#set-up-a-provider); the defaults are:
+Configure the module under **Settings** → **Phone number verifications** (requires `ManagePhoneNumberVerificationSettings`). The settings are described for administrators in the [User Manual](../user-manual/administration/phone-number-verification.md#set-up-a-provider); the defaults are:
 
 | Setting | Default | Purpose |
 | --- | --- | --- |

@@ -179,13 +179,13 @@ Many modules can be set up both in the browser and in configuration. Which one w
 | AI default parameters | **Settings** → **Artificial Intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
 | Claude | **Settings** → **Artificial Intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
 | Copilot | **Settings** → **Artificial Intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
-| MCP server | **Settings** → **Artificial Intelligence**, **MCP Server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
+| MCP server | **Settings** → **Artificial Intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
 | WebMCP | **Settings** → **Artificial Intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
 | AI data sources | The data source editor | `CrestApps:PostgreSQL`, `CrestApps:Elasticsearch` and the `CrestApps:AI:DataSources` overrides | A connection stored on a data source wins over configuration. |
 | Telnyx SMS | **Settings** → **Communication** → **SMS**, **Telnyx** | `OrchardCore_Sms_Telnyx` | The settings page wins while its provider is enabled. A field left blank there falls back to configuration. |
 | Telnyx voice | **Settings** → **Communication** → **Telephony**, **Telnyx** | None | Admin screen only. |
 | Asterisk | **Settings** → **Communication** → **Telephony**, **Asterisk** | `CrestApps:Asterisk:Default` | They are two separate providers. Configuration adds a **Default Asterisk** provider; the tenant picks which provider to use as its default telephony provider. |
-| Do Not Call registries | **Settings** → **DNC Registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
+| Do Not Call registries | **Settings** → **DNC registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
 | Phone number verification | **Settings** → **Phone Number Verifications** | None | Admin screen and recipes only. |
 | Stripe | **Settings** → **Payments** → **Stripe** | `CrestApps_Stripe` | **Configuration wins**, one value at a time. A value set in configuration is shown read-only on the settings page and is never overwritten by it; a value left out falls back to the settings page. |
 
@@ -709,7 +709,7 @@ OrchardCore__Default__CrestApps__MailingLists__ConfirmationCap=5
 | `ConfirmationCap` | 3 | How many confirmation and claim e-mails one address may be sent for one list within `ConfirmationCapMinutes`. 0 turns the cap off. |
 | `ConfirmationCapMinutes` | 15 | The window of `ConfirmationCap`, in minutes. |
 
-The Mailchimp connection is not configuration: it is a site setting (**Settings** → **Mailing Lists**) that names an Orchard Core secret. See [Mailing Lists](./modules/mailing-lists#configuration) and [Mailchimp](./modules/mailing-lists-mailchimp#set-it-up).
+The Mailchimp connection is not configuration: it is a site setting (**Settings** → **Mailing lists**) that names an Orchard Core secret. See [Mailing Lists](./modules/mailing-lists#configuration) and [Mailchimp](./modules/mailing-lists-mailchimp#set-it-up).
 
 ## MCP and A2A
 
@@ -721,7 +721,7 @@ The Mailchimp connection is not configuration: it is a site setting (**Settings*
 | **Controls** | How MCP clients authenticate, and which tools the server exposes |
 
 Keys: `AuthenticationType` (`OpenId`, `ApiKey` or `None`), `ApiKey`, `RequireAccessPermission`,
-`ExposeAllTools`, `Tools`. Values here override the **MCP Server** settings stored in the admin.
+`ExposeAllTools`, `Tools`. Values here override the **MCP server** settings stored in the admin.
 
 ```json
 {
@@ -1889,7 +1889,7 @@ The registry credentials (USA FTC, Canada DNCL) are set only in the admin. See
 ### Phone number verification
 
 The phone number verification providers have no configuration section. Set them up under
-**Settings** → **Phone Number Verifications**, or with the recipe `settings` step. See
+**Settings** → **Phone number verifications**, or with the recipe `settings` step. See
 [Phone Number Verifications](modules/phone-number-verifications.md).
 
 ## Commerce

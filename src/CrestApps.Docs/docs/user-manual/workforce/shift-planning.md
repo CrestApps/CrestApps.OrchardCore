@@ -19,7 +19,7 @@ Watch how a schedule is planned, auto-scheduled and published, and how open shif
 
 | | |
 | --- | --- |
-| **Menu** | **Calendars** → **Shift Schedules**, Open Shifts, Shift Trades, Rotations, Coverage, Shift Templates |
+| **Menu** | **Calendars** → **Shift schedules**, Open Shifts, Shift Trades, Rotations, Coverage, Shift Templates |
 | **Permission** | Plan team schedules, Publish team schedules, Manage open shifts, Approve shift trades, Manage shift templates, Manage the whole workforce |
 | **Feature** | Workforce Shift Planning (it needs Workforce) |
 
@@ -29,7 +29,7 @@ Schedules, rotations and coverage belong to a team, so a manager or scheduler on
 
 ## Shift templates
 
-Open **Calendars** → **Shift Templates** and choose **Add Shift Template**. The editor has the cards **Shift** and **Who Can Work It**.
+Open **Calendars** → **Shift templates** and choose **Add shift template**. The editor has the cards **Shift** and **Who can work it**.
 
 Here is how a shift template is added:
 
@@ -49,7 +49,7 @@ Whether a break counts as paid time, or as time the worker is available for work
 
 ## Rotations
 
-A rotation is a pattern of shifts that repeats every few weeks, such as *days Monday and Tuesday, then Wednesday the week after*. Open **Calendars** → **Rotations** and choose **Add Rotation**. The editor has the cards **Details**, **Pattern** and **Workers**.
+A rotation is a pattern of shifts that repeats every few weeks, such as *days Monday and Tuesday, then Wednesday the week after*. Open **Calendars** → **Rotations** and choose **Add rotation**. The editor has the cards **Details**, **Pattern** and **Workers**.
 
 Here is how a rotation is built:
 
@@ -67,7 +67,7 @@ Here is how a rotation is built:
 
 ## Coverage
 
-Coverage says how many people the team needs at each time. Open **Calendars** → **Coverage**, choose the team in the list's filter, and choose **Add Requirement**. The list always shows the requirements of one team, so its filter has no *All teams*, and **Add Requirement** appears only while a team is chosen. The editor has the cards **Details**, **Staffing Needs** and **Dates**.
+Coverage says how many people the team needs at each time. Open **Calendars** → **Coverage**, choose the team in the list's filter, and choose **Add requirement**. The list always shows the requirements of one team, so its filter has no *All teams*, and **Add requirement** appears only while a team is chosen. The editor has the cards **Details**, **Staffing needs** and **Dates**.
 
 Here is how a coverage requirement is added:
 
@@ -85,7 +85,7 @@ A line that can't be read is shown back to you with the reason, and nothing is s
 
 ## Plan a schedule
 
-Shift planning is part of the calendars: a published schedule is the team's Workforce calendar, and on **Calendars** → **Manage Calendars** that calendar's menu has **Shift schedules**. Open **Calendars** → **Shift Schedules** and choose **Start a Schedule**. Choose the **Team**, the **First day** (next Monday is proposed) and the number of **Weeks** (1 to 12; 2 is proposed), and optionally a **Name**. The planner board opens.
+Shift planning is part of the calendars: a published schedule is the team's Workforce calendar, and on **Calendars** → **Manage calendars** that calendar's menu has **Shift schedules**. Open **Calendars** → **Shift schedules** and choose **Start a schedule**. Choose the **Team**, the **First day** (next Monday is proposed) and the number of **Weeks** (1 to 12; 2 is proposed), and optionally a **Name**. The planner board opens.
 
 Watch a schedule being started and filled:
 
@@ -93,12 +93,12 @@ Watch a schedule being started and filled:
 
 The board shows one week at a time; use the arrows above it to move between weeks. Each row is a worker on the team that week, then **Open shifts**, which have nobody yet. The **Hours** column adds up each worker's shifts for the week, less unpaid breaks. A worker who has shifts but isn't on the team that week is marked **Off team**.
 
-- **Auto-Schedule** adds shifts from the team's templates to cover its coverage requirements. See [Auto-schedule](#auto-schedule).
-- **Apply Rotations** adds the shifts of the team's rotations for everyone who follows one. A worker's day that already has a shift is left alone, so you can apply rotations again after changing them.
+- **Auto-schedule** adds shifts from the team's templates to cover its coverage requirements. See [Auto-schedule](#auto-schedule).
+- **Apply rotations** adds the shifts of the team's rotations for everyone who follows one. A worker's day that already has a shift is left alone, so you can apply rotations again after changing them.
 - **Copy** copies the shifts of another schedule of the same team, moved by the days between the two schedules. Shifts that would fall outside this schedule are left out.
 - Point at a day and choose **Add** to add a shift, or choose a shift to change it.
 
-The shift editor has two cards, **Who And When** and **Shift**. Choose the **Worker** (or **Nobody yet** for an open shift), the **Day** and the **Hours**, and list its **Breaks and activities** as in a template. Choose a **Template** and **Use Its Times** to fill the hours and breaks from it. **Notes** are shown to the worker on the calendar. **Delete** removes the shift.
+The shift editor has two cards, **Who and when** and **Shift**. Choose the **Worker** (or **Nobody yet** for an open shift), the **Day** and the **Hours**, and list its **Breaks and activities** as in a template. Choose a **Template** and **Use its times** to fill the hours and breaks from it. **Notes** are shown to the worker on the calendar. **Delete** removes the shift.
 
 A shift must fall inside the schedule's dates, end after it starts, last at most 24 hours, and belong to a worker who is on the team that day.
 
@@ -119,11 +119,11 @@ Here is how the coverage row reads:
 
 ### Auto-schedule
 
-Watch **Auto-Schedule** fill a draft:
+Watch **Auto-schedule** fill a draft:
 
 <YouTube video="workforce-shift-planning" title="Video of Auto-Schedule" start={199} end={234} />
 
-**Auto-Schedule** fills the draft for you. It looks at every half hour of the schedule, finds where the team has fewer people than its coverage requirements ask for, and gives shifts from the team's templates to the workers who can take them, until no shift would help. It then tries handing shifts to other workers, swapping templates and dropping shifts nobody needs, while that makes the schedule better. It stops after 30 seconds at most.
+**Auto-schedule** fills the draft for you. It looks at every half hour of the schedule, finds where the team has fewer people than its coverage requirements ask for, and gives shifts from the team's templates to the workers who can take them, until no shift would help. It then tries handing shifts to other workers, swapping templates and dropping shifts nobody needs, while that makes the schedule better. It stops after 30 seconds at most.
 
 It keeps to these rules:
 
@@ -139,7 +139,7 @@ With **OR-Tools Shift Scheduling** on, Auto-Schedule also hands the schedule to 
 
 ## Publish
 
-Choose **Publish** to put the schedule on the team's Workforce calendar. Open shifts stay off the calendar until you give them to someone. You need **Publish team schedules**; **Plan team schedules** alone lets you prepare the draft. **Team Calendar** on the board opens the calendar on the current week, so a schedule that starts in a later week looks empty until you page forward.
+Choose **Publish** to put the schedule on the team's Workforce calendar. Open shifts stay off the calendar until you give them to someone. You need **Publish team schedules**; **Plan team schedules** alone lets you prepare the draft. **Team calendar** on the board opens the calendar on the current week, so a schedule that starts in a later week looks empty until you page forward.
 
 Here is how a schedule is published and changed afterwards:
 
@@ -147,15 +147,15 @@ Here is how a schedule is published and changed afterwards:
 
 Shifts with nobody are offered as [open shifts](#open-shifts). When the team has a [labor rule set](./labor-rules.md), the board lists the rules the draft breaks, and a rule that blocks or needs an override stops the publish.
 
-After the first publish, the button reads **Publish Changes**. Publishing again adds new shifts, moves or reassigns the ones you changed, and removes the ones you deleted. Shifts you didn't touch stay as they are. If a shift can't be published, a warning says which one and why, and the others are still published.
+After the first publish, the button reads **Publish changes**. Publishing again adds new shifts, moves or reassigns the ones you changed, and removes the ones you deleted. Shifts you didn't touch stay as they are. If a shift can't be published, a warning says which one and why, and the others are still published.
 
-To change one shift now, without publishing the whole schedule, open it from the board. Under **On the published schedule**, enter a reason, then choose **Change the Hours Now**, **Give It to Them Now** or **Take It Off the Schedule Now**. Each change is checked against the labor rules, logged, and counts for predictability pay, unless you tick **The worker asked for it**. The draft follows, so the next publish keeps the change.
+To change one shift now, without publishing the whole schedule, open it from the board. Under **On the published schedule**, enter a reason, then choose **Change the hours now**, **Give it to them now** or **Take it off the schedule now**. Each change is checked against the labor rules, logged, and counts for predictability pay, unless you tick **The worker asked for it**. The draft follows, so the next publish keeps the change.
 
-An assistant with the **Workforce Scheduling Agent** can find who can cover a shift and give it to them, asking you first:
+An assistant with the **Workforce scheduling agent** can find who can cover a shift and give it to them, asking you first:
 
 <YouTube video="workforce-scheduling-agent" title="Video of finding cover for a shift from the chat" start={215} end={268} />
 
-**Change Log** lists every shift added, moved, reassigned, swapped, filled from an open shift, removed or whose breaks changed after the first publish, newest first, with the version, who made the change and when. Changes a worker asked for, through a trade or a claim, are marked **Worker's request**. A schedule that was never published can be deleted from its **Actions** menu. A published one can't: remove its shifts and publish again instead.
+**Change log** lists every shift added, moved, reassigned, swapped, filled from an open shift, removed or whose breaks changed after the first publish, newest first, with the version, who made the change and when. Changes a worker asked for, through a trade or a claim, are marked **Worker's request**. A schedule that was never published can be deleted from its **Actions** menu. A published one can't: remove its shifts and publish again instead.
 
 Here is what a swap leaves in the change log:
 
@@ -163,13 +163,13 @@ Here is what a swap leaves in the change log:
 
 ## Open shifts
 
-Open **Calendars** → **Open Shifts** to see the shifts with nobody of the teams you manage. Publishing a schedule posts its shifts with nobody here, and publishing again updates them, or stops offering those you deleted or gave to someone in the draft. Choose **Post an Open Shift** to offer one that isn't in any schedule, such as cover for someone off sick: choose the team, the day, the hours and, if you want, a template, whose skills a worker then needs. The list starts filtered on **Open and claimed**, so filled and canceled shifts stay hidden until you change the status filter.
+Open **Calendars** → **Open shifts** to see the shifts with nobody of the teams you manage. Publishing a schedule posts its shifts with nobody here, and publishing again updates them, or stops offering those you deleted or gave to someone in the draft. Choose **Post an open shift** to offer one that isn't in any schedule, such as cover for someone off sick: choose the team, the day, the hours and, if you want, a template, whose skills a worker then needs. The list starts filtered on **Open and claimed**, so filled and canceled shifts stay hidden until you change the status filter.
 
 Here is how an open shift is posted, claimed and decided:
 
 <YouTube video="workforce-open-shifts-and-trades" title="Video of posting an open shift and deciding on claims" start={138} end={227} />
 
-Choose **View** to open a shift. It lists its claims and the card **Give it to someone**, with the team's workers who can take it, each with a **Give the Shift** button: on the team that day, holding its skills, with no other shift at that time, resting at least 10 hours before and after, and within their weekly and daily hours. A worker who can't take it isn't listed; a claim from one shows why.
+Choose **View** to open a shift. It lists its claims and the card **Give it to someone**, with the team's workers who can take it, each with a **Give the shift** button: on the team that day, holding its skills, with no other shift at that time, resting at least 10 hours before and after, and within their weekly and daily hours. A worker who can't take it isn't listed; a claim from one shows why.
 
 How a shift is given depends on the team's **Open shifts go to** setting (see [Team settings](#team-settings)):
 
@@ -189,15 +189,15 @@ Here is how the seniority rule gives a shift:
 
 On a shift's page, each claim shows when it was made and its **Seniority** date, and a shift given by seniority carries the badge **Awarded** with the date and time.
 
-A filled shift goes on the team's calendar and into its schedule, so publishing again leaves it alone, and the change log shows **Open shift filled**. **Record a Claim** claims for a worker who asked you, and **Stop Offering** takes a shift off the list.
+A filled shift goes on the team's calendar and into its schedule, so publishing again leaves it alone, and the change log shows **Open shift filled**. **Record a claim** claims for a worker who asked you, and **Stop offering** takes a shift off the list.
 
-An assistant with the **Workforce Scheduling Agent** can post an open shift and give it to a worker from the chat, asking you first:
+An assistant with the **Workforce scheduling agent** can post an open shift and give it to a worker from the chat, asking you first:
 
 <YouTube video="workforce-scheduling-agent" title="Video of posting and filling an open shift from the chat" start={268} end={305} />
 
 ## Shift trades
 
-Workers can give a published shift to a colleague, let anyone eligible pick it up, or swap it for a colleague's shift. Open **Calendars** → **Shift Trades** to see the trades of the teams you manage, and choose **Offer a Trade** to offer one on a worker's behalf:
+Workers can give a published shift to a colleague, let anyone eligible pick it up, or swap it for a colleague's shift. Open **Calendars** → **Shift trades** to see the trades of the teams you manage, and choose **Offer a trade** to offer one on a worker's behalf:
 
 | Field | What it does |
 | --- | --- |
@@ -222,7 +222,7 @@ Here is how a trade is turned down or taken back:
 
 <YouTube video="workforce-open-shift-rules-and-swaps" title="Video of turning down and taking back a shift trade" start={259} end={309} />
 
-An assistant with the **Workforce Requests Agent** can offer a trade for a worker, accept it for the colleague and approve it, asking you first:
+An assistant with the **Workforce requests agent** can offer a trade for a worker, accept it for the colleague and approve it, asking you first:
 
 <YouTube video="workforce-requests-agent" title="Video of offering, accepting and approving a shift trade from the chat" start={239} end={284} />
 
@@ -234,7 +234,7 @@ When the team's **Shift trades** setting needs a manager, an accepted trade wait
 
 ## Team settings
 
-When Shift Planning is on, a team's editor under **Teams** has two more settings on its **Shift Planning** card, after **Work Site** (and **Time Clock** when the time clock is on), and a third when [Time Off](./time-off.md) is on too. A team left at **As the parent team** takes its parent's setting; at the top, a manager approves both.
+When Shift Planning is on, a team's editor under **Teams** has two more settings on its **Shift planning** card, after **Work site** (and **Time clock** when the time clock is on), and a third when [Time Off](./time-off.md) is on too. A team left at **As the parent team** takes its parent's setting; at the top, a manager approves both.
 
 | Field | What it does |
 | --- | --- |
@@ -250,6 +250,6 @@ Watch the settings being chosen:
 
 ## Ask an assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce Scheduling Agent**. Open **Artificial Intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A planner can then ask the chat to list a team's schedules, templates and coverage requirements, start a draft, add or remove draft shifts, fill it from rotations or the auto-scheduler, check it against the labor rules, publish it, find cover for a shift, and post or fill open shifts. It keeps to the teams the person manages, as the pages do. It asks you to **Allow** the action before it publishes a schedule, changes a published shift or posts an open shift. Who may use it is set with the permission **Access AI agent - Workforce Scheduling Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce scheduling agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A planner can then ask the chat to list a team's schedules, templates and coverage requirements, start a draft, add or remove draft shifts, fill it from rotations or the auto-scheduler, check it against the labor rules, publish it, find cover for a shift, and post or fill open shifts. It keeps to the teams the person manages, as the pages do. It asks you to **Allow** the action before it publishes a schedule, changes a published shift or posts an open shift. Who may use it is set with the permission **Access AI agent - Workforce Scheduling Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
 
 <YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />

@@ -37,7 +37,7 @@ Add a map for it. A time zone that has no map on the list cannot be picked anywh
 <YouTube video="time-zones" title="Video of browsing the time zone list and adding a time zone map" start={105} end={157} />
 
 
-1. Open **Tools** → **Time Zones** and click **Add Time Zone Map**.
+1. Open **Tools** → **Time zones** and click **Add time zone map**.
 2. Enter the **Name** people will see, for example *Mexico City Time*.
 3. Pick the **Time zone** it stands for, for example *America/Mexico_City*.
 4. Click **Save**.
@@ -62,4 +62,4 @@ The site's time zone is used to show dates and times to everyone who has not pic
 <YouTube video="time-zones" title="Video of choosing a time zone for one person" start={177} end={210} />
 
 
-When your administrator turns on the Orchard Core **User Time Zone** feature, the edit page of each user (**Access Control** → **Users**, then **Edit**) gets a **Default Time Zone** menu. It lists the same friendly names, plus **Use site's time zone**. Choose one and save, and dates and times are shown to that person in that zone. People who keep **Use site's time zone** see the site's time zone. See the [Orchard Core Users documentation](https://docs.orchardcore.net/en/latest/reference/modules/Users/) for the details.
+When your administrator turns on the Orchard Core **User Time Zone** feature, the edit page of each user (**Access control** → **Users**, then **Edit**) gets a **Default Time Zone** menu. It lists the same friendly names, plus **Use site's time zone**. Choose one and save, and dates and times are shown to that person in that zone. People who keep **Use site's time zone** see the site's time zone. See the [Orchard Core Users documentation](https://docs.orchardcore.net/en/latest/reference/modules/Users/) for the details.

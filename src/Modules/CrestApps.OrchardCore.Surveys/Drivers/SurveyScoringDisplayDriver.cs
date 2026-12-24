@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
 
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyScoringDisplayDriver : DisplayDriver<SurveyQuestion>
 {
+    private static readonly LocalizationSource _scoringSource = LocalizationSource.Create<SurveyScoringDisplayDriver>("Scoring");
+    private static readonly LocalizationSource _feedbackSource = LocalizationSource.Create<SurveyScoringDisplayDriver>("Feedback");
+
     private readonly SurveyDesignerContext _designer;
     private readonly ISurveyControlRegistry _registry;
 
@@ -38,9 +42,9 @@ internal sealed class SurveyScoringDisplayDriver : DisplayDriver<SurveyQuestion>
     public override IDisplayResult Edit(SurveyQuestion question, BuildEditorContext context)
         => Combine(
             Initialize<SurveyScoringEditViewModel>("SurveyScoring_Edit", model => Populate(question, model))
-                .Location(l => l.Zone("Content", "8").Card(S["Scoring"], "80")),
+                .Location(l => l.Zone("Content", "8").Card(_scoringSource, "80")),
             Initialize<SurveyScoringEditViewModel>("SurveyScoringFeedback_Edit", model => Populate(question, model))
-                .Location(l => l.Zone("Content", "9").Card(S["Feedback"], "85")));
+                .Location(l => l.Zone("Content", "9").Card(_feedbackSource, "85")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion question, UpdateEditorContext context)

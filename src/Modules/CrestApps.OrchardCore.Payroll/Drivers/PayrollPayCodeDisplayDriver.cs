@@ -11,6 +11,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -21,6 +22,11 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
 {
+    private static readonly LocalizationSource _calculationSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Calculation");
+    private static readonly LocalizationSource _taxesSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Taxes");
+    private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Limits");
+    private static readonly LocalizationSource _rulesSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Rules");
+
     private const int BlankYearLimitRows = 1;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -174,23 +180,23 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
                     .Where(other => other.ItemId != code.ItemId && other.Class == PayCodeClass.Earning)
                     .OrderBy(other => other.Code, StringComparer.OrdinalIgnoreCase)
                     .Select(other => new SelectListItem($"{other.Code} · {other.Name}", other.ItemId, model.BaseCodeIds.Contains(other.ItemId)))];
-            }).Location(l => l.Zone("Content", "6").Card(S["Calculation"], "60"))
+            }).Location(l => l.Zone("Content", "6").Card(_calculationSource, "60"))
             .RenderWhen(() => CanManageAsync()),
             Initialize<PayrollPayCodeViewModel>("PayrollPayCodeTaxes_Edit", model =>
             {
                 Populate(code, typed, model);
                 model.ClassDefault = PayrollPayCodeSettingsExtensions.DefaultTreatment(code.Class).ToString();
                 model.Categories = [.. _categories.Categories.Select(category => new SelectListItem(_localizerFactory.Localize(category.DisplayName).Value, category.Name))];
-            }).Location(l => l.Zone("Content", "6").Card(S["Taxes"], "61"))
+            }).Location(l => l.Zone("Content", "6").Card(_taxesSource, "61"))
             .RenderWhen(() => CanManageAsync()),
             Initialize<PayrollPayCodeViewModel>("PayrollPayCodeLimits_Edit", model => Populate(code, typed, model))
-                .Location(l => l.Zone("Content", "6").Card(S["Limits"], "62"))
+                .Location(l => l.Zone("Content", "6").Card(_limitsSource, "62"))
                 .RenderWhen(() => CanManageAsync()),
             Initialize<PayrollPayCodeViewModel>("PayrollPayCodeRules_Edit", async model =>
             {
                 Populate(code, typed, model);
                 model.FormBoxOptions = [.. (await FormBoxChoicesAsync()).Select(choice => new SelectListItem(choice.Label, choice.Name, model.FormBoxes.Contains(choice.Name)))];
-            }).Location(l => l.Zone("Content", "6").Card(S["Rules"], "63"))
+            }).Location(l => l.Zone("Content", "6").Card(_rulesSource, "63"))
             .RenderWhen(() => CanManageAsync()));
 
     private static void Populate(PayCode code, PayrollPayCodeViewModel typed, PayrollPayCodeViewModel model)

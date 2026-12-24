@@ -57,7 +57,7 @@ A time can be booked to repeat, such as a field every Tuesday at 18:00 for a sea
 
 Every time is checked before the series goes in the cart: each one must be open, within **Days ahead**, and free, the resource included when the product reserves one. When a time is taken, the cart says which, so the buyer can choose another time or end the series before then. The series is one cart line priced for all of its times, and one order. Its times are in your site's time zone, so 18:00 stays 18:00 when the clocks change.
 
-Each time is a booking of its own under **Commerce** → **Bookings**. Its page shows the whole series. **Cancel This Time** cancels that one time and refunds its share. **Cancel the Rest of the Series** cancels that time and every later one, with one refund and one email. Times already past stay as they are. With a deposit, canceling some times lets go of only their part of what's still owed.
+Each time is a booking of its own under **Commerce** → **Bookings**. Its page shows the whole series. **Cancel this time** cancels that one time and refunds its share. **Cancel the rest of the series** cancels that time and every later one, with one refund and one email. Times already past stay as they are. With a deposit, canceling some times lets go of only their part of what's still owed.
 
 ## Deposits
 
@@ -98,7 +98,7 @@ Tick **Keep a waitlist for full dates** on a departure to let shoppers join a wa
 
 When places free up, the first person waiting is sent an email with a link to book them. The places are kept for them for the **Offer hours** you set (24 by default). If they don't book in time, the places go to the next person.
 
-**Commerce** → **Booking Waitlist** shows who is waiting and who was offered places. Choose **Remove** to take someone off the list. A departure's **Dates** page shows how many people wait for each date.
+**Commerce** → **Booking waitlist** shows who is waiting and who was offered places. Choose **Remove** to take someone off the list. A departure's **Dates** page shows how many people wait for each date.
 
 ## Bookings
 
@@ -126,7 +126,7 @@ When the **Calendars** feature is on too, every booking also goes on a **Booking
 - When a booking moves to other dates, its event moves too. When it's canceled or its hold runs out, the event is cancelled.
 - Each event shows the product and the buyer's name. It can't be changed on the calendar: change the booking under **Commerce** → **Bookings** instead.
 
-The Bookings calendar is created with the first booking after Calendars is turned on. It's private: calendar administrators see it, and they can share it with your staff under **Calendars** → **Manage Calendars**. See [Calendars](../calendars/calendars.md) for how to share and view calendars.
+The Bookings calendar is created with the first booking after Calendars is turned on. It's private: calendar administrators see it, and they can share it with your staff under **Calendars** → **Manage calendars**. See [Calendars](../calendars/calendars.md) for how to share and view calendars.
 
 On **Commerce** → **Bookings** → **Calendar**:
 
@@ -161,16 +161,16 @@ With the **Workflows** feature on, the **Commerce** category of the workflow edi
 
 | Event | Starts when |
 | --- | --- |
-| **Booking Created** | A booking is made, whether it's held, requested or paid. |
-| **Booking Confirmed** | A booking is booked, such as when its order is paid. |
-| **Booking Rescheduled** | A booking moves to other dates. |
-| **Booking Canceled** | A booking is canceled. |
-| **Booking Completed** | A booking is marked **Complete**. |
-| **Booking No-Show** | A booking is marked **No-show**. |
-| **Booking Expired** | A hold or a request runs out. |
-| **Booking Payment Received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. An order with two bookings starts it twice, once for each booking, and the amount it hands over is the amount of the whole order. |
-| **Booking Payment Failed** | Charging a booking's balance to the kept card fails. The event says whether the charge is tried again. |
-| **Booking Refunded** | Money is refunded on an order with confirmed bookings, including a refund made from the order. |
+| **Booking created** | A booking is made, whether it's held, requested or paid. |
+| **Booking confirmed** | A booking is booked, such as when its order is paid. |
+| **Booking rescheduled** | A booking moves to other dates. |
+| **Booking canceled** | A booking is canceled. |
+| **Booking completed** | A booking is marked **Complete**. |
+| **Booking no-show** | A booking is marked **No-show**. |
+| **Booking expired** | A hold or a request runs out. |
+| **Booking payment received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. An order with two bookings starts it twice, once for each booking, and the amount it hands over is the amount of the whole order. |
+| **Booking payment failed** | Charging a booking's balance to the kept card fails. The event says whether the charge is tried again. |
+| **Booking refunded** | Money is refunded on an order with confirmed bookings, including a refund made from the order. |
 
 The booking events have no settings of their own, so a workflow that starts on one cannot be limited to a single product. To act on only some products, add an **If/Else** task after the event that checks the product.
 

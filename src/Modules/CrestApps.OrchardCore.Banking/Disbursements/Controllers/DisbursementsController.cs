@@ -199,7 +199,7 @@ public sealed class DisbursementsController : Controller
 
         if (batch is not null)
         {
-            await _notifier.SuccessAsync(H["A batch of {0} disbursements was made. <a href=\"{1}\">Open Disbursement Batches</a> to release it.", batch.Count, Url.Action(nameof(DisbursementBatchesController.Index), "DisbursementBatches")]);
+            await _notifier.SuccessAsync(H["A batch of {0} disbursements was made. <a href=\"{1}\">Open disbursement batches</a> to release it.", batch.Count, Url.Action(nameof(DisbursementBatchesController.Index), "DisbursementBatches")]);
         }
 
         return RedirectToAction(nameof(Index));

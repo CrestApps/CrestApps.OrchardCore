@@ -27,7 +27,7 @@ public sealed class SecretsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListSecretsTool>(ListSecretsTool.TheName)
-            .WithTitle(S["List Secrets"])
+            .WithTitle(S["List secrets"])
             .WithDescription(S["Lists secrets by name, store, type, description and created, updated and expiry dates, with optional search, type and expiry filters, plus the available secret stores. It never returns a secret value; use it to find a secret name to reference in a settings page or to spot expiring secrets."])
             .WithCategory(S["Secrets"])
             .Selectable();

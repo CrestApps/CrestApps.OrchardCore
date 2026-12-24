@@ -28,7 +28,7 @@ The video shows an administrator creating the index, a data source and a file so
 
 ## Enable the features
 
-1. Enable **AI File Sources** (`CrestApps.OrchardCore.AI.FileSources`). It brings **AI Data Sources** and
+1. Enable **AI File Sources** (`CrestApps.OrchardCore.AI.FileSources`). It brings **AI data sources** and
    **AI Documents for Chat Interactions** with it, and ships the local file-system connector.
 2. Optionally enable a remote connector:
    - **AI File Sources - FTP** (`CrestApps.OrchardCore.AI.FileSources.Ftp`) for FTP and FTPS.
@@ -38,12 +38,12 @@ Enabling a connector adds its own section to the file source editor; it does not
 separate [MCP FTP](./mcp/ftp) and [MCP SFTP](./mcp/sftp) resource features are unrelated to ingestion.
 
 Managing file sources requires the **Manage file sources** (`ManageFileSources`) permission. The screens live
-under **Artificial Intelligence** → **File Sources**.
+under **Artificial intelligence** → **File sources**.
 
 ## Create a file source
 
-A file source targets a **File** data source, created under **Artificial Intelligence** → **Data Sources**; the
-editor says so when none exists. **Add File Source** under **Artificial Intelligence** → **File Sources** opens the
+A file source targets a **File** data source, created under **Artificial intelligence** → **Data sources**; the
+editor says so when none exists. **Add file source** under **Artificial intelligence** → **File sources** opens the
 list of connectors registered by the enabled features (**File system**, **FTP / FTPS**, **SFTP**). The admin
 steps are in the User Manual under [File sources](../user-manual/ai/knowledge.md#file-sources).
 
@@ -52,7 +52,7 @@ Every connector shares these fields:
 | Field | Purpose |
 | --- | --- |
 | **Name** | The display name of the source. |
-| **Target File data source** | The File AI data source that receives the ingested knowledge. |
+| **Target file data source** | The File AI data source that receives the ingested knowledge. |
 | **Enabled** | Whether the scheduled run picks this source up. |
 | **Re-read interval (minutes)** | How often the source is re-read. Empty uses the host default (`DefaultRunIntervalMinutes`). |
 | **Figures** | `Auto` describes a figure when it looks worth describing, `All` describes every figure that is kept, and `Off` ignores figures entirely. |
@@ -163,7 +163,7 @@ tenant that owns it.
 Because the task fires hourly, a re-index interval shorter than 60 minutes does not make a source run more
 often than once an hour.
 
-You can also run a source immediately with **Read now** in its **Actions** menu on the **File Sources** list,
+You can also run a source immediately with **Read now** in its **Actions** menu on the **File sources** list,
 which ignores the interval. The list shows each source's last run status and counts.
 
 ## Configuration

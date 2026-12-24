@@ -65,7 +65,7 @@ The feature registers `B2BAccountBillingProfileSource`, a source of the `Account
 
 `B2BCheckoutHandler` adds a `business` step (order 3, after contact and shipping) to an account buyer's checkout of an order. `B2BCheckoutStepService.SaveAsync(session, purchaseOrderNumber, requestApproval)` checks the number (required when `RequirePurchaseOrder`, 64 characters at most), puts it and the `AccountId` on the order, and saves the step. An order that already has a purchase order number, such as a quote asked for with one, starts with the step done.
 
-`AccountTermsTenderProvider` (`ICheckoutTenderProvider`, key `account-terms`) puts what the deposit doesn't cover on the account's terms: `GrandTotal × (100 − DepositPercent) / 100`, capped by what's left of the credit limit, in the store's currency only, never for a register sale. The tender reference is `"{accountId}:{sessionId}"`. The amount becomes a transaction due in `NetDays`, with source `account-terms`, owned by the buyer, and with the account as its parent reference (`ParentReferenceType` `Account`, `ParentReferenceId` the account's id) and as its payer (`DeferredBalanceDebit.Payer`, `PayerKind` `Account`), so the account's admins see and pay it on **My Transactions** while the buyer who ordered sees it as their own. `AccountTermsService.ListInvoicesAsync` returns an account's invoices from that reference, and `GetOwedAsync` sums what is outstanding on them, so what an account owes doesn't change when a buyer leaves.
+`AccountTermsTenderProvider` (`ICheckoutTenderProvider`, key `account-terms`) puts what the deposit doesn't cover on the account's terms: `GrandTotal × (100 − DepositPercent) / 100`, capped by what's left of the credit limit, in the store's currency only, never for a register sale. The tender reference is `"{accountId}:{sessionId}"`. The amount becomes a transaction due in `NetDays`, with source `account-terms`, owned by the buyer, and with the account as its parent reference (`ParentReferenceType` `Account`, `ParentReferenceId` the account's id) and as its payer (`DeferredBalanceDebit.Payer`, `PayerKind` `Account`), so the account's admins see and pay it on **My transactions** while the buyer who ordered sees it as their own. `AccountTermsService.ListInvoicesAsync` returns an account's invoices from that reference, and `GetOwedAsync` sums what is outstanding on them, so what an account owes doesn't change when a buyer leaves.
 
 `Order.AccountId` (indexed as `OrderIndex.AccountId`, queried with `OrderQuery.AccountId`) is the account an order was placed for.
 
@@ -75,7 +75,7 @@ The feature adds two tabs to an [account's page](accounts.md#the-account-page) w
 for users with `ManageB2BAccounts`:
 
 - **Business** (shown as **Business buying**): its terms, credit limit and budget, what it owes, and its buyers with their roles and contacts.
-- What the account bought on its terms is owed as transactions billed to it (its admins see and pay them on **My Transactions**); its invoices are in the **Invoices** section, from [Invoicing](invoicing.md#customer-pages-and-the-account-page). Accounts B2B no longer lists them there.
+- What the account bought on its terms is owed as transactions billed to it (its admins see and pay them on **My transactions**); its invoices are in the **Invoices** section, from [Invoicing](invoicing.md#customer-pages-and-the-account-page). Accounts B2B no longer lists them there.
 
 Its orders are in the **Orders** tab, from the Orders module. On the editor, the B2B settings are in a **Business** tab.
 
@@ -157,8 +157,8 @@ The store's sign-in cookie is `SameSite=Lax`, so open the punchout in a top-leve
 | --- | --- | --- |
 | The **Business buying**, **Buyers** (order limits), **Payment terms** and **Punchout (OCI)** cards on the account editor, and the business buying cards on the account's page | `ManageB2BAccounts` (**Manage B2B accounts**) | Administrator |
 | The **Members** card, which chooses the buyers | `ManageAccountMembers` (Account Members) | Administrator |
-| **Commerce** → **B2B Accounts**: Orchard Core's content list of the account types with the B2B part, with `b2b:true`. `b2b:false` lists the items that don't buy as a business, accounts saved before the part was added included. | `ListContent` and `ManageB2BAccounts` | Administrator |
-| **Commerce** → **Price Lists** (`PriceListsAdminController`, admin route `b2b/price-lists`), on Orchard Core's `AdminList` | `ManageB2BAccounts` | Administrator |
+| **Commerce** → **B2B accounts**: Orchard Core's content list of the account types with the B2B part, with `b2b:true`. `b2b:false` lists the items that don't buy as a business, accounts saved before the part was added included. | `ListContent` and `ManageB2BAccounts` | Administrator |
+| **Commerce** → **Price lists** (`PriceListsAdminController`, admin route `b2b/price-lists`), on Orchard Core's `AdminList` | `ManageB2BAccounts` | Administrator |
 | The storefront **Business account** page (`account/business`) | An account buyer; approvals for its admins | |
 
 The content list's `b2b:` term narrows any content list to the accounts that buy as a business (`b2b:true`) or that have the part turned off (`b2b:false`).
@@ -184,7 +184,7 @@ Accounts are content items, so the `ContentDefinition` and `Content` steps carry
 }
 ```
 
-A list is matched by `ItemId`, then by name, so running the step again updates rather than duplicates. The **Price Lists** deployment step (`PriceListsDeploymentStep`, under Commerce) exports every list in this shape. With CrestApps Recipes on, both are described by a schema (`PriceListsRecipeStepSchema`, `PriceListsDeploymentStepSchema`).
+A list is matched by `ItemId`, then by name, so running the step again updates rather than duplicates. The **Price lists** deployment step (`PriceListsDeploymentStep`, under Commerce) exports every list in this shape. With CrestApps Recipes on, both are described by a schema (`PriceListsRecipeStepSchema`, `PriceListsDeploymentStepSchema`).
 
 ## Report Builder data source
 

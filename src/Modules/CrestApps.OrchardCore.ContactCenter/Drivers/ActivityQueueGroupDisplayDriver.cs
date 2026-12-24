@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -55,7 +56,7 @@ internal sealed class ActivityQueueGroupDisplayDriver : DisplayDriver<ActivityQu
             model.Id = group.ItemId;
             model.Name = group.Name;
             model.Description = group.Description;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     /// <inheritdoc/>

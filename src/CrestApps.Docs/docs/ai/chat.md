@@ -18,8 +18,8 @@ Provides UI to interact with AI models using the profiles.
 
 This page covers the features, prerequisites, runtime behavior and security settings of AI Chat. For day-to-day use, see the User Manual:
 
-- [Chat with an AI assistant](../user-manual/ai/chat.md): starting chats, chat history, attachments, dictation, conversation mode, read-aloud, citations and **Invoke Profile**.
-- [AI profiles](../user-manual/ai/profiles.md): the **New AI Profile** picker and every field of the profile editor.
+- [Chat with an AI assistant](../user-manual/ai/chat.md): starting chats, chat history, attachments, dictation, conversation mode, read-aloud, citations and **Invoke profile**.
+- [AI profiles](../user-manual/ai/profiles.md): the **New AI profile** picker and every field of the profile editor.
 - [Chat widgets](../user-manual/ai/chat-widgets.md): turning on the admin widget and placing the website widget.
 
 <YouTube video="ai-chat" title="Video overview of AI chat" />
@@ -30,15 +30,15 @@ The video shows how an administrator and staff use the chat page, the admin chat
 
 The **AI Chat** feature adds profile-driven chat capabilities to **AI Services**. Once enabled, any chat-type AI profile with the **Show On Admin Menu** option appears under **Artificial Intelligence** in the admin menu. The menu entry requires `QueryAnyAIProfile` (or the per-profile `QueryAIProfile_{profileName}` permission), and the menu is cached and invalidated whenever a profile is saved.
 
-AI profiles are source-agnostic in the admin UI. **Add Profile** opens the **New AI Profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
+AI profiles are source-agnostic in the admin UI. **Add profile** opens the **New AI profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
 
 ### AI Profile and Template Editor Layout
 
-The profile editor and the editor of profile-source AI templates share one layout. The first tab holds the **General**, **Deployments & Interactions**, **Instructions**, **Parameters** and **Prompt Security** cards; the **Knowledge**, **Capabilities** and **Data Processing & Metrics** tabs are contributed by the enabled features through display drivers. Every field is described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#the-profile-editor).
+The profile editor and the editor of profile-source AI templates share one layout. The first tab holds the **General**, **Deployments and interactions**, **Instructions**, **Parameters** and **Prompt security** cards; the **Knowledge**, **Capabilities** and **Data processing and metrics** tabs are contributed by the enabled features through display drivers. Every field is described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#the-profile-editor).
 
 For chat profiles, the required **Past messages included** parameter loads the default value automatically when a profile is opened without an explicit saved value.
 
-When the AI Documents features are enabled, the **Knowledge** tab for **AI Profiles**, **profile-source AI Templates**, and **Chat Interactions** also exposes a **Document retrieval mode** selector. Leaving it blank uses the site default from **Settings** → **Artificial Intelligence** → **Documents**. **Chunk** keeps chunk-level context, while **Hierarchical** retrieves matching chunks and then injects the full text of the matched documents.
+When the AI Documents features are enabled, the **Knowledge** tab for **AI profiles**, **profile-source AI Templates**, and **Chat interactions** also exposes a **Document retrieval mode** selector. Leaving it blank uses the site default from **Settings** → **Artificial Intelligence** → **Documents**. **Chunk** keeps chunk-level context, while **Hierarchical** retrieves matching chunks and then injects the full text of the matched documents.
 
 **Note**: This feature does not provide completion client implementations (e.g., OpenAI, Azure OpenAI, etc.). To enable chat capabilities, you must enable at least one feature that implements an AI completion client, such as:
 
@@ -69,14 +69,14 @@ How each mode looks and works for the person chatting is described in [Talk inst
 
 #### Prerequisites
 
-- **Audio input** requires a **Default Speech-to-Text Deployment** configured in **Settings** → **Artificial Intelligence** → **Default Deployments** (any deployment supporting the `ISpeechToTextClient` interface, such as Azure Speech or OpenAI Whisper).
+- **Audio input** requires a **Default Speech-to-Text Deployment** configured in **Settings** → **Artificial intelligence** → **Default deployments** (any deployment supporting the `ISpeechToTextClient` interface, such as Azure Speech or OpenAI Whisper).
 - **Conversation** is carried by a realtime (speech-to-speech) deployment when one resolves — the profile's own **Conversation deployment**, then the site's default realtime deployment, then the first realtime-capable deployment. See [Realtime Voice](realtime-voice.md). When none resolves it falls back to the client-driven speech-to-text plus text-to-speech cascade, which requires both a **Default Speech-to-Text Deployment** and a **Default Text-to-Speech Deployment**.
-- Optionally, set a **Default Text-to-Speech Voice** in **Settings** → **Artificial Intelligence** → **Default Deployments**. This voice is used when no profile-specific voice is selected.
-- If an AI Profile leaves its chat model set to **Default deployment**, chat sessions use **Default Chat Deployment** from **Settings** → **Artificial Intelligence** → **Default Deployments** after checking the connection-level default.
+- Optionally, set a **Default Text-to-Speech Voice** in **Settings** → **Artificial intelligence** → **Default deployments**. This voice is used when no profile-specific voice is selected.
+- If an AI Profile leaves its chat model set to **Default deployment**, chat sessions use **Default Chat Deployment** from **Settings** → **Artificial intelligence** → **Default deployments** after checking the connection-level default.
 
 #### Configuring Chat Mode
 
-Chat mode is set per profile, in the **Deployments & Interactions** card (see [AI profiles](../user-manual/ai/profiles.md#deployments--interactions)). The **Conversation deployment** and **Voice** fields are always shown: the chat uses them when **Conversation** is selected, and the phone calls the profile answers or places always use them. The voices are fetched from the model that will speak — the resolved realtime deployment's own voices, or the text-to-speech provider's when the conversation runs as the cascade. If no voice is selected, the default voice from site settings (or the provider's default) is used.
+Chat mode is set per profile, in the **Deployments and interactions** card (see [AI profiles](../user-manual/ai/profiles.md#deployments--interactions)). The **Conversation deployment** and **Voice** fields are always shown: the chat uses them when **Conversation** is selected, and the phone calls the profile answers or places always use them. The voices are fetched from the model that will speak — the resolved realtime deployment's own voices, or the text-to-speech provider's when the conversation runs as the cascade. If no voice is selected, the default voice from site settings (or the provider's default) is used.
 
 The **Chat deployment** is a separate question: it names the text model the profile talks to, and it answers typed messages including those typed during a voice conversation. Its picker lists text-capable deployments only.
 
@@ -107,12 +107,12 @@ Even when a profile is not using the full **Conversation** chat mode, on-demand 
 
 TTS playback can be enabled at two levels:
 
-- **Site level (Chat Interactions)**: **Enable text-to-speech playback** in the **Chat Interactions** section of **Settings** → **Artificial Intelligence** enables playback across all Chat Interaction sessions.
+- **Site level (Chat Interactions)**: **Enable text-to-speech playback** in the **Chat interactions** section of **Settings** → **Artificial intelligence** enables playback across all Chat Interaction sessions.
 - **Profile level**: **Enable text-to-speech playback** on the AI Profile editor enables playback for all chat UIs associated with that specific profile.
 
 #### Prerequisites
 
-- A **Default Text-to-Speech Deployment** must be configured in **Settings** → **Artificial Intelligence** → **Default Deployments**.
+- A **Default Text-to-Speech Deployment** must be configured in **Settings** → **Artificial intelligence** → **Default deployments**.
 - The playback feature works with any chat mode (Text only, Audio input, or Conversation). In Conversation mode, TTS is already built-in and always active, so the per-message playback button is hidden.
 
 #### Behavior
@@ -149,7 +149,7 @@ The admin chat page is served at `ai/chat/session/{profileId}/{sessionId?}`, and
 
 ### Invoking Utility and Agent Profiles
 
-For **Utility** and **Agent** profile types, the AI profile list includes an **Invoke Profile** action (route `ai/chat/test/{profileId}`, requires `QueryAnyAIProfile`). It opens a single-response screen that keeps no chat session, history, metrics or ratings. See [Try out a utility or agent profile](../user-manual/ai/chat.md#try-out-a-utility-or-agent-profile).
+For **Utility** and **Agent** profile types, the AI profile list includes an **Invoke profile** action (route `ai/chat/test/{profileId}`, requires `QueryAnyAIProfile`). It opens a single-response screen that keeps no chat session, history, metrics or ratings. See [Try out a utility or agent profile](../user-manual/ai/chat.md#try-out-a-utility-or-agent-profile).
 
 ---
 
@@ -162,7 +162,7 @@ For **Utility** and **Agent** profile types, the AI profile list includes an **I
 
 Provides a floating AI chat widget on every admin page, allowing users to interact with a predefined AI profile.
 
-The widget is configured in the **Admin Widget** section of **Settings** → **Artificial Intelligence** (stored as site settings, editable with the **Manage AI profiles** permission): the chat profile, the maximum number of history sessions (1–50, default 10), the display style (`Floating`, the default, or `Offcanvas`, a full-height side panel docked to the end edge of the screen), the primary color (default `#41b670`), and whether it tells the AI which page the user is on (on by default; see [Page context](#page-context)). It renders on every admin page for signed-in users who are authorized to query the selected profile, and it stores its position, size, open state and current session in the browser's local storage.
+The widget is configured in the **Admin widget** section of **Settings** → **Artificial intelligence** (stored as site settings, editable with the **Manage AI profiles** permission): the chat profile, the maximum number of history sessions (1–50, default 10), the display style (`Floating`, the default, or `Offcanvas`, a full-height side panel docked to the end edge of the screen), the primary color (default `#41b670`), and whether it tells the AI which page the user is on (on by default; see [Page context](#page-context)). It renders on every admin page for signed-in users who are authorized to query the selected profile, and it stores its position, size, open state and current session in the browser's local storage.
 
 <YouTube video="ai-admin-assistant-side-panel" title="Video of the admin assistant as a side panel" />
 
@@ -189,7 +189,7 @@ The chat page, the admin widget, the frontend widget and the profile test page r
 
 A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Where nobody can answer, such as in an SMS or voice conversation, a workflow or an MCP client, a tool that asks does not run.
 
-Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete Content Item**. Mark your own tools the same way:
+Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete content item**. Mark your own tools the same way:
 
 ```csharp
 services.AddCoreAITool<ArchiveOrdersTool>(ArchiveOrdersTool.TheName)
@@ -209,7 +209,7 @@ With each message, the admin widget sends the page title and address, the text t
 | The content item being edited or viewed (title, content type, id, published or draft), or the content type being created | `ContentItemPageContextProvider`, when Orchard Core's **Contents** feature is on |
 | The site name and tenant | `SitePageContextProvider` |
 
-The model reads it as data, never as instructions: at most 10 entries from the providers, of at most 1,000 characters each. **Tell the AI which page the user is on** in the **Admin Widget** settings (`AIChatAdminWidgetSettings.SendPageContext`, on by default) turns all of it off.
+The model reads it as data, never as instructions: at most 10 entries from the providers, of at most 1,000 characters each. **Tell the AI which page the user is on** in the **Admin widget** settings (`AIChatAdminWidgetSettings.SendPageContext`, on by default) turns all of it off.
 
 A module adds the context of the concept it owns with an `IAIChatPageContextProvider`. Providers run when the widget renders, once per admin page, so read only what the page already loaded or what a cached service answers:
 
@@ -252,19 +252,19 @@ Frontend widgets also work with the shared anonymous-visitor protection flow:
 - Anonymous visitors receive a stable first-party visitor cookie for more accurate unique-visitor analytics.
 - Chat message throttling and anonymous session-start throttling use that visitor identity together with the configured remote-address mode.
 - Widgets no longer auto-create sessions on page load just because a profile has an opening message.
-- **Settings** → **Artificial Intelligence** includes **Prompt security** and **Anonymous visitor identity** sections so operators can tune rate limits, prompt filtering, and remote-address handling.
+- **Settings** → **Artificial intelligence** includes **Prompt security** and **Anonymous visitor identity** sections so operators can tune rate limits, prompt filtering, and remote-address handling.
 
 ---
 
 ### Security and Visitor Identity Settings
 
-Both the admin widget and the frontend widget share a common protection layer that guards against prompt injection, prompt leakage, abusive traffic, and anonymous session churn. These options are configured per tenant under **Settings** → **Artificial Intelligence**, and require the **Manage AI Profiles** permission.
+Both the admin widget and the frontend widget share a common protection layer that guards against prompt injection, prompt leakage, abusive traffic, and anonymous session churn. These options are configured per tenant under **Settings** → **Artificial intelligence**, and require the **Manage AI Profiles** permission.
 
 Saving either section may restart the tenant so the updated options take effect.
 
 #### Prompt Security
 
-The **Prompt Security** section tunes the shared AI chat protections.
+The **Prompt security** section tunes the shared AI chat protections.
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -298,7 +298,7 @@ For example, setting **Maximum anonymous sessions per window** to `5` while the 
 
 ##### Per-profile throttle overrides
 
-The six anti-spam **throttle** limits above are site-wide defaults. Individual AI profiles can raise or lower them for their own use case from the **Prompt Security** card on the **Content** tab of the AI Profile editor, and AI profile templates (source `Profile`) can seed the same overrides so a template acts as a reusable throttle preset.
+The six anti-spam **throttle** limits above are site-wide defaults. Individual AI profiles can raise or lower them for their own use case from the **Prompt security** card on the **Content** tab of the AI Profile editor, and AI profile templates (source `Profile`) can seed the same overrides so a template acts as a reusable throttle preset.
 
 | Override | Behavior |
 | --- | --- |
@@ -325,7 +325,7 @@ Each override is optional and independent: an unset field always falls back to t
 
 #### Anonymous Visitor Identity
 
-The **Visitor Identity** section controls how anonymous widget visitors are tracked for unique-visitor analytics, abuse controls, and optional remote-address storage. Anonymous visitors receive a stable first-party cookie during page load so repeat visits are recognized as the same visitor instead of a new one for each chat session.
+The **Visitor identity** section controls how anonymous widget visitors are tracked for unique-visitor analytics, abuse controls, and optional remote-address storage. Anonymous visitors receive a stable first-party cookie during page load so repeat visits are recognized as the same visitor instead of a new one for each chat session.
 
 That identity is also what a visitor's chat history is listed by: an anonymous visitor sees the sessions their own cookie owns, exactly as a signed-in user sees theirs. A visitor whose cookie has not been issued yet, or whose browser refuses it, has no history to list.
 

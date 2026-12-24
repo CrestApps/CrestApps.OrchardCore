@@ -1,6 +1,6 @@
 @model WorkforceListViewModel
 
-<zone Name="Title"><breadcrumb name="WorkforceSchedules" title="@T["Shift Schedules"]" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceSchedules" title="@T["Shift schedules"]" /></zone>
 
 <form asp-action="Index" method="get" id="schedules-filter">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -9,7 +9,7 @@
                 <div class="col">
                     <p class="mb-0 text-muted small">@T["Plan a team's shifts as a draft, then publish them to the team's calendar."]</p>
                 </div>
-                <div class="col-auto"><a asp-action="Create" asp-route-teamId="@Model.TeamId" class="btn btn-secondary create">@T["Start a Schedule"]</a></div>
+                <div class="col-auto"><a asp-action="Create" asp-route-teamId="@Model.TeamId" class="btn btn-secondary create">@T["Start a schedule"]</a></div>
             </div>
         </div>
     </div>

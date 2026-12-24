@@ -11,6 +11,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -26,6 +27,10 @@ namespace CrestApps.OrchardCore.Stripe.Drivers;
 /// </remarks>
 public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettings>
 {
+    private static readonly LocalizationSource _environmentSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Environment");
+    private static readonly LocalizationSource _productionSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Production");
+    private static readonly LocalizationSource _testSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Test");
+
     /// <summary>
     /// The data protection purpose used to protect Stripe secrets stored in site settings.
     /// </summary>
@@ -92,7 +97,7 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         var live = _configurationOptions.GetKeys(isLive: true);
         var test = _configurationOptions.GetKeys(isLive: false);
 
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<StripeSettingsViewModel>(shapeType, model =>
             {
                 // A configured value is shown as the one in effect; a configured secret is never shown, only reported.
@@ -118,9 +123,9 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("StripeSettingsEnvironment_Edit", "5", S["Environment"], "10"),
-            Card("StripeSettingsProduction_Edit", "5.1", S["Production"], "20"),
-            Card("StripeSettingsTest_Edit", "5.2", S["Test"], "30"));
+            Card("StripeSettingsEnvironment_Edit", "5", _environmentSource, "10"),
+            Card("StripeSettingsProduction_Edit", "5.1", _productionSource, "20"),
+            Card("StripeSettingsTest_Edit", "5.2", _testSource, "30"));
     }
 
     /// <summary>

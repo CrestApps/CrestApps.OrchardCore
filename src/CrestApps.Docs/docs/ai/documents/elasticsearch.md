@@ -25,4 +25,4 @@ This module integrates Elasticsearch as an embedding and search provider for the
 
 1. Enable the `AI Documents indexing using Elasticsearch` feature in Orchard Core admin.
 2. Configure an Elasticsearch connection and create an index via **Search** → **Indexing**.
-3. Select the index as the **Index profile** in the **Documents** section of **Settings** → **Artificial Intelligence** (see [Knowledge](../../user-manual/ai/knowledge.md#before-you-start)).
+3. Select the index as the **Index profile** in the **Documents** section of **Settings** → **Artificial intelligence** (see [Knowledge](../../user-manual/ai/knowledge.md#before-you-start)).

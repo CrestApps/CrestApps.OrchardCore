@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using USR = OrchardCore.Users;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 
 internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileTemplateCopilotDisplayDriver>("Parameters");
+
     private readonly GitHubOAuthService _oauthService;
     private readonly UserManager<USR.IUser> _userManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -105,7 +108,7 @@ internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIPr
             {
                 model.AvailableModels = [];
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["Parameters"], "5"))
+        }).Location(l => l.Zone("Content", "2").Card(_parametersSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

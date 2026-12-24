@@ -61,7 +61,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
 
     public override LocalizedString DisplayText => S["AI Completion using Profile"];
 
-    public override LocalizedString Category => S["Artificial Intelligence"];
+    public override LocalizedString Category => S["Artificial intelligence"];
 
     /// <summary>
     /// Gets or sets the AI profile identifier to use for the completion.
@@ -92,7 +92,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
 
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
-        return Outcome(S["Done"], S["Drew Blank"], S["Failed"]);
+        return Outcome(S["Done"], S["Drew blank"], S["Failed"]);
     }
 
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

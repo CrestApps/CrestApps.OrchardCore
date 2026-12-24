@@ -6,7 +6,7 @@
 
 <zone Name="Title">
     <breadcrumb name="LearningStatement" title="@T["Statement"]">
-        <breadcrumb-item id="LearningStatements" url="@Url.RouteUrl("LearningStatements")">@T["Learning Statements"]</breadcrumb-item>
+        <breadcrumb-item id="LearningStatements" url="@Url.RouteUrl("LearningStatements")">@T["Learning statements"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -14,7 +14,7 @@
     <div class="card-header">@Model.Actor @Model.Summary.Verb @Model.Summary.Object</div>
     <div class="card-body">
         <div class="ocat-wrapper">
-            <span class="ocat-label">@T["Statement id"]</span>
+            <span class="ocat-label">@T["Statement ID"]</span>
             <div class="ocat-end"><p class="form-control-plaintext mb-0"><code>@record.StatementId</code></p></div>
         </div>
         <div class="ocat-wrapper">

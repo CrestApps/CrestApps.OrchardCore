@@ -8,12 +8,16 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.ContentTransfer.Drivers;
 
 public sealed class ImportContentDisplayDriver : DisplayDriver<ImportContent>
 {
+    private static readonly LocalizationSource _fileSource = LocalizationSource.Create<ImportContentDisplayDriver>("File");
+    private static readonly LocalizationSource _optionsSource = LocalizationSource.Create<ImportContentDisplayDriver>("Options");
+
     private readonly IReadOnlyList<IContentTransferFileFormatProvider> _formatProviders;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -37,9 +41,9 @@ public sealed class ImportContentDisplayDriver : DisplayDriver<ImportContent>
     public override Task<IDisplayResult> EditAsync(ImportContent model, BuildEditorContext context)
         => Task.FromResult<IDisplayResult>(Combine(
             Initialize<ContentImportViewModel>("ImportContentFile_Edit", viewModel => FillValues(viewModel, model))
-                .Location(l => l.Zone("Content", "1").Card(S["File"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_fileSource, "10")),
             Initialize<ContentImportViewModel>("ImportContentOptions_Edit", viewModel => FillValues(viewModel, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Options"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_optionsSource, "20"))
                 .RenderWhen(() => Task.FromResult(model.IsContentType))));
 
     private void FillValues(ContentImportViewModel viewModel, ImportContent model)

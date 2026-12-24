@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -94,7 +95,7 @@ internal sealed class AIDeploymentDisplayDriver : DisplayDriver<AIDeployment>
                 model.Name = deployment.Name;
                 model.ModelName = deployment.ModelName;
                 model.IsNew = context.IsNew;
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
         };
 
         if (!HasContainedConnection(deployment.ClientName))
@@ -102,7 +103,7 @@ internal sealed class AIDeploymentDisplayDriver : DisplayDriver<AIDeployment>
             results.Add(Initialize<EditDeploymentConnectionViewModel>("AIDeploymentConnectionName_Edit", async model =>
             {
                 await PopulateConnectionEditorAsync(model, deployment);
-            }).Location(l => l.Zone("Content", "5").Card(S["General"], "10")));
+            }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "10")));
         }
 
         return Combine(results.ToArray());

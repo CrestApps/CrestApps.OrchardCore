@@ -226,7 +226,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
         }
         else if (source is null)
         {
-            context.Result.Fail(new ValidationResult(S["No module prepares forms from {0}: turn on the feature that does, such as Payroll.", form.Source], [nameof(TaxForm.Source)]));
+            context.Result.Fail(new ValidationResult(S["No module prepares forms from {0}: turn on the feature that does, such as 'Payroll'.", form.Source], [nameof(TaxForm.Source)]));
         }
 
         if (string.IsNullOrEmpty(form.Jurisdiction) && source?.RequiresJurisdiction != false)
@@ -278,7 +278,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
             }
             catch (FormatException)
             {
-                context.Result.Fail(new ValidationResult(S["The note for a recipient with no tax id may only use {0}, for their name."], [nameof(TaxForm.MissingTaxIdNote)]));
+                context.Result.Fail(new ValidationResult(S["The note for a recipient with no tax ID may only use {0}, for their name."], [nameof(TaxForm.MissingTaxIdNote)]));
             }
         }
 

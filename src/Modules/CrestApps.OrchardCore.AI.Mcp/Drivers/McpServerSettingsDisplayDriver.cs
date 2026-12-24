@@ -17,6 +17,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -28,6 +29,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 /// </summary>
 public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServerSettings>
 {
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<McpServerSettingsDisplayDriver>("Authentication");
+    private static readonly LocalizationSource _exposedToolsSource = LocalizationSource.Create<McpServerSettingsDisplayDriver>("Exposed tools");
+
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolInstanceAccessor _instanceAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -94,12 +98,12 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                     new SelectListItem(S["API key"], nameof(McpServerAuthenticationType.ApiKey)),
                     new SelectListItem(S["None (Anonymous access)"], nameof(McpServerAuthenticationType.None)),
                 ];
-            }).Location(l => l.Zone("Content", "10").Card(S["Authentication"], "10"))
+            }).Location(l => l.Zone("Content", "10").Card(_authenticationSource, "10"))
             .OnGroup(SettingsGroupId),
             Initialize<McpServerSettingsViewModel>("McpServerSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
-            }).Location(l => l.Zone("Content", "10.1").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.1").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId),
         };
 
@@ -119,7 +123,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                         Description = entry.Value.Description,
                         IsSelected = selected.Contains(entry.Key),
                     }).OrderBy(entry => entry.DisplayText).ToArray());
-            }).Location(l => l.Zone("Content", "10.5").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.5").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
 
@@ -138,7 +142,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                     })
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-            }).Location(l => l.Zone("Content", "10.6").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.6").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
 

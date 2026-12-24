@@ -41,7 +41,7 @@ public sealed class GooglePlacesAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["Address Suggestions"], S["Address Suggestions"].PrefixPosition(), suggestions => suggestions
+                .Add(S["Address suggestions"], S["Address suggestions"].PrefixPosition(), suggestions => suggestions
                     .Id("addressSuggestions")
                     .Action("Index", "Admin", new RouteValueDictionary { { "area", "OrchardCore.Settings" }, { "groupId", GooglePlacesSettingsDisplayDriver.GroupId } })
                     .Permission(AddressPermissions.ManageAddressSuggestions)

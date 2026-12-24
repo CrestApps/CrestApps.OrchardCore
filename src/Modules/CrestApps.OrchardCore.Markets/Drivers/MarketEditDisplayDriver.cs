@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Markets.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Markets.Drivers;
@@ -11,6 +12,10 @@ namespace CrestApps.OrchardCore.Markets.Drivers;
 /// </summary>
 internal sealed class MarketEditDisplayDriver : DisplayDriver<MarketEditViewModel>
 {
+    private static readonly LocalizationSource _marketSource = LocalizationSource.Create<MarketEditDisplayDriver>("Market");
+    private static readonly LocalizationSource _pricingSource = LocalizationSource.Create<MarketEditDisplayDriver>("Pricing");
+    private static readonly LocalizationSource _languageSource = LocalizationSource.Create<MarketEditDisplayDriver>("Language");
+
     internal readonly IStringLocalizer S;
 
     public MarketEditDisplayDriver(IStringLocalizer<MarketEditDisplayDriver> stringLocalizer)
@@ -22,11 +27,11 @@ internal sealed class MarketEditDisplayDriver : DisplayDriver<MarketEditViewMode
     {
         return Combine(
             Initialize<MarketEditViewModel>("MarketGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Market"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_marketSource, "10")),
             Initialize<MarketEditViewModel>("MarketPricing_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Pricing"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_pricingSource, "20")),
             Initialize<MarketEditViewModel>("MarketLanguage_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Language"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_languageSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MarketEditViewModel model, UpdateEditorContext context)

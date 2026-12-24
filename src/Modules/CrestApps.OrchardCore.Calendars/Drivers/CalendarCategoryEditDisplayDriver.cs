@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Calendars.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarCategoryEditDisplayDriver : DisplayDriver<CalendarCategoryEditViewModel>
 {
+    private static readonly LocalizationSource _sharingSource = LocalizationSource.Create<CalendarCategoryEditDisplayDriver>("Sharing");
+
     internal readonly IStringLocalizer S;
 
     public CalendarCategoryEditDisplayDriver(IStringLocalizer<CalendarCategoryEditDisplayDriver> stringLocalizer)
@@ -23,9 +26,9 @@ internal sealed class CalendarCategoryEditDisplayDriver : DisplayDriver<Calendar
     {
         return Combine(
             Initialize<CalendarCategoryEditViewModel>("CalendarCategoryGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<CalendarCategoryEditViewModel>("CalendarCategorySharing_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Sharing"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_sharingSource, "20"))
                 .RenderWhen(() => Task.FromResult(model.CanShare)));
     }
 

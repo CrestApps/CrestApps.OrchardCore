@@ -223,7 +223,7 @@ public sealed class ProfilesController : Controller
 
         var model = new EditCatalogEntryViewModel
         {
-            DisplayName = S["New Profile"],
+            DisplayName = S["New profile"],
             Editor = await _profileDisplayManager.BuildEditorAsync(profile, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
@@ -255,7 +255,7 @@ public sealed class ProfilesController : Controller
 
         var model = new EditCatalogEntryViewModel
         {
-            DisplayName = S["New Profile"],
+            DisplayName = S["New profile"],
             Editor = await _profileDisplayManager.UpdateEditorAsync(profile, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

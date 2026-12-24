@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 internal sealed class ChatInteractionAgentsDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<ChatInteractionAgentsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _agentsAndToolsSource = LocalizationSource.Create<ChatInteractionAgentsDisplayDriver>("Agents and tools");
+
     private readonly IAIProfileManager _profileManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -62,7 +66,7 @@ internal sealed class ChatInteractionAgentsDisplayDriver : DisplayDriver<ChatInt
                 Description = agent.Description,
                 IsSelected = interaction.AgentNames?.Contains(agent.Name, StringComparer.OrdinalIgnoreCase) ?? false,
             }).OrderBy(entry => entry.DisplayText).ToArray();
-        }).Location(l => l.Zone("Parameters", "5").Tab(S["Capabilities"], "3").Card(S["Agents & Tools"], "10"));
+        }).Location(l => l.Zone("Parameters", "5").Tab(_capabilitiesSource, "3").Card(_agentsAndToolsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

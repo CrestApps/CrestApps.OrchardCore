@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -35,7 +36,7 @@ public sealed class StartOmnichannelActivityTaskDisplayDriver : ActivityDisplayD
     public override IDisplayResult Edit(StartOmnichannelActivityTask activity, BuildEditorContext context)
     {
         return Initialize<StartOmnichannelActivityTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>
@@ -52,11 +53,11 @@ public sealed class StartOmnichannelActivityTaskDisplayDriver : ActivityDisplayD
 
         if (string.IsNullOrWhiteSpace(model.ActivityItemId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.ActivityItemId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity expression is invalid."]);
         }
 
         activity.ActivityItemId = model.ActivityItemId?.Trim();

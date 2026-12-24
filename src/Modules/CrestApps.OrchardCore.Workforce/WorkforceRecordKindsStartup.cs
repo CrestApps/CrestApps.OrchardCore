@@ -35,7 +35,7 @@ public sealed class WorkforceRecordKindsStartup : StartupBase
     {
         services.AddAIRecordKind<ActivityCode>("activityCode", kind => kind
             .WithTitle(S["Activity code"])
-            .WithDescription(S["a workforce activity code (work, break, meal, training...) that shift segments, templates and the time clock use, with whether it is paid, counts as work and counts toward coverage; read-only, changed on the Activity Codes page"])
+            .WithDescription(S["a workforce activity code (work, break, meal, training...) that shift segments, templates and the time clock use, with whether it is paid, counts as work and counts toward coverage; read-only, changed on the 'Activity codes' page"])
             .WithPermission(WorkforcePermissions.ManageActivityCodes)
             .UseCatalogManager<IActivityCodeManager>()
             .WithProjection(code => new
@@ -80,7 +80,7 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
     {
         services.AddAIRecordKind<ShiftTemplate>("shiftTemplate", kind => kind
             .WithTitle(S["Shift template"])
-            .WithDescription(S["a reusable shift (start time, length, breaks and activities, teams, required skills) that schedules, rotations and open shifts start from; read-only, changed on the Shift Templates page"])
+            .WithDescription(S["a reusable shift (start time, length, breaks and activities, teams, required skills) that schedules, rotations and open shifts start from; read-only, changed on the 'Shift templates' page"])
             .WithPermission(WorkforcePermissions.ManageShiftTemplates)
             .UseCatalogManager<IShiftTemplateManager>()
             .WithProjection(template => new
@@ -104,7 +104,7 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
 
         services.AddAIRecordKind<ShiftPattern>("rotation", kind => kind
             .WithTitle(S["Rotation"])
-            .WithDescription(S["a team's repeating shift rotation: the template of each weekday over a number of weeks and the workers on it with their start dates; only teams the user manages; read-only, changed on the Rotations page"])
+            .WithDescription(S["a team's repeating shift rotation: the template of each weekday over a number of weeks and the workers on it with their start dates; only teams the user manages; read-only, changed on the 'Rotations' page"])
             .WithPermission(WorkforcePermissions.ManageSchedules)
             .FindUsing(WorkforceRecordKinds.FindRotationAsync)
             .ListUsing(WorkforceRecordKinds.ListRotationsAsync)
@@ -131,7 +131,7 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
 
         services.AddAIRecordKind<CoverageRequirement>("coverageRequirement", kind => kind
             .WithTitle(S["Coverage requirement"])
-            .WithDescription(S["how many people a team needs at work by weekday or date and time of day (minimum, target, maximum), optionally for a skill; the auto-scheduler and the schedule's coverage check use it; only teams the user manages; read-only, changed on the Coverage page"])
+            .WithDescription(S["how many people a team needs at work by weekday or date and time of day (minimum, target, maximum), optionally for a skill; the auto-scheduler and the schedule's coverage check use it; only teams the user manages; read-only, changed on the 'Coverage' page"])
             .WithPermission(WorkforcePermissions.ManageSchedules)
             .FindUsing(WorkforceRecordKinds.FindCoverageRequirementAsync)
             .ListUsing(WorkforceRecordKinds.ListCoverageRequirementsAsync)
@@ -183,7 +183,7 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
     {
         services.AddAIRecordKind<TimeOffType>("timeOffType", kind => kind
             .WithTitle(S["Time-off type"])
-            .WithDescription(S["a kind of time off (vacation, sick, personal...) with its unit, hours per day, whether it is paid, needs a balance or a reason and is shown to workers; read-only, changed on the Time-Off Types page"])
+            .WithDescription(S["a kind of time off (vacation, sick, personal...) with its unit, hours per day, whether it is paid, needs a balance or a reason and is shown to workers; read-only, changed on the 'Time-off types' page"])
             .WithPermission(WorkforcePermissions.ManageTimeOffPolicies)
             .UseCatalogManager<ITimeOffTypeManager>()
             .WithProjection(type => new
@@ -207,7 +207,7 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
 
         services.AddAIRecordKind<TimeOffPolicy>("timeOffPolicy", kind => kind
             .WithTitle(S["Time-off policy"])
-            .WithDescription(S["how a time-off type is earned (accrual method, frequency, rate and tenure tiers, waiting period, maximum balance, carry-over, reset date, negative limit) and the teams and workers it is assigned to; read-only, changed on the Time-Off Policies page; assign a policy to one worker with assignTimeOffPolicy"])
+            .WithDescription(S["how a time-off type is earned (accrual method, frequency, rate and tenure tiers, waiting period, maximum balance, carry-over, reset date, negative limit) and the teams and workers it is assigned to; read-only, changed on the 'Time-off policies' page; assign a policy to one worker with assignTimeOffPolicy"])
             .WithPermission(WorkforcePermissions.ManageTimeOffPolicies)
             .UseCatalogManager<ITimeOffPolicyManager>()
             .WithProjection(policy => new
@@ -239,7 +239,7 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
 
         services.AddAIRecordKind<TimeOffAllotment>("timeOffAllotment", kind => kind
             .WithTitle(S["Time-off allotment"])
-            .WithDescription(S["how many people of a team may be off on each weekday or on given dates, for which time-off types, and what happens when it is full (waitlist or decline); read-only, changed on the Allotments page"])
+            .WithDescription(S["how many people of a team may be off on each weekday or on given dates, for which time-off types, and what happens when it is full (waitlist or decline); read-only, changed on the 'Allotments' page"])
             .WithPermission(WorkforcePermissions.ManageTimeOffPolicies)
             .UseCatalogManager<ITimeOffAllotmentManager>()
             .WithProjection(allotment => new
@@ -260,7 +260,7 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
 
         services.AddAIRecordKind<BlackoutPeriod>("blackoutPeriod", kind => kind
             .WithTitle(S["Blackout dates"])
-            .WithDescription(S["dates when a team (or everyone) can't ask for time off, for some or all time-off types, with the message workers see; read-only, changed on the Blackout Dates page"])
+            .WithDescription(S["dates when a team (or everyone) can't ask for time off, for some or all time-off types, with the message workers see; read-only, changed on the 'Blackout dates' page"])
             .WithPermission(WorkforcePermissions.ManageTimeOffPolicies)
             .UseCatalogManager<IBlackoutPeriodManager>()
             .WithProjection(period => new
@@ -302,7 +302,7 @@ public sealed class TimeClockRecordKindsStartup : StartupBase
     {
         services.AddAIRecordKind<TimeClockPolicy>("timeClockPolicy", kind => kind
             .WithTitle(S["Time clock policy"])
-            .WithDescription(S["the time clock rules a team uses: rounding, grace minutes, early punch blocking, automatic meals, allowed punch sources, geofence, missed punches, daily, weekly and seventh-day overtime, holidays, weekend days and attendance points; read-only, changed on the Time Clock Policies page"])
+            .WithDescription(S["the time clock rules a team uses: rounding, grace minutes, early punch blocking, automatic meals, allowed punch sources, geofence, missed punches, daily, weekly and seventh-day overtime, holidays, weekend days and attendance points; read-only, changed on the 'Time clock policies' page"])
             .WithPermission(WorkforcePermissions.ManageTimeClockPolicies)
             .UseCatalogManager<ITimeClockPolicyManager>()
             .WithProjection(policy => new

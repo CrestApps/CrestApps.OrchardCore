@@ -35,8 +35,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Customer Agent"];
-            agent.Description = S["Works with the store's customers: finds them by name, company or email, shows a customer's profile, addresses, recent orders, store credit and loyalty points, adds a person as a customer or updates one, manages their address book, and handles privacy requests by exporting or erasing a customer's personal data. Hand it any job about customers, shoppers, guest customers, customer addresses, or data access and erasure requests. Pass the customer's name, email or id, the address details and the fields to change."];
+            agent.DisplayText = S["Customer agent"];
+            agent.Description = S["Works with the store's customers: finds them by name, company or email, shows a customer's profile, addresses, recent orders, store credit and loyalty points, adds a person as a customer or updates one, manages their address book, and handles privacy requests by exporting or erasing a customer's personal data. Hand it any job about customers, shoppers, guest customers, customer addresses, or data access and erasure requests. Pass the customer's name, email or ID, the address details and the fields to change."];
             agent.Instructions = """
                 You work with the store's customers.
                 - Find the customer with listCustomers and read them with getCustomer before you change them, their addresses or their data.

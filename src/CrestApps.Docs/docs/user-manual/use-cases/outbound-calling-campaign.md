@@ -37,11 +37,11 @@ When it is done:
 <YouTube video="use-case-outbound-calling-campaign" title="Video of the set-up order: the data and outcomes, the rules, the people and the work" start={91} end={125} />
 
 1. **Get your contacts in.** Set up the contact type once, then import your list under **Content** → **Import**. Pick the lead country, skip duplicates, and scrub the do-not-call registries. Check the import's result for skipped rows. See [Contacts](../contacts.md). Working with prospects rather than customers? See [Turn leads into deals](leads-to-deals.md).
-2. **Create the subject.** On **Subject Flows**, click **Add Subject** (on a new site, **Create a new content type**), name it, for example *Spring lead drive*, and click **Add & Configure** next to **Omnichannel Subject**. Pick its **Default campaign**, leave **Direction** on **Outbound** and **Require a disposition** on, and add the fields agents fill in during the call. See [Subjects](../subjects.md).
+2. **Create the subject.** On **Subject flows**, click **Add subject** (on a new site, **Create a new content type**), name it, for example *Spring lead drive*, and click **Add & Configure** next to **Omnichannel Subject**. Pick its **Default campaign**, leave **Direction** on **Outbound** and **Require a disposition** on, and add the fields agents fill in during the call. See [Subjects](../subjects.md).
 
    <YouTube video="use-case-outbound-calling-campaign" title="Video of creating the subject and opening its flow" start={125} end={182} />
 3. **Create the outcomes.** Add the dispositions agents can pick, such as *No answer*, *Call back*, *Interested* and *Not interested*. Add one with the **Number not in service** outcome so dead numbers are handled for you. See [Dispositions](../dispositions.md).
-4. **Decide what happens next.** On the subject's flow (**Manage Flow** → **Add Action**), add an action for every disposition: **Finish**, **Try Again** later, or a **New Activity** such as a follow-up call. See [Subject flows](../subject-flows.md).
+4. **Decide what happens next.** On the subject's flow (**Manage flow** → **Add action**), add an action for every disposition: **Finish**, **Try again** later, or a **New activity** such as a follow-up call. See [Subject flows](../subject-flows.md).
    <YouTube video="use-case-outbound-calling-campaign" title="Video of the dispositions, campaign, calling hours, dialer profile and entitlements" start={182} end={228} />
 
 5. **Create the campaign.** Add the campaign, and a campaign group if you want to roll it up in reports. Agents sign in to this campaign to get its calls. See [Campaigns](../campaigns.md).
@@ -63,13 +63,13 @@ When it is done:
 1. After **Load activities**, the load's status reaches *Loaded* and says how many records it loaded. If it loaded none, its report says why.
 2. Sign in to the campaign as a test agent and set yourself **Available**.
 3. With a preview profile, an offer appears in the docked agent bar and **My workspace**: click **Dial**. With a power profile, a call is placed as soon as you are **Available**.
-4. Complete the activity with *Call back*, and check on the contact's **List Activities** page that the flow scheduled the next attempt.
+4. Complete the activity with *Call back*, and check on the contact's **List activities** page that the flow scheduled the next attempt.
 5. Run the **Campaign summary** report for today.
 
 ## Tips
 
 - **Start with Preview.** It is the easiest to train, and agents see the record before every call. Move to Progressive or Power once agents are comfortable, and to Predictive only when you need its abandonment brake; see [Compare the dialing modes](../dialer-profiles.md#compare-the-dialing-modes).
-- A call that rang out, was busy or reached a machine is dispositioned by the system with that outcome. If the subject flow has a disposition for it, the flow decides whether to call again, through **Try Again** and its **Maximum attempts**. If it has none, the dialer calls the record again after the retry delay, up to the profile's **Max attempts**.
+- A call that rang out, was busy or reached a machine is dispositioned by the system with that outcome. If the subject flow has a disposition for it, the flow decides whether to call again, through **Try again** and its **Maximum attempts**. If it has none, the dialer calls the record again after the retry delay, up to the profile's **Max attempts**.
 - Tick **Prevent duplicate activity with the same subject** on the load so contacts who already have an open activity are not loaded twice.
 - A call outside the calling window is not dropped; it is tried again in a later cycle.
 - To text the customers you could not reach, use a workflow on the **Dialer attempt completed** event. See [Contact Center workflows](../workflows.md).

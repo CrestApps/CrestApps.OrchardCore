@@ -10,7 +10,7 @@ A **pay schedule** says how often people are paid and on which day. A **pay code
 
 | | |
 | --- | --- |
-| **Menu** | **Payroll** → **Management** → **Pay Schedules**, **Payroll** → **Management** → **Pay Codes** |
+| **Menu** | **Payroll** → **Management** → **Pay schedules**, **Payroll** → **Management** → **Pay codes** |
 | **Permission** | Manage pay setup |
 | **Feature** | Pay Setup (turned on with the Workforce Time Clock or Payroll) |
 
@@ -22,11 +22,11 @@ The video shows the whole page: a pay schedule, its pay date, the pay codes and 
 
 ## Add a pay schedule
 
-1. Open **Payroll** → **Management** → **Pay Schedules** and choose **Add Pay Schedule**.
+1. Open **Payroll** → **Management** → **Pay schedules** and choose **Add pay schedule**.
 2. Give it a **Name** and choose its **Periods**: every week, every two weeks, every four weeks, twice a month, every month, every quarter or every year.
 3. For weekly, every two weeks and every four weeks, set **A period starts on** to any day a period starts. For twice a month, set the day the **second period starts on** (the 16th unless you change it).
 4. Set the day the **overtime week starts on**.
-5. Under **Pay Date**, choose whether people are **Paid** a number of days after the period ends, or on fixed days of the month (monthly and twice-a-month schedules; 0 is the last day of the month). Under **On a day off**, choose what happens when that day is a weekend: pay the business day before, pay the business day after, or keep the day.
+5. Under **Pay date**, choose whether people are **Paid** a number of days after the period ends, or on fixed days of the month (monthly and twice-a-month schedules; 0 is the last day of the month). Under **On a day off**, choose what happens when that day is a weekend: pay the business day before, pay the business day after, or keep the day.
 6. Set **Approve by**: how many days before the pay date a pay run must be approved.
 7. Under **A year with an extra pay date**, choose whether a salary is paid as usual each time (the year then pays one pay more) or divided by that year's pay dates. Some years have 27 pay dates every two weeks, or 53 every week; hourly pay is not affected.
 8. Leave **In use** checked while the schedule may be chosen.
@@ -52,7 +52,7 @@ When the time clock or payroll is first turned on, the usual codes are added: re
 | **Premium an hour** | Paid on top of the hours, such as for a shift differential. |
 | **Export code** | What an outside payroll system calls it, when that differs from the code. |
 | **In use** | Clear it to stop choosing the code. |
-| **Shift Differential Hours** | With the Workforce time clock on, a card with **Hours** (the window a shift differential applies in, in the worker's time; an end before the start runs past midnight) and **On** (the days it starts on). |
+| **Shift differential hours** | With the Workforce time clock on, a card with **Hours** (the window a shift differential applies in, in the worker's time; an end before the start runs past midnight) and **On** (the days it starts on). |
 
 The chapter below shows the list of pay codes and the editor.
 
@@ -82,4 +82,4 @@ A schedule a time clock policy, a timesheet or a pay profile uses, or a code a t
 
 ## Moving from the time clock's pay periods
 
-Sites that used **Workforce** → **Time Management** → **Pay Periods** and **Pay Codes** find the same records, with the same settings, under **Payroll** → **Management** after the update. Everyone who could manage time clock policies can manage them there.
+Sites that used **Workforce** → **Time management** → **Pay Periods** and **Pay codes** find the same records, with the same settings, under **Payroll** → **Management** after the update. Everyone who could manage time clock policies can manage them there.

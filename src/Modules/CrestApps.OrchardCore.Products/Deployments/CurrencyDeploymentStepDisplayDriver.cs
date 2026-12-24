@@ -5,12 +5,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Products.Deployments;
 
 internal sealed class CurrencyDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, CurrencyDeploymentStep>
 {
+    private static readonly LocalizationSource _currenciesSource = LocalizationSource.Create<CurrencyDeploymentStepDisplayDriver>("Currencies");
+
     private readonly INamedCatalog<CurrencyEntry> _catalog;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +54,7 @@ internal sealed class CurrencyDeploymentStepDisplayDriver : DisplayDriver<Deploy
                     IsSelected = step.CurrencyIds?.Contains(x.ItemId) ?? false,
                 })
                 .ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["Currencies"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_currenciesSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CurrencyDeploymentStep step, UpdateEditorContext context)

@@ -42,7 +42,7 @@ Export it to CSV or Excel from the report's page. See [Reports](../reports.md) f
 
 ## Build your own
 
-To build your own report or export the answers somewhere else, use the **Knowledge Base** data source in the [Report Builder](../report-builder/index.md) or in Data Pipelines. Its **Knowledge article feedback** data set has one row per answer.
+To build your own report or export the answers somewhere else, use the **Knowledge base** data source in the [Report Builder](../report-builder/index.md) or in Data Pipelines. Its **Knowledge article feedback** data set has one row per answer.
 
 ## Personal data
 

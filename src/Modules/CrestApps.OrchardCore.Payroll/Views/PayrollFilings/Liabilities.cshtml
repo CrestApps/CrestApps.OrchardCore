@@ -24,7 +24,7 @@
 
 @if (string.IsNullOrEmpty(Model.EmployerId))
 {
-    <div class="alert alert-info">@(EmployerOptions.Value.MultipleEmployers ? T["Choose the employer whose payroll taxes you want to see."] : T["Set up your company under Payroll > Management > Company first."])</div>
+    <div class="alert alert-info">@(EmployerOptions.Value.MultipleEmployers ? T["Choose the employer whose payroll taxes you want to see."] : T["Set up your company under 'Payroll' > 'Management' > 'Company' first."])</div>
 }
 else
 {

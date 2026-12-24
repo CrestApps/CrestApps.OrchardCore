@@ -239,7 +239,7 @@ public sealed class TransactionController : Controller
 
         if (engine is null)
         {
-            await _notifier.WarningAsync(H["Online settlement is not available. Enable the Checkout feature and a payment provider to pay online, or contact the site administrator."]);
+            await _notifier.WarningAsync(H["Online settlement is not available. Enable the 'Checkout' feature and a payment provider to pay online, or contact the site administrator."]);
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }

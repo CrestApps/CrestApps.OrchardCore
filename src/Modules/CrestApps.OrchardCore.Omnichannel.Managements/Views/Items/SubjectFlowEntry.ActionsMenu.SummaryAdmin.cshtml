@@ -5,6 +5,6 @@
 @model ShapeViewModel<SubjectFlowEntry>
 
 <a class="dropdown-item"
-   href="@Url.Action("Edit", "Admin", new { area = "OrchardCore.ContentTypes", id = Model.Value.ContentTypeName })">@T["Edit Content Type"]</a>
+   href="@Url.Action("Edit", "Admin", new { area = "OrchardCore.ContentTypes", id = Model.Value.ContentTypeName })">@T["Edit content type"]</a>
 <a class="dropdown-item"
-   href="@Url.Action("EditTypePart", "Admin", new { area = "OrchardCore.ContentTypes", id = Model.Value.ContentTypeName, name = OmnichannelConstants.ContentParts.OmnichannelSubject })">@T["Edit Settings"]</a>
+   href="@Url.Action("EditTypePart", "Admin", new { area = "OrchardCore.ContentTypes", id = Model.Value.ContentTypeName, name = OmnichannelConstants.ContentParts.OmnichannelSubject })">@T["Edit settings"]</a>

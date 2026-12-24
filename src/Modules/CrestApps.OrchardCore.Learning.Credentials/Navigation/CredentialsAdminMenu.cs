@@ -23,13 +23,13 @@ internal sealed class CredentialsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["Credential Definitions"], S["Credential Definitions"].PrefixPosition(), definitions => definitions
+            .Add(S["Credential definitions"], S["Credential definitions"].PrefixPosition(), definitions => definitions
                 .AddClass("learning-credential-definitions")
                 .Id("learningCredentialDefinitions")
                 .Action("List", "Admin", new { area = "OrchardCore.Contents", contentTypeId = CredentialsConstants.ContentTypes.CredentialDefinition })
                 .Permission(LearningCredentialsPermissions.ManageCredentialDefinitions)
                 .LocalNav())
-            .Add(S["Credential Awards"], S["Credential Awards"].PrefixPosition(), awards => awards
+            .Add(S["Credential awards"], S["Credential awards"].PrefixPosition(), awards => awards
                 .AddClass("learning-credential-awards")
                 .Id("learningCredentialAwards")
                 .Action("Index", "CredentialAwardsAdmin", CredentialsConstants.Features.DigitalCredentials)

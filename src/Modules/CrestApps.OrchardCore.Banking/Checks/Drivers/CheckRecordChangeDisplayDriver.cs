@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Banking.Checks.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class CheckRecordChangeDisplayDriver : DisplayDriver<CheckRecord>
 {
+    private static readonly LocalizationSource _changeSource = LocalizationSource.Create<CheckRecordChangeDisplayDriver>("Change");
+
     internal readonly IStringLocalizer S;
 
     public CheckRecordChangeDisplayDriver(IStringLocalizer<CheckRecordChangeDisplayDriver> stringLocalizer)
@@ -28,7 +31,7 @@ internal sealed class CheckRecordChangeDisplayDriver : DisplayDriver<CheckRecord
         }
 
         return Initialize<CheckEditViewModel>("CheckRecordChange_Edit", model => model.Check = check)
-            .Location(l => l.Zone("Content", "3").Card(S["Change"], "30"));
+            .Location(l => l.Zone("Content", "3").Card(_changeSource, "30"));
     }
 
     protected override void BuildPrefix(CheckRecord model, string htmlFieldPrefix)

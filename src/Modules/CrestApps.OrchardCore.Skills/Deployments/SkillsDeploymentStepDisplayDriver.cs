@@ -2,11 +2,14 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Skills.Deployments;
 
 internal sealed class SkillsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, SkillsDeploymentStep>
 {
+    private static readonly LocalizationSource _skillsAndCertificationsSource = LocalizationSource.Create<SkillsDeploymentStepDisplayDriver>("Skills and certifications");
+
     internal readonly IStringLocalizer S;
 
     public SkillsDeploymentStepDisplayDriver(IStringLocalizer<SkillsDeploymentStepDisplayDriver> stringLocalizer)
@@ -27,7 +30,7 @@ internal sealed class SkillsDeploymentStepDisplayDriver : DisplayDriver<Deployme
         {
             model.IncludeAssignments = step.IncludeAssignments;
             model.IncludeCertificationRecords = step.IncludeCertificationRecords;
-        }).Location(l => l.Zone("Content").Card(S["Skills And Certifications"], "10"));
+        }).Location(l => l.Zone("Content").Card(_skillsAndCertificationsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SkillsDeploymentStep step, UpdateEditorContext context)

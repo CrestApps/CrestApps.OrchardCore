@@ -12,12 +12,15 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.AzureAI.Drivers;
 
 internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureAISearchAIDataSourceDisplayDriver>("Connection");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly AIDataSourceConnectionPicker _connectionPicker;
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -77,7 +80,7 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             model.IndexName = metadata.IndexName;
             model.IdentityClientId = metadata.IdentityClientId;
             model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
-        }).Location(l => l.Zone("Content", "11").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSource dataSource, UpdateEditorContext context)

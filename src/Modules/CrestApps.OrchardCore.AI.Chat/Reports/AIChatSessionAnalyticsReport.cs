@@ -66,7 +66,7 @@ public sealed class AIChatSessionAnalyticsReport : IReport, IReportFilterMetadat
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatSessionAnalyticsReport>("AI Chat Session Analytics");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatSessionAnalyticsReport>("AI chat session analytics");
 
     /// <summary>
     /// Gets the description of the report.
@@ -318,7 +318,7 @@ public sealed class AIChatSessionAnalyticsReport : IReport, IReportFilterMetadat
         var section = ReportSection.ForMetrics(S["Resolution and conversion"].Value, metrics);
 
         section.Description = S["Metrics based on resolution detection and goal-based conversion scoring configured per profile."].Value;
-        section.EmptyMessage = S["No resolution or conversion data available. Enable Resolution Detection and/or Conversion Metrics in your profile analytics settings to start collecting this data."].Value;
+        section.EmptyMessage = S["No resolution or conversion data available. Enable 'Resolution detection' and/or 'Conversion metrics' in your profile analytics settings to start collecting this data."].Value;
 
         return section;
     }

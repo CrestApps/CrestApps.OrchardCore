@@ -38,27 +38,27 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<PreviewTransactionActionTool>(PreviewTransactionActionTool.TheName)
-            .WithTitle(S["Preview Transaction Action"])
+            .WithTitle(S["Preview transaction action"])
             .WithDescription(S["Shows what taking back an entry, paying with customer credit or adjusting a transaction would do, without changing anything, and returns the token the action needs."])
             .WithCategory(S["Payments"])
             .Selectable();
 
         services.AddCoreAITool<ReverseTransactionEntryTool>(ReverseTransactionEntryTool.TheName)
-            .WithTitle(S["Reverse Transaction Entry"])
+            .WithTitle(S["Reverse transaction entry"])
             .WithDescription(S["Takes back a payment recorded by hand, or an adjustment, so it is owed again; needs the previewToken from previewTransactionAction."])
             .WithCategory(S["Payments"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<CancelTransactionAutoChargeTool>(CancelTransactionAutoChargeTool.TheName)
-            .WithTitle(S["Cancel Transaction Auto Charge"])
+            .WithTitle(S["Cancel transaction auto charge"])
             .WithDescription(S["Cancels the saved-card charge scheduled on a transaction, so the owner pays the balance themselves."])
             .WithCategory(S["Payments"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<SetPartyCollectionSettingsTool>(SetPartyCollectionSettingsTool.TheName)
-            .WithTitle(S["Set Party Collection Settings"])
+            .WithTitle(S["Set party collection settings"])
             .WithDescription(S["Sets whether a business account or customer gets the scheduled payment reminders and is charged late fees."])
             .WithCategory(S["Payments"])
             .Selectable();
@@ -67,7 +67,7 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
         // not through a display driver's editor.
         services.AddAIRecordKind<PartyCollectionSettings>(TransactionRecordKinds.PartyCollectionSettingsKind, kind => kind
             .WithTitle(S["Party collection settings"])
-            .WithDescription(S["whether a party (Kind:Id, such as Account:4x7k2) is kept out of the scheduled payment reminders (remindersPaused; reminders sent by hand still go) or the late fees (lateFeesExempt) for every debt it owes or pays; only parties with one of them on are listed; the listRecords text matches a party's id or kind; use findParty for the party's name; read-only here, changed with setPartyCollectionSettings"])
+            .WithDescription(S["whether a party (Kind:Id, such as Account:4x7k2) is kept out of the scheduled payment reminders (remindersPaused; reminders sent by hand still go) or the late fees (lateFeesExempt) for every debt it owes or pays; only parties with one of them on are listed; the listRecords text matches a party's ID or kind; use findParty for the party's name; read-only here, changed with setPartyCollectionSettings"])
             .WithPermission(TransactionsPermissions.ManageTransactions)
             .FindUsing(TransactionRecordKinds.FindPartyCollectionSettingsAsync)
             .ListUsing(TransactionRecordKinds.ListPartyCollectionSettingsAsync)
@@ -100,7 +100,7 @@ public sealed class TransactionCreditAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ApplyTransactionCreditTool>(ApplyTransactionCreditTool.TheName)
-            .WithTitle(S["Apply Transaction Credit"])
+            .WithTitle(S["Apply transaction credit"])
             .WithDescription(S["Pays toward a transaction with its payer's customer credit; needs the previewToken from previewTransactionAction and a new idempotencyKey."])
             .WithCategory(S["Payments"])
             .AsExternal()
@@ -134,7 +134,7 @@ public sealed class PaymentTermsAIToolsStartup : StartupBase
     {
         services.AddAIRecordKind<PaymentTerm>(TransactionRecordKinds.PaymentTermKind, kind => kind
             .WithTitle(S["Payment term"])
-            .WithDescription(S["a payment term that sets a document's due date from its issue date (Kind: DueOnReceipt; NetDays, Days after issue; EndOfMonth, Days after the issue month ends; DayOfNextMonth, on DayOfMonth 1-31 of the next month) with an optional early-payment discount (DiscountPercent within DiscountDays); invoices, account terms, pay-later purchases and work orders use it; a term turned off (Enabled false) stays on the documents that use it, and deleting it keeps its name and due date on documents already issued"])
+            .WithDescription(S["a payment term that sets a document's due date from its issue date (Kind: DueOnReceipt; NetDays, days after issue; EndOfMonth, days after the issue month ends; DayOfNextMonth, on DayOfMonth 1-31 of the next month) with an optional early-payment discount (DiscountPercent within DiscountDays); invoices, account terms, pay-later purchases and work orders use it; a term turned off (Enabled false) stays on the documents that use it, and deleting it keeps its name and due date on documents already issued"])
             .WithPermission(TransactionsPermissions.ManagePaymentTerms)
             .UseCatalogManager<IPaymentTermManager>()
             .WithProjection(TransactionRecordKinds.ProjectPaymentTerm)

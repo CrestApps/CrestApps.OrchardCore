@@ -10,14 +10,14 @@
 {
     <div class="ocat-wrapper">
         <div class="ocat-end-offset">
-            <div class="alert alert-warning">@T["Set the site's base URL under Settings > General: a feed's links and photos need it, and items without them are left out."]</div>
+            <div class="alert alert-warning">@T["Set the site's base URL under 'Settings' > 'General': a feed's links and photos need it, and items without them are left out."]</div>
         </div>
     </div>
 }
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <p class="mb-1">@T["Google Merchant Center, Meta and TikTok:"] <code>@Model.XmlUrl</code></p>
+        <p class="mb-1">@T["Google Merchant center, meta and TikTok:"] <code>@Model.XmlUrl</code></p>
         <p class="mb-1">@T["As a spreadsheet (CSV):"] <code>@Model.CsvUrl</code></p>
         <span class="hint">@T["Add a market's currency, such as &amp;currency=EUR (or ?currency=EUR), for a feed in it. A feed is rebuilt every 15 minutes."]</span>
     </div>
@@ -43,7 +43,7 @@
         {
             <details class="mb-4">
                 <summary>@T["Items sent without a brand and a GTIN or MPN: {0}", warnings.Count]</summary>
-                <span class="hint d-block">@T["Google accepts them with identifier_exists set to no, but shows products with identifiers more. Add the Product Feed part to the product type to enter them."]</span>
+                <span class="hint d-block">@T["Google accepts them with identifier_exists set to no, but shows products with identifiers more. Add the 'Product feed' part to the product type to enter them."]</span>
                 <ul class="small mt-2">
                     @foreach (var warning in warnings.Take(50))
                     {

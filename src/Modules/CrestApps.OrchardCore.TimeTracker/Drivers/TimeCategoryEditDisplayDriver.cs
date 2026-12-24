@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TimeTracker.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 /// </summary>
 internal sealed class TimeCategoryEditDisplayDriver : DisplayDriver<TimeCategoryEditViewModel>
 {
+    private static readonly LocalizationSource _categorySource = LocalizationSource.Create<TimeCategoryEditDisplayDriver>("Category");
+    private static readonly LocalizationSource _inTheReportSource = LocalizationSource.Create<TimeCategoryEditDisplayDriver>("In the report");
+
     internal readonly IStringLocalizer S;
 
     public TimeCategoryEditDisplayDriver(IStringLocalizer<TimeCategoryEditDisplayDriver> stringLocalizer)
@@ -21,9 +25,9 @@ internal sealed class TimeCategoryEditDisplayDriver : DisplayDriver<TimeCategory
     {
         return Combine(
             Initialize<TimeCategoryEditViewModel>("TimeCategoryGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Category"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_categorySource, "10")),
             Initialize<TimeCategoryEditViewModel>("TimeCategoryReport_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["In The Report"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_inTheReportSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimeCategoryEditViewModel model, UpdateEditorContext context)

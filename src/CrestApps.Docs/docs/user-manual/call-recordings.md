@@ -12,7 +12,7 @@ Every recorded call is listed on one page, whatever kind of call it was. You can
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Call Recordings** |
+| **Menu** | **Interaction center** → **Call recordings** |
 | **Permissions** | *Listen to own call recordings* (your own calls only) or *Listen to anyone's call recordings* (every user's calls). The *Agent* role has the first, the *Supervisor* role the second. |
 
 <AskYourAdmin />
@@ -96,7 +96,7 @@ A transcript keeps one time for each line. The silence between lines is worked o
 
 <YouTube video="contact-center-call-recordings" title="Video of sharing a recording with a link" start={222} end={242} />
 
-On a call's page, **Share Link** makes a link that plays the recording without signing in, for 24 hours, and shows it in a message to copy. Use it to send a recording to someone outside the admin, such as a customer or an auditor. Making a link needs **Listen to anyone's call recordings**, and each one is kept on the audit trail. The link is signed with the site's keys and stops working when it expires or the recording is erased; anyone holding it can play the recording until then.
+On a call's page, **Share link** makes a link that plays the recording without signing in, for 24 hours, and shows it in a message to copy. Use it to send a recording to someone outside the admin, such as a customer or an auditor. Making a link needs **Listen to anyone's call recordings**, and each one is kept on the audit trail. The link is signed with the site's keys and stops working when it expires or the recording is erased; anyone holding it can play the recording until then.
 
 Programs make links through the [AI API](../ai/conversations-api.md): `POST /api/ai/v1/recordings/{id}/links`, with `minutes` up to 7 days, and `GET /api/ai/v1/recordings?activityId=` to find a call's recordings.
 

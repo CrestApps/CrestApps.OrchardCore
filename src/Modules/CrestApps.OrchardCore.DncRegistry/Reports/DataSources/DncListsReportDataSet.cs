@@ -55,7 +55,7 @@ public sealed class DncListsReportDataSet : IndexedReportDataSet<LocalDncList, L
         AddField(CreatedUtcField, S["Uploaded"], DataFieldType.DateTime, record => record.CreatedUtc, list);
 
         AddField(nameof(LocalDncList.Status), S["Status"], DataFieldType.Text, record => record.Status, import)
-            .Description = S["Pending, Processing, Completed, Failed, Paused or Deleting."].Value;
+            .Description = S["'Pending', 'Processing', 'Completed', 'Failed', 'Paused' or 'Deleting'."].Value;
         AddField(nameof(LocalDncList.TotalRecords), S["Rows in the file"], DataFieldType.Integer, record => record.TotalRecords, import);
         AddField(nameof(LocalDncList.TotalProcessed), S["Rows processed"], DataFieldType.Integer, record => record.TotalProcessed, import);
         AddField(nameof(LocalDncList.ImportedCount), S["Rows imported"], DataFieldType.Integer, record => record.ImportedCount, import);

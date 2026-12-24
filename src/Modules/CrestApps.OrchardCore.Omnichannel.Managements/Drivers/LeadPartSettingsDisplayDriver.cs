@@ -8,6 +8,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -50,7 +51,7 @@ internal sealed class LeadPartSettingsDisplayDriver : ContentTypePartDefinitionD
                 .OrderBy(definition => definition.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(definition => new SelectListItem(definition.DisplayName, definition.Name, definition.Name == settings.DefaultOpportunityContentType))
                 .ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Settings"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.Settings, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

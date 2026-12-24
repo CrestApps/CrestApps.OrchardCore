@@ -41,7 +41,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(CrmAgentName, agent =>
         {
-            agent.DisplayText = S["CRM Agent"];
+            agent.DisplayText = S["CRM agent"];
             agent.Description = S["Works with the omnichannel CRM's day-to-day work: lists, reads, completes and purges activities, copies, previews, loads and deletes activity loads (batches), converts leads into contacts, queues and cancels automated AI calls and texts, checks and records a person's opt-out from calls, texts or e-mail, and marks phone numbers as not in service. Hand it any job about CRM activities, call lists, leads, AI calls or texts to customers, consent and do-not-contact requests, or bad phone numbers. Pass the activity, load, lead or contact ids or names, the phone numbers with their country code, the disposition, the AI profile, the dates and the notes the user gave."];
             agent.Instructions = """
                 You work with the omnichannel CRM's activities, activity loads, leads, automated AI calls and texts, consent and phone numbers.
@@ -79,7 +79,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(OmnichannelSetupAgentName, agent =>
         {
-            agent.DisplayText = S["Omnichannel Setup Agent"];
+            agent.DisplayText = S["Omnichannel setup agent"];
             agent.Description = S["Works with how the omnichannel CRM is set up: lists subject flows and saves the action a disposition triggers, saves follow-up cadences and the business's own numbers and addresses, deletes cadences and subject actions, checks the Telnyx connection, lists the Telnyx numbers, searches available numbers and sets a number's caller name, imports, pauses, resumes and deletes local do-not-call lists, lists phone number verifications and retries the failed or stuck ones, and reads and changes campaigns, campaign groups, dispositions, lead statuses and opportunity stages. Hand it any job about subject flows, dispositions, cadences, campaigns, the business's phone numbers and addresses, Telnyx, do-not-call lists or phone number verifications. Pass the names and ids, the subject type, the disposition, the cadence steps, the phone numbers with their country code and the settings the user gave."];
             agent.Instructions = """
                 You work with the omnichannel CRM's setup: subject flows, cadences, addresses, Telnyx numbers and do-not-call lists.

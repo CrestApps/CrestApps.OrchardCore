@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 /// </summary>
 public sealed class PhoneNumberVerificationsSettingsDisplayDriver : SiteDisplayDriver<PhoneNumberVerificationsSettings>
 {
+    private static readonly LocalizationSource _providerSource = LocalizationSource.Create<PhoneNumberVerificationsSettingsDisplayDriver>("Provider");
+    private static readonly LocalizationSource _processingSource = LocalizationSource.Create<PhoneNumberVerificationsSettingsDisplayDriver>("Processing");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IPhoneNumberVerificationManager _verificationManager;
@@ -62,7 +66,7 @@ public sealed class PhoneNumberVerificationsSettingsDisplayDriver : SiteDisplayD
                     .Select(provider => new SelectListItem(provider.DisplayName?.Value ?? provider.Key, provider.Key))
                     .OrderBy(item => item.Text)
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Tab(S["General"], "1").Card(S["Provider"], "10"))
+            }).Location(l => l.Zone("Content", "1").Tab(CommonLocalizationSources.General, "1").Card(_providerSource, "10"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(
                 _httpContextAccessor.HttpContext?.User,
@@ -72,7 +76,7 @@ public sealed class PhoneNumberVerificationsSettingsDisplayDriver : SiteDisplayD
                 viewModel.RevalidationIntervalDays = settings.RevalidationIntervalDays;
                 viewModel.MaxVerificationAttempts = settings.MaxVerificationAttempts;
                 viewModel.RequestDelayMilliseconds = settings.RequestDelayMilliseconds;
-            }).Location(l => l.Zone("Content", "2").Tab(S["General"], "1").Card(S["Processing"], "20"))
+            }).Location(l => l.Zone("Content", "2").Tab(CommonLocalizationSources.General, "1").Card(_processingSource, "20"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(
                 _httpContextAccessor.HttpContext?.User,

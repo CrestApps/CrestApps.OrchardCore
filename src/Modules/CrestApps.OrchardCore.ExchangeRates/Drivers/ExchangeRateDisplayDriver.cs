@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ExchangeRates.Models;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.ExchangeRates.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.ExchangeRates.Drivers;
 /// </summary>
 public sealed class ExchangeRateDisplayDriver : DisplayDriver<ExchangeRate>
 {
+    private static readonly LocalizationSource _theRateSource = LocalizationSource.Create<ExchangeRateDisplayDriver>("The rate");
+
     private readonly IExchangeRateService _rates;
     private readonly ILocalClock _localClock;
 
@@ -59,7 +62,7 @@ public sealed class ExchangeRateDisplayDriver : DisplayDriver<ExchangeRate>
             model.Rate = rate.Rate;
             model.Date = rate.Date == default ? DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) : rate.Date;
             model.Source = rate.Source;
-        }).Location(l => l.Zone("Content", "1").Card(S["The Rate"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_theRateSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ExchangeRate rate, UpdateEditorContext context)

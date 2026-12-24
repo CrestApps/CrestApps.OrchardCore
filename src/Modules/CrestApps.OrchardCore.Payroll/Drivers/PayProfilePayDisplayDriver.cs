@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -21,6 +22,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayProfilePayDisplayDriver : DisplayDriver<EmployeePayProfile>
 {
+    private static readonly LocalizationSource _paySource = LocalizationSource.Create<PayProfilePayDisplayDriver>("Pay");
+
     private readonly IStaffDirectory _staff;
     private readonly EmployerStore _employers;
     private readonly IAuthorizationService _authorizationService;
@@ -75,7 +78,7 @@ internal sealed class PayProfilePayDisplayDriver : DisplayDriver<EmployeePayProf
             {
                 case StaffPayVisibility.Prompt:
                     return Dynamic(StaffPayPrivacy.PromptShape, shape => { shape.ConfirmUrl = StaffPayPrivacy.ConfirmUrl(httpContext); })
-                        .Location(l => l.Zone("Content", "1").Card(S["Pay"], "15"));
+                        .Location(l => l.Zone("Content", "1").Card(_paySource, "15"));
                 case StaffPayVisibility.Hide:
                     return null;
             }
@@ -93,7 +96,7 @@ internal sealed class PayProfilePayDisplayDriver : DisplayDriver<EmployeePayProf
             shape.Since = model.Since;
             shape.NextAmount = model.NextAmount;
             shape.NextFrom = model.NextFrom;
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay"], "15"));
+        }).Location(l => l.Zone("Content", "1").Card(_paySource, "15"));
     }
 
     private async Task FillAsync(EmployeePayProfile profile, PayProfilePayViewModel model, BuildEditorContext context)

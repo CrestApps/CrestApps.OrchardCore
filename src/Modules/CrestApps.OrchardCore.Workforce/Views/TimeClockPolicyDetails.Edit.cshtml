@@ -6,7 +6,7 @@
     <label asp-for="PayPeriodCalendarId" class="ocat-label ocat-label-required">@T["Pay schedule"]</label>
     <div class="ocat-end">
         <select asp-for="PayPeriodCalendarId" asp-items="Model.CalendarOptions" class="form-select"><option value="">@T["Choose…"]</option></select>
-        <span class="hint">@T["The periods timesheets cover. Add them under Workforce > Pay Periods."]</span>
+        <span class="hint">@T["The periods timesheets cover. Add them under 'Workforce' > 'Pay periods'."]</span>
     </div>
 </div>
 <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="Enabled" class="form-check-input" /><label asp-for="Enabled" class="form-check-label">@T["In use"]</label></div></div></div>

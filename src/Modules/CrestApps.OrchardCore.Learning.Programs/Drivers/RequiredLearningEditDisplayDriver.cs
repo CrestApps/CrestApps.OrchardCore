@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Programs.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Programs.Drivers;
 
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.Learning.Programs.Drivers;
 /// </summary>
 internal sealed class RequiredLearningEditDisplayDriver : DisplayDriver<RequiredLearningEditViewModel>
 {
+    private static readonly LocalizationSource _requirementSource = LocalizationSource.Create<RequiredLearningEditDisplayDriver>("Requirement");
+    private static readonly LocalizationSource _whoIsRequiredSource = LocalizationSource.Create<RequiredLearningEditDisplayDriver>("Who is required");
+    private static readonly LocalizationSource _dueDateAndRemindersSource = LocalizationSource.Create<RequiredLearningEditDisplayDriver>("Due date and reminders");
+    private static readonly LocalizationSource _statusSource = LocalizationSource.Create<RequiredLearningEditDisplayDriver>("Status");
+
     internal readonly IStringLocalizer S;
 
     public RequiredLearningEditDisplayDriver(IStringLocalizer<RequiredLearningEditDisplayDriver> stringLocalizer)
@@ -22,13 +28,13 @@ internal sealed class RequiredLearningEditDisplayDriver : DisplayDriver<Required
     {
         return Combine(
             Initialize<RequiredLearningEditViewModel>("RequiredLearningRequirement_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Requirement"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_requirementSource, "10")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningAudience_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Is Required"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_whoIsRequiredSource, "20")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningDue_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Due Date and Reminders"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_dueDateAndRemindersSource, "30")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningStatus_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Status"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_statusSource, "40")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RequiredLearningEditViewModel model, UpdateEditorContext context)

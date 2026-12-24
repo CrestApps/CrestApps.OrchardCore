@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Staff.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Staff.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Staff.Drivers;
 /// </summary>
 internal sealed class StaffCapabilityEditDisplayDriver : DisplayDriver<StaffCapabilityEditViewModel>
 {
+    private static readonly LocalizationSource _capabilitySource = LocalizationSource.Create<StaffCapabilityEditDisplayDriver>("Capability");
+
     internal readonly IStringLocalizer S;
 
     public StaffCapabilityEditDisplayDriver(IStringLocalizer<StaffCapabilityEditDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ internal sealed class StaffCapabilityEditDisplayDriver : DisplayDriver<StaffCapa
     public override IDisplayResult Edit(StaffCapabilityEditViewModel model, BuildEditorContext context)
     {
         return Initialize<StaffCapabilityEditViewModel>("StaffCapability_Edit", m => Populate(model, m))
-            .Location(l => l.Zone("Content", "1").Card(S["Capability"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_capabilitySource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(StaffCapabilityEditViewModel model, UpdateEditorContext context)

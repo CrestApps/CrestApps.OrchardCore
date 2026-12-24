@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class EmployerFundingDisplayDriver : DisplayDriver<Employer>
 {
+    private static readonly LocalizationSource _fundingAccountSource = LocalizationSource.Create<EmployerFundingDisplayDriver>("Funding account");
+
     private readonly IBankAccountManager _accounts;
 
     internal readonly IStringLocalizer S;
@@ -37,7 +40,7 @@ internal sealed class EmployerFundingDisplayDriver : DisplayDriver<Employer>
         {
             model.FundingBankAccountId = employer.FundingBankAccountId;
             model.Accounts = [.. owned.Select(account => new SelectListItem(account.Name, account.ItemId, account.ItemId == employer.FundingBankAccountId))];
-        }).Location(l => l.Zone("Content", "5").Card(S["Funding Account"], "50"));
+        }).Location(l => l.Zone("Content", "5").Card(_fundingAccountSource, "50"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)

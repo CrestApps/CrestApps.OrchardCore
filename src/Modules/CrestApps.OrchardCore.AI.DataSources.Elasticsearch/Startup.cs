@@ -75,7 +75,7 @@ public sealed class Startup : StartupBase
 
         services.AddElasticsearchIndexingSource(DataSourceConstants.IndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Knowledge Base Index (Elasticsearch)"];
+            o.DisplayName = S["AI knowledge base index (Elasticsearch)"];
             o.Description = S["Create an Elasticsearch index to store AI knowledge base document embeddings for vector search."];
         });
 

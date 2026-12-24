@@ -12,7 +12,7 @@
         <select asp-for="WaitingStatusId" asp-items="Model.Statuses" class="form-select">
             <option value="">@T["The first waiting status"]</option>
         </select>
-        <span class="hint">@T["Such as a Waiting for approval status; add one under Tickets, Statuses."]</span>
+        <span class="hint">@T["Such as a 'Waiting for approval' status; add one under 'Tickets', 'Statuses'."]</span>
     </div>
 </div>
 
@@ -21,7 +21,7 @@
     <div class="row g-2 align-items-start mb-2">
         <div class="col-md-3">
             <label asp-for="Steps[i].Name" class="form-label small">@T["Step {0}", i + 1]</label>
-            <input asp-for="Steps[i].Name" class="form-control form-control-sm" placeholder="@T["Such as Manager or Finance"]" />
+            <input asp-for="Steps[i].Name" class="form-control form-control-sm" placeholder="@T["Such as manager or finance"]" />
         </div>
         <div class="col-md-6">
             <label class="form-label small">@T["Approvers"]</label>
@@ -39,7 +39,7 @@
             <div class="form-check mt-md-4">
                 <input type="checkbox" class="form-check-input" asp-for="Steps[i].RequesterManager" />
                 <label class="form-check-label small" asp-for="Steps[i].RequesterManager">@T["The requester's manager"]</label>
-                <span class="hint dashed">@T["From the requester's staff record, with Staff on."]</span>
+                <span class="hint dashed">@T["From the requester's staff record, with 'Staff' on."]</span>
             </div>
         </div>
     </div>

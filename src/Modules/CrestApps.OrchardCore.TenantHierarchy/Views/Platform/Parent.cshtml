@@ -8,7 +8,7 @@
 
 <zone Name="Title">
     <breadcrumb name="TenantHierarchyPlatformParent" title="@T["{0}", parent.DisplayName]">
-        <breadcrumb-item id="TenantHierarchyPlatform" action="Index" controller="Platform" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ManageTenantHierarchy.Name">@T["Tenant Hierarchy"]</breadcrumb-item>
+        <breadcrumb-item id="TenantHierarchyPlatform" action="Index" controller="Platform" area="@TenantHierarchyConstants.Features.Area" permission="@TenantHierarchyPermissions.ManageTenantHierarchy.Name">@T["Tenant hierarchy"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -81,7 +81,7 @@
         {
             <form asp-action="Remove" asp-route-id="@settings.Name" method="post" class="d-flex flex-wrap gap-2 align-items-center">
                 <input name="confirmName" class="form-control w-auto" placeholder="@T["Type {0} to confirm", settings.Name]" autocomplete="off" aria-label="@T["Type the tenant name to confirm"]" />
-                <button type="submit" class="btn btn-danger">@T["Remove Everything"]</button>
+                <button type="submit" class="btn btn-danger">@T["Remove everything"]</button>
                 <span class="small text-muted">@T["Type {0} to confirm. This cannot be undone.", settings.Name]</span>
             </form>
         }

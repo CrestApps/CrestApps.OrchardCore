@@ -3,9 +3,9 @@
 @model SurveyTemplateEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="@(Model.IsNew ? "SurveyTemplatesCreate" : "SurveyTemplatesEdit")" title="@(Model.IsNew ? T["Add Template"] : T["Edit '{0}'", Model.Title])">
+    <breadcrumb name="@(Model.IsNew ? "SurveyTemplatesCreate" : "SurveyTemplatesEdit")" title="@(Model.IsNew ? T["Add template"] : T["Edit '{0}'", Model.Title])">
         <breadcrumb-item id="SurveysIndex" action="Index" controller="Surveys" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ManageOwnSurveys.Name">@T["Surveys"]</breadcrumb-item>
-        <breadcrumb-item id="SurveyTemplates" action="Index" controller="SurveyTemplates" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ManageSurveyTemplates.Name">@T["Survey Templates"]</breadcrumb-item>
+        <breadcrumb-item id="SurveyTemplates" action="Index" controller="SurveyTemplates" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ManageSurveyTemplates.Name">@T["Survey templates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -19,7 +19,7 @@
                 <label asp-for="Title" class="ocat-label">@T["Title"]</label>
                 <div class="ocat-end">
                     <input asp-for="Title" class="form-control" required />
-                    <span class="hint">@T["Shown under Start from on the new survey page."]</span>
+                    <span class="hint">@T["Shown under 'Start from' on the new survey page."]</span>
                 </div>
             </div>
 
@@ -80,7 +80,7 @@
             {
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <span class="hint">@T.Plural(Model.QuestionCount, "The template has 1 question.", "The template has {0} questions.") @T["To change the questions, create a survey from the template, design it, then add it as a new template with Copy questions from."]</span>
+                        <span class="hint">@T.Plural(Model.QuestionCount, "The template has 1 question.", "The template has {0} questions.") @T["To change the questions, create a survey from the template, design it, then add it as a new template with 'Copy questions from'."]</span>
                     </div>
                 </div>
             }
@@ -89,7 +89,7 @@
                 <label asp-for="DefinitionJson" class="ocat-label">@T["Definition (JSON)"]</label>
                 <div class="ocat-end">
                     <textarea asp-for="DefinitionJson" class="form-control font-monospace" rows="14" spellcheck="false"></textarea>
-                    <span class="hint">@T["The survey definition in the shape of the Surveys recipe step. New surveys copy it with new ids."]</span>
+                    <span class="hint">@T["The survey definition in the shape of the Surveys recipe step. New surveys copy it with new IDs."]</span>
                 </div>
             </div>
         </div>

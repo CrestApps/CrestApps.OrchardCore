@@ -35,7 +35,7 @@ public sealed class GrantSurveyOverrideTask : SurveyTaskActivity<GrantSurveyOver
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Grant Survey Accommodation"];
+    public override LocalizedString DisplayText => S["Grant survey accommodation"];
 
     /// <inheritdoc />
     protected override string DefaultOutputName => "SurveyOverride";

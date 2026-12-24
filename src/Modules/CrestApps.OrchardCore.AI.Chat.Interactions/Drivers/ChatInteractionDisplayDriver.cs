@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 public sealed class ChatInteractionDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ChatInteractionDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<ChatInteractionDisplayDriver>("Parameters");
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IChatInteractionPromptStore _promptStore;
@@ -103,7 +107,7 @@ public sealed class ChatInteractionDisplayDriver : DisplayDriver<ChatInteraction
             model.ItemId = interaction.ItemId;
             model.Title = interaction.Title;
             model.IsNew = context.IsNew;
-        }).Location(l => l.Zone("Parameters", "1").Tab(S["Settings"], "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Parameters", "1").Tab(CommonLocalizationSources.Settings, "1").Card(CommonLocalizationSources.General, "1"));
 
         // Orchestrator selection comes after title.
         var orchestratorResult = Initialize<OrchestratorViewModel>("OrchestratorSelection_Edit", model =>
@@ -118,7 +122,7 @@ public sealed class ChatInteractionDisplayDriver : DisplayDriver<ChatInteraction
                 .Select(x => new SelectListItem(x.Value.Title ?? x.Key, x.Key))
                 .ToArray();
             }
-        }).Location(l => l.Zone("Parameters", "2").Tab(S["Settings"], "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Parameters", "2").Tab(CommonLocalizationSources.Settings, "1").Card(CommonLocalizationSources.General, "1"));
 
         // Connection/Deployment at position 3 - handled by ChatInteractionConnectionDisplayDriver.
         // Copilot config at position 4 - handled by ChatInteractionCopilotDisplayDriver.
@@ -132,7 +136,7 @@ public sealed class ChatInteractionDisplayDriver : DisplayDriver<ChatInteraction
             model.ConnectionName = interaction.ConnectionName;
             model.SystemMessage = interaction.SystemMessage;
             model.IsNew = context.IsNew;
-        }).Location(l => l.Zone("Parameters", "8").Tab(S["Settings"], "1").Card(S["Instructions"], "4"));
+        }).Location(l => l.Zone("Parameters", "8").Tab(CommonLocalizationSources.Settings, "1").Card(_instructionsSource, "4"));
 
         // General parameters come after system instructions and prompt templates in the Settings tab.
         var parametersResult = Initialize<EditChatInteractionViewModel>("ChatInteractionParameters_Edit", model =>
@@ -150,7 +154,7 @@ public sealed class ChatInteractionDisplayDriver : DisplayDriver<ChatInteraction
             model.ToolNames = interaction.ToolNames?.ToArray();
             model.McpConnectionIds = interaction.McpConnectionIds?.ToArray();
             model.IsNew = context.IsNew;
-        }).Location(l => l.Zone("Parameters", "10").Tab(S["Settings"], "1").Card(S["Parameters"], "5"));
+        }).Location(l => l.Zone("Parameters", "10").Tab(CommonLocalizationSources.Settings, "1").Card(_parametersSource, "5"));
 
         return Combine(headerResult, contentResult, titleResult, orchestratorResult, systemInstructionsResult, parametersResult);
     }

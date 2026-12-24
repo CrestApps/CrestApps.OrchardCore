@@ -6,9 +6,9 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="SurveyCollectorsEdit" title="@(isNew ? T["New Collector"] : T["Edit '{0}'", Model.Name])">
+    <breadcrumb name="SurveyCollectorsEdit" title="@(isNew ? T["New collector"] : T["Edit '{0}'", Model.Name])">
         <breadcrumb-item id="SurveysIndex" action="Index" controller="Surveys" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ManageOwnSurveys.Name">@T["Surveys"]</breadcrumb-item>
-        <breadcrumb-item id="SurveyCollectorsIndex" action="Index" controller="SurveyCollectors" area="CrestApps.OrchardCore.Surveys" route-id="@Model.Survey.ItemId">@T["Collect Responses"]</breadcrumb-item>
+        <breadcrumb-item id="SurveyCollectorsIndex" action="Index" controller="SurveyCollectors" area="CrestApps.OrchardCore.Surveys" route-id="@Model.Survey.ItemId">@T["Collect responses"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 <survey-layout survey="Model.Survey">
@@ -28,7 +28,7 @@
                         <div class="input-group">
                             <input id="collector-link" class="form-control" value="@Model.Link" readonly />
                             <button type="button" class="btn btn-outline-secondary" data-survey-copy="@Model.Link">@T["Copy"]</button>
-                            <a class="btn btn-outline-secondary" asp-action="Qr" asp-route-collectorId="@Model.CollectorId">@T["QR Code"]</a>
+                            <a class="btn btn-outline-secondary" asp-action="Qr" asp-route-collectorId="@Model.CollectorId">@T["QR code"]</a>
                         </div>
                     </div>
                 </div>
@@ -37,14 +37,14 @@
     }
 
     <div class="card mb-3">
-        <div class="card-header">@(Model.Kind == SurveyCollectorKinds.Kiosk ? T["Kiosk"] : T["Web Link"])</div>
+        <div class="card-header">@(Model.Kind == SurveyCollectorKinds.Kiosk ? T["Kiosk"] : T["Web link"])</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label asp-for="Name" class="ocat-label">@T["Name"]</label>
                 <div class="ocat-end">
                     <input asp-for="Name" class="form-control" required />
                     <span asp-validation-for="Name" class="text-danger"></span>
-                    <span class="hint">@T["Staff see the name, such as Newsletter or Front desk tablet."]</span>
+                    <span class="hint">@T["Staff see the name, such as newsletter or front desk tablet."]</span>
                 </div>
             </div>
             <div class="ocat-wrapper">
@@ -79,7 +79,7 @@
     </div>
 
     <div class="card mb-3">
-        <div class="card-header">@T["Password and Variables"]</div>
+        <div class="card-header">@T["Password and variables"]</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label asp-for="Password" class="ocat-label">@T["Password"]</label>

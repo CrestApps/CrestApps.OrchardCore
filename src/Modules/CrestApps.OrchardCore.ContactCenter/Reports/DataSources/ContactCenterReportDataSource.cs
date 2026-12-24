@@ -26,7 +26,7 @@ public sealed class ContactCenterReportDataSource : RecordDataSource, IDataSourc
     public static string Name => ContactCenterReportDataSets.Source;
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ContactCenterReportDataSource>("Contact Center");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ContactCenterReportDataSource>("Contact center");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ContactCenterReportDataSource>("The interactions, calls, queues, agents and other records of the Contact Center.");

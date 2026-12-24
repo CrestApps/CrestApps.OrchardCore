@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using YesSql;
 
@@ -19,6 +20,10 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Drivers;
 /// </summary>
 internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certification>
 {
+    private static readonly LocalizationSource _earnedThroughLearningSource = LocalizationSource.Create<CertificationPathDisplayDriver>("Earned through learning");
+    private static readonly LocalizationSource _requirementsSource = LocalizationSource.Create<CertificationPathDisplayDriver>("Requirements");
+    private static readonly LocalizationSource _expiryAndRenewalSource = LocalizationSource.Create<CertificationPathDisplayDriver>("Expiry and renewal");
+
     private const int EmptyRows = 2;
 
     private readonly ICertificationPathService _paths;
@@ -57,11 +62,11 @@ internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certificati
 
         return Combine(
             Initialize<CertificationPathViewModel>("CertificationPath_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "10").Card(S["Earned Through Learning"], "10")),
+                .Location(l => l.Zone("Content", "10").Card(_earnedThroughLearningSource, "10")),
             Initialize<CertificationPathViewModel>("CertificationPathRequirements_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "11").Card(S["Requirements"], "11")),
+                .Location(l => l.Zone("Content", "11").Card(_requirementsSource, "11")),
             Initialize<CertificationPathViewModel>("CertificationPathRenewal_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "12").Card(S["Expiry and Renewal"], "12")));
+                .Location(l => l.Zone("Content", "12").Card(_expiryAndRenewalSource, "12")));
     }
 
     private async Task<CertificationPathViewModel> BuildAsync(Certification certification, bool isNew)

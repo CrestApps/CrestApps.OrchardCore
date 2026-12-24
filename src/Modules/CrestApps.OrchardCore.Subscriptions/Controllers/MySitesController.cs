@@ -253,7 +253,7 @@ public sealed class TenantProvisioningAdminController : Controller
         // often it is queued. Checked before the job is touched, so refusing leaves it exactly as it was.
         if (!TenantProvisioningJobActions.CanRetry(job))
         {
-            await _notifier.WarningAsync(H["This job no longer holds the administrator password, so the site can't be created automatically. Create the site by hand under Tenants, then use Mark as created."]);
+            await _notifier.WarningAsync(H["This job no longer holds the administrator password, so the site can't be created automatically. Create the site by hand under 'Tenants', then use 'Mark as created'."]);
 
             return RedirectToAction(nameof(Index));
         }

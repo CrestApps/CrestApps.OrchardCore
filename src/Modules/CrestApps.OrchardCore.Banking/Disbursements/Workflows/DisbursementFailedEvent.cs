@@ -20,5 +20,5 @@ public sealed class DisbursementFailedEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementFailedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Failed"];
+    public override LocalizedString DisplayText => S["Disbursement failed"];
 }

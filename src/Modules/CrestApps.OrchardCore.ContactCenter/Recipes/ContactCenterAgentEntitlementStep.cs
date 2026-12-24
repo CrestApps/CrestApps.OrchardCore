@@ -64,7 +64,7 @@ internal sealed class ContactCenterAgentEntitlementStep : NamedRecipeStepHandler
 
             if (string.IsNullOrWhiteSpace(entry.UserName))
             {
-                context.Errors.Add(S["A Contact Center agent entitlement entry is missing a user name and was skipped."]);
+                context.Errors.Add(S["A contact center agent entitlement entry is missing a user name and was skipped."]);
 
                 continue;
             }
@@ -73,7 +73,7 @@ internal sealed class ContactCenterAgentEntitlementStep : NamedRecipeStepHandler
 
             if (user is null)
             {
-                context.Errors.Add(S["No Orchard user named '{0}' was found for the Contact Center agent entitlement entry.", entry.UserName]);
+                context.Errors.Add(S["No Orchard user named '{0}' was found for the contact center agent entitlement entry.", entry.UserName]);
 
                 continue;
             }

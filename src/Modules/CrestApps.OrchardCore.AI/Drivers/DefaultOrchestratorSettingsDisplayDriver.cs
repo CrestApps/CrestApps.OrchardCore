@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class DefaultOrchestratorSettingsDisplayDriver : SiteDisplayDriver<DefaultOrchestratorSettings>
 {
+    private static readonly LocalizationSource _defaultOrchestratorSource = LocalizationSource.Create<DefaultOrchestratorSettingsDisplayDriver>("Default orchestrator");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -44,7 +47,7 @@ public sealed class DefaultOrchestratorSettingsDisplayDriver : SiteDisplayDriver
         return Initialize<DefaultOrchestratorSettingsViewModel>("DefaultOrchestratorSettings_Edit", model =>
         {
             model.EnablePreemptiveRag = settings.EnablePreemptiveRag;
-        }).Location(l => l.Zone("Content", "3").Card(S["Default Orchestrator"], "1"))
+        }).Location(l => l.Zone("Content", "3").Card(_defaultOrchestratorSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

@@ -83,7 +83,7 @@ With User Audiences on, Teams adds the rule **Member of a team or its sub-teams*
 
 <YouTube video="staff-and-skills-ai-agents" title="Video of asking the assistant about teams" start={195} end={223} />
 
-The tool **List Team Members** answers who is in a team today, with its sub-teams, and the **Team** record kind lets the assistant create and change teams through the same rules as the team editor, such as a crew under a site. They belong to the **Staff Agent**, and need **Manage teams**.
+The tool **List team members** answers who is in a team today, with its sub-teams, and the **Team** record kind lets the assistant create and change teams through the same rules as the team editor, such as a crew under a site. They belong to the **Staff agent**, and need **Manage teams**.
 
 ## Recipes and deployment
 

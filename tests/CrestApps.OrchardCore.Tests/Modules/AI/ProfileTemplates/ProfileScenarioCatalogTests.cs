@@ -134,7 +134,7 @@ public sealed class ProfileScenarioCatalogTests
 
         var availableFeatures = new[]
         {
-            CreateFeature(_chatFeatureId, "AI Chat"),
+            CreateFeature(_chatFeatureId, "AI chat"),
             CreateFeature(_documentsFeatureId, "AI Documents for Profiles"),
         };
 

@@ -6,7 +6,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ContactCenterMyVoicemailGreeting" title="@T["My Voicemail Greeting"]" />
+    <breadcrumb name="ContactCenterMyVoicemailGreeting" title="@T["My voicemail greeting"]" />
 </zone>
 
 <p class="text-muted">@T["Record or upload the greeting callers hear before leaving you a voicemail. If you don't set one, the default greeting is used."]</p>
@@ -50,14 +50,14 @@
             <audio controls data-vm-preview></audio>
         </div>
 
-        <button type="button" class="btn btn-primary" data-vm-save disabled>@T["Save Greeting"]</button>
+        <button type="button" class="btn btn-primary" data-vm-save disabled>@T["Save greeting"]</button>
         <span class="ms-2" data-vm-save-status></span>
 
         @if (Model.HasAudioGreeting)
         {
             <form method="post" action="@clearUrl" class="d-inline ms-2 no-multisubmit">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl" data-title="@T["Remove Greeting"]" data-message="@T["Remove your greeting?"]" data-ok-text="@T["Remove Greeting"]" data-cancel-text="@T["Cancel"]">@T["Remove Greeting"]</button>
+                <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl" data-title="@T["Remove Greeting"]" data-message="@T["Remove your greeting?"]" data-ok-text="@T["Remove Greeting"]" data-cancel-text="@T["Cancel"]">@T["Remove greeting"]</button>
             </form>
         }
     </div>
@@ -92,7 +92,7 @@
         record: '@T["Record"]',
         stop: '@T["Stop"]',
         recording: '@T["Recording…"]',
-        recorded: '@T["Recorded. Review it below, then Save."]',
+        recorded: '@T["Recorded. Review it below, then 'Save'."]',
         noMic: '@T["Recording is not supported by this browser; upload a file instead."]',
         noAccess: '@T["Could not access the microphone."]',
         saving: '@T["Saving…"]',

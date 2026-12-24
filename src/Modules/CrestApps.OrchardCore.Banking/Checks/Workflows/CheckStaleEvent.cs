@@ -20,5 +20,5 @@ public sealed class CheckStaleEvent : CheckEventActivity
     public override string Name => nameof(CheckStaleEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Stale"];
+    public override LocalizedString DisplayText => S["Check stale"];
 }

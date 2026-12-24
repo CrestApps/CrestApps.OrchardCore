@@ -11,7 +11,7 @@
             {
                 CallRecordingSource.AiAgent => T["AI voice agent"].Value,
                 CallRecordingSource.SoftPhone => T["Soft phone"].Value,
-                _ => T["Contact Center"].Value,
+                _ => T["Contact center"].Value,
             };
             var mediaUrl = Url.Action("Media", "CallRecordings", new { area = "CrestApps.OrchardCore.ContactCenter", id = recording.ItemId });
             var displayUrl = Url.Action("Display", "CallRecordings", new { area = "CrestApps.OrchardCore.ContactCenter", id = recording.ItemId });

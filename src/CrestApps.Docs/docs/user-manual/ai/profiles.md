@@ -39,7 +39,7 @@ The video covers why each assistant is described once, how profiles, personas an
 
 <YouTube video="ai-profiles-personas-templates" title="Video of starting a profile from the New AI Profile picker" start={124} end={200} />
 
-1. Open **Artificial Intelligence** → **Profiles** and click **Add Profile**. The **New AI Profile** picker opens.
+1. Open **Artificial intelligence** → **Profiles** and click **Add profile**. The **New AI profile** picker opens.
 2. Pick a starting point and click its **Start** button, or pick **Blank profile** to fill in everything yourself.
 3. For a starting point, complete the short setup step and click **Create profile**. For a blank profile, fill in the editor and click **Save**.
 
@@ -64,7 +64,7 @@ The site comes with these starting points (some only when their feature is on):
 | **Phone calls** | **Answer calls at the front desk**, **Qualify leads by phone**, **Confirm appointments by phone** |
 | Agent categories, such as **Research**, **Content** and **Analysis** | Building-block agents such as **Research Agent**, **Writer Agent**, **Summarizer Agent**, **Data Analyst Agent**, **Reviewer Agent**, **Code Assistant Agent**, **Executor Agent** and **Planner Agent** |
 
-Profile templates that your team creates under **Artificial Intelligence** → **Templates** also get a card. See [Templates](prompt-templates.md).
+Profile templates that your team creates under **Artificial intelligence** → **Templates** also get a card. See [Templates](prompt-templates.md).
 
 ### Set it up
 
@@ -81,7 +81,7 @@ Click **Create profile**. The profile is saved at once and opens in the full edi
 After you create one of these, finish it in the editor:
 
 - **Answers from your docs**: upload your documents on the **Knowledge** tab.
-- **Guided intake**: choose the details it collects under **Enable data extraction** on the **Data Processing & Metrics** tab.
+- **Guided intake**: choose the details it collects under **Enable data extraction** on the **Data processing and metrics** tab.
 - **Text messaging** and **Phone calls** starting points: add your business name to the **Opening message**, and fill in the **About the business** part of the **System instructions**. Until you do, the assistant treats anything in square brackets as unknown and offers a follow-up from your team instead of guessing. Then choose the profile where the conversations start, as described in [Automated AI SMS and Voice](../automated-ai.md).
 
 ## Edit, clone and delete
@@ -93,13 +93,13 @@ After you create one of these, finish it in the editor:
 - **Actions** → **Delete** removes a profile after you confirm. Profiles marked **System** cannot be deleted.
 - To delete several profiles, tick them, then choose **Actions** → **Delete** above the list.
 
-The **Actions** menu also has **New chat**, **View chat history** and **Delete chat history** for chat profiles, and **Invoke Profile** for utility and agent profiles. See [Chat with an AI assistant](chat.md).
+The **Actions** menu also has **New chat**, **View chat history** and **Delete chat history** for chat profiles, and **Invoke profile** for utility and agent profiles. See [Chat with an AI assistant](chat.md).
 
 ## The profile editor
 
 <YouTube video="ai-profiles-personas-templates" title="Video of the cards and tabs of the profile editor" start={200} end={313} />
 
-The editor opens on the **Content** tab, a page of collapsible cards with the main settings: **General**, **Deployments & Interactions**, **Instructions**, **Parameters** and **Prompt Security**. Other settings sit on the **Capabilities** and **Data Processing & Metrics** tabs, and on a **Knowledge** tab when document or data source features are on. Some fields only appear for some profile types, or when a feature is turned on.
+The editor opens on the **Content** tab, a page of collapsible cards with the main settings: **General**, **Deployments and interactions**, **Instructions**, **Parameters** and **Prompt security**. Other settings sit on the **Capabilities** and **Data processing and metrics** tabs, and on a **Knowledge** tab when document or data source features are on. Some fields only appear for some profile types, or when a feature is turned on.
 
 ### General
 
@@ -119,7 +119,7 @@ The editor opens on the **Content** tab, a page of collapsible cards with the ma
 | **Show on admin menu** | Chat only. Adds the assistant to the **Artificial Intelligence** menu, so people can open its chat page. On by default for new chat profiles. |
 | **Initial response handler** | Shown only when your site has other handlers, such as a live agent platform. **Default (AI)** lets the AI answer new chats; another handler sends the messages of a new chat to that system instead. |
 
-When the **Orchestrator** is GitHub Copilot or Claude, a configuration block appears with a model picker, an **Effort level** (**Default**, **Low**, **Medium**, **High**) and, for Copilot, a **Sign in with GitHub** button and **Allow all tool executions**. Your administrator sets these engines up first under **Settings** → **Artificial Intelligence**.
+When the **Orchestrator** is GitHub Copilot or Claude, a configuration block appears with a model picker, an **Effort level** (**Default**, **Low**, **Medium**, **High**) and, for Copilot, a **Sign in with GitHub** button and **Allow all tool executions**. Your administrator sets these engines up first under **Settings** → **Artificial intelligence**.
 
 ### Deployments & Interactions
 
@@ -206,14 +206,14 @@ Give the assistant your own content, and let users attach files. See [Knowledge]
 | **Allow session document uploads** | Lets users attach documents to a chat. |
 | **Allow session image uploads** | Lets users attach pictures to a chat. Needs a model that can read images. |
 | **Largest document that can be indexed** / **Describe figures in uploaded documents** | Limits for attached documents. Leave on the site default. |
-| **Document Top N** | How many matching passages from the profile's documents the assistant reads for each question. Default 3. |
+| **Document top N** | How many matching passages from the profile's documents the assistant reads for each question. Default 3. |
 | **Document retrieval mode** | **Chunk** (only the matching passages) or **Hierarchical** (the whole documents the passages come from). **Default setting** uses the site's choice. |
 | **Data source** | A knowledge base the assistant answers from. **No data source** for none. |
 | **Filter** | Narrows which entries of the data source are searched. Ask your technical team for the expression. |
 | **Restrict answers to retrieved data only** | The assistant answers only from your content, never from general knowledge. |
 | **Strictness** | From 1 to 5: how closely a passage must match the question to be used. Empty uses the default of 3. |
 | **Retrieved documents** | From 3 to 20: how many passages are retrieved. Empty uses the site default. |
-| **Documents** | Drag files here or click **Browse Files** to upload documents the assistant always uses. **Supported formats** lists the file types. Files are added or removed when you save. |
+| **Documents** | Drag files here or click **Browse files** to upload documents the assistant always uses. **Supported formats** lists the file types. Files are added or removed when you save. |
 
 ### Capabilities tab
 
@@ -221,11 +221,11 @@ Let the assistant do things beyond answering. See [Tools and agents](tools-and-a
 
 | Section | What it does |
 | --- | --- |
-| **MCP Connections** | External tool servers the assistant may use. |
-| **A2A Connections** | Remote AI agents the assistant may call. |
-| **Agents** | Agent profiles on this site the assistant may call. **Select All Agents** picks all of them. |
-| **Tools** | Built-in actions, grouped by category. Search with **Search tools...**, or use **Select All Tools** and **Select All in** *category*. |
-| **Tool Instances** | Tools your team set up, such as a call to your order system. |
+| **MCP connections** | External tool servers the assistant may use. |
+| **A2A connections** | Remote AI agents the assistant may call. |
+| **Agents** | Agent profiles on this site the assistant may call. **Select all agents** picks all of them. |
+| **Tools** | Built-in actions, grouped by category. Search with **Search tools...**, or use **Select all tools** and **Select All in** *category*. |
+| **Tool instances** | Tools your team set up, such as a call to your order system. |
 | **Allow page tools** | With the **WebMCP** feature on, the chat can use the tools of the page a message is sent from, such as filling the form being edited. See [WebMCP](webmcp.md#let-the-sites-chat-use-the-page-you-have-open). |
 | **Allow consequential page tools** | Also lets the chat use the page tools marked as having consequences, such as placing an order. Needs **Allow page tools**. |
 
@@ -233,7 +233,7 @@ A user can only use a tool their role is allowed to use, even when the profile h
 
 ### Data processing and metrics
 
-The **Data Processing & Metrics** tab decides what happens with a chat while it runs and after it ends.
+The **Data processing and metrics** tab decides what happens with a chat while it runs and after it ends.
 
 <YouTube video="ai-data-extraction-post-session" title="Video overview of data extraction, post-session processing and metrics" />
 
@@ -244,12 +244,12 @@ The video covers the timeout, extraction entries, post-session tasks and the met
 | **Session inactivity timeout (minutes)** | A chat with no messages for this long is closed. At least 1 minute; default 30. Closing a chat starts post-session processing and the **AI Chat Session Closed** workflow event. |
 | **Enable data extraction** | The AI picks out details from the conversation as it goes, such as a name, an email address or a product of interest. |
 | **Extraction check interval** | Check for new details every this many user messages. Default 1 (every message). |
-| **Extraction entries** | Click **Add Entry** for each detail: a **Name** (letters, numbers and underscores, such as `customer_email`), a **Description** that tells the AI what to look for, a **Type** (**Text**, **Number**, **Yes or no**, **Date**, **Choice** from **Allowed values**, or **List** of several values), **Allow Multiple Values**, and **Updatable** (a later answer may replace the value). **Write to contact field** names a field of the conversation's contact, as `PartName.FieldName` such as `Contact.Company`, that the value is written to when the conversation closes, with **How**: replace what it holds, fill it only when empty, or add to a text field. |
+| **Extraction entries** | Click **Add entry** for each detail: a **Name** (letters, numbers and underscores, such as `customer_email`), a **Description** that tells the AI what to look for, a **Type** (**Text**, **Number**, **Yes or no**, **Date**, **Choice** from **Allowed values**, or **List** of several values), **Allow multiple values**, and **Updatable** (a later answer may replace the value). **Write to contact field** names a field of the conversation's contact, as `PartName.FieldName` such as `Contact.Company`, that the value is written to when the conversation closes, with **How**: replace what it holds, fill it only when empty, or add to a text field. |
 | **Enable post-session processing** | After the chat closes, the AI analyzes the whole conversation. |
-| **Post-session tasks** | On the **Tasks** tab, click **Add Task**: a **Name**, a **Type** (**Semantic** for free text such as a summary, or **Predefined Options** to pick from a list such as *Resolved*, *Escalated*, *Abandoned*) and **Instructions**. For **Predefined Options**, add each choice with **Add Option** (a **Value** and a **Description**) and choose **Allow multiple values** if needed. On the **Capabilities** tab, pick tools the AI may use while it analyzes. |
+| **Post-session tasks** | On the **Tasks** tab, click **Add task**: a **Name**, a **Type** (**Semantic** for free text such as a summary, or **Predefined options** to pick from a list such as *Resolved*, *Escalated*, *Abandoned*) and **Instructions**. For **Predefined options**, add each choice with **Add option** (a **Value** and a **Description**) and choose **Allow multiple values** if needed. On the **Capabilities** tab, pick tools the AI may use while it analyzes. |
 | **Enable session metrics** | Chat only. Collects the numbers for the chat analytics report, and adds thumbs up and down buttons to answers. |
 | **Enable AI resolution detection** | Chat only. The AI decides whether each closed chat solved the user's problem. |
-| **Enable conversion metrics** | Chat only. The AI scores each closed chat against your goals. Click **Add Goal** for each: a **Name** (letters, numbers and underscores only, such as `booked_demo`), a **Description** of what to judge, and a **Min score** and **Max score** (0 to 10 by default). |
+| **Enable conversion metrics** | Chat only. The AI scores each closed chat against your goals. Click **Add goal** for each: a **Name** (letters, numbers and underscores only, such as `booked_demo`), a **Description** of what to judge, and a **Min score** and **Max score** (0 to 10 by default). |
 
 <YouTube video="ai-data-extraction-post-session" title="Video of extraction entries, post-session tasks and metrics" start={49} end={177} />
 
@@ -267,7 +267,7 @@ An **AI persona** is a reusable character: who the assistant is and how it talks
 | **Permission** | Manage AI personas |
 | **Feature** | AI Personas |
 
-1. Open **Artificial Intelligence** → **Personas** and click **Add Persona**.
+1. Open **Artificial intelligence** → **Personas** and click **Add persona**.
 2. Fill in the fields below and click **Save**.
 3. Edit a profile, and pick the persona in the **AI persona** field of the **Instructions** card. Profile templates, chat interactions and the **AI completion with configuration** workflow task have the same field.
 

@@ -20,5 +20,5 @@ public sealed class CheckPrintedEvent : CheckEventActivity
     public override string Name => nameof(CheckPrintedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Printed"];
+    public override LocalizedString DisplayText => S["Check printed"];
 }

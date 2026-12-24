@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarRulesDisplayDriver : DisplayDriver<Calendar>
 {
+    private static readonly LocalizationSource _overlapsSource = LocalizationSource.Create<CalendarRulesDisplayDriver>("Overlaps");
+
     private const int MaxParentOptions = 500;
 
     private readonly ICalendarService _calendarService;
@@ -56,7 +59,7 @@ internal sealed class CalendarRulesDisplayDriver : DisplayDriver<Calendar>
             model.ParentCalendarId = calendar.ParentCalendarId;
             model.ParentOptions = parentOptions;
             model.Parts = parts;
-        }).Location(l => l.Zone("Content", "15").Card(S["Overlaps"], "4"));
+        }).Location(l => l.Zone("Content", "15").Card(_overlapsSource, "4"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

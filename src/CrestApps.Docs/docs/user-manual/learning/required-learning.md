@@ -26,8 +26,8 @@ Watch the short video of building a learning path, then follow the steps below.
 
 1. Open **Content** → **New** → **Learning Path** and give it a title.
 2. Under **Course sets**, add a set for each group of courses. For each set, choose the courses (type part of a title to find one) and how many must be completed: **Every course**, **Any one course** or **At least** a number.
-3. Choose how each set joins the one before it: **Then** opens it once everything before is done; **And** and **Or** keep it open alongside the set before. Click **Add a Set** for more, or the bin to remove one.
-4. Tick **People can start the path themselves** to show a **Start This Path** button on the path's page. The button shows only when every course of the path is published and its **How learners enroll** is set to **Open**.
+3. Choose how each set joins the one before it: **Then** opens it once everything before is done; **And** and **Or** keep it open alongside the set before. Click **Add a set** for more, or the bin to remove one.
+4. Tick **People can start the path themselves** to show a **Start this path** button on the path's page. The button shows only when every course of the path is published and its **How learners enroll** is set to **Open**.
 5. Click **Publish**.
 
 People on a path are enrolled in the courses of the stage that is open to them; when they complete it, the next stage's courses are added to **My courses**. To see who is on a path, open its **People** page, at `/Admin/learning/paths/` followed by the path's content item id and `/people` (the content list has no action for it). There you can also start someone by user name.
@@ -38,7 +38,7 @@ With the **Enrollment by Cohort** feature on, the **Cohorts** card of a path enr
 
 <YouTube video="learning-required-learning" title="Narrated video of required learning" />
 
-First define who it is for: an [audience](../administration/users#audiences) such as "everyone in the Field team hired more than 30 days ago". Then open **Learning** → **Required Learning** and click **Add Required Learning**. The editor groups the fields in four cards: **Requirement**, **Who Is Required**, **Due Date and Reminders** and **Status**.
+First define who it is for: an [audience](../administration/users#audiences) such as "everyone in the Field team hired more than 30 days ago". Then open **Learning** → **Required learning** and click **Add required learning**. The editor groups the fields in four cards: **Requirement**, **Who is required**, **Due date and reminders** and **Status**.
 
 | Field | What it does |
 | --- | --- |
@@ -51,27 +51,27 @@ First define who it is for: an [audience](../administration/users#audiences) suc
 | **Tell the manager** | Days after the due date to tell the person's manager. |
 | **On** | When off, the rule requires nobody new. |
 
-Click **Save and Run Now** to apply it at once, or **Save** to let the site apply it when its hourly task next runs, at a quarter past the hour, so up to an hour later. A rule then runs again about once a day, 20 hours after its last run.
+Click **Save and run now** to apply it at once, or **Save** to let the site apply it when its hourly task next runs, at a quarter past the hour, so up to an hour later. A rule then runs again about once a day, 20 hours after its last run.
 
-On the **People** page of a rule you see each person's state: **Not started**, **In progress**, **Overdue**, **Completed**, **Exempt** or **No longer required**. **Who It Covers** lists who the rule covers today before anything changes, and **Run Now** applies it.
+On the **People** page of a rule you see each person's state: **Not started**, **In progress**, **Overdue**, **Completed**, **Exempt** or **No longer required**. **Who it covers** lists who the rule covers today before anything changes, and **Run now** applies it.
 
 ### Exempt someone
 
 <YouTube video="learning-required-learning-exemptions-and-team-learning" title="Video of exempting someone" start={113} end={154} />
 
-When a person already has the learning, open the rule's **People**, choose **Exempt** in their actions, give the reason and, if you have one, attach the evidence, a file of up to 10 MB. Only the person and people who can exempt can open the file. **Take the Exemption Back** requires the learning again. A person who has completed the learning, or for whom it is no longer required, cannot be exempted.
+When a person already has the learning, open the rule's **People**, choose **Exempt** in their actions, give the reason and, if you have one, attach the evidence, a file of up to 10 MB. Only the person and people who can exempt can open the file. **Take the exemption back** requires the learning again. A person who has completed the learning, or for whom it is no longer required, cannot be exempted.
 
 ## What learners see
 
 <YouTube video="learning-required-learning-exemptions-and-team-learning" title="Video of what learners see" start={154} end={188} />
 
-**My required learning**, in the **Your account** menu, lists what is required of the person with its due date and state, and, under **My Learning Paths**, the learning paths they are on with the stage they are at. An exempt item reads **You are exempt.** Reminders and overdue notices arrive as notifications.
+**My required learning**, in the **Your account** menu, lists what is required of the person with its due date and state, and, under **My learning paths**, the learning paths they are on with the stage they are at. An exempt item reads **You are exempt.** Reminders and overdue notices arrive as notifications.
 
 ## See your team
 
 <YouTube video="learning-required-learning-exemptions-and-team-learning" title="Video of the team learning page" start={188} end={240} />
 
-Managers open **Learning** → **Team Learning** to see the required learning of the people who report to them. People are listed by name, with what is overdue first among each person's items. It shows states and due dates only, never answers.
+Managers open **Learning** → **Team learning** to see the required learning of the people who report to them. People are listed by name, with what is overdue first among each person's items. It shows states and due dates only, never answers.
 
 The manager needs a staff record linked to their user. Without one the page says **Your user has no staff record.**
 

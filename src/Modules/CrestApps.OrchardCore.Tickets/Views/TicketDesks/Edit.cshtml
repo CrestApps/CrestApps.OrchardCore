@@ -3,7 +3,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TicketDesksEdit" title="@T["Edit '{0}' Desk", Model.DisplayName]">
+    <breadcrumb name="TicketDesksEdit" title="@T["Edit '{0}' desk", Model.DisplayName]">
         <breadcrumb-item id="TicketDesks" action="Index" controller="TicketDesks" area="CrestApps.OrchardCore.Tickets" permission="@TicketsPermissions.ManageTicketSettings.Name">@T["Desks"]</breadcrumb-item>
     </breadcrumb>
 </zone>

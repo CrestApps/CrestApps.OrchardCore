@@ -34,7 +34,7 @@ public sealed class ServiceAgreementExpiringEvent : EventActivity
     public override LocalizedString DisplayText => S["Service Agreement Expiring"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Work Orders"];
+    public override LocalizedString Category => S["Work orders"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

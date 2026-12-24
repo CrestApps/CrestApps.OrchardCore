@@ -108,7 +108,7 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
         {
             if (_mailingLists is null)
             {
-                result.Fail(new ValidationResult(S["The campaign '{0}' goes to a mailing list. Turn on the Mailing Lists feature first.", entry.Name]));
+                result.Fail(new ValidationResult(S["The campaign '{0}' goes to a mailing list. Turn on the 'Mailing lists' feature first.", entry.Name]));
             }
             else if (string.IsNullOrEmpty(entry.MailingListId) || await _mailingLists.FindAsync(entry.MailingListId) is null)
             {

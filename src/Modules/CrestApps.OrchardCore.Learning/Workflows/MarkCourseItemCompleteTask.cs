@@ -31,7 +31,7 @@ public sealed class MarkCourseItemCompleteTask : EnrollmentTaskActivity<MarkCour
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Mark Course Item Complete"];
+    public override LocalizedString DisplayText => S["Mark course item complete"];
 
     /// <summary>
     /// Gets or sets the content item id of the course item, a Liquid expression.

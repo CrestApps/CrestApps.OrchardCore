@@ -91,7 +91,7 @@ public sealed class ApprovalService : IApprovalService
         else if (policy is null)
         {
             errors.Add(string.IsNullOrWhiteSpace(submission.Policy)
-                ? S["No enabled approval policy serves {0} with this amount, currency and scope. Add one under Approvals > Policies, or name the policy.", submission.SubjectKind?.Trim() ?? string.Empty]
+                ? S["No enabled approval policy serves {0} with this amount, currency and scope. Add one under 'Approvals' > 'Policies', or name the policy.", submission.SubjectKind?.Trim() ?? string.Empty]
                 : S["The approval policy {0} doesn't exist.", submission.Policy.Trim()]);
         }
 

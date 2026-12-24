@@ -28,9 +28,9 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListTimeZoneMapsTool>(ListTimeZoneMapsTool.TheName)
-            .WithTitle(S["List Time Zone Maps"])
+            .WithTitle(S["List time zone maps"])
             .WithDescription(S["Lists the friendly time zone names shown in time zone pickers and the time zone each maps to, with an optional name filter."])
-            .WithCategory(S["Time Zones"])
+            .WithCategory(S["Time zones"])
             .Selectable();
     }
 }

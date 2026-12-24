@@ -31,7 +31,7 @@ internal sealed class SurveyFunnelReport : IReport
 
     public static string Name => SurveyReportNames.Funnel;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyFunnelReport>("Completion Funnel");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyFunnelReport>("Completion funnel");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyFunnelReport>("How many respondents reached each page of a survey, how many left there, and how long they spent on it.");
 

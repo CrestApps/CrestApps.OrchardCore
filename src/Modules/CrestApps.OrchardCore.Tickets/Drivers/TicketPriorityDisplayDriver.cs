@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -32,7 +33,7 @@ internal sealed class TicketPriorityDisplayDriver : TicketSettingsDisplayDriverB
             model.Name = priority.Name;
             model.Rank = priority.Rank;
             model.Color = priority.Color;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(TicketPriority priority, UpdateEditorContext context)

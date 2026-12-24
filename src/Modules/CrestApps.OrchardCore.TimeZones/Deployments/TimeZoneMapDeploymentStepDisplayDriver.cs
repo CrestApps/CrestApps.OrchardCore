@@ -5,12 +5,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.TimeZones.Deployments;
 
 internal sealed class TimeZoneMapDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TimeZoneMapDeploymentStep>
 {
+    private static readonly LocalizationSource _timeZoneMapsSource = LocalizationSource.Create<TimeZoneMapDeploymentStepDisplayDriver>("Time zone maps");
+
     private readonly INamedCatalog<TimeZoneMap> _catalog;
 
     internal readonly IStringLocalizer S;
@@ -50,7 +53,7 @@ internal sealed class TimeZoneMapDeploymentStepDisplayDriver : DisplayDriver<Dep
                     IsSelected = step.MapIds?.Contains(x.ItemId) ?? false,
                 })
                 .ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["Time Zone Maps"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_timeZoneMapsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimeZoneMapDeploymentStep step, UpdateEditorContext context)

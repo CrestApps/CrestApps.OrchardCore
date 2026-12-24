@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Teams.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Teams.Drivers;
 /// </summary>
 internal sealed class TeamAddressDisplayDriver : DisplayDriver<Team>
 {
+    private static readonly LocalizationSource _addressSource = LocalizationSource.Create<TeamAddressDisplayDriver>("Address");
+
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
 
@@ -70,7 +73,7 @@ internal sealed class TeamAddressDisplayDriver : DisplayDriver<Team>
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location(l => l.Zone("Content", "2").Card(S["Address"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(_addressSource, "20"));
     }
 
     private static AddressEditorOptions EditorOptions(string country)

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 public sealed class SecureCaptureSettingsDisplayDriver
     : SiteDisplayDriver<SecureCaptureSettings>
 {
+    private static readonly LocalizationSource _secureDataCaptureSource = LocalizationSource.Create<SecureCaptureSettingsDisplayDriver>("Secure data capture");
+    private static readonly LocalizationSource _captureSource = LocalizationSource.Create<SecureCaptureSettingsDisplayDriver>("Capture");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -57,7 +61,7 @@ public sealed class SecureCaptureSettingsDisplayDriver
                 model.LinkTimeToLiveSeconds = settings.LinkTimeToLiveSeconds;
                 model.PauseRecordingDuringCapture = settings.PauseRecordingDuringCapture;
             })
-            .Location(l => l.Zone("Content", "5").Tab(S["Secure Data Capture"], "5").Card(S["Capture"], "1"))
+            .Location(l => l.Zone("Content", "5").Tab(_secureDataCaptureSource, "5").Card(_captureSource, "1"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(
                 _httpContextAccessor.HttpContext?.User,

@@ -34,6 +34,14 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile>
 {
+    private static readonly LocalizationSource _payProfileSource = LocalizationSource.Create<PayProfileDisplayDriver>("Pay profile");
+    private static readonly LocalizationSource _taxIDSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax ID");
+    private static readonly LocalizationSource _whereTheCostGoesSource = LocalizationSource.Create<PayProfileDisplayDriver>("Where the cost goes");
+    private static readonly LocalizationSource _homeAddressSource = LocalizationSource.Create<PayProfileDisplayDriver>("Home address");
+    private static readonly LocalizationSource _taxElectionsSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax elections");
+    private static readonly LocalizationSource _newTaxElectionSource = LocalizationSource.Create<PayProfileDisplayDriver>("New tax election");
+    private static readonly LocalizationSource _netPaySource = LocalizationSource.Create<PayProfileDisplayDriver>("Net pay");
+
     private const int BlankDistributionRows = 2;
 
     private readonly IPayProfileService _profiles;
@@ -403,11 +411,11 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return Combine(
             Initialize<PayProfileViewModel>("PayProfileFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Pay Profile"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_payProfileSource, "10")),
             Initialize<PayProfileViewModel>("PayProfileTaxId_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Tax ID"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_taxIDSource, "20")),
             Initialize<PayProfileViewModel>("PayProfileAllocation_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Where the Cost Goes"], "30")));
+                .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")));
     }
 
     /// <summary>
@@ -453,7 +461,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location(l => l.Zone("Content", "3").Card(S["Home Address"], "40"));
+        }).Location(l => l.Zone("Content", "3").Card(_homeAddressSource, "40"));
     }
 
     /// <summary>
@@ -495,10 +503,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         var history = Initialize<PayProfileElectionsViewModel>("PayProfileElections_Edit", Populate)
             .Prefix(Prefix + "Elections")
-            .Location(l => l.Zone("Content", "5").Card(S["Tax Elections"], "50"));
+            .Location(l => l.Zone("Content", "5").Card(_taxElectionsSource, "50"));
         var added = Initialize<PayProfileElectionsViewModel>("PayProfileNewElection_Edit", Populate)
             .Prefix(Prefix + "Elections")
-            .Location(l => l.Zone("Content", "5").Card(S["New Tax Election"], "55"));
+            .Location(l => l.Zone("Content", "5").Card(_newTaxElectionSource, "55"));
 
         return group is null ? Combine(history, added) : Combine(history.OnGroup(group), added.OnGroup(group));
     }
@@ -528,7 +536,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             {
                 model.Rows.Add(new NetPayRowViewModel());
             }
-        }).Prefix(Prefix + "Distribution").Location(l => l.Zone("Content", "7").Card(S["Net Pay"], "60"));
+        }).Prefix(Prefix + "Distribution").Location(l => l.Zone("Content", "7").Card(_netPaySource, "60"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

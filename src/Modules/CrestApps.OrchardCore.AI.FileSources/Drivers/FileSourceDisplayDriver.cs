@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AI.FileSources.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -28,6 +29,9 @@ namespace CrestApps.OrchardCore.AI.FileSources.Drivers;
 /// </remarks>
 internal sealed class FileSourceDisplayDriver : DisplayDriver<FileSource>
 {
+    private static readonly LocalizationSource _ingestionSource = LocalizationSource.Create<FileSourceDisplayDriver>("Ingestion");
+    private static readonly LocalizationSource _figuresSource = LocalizationSource.Create<FileSourceDisplayDriver>("Figures");
+
     private readonly IAIDataSourceStore _dataSourceStore;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -84,11 +88,11 @@ internal sealed class FileSourceDisplayDriver : DisplayDriver<FileSource>
     {
         return Combine(
             Initialize<FileSourceFieldsViewModel>("FileSourceGeneral_Edit", model => PopulateAsync(fileSource, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<FileSourceFieldsViewModel>("FileSourceIngestion_Edit", model => PopulateAsync(fileSource, model))
-                .Location(l => l.Zone("Content", "1.1").Card(S["Ingestion"], "20")),
+                .Location(l => l.Zone("Content", "1.1").Card(_ingestionSource, "20")),
             Initialize<FileSourceFieldsViewModel>("FileSourceFigures_Edit", model => PopulateAsync(fileSource, model))
-                .Location(l => l.Zone("Content", "1.2").Card(S["Figures"], "30")));
+                .Location(l => l.Zone("Content", "1.2").Card(_figuresSource, "30")));
     }
 
     private async ValueTask PopulateAsync(FileSource fileSource, FileSourceFieldsViewModel model)
@@ -145,7 +149,7 @@ internal sealed class FileSourceDisplayDriver : DisplayDriver<FileSource>
 
         if (string.IsNullOrWhiteSpace(model.AIDataSourceId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target File data source is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target file data source is required."]);
         }
 
         if (model.ReindexIntervalMinutes is < 1)

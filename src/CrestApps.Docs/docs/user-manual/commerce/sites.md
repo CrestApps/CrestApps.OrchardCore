@@ -29,11 +29,11 @@ This video shows how to set up a plan that sells a site, the buyer signing up, M
 
 <YouTube video="selling-sites" title="Video of setting up a plan with Tenant Onboarding" start={78} end={125} />
 
-A site plan is an ordinary [subscription plan](subscriptions.md) with the **Tenant Onboarding** part added.
+A site plan is an ordinary [subscription plan](subscriptions.md) with the **Tenant onboarding** part added.
 
 1. Open **Design** → **Content Definition** → **Content Types** and edit your plan type, or create one as described in [Subscriptions](subscriptions.md#create-a-plan-type).
-2. Click **Add Parts**, tick **Tenant Onboarding**, and save.
-3. Open a plan of that type. In **Tenant Onboarding**, pick the **Recipe** the new site is set up from, for example a blog or an agency site. It is required.
+2. Click **Add Parts**, tick **Tenant onboarding**, and save.
+3. Open a plan of that type. In **Tenant onboarding**, pick the **Recipe** the new site is set up from, for example a blog or an agency site. It is required.
 4. Set the price and billing terms as for any plan, then click **Publish**.
 
 When a customer signs up for that plan, the checkout adds a **Your new site** step:
@@ -53,7 +53,7 @@ Everything the customer can fix is checked on this step, before they pay: a take
 
 ### Choose the database new sites use
 
-New sites are created on the database chosen on the **Tenant Onboarding** tab of **Settings** → **Subscriptions** (permission **Manage subscriptions settings**). The buyer never chooses it.
+New sites are created on the database chosen on the **Tenant onboarding** tab of **Settings** → **Subscriptions** (permission **Manage subscriptions settings**). The buyer never chooses it.
 
 | Field | What it does |
 | --- | --- |
@@ -65,7 +65,7 @@ New sites are created on the database chosen on the **Tenant Onboarding** tab of
 
 <YouTube video="selling-sites" title="Video of My Sites" start={183} end={201} />
 
-**My Sites** lists every site the customer bought, and opens the ones that are ready.
+**My sites** lists every site the customer bought, and opens the ones that are ready.
 
 
 | Badge | What it means |
@@ -125,7 +125,7 @@ While it waits, the site's name, URL prefix and domains are held for it, so no o
 
 Once you have created an abandoned job's site by hand:
 
-1. Optionally, type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My Sites**.
+1. Optionally, type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**.
 2. Click **Mark as created**, then click **Mark as created** in the confirmation box.
 
 The job becomes **Created**, and the customer sees the site as **Ready**. Only an **Abandoned** job can be marked as created.

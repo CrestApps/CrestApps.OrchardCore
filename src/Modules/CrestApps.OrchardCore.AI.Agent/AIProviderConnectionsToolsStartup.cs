@@ -28,9 +28,9 @@ public sealed class AIProviderConnectionsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIProviderConnectionsTool>(ListAIProviderConnectionsTool.TheName)
-            .WithTitle(S["List AI Provider Connections"])
+            .WithTitle(S["List AI provider connections"])
             .WithDescription(S["Lists provider connections with provider, name, title, endpoint, authentication type, whether a key is stored, whether the connection comes from configuration (read-only) and which deployments use it. With includeProviders it lists the providers a connection can be created for."])
-            .WithCategory(S["AI Models"])
+            .WithCategory(S["AI models"])
             .Selectable();
     }
 }

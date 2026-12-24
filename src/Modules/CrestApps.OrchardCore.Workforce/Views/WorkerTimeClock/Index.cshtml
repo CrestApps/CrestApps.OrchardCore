@@ -3,7 +3,7 @@
 @inject OrchardCore.Modules.IClock Clock
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceWorkerTimeClock" title="@T["{0}'s Time Clock", Model.Worker.DisplayName]">
+    <breadcrumb name="WorkforceWorkerTimeClock" title="@T["{0}'s time clock", Model.Worker.DisplayName]">
         <breadcrumb-item id="StaffIndex" action="Index" controller="Staff" area="CrestApps.OrchardCore.Staff">@T["Staff"]</breadcrumb-item>
         <breadcrumb-item id="StaffProfile" action="Profile" controller="Staff" area="CrestApps.OrchardCore.Staff" route-id="@Model.Worker.ItemId">@Model.Worker.DisplayName</breadcrumb-item>
     </breadcrumb>
@@ -61,7 +61,7 @@
 
 @if (Model.CanViewRates)
 {
-    <h2 class="h5">@T["Pay Rates"]</h2>
+    <h2 class="h5">@T["Pay rates"]</h2>
     <div class="card text-bg-theme mb-3">
         <div class="card-body">
             @if (Model.Rates.Count == 0)
@@ -84,7 +84,7 @@
                     </tbody>
                 </table>
             }
-            <p class="hint mb-0">@T["Pay is changed in the staff member's Pay card, by people who manage staff pay."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-id="@Model.Worker.ItemId">@T["Open the staff member"]</a></p>
+            <p class="hint mb-0">@T["Pay is changed in the staff member's 'Pay' card, by people who manage staff pay."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-id="@Model.Worker.ItemId">@T["Open the staff member"]</a></p>
         </div>
     </div>
 }

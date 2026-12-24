@@ -24,7 +24,7 @@ internal sealed class TicketResponseTimesReport : IReport
 
     public static string Name => "tickets-response-times";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketResponseTimesReport>("Ticket Response and Resolution Times");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketResponseTimesReport>("Ticket response and resolution times");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketResponseTimesReport>("How long the tickets created in the period waited for a first response and took to solve, by priority, and how many were solved on first contact.");
 

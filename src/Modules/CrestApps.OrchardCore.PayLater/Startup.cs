@@ -55,7 +55,7 @@ public sealed class Startup : StartupBase
 
         services.AddTransactionSource(PayLaterCheckoutPaymentProvider.ProcessorKey, source =>
         {
-            source.DisplayName = LocalizationSource.Create<Startup>("Pay Later");
+            source.DisplayName = LocalizationSource.Create<Startup>("Pay later");
             source.Description = LocalizationSource.Create<Startup>("Outstanding balances committed through the offline Pay Later option.");
         });
 

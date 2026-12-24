@@ -6,7 +6,7 @@
         <label class="ocat-label">@T["Report"]</label>
         <div class="ocat-end">
             <input type="text" class="form-control" value="@Model.FixedReportDisplayName" disabled />
-            <span class="hint">@T["This kind of widget always shows this report. Add the Report widget to choose any report."]</span>
+            <span class="hint">@T["This kind of widget always shows this report. Add the 'Report' widget to choose any report."]</span>
         </div>
     </div>
 }
@@ -19,7 +19,7 @@ else
                 <option value="">@T["Choose a report"]</option>
             </select>
             <span asp-validation-for="ReportName" class="text-danger"></span>
-            <span class="hint">@T["Any report you may view under Reports. Figures, tables and charts all fit; the date range below is the filter."]</span>
+            <span class="hint">@T["Any report you may view under 'Reports'. Figures, tables and charts all fit; the date range below is the filter."]</span>
         </div>
     </div>
 }

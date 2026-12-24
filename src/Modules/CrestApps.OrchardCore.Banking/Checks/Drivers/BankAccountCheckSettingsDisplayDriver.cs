@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class BankAccountCheckSettingsDisplayDriver : DisplayDriver<BankAccount>
 {
+    private static readonly LocalizationSource _checksSource = LocalizationSource.Create<BankAccountCheckSettingsDisplayDriver>("Checks");
+
     private readonly INamedCatalogManager<CheckLayout> _layouts;
 
     internal readonly IStringLocalizer S;
@@ -55,7 +58,7 @@ internal sealed class BankAccountCheckSettingsDisplayDriver : DisplayDriver<Bank
                     .OrderBy(layout => layout.Name, StringComparer.OrdinalIgnoreCase)
                     .Select(layout => new SelectListItem(layout.Name, layout.ItemId, layout.ItemId == settings.DefaultLayoutId)),
             ];
-        }).Location(l => l.Zone("Content", "25").Card(S["Checks"], "40"));
+        }).Location(l => l.Zone("Content", "25").Card(_checksSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BankAccount account, UpdateEditorContext context)

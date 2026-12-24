@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -22,6 +23,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 /// </summary>
 internal sealed class MessagingRoutingRuleDisplayDriver : DisplayDriver<MessagingRoutingRule>
 {
+    private static readonly LocalizationSource _whenTheRuleAppliesSource = LocalizationSource.Create<MessagingRoutingRuleDisplayDriver>("When the rule applies");
+    private static readonly LocalizationSource _conversationsTheRuleTakesSource = LocalizationSource.Create<MessagingRoutingRuleDisplayDriver>("Conversations the rule takes");
+    private static readonly LocalizationSource _whoGetsTheConversationSource = LocalizationSource.Create<MessagingRoutingRuleDisplayDriver>("Who gets the conversation");
+
     private readonly IMessagingChannelResolver _channelResolver;
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
     private readonly IActivityQueueManager _queueManager;
@@ -92,13 +97,13 @@ internal sealed class MessagingRoutingRuleDisplayDriver : DisplayDriver<Messagin
         // One shape per card; each reads only the option lists its own fields need.
         return Combine(
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleGeneral_Edit", model => PopulateAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleTriggers_Edit", model => PopulateAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "2").Card(S["When the Rule Applies"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_whenTheRuleAppliesSource, "20")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleScope_Edit", model => PopulateScopeAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "3").Card(S["Conversations the Rule Takes"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_conversationsTheRuleTakesSource, "30")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleCandidates_Edit", model => PopulateCandidatesAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "4").Card(S["Who Gets the Conversation"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_whoGetsTheConversationSource, "40")));
     }
 
     /// <inheritdoc/>

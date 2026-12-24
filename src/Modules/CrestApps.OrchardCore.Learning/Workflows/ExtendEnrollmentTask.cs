@@ -31,7 +31,7 @@ public sealed class ExtendEnrollmentTask : EnrollmentTaskActivity<ExtendEnrollme
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Extend Access or Due Date"];
+    public override LocalizedString DisplayText => S["Extend access or due date"];
 
     /// <summary>
     /// Gets or sets the new end of access, an ISO 8601 time in a Liquid expression.

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Infrastructure.Html;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionEndingsDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _endingsSource = LocalizationSource.Create<SurveyDefinitionEndingsDisplayDriver>("Endings");
+
     private readonly ISurveyControlRegistry _registry;
     private readonly IHtmlSanitizerService _htmlSanitizer;
 
@@ -39,7 +42,7 @@ internal sealed class SurveyDefinitionEndingsDisplayDriver : DisplayDriver<Surve
             model.EndingRules = definition.Endings.Select(ending => SurveyRuleJson.Write(ending.Condition?.Rule)).ToList();
             model.DefaultEndingId = definition.Endings.FirstOrDefault(ending => ending.IsDefault)?.Id;
             model.Sources = SurveyRuleSources.Build(definition, _registry, int.MaxValue);
-        }).Location(l => l.Zone("Content", "1").Tab(S["Endings"], "3").Card(S["Endings"], "10"));
+        }).Location(l => l.Zone("Content", "1").Tab(_endingsSource, "3").Card(_endingsSource, "10"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

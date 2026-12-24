@@ -17,7 +17,7 @@
 }
 else if (Model.CanMark)
 {
-    <p class="text-body-secondary">@T["Mark each learner Attended, Partly attended with the minutes, or Absent, then save. An attendance that counts completes the class item for the learner."]</p>
+    <p class="text-body-secondary">@T["Mark each learner 'Attended', 'Partly attended' with the minutes, or 'Absent', then save. An attendance that counts completes the class item for the learner."]</p>
 }
 
 <h2 class="h5">@T["Registered"]</h2>
@@ -44,7 +44,7 @@ else if (Model.CanMark)
     @if (Model.CanMark)
     {
         <div class="action-bar-bottom">
-            <button class="btn btn-primary" type="submit">@T["Save Attendance"]</button>
+            <button class="btn btn-primary" type="submit">@T["Save attendance"]</button>
             <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-classItemId="@classItemId">@T["Back"]</a>
         </div>
     }

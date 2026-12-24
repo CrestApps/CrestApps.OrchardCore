@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<McpResourceDisplayDriver>("Source");
+
     private readonly McpOptions _mcpOptions;
 
     internal readonly IStringLocalizer S;
@@ -64,9 +67,9 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
     {
         return Combine(
             Initialize<McpResourceFieldsViewModel>("McpResourceGeneral_Edit", model => Populate(entry, context.IsNew, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<McpResourceFieldsViewModel>("McpResourceSource_Edit", model => Populate(entry, context.IsNew, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Source"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_sourceSource, "20")));
     }
 
     private void Populate(McpResource entry, bool isNew, McpResourceFieldsViewModel model)
@@ -112,12 +115,12 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Display Text is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The display text is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The Name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
         }
 
         entry.DisplayText = model.DisplayText ?? string.Empty;

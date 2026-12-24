@@ -38,7 +38,7 @@ The restriction uses the **Role Picker** part from [Roles and Permissions](roles
 1. Open **Content** → **Content Definition** → **Content Types** and edit the content type.
 2. If it does not have the **Role Picker** part yet, click **Add Parts**, tick **Role Picker**, and save.
 3. Click **Add & Configure** next to **Role Picker**, or edit the **Role Picker** part on the content type.
-   Leave **Display Name** empty to show editors **Which roles can see this content** above the picker, or give it a name of your own.
+   Leave **Display name** empty to show editors **Which roles can see this content** above the picker, or give it a name of your own.
 4. Tick **Restrict content?**. Its hint reads: *When checked, only users in the selected roles will be allowed to access this content.*
 5. Set the picker's other options (**Exclude roles**, **Required?**, **Allow multiple?**, **Hint**). They are described on [Roles and Permissions](roles.md#add-the-role-picker-to-a-content-type).
 6. Save.
@@ -52,7 +52,7 @@ Editors see **Which roles can see this content** unless you name the part, so a 
 <YouTube video="content-access-control" title="Video of picking the roles that may view an item" start={144} end={195} />
 
 1. Create or edit an item of that content type.
-2. In the role picker, search for and tick the roles that may view the item. When more than one role is allowed, **Select All** and **Deselect All** change every role at once.
+2. In the role picker, search for and tick the roles that may view the item. When more than one role is allowed, **Select all** and **Deselect All** change every role at once.
 3. Save or publish the item.
 
 To lift the restriction from one item, untick all its roles and save. To lift it from the whole content type, untick **Restrict content?** on the part.

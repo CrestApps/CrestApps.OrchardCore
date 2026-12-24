@@ -11,7 +11,7 @@ A conversation nobody owns waits in the inbox until someone claims it. That incl
 
 | | |
 | --- | --- |
-| **Menu** | **Messaging** → **Routing Rules** |
+| **Menu** | **Messaging** → **Routing rules** |
 | **Permission** | Manage messaging routing rules |
 | **Feature** | Omnichannel Messaging Workspace |
 
@@ -29,7 +29,7 @@ Rules work on every channel. Leave **Channels** empty and a channel you add late
 
 ## Create a rule
 
-Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**. The editor has four cards: **General**, **When the Rule Applies**, **Conversations the Rule Takes** and **Who Gets the Conversation**.
+Open **Messaging** → **Routing rules** and choose **Add routing rule**. The editor has four cards: **General**, **When the rule applies**, **Conversations the rule takes** and **Who gets the conversation**.
 
 ### General
 
@@ -121,11 +121,11 @@ The conversation is assigned to the agent, who is notified as with any other con
 
 You have a workflow that texts new leads from the *Sales* number, and you want replies to reach whoever on the sales team is in the inbox.
 
-1. Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**.
+1. Open **Messaging** → **Routing rules** and choose **Add routing rule**.
 2. **Name** it *Lead replies to sales*, and set **Order** to *10*.
-3. Under **When the Rule Applies**, keep **A contact replies to a conversation nobody owns** and **A contact's message is still waiting for a person** ticked, and set **Wait (minutes)** to *5*.
-4. Under **Conversations the Rule Takes**, set **Business numbers and addresses** to the *Sales* number.
-5. Under **Who Gets the Conversation**, choose **Members of teams**, pick the sales team, and choose **Least busy**.
+3. Under **When the rule applies**, keep **A contact replies to a conversation nobody owns** and **A contact's message is still waiting for a person** ticked, and set **Wait (minutes)** to *5*.
+4. Under **Conversations the rule takes**, set **Business numbers and addresses** to the *Sales* number.
+5. Under **Who gets the conversation**, choose **Members of teams**, pick the sales team, and choose **Least busy**.
 6. Keep both checkboxes ticked and save.
 
 When a lead replies, the rule picks the least busy sales agent who is in the inbox. If no one is, the conversation stays in the inbox, and five minutes later the rule tries again and gives it to the first agent who has arrived.

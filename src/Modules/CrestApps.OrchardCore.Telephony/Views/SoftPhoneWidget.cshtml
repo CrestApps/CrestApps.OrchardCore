@@ -113,7 +113,7 @@
             ["disconnectedHub"] = T["Disconnected"].Value,
             ["reconnecting"] = T["Reconnecting..."].Value,
             ["poorConnection"] = T["Poor connection"].Value,
-            ["notReady"] = T["Not Ready"].Value,
+            ["notReady"] = T["Not ready"].Value,
             ["notConfigured"] = T["No provider is configured. To use the soft phone enable at least one provider and update the site settings by setting the default phone provider."].Value,
             ["notConnected"] = T["Not connected"].Value,
             ["invalidNumber"] = T["Enter a valid phone number to call."].Value,
@@ -194,11 +194,11 @@
             ["activeCalls"] = T["Active calls"].Value,
             ["selectCallsToMerge"] = T["Select at least two calls to conference."].Value,
             ["selectCall"] = T["Select {0}"].Value,
-            ["mergeCalls"] = T["Merge Calls"].Value,
+            ["mergeCalls"] = T["Merge calls"].Value,
             ["mergeSelectedCalls"] = T["Merge {0} calls"].Value,
             ["mergeSelectHint"] = T["Tick two or more calls to merge them."].Value,
             ["mergeSummary"] = T["Join {0} in one conference."].Value,
-            ["addToConference"] = T["Add to Conference"].Value,
+            ["addToConference"] = T["Add to conference"].Value,
             ["addToConferenceSummary"] = T["Add {0} to the conference."].Value,
             ["selectAllCalls"] = T["Select all"].Value,
             ["cannotMergeBrowserCall"] = T["A call dialed from this phone cannot be merged into a conference."].Value,
@@ -212,22 +212,22 @@
             ["unmute"] = T["Unmute"].Value,
             ["hold"] = T["Hold"].Value,
             ["resume"] = T["Resume"].Value,
-            ["hangup"] = T["Hang Up"].Value,
+            ["hangup"] = T["Hang up"].Value,
             ["leaveConference"] = T["Leave"].Value,
             ["leaveConferenceTitle"] = T["Leave the conference. The others stay connected."].Value,
             ["showKeypad"] = T["Show the keypad to send digits"].Value,
             ["hideKeypad"] = T["Hide the keypad"].Value,
-            ["addCall"] = T["Add Call"].Value,
+            ["addCall"] = T["Add call"].Value,
             ["addCallTitle"] = T["Put this call on hold and dial another number"].Value,
             ["addCallNeedsHold"] = T["This phone cannot hold the call, so another call cannot be added."].Value,
-            ["backToCall"] = T["Back to Call"].Value,
-            ["endAllCalls"] = T["End All"].Value,
+            ["backToCall"] = T["Back to call"].Value,
+            ["endAllCalls"] = T["End all"].Value,
             ["endAllCallsTitle"] = T["Hang up every call"].Value,
             ["endAllCallsConfirm"] = T["Hang up all {0} calls?"].Value,
-            ["endForAll"] = T["End for All"].Value,
+            ["endForAll"] = T["End for all"].Value,
             ["endForAllTitle"] = T["End the conference for everyone in it"].Value,
             ["endForAllConfirm"] = T["End the call for everyone? All {0} participants will be disconnected."].Value,
-            ["keepTalking"] = T["Keep Talking"].Value,
+            ["keepTalking"] = T["Keep talking"].Value,
             ["lineActive"] = T["Active"].Value,
             ["connectPrompt"] = T["Connect your account to the telephony provider to start making calls."].Value,
             ["connectUnavailable"] = T["The connection could not be started. Refresh the page and try again."].Value,
@@ -271,7 +271,7 @@
             ["answer"] = T["Answer"].Value,
             ["voicemail"] = T["Send to voicemail"].Value,
             ["ignore"] = T["Ignore"].Value,
-            ["answerAndOpen"] = T["Answer & open"].Value,
+            ["answerAndOpen"] = T["Answer and open"].Value,
             ["answering"] = T["Answering…"].Value,
             ["answerTimedOut"] = T["Your phone could not connect in time. Try answering again."].Value,
             ["open"] = T["Open"].Value,
@@ -281,11 +281,11 @@
             ["browserAudioUnavailable"] = T["The configured browser audio adapter is unavailable."].Value,
             ["micPermissionDenied"] = T["Microphone access is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then retry."].Value,
             ["micNotFound"] = T["No microphone was found. Connect a microphone, then retry."].Value,
-            ["micSystemDenied"] = T["Your computer is blocking the browser from using the microphone. On Windows, open Settings > Privacy & security > Microphone and allow microphone access for desktop apps and your browser; on a Mac, allow your browser under System Settings > Privacy & Security > Microphone. Then retry."].Value,
-            ["micPromptDismissed"] = T["The browser asked to use the microphone, but the request was dismissed. Click Retry and choose Allow."].Value,
-            ["micInsecure"] = T["The microphone only works on a secure (https) address. Open this site over https, then retry."].Value,
+            ["micSystemDenied"] = T["Your computer is blocking the browser from using the microphone. On Windows, open 'Settings' > 'Privacy and security' > 'Microphone' and allow microphone access for desktop apps and your browser; on a Mac, allow your browser under 'System Settings' > 'Privacy and Security' > 'Microphone'. Then retry."].Value,
+            ["micPromptDismissed"] = T["The browser asked to use the microphone, but the request was dismissed. Click 'Retry' and choose 'Allow'."].Value,
+            ["micInsecure"] = T["The microphone only works on a secure (HTTPS) address. Open this site over HTTPS, then retry."].Value,
             ["micPolicyBlocked"] = T["This page is not allowed to use the microphone: the browser, or the page it is shown inside, blocks it."].Value,
-            ["micInUse"] = T["The microphone could not be started. Another application (such as Teams or Zoom) may be using it, or the device stopped responding. Close that application or reconnect the microphone, then retry."].Value,
+            ["micInUse"] = T["The microphone could not be started. Another application (such as teams or zoom) may be using it, or the device stopped responding. Close that application or reconnect the microphone, then retry."].Value,
             ["micUnknown"] = T["The microphone could not be started."].Value,
             ["micBrowserError"] = T["Browser error:"].Value,
             ["defaultMicrophone"] = T["Default microphone"].Value,
@@ -344,7 +344,7 @@
     <div class="telephony-soft-phone__panel" data-telephony-panel hidden>
         <audio data-telephony-remote-audio autoplay></audio>
         <div class="telephony-soft-phone__header" data-telephony-drag-handle>
-            <span class="telephony-soft-phone__header-status" data-telephony-status>@T["Not Ready"]</span>
+            <span class="telephony-soft-phone__header-status" data-telephony-status>@T["Not ready"]</span>
             @if (Model.HeaderActions != null)
             {
                 @await DisplayAsync(Model.HeaderActions)
@@ -360,8 +360,8 @@
             <button type="button"
                     class="telephony-soft-phone__icon-btn"
                     data-telephony-disconnect
-                    title="@T["Disconnect Provider"]"
-                    aria-label="@T["Disconnect Provider"]"
+                    title="@T["Disconnect provider"]"
+                    aria-label="@T["Disconnect provider"]"
                     hidden>
                 <i class="fa-solid fa-link-slash"></i>
             </button>
@@ -374,7 +374,7 @@
             <p class="telephony-soft-phone__connect-text">@T["Connect your account to the telephony provider to start making calls."]</p>
             <div class="telephony-soft-phone__connect-error alert alert-danger" data-telephony-connect-error hidden></div>
             <button type="button" class="telephony-soft-phone__connect-btn btn btn-primary" data-telephony-connect>
-                <i class="fa-solid fa-link"></i> @T["Connect to Provider"]
+                <i class="fa-solid fa-link"></i> @T["Connect to provider"]
             </button>
         </div>
 
@@ -428,7 +428,7 @@
                         <option value="medium">@T["Medium"]</option>
                         <option value="high">@T["High"]</option>
                     </select>
-                    <small class="telephony-soft-phone__settings-hint">@T["How firmly the room is cut while you are not speaking. Use High on a loud floor. Use Low if the caller says the start or end of your words is cut off."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["How firmly the room is cut while you are not speaking. Use 'High' on a loud floor. Use 'Low' if the caller says the start or end of your words is cut off."]</small>
                 </label>
                 <label class="telephony-soft-phone__setting">
                     <span class="telephony-soft-phone__setting-label">
@@ -438,14 +438,14 @@
                         <option value="gtcrn">@T["Enhanced"]</option>
                         <option value="rnnoise">@T["Light"]</option>
                     </select>
-                    <small class="telephony-soft-phone__settings-hint">@T["Enhanced removes more background voices. Choose Light if the caller hears your voice crackle or break up, which can happen on an older computer."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["'Enhanced' removes more background voices. Choose 'Light' if the caller hears your voice crackle or break up, which can happen on an older computer."]</small>
                 </label>
                 <div data-telephony-voice-isolation-only>
                     <label class="telephony-soft-phone__setting telephony-soft-phone__setting--check">
                         <input type="checkbox" class="form-check-input" data-telephony-voice-isolation-auto-level checked>
                         <span class="telephony-soft-phone__setting-label">@T["Automatic voice level"]</span>
                     </label>
-                    <small class="telephony-soft-phone__settings-hint">@T["Raises a quiet voice to a normal level while you speak, and leaves the room alone while you listen. Turn it off only if you prefer to set your level yourself with Microphone boost."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["Raises a quiet voice to a normal level while you speak, and leaves the room alone while you listen. Turn it off only if you prefer to set your level yourself with 'Microphone boost'."]</small>
                 </div>
                 <label class="telephony-soft-phone__setting telephony-soft-phone__setting--check">
                     <input type="checkbox" class="form-check-input" data-telephony-processing-ec checked>
@@ -499,9 +499,9 @@
                     </span>
                     <select class="form-select form-select-sm" data-telephony-signaling-region aria-label="@T["Region"]">
                         <option value="">@T["Automatic"]</option>
-                        <option value="us-west">@T["US West"]</option>
-                        <option value="us-central">@T["US Central"]</option>
-                        <option value="us-east">@T["US East"]</option>
+                        <option value="us-west">@T["US west"]</option>
+                        <option value="us-central">@T["US central"]</option>
+                        <option value="us-east">@T["US east"]</option>
                         <option value="ca-central">@T["Canada Central"]</option>
                         <option value="eu">@T["Europe"]</option>
                         <option value="apac">@T["Asia Pacific"]</option>
@@ -532,7 +532,7 @@
                             aria-pressed="false"
                             title="@T["Switch between dialing a phone number and an internal extension."]">
                         <i class="fa-solid fa-hashtag" aria-hidden="true"></i>
-                        <span data-telephony-dial-mode-label>@T["Dial Extension"]</span>
+                        <span data-telephony-dial-mode-label>@T["Dial extension"]</span>
                     </button>
                 </div>
                 <div class="telephony-soft-phone__extension-hint" data-telephony-extension-hint aria-live="polite" hidden></div>
@@ -545,7 +545,7 @@
                         class="telephony-soft-phone__mic-retry btn btn-sm btn-outline-primary"
                         data-telephony-mic-retry
                         hidden>
-                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> @T["Retry Microphone"]
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> @T["Retry microphone"]
                 </button>
 
 
@@ -568,7 +568,7 @@
                    call over in a second, quieter one (see Assets/js/soft-phone/in-call-controls.js). *@
                 <div class="telephony-soft-phone__actions">
                     <div class="telephony-soft-phone__call-controls" data-telephony-call-controls role="group" aria-label="@T["Call controls"]" hidden>
-                        <button type="button" class="telephony-soft-phone__control" data-telephony-mute title="@T["Mute Your Microphone"]" hidden>
+                        <button type="button" class="telephony-soft-phone__control" data-telephony-mute title="@T["Mute your microphone"]" hidden>
                             <span class="telephony-soft-phone__control-icon"><i class="fa-solid fa-microphone-slash" aria-hidden="true"></i></span>
                             <span class="telephony-soft-phone__control-label">@T["Mute"]</span>
                         </button>
@@ -588,9 +588,9 @@
                             <span class="telephony-soft-phone__control-icon"><i class="fa-solid fa-grip" aria-hidden="true"></i></span>
                             <span class="telephony-soft-phone__control-label">@T["Keypad"]</span>
                         </button>
-                        <button type="button" class="telephony-soft-phone__control telephony-soft-phone__control--hangup" data-telephony-hangup title="@T["Hang Up"]" aria-label="@T["Hang Up"]" hidden>
+                        <button type="button" class="telephony-soft-phone__control telephony-soft-phone__control--hangup" data-telephony-hangup title="@T["Hang up"]" aria-label="@T["Hang up"]" hidden>
                             <span class="telephony-soft-phone__control-icon"><i class="fa-solid fa-phone-slash" aria-hidden="true"></i></span>
-                            <span class="telephony-soft-phone__control-label" data-telephony-hangup-label>@T["Hang Up"]</span>
+                            <span class="telephony-soft-phone__control-label" data-telephony-hangup-label>@T["Hang up"]</span>
                         </button>
                     </div>
 
@@ -601,11 +601,11 @@
                         </button>
                         <button type="button" class="telephony-soft-phone__option" data-telephony-add-call title="@T["Put this call on hold and dial another number"]" hidden>
                             <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
-                            <span>@T["Add Call"]</span>
+                            <span>@T["Add call"]</span>
                         </button>
-                        <button type="button" class="telephony-soft-phone__option telephony-soft-phone__option--danger" data-telephony-hangup-all title="@T["Hang Up Every Call"]" hidden>
+                        <button type="button" class="telephony-soft-phone__option telephony-soft-phone__option--danger" data-telephony-hangup-all title="@T["Hang up every call"]" hidden>
                             <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
-                            <span data-telephony-hangup-all-label>@T["End All"]</span>
+                            <span data-telephony-hangup-all-label>@T["End all"]</span>
                         </button>
                     </div>
 
@@ -615,7 +615,7 @@
                         </button>
                         <button type="button" class="telephony-soft-phone__option" data-telephony-add-call-cancel title="@T["Take the held call off hold and go back to it"]" hidden>
                             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                            <span>@T["Back to Call"]</span>
+                            <span>@T["Back to call"]</span>
                         </button>
                     </div>
                 </div>
@@ -668,7 +668,7 @@
                            placeholder="@T["Audio test destination (optional)"]"
                            aria-label="@T["Audio test destination"]" />
                     <div class="telephony-soft-phone__diag-actions">
-                        <button type="button" class="btn btn-sm btn-secondary" data-telephony-diag-run>@T["Run Audio Test"]</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-telephony-diag-run>@T["Run audio test"]</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-telephony-diag-dump>@T["Dump SDP/stats"]</button>
                     </div>
                     <div class="telephony-soft-phone__diag-status" data-telephony-diag-status></div>
@@ -695,7 +695,7 @@
             <button type="button" class="telephony-soft-phone__tab" data-telephony-tab="voicemail" aria-selected="false">
                 <i class="fa-solid fa-voicemail"></i>
                 <span>@T["Voicemail"]</span>
-                <span class="telephony-soft-phone__tab-badge" data-telephony-voicemail-badge hidden aria-label="@T["Unread Voicemails"]"></span>
+                <span class="telephony-soft-phone__tab-badge" data-telephony-voicemail-badge hidden aria-label="@T["Unread voicemails"]"></span>
             </button>
             <button type="button" class="telephony-soft-phone__tab" data-telephony-tab="diagnostics" data-telephony-diagnostics-tab aria-selected="false" hidden>
                 <i class="fa-solid fa-wave-square"></i>

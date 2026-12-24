@@ -22,7 +22,7 @@ This video shows how to enroll a learner, find enrollments and follow a learner'
 
 ## Enroll a learner
 
-1. Go to **Learning** → **Enrollments** and select **Enroll a Learner**.
+1. Go to **Learning** → **Enrollments** and select **Enroll a learner**.
 2. Search for the **Learner** and choose the **Course**.
 3. Under **Dates**, set when **Access ends** and when the course is **Due**, in your time zone, or leave them empty.
 4. Tick **Skip prerequisites** to enroll someone who does not meet this course's prerequisites: the courses, certifications or skills it asks for first.
@@ -86,10 +86,10 @@ The person's enrollments are also on their user page and, for staff, on the **Le
 The card **Change the enrollment** comes above **Progress**; a completed enrollment has no such card. In it:
 
 - **Approve** or **Reject** a request to join a course that needs approval. Rejecting needs a reason. The course's instructors and assistants get a notification when someone asks to join; for a course without them, the people who may manage every enrollment, and the administrators, get it.
-- **Mark Complete** on a lesson completes it for the learner, with a reason, such as training done on paper.
-- **Approve the Completion** of a course that needs a staff member to approve it.
+- **Mark complete** on a lesson completes it for the learner, with a reason, such as training done on paper.
+- **Approve the completion** of a course that needs a staff member to approve it.
 - **Change the status, with a reason**: choose **Suspend**, **Mark completed** or **Withdraw**; a suspended enrollment can be made active again.
-- **Change the dates, with a reason**: extend access or move the due date, then select **Save Dates**.
+- **Change the dates, with a reason**: extend access or move the due date, then select **Save dates**.
 
 Each change is kept in the history and, with Audit Trail on, in the Audit Trail.
 
@@ -99,7 +99,7 @@ The video shows approving a request, changing the status and the dates, and comp
 
 ## Reviews after completion
 
-If a quiz result a completed enrollment rests on is voided or lowered later, the enrollment stays completed and shows **Needs review**. Filter the list by **Needs review**, open the enrollment, decide what follows (such as booking a retake) and **Clear the Review** with a note. The course's instructors get a notification when a review is needed.
+If a quiz result a completed enrollment rests on is voided or lowered later, the enrollment stays completed and shows **Needs review**. Filter the list by **Needs review**, open the enrollment, decide what follows (such as booking a retake) and **Clear the review** with a note. The course's instructors get a notification when a review is needed.
 
 <YouTube video="learning-enrollment-changes" title="Video of reviews after completion" start={230} end={263} />
 
@@ -119,7 +119,7 @@ The video shows the notices a learner gets and the reminders that come before a 
 
 ## Workflows
 
-With **Workflows** on, an enrollment can start a workflow and a workflow can change one. The events are **Enrollment Requested**, **Learner Enrolled**, **Enrollment Status Changed**, **Course Started**, **Course Item Completed**, **Course Completed**, **Access Expiring** and **Learner Inactive**; each can be limited to some courses. The tasks are **Enroll User**, **Approve Enrollment**, **Reject Enrollment**, **Change Enrollment Status**, **Extend Access or Due Date** and **Mark Course Item Complete**. With **Webhooks** on, the webhook events are **Learner enrolled** and **Course completed**.
+With **Workflows** on, an enrollment can start a workflow and a workflow can change one. The events are **Enrollment requested**, **Learner enrolled**, **Enrollment status changed**, **Course started**, **Course item completed**, **Course completed**, **Access expiring** and **Learner inactive**; each can be limited to some courses. The tasks are **Enroll user**, **Approve enrollment**, **Reject enrollment**, **Change enrollment status**, **Extend access or due date** and **Mark course item complete**. With **Webhooks** on, the webhook events are **Learner enrolled** and **Course completed**.
 
 <YouTube video="learning-enrollment-workflows-and-notifications" title="Video of the workflow events" start={148} end={202} />
 

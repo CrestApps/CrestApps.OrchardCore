@@ -33,7 +33,7 @@ public sealed class PaymentTermsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Payment Terms"], S["Payment Terms"].PrefixPosition("7"), terms => terms
+                .Add(S["Payment terms"], S["Payment terms"].PrefixPosition("7"), terms => terms
                     .Id("paymentTerms")
                     .Action("Index", "PaymentTerms", _routeValues)
                     .Permission(TransactionsPermissions.ManagePaymentTerms)

@@ -85,7 +85,7 @@ These design members give viewers the controls analysts know from Tableau. All o
 
 | Member | Effect |
 | --- | --- |
-| `ReportDesign.RunOnRequest` | Opens the report with its filters only, until the viewer clicks **Run Report**. Exports, workflows, share link exports and the Custom Report widget always run it. |
+| `ReportDesign.RunOnRequest` | Opens the report with its filters only, until the viewer clicks **Run report**. Exports, workflows, share link exports and the Custom Report widget always run it. |
 | `ReportColumnDefinition.Link` (`ReportColumnLink`: `url`, `text`, `openInNewTab`) | Renders each cell as a link. `{value}` is the cell's raw value and `{columnId}` another column of the row (hidden columns included). Values are URL-encoded (`@` and `+` stay in `mailto:` and `tel:` addresses) unless the whole address is one placeholder. `ReportValue.Link` renders only site paths and `http`, `https`, `mailto` and `tel` addresses; exports write the text. |
 | `ReportVisualDefinition.AllowSorting` | Adds a sort button to each header of a table (not a cross-tab). The document builder sorts the rows the table shows, after `limit`, and sets `ReportColumn.SortKey` and `ReportColumn.Sort`. |
 | `ReportFilterDefinition.OptionSource` (`ReportFilterOptionSource`: `kind` `Data`, `DataSet` or `List`; `source`, `dataSet`, `valueField`, `textField`; `items` of `value` and `text`) | Where a drop-down or multi-select filter takes its choices. A `DataSet` source is read as a small grouped query with the report owner's access (distinct value and text pairs sorted by text, at most `MaxFilterOptions`); a `List` is typed in the designer. Such filters don't stop a data source from grouping rows itself. |

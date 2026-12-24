@@ -1,8 +1,8 @@
 @model ReportGroupEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="@(Model.IsNew ? "ReportGroupsCreate" : "ReportGroupsEdit")" title="@(Model.IsNew ? T["New Report Group"] : T["Edit Report Group '{0}'", Model.DisplayText ?? string.Empty])">
-        <breadcrumb-item id="ReportGroupsIndex" action="Index" controller="ReportGroups" area="@ReportsConstants.Feature" permission="@ReportDesignerPermissions.ManageReportGroups.Name">@T["Report Groups"]</breadcrumb-item>
+    <breadcrumb name="@(Model.IsNew ? "ReportGroupsCreate" : "ReportGroupsEdit")" title="@(Model.IsNew ? T["New report group"] : T["Edit report group '{0}'", Model.DisplayText ?? string.Empty])">
+        <breadcrumb-item id="ReportGroupsIndex" action="Index" controller="ReportGroups" area="@ReportsConstants.Feature" permission="@ReportDesignerPermissions.ManageReportGroups.Name">@T["Report groups"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

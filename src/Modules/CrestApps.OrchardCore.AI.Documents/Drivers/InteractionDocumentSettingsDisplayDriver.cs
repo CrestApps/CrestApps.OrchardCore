@@ -11,6 +11,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Indexing;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,8 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 /// </summary>
 public sealed class InteractionDocumentSettingsDisplayDriver : SiteDisplayDriver<InteractionDocumentSettings>
 {
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<InteractionDocumentSettingsDisplayDriver>("Documents");
+
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -69,7 +72,7 @@ public sealed class InteractionDocumentSettingsDisplayDriver : SiteDisplayDriver
             var items = await _indexProfileStore.GetByTypeAsync(AIConstants.AIDocumentsIndexingTaskType);
 
             viewModel.IndexProfiles = items.Select(x => new SelectListItem(x.Name, x.Name));
-        }).Location(l => l.Zone("Content", "5").Card(S["Documents"], "1"))
+        }).Location(l => l.Zone("Content", "5").Card(_documentsSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageChatInteractionSettings));
     }

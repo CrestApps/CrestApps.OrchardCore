@@ -126,6 +126,8 @@ internal sealed class GarnishmentsDeploymentSource : DeploymentSourceBase<Garnis
 
 internal sealed class GarnishmentsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, GarnishmentsDeploymentStep>
 {
+    private static readonly LocalizationSource _garnishmentOrdersSource = LocalizationSource.Create<GarnishmentsDeploymentStepDisplayDriver>("Garnishment orders");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -144,7 +146,7 @@ internal sealed class GarnishmentsDeploymentStepDisplayDriver : DisplayDriver<De
             View("GarnishmentsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(GarnishmentsDeploymentStep step, BuildEditorContext context)
-        => Initialize<GarnishmentsDeploymentStepViewModel>("GarnishmentsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(S["Garnishment Orders"], "10"));
+        => Initialize<GarnishmentsDeploymentStepViewModel>("GarnishmentsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(_garnishmentOrdersSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(GarnishmentsDeploymentStep step, UpdateEditorContext context)
     {

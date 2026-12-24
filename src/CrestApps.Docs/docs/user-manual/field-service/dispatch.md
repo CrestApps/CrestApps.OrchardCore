@@ -11,7 +11,7 @@ A visit is one trip to do a work order's job. Dispatch finds who can do it, book
 
 | | |
 | --- | --- |
-| **Menu** | **Field Service** → **Dispatch Board**, Visits; **Settings** → **Dispatch** |
+| **Menu** | **Field Service** → **Dispatch board**, Visits; **Settings** → **Dispatch** |
 | **Permission** | Dispatch visits, or View visits and the dispatch board to see them; Manage dispatch settings for the settings |
 | **Feature** | Dispatch, with Workforce Shift Planning for shifts; SignalR for a board that updates by itself |
 
@@ -25,23 +25,23 @@ A visit is one trip to do a work order's job. Dispatch finds who can do it, book
 
 <YouTube video="field-service-administration" title="Video of the sample and the Get Started checklist" start={140} end={197} />
 
-**Get Started** on the dispatch board opens a checklist of what to set up, in order, with what is there now. To try field service with a sample team, territories, assets and work order types, run the **Field service sample** under **Tools** → **Recipes**, then publish a schedule for its Field Operations team.
+**Get started** on the dispatch board opens a checklist of what to set up, in order, with what is there now. To try field service with a sample team, territories, assets and work order types, run the **Field service sample** under **Tools** → **Recipes**, then publish a schedule for its Field Operations team.
 
 - Technicians are staff members with the **Technician** capability (**Settings** → **Dispatch** → **Dispatch staff with**), in a team with published shifts. Give them a home base, or their team a place, so travel is counted from there.
-- On a work order type, under **Who Can Do It**, choose the skills the job needs (with the lowest level) and the certifications the technician must hold.
-- On a territory's page (**Field Service** → **Territories**), choose under **Who Serves It** the technicians and teams that work there.
+- On a work order type, under **Who can do it**, choose the skills the job needs (with the lowest level) and the certifications the technician must hold.
+- On a territory's page (**Field service** → **Territories**), choose under **Who serves it** the technicians and teams that work there.
 - On a work order, place the job on the map: click the map under the address, or drag the pin. Without a pin, the address is placed in the background when a geocoding provider is set.
 
 ## Schedule a visit
 
 <YouTube video="field-service-dispatch-board" title="Video of scheduling a visit" start={145} end={231} />
 
-Every new work order gets an unscheduled visit. Work orders made before Dispatch was on get theirs from **Field Service** → **Visits**: select **Make their visits**.
+Every new work order gets an unscheduled visit. Work orders made before Dispatch was on get theirs from **Field service** → **Visits**: select **Make their visits**.
 
 <YouTube video="field-service-dispatch-in-the-field" title="Video of the visits list" start={173} end={211} />
 
 1. Open the visit from the work order's **Visits** panel, the visits list or the board.
-2. Under **Schedule It**, choose the day and select **Find Technicians**. The best technicians are listed with their **Earliest** start, the **Travel** there, a **Score** (hover it to see what it is made of) and **To know**, a warning when there is one. **Ruled out** says why the others can't.
+2. Under **Schedule it**, choose the day and select **Find technicians**. The best technicians are listed with their **Earliest** start, the **Travel** there, a **Score** (hover it to see what it is made of) and **To know**, a warning when there is one. **Ruled out** says why the others can't.
 3. Select **Assign** next to one. Or choose who and when yourself under **Or choose who**; the first one chosen leads.
 
 The visit gets an arrival window to tell the customer, the job shows on the technician's calendar, and the work order becomes *Scheduled*. If the technician isn't free then, the page says who or what is in the way.
@@ -50,19 +50,19 @@ The visit gets an arrival window to tell the customer, the job shows on the tech
 
 <YouTube video="field-service-dispatch-board" title="Video of the dispatch board" start={231} end={292} />
 
-**Field Service** → **Dispatch Board** shows a day:
+**Field service** → **Dispatch board** shows a day:
 
 - a row for each technician, with their shift in green, time off hatched, their visits colored by status, and a dashed bar for the trip before each;
 - the unscheduled visits on the right, most urgent first;
 - every visit on the map.
 
-Drag a visit onto a technician's row at the time it should start to schedule or move it. Select **Find technician** on an unscheduled one to see the best choices and assign with a click. Choose another day with the arrows or the date, or go back with **Today**, and a team to see only its technicians; the list next to it chooses which capability the board shows (**Technicians** by default). **Visits** opens the list of visits and **Get Started** the checklist. With SignalR on, the board shows **Live** and changes as others work.
+Drag a visit onto a technician's row at the time it should start to schedule or move it. Select **Find technician** on an unscheduled one to see the best choices and assign with a click. Choose another day with the arrows or the date, or go back with **Today**, and a team to see only its technicians; the list next to it chooses which capability the board shows (**Technicians** by default). **Visits** opens the list of visits and **Get started** the checklist. With SignalR on, the board shows **Live** and changes as others work.
 
 ## Optimize the day
 
 <YouTube video="field-service-dispatch-board" title="Video of optimizing a day" start={292} end={331} />
 
-On the board, select **Optimize the Day**. **Fit in unscheduled** is ticked by default, so waiting visits are placed too; untick it to leave them out. A list of moves comes up, with the day's travel now and with the moves; untick any you don't want and select **Apply the chosen moves**. Pinned visits and visits already started stay where they are. When a waiting visit fits nobody's day, **Find technician** on it says why. With **OR-Tools Dispatch** on, the OR-Tools solver also looks for a better day and the better of the two is proposed; the list says which solver proposed it.
+On the board, select **Optimize the day**. **Fit in unscheduled** is ticked by default, so waiting visits are placed too; untick it to leave them out. A list of moves comes up, with the day's travel now and with the moves; untick any you don't want and select **Apply the chosen moves**. Pinned visits and visits already started stay where they are. When a waiting visit fits nobody's day, **Find technician** on it says why. With **OR-Tools Dispatch** on, the OR-Tools solver also looks for a better day and the better of the two is proposed; the list says which solver proposed it.
 
 ## Crews and equipment
 
@@ -80,7 +80,7 @@ Turn on notices in **Settings** → **Dispatch** → **Customer notices**. The w
 
 <YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 
-Tick the **Dispatch Agent** on the **Capabilities** tab of an AI profile, and give the dispatchers **Access AI agent - Dispatch Agent**. In the admin chat they can then ask what a day looks like on the board, who can take a visit, to give a visit to a technician at a time, or to propose a better day: the assistant lists the moves and applies only the ones you approve. Setting a visit's status asks you to allow the action first.
+Tick the **Dispatch agent** on the **Capabilities** tab of an AI profile, and give the dispatchers **Access AI agent - Dispatch Agent**. In the admin chat they can then ask what a day looks like on the board, who can take a visit, to give a visit to a technician at a time, or to propose a better day: the assistant lists the moves and applies only the ones you approve. Setting a visit's status asks you to allow the action first.
 
 ## Visits at risk
 
@@ -96,7 +96,7 @@ A workflow can start when a visit is assigned, changes status or becomes at risk
 
 <YouTube video="field-service-dispatch-in-the-field" title="Video of moving a visit along" start={211} end={261} />
 
-On the visit's page, under **Move It Along**, choose what happened: dispatched, en route, on site, paused, completed, or incomplete. En route and on site start the work order. An incomplete visit needs a note saying why, and gets a return visit for what is left. Canceling needs a reason too.
+On the visit's page, under **Move it along**, choose what happened: dispatched, en route, on site, paused, completed, or incomplete. En route and on site start the work order. An incomplete visit needs a note saying why, and gets a return visit for what is left. Canceling needs a reason too.
 
 **Unschedule** takes a visit off its technicians; **Pin** keeps it where it is, so it isn't moved by mistake.
 
@@ -127,7 +127,7 @@ The technician needs a user account linked to their staff record, and the permis
 
 <YouTube video="field-service-dispatch-in-the-field" title="Video of the field service KPIs" start={261} end={308} />
 
-**Reports** → **Field Service** → **KPIs** shows how field service went over a range of days, the last 30 by default: the share of jobs done the first time, arrivals inside the window, completed jobs per technician a day, return visits, time on the road against time on site, work orders answered and resolved in time, the mean time to repair, what a completed work order bills on average, and repeat work: completed work orders whose asset needed another work order soon after. Below them, **Parts used by stock location** shows the parts each van or store gave. Choose the days and, under **Repeat within**, how many days count as soon after (30 by default), then select **Show**. For your own charts and tables, use the **Field Service** data source in the Report Builder, which has a row per work order, visit, asset, meter reading or asset serviced.
+**Reports** → **Field service** → **KPIs** shows how field service went over a range of days, the last 30 by default: the share of jobs done the first time, arrivals inside the window, completed jobs per technician a day, return visits, time on the road against time on site, work orders answered and resolved in time, the mean time to repair, what a completed work order bills on average, and repeat work: completed work orders whose asset needed another work order soon after. Below them, **Parts used by stock location** shows the parts each van or store gave. Choose the days and, under **Repeat within**, how many days count as soon after (30 by default), then select **Show**. For your own charts and tables, use the **Field service** data source in the Report Builder, which has a row per work order, visit, asset, meter reading or asset serviced.
 
 ## Settings
 

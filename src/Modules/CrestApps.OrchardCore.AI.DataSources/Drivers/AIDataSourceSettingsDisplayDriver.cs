@@ -8,6 +8,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 /// </summary>
 public sealed class AIDataSourceSettingsDisplayDriver : SiteDisplayDriver<AIDataSourceSettings>
 {
+    private static readonly LocalizationSource _dataSourcesSource = LocalizationSource.Create<AIDataSourceSettingsDisplayDriver>("Data sources");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
@@ -50,7 +53,7 @@ public sealed class AIDataSourceSettingsDisplayDriver : SiteDisplayDriver<AIData
         {
             model.DefaultStrictness = settings.DefaultStrictness;
             model.DefaultTopNDocuments = settings.DefaultTopNDocuments;
-        }).Location(l => l.Zone("Content", "4").Card(S["Data Sources"], "1"))
+        }).Location(l => l.Zone("Content", "4").Card(_dataSourcesSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

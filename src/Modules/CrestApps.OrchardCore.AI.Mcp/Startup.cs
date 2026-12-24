@@ -352,7 +352,7 @@ public sealed class McpContentResourceStartup : StartupBase
     {
         services.AddCoreAIMcpResourceType<ContentByIdResourceTypeHandler>(ContentByIdResourceTypeHandler.TypeName, entry =>
         {
-            entry.DisplayName = S["Content Item"];
+            entry.DisplayName = S["Content item"];
             entry.Description = S["Retrieves a published content item the caller may view, by its ID or published version ID."];
             entry.SupportedVariables =
             [
@@ -363,7 +363,7 @@ public sealed class McpContentResourceStartup : StartupBase
 
         services.AddCoreAIMcpResourceType<ContentByTypeResourceTypeHandler>(ContentByTypeResourceTypeHandler.TypeName, entry =>
         {
-            entry.DisplayName = S["Content Type"];
+            entry.DisplayName = S["Content type"];
             entry.Description = S["Lists the published content items of a given content type that the caller may view, {0} at a time.", ContentByTypeResourceTypeHandler.PageSize];
             entry.SupportedVariables =
             [
@@ -396,13 +396,13 @@ public sealed class McpRecipeSchemaResourceStartup : StartupBase
     {
         services.AddCoreAIMcpResourceType<RecipeSchemaResourceTypeHandler>(RecipeSchemaResourceTypeHandler.TypeName, entry =>
         {
-            entry.DisplayName = S["Recipe Schema"];
+            entry.DisplayName = S["Recipe schema"];
             entry.Description = S["Provides the full JSON schema definition for recipes including all steps."];
         });
 
         services.AddCoreAIMcpResourceType<RecipeStepSchemaResourceTypeHandler>(RecipeStepSchemaResourceTypeHandler.TypeName, entry =>
         {
-            entry.DisplayName = S["Recipe Step Schema"];
+            entry.DisplayName = S["Recipe step schema"];
             entry.Description = S["Provides the JSON schema for a specific recipe step."];
             entry.SupportedVariables =
             [

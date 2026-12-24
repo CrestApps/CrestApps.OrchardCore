@@ -192,7 +192,7 @@ public sealed class TimeTrackerTests
         Assert.True(t1.Succeeded && covering.Succeeded, string.Join(" ", t1.Errors.Concat(covering.Errors)));
         Assert.StartsWith("It overlaps other time from", Assert.Single(sameSource.Errors));
         Assert.Equal("Time can't be recorded in the future.", Assert.Single(future.Errors));
-        Assert.Equal("This time comes from the Time Clock; correct it there.", Assert.Single(overClock.Errors));
+        Assert.Equal("This time comes from the time clock; correct it there.", Assert.Single(overClock.Errors));
         Assert.Equal([work.ItemId, tickets.ItemId, work.ItemId], entries.Select(entry => entry.StageId));
         Assert.Contains((TimeEntryChangeKind.Deleted, "Logged time"), kit.Changes);
     }
@@ -371,10 +371,10 @@ public sealed class TimeTrackerTests
 
         var clockOut = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ClockOutAsync("ana", "ana"));
 
-        Assert.Equal("Your time is kept by the Time Clock.", Assert.Single(switched.Errors));
+        Assert.Equal("Your time is kept by the time clock.", Assert.Single(switched.Errors));
         Assert.Equal("Not clocked in.", Assert.Single(clockOut.Errors));
-        Assert.Equal("This time comes from the Time Clock; correct it there.", Assert.Single(changed.Errors));
-        Assert.Equal("This time comes from the Time Clock; correct it there.", Assert.Single(removed.Errors));
+        Assert.Equal("This time comes from the time clock; correct it there.", Assert.Single(changed.Errors));
+        Assert.Equal("This time comes from the time clock; correct it there.", Assert.Single(removed.Errors));
     }
 
     [Fact]
@@ -491,9 +491,9 @@ public sealed class TimeTrackerTests
             var externalClock = new Mock<IExternalTimeClock>();
 
             externalClock.Setup(c => c.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((string userId, CancellationToken _) => clockKeepsAna && userId == "ana" ? new ExternalTimeClockInfo { Id = ClockId, Name = "the Time Clock", Url = "/my-work" } : null);
+                .ReturnsAsync((string userId, CancellationToken _) => clockKeepsAna && userId == "ana" ? new ExternalTimeClockInfo { Id = ClockId, Name = "the time clock", Url = "/my-work" } : null);
             externalClock.Setup(c => c.FindByIdAsync(ClockId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new ExternalTimeClockInfo { Id = ClockId, Name = "the Time Clock", Url = "/my-work" });
+                .ReturnsAsync(new ExternalTimeClockInfo { Id = ClockId, Name = "the time clock", Url = "/my-work" });
             var clock = new Mock<global::OrchardCore.Modules.IClock>();
             var observer = new Mock<ITimeEntryObserver>();
 

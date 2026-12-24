@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TenantHierarchy.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Drivers;
 /// </summary>
 internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEditViewModel>
 {
+    private static readonly LocalizationSource _setupRecipeSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Setup recipe");
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Details");
+
     internal readonly IStringLocalizer S;
 
     public ChildTenantEditDisplayDriver(IStringLocalizer<ChildTenantEditDisplayDriver> stringLocalizer)
@@ -23,18 +27,18 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
         var results = new List<IDisplayResult>
         {
             Initialize<ChildTenantEditViewModel>("ChildTenantGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
         };
 
         if (model.IsNew)
         {
             results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantRecipe_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Setup Recipe"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_setupRecipeSource, "20")));
         }
         else
         {
             results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Details"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_detailsSource, "20")));
         }
 
         return Combine([.. results]);

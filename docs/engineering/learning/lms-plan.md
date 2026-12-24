@@ -365,7 +365,7 @@ These names avoid terms other modules own. The right column is the reason.
 - **Required learning** (`LearningRequirement`, catalog record): a target (course, path or certification path), a user audience (5.3) or named people, a due-date rule (a fixed date, N days after it applies, N days after the hire date), reminders before the due date, and escalation to the manager when overdue.
 - Each person's state is a record: required, in progress, completed, overdue, exempt. An **exemption** (recognition of prior learning) is an action by a person with the permission, with a reason and optional evidence.
 - Rules are evaluated when membership changes and on a nightly reconcile. The page shows when each rule last ran and has **Run now** and a preview of who it covers.
-- **Team Learning** gives a manager the state of their direct and indirect reports through `IStaffHierarchy`, with no access to answers or attempt detail.
+- **Team learning** gives a manager the state of their direct and indirect reports through `IStaffHierarchy`, with no access to answers or attempt detail.
 
 ### 7.8 Certification (Learning.Certifications + Skills)
 
@@ -586,8 +586,8 @@ Coded reports (`IReport` + `AddReport<T>`, under **Reports**, each with an expor
 ### 10.4 Other integrations
 
 - **Notifications**: notification types registered with `AddNotificationType` for enrolled, due soon, overdue, graded, certificate issued, certificate expiring, renewal open and seat given, each with `Type`, `ReferenceId` and `Url`. Built-in notices are plain, localized text that a user or a site can switch off per type; a site that wants its own wording uses the workflow events with Orchard's notify and e-mail tasks. Class notices come from Scheduling and Calendars.
-- **Audit Trail** (gated by `OrchardCoreFeatureIds.AuditTrail`): the events in section 9.1.
-- **Rate Limits** (gated by the Orchard Core feature): section 9.1.
+- **Audit trail** (gated by `OrchardCoreFeatureIds.AuditTrail`): the events in section 9.1.
+- **Rate limits** (gated by the Orchard Core feature): section 9.1.
 - **Webhooks**: `AddWebhookEvent` for enrollment created, course completed, assessment graded, certificate issued, renewed and revoked, with stable event ids.
 - **APIs**: every Learning API uses the `Api` authentication scheme, checks a permission, returns Problem Details, and appears in OpenAPI. It follows the Calendars and Scheduling API pattern.
 - **Telemetry**: `CrestAppsOrchardCoreTelemetry` meters and activity sources named `CrestApps.OrchardCore.Learning`, on our own operations only.
@@ -717,7 +717,7 @@ Two independent reviews read the first draft against every Orchard Core module i
 | A new **Registrations** building block (seats, holds, waitlist, check-in) | Classes on **Scheduling**, with five extension points (5.5). It would have been the third seat engine and the third waitlist. |
 | A new **Audiences** module | An extension of the **Users** audience concept (5.3). |
 | A private lesson file store with signed links | Orchard Core **Secure Media** on attached media (4.2, 7.2). |
-| A `CsvReader` bulk enrollment page | A **Data Pipelines** destination step (7.3). |
+| A `CsvReader` bulk enrollment page | A **Data pipelines** destination step (7.3). |
 | A shared signing-key library; secrets in settings | Orchard Core **Secrets** (5.8). |
 | Private credentials for external tools and LRS clients | Orchard Core **OpenID** applications, roles and scopes (7.13). |
 | A scale overload on `BalanceLedger` for seats and credits | A quantity ledger extracted from Workforce time off (5.7); `BalanceLedger` is money only. |
@@ -1042,7 +1042,7 @@ The ten new workflow activities are listed in the workflow designer's activity l
 
 **Built.**
 
-- **Learning Coursework** (`Learning.Coursework`, with `.Abstractions` and `.Core`): the **Coursework** course item kind (instructions, due date, text and/or files with allowed types, size and count, resubmission, a rubric or points; completion when handed in or when graded); **Rubric** content items (criteria with levels and points) with a pure scorer; `Submission` records in the `LearningSubmissions` collection with files in a protected area (the learner and graders only); `ISubmissionService` submits, grades with rubric choices or points (reported to the course grade through progress), regrades with a reason and history, and returns work for resubmission, under a lock per enrollment and item. Learner panel, submissions list, grading page, workflow events and the return task, the Learning coursework data source, the `LearningSubmissions` recipe and deployment step, personal data.
+- **Learning coursework** (`Learning.Coursework`, with `.Abstractions` and `.Core`): the **Coursework** course item kind (instructions, due date, text and/or files with allowed types, size and count, resubmission, a rubric or points; completion when handed in or when graded); **Rubric** content items (criteria with levels and points) with a pure scorer; `Submission` records in the `LearningSubmissions` collection with files in a protected area (the learner and graders only); `ISubmissionService` submits, grades with rubric choices or points (reported to the course grade through progress), regrades with a reason and history, and returns work for resubmission, under a lock per enrollment and item. Learner panel, submissions list, grading page, workflow events and the return task, the Learning coursework data source, the `LearningSubmissions` recipe and deployment step, personal data.
 - **One grading list**: `IGradingQueueSource` in Learning.Assessments; quiz attempts and submissions are merged oldest first and paged together on the Grading page. `GradingScope` moved to Assessments.Core so Coursework uses the same grader rule.
 - **Gradebook categories and the late policy** (7.6): grade categories with weights and drop-lowest on the course, a category per item, `CourseGradeCalculator.ComputeBreakdown` (items without a known category form one group weighted by their item weights, so a course without categories grades exactly as before), a gradebook column per category with the dropped items marked; a late penalty per day with a cap and a close date on coursework, applied when it is graded (raw score, days late, penalty and final score kept; a regrade keeps the penalty).
 

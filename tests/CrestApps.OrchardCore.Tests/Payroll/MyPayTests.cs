@@ -129,7 +129,7 @@ public sealed class MyPayTests
         Assert.Equal(NetPayMethod.Check, Assert.Single(stored.Distribution).Method);
         var change = Assert.Single(observer.Changes, entry => entry.Kind == PayProfileChangeKind.DistributionChanged);
         Assert.Equal(leeProfile, change.Profile.ItemId);
-        Assert.Equal("Changed in My Pay", change.Reason);
+        Assert.Equal("Changed in my pay", change.Reason);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class ShiftTemplateEditDisplayDriver : DisplayDriver<ShiftTemplateEditViewModel>
 {
+    private static readonly LocalizationSource _shiftSource = LocalizationSource.Create<ShiftTemplateEditDisplayDriver>("Shift");
+    private static readonly LocalizationSource _whoCanWorkItSource = LocalizationSource.Create<ShiftTemplateEditDisplayDriver>("Who can work it");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class ShiftTemplateEditDisplayDriver : DisplayDriver<ShiftTempla
     {
         return Combine(
             Initialize<ShiftTemplateEditViewModel>("ShiftTemplateShift_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Shift"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_shiftSource, "10")),
             Initialize<ShiftTemplateEditViewModel>("ShiftTemplateEligibility_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Can Work It"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_whoCanWorkItSource, "20")));
     }
 
     /// <inheritdoc />

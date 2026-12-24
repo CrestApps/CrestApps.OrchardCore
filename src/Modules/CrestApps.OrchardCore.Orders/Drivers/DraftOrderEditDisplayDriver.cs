@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Orders.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Orders.Drivers;
@@ -11,6 +12,10 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 internal sealed class DraftOrderEditDisplayDriver : DisplayDriver<DraftOrderEditViewModel>
 {
+    private static readonly LocalizationSource _buyerSource = LocalizationSource.Create<DraftOrderEditDisplayDriver>("Buyer");
+    private static readonly LocalizationSource _itemsSource = LocalizationSource.Create<DraftOrderEditDisplayDriver>("Items");
+    private static readonly LocalizationSource _invoiceSource = LocalizationSource.Create<DraftOrderEditDisplayDriver>("Invoice");
+
     internal readonly IStringLocalizer S;
 
     public DraftOrderEditDisplayDriver(IStringLocalizer<DraftOrderEditDisplayDriver> stringLocalizer)
@@ -23,13 +28,13 @@ internal sealed class DraftOrderEditDisplayDriver : DisplayDriver<DraftOrderEdit
     {
         return Combine(
             Initialize<DraftOrderEditViewModel>("DraftOrderBuyer_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Buyer"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_buyerSource, "10")),
             Initialize<DraftOrderEditViewModel>("DraftOrderItems_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Items"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_itemsSource, "20")),
             Initialize<DraftOrderEditViewModel>("DraftOrderAddProducts_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Items"], "20")),
+                .Location(l => l.Zone("Content", "3").Card(_itemsSource, "20")),
             Initialize<DraftOrderEditViewModel>("DraftOrderInvoice_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Invoice"], "30")));
+                .Location(l => l.Zone("Content", "4").Card(_invoiceSource, "30")));
     }
 
     /// <inheritdoc/>

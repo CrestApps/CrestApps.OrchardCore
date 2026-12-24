@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 /// </summary>
 internal sealed class MessagingEntryPointDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<MessagingEntryPointDisplayDriver>("Routing");
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<MessagingEntryPointDisplayDriver>("Hours");
+
     private readonly IMessagingChannelResolver _channelResolver;
     private readonly IShellFeaturesManager _shellFeaturesManager;
 
@@ -71,8 +75,8 @@ internal sealed class MessagingEntryPointDisplayDriver : DisplayDriver<ContactCe
         }
 
         return Combine(
-            Initialize<MessagingEntryPointViewModel>("MessagingEntryPoint_Edit", PopulateAsync).Location(l => l.Zone("Content", "3").Card(S["Routing"], "2")),
-            Initialize<MessagingEntryPointViewModel>("MessagingEntryPointClosed_Edit", PopulateAsync).Location(l => l.Zone("Content", "2").Card(S["Hours"], "3")));
+            Initialize<MessagingEntryPointViewModel>("MessagingEntryPoint_Edit", PopulateAsync).Location(l => l.Zone("Content", "3").Card(_routingSource, "2")),
+            Initialize<MessagingEntryPointViewModel>("MessagingEntryPointClosed_Edit", PopulateAsync).Location(l => l.Zone("Content", "2").Card(_hoursSource, "3")));
     }
 
     /// <inheritdoc/>

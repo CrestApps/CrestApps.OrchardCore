@@ -109,15 +109,15 @@ The core **AI Memory** feature is enabled by dependency when one of those provid
 1. Enable the corresponding Orchard Core search feature for your provider.
 2. Navigate to **Search** → **Indexing**.
 3. Create a new index using either:
-   - **AI Memory (Azure AI Search)**
-   - **AI Memory (Elasticsearch)**
+   - **AI memory (Azure AI Search)**
+   - **AI memory (Elasticsearch)**
 4. Choose the embedding deployment that should be used for memory indexing and search.
 
 The selected embedding deployment is only configurable when the memory index profile is first created. After the index exists, the admin UI shows the configured deployment as read-only so the index keeps using the same vector dimensions.
 
 ### 3. Configure global memory settings
 
-In the **Memory** section of **Settings** → **Artificial Intelligence**, configure:
+In the **Memory** section of **Settings** → **Artificial intelligence**, configure:
 
 - **Index profile** — the master memory index used for storing memories
 - **Default top N** — the default number of matching memories returned by searches (1–20)
@@ -134,7 +134,7 @@ These are the `AIMemorySettings` site settings. Orchard Core's `Settings` recipe
 }
 ```
 
-Preemptive memory retrieval itself is controlled separately in the **General** section of **Settings** → **Artificial Intelligence** through **Enable preemptive memory retrieval**. This lets you keep user memory tools enabled while turning off the upfront memory injection step for the tenant.
+Preemptive memory retrieval itself is controlled separately in the **General** section of **Settings** → **Artificial intelligence** through **Enable preemptive memory retrieval**. This lets you keep user memory tools enabled while turning off the upfront memory injection step for the tenant.
 
 :::warning
 After you start storing production memory data, avoid changing the configured master index unless you plan a full re-index.
@@ -162,7 +162,7 @@ This makes it easy to preconfigure memory behavior when you create reusable chat
 
 #### Chat Interactions
 
-Chat Interactions add a site setting to the **Memory** section of **Settings** → **Artificial Intelligence** (permission `ManageChatInteractionSettings`):
+Chat Interactions add a site setting to the **Memory** section of **Settings** → **Artificial intelligence** (permission `ManageChatInteractionSettings`):
 
 - **Enable user memory**
 - Default: **enabled**
@@ -193,7 +193,7 @@ The authorization handler receives the target `userId` as a resource and checks:
 
 This ensures the same authorization logic is applied uniformly throughout the system.
 
-- The **AI Memory** section is added to the Orchard user editor by a `User` display driver. Its **Danger zone** warning and **Clear saved AI memory** button only render when the viewer is authorized for the target user and the user has saved memories
+- The **AI memory** section is added to the Orchard user editor by a `User` display driver. Its **Danger zone** warning and **Clear saved AI memory** button only render when the viewer is authorized for the target user and the user has saved memories
 - Clicking the button uses Orchard Core's standard admin confirmation dialog before memory is removed
 - Clearing memory removes the user's stored memory records and deletes their indexed memory documents from the configured master memory index
 

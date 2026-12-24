@@ -2,7 +2,7 @@
 
 <zone Name="Title">
     <breadcrumb name="RequiredLearningExempt" title="@T["Exempt {0}", Model.UserName ?? string.Empty]">
-        <breadcrumb-item id="RequiredLearning" action="Index" controller="RequiredLearning" area="CrestApps.OrchardCore.Learning.Programs">@T["Required Learning"]</breadcrumb-item>
+        <breadcrumb-item id="RequiredLearning" action="Index" controller="RequiredLearning" area="CrestApps.OrchardCore.Learning.Programs">@T["Required learning"]</breadcrumb-item>
         <breadcrumb-item id="RequiredLearningPeople" action="People" controller="RequiredLearning" area="CrestApps.OrchardCore.Learning.Programs" route-id="@Model.RequirementId">@Model.RequirementName</breadcrumb-item>
     </breadcrumb>
 </zone>

@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Waivers.Deployments;
 public sealed class WaiverDocumentsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WaiverDocumentsDeploymentStep>("Waivers");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverDocumentsDeploymentStep>("Waiver Documents");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverDocumentsDeploymentStep>("Waiver documents");
 
     /// <inheritdoc/>
     public override string Name => WaiversConstants.RecipeSteps.Documents;
@@ -39,7 +39,7 @@ public sealed class WaiverDocumentsDeploymentStep : DeploymentStep
 public sealed class WaiverSignaturesDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WaiverSignaturesDeploymentStep>("Waivers");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverSignaturesDeploymentStep>("Waiver Signatures");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverSignaturesDeploymentStep>("Waiver signatures");
 
     /// <inheritdoc/>
     public override string Name => WaiversConstants.RecipeSteps.Signatures;
@@ -80,6 +80,8 @@ internal sealed class WaiverSignaturesDeploymentSource : CatalogDeploymentSource
 /// </summary>
 internal sealed class WaiverDocumentsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, WaiverDocumentsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<WaiverDocumentsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public WaiverDocumentsDeploymentStepDisplayDriver(IStringLocalizer<WaiverDocumentsDeploymentStepDisplayDriver> stringLocalizer)
@@ -94,7 +96,7 @@ internal sealed class WaiverDocumentsDeploymentStepDisplayDriver : DisplayDriver
 
     public override IDisplayResult Edit(WaiverDocumentsDeploymentStep step, BuildEditorContext context)
         => View("WaiverDocumentsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>
@@ -102,6 +104,8 @@ internal sealed class WaiverDocumentsDeploymentStepDisplayDriver : DisplayDriver
 /// </summary>
 internal sealed class WaiverSignaturesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, WaiverSignaturesDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<WaiverSignaturesDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public WaiverSignaturesDeploymentStepDisplayDriver(IStringLocalizer<WaiverSignaturesDeploymentStepDisplayDriver> stringLocalizer)
@@ -116,7 +120,7 @@ internal sealed class WaiverSignaturesDeploymentStepDisplayDriver : DisplayDrive
 
     public override IDisplayResult Edit(WaiverSignaturesDeploymentStep step, BuildEditorContext context)
         => View("WaiverSignaturesDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

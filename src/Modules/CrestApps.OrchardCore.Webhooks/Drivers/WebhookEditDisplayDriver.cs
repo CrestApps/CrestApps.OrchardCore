@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Webhooks.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Webhooks.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Webhooks.Drivers;
 /// </summary>
 internal sealed class WebhookEditDisplayDriver : DisplayDriver<WebhookEditViewModel>
 {
+    private static readonly LocalizationSource _eventsSource = LocalizationSource.Create<WebhookEditDisplayDriver>("Events");
+    private static readonly LocalizationSource _signingSecretSource = LocalizationSource.Create<WebhookEditDisplayDriver>("Signing secret");
+
     internal readonly IStringLocalizer S;
 
     public WebhookEditDisplayDriver(IStringLocalizer<WebhookEditDisplayDriver> stringLocalizer)
@@ -22,15 +26,15 @@ internal sealed class WebhookEditDisplayDriver : DisplayDriver<WebhookEditViewMo
         var results = new List<IDisplayResult>
         {
             Initialize<WebhookEditViewModel>("WebhookGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<WebhookEditViewModel>("WebhookEvents_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Events"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_eventsSource, "20")),
         };
 
         if (!model.IsNew)
         {
             results.Add(Initialize<WebhookEditViewModel>("WebhookSecret_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Signing Secret"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_signingSecretSource, "30")));
         }
 
         return Combine([.. results]);

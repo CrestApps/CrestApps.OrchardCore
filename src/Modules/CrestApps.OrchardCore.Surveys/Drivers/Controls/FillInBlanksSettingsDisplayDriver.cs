@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.FillInBlanks;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class FillInBlanksSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<FillInBlanksSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FillInBlanksSettingsDisplayDriver>("Fill in the blanks settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FillInBlanksSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class FillInBlanksSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.FillInBlanks;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Fill in the Blanks Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

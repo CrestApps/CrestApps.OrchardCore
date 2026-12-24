@@ -9,12 +9,16 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.OpenAI.Azure.Drivers;
 
 internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProviderConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Authentication");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
 
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -46,9 +50,9 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
 
         return Combine(
             Initialize<AzureOpenAIConnectionViewModel>("AzureOpenAIConnection_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Connection"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_connectionSource, "20")),
             Initialize<AzureOpenAIConnectionViewModel>("AzureOpenAIAuthentication_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "5.1").Card(_authenticationSource, "30")));
     }
 
     private void Populate(AIProviderConnection connection, AzureOpenAIConnectionViewModel model)

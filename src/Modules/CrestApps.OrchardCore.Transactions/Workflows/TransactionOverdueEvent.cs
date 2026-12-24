@@ -20,5 +20,5 @@ public sealed class TransactionOverdueEvent : TransactionEventActivity
     public override string Name => nameof(TransactionOverdueEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Overdue"];
+    public override LocalizedString DisplayText => S["Transaction overdue"];
 }

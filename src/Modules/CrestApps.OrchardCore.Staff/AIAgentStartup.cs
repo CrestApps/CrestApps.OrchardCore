@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Staff Agent"];
+            agent.DisplayText = S["Staff agent"];
             agent.Description = S["Works with the people who work for the business: finds staff by name, job title, team or capability, shows a staff member's full record and reporting line, adds and updates staff members, ends their employment or deletes their record, manages the capabilities staff can be given, lists who is in a team on a day, and creates and changes teams. Hand it any job about staff members, employees, managers, reporting lines, capabilities or teams. Pass the names, staff member ids, email addresses or employee numbers, job titles, managers, teams, dates and capabilities the user gave."];
             agent.Instructions = """
                 You work with the staff members of the business, their capabilities and their teams.

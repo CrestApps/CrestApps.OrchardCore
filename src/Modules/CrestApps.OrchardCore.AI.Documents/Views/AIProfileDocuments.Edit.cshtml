@@ -18,7 +18,7 @@
                 <i class="fa-solid fa-triangle-exclamation me-2"></i>
                 <strong>@T["Index not configured"]</strong>
                 <p class="mb-0">
-                    @T["No document index is configured. Please navigate to Settings > Artificial Intelligence and select an index profile to enable document embedding."]
+                    @T["No document index is configured. Please navigate to 'Settings' > 'Artificial intelligence' and select an index profile to enable document embedding."]
                 </p>
             </div>
         </div>
@@ -28,7 +28,7 @@
         <div class="ocat-end-offset">
             <div class="alert alert-warning" role="alert">
                 <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                <strong>@T["Vector Search Service Not Available"]</strong>
+                <strong>@T["Vector search service not available"]</strong>
                 <p class="mb-0">
                     @T["The configured index profile \"{0}\" does not have a registered embedding search service.", Model.IndexProfileName]
                 </p>
@@ -45,7 +45,7 @@
                     <div class="text-muted mb-2">@T["or"]</div>
                     <button type="button" class="btn btn-primary" id="profileBrowseBtn-@uniqueId">
                         <i class="fa-solid fa-folder-open me-1"></i>
-                        @T["Browse Files"]
+                        @T["Browse files"]
                     </button>
                 </div>
                 <div class="drop-zone-active d-none d-flex flex-column align-items-center" id="profileDropZoneActive-@uniqueId">
@@ -79,14 +79,14 @@
                                 {
                                     <a class="btn btn-sm btn-outline-secondary"
                                        href="@Url.Content($"~/ai/documents/{doc.DocumentId}/download")"
-                                       title="@T["Download Document"]">
+                                       title="@T["Download document"]">
                                         <i class="fa-solid fa-download"></i>
                                     </a>
                                 }
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger remove-profile-document"
                                         data-document-id="@doc.DocumentId"
-                                        title="@T["Remove Document"]">
+                                        title="@T["Remove document"]">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -150,7 +150,7 @@
             <button type="button"
             class="btn btn-sm btn-outline-warning remove-pending-file me-2 flex-shrink-0"
             data-pending-id="${fileId}"
-            title="@T["Cancel Upload"]">
+            title="@T["Cancel upload"]">
             <i class="fa-solid fa-xmark"></i>
             </button>
             <div class="text-truncate">

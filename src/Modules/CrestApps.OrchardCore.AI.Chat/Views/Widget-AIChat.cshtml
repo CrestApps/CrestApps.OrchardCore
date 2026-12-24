@@ -150,7 +150,7 @@
 <div id="@($"{baseId}_Shell")" class="ai-chat-admin-widget-shell" style="--ai-widget-primary: var(--bs-primary, #0d6efd); visibility:hidden;">
 
     <!-- Toggle Button -->
-    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI Chat"]">
+    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI chat"]">
         <i class="fas fa-comments"></i>
     </button>
 
@@ -168,24 +168,24 @@
                 }
                 else
                 {
-                    @T["AI Chat"]
+                    @T["AI chat"]
                 }
 
             </span>
 
             <div class="ai-chat-widget-header-actions">
 
-                <button class="btn btn-link d-none" id="@restoreSizeBtnId" title="@T["Restore Size"]">
+                <button class="btn btn-link d-none" id="@restoreSizeBtnId" title="@T["Restore size"]">
                     <i class="fas fa-compress"></i>
                 </button>
 
-                <button class="btn btn-link" id="@newChatBtnId" title="@T["New Chat"]">
+                <button class="btn btn-link" id="@newChatBtnId" title="@T["New chat"]">
                     <i class="fas fa-plus"></i>
                 </button>
 
                 @if (showHistory)
                 {
-                    <button class="btn btn-link" id="@historyBtnId" title="@T["Chat History"]">
+                    <button class="btn btn-link" id="@historyBtnId" title="@T["Chat history"]">
                         <i class="fas fa-clock-rotate-left"></i>
                     </button>
                 }
@@ -233,7 +233,7 @@
             @if (promptGeneratedProfiles.Any())
             {
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-link text-secondary p-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@T["Prompt Templates"]">
+                    <button class="btn btn-sm btn-link text-secondary p-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@T["Prompt templates"]">
                         <i class="fa-solid fa-screwdriver-wrench"></i>
                     </button>
 
@@ -271,7 +271,7 @@
             <button class="stt-mic-btn btn btn-outline-secondary btn-sm"
                     type="button"
                     id="@micBtnHtmlId"
-                    title="@T["Voice Input"]"
+                    title="@T["Voice input"]"
                     style="display: none;">
                 <i class="fa-solid fa-microphone"></i>
             </button>
@@ -283,12 +283,12 @@
                 <button class="btn btn-outline-dark btn-sm"
                         type="button"
                         id="@conversationBtnHtmlId"
-                        title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])"
-                        aria-label="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])"
-                        data-start-title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])"
-                        data-end-title="@T["End Conversation"]"
+                        title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-end-title="@T["End conversation"]"
                         data-start-html="<i class='fa-solid fa-wave-square'></i>"
-                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]">
                     <i class="fa-solid fa-wave-square"></i>
                 </button>
             }
@@ -308,7 +308,7 @@
             <!-- History Panel -->
             <div class="ai-chat-widget-history-panel" id="@historyPanelId">
                 <div class="history-header">
-                    <h5>@T["Chat History"]</h5>
+                    <h5>@T["Chat history"]</h5>
                     <button class="btn btn-sm btn-link text-secondary" id="@closeHistoryBtnId" aria-label="@T["Close history"]" title="@T["Close history"]">
                         <i class="fas fa-times"></i>
                     </button>
@@ -445,10 +445,10 @@
                     <span class="message-buttons-container" v-if="!isIndicator(message)">
                         <template v-if="metricsEnabled && message.role === 'assistant'">
                             <span class="ai-chat-message-assistant-feedback" :data-message-id="message.id">
-                                <button type="button" class="btn btn-sm btn-link text-success p-0 me-2 rate-up-btn button-message-toolbox" @@click="rateMessage(message, true, $event)" title="@T["Thumbs Up"]">
+                                <button type="button" class="btn btn-sm btn-link text-success p-0 me-2 rate-up-btn button-message-toolbox" @@click="rateMessage(message, true, $event)" title="@T["Thumbs up"]">
                                     <i class="fa-regular fa-thumbs-up" style="font-size: 0.9rem;"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0 me-2 rate-down-btn button-message-toolbox" @@click="rateMessage(message, false, $event)" title="@T["Thumbs Down"]">
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 me-2 rate-down-btn button-message-toolbox" @@click="rateMessage(message, false, $event)" title="@T["Thumbs down"]">
                                     <i class="fa-regular fa-thumbs-down" style="font-size: 0.9rem;"></i>
                                 </button>
                             </span>

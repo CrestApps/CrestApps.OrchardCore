@@ -33,7 +33,7 @@ public sealed class WorkflowAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Workflow Agent"];
+            agent.DisplayText = S["Workflow agent"];
             agent.Description = S["Works with the site's workflows: lists them and explains what one does, finds the events and tasks a workflow can use, creates, changes, clones, turns on or off and deletes workflows, runs one or sends it a signal, completes a user task, and lists, reruns, cancels or deletes workflow instances. Hand it any job about workflows. Pass what should start the workflow and every step the user described."];
             agent.Instructions = """
                 You work with the site's workflows.

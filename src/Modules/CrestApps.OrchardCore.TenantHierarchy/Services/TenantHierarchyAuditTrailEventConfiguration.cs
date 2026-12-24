@@ -13,7 +13,7 @@ internal sealed class TenantHierarchyAuditTrailEventConfiguration : IConfigureOp
     /// <inheritdoc/>
     public void Configure(AuditTrailOptions options)
     {
-        options.For<TenantHierarchyAuditTrailEventConfiguration>(HierarchyAuditEventNames.Category, S => S["Tenant Hierarchy"])
+        options.For<TenantHierarchyAuditTrailEventConfiguration>(HierarchyAuditEventNames.Category, S => S["Tenant hierarchy"])
             .WithEvent(HierarchyAuditEventNames.Created, S => S["Child tenant created"], S => S["A child tenant was added."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.SetupSucceeded, S => S["Child tenant set up"], S => S["A new child tenant finished its setup."], enableByDefault: true)
             .WithEvent(HierarchyAuditEventNames.SetupFailed, S => S["Child tenant setup failed"], S => S["A new child tenant could not be set up."], enableByDefault: true)

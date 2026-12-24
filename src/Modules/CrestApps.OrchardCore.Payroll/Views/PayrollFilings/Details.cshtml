@@ -104,14 +104,14 @@
                     <label for="reference" class="ocat-label">@T["Confirmation number"]</label>
                     <div class="ocat-limited">
                         <input id="reference" name="reference" class="form-control" />
-                        <span class="hint">@T["Once marked as filed, the filing never changes; people with a statement in it are told it is ready in My pay."]</span>
+                        <span class="hint">@T["Once marked as filed, the filing never changes; people with a statement in it are told it is ready in 'My pay'."]</span>
                     </div>
                 </div>
             </div>
         </div>
         <div class="action-bar-bottom">
-            <button type="submit" class="btn btn-primary">@T["Mark as Filed"]</button>
-            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("PrepareAgain", new { id = filing.ItemId })">@T["Prepare Again"]</button>
+            <button type="submit" class="btn btn-primary">@T["Mark as filed"]</button>
+            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("PrepareAgain", new { id = filing.ItemId })">@T["Prepare again"]</button>
             <button type="submit" class="btn btn-danger action-bar-secondary" formaction="@Url.Action("Delete", new { id = filing.ItemId })" data-confirm-title="@T["Delete"]" data-confirm="@T["Delete the draft?"]">@T["Delete"]</button>
             <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-employerId="@filing.EmployerId">@T["Back"]</a>
         </div>

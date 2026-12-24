@@ -47,7 +47,7 @@ With other features on, the module adds more:
 | Orchard Core Data Pipelines Core | The **Mailing lists** data source for the Report Builder (see [Reports](#reports)) |
 | Content Transfer | The **Mailing list members** import target (see [Importing members](#importing-members)) |
 | Marketing | Campaigns to a mailing list (see [Marketing campaigns](#marketing-campaigns)) |
-| Checkout, with the bridge's **Mailing List Welcome Coupon** feature | A **Welcome Coupon** card on the list editor and a one-time code for each new address (see [Welcome coupon](#welcome-coupon)) |
+| Checkout, with the bridge's **Mailing List Welcome Coupon** feature | A **Welcome coupon** card on the list editor and a one-time code for each new address (see [Welcome coupon](#welcome-coupon)) |
 
 ## The records
 
@@ -132,7 +132,7 @@ A confirmation or claim link opens `mailing-lists/verify?token=…` (route `Mail
 
 Opening the link changes nothing: the themed page (`MailingListVerify` shape) shows what will be confirmed, with a **Confirm** button. Only the button's `POST` verifies the address, and no script submits it, so a mail scanner that opens every link never subscribes anyone. The signed token is the authorization; the endpoints are anonymous.
 
-`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send Me a New Link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or an observer gave a welcome offer, and shows the confirmation page with the offer when there is one. A second click shows "already confirmed" and changes nothing.
+`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send me a new link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or an observer gave a welcome offer, and shows the confirmation page with the offer when there is one. A second click shows "already confirmed" and changes nothing.
 
 ## The e-mails
 
@@ -144,7 +144,7 @@ The module sends three [templated e-mail](templated-emails.md) kinds in the `Mai
 | `mailing-list-welcome` | Welcome | A person is subscribed and the list sends a welcome e-mail, or an observer gave a welcome offer. |
 | `mailing-list-claim` | Confirm the Address of a Subscriber | A person is subscribed on a list without confirmation, and an observer holds something back until the address is verified (`RequestsVerification`), such as a welcome coupon given after verification. Its link verifies the address and gives the offer. |
 
-The site rewrites them under **Settings** → **Mailing Lists** (**E-mail templates**, the shared `TemplatedEmailTemplatesEditor`), kept in `MailingListEmailSettings` and served by `MailingListEmailTemplateSource`. A template reads:
+The site rewrites them under **Settings** → **Mailing lists** (**E-mail templates**, the shared `TemplatedEmailTemplatesEditor`), kept in `MailingListEmailSettings` and served by `MailingListEmailTemplateSource`. A template reads:
 
 | Value | What it is |
 | --- | --- |
@@ -169,7 +169,7 @@ Mailing Lists does not give offers itself, and knows nothing of what other featu
 
 ### Welcome coupon
 
-The welcome coupon is the **Mailing List Welcome Coupon** feature (`CrestApps.OrchardCore.Checkout.MailingLists`) of the Checkout bridge module, **Checkout for Mailing Lists**. It depends on Checkout (`CrestApps.OrchardCore.Checkout`), where coupons live, and on Mailing Lists, and it uses only the seams above. It adds a **Welcome Coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
+The welcome coupon is the **Mailing List Welcome Coupon** feature (`CrestApps.OrchardCore.Checkout.MailingLists`) of the Checkout bridge module, **Checkout for Mailing Lists**. It depends on Checkout (`CrestApps.OrchardCore.Checkout`), where coupons live, and on Mailing Lists, and it uses only the seams above. It adds a **Welcome coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
 
 | Property | Default | What it is |
 | --- | --- | --- |
@@ -210,19 +210,19 @@ Mailing lists use the [consent purposes](consent.md#purposes) of the Consent bui
 - **Opt-outs of every purpose refuse a sign-up.** The sign-up asks the consent service with an empty purpose, which only opt-outs of every purpose answer, such as an e-mail opt-out the CRM keeps for an address no contact holds. A CRM contact's **Do not email** flag is kept on the contact, not on the address, so it does not refuse a sign-up with that address.
 - **The person's own marketing opt-out does not refuse a new sign-up.** Someone who stopped all marketing last year can join again. On a double opt-in list the confirmation proves it is them; on a single opt-in list such an address gets a confirmation link anyway.
 - **Confirming records a marketing opt-in.** When an address is verified on the site (a confirmation or claim link, or a confirmed account e-mail), the module records `ConsentChange { OptedOut = false, Purpose = Marketing, Source = "mailing-lists" }` for the address. This clears an earlier `Marketing` opt-out of the address. With Customers on, its consent source also sets **Accepts marketing** on every customer record that holds the address, so those customers get Marketing campaigns too. A provider's confirmation records none: a subscribe the provider reports may be its admin's add or an import there, and only the person can undo their own "stop all marketing".
-- **An opt-out recorded through the consent service unsubscribes every list.** `MailingListConsentSource` is a consent source that only reacts: it never reports an opt-out (list membership is not consent), and an opt-in changes no list. When an `Email` opt-out with the `Marketing` purpose or with no purpose is recorded through `IConsentService.RecordAsync` (the e-mail preferences page's **Stop All Marketing E-mail**, a Marketing campaign's old unsubscribe link, a customer who unticks **Send me news and offers**, an admin who unticks **Accepts marketing**), it unsubscribes the address from every list, which also reaches each list's provider. It ignores the changes the module records itself (source `mailing-lists`). Ticking **Do not email** in a CRM contact's editor sets the flag on the contact directly, without the consent service, so it doesn't unsubscribe lists.
+- **An opt-out recorded through the consent service unsubscribes every list.** `MailingListConsentSource` is a consent source that only reacts: it never reports an opt-out (list membership is not consent), and an opt-in changes no list. When an `Email` opt-out with the `Marketing` purpose or with no purpose is recorded through `IConsentService.RecordAsync` (the e-mail preferences page's **Stop all marketing e-mail**, a Marketing campaign's old unsubscribe link, a customer who unticks **Send me news and offers**, an admin who unticks **Accepts marketing**), it unsubscribes the address from every list, which also reaches each list's provider. It ignores the changes the module records itself (source `mailing-lists`). Ticking **Do not email** in a CRM contact's editor sets the flag on the contact directly, without the consent service, so it doesn't unsubscribe lists.
 
 ### Unsubscribe links
 
-Every e-mail the module sends carries an `IUnsubscribeLinks` link with the scope `MailingList:{listId}` (`MailingListsConstants.UnsubscribeScopeKind`). `MailingListUnsubscribeScopeHandler` gives the page the list's name and unsubscribes the list. The page also offers **Stop All Marketing E-mail**. See [E-mail Preferences and Consent](consent.md).
+Every e-mail the module sends carries an `IUnsubscribeLinks` link with the scope `MailingList:{listId}` (`MailingListsConstants.UnsubscribeScopeKind`). `MailingListUnsubscribeScopeHandler` gives the page the list's name and unsubscribes the list. The page also offers **Stop all marketing e-mail**. See [E-mail Preferences and Consent](consent.md).
 
 ### The e-mail preferences page
 
-`MailingListEmailPreferenceSource` (an `IEmailPreferenceSource`) lists the lists in the page's **Your Subscriptions** section: every list the address is on (subscribed, or waiting for its confirmation), and the enabled lists with **Show on the e-mail preferences page**. Each has a switch, and **Save Preferences** applies them: turning a list off unsubscribes the address (source `PreferencesPage`), and turning one on signs it up as the list says, so a double opt-in list sends its confirmation e-mail first. Turning one off leaves the others as they are.
+`MailingListEmailPreferenceSource` (an `IEmailPreferenceSource`) lists the lists in the page's **Your subscriptions** section: every list the address is on (subscribed, or waiting for its confirmation), and the enabled lists with **Show on the e-mail preferences page**. Each has a switch, and **Save preferences** applies them: turning a list off unsubscribes the address (source `PreferencesPage`), and turning one on signs it up as the list says, so a double opt-in list sends its confirmation e-mail first. Turning one off leaves the others as they are.
 
 ### Bounces
 
-With the [Email Messaging Channel](../omnichannel/email) on, an address the e-mail suppression list takes (a hard bounce, repeated soft bounces, or an admin's **Add an Address**) is marked **Cleaned** on every list (`MailingListSuppressionObserver`, an `IEmailSuppressionObserver`, through `IMailingListMemberService.CleanAsync`, source `Bounce`). It runs after the suppression is committed. The bounce came from the site's own sending, which a list's outside provider never saw, so each cleaned membership is also sent to its provider as an unsubscribe, and the provider stops mailing the address too (Mailchimp: when Mailchimp refuses it, the address isn't in the audience or Mailchimp cleaned it itself, and the change counts as sent). A spam complaint is left to consent, which unsubscribes the address. A cleaned address must confirm again to join a list.
+With the [Email Messaging Channel](../omnichannel/email) on, an address the e-mail suppression list takes (a hard bounce, repeated soft bounces, or an admin's **Add an address**) is marked **Cleaned** on every list (`MailingListSuppressionObserver`, an `IEmailSuppressionObserver`, through `IMailingListMemberService.CleanAsync`, source `Bounce`). It runs after the suppression is committed. The bounce came from the site's own sending, which a list's outside provider never saw, so each cleaned membership is also sent to its provider as an unsubscribe, and the provider stops mailing the address too (Mailchimp: when Mailchimp refuses it, the address isn't in the audience or Mailchimp cleaned it itself, and the change counts as sent). A spam complaint is left to consent, which unsubscribes the address. A cleaned address must confirm again to join a list.
 
 ## Providers and the provider outbox
 
@@ -260,9 +260,9 @@ The evidence of consent keeps what a mail provider or a regulator asks for:
 - **The confirmation**: when the last confirmation or claim e-mail was sent (or queued in the durable outbox), and only the click on **Confirm** (a `POST`, never the page a mail scanner opens) as the confirming request: when, its address and its user agent. A sign-up the person's own confirmed account proved is confirmed by that request.
 - **An admin's addition or an import**: **Where the person agreed** is required (500 characters at most), and the admin's user id, or the user who uploaded the import file, is kept (`AddedByUserId`) and is the author of the member's history entries for the addition (`MailingListMemberContext.ActorUserId`), instead of "The site".
 
-The addresses are kept the way **Settings** → **Mailing Lists** → **Proof of Consent** says (`MailingListConsentSettings.RemoteAddressMode`), through CrestApps.Core's shared `IRemoteAddressProtector` (`AddTenantRemoteAddressProtector()`, the same one the AI chat uses): **Hashed** (the default; a keyed HMAC with a random key kept in the tenant's database, `IKeyedHasher`), **Encrypted** (the application's data protection keys), **Plain text** or **Disabled**. A hash can confirm that a given address is the one recorded (`MailingListConsentAddresses.Matches`) but can't show the address, so Encrypted or Plain text are the stronger evidence. A change of the setting applies to new sign-ups at once, and the resumable step `MailingLists.ConsentAddresses` keeps the addresses members already have the new way, as far as a hash allows: a hashed address stays hashed, an encrypted one that can no longer be decrypted (its data protection keys are gone) is kept as it is, and **Disabled** clears them. **Disabled** keeps no address, but the user agent is still kept. The step commits each member under the member's lock. The settings editor starts it, and so does a recipe's `Settings` step that sets `MailingListConsentSettings` (`MailingListConsentSettingsRecipeEvents`). The upgrade from an earlier version runs the same step, which moves the address an earlier version kept in clear (`ClientAddress`) into `SignUpAddress` the chosen way. A hash or a cipher is of the tenant that made it, so it doesn't match on another tenant after a recipe or a deployment.
+The addresses are kept the way **Settings** → **Mailing lists** → **Proof of consent** says (`MailingListConsentSettings.RemoteAddressMode`), through CrestApps.Core's shared `IRemoteAddressProtector` (`AddTenantRemoteAddressProtector()`, the same one the AI chat uses): **Hashed** (the default; a keyed HMAC with a random key kept in the tenant's database, `IKeyedHasher`), **Encrypted** (the application's data protection keys), **Plain text** or **Disabled**. A hash can confirm that a given address is the one recorded (`MailingListConsentAddresses.Matches`) but can't show the address, so Encrypted or Plain text are the stronger evidence. A change of the setting applies to new sign-ups at once, and the resumable step `MailingLists.ConsentAddresses` keeps the addresses members already have the new way, as far as a hash allows: a hashed address stays hashed, an encrypted one that can no longer be decrypted (its data protection keys are gone) is kept as it is, and **Disabled** clears them. **Disabled** keeps no address, but the user agent is still kept. The step commits each member under the member's lock. The settings editor starts it, and so does a recipe's `Settings` step that sets `MailingListConsentSettings` (`MailingListConsentSettingsRecipeEvents`). The upgrade from an earlier version runs the same step, which moves the address an earlier version kept in clear (`ClientAddress`) into `SignUpAddress` the chosen way. A hash or a cipher is of the tenant that made it, so it doesn't match on another tenant after a recipe or a deployment.
 
-A member's page shows the evidence, and **Download Proof of Consent** (`Admin/mailing-lists/{listId}/members/{id}/proof-of-consent`, View the members of mailing lists) downloads one JSON file with the membership, the evidence (each address as it is kept: the address when kept as it is or encrypted, the hash when hashed), and the member's history when the Timeline feature is on.
+A member's page shows the evidence, and **Download proof of consent** (`Admin/mailing-lists/{listId}/members/{id}/proof-of-consent`, View the members of mailing lists) downloads one JSON file with the membership, the evidence (each address as it is kept: the address when kept as it is or encrypted, the hash when hashed), and the member's history when the Timeline feature is on.
 
 ## Retention and privacy
 
@@ -275,12 +275,12 @@ A member's page shows the evidence, and **Download Proof of Consent** (`Admin/ma
 | Screen | Route | Permission |
 | --- | --- | --- |
 | **Mailing Lists** → **Lists** | `Admin/mailing-lists` | View the members of mailing lists |
-| A list's editor (**Add Mailing List**, **Edit**) | `Admin/mailing-lists/create`, `Admin/mailing-lists/edit/{id}` | Manage mailing lists |
+| A list's editor (**Add mailing list**, **Edit**) | `Admin/mailing-lists/create`, `Admin/mailing-lists/edit/{id}` | Manage mailing lists |
 | A list's members | `Admin/mailing-lists/{listId}/members` | View the members of mailing lists; bulk actions need Manage the members of mailing lists |
-| A member's page | `Admin/mailing-lists/{listId}/members/{id}` | View the members of mailing lists; **Send a New Link**, **Unsubscribe** and **Erase** need Manage the members of mailing lists |
-| **Add Member** | `Admin/mailing-lists/{listId}/add-member` | Manage the members of mailing lists |
-| **Settings** → **Mailing Lists** (**Proof of Consent**, e-mail templates) | `Admin/Settings/mailing-lists` | Manage the mailing lists settings |
-| **Download Proof of Consent** | `Admin/mailing-lists/{listId}/members/{id}/proof-of-consent` | View the members of mailing lists |
+| A member's page | `Admin/mailing-lists/{listId}/members/{id}` | View the members of mailing lists; **Send a new link**, **Unsubscribe** and **Erase** need Manage the members of mailing lists |
+| **Add member** | `Admin/mailing-lists/{listId}/add-member` | Manage the members of mailing lists |
+| **Settings** → **Mailing Lists** (**Proof of consent**, e-mail templates) | `Admin/Settings/mailing-lists` | Manage the mailing lists settings |
+| **Download proof of consent** | `Admin/mailing-lists/{listId}/members/{id}/proof-of-consent` | View the members of mailing lists |
 
 The lists and members render through Orchard Core's `AdminList` (rows from display drivers with `SummaryAdmin` and `SummaryAdminGrid` locations). The members list searches by e-mail address in the action bar, and filters in the toolbar by status (all, Subscribed, Pending, Unsubscribed, Cleaned, Not synced) and by how members joined (all sources, Sign-up widget, Workflow, Added by an admin, Import, The provider). When members of the list have a sign-up place, a third filter (**Signed up at**) lists them (`IMailingListMemberStore.ListSourceNamesAsync`). A member's page shows the place under **Signed up at**, and the list rows show it as a badge. Its bulk actions are **Unsubscribe**, **Send a new confirmation link**, **Retry sync** (on a list kept at an outside provider) and **Erase (privacy request)**. The editor is `IDisplayManager<MailingList>`, so other features add their own cards.
 
@@ -293,7 +293,7 @@ The lists and members render through Orchard Core's `AdminList` (rows from displ
 
 The Administrator role holds all four. The `mailing-lists` settings group registers `ManageMailingListSettings` with `AddSiteSettingsPermission`.
 
-**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent and to say where the person agreed (required), and keeps the note and the admin's user id as the evidence; the admin is the author of the history entry. It sends no e-mail and gives no welcome offer. It refuses an address that left the list (unsubscribed, or waiting to confirm a new sign-up after it left): only a new sign-up brings it back.
+**Add member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent and to say where the person agreed (required), and keeps the note and the admin's user id as the evidence; the admin is the author of the history entry. It sends no e-mail and gives no welcome offer. It refuses an address that left the list (unsubscribed, or waiting to confirm a new sign-up after it left): only a new sign-up brings it back.
 
 ## Sign-up widget
 
@@ -314,13 +314,13 @@ The form posts to `POST mailing-lists/subscribe/{widgetId}` (route `MailingListS
 
 <YouTube video="mailing-lists-workflows-and-campaigns" title="Video of the mailing list workflow tasks and events" start={75} end={210} />
 
-With Orchard Core Workflows on, the category **Mailing Lists** adds:
+With Orchard Core Workflows on, the category **Mailing lists** adds:
 
 | Activity | Kind | What it does |
 | --- | --- | --- |
-| **Mailing List Member Subscribed** (`MailingListMemberSubscribedEvent`) | Event | A member became subscribed. |
-| **Mailing List Member Verified** (`MailingListMemberVerifiedEvent`) | Event | A member's address was verified. |
-| **Mailing List Member Unsubscribed** (`MailingListMemberUnsubscribedEvent`) | Event | A member was unsubscribed or cleaned. |
+| **Mailing list member subscribed** (`MailingListMemberSubscribedEvent`) | Event | A member became subscribed. |
+| **Mailing list member verified** (`MailingListMemberVerifiedEvent`) | Event | A member's address was verified. |
+| **Mailing list member unsubscribed** (`MailingListMemberUnsubscribedEvent`) | Event | A member was unsubscribed or cleaned. |
 | **Subscribe to Mailing List** (`SubscribeToMailingListTask`) | Task | Signs an address up as the list says (a confirmation e-mail on a double opt-in list). **Mailing list** (id or technical name), **E-mail**, **Name** and **Sign-up place** (`SourceName`, kept on a new member) take Liquid. Outcomes `Done` and `Failed`. |
 | **Unsubscribe from Mailing List** (`UnsubscribeFromMailingListTask`) | Task | Unsubscribes an address from one list, or every list when **Mailing list** is empty. Outcomes `Done` and `Failed`. |
 
@@ -459,7 +459,7 @@ The module registers the recipient policy `MailingListMembershipRecipientPolicy`
 With [Marketing](marketing.md) on (it needs commerce), a campaign can go to a mailing list instead of a segment. Mailing Lists registers the Outreach audience provider `MailingList` (`MailingListOutreachAudienceProvider`, an `IOutreachAudienceProvider`), and while it is there the campaign editor's **General** card shows **Send to** (**The customers of a segment** or **The members of a mailing list**) and a **Mailing list** select with the enabled lists. The campaign keeps `Campaign.AudienceKind` (`Segment`, also when empty for campaigns made before, or `MailingList`) and `Campaign.MailingListId`.
 
 - The campaign's outreach run uses the `MailingList` audience source with the list in the run's `MailingListId` property, `ConsentChannel = Email` and `ConsentPurpose = Marketing`. It goes to the list's subscribed members as the list is when each batch goes out, except addresses that stopped marketing e-mail.
-- Each e-mail's unsubscribe link has the scope `MailingList:{listId}`, so the e-mail preferences page unsubscribes the person from that list, and also offers **Stop All Marketing E-mail**.
+- Each e-mail's unsubscribe link has the scope `MailingList:{listId}`, so the e-mail preferences page unsubscribes the person from that list, and also offers **Stop all marketing e-mail**.
 - A member is not a customer. The Liquid has `{{ Recipient.Name }}` and `{{ Recipient.Email }}` for both audiences; `{{ Customer.FirstName }}` and `{{ Customer.Name }}` carry the name the member gave, which may be empty, and their orders are not known.
 - Only an enabled list can be chosen. The `MarketingCampaigns` recipe step carries `AudienceKind` and `MailingListId`, and imports a campaign to a list only while Mailing Lists is on.
 

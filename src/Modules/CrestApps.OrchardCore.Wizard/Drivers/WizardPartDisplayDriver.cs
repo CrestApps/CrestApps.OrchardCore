@@ -204,7 +204,7 @@ public sealed class WizardPartDisplayDriver : ContentPartDisplayDriver<WizardPar
             {
                 _logger.LogWarning("The wizard step content item with id {ContentItemId} has no matching {ContentType} content type definition.", contentItem.ContentItemId, contentItem.ContentType);
 
-                await _notifier.WarningAsync(H["The wizard step content item with id {0} has no matching {1} content type definition.", contentItem.ContentItemId, contentItem.ContentType]);
+                await _notifier.WarningAsync(H["The wizard step content item with ID {0} has no matching {1} content type definition.", contentItem.ContentItemId, contentItem.ContentType]);
 
                 continue;
             }

@@ -31,7 +31,7 @@ public sealed class ChangeEnrollmentStatusTask : EnrollmentTaskActivity<ChangeEn
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Change Enrollment Status"];
+    public override LocalizedString DisplayText => S["Change enrollment status"];
 
     /// <summary>
     /// Gets or sets the new status, a Liquid expression: Active, Suspended, Completed or Withdrawn.

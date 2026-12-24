@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 public sealed class OutboundLineEndpointDisplayDriver : DisplayDriver<OmnichannelChannelEndpoint>
 {
+    private static readonly LocalizationSource _voiceCallsSource = LocalizationSource.Create<OutboundLineEndpointDisplayDriver>("Voice calls");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -38,7 +41,7 @@ public sealed class OutboundLineEndpointDisplayDriver : DisplayDriver<Omnichanne
         return Initialize<OutboundLineEndpointViewModel>("OutboundLineEndpoint_Edit", model =>
         {
             model.UserIds = [.. ChannelEndpointOutboundLineResolver.GetUserIds(endpoint)];
-        }).Location(l => l.Zone("Content", "2").Card(S["Voice Calls"], "2"));
+        }).Location(l => l.Zone("Content", "2").Card(_voiceCallsSource, "2"));
     }
 
     /// <inheritdoc/>

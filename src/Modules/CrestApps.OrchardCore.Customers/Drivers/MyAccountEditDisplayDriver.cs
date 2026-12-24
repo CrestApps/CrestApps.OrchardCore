@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Customers.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 internal sealed class MyAccountEditDisplayDriver : DisplayDriver<MyAccountViewModel>
 {
+    private static readonly LocalizationSource _businessSource = LocalizationSource.Create<MyAccountEditDisplayDriver>("Business");
+    private static readonly LocalizationSource _preferencesSource = LocalizationSource.Create<MyAccountEditDisplayDriver>("Preferences");
+
     internal readonly IStringLocalizer S;
 
     public MyAccountEditDisplayDriver(IStringLocalizer<MyAccountEditDisplayDriver> stringLocalizer)
@@ -21,11 +25,11 @@ internal sealed class MyAccountEditDisplayDriver : DisplayDriver<MyAccountViewMo
     {
         return Combine(
             Initialize<MyAccountViewModel>("MyAccountGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<MyAccountViewModel>("MyAccountBusiness_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Business"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_businessSource, "20")),
             Initialize<MyAccountViewModel>("MyAccountPreferences_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Preferences"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_preferencesSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MyAccountViewModel model, UpdateEditorContext context)

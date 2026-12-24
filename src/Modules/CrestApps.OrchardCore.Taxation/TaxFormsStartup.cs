@@ -101,7 +101,7 @@ internal sealed class TaxFormsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.AddTaxation(S, taxation => taxation
-            .Add(S["Tax Forms"], S["Tax Forms"].PrefixPosition(), forms => forms
+            .Add(S["Tax forms"], S["Tax forms"].PrefixPosition(), forms => forms
                 .Id("taxationTaxForms")
                 .Action("Index", "TaxForms", "CrestApps.OrchardCore.Taxation")
                 .Permission(TaxationPermissions.ManageTaxForms)

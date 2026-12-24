@@ -2,11 +2,14 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Assessments.Deployments;
 
 internal sealed class LearningGradeScalesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningGradeScalesDeploymentStep>
 {
+    private static readonly LocalizationSource _gradeScalesSource = LocalizationSource.Create<LearningGradeScalesDeploymentStepDisplayDriver>("Grade scales");
+
     internal readonly IStringLocalizer S;
 
     public LearningGradeScalesDeploymentStepDisplayDriver(IStringLocalizer<LearningGradeScalesDeploymentStepDisplayDriver> stringLocalizer)
@@ -20,5 +23,5 @@ internal sealed class LearningGradeScalesDeploymentStepDisplayDriver : DisplayDr
             View("LearningGradeScalesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningGradeScalesDeploymentStep step, BuildEditorContext context)
-        => View("LearningGradeScalesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Grade Scales"], "10"));
+        => View("LearningGradeScalesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_gradeScalesSource, "10"));
 }

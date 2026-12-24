@@ -21,5 +21,5 @@ public sealed class WorkforcePunchedInEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.PunchedIn;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Punched In"];
+    public override LocalizedString DisplayText => S["Punched in"];
 }

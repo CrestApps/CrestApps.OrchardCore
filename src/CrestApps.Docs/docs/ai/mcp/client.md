@@ -34,7 +34,7 @@ The Orchard Core module composes the shared `CrestApps.Core.AI.Mcp` client regis
 
 ### Connect to a Remote MCP Server
 
-Connections are managed under **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts** (permission `ManageMcpConnections`). **Add Connection** lists the registered transports; the **Server-Sent Events** connection has a **Title**, an **Endpoint** (the MCP server endpoint URL, e.g. `https://localhost:1234/`) and an **Authentication** method (see below). The admin steps are in the User Manual under [MCP connections](../../user-manual/ai/tools-and-agents.md#mcp-connections).
+Connections are managed under **Artificial intelligence** → **Model context protocol** → **MCP hosts** (permission `ManageMcpConnections`). **Add connection** lists the registered transports; the **Server-Sent Events** connection has a **Title**, an **Endpoint** (the MCP server endpoint URL, e.g. `https://localhost:1234/`) and an **Authentication** method (see below). The admin steps are in the User Manual under [MCP connections](../../user-manual/ai/tools-and-agents.md#mcp-connections).
 
 ### Authentication Types
 
@@ -43,18 +43,18 @@ When configuring an SSE connection, you can choose from the following authentica
 | Authentication Type | Description |
 |---|---|
 | **Anonymous** | No authentication required. Use for development or servers with no auth. |
-| **API Key** | Send an API key in a configurable HTTP header with an optional prefix. |
-| **Basic Authentication** | Standard HTTP Basic auth using username and password. |
-| **OAuth 2.0 Client Credentials** | Obtain an access token via the OAuth 2.0 client credentials flow. |
-| **OAuth 2.0 + Private Key JWT** | Authenticate using a signed JWT client assertion with the client credentials flow. |
-| **OAuth 2.0 + Mutual TLS (mTLS)** | Authenticate using a client certificate for mutual TLS with the client credentials flow. |
+| **API key** | Send an API key in a configurable HTTP header with an optional prefix. |
+| **Basic authentication** | Standard HTTP Basic auth using username and password. |
+| **OAuth 2.0 client credentials** | Obtain an access token via the OAuth 2.0 client credentials flow. |
+| **OAuth 2.0 + private key JWT** | Authenticate using a signed JWT client assertion with the client credentials flow. |
+| **OAuth 2.0 + mutual TLS (mTLS)** | Authenticate using a client certificate for mutual TLS with the client credentials flow. |
 | **Custom Headers** | Provide raw HTTP headers as JSON for advanced scenarios. |
 
 #### API Key
 
 Provide the API key value and optionally configure:
-- **Header Name**: The HTTP header name (defaults to `Authorization`).
-- **Key Prefix**: A prefix prepended to the key (e.g., `Bearer`, `ApiKey`).
+- **Header name**: The HTTP header name (defaults to `Authorization`).
+- **Key prefix**: A prefix prepended to the key (e.g., `Bearer`, `ApiKey`).
 
 #### Basic Authentication
 
@@ -63,9 +63,9 @@ Provide a **Username** and **Password**. The credentials are Base64-encoded and 
 #### OAuth 2.0 Client Credentials
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL (e.g., `https://auth.example.com/oauth2/token`).
+- **Token endpoint**: The OAuth 2.0 token URL (e.g., `https://auth.example.com/oauth2/token`).
 - **Client ID**: The application client identifier.
-- **Client Secret**: The application secret.
+- **Client secret**: The application secret.
 - **Scopes**: Optional space-separated list of scopes.
 
 The module automatically acquires and caches access tokens using the `client_credentials` grant type.
@@ -73,9 +73,9 @@ The module automatically acquires and caches access tokens using the `client_cre
 #### OAuth 2.0 + Private Key JWT
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL.
+- **Token endpoint**: The OAuth 2.0 token URL.
 - **Client ID**: The application client identifier.
-- **Private Key (PEM)**: The RSA private key in PEM format used to sign the JWT client assertion.
+- **Private key (PEM)**: The RSA private key in PEM format used to sign the JWT client assertion.
 - **Key ID (kid)**: Optional key identifier included in the JWT header (required by some identity providers).
 - **Scopes**: Optional space-separated list of scopes.
 
@@ -84,15 +84,15 @@ The module creates a signed JWT assertion using the private key and sends it to 
 #### OAuth 2.0 + Mutual TLS (mTLS)
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL.
+- **Token endpoint**: The OAuth 2.0 token URL.
 - **Client ID**: The application client identifier.
-- **Client Certificate (Base64 PFX)**: The Base64-encoded PFX/PKCS#12 client certificate.
-- **Certificate Password**: Optional password for the PFX certificate file.
+- **Client certificate (Base64 PFX)**: The Base64-encoded PFX/PKCS#12 client certificate.
+- **Certificate password**: Optional password for the PFX certificate file.
 - **Scopes**: Optional space-separated list of scopes.
 
 The module authenticates to the token endpoint using the client certificate for mutual TLS authentication.
 
-In the admin editor, **Token Endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth variants so the saved SSE connection keeps the values you enter when switching between OAuth-based authentication methods.
+In the admin editor, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth variants so the saved SSE connection keeps the values you enter when switching between OAuth-based authentication methods.
 
 #### Custom Headers
 
@@ -172,8 +172,8 @@ Download and install [Docker Desktop](https://www.docker.com/products/docker-des
 #### Step 3: Add the Connection via Orchard Core
 
 1. Open your Orchard Core project.
-2. Navigate to **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts**.
-3. Click the **Add Connection** button.
+2. Navigate to **Artificial intelligence** → **Model context protocol** → **MCP hosts**.
+3. Click the **Add connection** button.
 4. Under the **Standard Input/Output** source, click **Add**.
 5. Enter the following connection details:
    - **Title**: `Global Time Capabilities`
@@ -219,4 +219,4 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ## Create an AI Profile
 
-After adding an MCP connection (SSE or Stdio), select it under **MCP Connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **MCP Connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview#creating-ai-profiles).
+After adding an MCP connection (SSE or Stdio), select it under **MCP connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **MCP connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview#creating-ai-profiles).

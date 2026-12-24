@@ -14,7 +14,7 @@
 <div class="live-stripe-settings@(Model.IsLive ? string.Empty : " d-none")" data-stripe-environment>
 
     <div class="ocat-wrapper" asp-validation-class-for="LivePublishableKey">
-        <label asp-for="LivePublishableKey" class="ocat-label">@T["Production Publishable Key"]</label>
+        <label asp-for="LivePublishableKey" class="ocat-label">@T["Production publishable key"]</label>
         <div class="ocat-end">
             @if (Model.LivePublishableKeyFromConfiguration)
             {
@@ -31,7 +31,7 @@
     </div>
 
     <div class="ocat-wrapper" asp-validation-class-for="LivePrivateSecret">
-        <label asp-for="LivePrivateSecret" class="ocat-label">@T["Production Secret Key"]</label>
+        <label asp-for="LivePrivateSecret" class="ocat-label">@T["Production secret key"]</label>
         <div class="ocat-end">
             @if (Model.LivePrivateSecretFromConfiguration)
             {
@@ -75,7 +75,7 @@
         </div>
     </div>
         <div class="ocat-wrapper" asp-validation-class-for="LiveWebhookSecret">
-            <label asp-for="LiveWebhookSecret" class="ocat-label">@T["Production Webhook Signing Secret"]</label>
+            <label asp-for="LiveWebhookSecret" class="ocat-label">@T["Production webhook signing secret"]</label>
             <div class="ocat-end">
                 @if (Model.LiveWebhookSecretFromConfiguration)
                 {

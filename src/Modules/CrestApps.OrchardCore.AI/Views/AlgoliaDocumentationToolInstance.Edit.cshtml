@@ -3,11 +3,11 @@
 @model AlgoliaDocumentationToolInstanceViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="ApplicationId" class="ocat-label ocat-label-required">@T["Application id"]</label>
+    <label asp-for="ApplicationId" class="ocat-label ocat-label-required">@T["Application ID"]</label>
     <div class="ocat-end">
         <input asp-for="ApplicationId" class="form-control" autocomplete="off" />
         <span asp-validation-for="ApplicationId" class="text-danger"></span>
-        <span class="hint">@T["The Algolia application id that hosts the DocSearch index."]</span>
+        <span class="hint">@T["The Algolia application ID that hosts the DocSearch index."]</span>
     </div>
 </div>
 

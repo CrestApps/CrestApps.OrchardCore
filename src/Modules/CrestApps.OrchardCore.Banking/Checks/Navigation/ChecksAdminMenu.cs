@@ -30,7 +30,7 @@ public sealed class ChecksAdminMenu : AdminNavigationProvider
                 .Action("Index", "Checks", BankingConstants.Features.Banking)
                 .Permission(ChecksPermissions.ViewCheckRegister)
                 .LocalNav())
-            .Add(S["Check Layouts"], S["Check Layouts"].PrefixPosition("30"), layouts => layouts
+            .Add(S["Check layouts"], S["Check layouts"].PrefixPosition("30"), layouts => layouts
                 .Id("checkLayouts")
                 .Action("Index", "CheckLayouts", BankingConstants.Features.Banking)
                 .Permission(ChecksPermissions.ManageCheckLayouts)

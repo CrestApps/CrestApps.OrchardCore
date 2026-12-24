@@ -20,5 +20,5 @@ public sealed class TransactionRefundedEvent : TransactionEventActivity
     public override string Name => nameof(TransactionRefundedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Refunded"];
+    public override LocalizedString DisplayText => S["Transaction refunded"];
 }

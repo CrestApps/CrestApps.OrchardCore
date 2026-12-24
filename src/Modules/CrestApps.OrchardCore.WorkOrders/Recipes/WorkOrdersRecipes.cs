@@ -230,6 +230,8 @@ public class WorkOrdersDeploymentStepViewModel
 
 internal sealed class WorkOrdersDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, WorkOrdersDeploymentStep>
 {
+    private static readonly LocalizationSource _workOrderSettingsSource = LocalizationSource.Create<WorkOrdersDeploymentStepDisplayDriver>("Work order settings");
+
     internal readonly IStringLocalizer S;
 
     public WorkOrdersDeploymentStepDisplayDriver(IStringLocalizer<WorkOrdersDeploymentStepDisplayDriver> stringLocalizer)
@@ -246,7 +248,7 @@ internal sealed class WorkOrdersDeploymentStepDisplayDriver : DisplayDriver<Depl
         => Initialize<WorkOrdersDeploymentStepViewModel>("WorkOrdersDeploymentStep_Fields_Edit", model =>
         {
             model.IncludeAgreements = step.IncludeAgreements;
-        }).Location(l => l.Zone("Content", "1").Card(S["Work Order Settings"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_workOrderSettingsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrdersDeploymentStep step, UpdateEditorContext context)
     {

@@ -22,5 +22,5 @@ public sealed class StripeSubscriptionCreatedEvent : StripeEventActivity
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Stripe Subscription Created"];
+        => S["Stripe subscription created"];
 }

@@ -18,7 +18,7 @@
 
 <zone Name="Title">
     <breadcrumb name="SubscriptionsInstallmentPlansDetail" title="@(new HtmlContentString(plan.Title ?? string.Empty))">
-        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment Plans"]</breadcrumb-item>
+        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment plans"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -32,7 +32,7 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
 {
     <div class="alert alert-info d-flex justify-content-between align-items-center" role="alert">
         <span>@T["Nothing is scheduled until the down payment is received."]</span>
-        <a class="btn btn-primary btn-sm" asp-action="Pay" asp-route-itemId="@plan.ItemId">@T["Take the Down Payment"]</a>
+        <a class="btn btn-primary btn-sm" asp-action="Pay" asp-route-itemId="@plan.ItemId">@T["Take the down payment"]</a>
     </div>
 }
 
@@ -214,12 +214,12 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
                                             <input type="hidden" name="paymentNumber" value="@payment.Number" />
                                             <button type="submit" class="btn btn-primary btn-sm"
                                                     data-url-af="RemoveUrl"
-                                                    data-title="@T["Charge the Customer's Card"]"
+                                                    data-title="@T["Charge the customer's card"]"
                                                     data-confirm="@T["Charge {0} to {1} now for payment {2} of {3}? The customer is charged immediately.", Money(payment.Amount), plan.PaymentMethod.Describe(), payment.Number, plan.InstallmentCount]"
-                                                    data-ok-text="@T["Charge Now"]"
-                                                    data-cancel-text="@T["Don't Charge"]">
+                                                    data-ok-text="@T["Charge now"]"
+                                                    data-cancel-text="@T["Don't charge"]">
                                                 <i class="fa-solid fa-bolt" aria-hidden="true"></i>
-                                                @T["Charge Now"]
+                                                @T["Charge now"]
                                             </button>
                                         </form>
                                     }
@@ -257,17 +257,17 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
             <div class="card mb-3">
                 <div class="card-header">@T["Cancel the plan"]</div>
                 <div class="card-body">
-                    <p class="text-muted small">@T["Payments already received stay received and can be refunded from Payments. Payments not yet received are canceled and will not be collected."]</p>
+                    <p class="text-muted small">@T["Payments already received stay received and can be refunded from 'Payments'. Payments not yet received are canceled and will not be collected."]</p>
                     <form asp-action="Cancel" method="post">
                         <input type="hidden" name="itemId" value="@plan.ItemId" />
                         <input type="text" class="form-control mb-2" name="reason" placeholder="@T["Reason (optional)"]" />
                         <button type="submit" class="btn btn-outline-danger w-100"
                                 data-url-af="RemoveUrl"
-                                data-title="@T["Cancel the Plan"]"
+                                data-title="@T["Cancel the plan"]"
                                 data-message="@T["Are you sure you want to cancel this plan? Payments not yet received will not be collected, and the customer is told the plan was canceled."]"
-                                data-ok-text="@T["Cancel the Plan"]"
-                                data-cancel-text="@T["Keep the Plan"]">
-                            @T["Cancel the Plan"]
+                                data-ok-text="@T["Cancel the plan"]"
+                                data-cancel-text="@T["Keep the plan"]">
+                            @T["Cancel the plan"]
                         </button>
                     </form>
                 </div>

@@ -44,8 +44,8 @@ public sealed class AIVoiceLibraryAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Voice Library"], S["Voice Library"].PrefixPosition(), voices => voices
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Voice library"], S["Voice library"].PrefixPosition(), voices => voices
                     .Id("aiVoiceLibrary")
                     .Action("Index", "AIVoiceLibrary", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIDeployments)

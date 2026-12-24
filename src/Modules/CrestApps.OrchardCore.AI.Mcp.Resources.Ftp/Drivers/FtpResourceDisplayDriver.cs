@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 /// </summary>
 public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<McpResource>
 {
+    private static readonly LocalizationSource _serverSource = LocalizationSource.Create<FtpResourceDisplayDriver>("Server");
+    private static readonly LocalizationSource _connectionOptionsSource = LocalizationSource.Create<FtpResourceDisplayDriver>("Connection options");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpResourceDisplayDriver"/> class.
     /// </summary>
@@ -43,9 +47,9 @@ public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<Mc
 
         return Combine(
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceServer_Edit", model => Populate(resource, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Server"], "40")),
+                .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceConnectionOptions_Edit", model => Populate(resource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")));
+                .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")));
     }
 
     private static void Populate(McpResource resource, FtpConnectionFieldsViewModel model)

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyChoicesDisplayDriver : DisplayDriver<SurveyQuestion>
 {
+    private static readonly LocalizationSource _choicesSource = LocalizationSource.Create<SurveyChoicesDisplayDriver>("Choices");
+
     private readonly SurveyDesignerContext _designer;
     private readonly ISurveyControlRegistry _registry;
 
@@ -55,7 +58,7 @@ internal sealed class SurveyChoicesDisplayDriver : DisplayDriver<SurveyQuestion>
                 .Where(item => item.PageIndex < pageIndex && item.Question.Choices.Count > 0 && item.Question.Id != question.Id)
                 .Select(item => new SelectListItem($"{item.Question.Name}: {item.Question.Title}", item.Question.Id, item.Question.Id == question.ChoicesFrom))
                 .ToList();
-        }).Location(l => l.Zone("Content", "2").Card(S["Choices"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(_choicesSource, "20"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion question, UpdateEditorContext context)

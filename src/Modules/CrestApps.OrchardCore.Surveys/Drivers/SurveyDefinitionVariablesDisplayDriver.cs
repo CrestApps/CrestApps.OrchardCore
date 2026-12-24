@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionVariablesDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _variablesSource = LocalizationSource.Create<SurveyDefinitionVariablesDisplayDriver>("Variables");
+
     internal readonly IStringLocalizer S;
 
     public SurveyDefinitionVariablesDisplayDriver(IStringLocalizer<SurveyDefinitionVariablesDisplayDriver> stringLocalizer)
@@ -23,7 +26,7 @@ internal sealed class SurveyDefinitionVariablesDisplayDriver : DisplayDriver<Sur
     /// <inheritdoc />
     public override IDisplayResult Edit(SurveyDefinition definition, BuildEditorContext context)
         => Initialize<SurveyVariablesEditViewModel>("SurveyDefinitionVariables_Edit", model => model.Variables = definition.Variables.ToList())
-            .Location(l => l.Zone("Content", "1").Tab(S["Variables"], "4").Card(S["Variables"], "10"));
+            .Location(l => l.Zone("Content", "1").Tab(_variablesSource, "4").Card(_variablesSource, "10"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

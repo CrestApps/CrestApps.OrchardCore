@@ -163,7 +163,7 @@ public sealed class BookingBalanceCharger
 
         if (_charges is null)
         {
-            return S["Saved cards are charged through the Transactions feature. Enable it to charge one."];
+            return S["Saved cards are charged through the 'Transactions' feature. Enable it to charge one."];
         }
 
         await _balances.UpdateAsync(balance, cancellationToken);

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Infrastructure.Html;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
 
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionGeneralDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _presentationSource = LocalizationSource.Create<SurveyDefinitionGeneralDisplayDriver>("Presentation");
+    private static readonly LocalizationSource _navigationSource = LocalizationSource.Create<SurveyDefinitionGeneralDisplayDriver>("Navigation");
+
     private readonly IHtmlSanitizerService _htmlSanitizer;
 
     internal readonly IStringLocalizer S;
@@ -28,11 +32,11 @@ internal sealed class SurveyDefinitionGeneralDisplayDriver : DisplayDriver<Surve
     public override IDisplayResult Edit(SurveyDefinition definition, BuildEditorContext context)
         => Combine(
             Initialize<SurveyDefinitionGeneralEditViewModel>("SurveyDefinitionGeneral_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "1").Tab(S["General"], "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Tab(CommonLocalizationSources.General, "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<SurveyDefinitionGeneralEditViewModel>("SurveyDefinitionPresentation_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "2").Tab(S["General"], "1").Card(S["Presentation"], "20")),
+                .Location(l => l.Zone("Content", "2").Tab(CommonLocalizationSources.General, "1").Card(_presentationSource, "20")),
             Initialize<SurveyDefinitionGeneralEditViewModel>("SurveyDefinitionNavigation_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "3").Tab(S["General"], "1").Card(S["Navigation"], "30")));
+                .Location(l => l.Zone("Content", "3").Tab(CommonLocalizationSources.General, "1").Card(_navigationSource, "30")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

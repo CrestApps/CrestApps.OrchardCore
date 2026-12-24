@@ -413,7 +413,7 @@ internal sealed class AIOperationsToolHarness
         manager.Setup(m => m.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IEnumerable<A2AConnection>>(A2AConnections.ToList()));
         manager.Setup(m => m.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((string id, CancellationToken _) => ValueTask.FromResult(A2AConnections.FirstOrDefault(c => c.ItemId == id)));
         manager.Setup(m => m.NewAsync(It.IsAny<JsonNode>(), It.IsAny<CancellationToken>())).Returns((JsonNode _, CancellationToken _) => ValueTask.FromResult(new A2AConnection { ItemId = "new-a2a" }));
-        manager.Setup(m => m.ValidateAsync(It.IsAny<A2AConnection>(), It.IsAny<CancellationToken>())).Returns((A2AConnection connection, CancellationToken _) => ValueTask.FromResult(Require(connection.DisplayText, "The Title is required.")));
+        manager.Setup(m => m.ValidateAsync(It.IsAny<A2AConnection>(), It.IsAny<CancellationToken>())).Returns((A2AConnection connection, CancellationToken _) => ValueTask.FromResult(Require(connection.DisplayText, "The title is required.")));
         manager.Setup(m => m.CreateAsync(It.IsAny<A2AConnection>(), It.IsAny<CancellationToken>())).Returns((A2AConnection connection, CancellationToken _) => Add(A2AConnections, connection));
         manager.Setup(m => m.UpdateAsync(It.IsAny<A2AConnection>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>())).Returns((A2AConnection connection, JsonNode _, CancellationToken _) => Track(connection));
         manager.Setup(m => m.DeleteAsync(It.IsAny<A2AConnection>(), It.IsAny<CancellationToken>())).Returns((A2AConnection connection, CancellationToken _) => Remove(A2AConnections, connection));

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 /// </summary>
 internal sealed class CapacityPlanEditDisplayDriver : DisplayDriver<CapacityPlanEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<CapacityPlanEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _workSource = LocalizationSource.Create<CapacityPlanEditDisplayDriver>("Work");
+    private static readonly LocalizationSource _agentsSource = LocalizationSource.Create<CapacityPlanEditDisplayDriver>("Agents");
+    private static readonly LocalizationSource _hiringClassesSource = LocalizationSource.Create<CapacityPlanEditDisplayDriver>("Hiring classes");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,13 +32,13 @@ internal sealed class CapacityPlanEditDisplayDriver : DisplayDriver<CapacityPlan
     {
         return Combine(
             Initialize<CapacityPlanEditViewModel>("CapacityPlanDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<CapacityPlanEditViewModel>("CapacityPlanWork_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Work"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_workSource, "20")),
             Initialize<CapacityPlanEditViewModel>("CapacityPlanAgents_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Agents"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_agentsSource, "30")),
             Initialize<CapacityPlanEditViewModel>("CapacityPlanHiringClasses_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Hiring Classes"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_hiringClassesSource, "40")));
     }
 
     /// <inheritdoc />

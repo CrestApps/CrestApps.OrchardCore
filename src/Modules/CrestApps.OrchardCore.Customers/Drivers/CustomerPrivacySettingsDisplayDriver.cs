@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 public sealed class CustomerPrivacySettingsDisplayDriver : CustomerSettingsDisplayDriverBase<CustomerPrivacySettings>
 {
+    private static readonly LocalizationSource _privacySource = LocalizationSource.Create<CustomerPrivacySettingsDisplayDriver>("Privacy");
+
     private const int MaxMonths = 1200;
 
     internal readonly IStringLocalizer S;
@@ -37,7 +40,7 @@ public sealed class CustomerPrivacySettingsDisplayDriver : CustomerSettingsDispl
         {
             model.InactiveGuestMonths = settings.InactiveGuestMonths;
             model.GuestOrderMonths = settings.GuestOrderMonths;
-        }).Location(l => l.Zone("Content", "5").Card(S["Privacy"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(_privacySource, "20"))
         .RenderWhen(CanManageCustomersAsync)
         .OnGroup(SettingsGroupId);
 

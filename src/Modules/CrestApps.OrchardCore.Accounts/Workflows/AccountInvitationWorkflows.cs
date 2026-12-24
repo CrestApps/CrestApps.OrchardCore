@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -131,6 +132,8 @@ public sealed class AccountInvitationAcceptedEventDisplayDriver : ActivityDispla
 
 public sealed class InviteToAccountTaskDisplayDriver : ActivityDisplayDriver<InviteToAccountTask, InviteToAccountTaskViewModel>
 {
+    private static readonly LocalizationSource _invitationSource = LocalizationSource.Create<InviteToAccountTaskDisplayDriver>("Invitation");
+
     internal readonly IStringLocalizer S;
 
     public InviteToAccountTaskDisplayDriver(IStringLocalizer<InviteToAccountTaskDisplayDriver> stringLocalizer)
@@ -140,7 +143,7 @@ public sealed class InviteToAccountTaskDisplayDriver : ActivityDisplayDriver<Inv
 
     public override IDisplayResult Edit(InviteToAccountTask activity, BuildEditorContext context)
         => Initialize<InviteToAccountTaskViewModel>("InviteToAccountTask_Fields_Edit", model => EditActivity(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Invitation"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_invitationSource, "10"));
 
     protected override void EditActivity(InviteToAccountTask activity, InviteToAccountTaskViewModel model)
     {

@@ -29,9 +29,9 @@ public sealed class AutorouteToolsStartup : StartupBase
     {
         // The home page is what every visitor sees first: a site-wide change asks first (review of pull request 1334).
         services.AddCoreAITool<SetHomepageTool>(SetHomepageTool.TheName)
-            .WithTitle(S["Set Homepage"])
-            .WithDescription(S["Makes a published content item the site's home page. The item's type must have an Autoroute part with a path and the route must not be disabled."])
-            .WithCategory(S["Content Management"])
+            .WithTitle(S["Set homepage"])
+            .WithDescription(S["Makes a published content item the site's home page. The item's type must have an 'Autoroute' part with a path and the route must not be disabled."])
+            .WithCategory(S["Content management"])
             .AsWrite()
             .RequireApproval()
             .Selectable();

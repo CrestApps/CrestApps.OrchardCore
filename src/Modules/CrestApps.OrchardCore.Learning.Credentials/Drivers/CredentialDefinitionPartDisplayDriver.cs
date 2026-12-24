@@ -139,7 +139,7 @@ internal sealed class CredentialDefinitionPartDisplayDriver : ContentPartDisplay
                 !Uri.TryCreate(row.TargetUrl?.Trim(), UriKind.Absolute, out var url) ||
                 (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Alignments), S["An alignment needs a name and an http or https address."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Alignments), S["An alignment needs a name and an HTTP or HTTPS address."]);
 
                 continue;
             }

@@ -183,7 +183,7 @@ public sealed class ListFulfillmentRequestsToolTests : IAsyncLifetime
         Assert.True(tools.TryGetValue(ListFulfillmentRequestsTool.TheName, out var tool));
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Fulfillment Partners", tool.Category);
+        Assert.Equal("Fulfillment partners", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.False(tool.RequiresApproval);
         Assert.Equal(ListFulfillmentRequestsTool.TheName, new ListFulfillmentRequestsTool().Name);

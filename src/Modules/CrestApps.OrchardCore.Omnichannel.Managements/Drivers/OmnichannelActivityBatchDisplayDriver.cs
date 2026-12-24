@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement;
@@ -29,6 +30,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<OmnichannelActivityBatch>
 {
+    private static readonly LocalizationSource _loadReportSource = LocalizationSource.Create<OmnichannelActivityBatchDisplayDriver>("Load report");
+    private static readonly LocalizationSource _activityLoadSettingsSource = LocalizationSource.Create<OmnichannelActivityBatchDisplayDriver>("Activity load settings");
+    private static readonly LocalizationSource _recordFiltersSource = LocalizationSource.Create<OmnichannelActivityBatchDisplayDriver>("Record filters");
+    private static readonly LocalizationSource _lastActivityFiltersSource = LocalizationSource.Create<OmnichannelActivityBatchDisplayDriver>("Last activity filters");
+
     /// <summary>
     /// The editor zone shown inside the record filters card. Filters that apply to one kind of record, such as the
     /// lead filters, are placed here so they sit beside the record type that turns them on.
@@ -173,7 +179,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
         // The editor is read-only once a batch has loaded, so the report of what the load did sits above it: it is
         // the first thing somebody opening a loaded batch wants to know.
         return Combine(
-            View("OmnichannelActivityBatch_LoadReport", batch).Location(l => l.Zone("Content", "0").Card(S["Load Report"], "5")),
+            View("OmnichannelActivityBatch_LoadReport", batch).Location(l => l.Zone("Content", "0").Card(_loadReportSource, "5")),
             editor);
     }
 
@@ -189,9 +195,9 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
         // One shape per card, all bound to the same view model and prefix, so UpdateAsync binds it once.
         return Combine(
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchFields_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Activity Load Settings"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_activityLoadSettingsSource, "10")),
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchRecordFilters_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1.1").Card(S["Record Filters"], "20"))
+                .Location(l => l.Zone("Content", "1.1").Card(_recordFiltersSource, "20"))
                 .Processing<OmnichannelActivityBatchViewModel>(model =>
                 {
                     // Read when the editor renders rather than when it is built, so every driver has placed its shapes by then.
@@ -200,7 +206,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
                     return Task.CompletedTask;
                 }),
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchLastActivityFilters_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1.2").Card(S["Last Activity Filters"], "30")));
+                .Location(l => l.Zone("Content", "1.2").Card(_lastActivityFiltersSource, "30")));
     }
 
     private async ValueTask PopulateAsync(OmnichannelActivityBatch batch, BuildEditorContext context, OmnichannelActivityBatchViewModel model)
@@ -592,7 +598,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
                 }
                 else if (!HasInitialPrompt(profile))
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIProfileId), S["The selected AI profile must have Start the conversation automatically enabled."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIProfileId), S["The selected AI profile must have 'Start the conversation automatically' enabled."]);
                 }
             }
 

@@ -27,15 +27,15 @@ public sealed class RateLimitsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListRateLimitPoliciesTool>(ListRateLimitPoliciesTool.TheName)
-            .WithTitle(S["List Rate-Limit Policies"])
+            .WithTitle(S["List rate-limit policies"])
             .WithDescription(S["Lists the site's rate-limit policies with scope, path or group, status and limiters, plus the built-in route and group limits that modules register. Optional search text and status filter."])
-            .WithCategory(S["Rate Limits"])
+            .WithCategory(S["Rate limits"])
             .Selectable();
 
         services.AddCoreAITool<SetRateLimitPolicyEnabledTool>(SetRateLimitPolicyEnabledTool.TheName)
-            .WithTitle(S["Enable or Disable Rate-Limit Policies"])
+            .WithTitle(S["Enable or disable rate-limit policies"])
             .WithDescription(S["Enables or disables one or more rate-limit policies, and the tenant reloads. Enabling a global policy with a low limit can lock everyone out, this chat included; disabling removes that protection and needs a confirmation for a policy that protects sign-in."])
-            .WithCategory(S["Rate Limits"])
+            .WithCategory(S["Rate limits"])
             .AsSecurity()
             .Selectable();
     }

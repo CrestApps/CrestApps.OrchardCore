@@ -40,7 +40,7 @@ public static partial class PosDepartments
 
         if (string.IsNullOrEmpty(department.Name))
         {
-            yield return S["Name the department, such as Candy or Grocery."];
+            yield return S["Name the department, such as candy or grocery."];
         }
         else if (department.Name.Length > MaxNameLength)
         {

@@ -28,15 +28,15 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetContentItemAccessRolesTool>(GetContentItemAccessRolesTool.TheName)
-            .WithTitle(S["Get Content Item Access Roles"])
+            .WithTitle(S["Get content item access roles"])
             .WithDescription(S["Tells which roles may view a content item and whether its content type restricts access at all (role picker parts with \"Restrict content\" on, including named parts). Use it before changing who can see an item."])
-            .WithCategory(S["Content Access Control"])
+            .WithCategory(S["Content access control"])
             .Selectable();
 
         services.AddCoreAITool<SetContentItemAccessRolesTool>(SetContentItemAccessRolesTool.TheName)
-            .WithTitle(S["Set Content Item Access Roles"])
+            .WithTitle(S["Set content item access roles"])
             .WithDescription(S["Sets the roles that may view a content item on a content type that restricts access by role. An empty list makes the item visible to everyone who can view content; it fails when the type has no restricting role picker part."])
-            .WithCategory(S["Content Access Control"])
+            .WithCategory(S["Content access control"])
             .AsSecurity()
             .Selectable();
     }

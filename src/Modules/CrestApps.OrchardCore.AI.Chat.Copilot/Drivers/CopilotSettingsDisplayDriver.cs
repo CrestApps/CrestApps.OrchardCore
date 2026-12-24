@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -23,6 +24,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 /// </summary>
 public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSettings>
 {
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<CopilotSettingsDisplayDriver>("Authentication");
+
     private const string ProtectorPurpose = "CrestApps.OrchardCore.AI.Chat.Copilot.Settings";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -106,7 +109,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 new SelectListItem(S["Responses (GPT-5 series)"], "responses"),
             ];
         })
-        .Location(l => l.Zone("Content", "8").Card(S["Authentication"], "1"))
+        .Location(l => l.Zone("Content", "8").Card(_authenticationSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CopilotPermissionProvider.ManageCopilotSettings));
     }

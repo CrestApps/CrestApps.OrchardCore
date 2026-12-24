@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionQuotasDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _quotasSource = LocalizationSource.Create<SurveyDefinitionQuotasDisplayDriver>("Quotas");
+
     private readonly ISurveyControlRegistry _registry;
 
     internal readonly IStringLocalizer S;
@@ -39,7 +42,7 @@ internal sealed class SurveyDefinitionQuotasDisplayDriver : DisplayDriver<Survey
             model.QuotaRules = model.Quotas.Select(quota => SurveyRuleJson.Write(quota.Rule)).ToList();
             model.Endings = (definition.Endings ?? []).ToList();
             model.Sources = SurveyRuleSources.Build(definition, _registry, int.MaxValue);
-        }).Location(l => l.Zone("Content", "1").Tab(S["Quotas"], "5").Card(S["Quotas"], "10"));
+        }).Location(l => l.Zone("Content", "1").Tab(_quotasSource, "5").Card(_quotasSource, "10"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

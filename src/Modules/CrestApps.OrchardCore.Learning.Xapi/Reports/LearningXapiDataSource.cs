@@ -63,7 +63,7 @@ public sealed class LearningStatementsReportDataSet : IndexedReportDataSet<XapiS
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public LearningStatementsReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<LearningStatementsReportDataSet> stringLocalizer)
-        : base(new DataSetDescriptor(DataSetName, stringLocalizer["Learning statements"], stringLocalizer["One row per xAPI statement of the Learning Record Store, with its verb, object, result and times."]), session, authorizationService, XapiConstants.CollectionName, LearningPermissions.ViewLearningReports)
+        : base(new DataSetDescriptor(DataSetName, stringLocalizer["Learning statements"], stringLocalizer["One row per xAPI statement of the learning record store, with its verb, object, result and times."]), session, authorizationService, XapiConstants.CollectionName, LearningPermissions.ViewLearningReports)
     {
         var S = stringLocalizer;
         var group = S["Statement"].Value;

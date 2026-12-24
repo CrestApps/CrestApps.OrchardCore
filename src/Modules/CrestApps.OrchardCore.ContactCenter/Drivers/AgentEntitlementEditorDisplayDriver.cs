@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 internal sealed class AgentEntitlementEditorDisplayDriver : DisplayDriver<AgentEntitlementViewModel>
 {
+    private static readonly LocalizationSource _agentSource = LocalizationSource.Create<AgentEntitlementEditorDisplayDriver>("Agent");
+    private static readonly LocalizationSource _queuesSource = LocalizationSource.Create<AgentEntitlementEditorDisplayDriver>("Queues");
+    private static readonly LocalizationSource _campaignsSource = LocalizationSource.Create<AgentEntitlementEditorDisplayDriver>("Campaigns");
+    private static readonly LocalizationSource _skillsSource = LocalizationSource.Create<AgentEntitlementEditorDisplayDriver>("Skills");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -44,18 +50,18 @@ internal sealed class AgentEntitlementEditorDisplayDriver : DisplayDriver<AgentE
         // The agent is chosen once, when the entitlements are created; afterwards they are shown but not changed.
         var user = context.IsNew
             ? Initialize<AgentEntitlementViewModel>("AgentEntitlementUser_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Agent"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_agentSource, "10"))
             : Initialize<AgentEntitlementViewModel>("AgentEntitlementUserReadOnly_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Agent"], "10"));
+                .Location(l => l.Zone("Content", "1").Card(_agentSource, "10"));
 
         return Combine(
             user,
             Initialize<AgentEntitlementViewModel>("AgentEntitlementQueues_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Queues"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_queuesSource, "20")),
             Initialize<AgentEntitlementViewModel>("AgentEntitlementCampaigns_Edit", Populate)
-                .Location(l => l.Zone("Content", "3").Card(S["Campaigns"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_campaignsSource, "30")),
             Initialize<AgentEntitlementViewModel>("AgentEntitlementSkills_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Card(S["Skills"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_skillsSource, "40")));
     }
 
     /// <inheritdoc/>

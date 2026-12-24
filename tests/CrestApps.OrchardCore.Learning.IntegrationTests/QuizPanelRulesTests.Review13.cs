@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 
 /// <summary>
 /// Review 13: an anonymous quiz submitted without the learner's request is recorded when their access ends, not only on
-/// their next visit (R4); a copied quiz keeps its access code (R10); and "Attempt Again" over an attempt whose time ran
+/// their next visit (R4); a copied quiz keeps its access code (R10); and "Attempt again" over an attempt whose time ran
 /// out ends that attempt and starts a new one, while an attempt still inside its grace period is continued (R11).
 /// </summary>
 public sealed partial class QuizPanelRulesTests
@@ -151,7 +151,7 @@ public sealed partial class QuizPanelRulesTests
             services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
 
         // Assert: the attempt whose time ran out is ended, and the learner lands on a new one.
-        Assert.Contains("Attempt Again", expired, StringComparison.Ordinal);
+        Assert.Contains("Attempt again", expired, StringComparison.Ordinal);
         Assert.Contains("name=\"attemptAgain\"", expired, StringComparison.Ordinal);
         Assert.Equal(2, responses.Count);
         Assert.NotEqual(SurveyResponseStatus.InProgress, responses.Single(response => response.ItemId == firstId).Status);
@@ -177,8 +177,8 @@ public sealed partial class QuizPanelRulesTests
         var panel = await learner.GetStringAsync(path, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("Continue Your Attempt", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Attempt Again", panel, StringComparison.Ordinal);
+        Assert.Contains("Continue your attempt", panel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Attempt again", panel, StringComparison.Ordinal);
     }
 
     private Task<string> ExpireOpenAttemptAsync(string surveyId, string enrollmentId, DateTime deadlineUtc)

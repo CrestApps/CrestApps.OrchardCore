@@ -33,7 +33,7 @@ public sealed class AdvancedSeoAdminMenu : AdminNavigationProvider
         builder
             .Add(S["Settings"], settings => settings
                 .Add(S["Search"], S["Search"].PrefixPosition(), search => search
-                    .Add(S["Search Engine Optimization"], S["Search Engine Optimization"].PrefixPosition(), seo => seo
+                    .Add(S["Search engine optimization"], S["Search engine optimization"].PrefixPosition(), seo => seo
                         .AddClass("seo")
                         .Id("seo")
                         .Add(S["Advanced SEO"], S["Advanced SEO"].PrefixPosition(), advancedSeo => advancedSeo

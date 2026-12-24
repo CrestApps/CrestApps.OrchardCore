@@ -28,21 +28,21 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListProductReviewsTool>(ListProductReviewsTool.TheName)
-            .WithTitle(S["List Product Reviews"])
-            .WithDescription(S["Lists product reviews by status (default: waiting for approval) and optionally by product, with paging: rating, title, text, author, verified purchase, photos. With a product id it also returns the product's average rating and count."])
-            .WithCategory(S["Product Reviews"])
+            .WithTitle(S["List product reviews"])
+            .WithDescription(S["Lists product reviews by status (default: waiting for approval) and optionally by product, with paging: rating, title, text, author, verified purchase, photos. With a product ID it also returns the product's average rating and count."])
+            .WithCategory(S["Product reviews"])
             .Selectable();
 
         services.AddCoreAITool<ModerateProductReviewTool>(ModerateProductReviewTool.TheName)
-            .WithTitle(S["Moderate Product Review"])
+            .WithTitle(S["Moderate product review"])
             .WithDescription(S["Approves a review so it shows on the product page and counts toward its rating, or rejects it so it is hidden (action: approve or reject). A rejected review can be approved later."])
-            .WithCategory(S["Product Reviews"])
+            .WithCategory(S["Product reviews"])
             .Selectable();
 
         services.AddCoreAITool<DeleteProductReviewTool>(DeleteProductReviewTool.TheName)
-            .WithTitle(S["Delete Product Review"])
+            .WithTitle(S["Delete product review"])
             .WithDescription(S["Permanently deletes one product review. Prefer rejecting; use delete for spam or personal data that must be removed."])
-            .WithCategory(S["Product Reviews"])
+            .WithCategory(S["Product reviews"])
             .AsDestructive()
             .Selectable();
     }

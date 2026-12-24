@@ -18,7 +18,7 @@ Watch how types, policies and balances are set up, and how requests are made and
 
 | | |
 | --- | --- |
-| **Menu** | **Workforce** → **Time Management** → **Time-Off Requests**, Time-Off Types, Time-Off Policies, Time-Off Allotments, Blackout Dates |
+| **Menu** | **Workforce** → **Time management** → **Time-off requests**, Time-Off Types, Time-Off Policies, Time-Off Allotments, Blackout Dates |
 | **Permission** | Approve time off, Adjust time-off balances, Manage time-off policies, Manage the whole workforce |
 | **Feature** | Workforce Time Off (it needs Workforce) |
 
@@ -28,7 +28,7 @@ A manager sees and decides the time off of the teams they manage, as described i
 
 ## Time-off types
 
-Open **Workforce** → **Time Management** → **Time-Off Types** and choose **Add Time-Off Type**. The list shows each type with its color, its badges and **In use**. The editor has the cards **Details**, **Counting**, **Pay**, **Request Rules** and, when [Time Tracker](./time-tracker.md) is on, **Time Tracker**.
+Open **Workforce** → **Time management** → **Time-off types** and choose **Add time-off type**. The list shows each type with its color, its badges and **In use**. The editor has the cards **Details**, **Counting**, **Pay**, **Request rules** and, when [Time Tracker](./time-tracker.md) is on, **Time tracker**.
 
 Here is how a type is made:
 
@@ -55,7 +55,7 @@ A day on which the worker has published shifts counts the paid time of those shi
 
 ## Time-off policies
 
-A policy says how workers earn one type of time off and keep it. Open **Workforce** → **Time Management** → **Time-Off Policies** and choose **Add Time-Off Policy**. The editor has the cards **Details** (the **Name**, the **Time-off type** and **In use**), **Accrual**, **Limits** and **Applies To**.
+A policy says how workers earn one type of time off and keep it. Open **Workforce** → **Time management** → **Time-off policies** and choose **Add time-off policy**. The editor has the cards **Details** (the **Name**, the **Time-off type** and **In use**), **Accrual**, **Limits** and **Applies to**.
 
 Here is how a policy is made:
 
@@ -84,13 +84,13 @@ Accrual runs every hour and adds what each policy owes for the periods that have
 
 ## Balances
 
-Open **Staff** → **All Staff**, open a worker's **Actions** menu and choose **Time Off**, or open the worker's profile, go to its **Work** section and choose **Time off**. The page shows a row for each policy that applies to them today, named after the policy and then its type:
+Open **Staff** → **All staff**, open a worker's **Actions** menu and choose **Time off**, or open the worker's profile, go to its **Work** section and choose **Time off**. The page shows a row for each policy that applies to them today, named after the policy and then its type:
 
 Here is how a person's balances are read and changed:
 
 <YouTube video="workforce-time-off" title="Video of a person's balances and changing a balance" start={248} end={351} />
 
-An assistant with the **Workforce Requests Agent** can show a person's balances, adjust one and give a policy:
+An assistant with the **Workforce requests agent** can show a person's balances, adjust one and give a policy:
 
 <YouTube video="workforce-requests-agent" title="Video of balances and policies from the chat" start={195} end={239} />
 
@@ -103,17 +103,17 @@ An assistant with the **Workforce Requests Agent** can show a person's balances,
 
 The **Ledger** lists every change, newest first: opening balances, what was earned, taken, given back, carried over, expired or paid out, and corrections, with who made each change.
 
-With **Adjust time-off balances**, **Change a balance** (the button reads **Change the Balance**) adds an opening balance (such as one brought from another system), a correction, a carryover, a grant or a payout. A negative correction takes away; a payout always takes away. With Payroll on, a payout is paid on the worker's next regular pay run whose period ends on or after its date: the hours (or the days times the type's hours a day) on the time-off type's **Pay code**, else on Paid time off. Pay statements also show each paid type's balance on the pay date.
+With **Adjust time-off balances**, **Change a balance** (the button reads **Change the balance**) adds an opening balance (such as one brought from another system), a correction, a carryover, a grant or a payout. A negative correction takes away; a payout always takes away. With Payroll on, a payout is paid on the worker's next regular pay run whose period ends on or after its date: the hours (or the days times the type's hours a day) on the time-off type's **Pay code**, else on Paid time off. Pay statements also show each paid type's balance on the pay date.
 
 A **grant with a last day** gives hours or days to use by a date, such as 40 hours of year-end bonus time to use by 30 December. Time off taken comes out of grants first, the one that ends soonest first, and only then out of the rest of the balance, oldest first. Canceled time off goes back to the grant. The balance shows what is left of each grant and its last day, and so does the worker's **Time off** page in My Work. The day after the last day, what is left of the grant expires, and a request for a later day can't count on it. With **Manage time-off policies**, **Policies of their own** gives the worker a policy from and to a date, which replaces their teams' policy of that type.
 
 ## Time off in Time Tracker
 
-With [Time Tracker](./time-tracker.md) on, every day of approved time off of a worker with a login is kept there once the day comes, in the stage of its type, so the hours report counts it with worked time. Each type gets a stage named after it when Time Tracker is turned on, counting toward **Time off**, and toward **Paid** when the type is paid. Choose another stage under **Time Tracker** on the type. A full day starts at 9:00 in the worker's time; a part day ends at its end. Canceled time off is taken out. These entries are read-only in Time Tracker: change the time off instead.
+With [Time Tracker](./time-tracker.md) on, every day of approved time off of a worker with a login is kept there once the day comes, in the stage of its type, so the hours report counts it with worked time. Each type gets a stage named after it when Time Tracker is turned on, counting toward **Time off**, and toward **Paid** when the type is paid. Choose another stage under **Time tracker** on the type. A full day starts at 9:00 in the worker's time; a part day ends at its end. Canceled time off is taken out. These entries are read-only in Time Tracker: change the time off instead.
 
 ## Requesting time off
 
-Open **Workforce** → **Time Management** → **Time-Off Requests** and choose **Request Time Off** to record a request for a worker of a team you manage. The page that lists the requests is titled **Time Off**. Workers ask for their own time off on the **Time Off** page of [My Work](./my-work-portal.md):
+Open **Workforce** → **Time management** → **Time-off requests** and choose **Request time off** to record a request for a worker of a team you manage. The page that lists the requests is titled **Time off**. Workers ask for their own time off on the **Time off** page of [My Work](./my-work-portal.md):
 
 <YouTube video="workforce-my-work" title="Video of asking for time off in My Work" start={177} end={219} />
 
@@ -129,7 +129,7 @@ Here is how a request is made:
 | **Only part of the first day** | Asks for some hours of one day. |
 | **Reason** | Seen by the managers who decide. Some types need one. |
 
-Choose **Check First** to see what each day counts, the balance on the first day and after the request, how many published shifts it overlaps, the days on which the allotment is full (marked **Full**), and what submitting would do. Choose **Submit** to make the request; its own page opens, with its status. It is refused when:
+Choose **Check first** to see what each day counts, the balance on the first day and after the request, how many published shifts it overlaps, the days on which the allotment is full (marked **Full**), and what submitting would do. Choose **Submit** to make the request; its own page opens, with its status. It is refused when:
 
 - a day falls in [blackout dates](#blackout-dates) of the worker's team (the refusal shows the blackout's own **Message** when it has one, and otherwise a sentence with the dates and the blackout's name);
 - the type needs a balance and the worker doesn't have enough on the first day (see [Balances](#balances));
@@ -145,13 +145,13 @@ A request that is accepted is approved at once when it fits an allotment that ap
 
 ## Deciding on requests
 
-**Workforce** → **Time Management** → **Time-Off Requests** lists the requests that wait for a place or a decision, from the teams you manage, earliest first. The status filter starts on **Waiting**, the requests that are pending or waitlisted; choose another status to see approved, declined, canceled or withdrawn requests. Tick requests and use the bulk actions to **Approve** or **Decline** several at once; they show only on requests that are still open.
+**Workforce** → **Time management** → **Time-off requests** lists the requests that wait for a place or a decision, from the teams you manage, earliest first. The status filter starts on **Waiting**, the requests that are pending or waitlisted; choose another status to see approved, declined, canceled or withdrawn requests. Tick requests and use the bulk actions to **Approve** or **Decline** several at once; they show only on requests that are still open.
 
 Here is how requests are decided:
 
 <YouTube video="workforce-time-off-requests" title="Video of deciding on time-off requests" start={144} end={211} />
 
-An assistant with the **Workforce Requests Agent** can decide requests from the chat, asking you first:
+An assistant with the **Workforce requests agent** can decide requests from the chat, asking you first:
 
 <YouTube video="workforce-requests-agent" title="Video of deciding on time-off requests from the chat" start={117} end={195} />
 
@@ -168,11 +168,11 @@ Choose **View** to open a request. It shows each day and what it counts, the wor
 | **Approve** | Puts the time off on the team's Workforce calendar and takes it from the balance. A manager can approve a request even when the allotment is full. |
 | **Decline** | Turns the request down. |
 | **Withdraw** | Takes back a request that hasn't been decided. |
-| **Cancel the Time Off** | For approved time off: gives the balance back, takes it off the calendar, and gives the place to the first request waiting for it. |
+| **Cancel the time off** | For approved time off: gives the balance back, takes it off the calendar, and gives the place to the first request waiting for it. |
 
 ### Shifts under approved time off
 
-When approved time off overlaps a worker's published shifts, the team's **Shifts under approved time off** setting, on its **Shift Planning** card, decides what happens (see [Team settings](./shift-planning.md#team-settings)):
+When approved time off overlaps a worker's published shifts, the team's **Shifts under approved time off** setting, on its **Shift planning** card, decides what happens (see [Team settings](./shift-planning.md#team-settings)):
 
 Here is where the setting is, and how the approved time off shows in the list and on the calendar:
 
@@ -193,7 +193,7 @@ Approved time off is an event on the team's Workforce calendar that can't be edi
 
 ## Allotments
 
-An allotment says how many people of a team, and the teams under it, may be off on a day. Open **Workforce** → **Time Management** → **Time-Off Allotments** and choose **Add Allotment**. The editor has the cards **Details** (the **Name**, **Team**, **Time-off types** and **In use**), **Places** and **Approval**.
+An allotment says how many people of a team, and the teams under it, may be off on a day. Open **Workforce** → **Time management** → **Time-off allotments** and choose **Add allotment**. The editor has the cards **Details** (the **Name**, **Team**, **Time-off types** and **In use**), **Places** and **Approval**.
 
 Here is how an allotment is made, and how it puts a request on the waitlist:
 
@@ -222,7 +222,7 @@ When time off is canceled or a pending request is withdrawn, the waitlisted requ
 
 ## Blackout dates
 
-Open **Workforce** → **Time Management** → **Blackout Dates** and choose **Add Blackout Dates** to block time off on dates such as a busy season. The editor has the cards **Details** (the **Name**, the **Days** and **In use**) and **Applies To**.
+Open **Workforce** → **Time management** → **Blackout dates** and choose **Add blackout dates** to block time off on dates such as a busy season. The editor has the cards **Details** (the **Name**, the **Days** and **In use**) and **Applies to**.
 
 Here is how blackout dates are made:
 
@@ -237,7 +237,7 @@ Here is how blackout dates are made:
 
 ## Permissions
 
-In the role editor under **Access Control** → **Roles**, the permissions are in the group **Workforce Time Off**:
+In the role editor under **Access control** → **Roles**, the permissions are in the group **Workforce Time Off**:
 
 <YouTube video="workforce-time-off-requests" title="Video of the time-off permissions of a role" start={365} end={384} />
 
@@ -250,6 +250,6 @@ In the role editor under **Access Control** → **Roles**, the permissions are i
 
 ## Ask an assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce Requests Agent**. Open **Artificial Intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which requests wait, approve or decline them with a note, see a person's balances, add to or take from a balance, give a worker a policy, and offer, accept and approve shift trades. It keeps to the teams the person manages. It asks you to **Allow** the action before it decides a request or changes a balance. Who may use it is set with the permission **Access AI agent - Workforce Requests Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce requests agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which requests wait, approve or decline them with a note, see a person's balances, add to or take from a balance, give a worker a policy, and offer, accept and approve shift trades. It keeps to the teams the person manages. It asks you to **Allow** the action before it decides a request or changes a balance. Who may use it is set with the permission **Access AI agent - Workforce Requests Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
 
 <YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />

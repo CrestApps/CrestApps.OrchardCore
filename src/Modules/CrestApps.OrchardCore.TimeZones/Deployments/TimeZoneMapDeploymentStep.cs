@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.TimeZones.Deployments;
 public sealed class TimeZoneMapDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TimeZoneMapDeploymentStep>("Infrastructure");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<TimeZoneMapDeploymentStep>("Time Zone Maps");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<TimeZoneMapDeploymentStep>("Time zone maps");
 
     /// <inheritdoc />
     public override string Name => TimeZonesConstants.Recipes.TimeZoneMaps;

@@ -22,5 +22,5 @@ public sealed class StripePaymentIntentSucceededEvent : StripeEventActivity
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Stripe Payment Intent Succeeded"];
+        => S["Stripe payment intent succeeded"];
 }

@@ -58,7 +58,7 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
         _dataProtectionProvider = dataProtectionProvider;
         _logger = logger;
 
-        DisplayName = stringLocalizer["USA FTC Do Not Call Registry"];
+        DisplayName = stringLocalizer["USA FTC do not call registry"];
         Description = stringLocalizer["Checks phone numbers against the United States Federal Trade Commission (FTC) National Do Not Call Registry."];
     }
 

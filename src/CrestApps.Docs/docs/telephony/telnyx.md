@@ -43,7 +43,7 @@ The two add-on features build on the Telnyx provider:
 - **Telnyx SMS** depends on **Telnyx** and `OrchardCore.Sms`, so enabling it also enables the Telnyx voice
   provider.
 - **Telnyx AI Voice Agent** depends on **Telnyx**, **Automated Voice**, the AI services and AI Chat services,
-  and **Omnichannel Management**. Enable **AI Chat** as well for the profile's conversation settings and **Review AI conversation**.
+  and **Omnichannel Management**. Enable **AI chat** as well for the profile's conversation settings and **Review AI conversation**.
 
 Webhook signature verification uses `BouncyCastle.Cryptography` (Ed25519), referenced by the Telnyx Core
 library.
@@ -62,7 +62,7 @@ administrators in [Phone and SMS provider setup](../user-manual/telephony-settin
 steps below add what Connect does behind the scenes.
 
 1. **Create an API key** — in the [Telnyx Mission Control portal](https://portal.telnyx.com/), go to
-   **Account** → **Keys & Credentials** → **API Keys** and click **Create API key** (a V2 key). Paste it into
+   **Account** → **Keys & Credentials** → **API keys** and click **Create API key** (a V2 key). Paste it into
    **API key** and **Save**. ([API Keys](https://portal.telnyx.com/#/app/api-keys))
 
    :::warning
@@ -81,11 +81,11 @@ steps below add what Connect does behind the scenes.
      Control application so inbound calls reach the webhook.
 
    The resolved ids are written into the settings automatically and shown read-only.
-3. **Paste the webhook public key** — after connecting, copy the **Public Key** from the same
+3. **Paste the webhook public key** — after connecting, copy the **Public key** from the same
    **Keys & Credentials** page into **Webhook public key** and **Save**. Telnyx signs every webhook with it
    (Ed25519); it is not a secret you generate, and there is no API to fetch it, so this one value is pasted
    by hand. Inbound call events are rejected until it is set.
-4. **Confirm the caller id** — Connect suggests a number; change **Default outbound caller id** if you want
+4. **Confirm the caller id** — Connect suggests a number; change **Default outbound caller ID** if you want
    a different one.
 
 Use **Disconnect** to delete the resources Connect created and clear the ids.
@@ -112,7 +112,7 @@ Telnyx** button. The rest appear after you connect:
 | **API key** | Always | The Telnyx v2 API key, presented as a bearer token on every REST call. Stored encrypted. Leave blank to keep the stored value. |
 | **Connect Telnyx** / **Disconnect** | Before / after connecting | Auto-provisions (or removes) the Call Control application, Credential SIP connection, and outbound voice profile using the API key. |
 | **Call Control / SIP / outbound voice profile ids** | After connecting | Managed by Connect and shown read-only. |
-| **Default outbound caller id** | After connecting | The E.164 number presented on outbound calls when the call does not carry its own caller id (a dialer profile's **Caller ID**, or the number a caller dialled when a phone menu sends them on to an outside number). Connect suggests one; pick another from the Omnichannel Addresses used for voice calls. Must be a Telnyx-owned number for STIR/SHAKEN attestation. |
+| **Default outbound caller ID** | After connecting | The E.164 number presented on outbound calls when the call does not carry its own caller id (a dialer profile's **Caller ID**, or the number a caller dialled when a phone menu sends them on to an outside number). Connect suggests one; pick another from the Omnichannel Addresses used for voice calls. Must be a Telnyx-owned number for STIR/SHAKEN attestation. |
 | **Webhook public key** | After connecting | The Telnyx account **Ed25519 public key** (from the portal) used to verify signed webhooks. Stored encrypted. Inbound webhooks are rejected when empty. |
 | **Webhook endpoint** | After connecting | The webhook URL Connect set on your Call Control application, shown read-only for reference. |
 | **Noise suppression** | After connecting | The Telnyx engine that cleans background sound out of an agent's calls, and which voices it cleans. Off by default — see [Background noise suppression](#background-noise-suppression). |
@@ -276,7 +276,7 @@ status code and Telnyx's reason instead.
 
 ## Outbound calls and caller id
 
-The numbers on the Telnyx account are listed, bought and released on the **Telnyx Numbers** page (**Settings** → **Communication** → **Telnyx Numbers**), described in [Buy a Telnyx number](../user-manual/channel-endpoints.md#buy-a-telnyx-number). The same operations are in the AI API under `api/ai/v1/carrier-numbers`.
+The numbers on the Telnyx account are listed, bought and released on the **Telnyx numbers** page (**Settings** → **Communication** → **Telnyx numbers**), described in [Buy a Telnyx number](../user-manual/channel-endpoints.md#buy-a-telnyx-number). The same operations are in the AI API under `api/ai/v1/carrier-numbers`.
 
 <YouTube video="telephony-telnyx-numbers" title="Video of the Telnyx Numbers page: the list, buying a number, the caller name and releasing" />
 
@@ -618,7 +618,7 @@ way, and a call dialed from the browser still says in the transfer panel that it
 
 ## DID → agent routing
 
-Inbound calls route by their dialed number through **entry points** (**Interaction Center** → **Management** →
+Inbound calls route by their dialed number through **entry points** (**Interaction center** → **Management** →
 **Inbound entry points**). An entry point maps one or more DIDs and chooses a **Route to** target (see
 [Inbound entry points](../user-manual/entry-points-and-ivr.md) in the user manual):
 
@@ -675,7 +675,7 @@ and — with the Call Recording feature — recording.
 
 ## Exporting and importing the settings
 
-The Telnyx voice settings travel through the **Telnyx Settings** deployment step and the `TelnyxSettings` recipe step, and the Telnyx SMS settings through the **Telnyx SMS Settings** step and the `TelnyxSmsSettings` recipe step. The API keys, the webhook public keys and the TURN credential are stored encrypted with keys that belong to the tenant, so they are never written into a plan. When a plan is imported, the destination keeps the secrets it already stores; enter them on the destination's settings screen, or supply them in clear text in a hand-written recipe, where they are encrypted before they are stored.
+The Telnyx voice settings travel through the **Telnyx settings** deployment step and the `TelnyxSettings` recipe step, and the Telnyx SMS settings through the **Telnyx SMS settings** step and the `TelnyxSmsSettings` recipe step. The API keys, the webhook public keys and the TURN credential are stored encrypted with keys that belong to the tenant, so they are never written into a plan. When a plan is imported, the destination keeps the secrets it already stores; enter them on the destination's settings screen, or supply them in clear text in a hand-written recipe, where they are encrypted before they are stored.
 
 ```json
 {
@@ -741,7 +741,7 @@ acts on next:
 - It is **held to that list**, and it decides from what the customer said: the assistant's read-back, thanks or
   goodbye is not the customer's agreement. A disposition it invents, or one belonging to a different subject, is
   discarded, and so is a call on which the customer decided nothing the list records: the model is told to choose
-  none rather than the closest. Such a call takes the disposition the subject's **Try Again** action is wired to, so
+  none rather than the closest. Such a call takes the disposition the subject's **Try again** action is wired to, so
   the customer is called again, and failing that one with the *Disconnected* outcome (see
   [Dispositions](../user-manual/dispositions.md#outcomes)); only a site with neither falls back to the first choice.
 - A call **the customer never spoke on** — rang out, declined, answered and hung up, or answered by someone who
@@ -754,7 +754,7 @@ acts on next:
 
 The AI profile, update permissions and reply delay come from the activity load, or from the subject for an inbound subject. The speech-to-text deployment, text-to-speech deployment and voice are settings of an **inbound** automated Phone subject only: an outbound subject and the load have no speech or voice fields, and Telnyx supplies the speech recognition itself, so the speech-to-text deployment is not used on this path. The voice is resolved from the activity or subject, then the persona's voice, then the Telnyx default voice (for a realtime conversation, the profile's **Voice** comes before the persona's). See
 [Subject Flow](../omnichannel/management.md#subject-flow) for where these fields live and how they cascade. The
-**Phone calls** starting points in the **New AI Profile** picker (**Answer calls at the front desk**, **Qualify
+**Phone calls** starting points in the **New AI profile** picker (**Answer calls at the front desk**, **Qualify
 leads by phone**, **Confirm appointments by phone**) create a profile ready for these calls; see
 [Text messaging and phone call starting points](../ai/profile-templates.md#text-messaging-and-phone-call-starting-points).
 

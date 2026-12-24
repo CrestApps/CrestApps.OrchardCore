@@ -37,14 +37,14 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListRegisterShiftsTool>(ListRegisterShiftsTool.TheName)
-            .WithTitle(S["List Register Shifts"])
+            .WithTitle(S["List register shifts"])
             .WithDescription(S["Lists register shifts, optionally for one register, with who opened and closed them, when, and the opening float; or returns one shift in full with its cash movements, sales count and totals by cash, card and other, refunds, tax, totals by department, expected against counted cash, and the card and cash tips the cashier declared (and whether payroll took them). Use it to check a till's takings or a cash difference."])
-            .WithCategory(S["Point of Sale"])
+            .WithCategory(S["Point of sale"])
             .Selectable();
 
         services.AddAIRecordKind<Register>("posRegister", kind => kind
             .WithTitle(S["Register"])
-            .WithDescription(S["a point of sale register (till): the stock location it sells from, the store address that taxes its sales, its currency, the roles whose members may sell at it, whether it is enabled, and its department keys. Read-only here; registers are changed on Commerce › Point of sale › Registers"])
+            .WithDescription(S["a point of sale register (till): the stock location it sells from, the store address that taxes its sales, its currency, the roles whose members may sell at it, whether it is enabled, and its department keys. Read-only here; registers are changed on 'Commerce' › 'Point of sale' › 'Registers'"])
             .WithPermission(PosPermissions.ManageRegisters)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<IRegisterStore>().FindByIdAsync(id, cancellationToken))
             .ListUsing((services, query, cancellationToken) => ListAsync(services.GetRequiredService<IRegisterStore>(), register => register.Name, query, cancellationToken))
@@ -65,7 +65,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<PosDepartment>("posDepartment", kind => kind
             .WithTitle(S["Point of sale department"])
-            .WithDescription(S["a department registers ring amounts up in (such as Gift wrapping), with its number, tax category, color, minimum and maximum amount, position and enabled flag. Read-only here; departments are changed on Commerce › Point of sale › Departments"])
+            .WithDescription(S["a department registers ring amounts up in (such as gift wrapping), with its number, tax category, color, minimum and maximum amount, position and enabled flag. Read-only here; departments are changed on 'Commerce' › 'Point of sale' › 'Departments'"])
             .WithPermission(PosPermissions.ManageRegisters)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<IPosDepartmentStore>().FindByIdAsync(id, cancellationToken))
             .ListUsing((services, query, cancellationToken) => ListAsync(services.GetRequiredService<IPosDepartmentStore>(), department => department.Name, query, cancellationToken))

@@ -32,7 +32,7 @@ public sealed class FindFreeTimeTask : CalendarTaskActivity<FindFreeTimeTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Find Free Time"];
+    public override LocalizedString DisplayText => S["Find free time"];
 
     /// <summary>
     /// Gets or sets the calendar ids field, a Liquid expression.

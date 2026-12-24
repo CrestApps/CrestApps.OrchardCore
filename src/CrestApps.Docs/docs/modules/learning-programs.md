@@ -65,7 +65,7 @@ An exemption keeps a reason, who granted it and an optional evidence file in the
 
 <YouTube video="learning-required-learning-exemptions-and-team-learning" title="Narrated video of states, exemptions and team learning" />
 
-**Learning** → **Team Learning** lists the people who report to the signed-in user on their staff records, directly or not (`IStaffHierarchy.GetReportsAsync`), with the state and due date of each piece of their required learning. It shows no answers or attempts.
+**Learning** → **Team learning** lists the people who report to the signed-in user on their staff records, directly or not (`IStaffHierarchy.GetReportsAsync`), with the state and due date of each piece of their required learning. It shows no answers or attempts.
 
 ## Pages
 

@@ -28,9 +28,9 @@ public sealed class WorkflowsHttpToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<TriggerWorkflowSignalTool>(TriggerWorkflowSignalTool.TheName)
-            .WithTitle(S["Trigger Workflow Signal"])
-            .WithDescription(S["Sends a named signal: resumes the instances waiting on a Signal event with that name for a given instance id or correlation id, and starts enabled workflows whose start activity is that signal. Use it to move a waiting workflow forward, for example an approval step."])
-            .WithCategory(S["Workflow Management"])
+            .WithTitle(S["Trigger workflow signal"])
+            .WithDescription(S["Sends a named signal: resumes the instances waiting on a 'Signal' event with that name for a given instance ID or correlation ID, and starts enabled workflows whose start activity is that signal. Use it to move a waiting workflow forward, for example an approval step."])
+            .WithCategory(S["Workflow management"])
             .AsDestructive()
             .Selectable();
     }

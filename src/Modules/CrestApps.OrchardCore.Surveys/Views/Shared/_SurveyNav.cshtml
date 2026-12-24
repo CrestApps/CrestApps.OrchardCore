@@ -41,7 +41,7 @@
     // On small screens the menu folds behind a button that names the current page.
     var current = Is("SurveyDesigner") ? T["Design"]
         : Is("Surveys", "Logic") ? T["Logic"]
-        : Is("Surveys", "Access") ? T["Access and Settings"]
+        : Is("Surveys", "Access") ? T["Access and settings"]
         : Is("SurveyTranslations") ? T["Translations"]
         : Is("SurveyVersions") ? T["Versions"]
         : Is("SurveyCollectors") || Is("SurveyInvitations") ? T["Collectors"]
@@ -66,7 +66,7 @@
         <div class="list-group mb-3">
             <a class="@Item(Is("SurveyDesigner"))" aria-current="@(Is("SurveyDesigner") ? "page" : null)" asp-action="Design" asp-controller="SurveyDesigner" asp-route-id="@Model.ItemId"><i class="fa-solid fa-pen-ruler fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Design"]</a>
             <a class="@Item(Is("Surveys", "Logic"))" aria-current="@(Is("Surveys", "Logic") ? "page" : null)" asp-action="Logic" asp-controller="Surveys" asp-route-id="@Model.ItemId"><i class="fa-solid fa-code-branch fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Logic"]</a>
-            <a class="@Item(Is("Surveys", "Access"))" aria-current="@(Is("Surveys", "Access") ? "page" : null)" asp-action="Access" asp-controller="Surveys" asp-route-id="@Model.ItemId"><i class="fa-solid fa-sliders fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Access and Settings"]</a>
+            <a class="@Item(Is("Surveys", "Access"))" aria-current="@(Is("Surveys", "Access") ? "page" : null)" asp-action="Access" asp-controller="Surveys" asp-route-id="@Model.ItemId"><i class="fa-solid fa-sliders fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Access and settings"]</a>
             <a class="@Item(Is("SurveyTranslations"))" aria-current="@(Is("SurveyTranslations") ? "page" : null)" asp-action="Index" asp-controller="SurveyTranslations" asp-route-id="@Model.ItemId"><i class="fa-solid fa-language fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Translations"]</a>
             <a class="@Item(Is("SurveyVersions"))" aria-current="@(Is("SurveyVersions") ? "page" : null)" asp-action="Index" asp-controller="SurveyVersions" asp-route-id="@Model.ItemId"><i class="fa-solid fa-clock-rotate-left fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Versions"]</a>
         </div>
@@ -81,7 +81,7 @@
             <a class="@Item(Is("SurveyResponses"))" aria-current="@(Is("SurveyResponses") ? "page" : null)" href="@Url.RouteUrl("SurveysResponses", new { id = Model.ItemId })"><i class="fa-solid fa-inbox fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Responses"]</a>
             @if (resultsUrl is not null)
             {
-                <a class="@Item(false)" href="@resultsUrl" title="@T["Opens the Survey results report"]"><i class="fa-solid fa-chart-column fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Results"] <i class="fa-solid fa-arrow-up-right-from-square fa-xs text-body-secondary ms-1" aria-hidden="true"></i></a>
+                <a class="@Item(false)" href="@resultsUrl" title="@T["Opens the survey results report"]"><i class="fa-solid fa-chart-column fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Results"] <i class="fa-solid fa-arrow-up-right-from-square fa-xs text-body-secondary ms-1" aria-hidden="true"></i></a>
             }
             <a class="@Item(Is("SurveyOverrides"))" aria-current="@(Is("SurveyOverrides") ? "page" : null)" href="@Url.RouteUrl("SurveyOverridesIndex", new { surveyId = Model.ItemId })"><i class="fa-solid fa-universal-access fa-fw me-2 flex-shrink-0" aria-hidden="true"></i>@T["Accommodations"]</a>
         </div>

@@ -10,7 +10,7 @@ A **pay run** pays your staff for one period: everyone on one pay schedule, or t
 
 | | |
 | --- | --- |
-| **Menu** | **Payroll** → **Pay Runs** |
+| **Menu** | **Payroll** → **Pay runs** |
 | **Permission** | Prepare pay runs, Approve pay runs, Process pay runs, Void pay statements, See pay runs (all employers, or one) |
 | **Feature** | Payroll; Banking's Direct Deposit to pay to bank accounts, and its Checks to pay by check |
 
@@ -30,7 +30,7 @@ Then add a pay run and leave the period empty to take the current one. Jordan Sm
 
 ## Add a pay run
 
-1. Open **Payroll** → **Pay Runs** and choose **Add pay run**.
+1. Open **Payroll** → **Pay runs** and choose **Add pay run**.
 2. Leave the **Name** empty for a name made from the dates, the schedule and who is paid, such as **Pay for Nov 16 – Nov 29, 2026 (Weekly)** or **Final pay for Jane Doe, paid Dec 5, 2026**, or type your own. The run's number is shown next to its name, such as **#700**.
 3. Choose the **Pay schedule**. People are paid on the schedule of their pay profile, so a company that pays some people weekly and others monthly adds a weekly run for the weekly people and a monthly run for the monthly ones. The schedule also gives the period and the pay date.
 4. Under **Who is paid**, keep **All staff on the pay schedule**, or choose **Only the staff members I choose** and pick them, such as for a bonus for a few people or the final pay of someone who left. People you choose are paid whatever their schedule, and each needs a pay profile.
@@ -66,13 +66,13 @@ Choose **Calculate**. The page shows the totals (**Statements**, **Gross**, **Em
 
 ## Approve
 
-Choose **Submit for Approval**. People who approve pay runs for the employer see **Approve** and **Reject**, with a **Note**, on the run's page; the person who prepared the run can't approve it unless **Settings** → **Payroll** allows it. Any change after the approval, such as a new input, returns the run to calculated: submit it again.
+Choose **Submit for approval**. People who approve pay runs for the employer see **Approve** and **Reject**, with a **Note**, on the run's page; the person who prepared the run can't approve it unless **Settings** → **Payroll** allows it. Any change after the approval, such as a new input, returns the run to calculated: submit it again.
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of submitting a run for approval" start={206} end={250} />
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of rejecting and approving a run" start={250} end={294} />
 
-**Cancel the Run** removes its statements; a cancelled run can't be calculated again.
+**Cancel the run** removes its statements; a cancelled run can't be calculated again.
 
 <YouTube video="payroll-calculate-review-and-approve" title="Video of cancelling a run" start={294} end={322} />
 
@@ -80,20 +80,20 @@ Choose **Submit for Approval**. People who approve pay runs for the employer see
 
 <YouTube video="payroll-process-and-pay" title="Video overview of processing and paying a run" />
 
-Once the run is approved, someone who processes pay runs for the employer chooses **Process and Pay**. Each statement becomes final and gets a number, pay items with a goal (such as a loan) move toward it and keep what a cut left owed, and the hours the time clock locked are marked as paid. Net pay is paid as each person's pay profile splits it:
+Once the run is approved, someone who processes pay runs for the employer chooses **Process and pay**. Each statement becomes final and gets a number, pay items with a goal (such as a loan) move toward it and keep what a cut left owed, and the hours the time clock locked are marked as paid. Net pay is paid as each person's pay profile splits it:
 
-- a deposit row becomes a payment in **Disbursements** from the employer's funding account (choose it on the employer under **Funding Account**). Make the bank file there, as for any other payment;
+- a deposit row becomes a payment in **Disbursements** from the employer's funding account (choose it on the employer under **Funding account**). Make the bank file there, as for any other payment;
 - a check row becomes a check in the **Check register**, on the same account, with the statement printed as the stub of the check. Print it there.
 
 <YouTube video="payroll-process-and-pay" title="Video of processing a run" start={86} end={143} />
 
-The processed run's page then shows **Next: send the pay**, with **Batch the Deposits** and **Print the Checks** to open those pages. A batch made with **Arrives** left empty arrives on the pay date.
+The processed run's page then shows **Next: send the pay**, with **Batch the deposits** and **Print the checks** to open those pages. A batch made with **Arrives** left empty arrives on the pay date.
 
 <YouTube video="payroll-process-and-pay" title="Video of sending the pay" start={143} end={182} />
 
 A deposit is paid by check when Banking's Direct Deposit is off and its Checks is on. Payroll has nothing of its own to turn on for either. When a payment can't be made, such as an employer with no funding account, the run is **partly paid** and the statement shows why: fix it and choose **Pay what is left**.
 
-Each person whose staff record has a user is told their statement is ready, by the notification center and the methods they chose (it holds no amount). **Download the Stub** on a statement's page gives its PDF: a draft is marked DRAFT, and what the employer pays on top of pay (its taxes and contributions) is listed apart under **Paid by your employer**.
+Each person whose staff record has a user is told their statement is ready, by the notification center and the methods they chose (it holds no amount). **Download the stub** on a statement's page gives its PDF: a draft is marked DRAFT, and what the employer pays on top of pay (its taxes and contributions) is listed apart under **Paid by your employer**.
 
 <YouTube video="payroll-pay-statements" title="Video of the pay stub" start={142} end={170} />
 
@@ -149,7 +149,7 @@ The second shows pay runs on a schedule, events and tasks, the journal export, w
   Here is how the assistant is set up and asked:
 
   <YouTube video="payroll-automation-and-deployment" title="Video of the AI assistant" start={404} end={473} />
-- **Payroll journal.** Under **Settings** → **Payroll**, **Journal Accounts**, enter the ledger account of each kind of amount (net pay owed, wages expense, deductions payable, taxes payable and so on) and, if a pay code or a tax goes elsewhere, a row with its code and its accounts. Then run the **Payroll: export the payroll journal to a CSV file** recipe (**Tools** → **Recipes**): it adds a draft data pipeline that writes the journal, a row per pay date, account and department with the debit and the credit. Add how the file reaches your accounting system, publish it and schedule it. A voided statement reverses its entries.
+- **Payroll journal.** Under **Settings** → **Payroll**, **Journal accounts**, enter the ledger account of each kind of amount (net pay owed, wages expense, deductions payable, taxes payable and so on) and, if a pay code or a tax goes elsewhere, a row with its code and its accounts. Then run the **Payroll: export the payroll journal to a CSV file** recipe (**Tools** → **Recipes**): it adds a draft data pipeline that writes the journal, a row per pay date, account and department with the debit and the credit. Add how the file reaches your accounting system, publish it and schedule it. A voided statement reverses its entries.
 
   Here is how the journal is exported:
 
@@ -162,7 +162,7 @@ The second shows pay runs on a schedule, events and tasks, the journal export, w
 - **Workflow events and tasks.** Under **Design** → **Workflows**, a workflow can start when a run is opened, calculated, submitted for approval, approved, rejected, processed, paid, failed or canceled; when a pay statement is issued or voided; when a pay profile changes; when a filing is prepared, filed or amended; when a year is closed or reopened; when a tax deposit is recorded; and on a garnishment order's creation, withholding, voided remittance or completion. The tasks are Open Pay Run, Add Pay Input, Calculate Pay Run, Submit Pay Run for Approval, Approve Pay Run, Reject Pay Run and Process Pay Run. Approve Pay Run and Reject Pay Run act as the person the workflow runs for, under the same approval rules as the run's page.
 - **Webhooks and deployment.** Under **Settings** → **Webhooks**, the **Events** card of a webhook has a **Payroll** group: **Pay run approved**, **Pay run processed**, **Pay statement issued** and **Pay statement voided**. They carry ids and dates, never a person's pay. In a deployment plan (**Tools** → **Deployments**), the **Payroll** steps are Employers, Pay schedules, Pay codes, Pay profiles and pay items, Garnishment orders, Tax deposits and filings, and Pay history. Pay profiles leave the tax ids out unless you tick **Include the tax ids**.
 - Pay dates show on the calendar: the runs of your employers, and each person's own pay dates on their calendar.
-- **Audit trail.** Under **Settings** → **Audit Trail**, the category **Payroll** lists **Tax id shown**, **Tax id changed**, **Tax election changed**, **Net pay split changed** and **Pay profile saved** (off by default: tick it to record it), and the pay run events **Pay run submitted**, **Pay run approved or rejected**, **Pay run processed**, **Pay run cancelled** and **Pay statement voided**. Each entry says who did it and when, with the run's or statement's number; none shows a person's pay.
+- **Audit trail.** Under **Settings** → **Audit trail**, the category **Payroll** lists **Tax ID shown**, **Tax ID changed**, **Tax election changed**, **Net pay split changed** and **Pay profile saved** (off by default: tick it to record it), and the pay run events **Pay run submitted**, **Pay run approved or rejected**, **Pay run processed**, **Pay run cancelled** and **Pay statement voided**. Each entry says who did it and when, with the run's or statement's number; none shows a person's pay.
 
   Here is how the audit trail is set up and read:
 

@@ -28,9 +28,9 @@ public sealed class ContentLocalizationToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<LocalizeContentItemTool>(LocalizeContentItemTool.TheName)
-            .WithTitle(S["Localize Content Item"])
+            .WithTitle(S["Localize content item"])
             .WithDescription(S["Creates the version of a content item in another culture as a draft copy linked to the same localization set, and returns the new content item ID. Fails if that culture already exists or the type has no localization part; translate the copy with createOrUpdateContentItem afterwards."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
             .Selectable();
     }
 }

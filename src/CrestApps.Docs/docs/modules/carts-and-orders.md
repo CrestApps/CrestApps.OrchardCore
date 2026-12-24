@@ -273,7 +273,7 @@ The **Gift Cards** feature (`CrestApps.OrchardCore.Orders.GiftCards`, depends on
 
 **Email.** `GiftCardEmailSender.SendAsync(card, message)` sends the card to `RecipientEmail` through `IEmailService`, when one is registered: the value (the current balance), the code, the optional personal message, how to use it, the expiry and a link to the store, all HTML-encoded. It returns whether the email went.
 
-**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce** → **Gift Cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
+**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce** → **Gift cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
 
 `GiftCardPermissionsProvider` declares **Manage gift cards** (`OrderPermissions.ManageGiftCards`), given to Administrator by default.
 
@@ -314,7 +314,7 @@ An order holds lines, not money. The payment, its tax, the payment attempts and 
 
 <YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of refunds and gift cards by chat" start={201} end={245} />
 
-The **Orders Agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments Agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
+The **Orders agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
 
 ### Managing an order
 
@@ -435,7 +435,7 @@ With Workflows on, **Order Paid**, **Order Canceled** and **Order Refunded** eve
 | Screen | Permission | Default roles |
 | --- | --- | --- |
 | **Commerce** → **Orders**: every order, searchable by order number or customer email, with a status filter | `ManageOrders` | Administrator |
-| **Commerce** → **My Orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
+| **Commerce** → **My orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
 | **Create order**, an order's **Invoice**, **Packing slip** and **Add items** | `ManageOrders` | Administrator |
 | **Commerce** → **Returns** and **Settings** → **Commerce** → **Returns** (Returns feature) | `ManageOrders` | Administrator |
 | **Commerce** → **Gift Cards** (Gift Cards feature) | `ManageGiftCards` | Administrator |
@@ -474,7 +474,7 @@ The **Wishlists** feature (`CrestApps.OrchardCore.Carts.Wishlists`) keeps a `Wis
 Two features put carts and orders on the commerce JSON API at `api/commerce/v1`:
 
 - **Cart API** (`CrestApps.OrchardCore.Carts.Api`, it needs Carts) maps `cart` and `cart/lines` for guests and signed-in buyers through `ICartService`, and `cart/merge` for a buyer who signed in after shopping as a guest. A guest's cart travels in the `X-Cart-Token` header, issued by the answer that creates the cart.
-- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift Cards** on, `checkout/{id}/gift-cards`.
+- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift cards** on, `checkout/{id}/gift-cards`.
 
 An order (`ApiOrder`, under `me/orders/{orderId}` and `orders/{orderId}`) has its `culture` (`Order.Culture`) and its `taxes`: `Order.TaxLines` grouped by name (the tax name, else the type), type, jurisdiction, rate and whether it was included in the price, each an `ApiOrderTax` with `name`, `type`, `jurisdiction`, `rate` (a fraction, such as `0.19`), `taxable` and `amount` (`ApiMoney`, summed) and `includedInPrice`.
 

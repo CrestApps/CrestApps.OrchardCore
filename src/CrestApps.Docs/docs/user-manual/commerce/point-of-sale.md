@@ -15,7 +15,7 @@ At each store you set up one or more **registers**. A member of staff opens a **
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Point of Sale** → **Web Register**; Registers; Shifts; Departments |
+| **Menu** | **Commerce** → **Point of Sale** → **Web register**; Registers; Shifts; Departments |
 | **Permission** | **Sell at a register** for staff at the till; **Refund at a register** for staff who take returns; **Manage registers and shifts** to set up registers and departments, and read every shift |
 | **Feature** | Point of Sale (it needs Orders, Inventory and the Checkout API). Point of Sale Web Register, to sell in the browser. Receipts, to print and email branded receipts. Stripe, to take cards on Stripe Terminal readers. |
 
@@ -27,7 +27,7 @@ This video shows why a store sells at the counter with the same system, the regi
 
 ## Before you start
 
-1. Turn on **Point of Sale**; **Point of Sale Web Register** to sell in the browser; and **Receipts** if you'll email receipts or print them branded.
+1. Turn on **Point of sale**; **Point of Sale Web Register** to sell in the browser; and **Receipts** if you'll email receipts or print them branded.
 2. Add a location for each store under **Settings** → **Commerce** → **Inventory**: a register sells from one of them. See [Inventory](inventory.md).
 3. Give staff who sell at the counter a role with **Sell at a register**. Give whoever manages the stores **Manage registers and shifts**, which includes selling.
 4. For the web register, give those roles **Access admin panel** too: the web register is a page of the admin.
@@ -41,7 +41,7 @@ Staff sign in with their own accounts, so every shift, sale and cash movement sa
 
 <YouTube video="point-of-sale" title="Video of setting up a register" start={135} end={206} />
 
-1. Open **Commerce** → **Point of Sale** → **Registers** and click **Add register**.
+1. Open **Commerce** → **Point of sale** → **Registers** and click **Add register**.
 2. Fill in the fields (below), and click **Save**.
 
 *The register was added. Staff who may sell at registers can open a shift at it from the web register or a till app.* confirms it.
@@ -64,7 +64,7 @@ This video shows how to add a department, program a register's keys, give staff 
 
 A department is what a register rings an amount up in when there's no item to track, such as *Grocery*, *Candy* or *Lottery*. Its sales are counted toward it, on the shift report and in the shift's page, and taxed by its tax category. Departments are only for the registers: they never show in your online store.
 
-1. Open **Commerce** → **Point of Sale** → **Departments** and click **Add Department**.
+1. Open **Commerce** → **Point of sale** → **Departments** and click **Add department**.
 2. Fill in the fields (below), and click **Save**.
 
 | Field | What it does |
@@ -74,7 +74,7 @@ A department is what a register rings an amount up in when there's no item to tr
 | **Tax category** | What its sales are taxed as, from your [tax categories](taxes.md), such as groceries at a lower rate. Leave it on **The store's default rate** to tax them like anything else. |
 | **Position** | Where its key comes on registers whose keys you haven't programmed: a smaller number first. |
 | **On** | Registers can't ring amounts up in a department that's off, and drop its key. |
-| **Key color** | The color of its key on the register. It and the limits are in the card **Key and Limits**. |
+| **Key color** | The color of its key on the register. It and the limits are in the card **Key and limits**. |
 | **Least amount** and **Most amount** | The limits of one ring-up. The most amount catches a mistyped amount, such as 1000.00 for 10.00. |
 
 <YouTube video="point-of-sale-departments" title="Video of adding a department" start={75} end={161} />
@@ -85,11 +85,11 @@ A department is what a register rings an amount up in when there's no item to tr
 
 <YouTube video="point-of-sale-departments" title="Video of programming a register's keys" start={161} end={210} />
 
-Each register shows a key for every department that's on, in their order, until you program its keys. To choose its keys, open the register under **Commerce** → **Point of Sale** → **Registers**, and in **Department keys**:
+Each register shows a key for every department that's on, in their order, until you program its keys. To choose its keys, open the register under **Commerce** → **Point of sale** → **Registers**, and in **Department keys**:
 
-1. Click **Add Key**, and choose its department.
+1. Click **Add key**, and choose its department.
 2. Optionally, change what the key reads (**Key reads**), and give it a **Preset amount**: a key with one rings that amount up when nothing is keyed in, such as *1.00* for a coffee.
-3. Use the arrow (**Move Up**) to move a key up, and the bin (**Remove**) to remove it. Keys show in this order.
+3. Use the arrow (**Move up**) to move a key up, and the bin (**Remove**) to remove it. Keys show in this order.
 4. Click **Save**.
 
 ## The web register
@@ -98,24 +98,24 @@ This video follows a shift at the web register, from opening it to closing it, a
 
 <YouTube video="point-of-sale-web-register" title="Narrated video of a shift at the web register" />
 
-With **Point of Sale Web Register** on, staff sell in the browser at **Commerce** → **Point of Sale** → **Web Register**. Staff who may sell at more than one register pick theirs first; with exactly one register, the page opens it directly.
+With **Point of Sale Web Register** on, staff sell in the browser at **Commerce** → **Point of sale** → **Web register**. Staff who may sell at more than one register pick theirs first; with exactly one register, the page opens it directly.
 
-1. **Open the shift.** Enter the cash you put in the drawer, and click **Open Shift**.
+1. **Open the shift.** Enter the cash you put in the drawer, and click **Open shift**.
 
    <YouTube video="point-of-sale-web-register" title="Video of opening the register and a shift" start={91} end={127} />
-2. **Ring up.** Key in an amount on the keypad or the keyboard, cents first, so *1 0 0 0* is 10.00, and press a department. A key with a preset amount rings it up alone. To ring up several, key in how many, press **×**, then the amount and the department: *3 × 1 5 0* then **Candy** is three at 1.50. To sell an item, scan its barcode, or type its SKU and press Enter. Click a line and **Void Line** to take it off, or **Void Ticket** to start again.
+2. **Ring up.** Key in an amount on the keypad or the keyboard, cents first, so *1 0 0 0* is 10.00, and press a department. A key with a preset amount rings it up alone. To ring up several, key in how many, press **×**, then the amount and the department: *3 × 1 5 0* then **Candy** is three at 1.50. To sell an item, scan its barcode, or type its SKU and press Enter. Click a line and **Void line** to take it off, or **Void ticket** to start again.
 
    <YouTube video="point-of-sale-web-register" title="Video of ringing up by department" start={127} end={177} />
 
    <YouTube video="point-of-sale-web-register" title="Video of ringing up an item by SKU" start={177} end={200} />
-3. **Take the payment.** Click **Total and Pay**: the site adds the tax. Enter the cash handed over, or click one of the quick amounts, and **Take Cash**: the change is shown. For a card, charge it on your card terminal, then click **Card Paid**, with the approval code if you like. Cash and a card can share a sale. **Back to the Ticket** voids the sale so you can change it, as long as it isn't paid yet.
+3. **Take the payment.** Click **Total and pay**: the site adds the tax. Enter the cash handed over, or click one of the quick amounts, and **Take cash**: the change is shown. For a card, charge it on your card terminal, then click **Card paid**, with the approval code if you like. Cash and a card can share a sale. **Back to the ticket** voids the sale so you can change it, as long as it isn't paid yet.
 
    <YouTube video="point-of-sale-web-register" title="Video of taking the payment" start={200} end={255} />
-4. **Print the receipt**, then click **New Sale**. With Receipts on, the receipt is your branded one; otherwise it's a plain till receipt for an 80 mm receipt printer.
-5. **Cash In or Out** records cash put in the drawer or taken out, with the reason. **Shift Report** shows how the shift is going: sales, tax, how they were paid, what the drawer should hold, and what each department rang up.
+4. **Print the receipt**, then click **New sale**. With Receipts on, the receipt is your branded one; otherwise it's a plain till receipt for an 80 mm receipt printer.
+5. **Cash in or out** records cash put in the drawer or taken out, with the reason. **Shift report** shows how the shift is going: sales, tax, how they were paid, what the drawer should hold, and what each department rang up.
 
    <YouTube video="point-of-sale-web-register" title="Video of cash in or out and the shift report" start={255} end={282} />
-6. **Close the shift.** Count the drawer, float included, enter it, and click **Close Shift**. The closing report shows the count against what the drawer should hold.
+6. **Close the shift.** Count the drawer, float included, enter it, and click **Close shift**. The closing report shows the count against what the drawer should hold.
 
    <YouTube video="point-of-sale-web-register" title="Video of closing the shift" start={282} end={320} />
 
@@ -224,7 +224,7 @@ That's the **expected** cash. At the close, the counted cash less the expected c
 <YouTube video="point-of-sale-web-register" title="Video of what the manager sees" start={320} end={350} />
 <YouTube video="point-of-sale-departments" title="Video of where department sales show" start={286} end={316} />
 
-**Commerce** → **Point of Sale** → **Shifts** lists every shift, newest first, each **Open** or **Closed**, with when it opened and who opened it, and for a closed one its difference. The **Filter by register** list in the header shows one register's shifts. **Shifts**, on a register in the registers list, opens the same.
+**Commerce** → **Point of sale** → **Shifts** lists every shift, newest first, each **Open** or **Closed**, with when it opened and who opened it, and for a closed one its difference. The **Filter by register** list in the header shows one register's shifts. **Shifts**, on a register in the registers list, opens the same.
 
 Click **View** to open a shift:
 
@@ -247,7 +247,7 @@ Click **View** to open a shift:
 
 <YouTube video="point-of-sale-till" title="Video of the tips a cashier declared for a shift" start={205} end={245} />
 
-**Tips** on a closed shift holds the tips the cashier declared: **Added on card** (tips customers added to card payments) and **Cash tips kept**. The till app sends them when it closes the shift, and **Save Tips** on the shift page corrects them. With Payroll and Staff on, card tips are paid to the cashier on their next pay run and cash tips are reported for tax; once payroll took them, they can't change.
+**Tips** on a closed shift holds the tips the cashier declared: **Added on card** (tips customers added to card payments) and **Cash tips kept**. The till app sends them when it closes the shift, and **Save tips** on the shift page corrects them. With Payroll and Staff on, card tips are paid to the cashier on their next pay run and cash tips are reported for tax; once payroll took them, they can't change.
 
 ## What a register sale does differently
 

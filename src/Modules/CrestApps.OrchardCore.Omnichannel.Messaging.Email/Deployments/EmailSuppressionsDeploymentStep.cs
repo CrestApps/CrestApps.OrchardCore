@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments;
 public sealed class EmailSuppressionsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<EmailSuppressionsDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<EmailSuppressionsDeploymentStep>("Email Suppression List");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<EmailSuppressionsDeploymentStep>("Email suppression list");
 
     /// <inheritdoc/>
     public override string Name => EmailSuppressionsStep.StepKey;

@@ -2,12 +2,12 @@
 
 @model PayrollTaskViewModel
 
-<p class="hint">@T["Processes an approved pay run, or pays what is left of a partly paid one. Ends in Paid, PartiallyPaid or Failed."]</p>
+<p class="hint">@T["Processes an approved pay run, or pays what is left of a partly paid one. Ends in 'Paid', 'PartiallyPaid' or 'Failed'."]</p>
 <div class="ocat-wrapper">
-    <label asp-for="PayRunId" class="ocat-label">@T["Pay run id"]</label>
+    <label asp-for="PayRunId" class="ocat-label">@T["Pay run ID"]</label>
     <div class="ocat-end">
         <input asp-for="PayRunId" class="form-control code" />
-        <span class="hint">@T["The run's id or number. Liquid."]</span>
+        <span class="hint">@T["The run's ID or number. Liquid."]</span>
     </div>
 </div>
 

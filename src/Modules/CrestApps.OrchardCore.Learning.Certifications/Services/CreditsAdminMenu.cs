@@ -19,13 +19,13 @@ internal sealed class CreditsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["Education Credits"], S["Education Credits"].PrefixPosition(), credits => credits
+            .Add(S["Education credits"], S["Education credits"].PrefixPosition(), credits => credits
                 .AddClass("education-credits")
                 .Id("educationCredits")
                 .Action("Index", "EducationCreditTypes", CertificationsConstants.Features.Certifications)
                 .Permission(LearningCertificationsPermissions.ManageEducationCredits)
                 .LocalNav())
-            .Add(S["External Learning"], S["External Learning"].PrefixPosition(), external => external
+            .Add(S["External learning"], S["External learning"].PrefixPosition(), external => external
                 .AddClass("external-learning")
                 .Id("externalLearning")
                 .Action("Index", "ExternalLearning", CertificationsConstants.Features.Certifications)

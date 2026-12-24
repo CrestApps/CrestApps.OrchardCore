@@ -13,7 +13,7 @@ When a lead qualifies, you **convert** it. Conversion creates a contact, or merg
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Leads**, Accounts and Opportunities; **Interaction Center** → **Management** → **Lead Statuses**, Lead Sources and Opportunity Stages |
+| **Menu** | **Interaction center** → **Leads**, Accounts and Opportunities; **Interaction center** → **Management** → **Lead statuses**, Lead Sources and Opportunity Stages |
 | **Permissions** | List content items, plus the content permissions of each lead, account and opportunity type; Convert leads (anyone with Manage activities can convert too); Edit converted leads; Manage lead statuses; Manage opportunity stages |
 | **Feature** | Omnichannel CRM |
 
@@ -57,7 +57,7 @@ A type with the Omnichannel Contact part and no Lead part is a contact type, as 
 <YouTube video="omnichannel-leads" title="Video of the leads list and adding a lead" start={46} end={113} />
 
 
-**Interaction Center** → **Leads** lists your open leads. Click **New** followed by the lead type's name to add one. Besides the name and contact methods, a lead has:
+**Interaction center** → **Leads** lists your open leads. Click **New** followed by the lead type's name to add one. Besides the name and contact methods, a lead has:
 
 | Field | What it is for |
 | --- | --- |
@@ -88,7 +88,7 @@ The `phone:` terms from [Contacts](contacts.md) work here too.
 <YouTube video="omnichannel-leads" title="Video of calling and texting a lead" start={157} end={182} />
 
 
-Everything you do with a contact works on a lead: **Add Activity**, **List Activities**, calls, texts and automated AI conversations.
+Everything you do with a contact works on a lead: **Add activity**, **List activities**, calls, texts and automated AI conversations.
 
 - **Activity loads.** Pick the lead type as the **Record type** and a **Lead filters** panel appears right under it, inside **Record filters**. You can filter by status, imported file, source, rating and owner.
   - A lead is loaded only when it matches every filter you set, including the other record filters such as the dates, phone number and time zones. Where you tick several statuses or ratings, any one of them matches.
@@ -146,11 +146,11 @@ If you tick **Also create an opportunity**, the load can only be saved when it o
 
 A subject flow can convert a lead when an activity is completed with a certain disposition. For example, *Qualified* can convert the lead and schedule a welcome call on the new contact.
 
-1. Open **Interaction Center** → **Subject Flows**, and click **Manage Flow** on the subject.
-2. Click **Add Action**, then **Convert Lead**, and pick the disposition.
+1. Open **Interaction center** → **Subject flows**, and click **Manage flow** on the subject.
+2. Click **Add action**, then **Convert Lead**, and pick the disposition.
 3. Choose what happens to the account, whether to create an opportunity, and what to do with the lead's other open activities.
 
-The **Convert Lead** action runs before the other actions of the same disposition, so a **New Activity** action on that disposition schedules its activity on the contact. It does nothing when the activity belongs to a contact.
+The **Convert Lead** action runs before the other actions of the same disposition, so a **New activity** action on that disposition schedules its activity on the contact. It does nothing when the activity belongs to a contact.
 
 Every subject action also has a **Set lead status** field. When the activity belongs to a lead, the lead moves to that status, for example *Working - Contacted* after a no-answer. It has no effect on contacts.
 
@@ -165,10 +165,10 @@ When neither the subject action nor the disposition sets a lead status, the lead
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the account's page: contacts, opportunities, leads and activities" start={49} end={100} />
 
-An account is the company or household your contacts and opportunities belong to. Open **Interaction Center** → **Accounts** to list them. Accounts are shared with the rest of the site, so the same account can also place orders or own equipment; see [Accounts](accounts.md).
+An account is the company or household your contacts and opportunities belong to. Open **Interaction center** → **Accounts** to list them. Accounts are shared with the rest of the site, so the same account can also place orders or own equipment; see [Accounts](accounts.md).
 
 - **Add a contact or opportunity to an account** with the **Account** picker on its editor, or create it from the account's page.
-- **See everything in an account.** The account's page has its sections down the left: **Contacts** and **Opportunities** list its people and deals (a deal shows its stage, amount and close date, with a **Won** or **Lost** badge when it is closed), **Leads** lists the leads that became its contacts, and **Activities** counts the scheduled and completed activities. **List Activities**, on the Activities card and in the bar at the top, shows the activities of every contact in the account.
+- **See everything in an account.** The account's page has its sections down the left: **Contacts** and **Opportunities** list its people and deals (a deal shows its stage, amount and close date, with a **Won** or **Lost** badge when it is closed), **Leads** lists the leads that became its contacts, and **Activities** counts the scheduled and completed activities. **List activities**, on the Activities card and in the bar at the top, shows the activities of every contact in the account.
 - **Deleting an account** leaves its contacts and opportunities in place, outside any account.
 
 Every contact and opportunity type can join an account without extra setup: open the editor, click **Select an account** under **Account**, search or pick one, and publish. Leads never join an account; they get one when they are converted.
@@ -179,7 +179,7 @@ If an account's page says *Please specify at least one contained content type*, 
 
 ## Opportunities
 
-**Interaction Center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Design** → **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
+**Interaction center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Design** → **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the opportunities list and its search terms" start={134} end={161} />
 
@@ -196,7 +196,7 @@ To delete an account, use **Actions** → **Delete** on its row and confirm. Its
 <YouTube video="omnichannel-crm-setup" title="Video of adding a lead source" start={239} end={268} />
 
 
-Lead sources are ordinary content items of the **Lead Source** type. Open **Interaction Center** → **Management** → **Lead Sources** to add, rename or remove one. You need the usual content permissions for the **Lead Source** type.
+Lead sources are ordinary content items of the **Lead Source** type. Open **Interaction center** → **Management** → **Lead sources** to add, rename or remove one. You need the usual content permissions for the **Lead Source** type.
 
 The **Lead source** fields of leads and opportunities are content pickers of this type. Activity loads and imports pick from the published lead sources too. Unpublishing or deleting a source removes it from the list, and leads that already have it show *(Unknown source)* in the conversion report.
 
@@ -205,13 +205,13 @@ The **Lead source** fields of leads and opportunities are content pickers of thi
 <YouTube video="omnichannel-crm-setup" title="Video of the lead statuses and opportunity stages" start={133} end={239} />
 
 
-Manage both lists under **Interaction Center** → **Management**. Click **Add Lead Status** or **Add Opportunity Stage** to create one. The lists mark the built-in rows with badges: **Default**, **Contacted**, **Closed** and **Converted** for lead statuses, and **Closed** and **Won** for stages. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
+Manage both lists under **Interaction center** → **Management**. Click **Add lead status** or **Add opportunity stage** to create one. The lists mark the built-in rows with badges: **Default**, **Contacted**, **Closed** and **Converted** for lead statuses, and **Closed** and **Won** for stages. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
 
-- **Lead Statuses** (permission **Manage lead statuses**): each status has a **Name**, a **Description**, an **Order** (lists show the lowest first) and a **Type**:
+- **Lead statuses** (permission **Manage lead statuses**): each status has a **Name**, a **Description**, an **Order** (lists show the lowest first) and a **Type**:
   - **Open**: leads in it are still worked and loaded. Only an open status can be the one where **A new lead starts in this status**, and only one status can be that default. One other open status can be the one where **A lead moves to this status once it is contacted**: a lead still in the default status moves there when an activity for it is completed.
   - **Closed**: leads in it are finished without being converted, and activity loads skip them unless a load asks for them.
   - **Converted**: the status conversion gives a lead. You cannot set it on a lead by hand. Only one status has this type: giving it to another status turns the old one into a closed status. The converted status cannot be deleted.
-- **Opportunity Stages** (permission **Manage opportunity stages**): each stage has a **Name**, a **Description**, an **Order**, a **Probability** from 0 to 100 (the weighted pipeline uses it), and whether opportunities in it are **closed** and **won**. A stage can only be won if it is closed, and closed opportunities are left out of the open pipeline.
+- **Opportunity stages** (permission **Manage opportunity stages**): each stage has a **Name**, a **Description**, an **Order**, a **Probability** from 0 to 100 (the weighted pipeline uses it), and whether opportunities in it are **closed** and **won**. A stage can only be won if it is closed, and closed opportunities are left out of the open pipeline.
 
 The name of a status or stage cannot be changed after you create it.
 
@@ -235,7 +235,7 @@ The file can also carry `LeadStatus` (by name), `LeadSource` (by name; a name th
 With the Do-not-call registry option on, you can also choose what happens to a number found on a registry:
 
 - **Skip the row** leaves it out of the import.
-- **Import it marked Do not call** keeps the record, so the number is recognised if it is bought again, and Do not call keeps it out of every call.
+- **Import it marked do not call** keeps the record, so the number is recognised if it is bought again, and Do not call keeps it out of every call.
 
 When an import checks the Do-not-call registries, each lead it imports records when its numbers were checked.
 

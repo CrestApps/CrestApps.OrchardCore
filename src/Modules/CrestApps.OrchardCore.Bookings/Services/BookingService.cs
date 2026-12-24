@@ -101,7 +101,7 @@ public sealed class BookingService
             {
                 await ReleaseAsync(made, cancellationToken);
 
-                return S["The store confirms {0} before it's paid. Choose Request to book on your cart.", line.Title];
+                return S["The store confirms {0} before it's paid. Choose 'Request to book' on your cart.", line.Title];
             }
 
             // A time slot booked to repeat is a booking for each of its times, held all or none.

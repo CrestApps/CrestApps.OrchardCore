@@ -63,7 +63,7 @@ public sealed class UserMemoryControllerTests
         Assert.Equal(["memory-1", "memory-2"], deletedMemories.Select(memory => memory.ItemId));
         memoryManager.Verify(manager => manager.DeleteAsync(It.IsAny<AIMemoryEntry>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         notifier.Verify(
-            service => service.AddAsync(NotifyType.Success, It.IsAny<LocalizedHtmlString>(), It.IsAny<NotifyContext>()),
+            service => service.AddAsync(NotifyType.Success, It.IsAny<LocalizedHtmlString>()),
             Times.Once);
     }
 
@@ -201,7 +201,7 @@ public sealed class UserMemoryControllerTests
         Assert.Single(deletedMemories);
         Assert.Equal("memory-1", deletedMemories[0].ItemId);
         notifier.Verify(
-            service => service.AddAsync(NotifyType.Success, It.IsAny<LocalizedHtmlString>(), It.IsAny<NotifyContext>()),
+            service => service.AddAsync(NotifyType.Success, It.IsAny<LocalizedHtmlString>()),
             Times.Once);
     }
 

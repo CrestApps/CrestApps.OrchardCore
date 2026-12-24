@@ -69,7 +69,7 @@
                                 <div class="card-header d-flex justify-content-between align-items-center py-2">
                                     <a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 task-collapse-toggle" data-bs-toggle="collapse" href="#@(tasksContainerId)_collapse_@i" role="button" aria-expanded="true">
                                         <i class="fa-solid fa-chevron-down me-1"></i>
-                                        <span class="task-name-display fw-semibold">@(string.IsNullOrWhiteSpace(task.Name) ? T["New Task"] : task.Name)</span>
+                                        <span class="task-name-display fw-semibold">@(string.IsNullOrWhiteSpace(task.Name) ? T["New task"] : task.Name)</span>
                                     </a>
                                     <button type="button" class="btn btn-sm btn-danger remove-task-btn" title="@T["Remove"]">
                                         <i class="fa-solid fa-trash"></i>
@@ -86,9 +86,9 @@
                                             <label class="form-label">@T["Type"]</label>
                                             <select class="form-select task-type-select" name="@Html.NameFor(m => m.Tasks[i].Type)">
                                                 <option value="Semantic" selected="@(task.Type == PostSessionTaskType.Semantic)">@T["Semantic"]</option>
-                                                <option value="PredefinedOptions" selected="@(task.Type == PostSessionTaskType.PredefinedOptions)">@T["Predefined Options"]</option>
+                                                <option value="PredefinedOptions" selected="@(task.Type == PostSessionTaskType.PredefinedOptions)">@T["Predefined options"]</option>
                                             </select>
-                                            <span class="hint">@T["Predefined Options: the AI selects from a list of values you define. Semantic: the AI generates freeform text based on your instructions."]</span>
+                                            <span class="hint">@T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."]</span>
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label">@T["Instructions"]</label>
@@ -109,7 +109,7 @@
                                                     {
                                                         <div class="card mb-2 task-option-card">
                                                             <div class="card-header d-flex justify-content-between align-items-center py-1">
-                                                                <span class="option-value-display fw-semibold small">@(string.IsNullOrWhiteSpace(task.Options[j].Value) ? T["New Option"] : task.Options[j].Value)</span>
+                                                                <span class="option-value-display fw-semibold small">@(string.IsNullOrWhiteSpace(task.Options[j].Value) ? T["New option"] : task.Options[j].Value)</span>
                                                                 <button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="@T["Remove"]">
                                                                     <i class="fa-solid fa-trash"></i>
                                                                 </button>
@@ -117,7 +117,7 @@
                                                             <div class="card-body py-2">
                                                                 <div class="mb-2">
                                                                     <label class="form-label small ocat-label-required">@T["Value"]</label>
-                                                                    <input type="text" class="form-control form-control-sm option-value-input" name="@Html.NameFor(m => m.Tasks[i].Options[j].Value)" value="@task.Options[j].Value" required placeholder="@T["e.g., Resolved"]" />
+                                                                    <input type="text" class="form-control form-control-sm option-value-input" name="@Html.NameFor(m => m.Tasks[i].Options[j].Value)" value="@task.Options[j].Value" required placeholder="@T["e.g., resolved"]" />
                                                                 </div>
                                                                 <div class="mb-1">
                                                                     <label class="form-label small">@T["Description"]</label>
@@ -127,7 +127,7 @@
                                                         </div>
                                                     }
                                                 </div>
-                                                <button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add Option"]</button>
+                                                <button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add option"]</button>
                                             </div>
                                         </div>
                                     </div>
@@ -135,7 +135,7 @@
                             </div>
                         }
                     </div>
-                    <button type="button" class="btn btn-sm btn-success" id="@addTaskBtnId"><i class="fa-solid fa-plus"></i> @T["Add Task"]</button>
+                    <button type="button" class="btn btn-sm btn-success" id="@addTaskBtnId"><i class="fa-solid fa-plus"></i> @T["Add task"]</button>
                 </div>
             </div>
         </div>
@@ -164,7 +164,7 @@
                                    type="checkbox"
                                    id="@selectAllToolsId" />
                             <label class="form-check-label fw-semibold" for="@selectAllToolsId">
-                                @T["Select All Tools"]
+                                @T["Select all tools"]
                             </label>
                         </div>
 
@@ -184,7 +184,7 @@
                                                id="@selectAllGroupId"
                                                data-group="@groupId" />
                                         <label class="form-check-label" for="@selectAllGroupId">
-                                            @T["Select All in {0}", groupKey]
+                                            @T["Select all in {0}", groupKey]
                                         </label>
                                     </div>
 
@@ -224,7 +224,7 @@
                 {
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <h5>@T["Tool Instances"]</h5>
+                        <h5>@T["Tool instances"]</h5>
                         <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
 
                         @for (var i = 0; i < Model.PostSessionToolInstances.Length; i++)
@@ -347,11 +347,11 @@
             card.className = 'card mb-2 task-option-card';
             card.innerHTML =
             '<div class="card-header d-flex justify-content-between align-items-center py-1">' +
-            '<span class="option-value-display fw-semibold small">@T["New Option"]</span>' +
+            '<span class="option-value-display fw-semibold small">@T["New option"]</span>' +
             '<button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
             '</div>' +
             '<div class="card-body py-2">' +
-            '<div class="mb-2"><label class="form-label small ocat-label-required">@T["Value"]</label><input type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="@T["e.g., Resolved"]" /></div>' +
+            '<div class="mb-2"><label class="form-label small ocat-label-required">@T["Value"]</label><input type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="@T["e.g., resolved"]" /></div>' +
             '<div class="mb-1"><label class="form-label small">@T["Description"]</label><input type="text" class="form-control form-control-sm" name="' + optionPrefix + '[' + optionIndex + '].Description" placeholder="@T["Optional: helps the AI understand when to select this option"]" /></div>' +
             '</div>';
             return card;
@@ -367,18 +367,18 @@
                 '<div class="card-header d-flex justify-content-between align-items-center py-2">' +
                 '<a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 task-collapse-toggle" data-bs-toggle="collapse" href="#' + collapseId + '" role="button" aria-expanded="true">' +
                 '<i class="fa-solid fa-chevron-down me-1"></i>' +
-                '<span class="task-name-display fw-semibold">@T["New Task"]</span>' +
+                '<span class="task-name-display fw-semibold">@T["New task"]</span>' +
                 '</a>' +
                 '<button type="button" class="btn btn-sm btn-danger remove-task-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
                 '</div>' +
                 '<div id="' + collapseId + '" class="collapse show">' +
                 '<div class="card-body">' +
                 '<div class="mb-3"><label class="form-label ocat-label-required">@T["Name"]</label><input type="text" class="form-control task-name-input" name="' + tasksPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., disposition"]" /><span class="hint">@T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."]</span></div>' +
-                '<div class="mb-3"><label class="form-label">@T["Type"]</label><select class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">@T["Semantic"]</option><option value="PredefinedOptions">@T["Predefined Options"]</option></select><span class="hint">@T["Predefined Options: the AI selects from a list of values you define. Semantic: the AI generates freeform text based on your instructions."]</span></div>' +
+                '<div class="mb-3"><label class="form-label">@T["Type"]</label><select class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">@T["Semantic"]</option><option value="PredefinedOptions">@T["Predefined options"]</option></select><span class="hint">@T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."]</span></div>' +
                 '<div class="mb-3"><label class="form-label">@T["Instructions"]</label><textarea class="form-control post-session-instructions-editor" name="' + tasksPrefix + '[' + index + '].Instructions" rows="3" placeholder="@T["Optional instructions for the AI model"]"></textarea><span class="hint">@T["Additional instructions for the AI model when processing this task."]</span></div>' +
                 '<div class="task-options-group d-none">' +
-                '<div class="form-check mb-3"><input type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label class="form-check-label">@T["Allow Multiple Values"]</label><span class="hint dashed">@T["When enabled, the AI model can select more than one option from the list."]</span></div>' +
-                '<div class="mb-3"><label class="form-label ocat-label-required">@T["Options"]</label><span class="hint dashed d-block mb-2">@T["Define the options the AI model can select from."]</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add Option"]</button></div>' +
+                '<div class="form-check mb-3"><input type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label class="form-check-label">@T["Allow multiple values"]</label><span class="hint dashed">@T["When enabled, the AI model can select more than one option from the list."]</span></div>' +
+                '<div class="mb-3"><label class="form-label ocat-label-required">@T["Options"]</label><span class="hint dashed d-block mb-2">@T["Define the options the AI model can select from."]</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add option"]</button></div>' +
                 '</div>' +
                 '</div>' +
                 '</div>';
@@ -426,7 +426,7 @@
                 if (card) {
                     var display = card.querySelector('.task-name-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New Task"]';
+                        display.textContent = e.target.value || '@T["New task"]';
                     }
                 }
             }
@@ -439,7 +439,7 @@
                 if (card) {
                     var display = card.querySelector('.option-value-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New Option"]';
+                        display.textContent = e.target.value || '@T["New option"]';
                     }
                 }
             }

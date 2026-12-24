@@ -5,11 +5,15 @@ using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 
 internal sealed class ChatInteractionA2AConnectionsDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<ChatInteractionA2AConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _a2AConnectionsSource = LocalizationSource.Create<ChatInteractionA2AConnectionsDisplayDriver>("A2A connections");
+
     private readonly ICatalog<A2AConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +50,7 @@ internal sealed class ChatInteractionA2AConnectionsDisplayDriver : DisplayDriver
                 IsSelected = interaction.A2AConnectionIds?.Contains(entry.ItemId) ?? false,
             }).OrderBy(entry => entry.DisplayText)
         .ToArray();
-        }).Location(l => l.Zone("Parameters", "4").Tab(S["Capabilities"], "5").Card(S["A2A Connections"], "30"));
+        }).Location(l => l.Zone("Parameters", "4").Tab(_capabilitiesSource, "5").Card(_a2AConnectionsSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

@@ -155,7 +155,7 @@ The coupon then takes its discount off those products only, and only they count 
 
 ### Coupons on a payment for a transaction
 
-A customer can use a promotion code when paying a transaction, from **My Transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
+A customer can use a promotion code when paying a transaction, from **My transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
 
 - A 100% code pays the whole balance: the transaction becomes **Paid** without any money being collected.
 - A smaller code takes its share off, and the customer pays the rest. Once that payment arrives, the transaction is **Paid** in full.

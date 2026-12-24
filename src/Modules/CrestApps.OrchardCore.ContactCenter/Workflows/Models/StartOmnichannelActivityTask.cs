@@ -59,7 +59,7 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
     public override LocalizedString DisplayText => S["Place Call or Send Message"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the CRM activity identifier to start.
@@ -76,7 +76,7 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
         return
         [
             new Outcome(S["Done"]),
-            new Outcome(S["Already Started"]),
+            new Outcome(S["Already started"]),
             new Outcome(S["Failed"]),
             new Outcome(S["Declined"]),
         ];

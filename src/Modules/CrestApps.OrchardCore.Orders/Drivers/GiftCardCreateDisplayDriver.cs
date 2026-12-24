@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Orders.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Orders.Drivers;
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 internal sealed class GiftCardCreateDisplayDriver : DisplayDriver<GiftCardCreateViewModel>
 {
+    private static readonly LocalizationSource _giftCardSource = LocalizationSource.Create<GiftCardCreateDisplayDriver>("Gift card");
+    private static readonly LocalizationSource _recipientSource = LocalizationSource.Create<GiftCardCreateDisplayDriver>("Recipient");
+
     internal readonly IStringLocalizer S;
 
     public GiftCardCreateDisplayDriver(IStringLocalizer<GiftCardCreateDisplayDriver> stringLocalizer)
@@ -23,9 +27,9 @@ internal sealed class GiftCardCreateDisplayDriver : DisplayDriver<GiftCardCreate
     {
         return Combine(
             Initialize<GiftCardCreateViewModel>("GiftCardCreateCard_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Gift Card"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_giftCardSource, "10")),
             Initialize<GiftCardCreateViewModel>("GiftCardCreateRecipient_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Recipient"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_recipientSource, "20")));
     }
 
     /// <inheritdoc/>

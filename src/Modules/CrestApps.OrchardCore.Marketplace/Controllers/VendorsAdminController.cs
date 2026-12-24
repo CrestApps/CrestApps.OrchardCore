@@ -136,7 +136,7 @@ public sealed class VendorsAdminController : Controller
         }
 
         await _vendors.CreateAsync(vendor);
-        await _notifier.SuccessAsync(H["The vendor was added. Choose it on its products, under Vendor."]);
+        await _notifier.SuccessAsync(H["The vendor was added. Choose it on its products, under 'Vendor'."]);
 
         return RedirectToAction(nameof(Detail), new { itemId = vendor.ItemId });
     }

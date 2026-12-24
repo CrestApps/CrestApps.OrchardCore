@@ -11,12 +11,12 @@ technical_manual:
 An agent works with three things on screen:
 
 - the **soft phone** window (from the [browser extension or Windows app](phone-apps.md)), which carries the call audio and where you **sign in** to queues and campaigns (its **Work** tab);
-- **My Workspace**, which shows your presence, your queues, incoming offers, the call you are on and your recent work;
+- **My workspace**, which shows your presence, your queues, incoming offers, the call you are on and your recent work;
 - the **docked agent bar** at the bottom of every admin page, which pops up with each offer so you can stay on any page of the CRM.
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **My Workspace** |
+| **Menu** | **Interaction center** → **My workspace** |
 | **Permission** | Sign in to Contact Center queues and campaigns (the *Agent* role has it), and Use the telephony soft phone for the soft phone (the *Agent* role does not have it by default; an administrator adds it) |
 | **Features** | Contact Center Agents, Contact Center Real-Time, Contact Center Voice, and Telephony Soft Phone Core (turned on with Telephony Soft Phone Extension) |
 
@@ -26,7 +26,7 @@ An agent works with three things on screen:
 
 ## Your shift at a glance
 
-1. Open the soft phone and **My Workspace**.
+1. Open the soft phone and **My workspace**.
 2. Sign in to the queues and campaigns you work today.
 3. Set your presence to **Available** when you are ready, or pick a reason when you are not.
 4. Accept or decline each offer. Dialer work opens its activity for you.
@@ -37,25 +37,25 @@ An agent works with three things on screen:
 
 <YouTube video="contact-center-agent-workspace" title="Video of signing in to two queues from the soft phone Work tab" start={79} end={123} />
 
-You sign in from the soft phone, not from **My Workspace**. The workspace only shows a chip for each queue you are signed in to.
+You sign in from the soft phone, not from **My workspace**. The workspace only shows a chip for each queue you are signed in to.
 
 1. Open the soft phone and choose the **Work** tab.
 2. Under **Queues**, select the queues you work today (the box reads **Select queue(s)** until you pick one). Under **Campaigns**, select the dialer campaigns (**Select campaign(s)**). If your company uses [agent entitlements](skills-and-entitlements.md), you only see the queues and campaigns you are entitled to; otherwise you see them all.
-3. Click **Sign In**. You must pick at least one queue or campaign; otherwise the tab says *Select at least one queue or campaign before signing in.*
-4. You become **Available**, and the Work tab lists each queue and campaign you are signed in to, each with its own **Sign Out** button. If callers are already waiting in one of your queues, you are offered the next one straight away.
+3. Click **Sign in**. You must pick at least one queue or campaign; otherwise the tab says *Select at least one queue or campaign before signing in.*
+4. You become **Available**, and the Work tab lists each queue and campaign you are signed in to, each with its own **Sign out** button. If callers are already waiting in one of your queues, you are offered the next one straight away.
 
-To leave one queue or campaign and stay in the others, click its **Sign Out**. At the end of your shift click **Sign Out of All**. The page does not reload when you sign in or out.
+To leave one queue or campaign and stay in the others, click its **Sign out**. At the end of your shift click **Sign out of all**. The page does not reload when you sign in or out.
 
 ## Set your presence
 
 <YouTube video="contact-center-agent-workspace" title="Video of the presence menu at the top of the soft phone" start={123} end={153} />
 
-Pick your presence from the menu at the top of the soft phone, or from the presence button in **My Workspace**.
+Pick your presence from the menu at the top of the soft phone, or from the presence button in **My workspace**.
 
 - **Available** means you can receive work. When you switch back to Available, you are offered any call already waiting in your queues straight away.
 - A **reason code** (for example *Team meeting* or *Away from desk*) makes you not ready and records why. Your manager sets up the reason codes on the [Agent states](agent-states.md) screen and decides which state each one puts you in. When no reason codes are set up, the soft phone menu offers **Away**, **Do not disturb**, **Meeting**, **Training** and **After-hours unavailable** instead.
 - **Break**: break reasons (for example *Short break* or *Lunch*) are grouped under a **Break** heading; with no break reasons there is a single **Break** item. A break starts at once when nothing is being routed to you. While you have an offer, a call or wrap-up, the heading reads **Request break**, and the break starts by itself when that work ends. You get no new work while you are on a break or waiting for one.
-- **Offline** (soft phone menu only) stops all work. **My Workspace** has no Offline item.
+- **Offline** (soft phone menu only) stops all work. **My workspace** has no Offline item.
 
 A break that is waiting for your current work to end shows as **Break pending** next to your state, with the reason if you picked one (for example *Break pending: Lunch*).
 
@@ -63,13 +63,13 @@ A break that is waiting for your current work to end shows as **Break pending** 
 
 <YouTube video="contact-center-agent-workspace" title="Video of My Workspace: presence, the signed in to panel, the active interaction and recent activity" start={153} end={191} />
 
-Open **Interaction Center** → **My Workspace**. Keep it open, with the soft phone, for your whole shift. The page has these areas:
+Open **Interaction center** → **My workspace**. Keep it open, with the soft phone, for your whole shift. The page has these areas:
 
 | Area | What it shows |
 | --- | --- |
 | **Name, extension and presence** | Who is signed in, your [extension](extensions.md) (the `#` badge), and a presence button to change your state. |
 | **Connection** | *Connected* while live updates work. *Connection lost. Reconnecting...* or *Disconnected. Live updates are paused.* means the page will not show new offers until it reconnects. |
-| **Live Dashboard** | A shortcut, shown to supervisors only. |
+| **Live dashboard** | A shortcut, shown to supervisors only. |
 | **Offer card** | A new offer, with the caller, the queue and a countdown (*Respond in 25s*). Click **Accept** or **Decline**. See [Answer or decline an offer](#answer-or-decline-an-offer). |
 | **Active interaction** | The interaction you are working: customer, direction, queue, number, status and talk time, with **Open customer record**, **Complete activity**, and the recording controls below. It says *No active interactions right now* until you accept something. It fills in while the call is live: an inbound call once you accept it, and a preview call as soon as it is dialed. A power or progressive call shows *Waiting for a connected call* until you are connected, or, when the dialer profile shows each dial, *Dialing…*, *Screening…* or *Connecting…* with the customer's name (see [Calls from a dialer campaign](#calls-from-a-dialer-campaign)). The status follows the call (*Ringing*, *Connected*, *Held*). When the call ends it shows *Ended* for as long as you are in wrap-up, and clears once you complete the activity. A dial nobody answered clears straight away. The docked agent bar shows the same call. If work is still assigned to you after its call is gone (it ended long ago, or the site restarted during it), the docked agent bar shows **Activity to complete** with a **Complete activity** button. You must complete that activity before you get your next one, so it stays on the bar until you do. |
 | **Signed in to** | A panel of queue chips: the queues you are signed in to, with how many items are waiting in each, so you can see where the pressure is. Sign in and out from the soft phone Work tab. |
@@ -83,7 +83,7 @@ Use the soft phone for the call itself: hold, mute, keypad, transfer and hang up
 
 <YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Workspace Agent" start={236} end={271} />
 
-The **Contact Center Workspace Agent** tells an agent their own state and signs them in to a queue. Tick it on the profile of the agents on the phones; the role needs **Access AI agent - Contact Center Workspace Agent**.
+The **Contact center workspace agent** tells an agent their own state and signs them in to a queue. Tick it on the profile of the agents on the phones; the role needs **Access AI agent - Contact Center Workspace Agent**.
 
 ## Answer or decline an offer
 
@@ -91,7 +91,7 @@ The **Contact Center Workspace Agent** tells an agent their own state and signs 
 
 <YouTube video="contact-center-agent-calls" title="Video of answering or declining an offer, and what happens when nobody answers" start={40} end={93} />
 
-When routing picks you for a call, an offer card appears in **My Workspace** and the docked agent bar opens, showing the caller (name or number), the queue and a countdown.
+When routing picks you for a call, an offer card appears in **My workspace** and the docked agent bar opens, showing the caller (name or number), the queue and a countdown.
 
 1. Click **Accept** before the countdown ends. The card shows *Answering…* while the call connects, then the call moves into **Active interaction**. If the call does not connect, the card says *The call is taking too long to connect. Check your soft phone, then try again.*
 2. Or click **Decline**. The caller goes back to the queue and is offered to another agent first. The call comes back to you only when nobody else can take it.
@@ -125,7 +125,7 @@ While the dialer calls for you, you are **Reserved**: held for the call, but not
 
 | Status | What is happening | What you do |
 | --- | --- | --- |
-| **Reserved** | The dialer is calling a customer for you. The bar and **My Workspace** say *Waiting for a connected call*. | Wait. |
+| **Reserved** | The dialer is calling a customer for you. The bar and **My workspace** say *Waiting for a connected call*. | Wait. |
 | **On a call** | A person answered and you are connected to them. | Talk to the customer. |
 
 Your administrator can set the dialer profile to show each dial. Your status then says what the dialer is doing instead of *Reserved*:
@@ -181,7 +181,7 @@ The bar sits as a small tab at the bottom of every admin page while you are sign
 | **Preview** (*Preview — review then dial*) | **Dial** / **Skip** | The activity opens so you can read it first, unless the page you are on has unsaved changes. **Dial** places the call. |
 | **Power or progressive call** | none | The system dials for you. The bar shows *Waiting for a connected call* (or each dial, when the dialer profile shows it), and once you are connected the bar opens and the activity's **Complete activity** page opens, unless the page you are on has unsaved changes. |
 
-During the call the bar shows the direction, contact, number, queue, status and a talk timer, plus **Open activity** or **Complete activity** and **Open customer record**. The headset icon opens **My Workspace**. Your presence shows on the bar but is changed from the soft phone. The bar has no disposition controls; you pick the disposition on the activity's **Complete activity** page.
+During the call the bar shows the direction, contact, number, queue, status and a talk timer, plus **Open activity** or **Complete activity** and **Open customer record**. The headset icon opens **My workspace**. Your presence shows on the bar but is changed from the soft phone. The bar has no disposition controls; you pick the disposition on the activity's **Complete activity** page.
 
 If the bar says *You are signed in to take calls, but no phone of yours is open, so calls cannot reach you.*, click **Open the phone**: the phone opens in its own tab. Click once on it so it can ring, keep that one tab open, and carry on in your other tabs. The warning goes away by itself once the phone is open.
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Twilio;
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Twilio;
 /// </summary>
 internal sealed class TwilioSmsWebhookSettingsDisplayDriver : DisplayDriver<ISite>
 {
+    private static readonly LocalizationSource _twilioSource = LocalizationSource.Create<TwilioSmsWebhookSettingsDisplayDriver>("Twilio");
+    private static readonly LocalizationSource _twilioProviderSource = LocalizationSource.Create<TwilioSmsWebhookSettingsDisplayDriver>("Twilio provider");
+
     // Matches Orchard Core's SMS settings group, so the address shows under /Admin/Settings/sms.
     private const string SmsSettingsGroupId = "sms";
 
@@ -39,7 +43,7 @@ internal sealed class TwilioSmsWebhookSettingsDisplayDriver : DisplayDriver<ISit
             // Orchard Core places its Twilio editor at Content:5 in the Twilio provider card of the Twilio tab. This comes
             // before it, in the same card, and the view then moves the address to the top of that editor's collapsible
             // settings, as the Telnyx settings show it.
-            .Location(l => l.Zone("Content", "4").Tab(S["Twilio"]).Card(S["Twilio Provider"], "10"))
+            .Location(l => l.Zone("Content", "4").Tab(_twilioSource).Card(_twilioProviderSource, "10"))
             .OnGroup(SmsSettingsGroupId);
     }
 

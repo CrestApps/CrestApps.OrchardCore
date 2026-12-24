@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.MailingLists.Drivers;
 /// </summary>
 internal sealed class MailingListDisplayDriver : DisplayDriver<MailingList>
 {
+    private static readonly LocalizationSource _confirmationSource = LocalizationSource.Create<MailingListDisplayDriver>("Confirmation");
+
     private readonly IMailingListMemberStore _members;
 
     internal readonly IStringLocalizer S;
@@ -74,13 +77,13 @@ internal sealed class MailingListDisplayDriver : DisplayDriver<MailingList>
                 model.IsEnabled = list.IsEnabled;
                 model.ShowOnPreferencesPage = list.ShowOnPreferencesPage;
                 model.SendWelcomeEmail = list.SendWelcomeEmail;
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<MailingListConfirmationViewModel>("MailingListConfirmation_Edit", model =>
             {
                 model.Confirmation = list.Confirmation;
                 model.SkipConfirmationForVerifiedUsers = list.SkipConfirmationForVerifiedUsers;
                 model.LinkLifetimeDays = Math.Max(1, (int)Math.Round(list.ConfirmationLinkLifetime.TotalDays));
-            }).Location(l => l.Zone("Content", "5").Card(S["Confirmation"], "20")));
+            }).Location(l => l.Zone("Content", "5").Card(_confirmationSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

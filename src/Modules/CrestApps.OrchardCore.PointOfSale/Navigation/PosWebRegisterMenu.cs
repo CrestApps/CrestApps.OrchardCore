@@ -29,9 +29,9 @@ public sealed class PosWebRegisterMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Point of Sale"], S["Point of Sale"].PrefixPosition("7"), pos => pos
+                .Add(S["Point of sale"], S["Point of sale"].PrefixPosition("7"), pos => pos
                     .Id("pointOfSale")
-                    .Add(S["Web Register"], S["Web Register"].PrefixPosition("0"), register => register
+                    .Add(S["Web register"], S["Web register"].PrefixPosition("0"), register => register
                         .Action(_register)
                         .Permission(PosPermissions.SellAtRegister)
                         .LocalNav())

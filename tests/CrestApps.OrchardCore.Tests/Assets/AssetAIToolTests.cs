@@ -141,7 +141,7 @@ public sealed class AssetAIToolTests
         Assert.True(tools.TryGetValue(toolName, out var tool), $"The tool '{toolName}' is not registered.");
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Field Service", tool.Category);
+        Assert.Equal("Field service", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.False(tool.RequiresApproval);
         Assert.Equal(toolName, Create(toolName).Name);

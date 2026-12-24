@@ -21,11 +21,11 @@ This is the difference between a tool and a tool instance:
 
 ## Enabling the feature
 
-Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence** → **Tool Instances** admin menu entry.
+Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence** → **Tool instances** admin menu entry.
 
 ## Managing tool instances
 
-**Artificial Intelligence** → **Tool Instances** lists the instances. **Add Tool Instance** opens a modal of every registered source; the editor then renders the shared **Name** and **Description** fields first, followed by the fields the source contributes. Creating instances in the admin, with a screencast, is described in the User Manual under [Tool instances](../user-manual/ai/tools-and-agents.md#tool-instances).
+**Artificial intelligence** → **Tool instances** lists the instances. **Add tool instance** opens a modal of every registered source; the editor then renders the shared **Name** and **Description** fields first, followed by the fields the source contributes. Creating instances in the admin, with a screencast, is described in the User Manual under [Tool instances](../user-manual/ai/tools-and-agents.md#tool-instances).
 
 The **Name** must be unique across all tool instances and cannot be changed after the instance is created, because it is used to derive the function name that the AI model calls. Function names are prefixed and sanitized automatically, so `Order Lookup API` becomes something like `tool_instance_order_lookup_api`.
 
@@ -67,7 +67,7 @@ All four sources carry the **Knowledgebase** category. Each source captures its 
 
 - **Sitemap** — a **Base URL** (the site root, for example `https://example.com`), an optional **Sitemap URL** (defaults to `{BaseUrl}/sitemap.xml`), an optional **Maximum results**, and an optional **Maximum pages**.
 - **Search index** — a **Base URL** (used to resolve relative links and the default index URL), an optional **Index URL** (defaults to `{BaseUrl}/search/search_index.json`), and an optional **Maximum results**.
-- **Algolia** — an **Application id**, a **search-only API key** (never a write key), an **Index name**, and an optional **Maximum results**. The API key is encrypted with ASP.NET Core data protection before it is stored; when you edit an existing instance, leaving the API key field empty keeps the previously stored key.
+- **Algolia** — an **Application ID**, a **search-only API key** (never a write key), an **Index name**, and an optional **Maximum results**. The API key is encrypted with ASP.NET Core data protection before it is stored; when you edit an existing instance, leaving the API key field empty keeps the previously stored key.
 - **Website search** — a **Base URL** (the site root) plus overridable request and response-mapping fields, all defaulting to the WordPress REST search endpoint, so a WordPress site needs only a base URL. The **Search endpoint path** (`/wp-json/wp/v2/search`), **Query parameter** (`search`), and **Extra query parameters** (`_embed=1`) shape the request; the **Results array path**, **Title path** (`title`), **URL path** (`url`), and **Snippet path** (`_embedded.self[0].excerpt.rendered`) are dotted paths (supporting `[index]`) that map the JSON response to each result's title, URL, and text snippet. An optional **Maximum results** caps how many results a search returns.
 
 The sitemap and search index sources materialize a corpus (the crawled pages or the downloaded index) on the first search and cache it; later searches reuse the cache until the instance settings change. The website search source keeps no corpus — it issues a live query per request — so there is no cold-start indexing delay and results reflect the site's own relevance ranking.
@@ -82,7 +82,7 @@ Each instance binds **one** data source plus the retrieval parameters applied to
 
 - **Data source** — the knowledge base this tool searches. Required.
 - **Retrieval mode** — *Chunk* returns only the matching chunks; *Hierarchical* returns the full source documents those chunks belong to, which gives the model complete context at a much larger payload.
-- **Strictness** — how relevant a result must be to survive (1–5). Leave it empty to use the site default from **Settings** → **Artificial Intelligence** → **Data Sources**.
+- **Strictness** — how relevant a result must be to survive (1–5). Leave it empty to use the site default from **Settings** → **Artificial intelligence** → **Data sources**.
 - **Retrieved documents** — the number of top-scoring results to return (3–20). Leave it empty to use the site default.
 - **Filter** — an optional OData filter expression, validated as you save and translated to the index provider's own filter syntax before the search runs.
 
@@ -100,19 +100,19 @@ This source and the data source attached directly to an AI profile share one ret
 
 ## Assigning instances to a profile
 
-The **Tool Instances** section of the **Capabilities** tab on an **AI Profile** (or an **AI Profile Template** of the *Profile* source) lists every instance the current user is allowed to access. Selected instances are stored in `AIToolInstanceMetadata` and passed to the AI model alongside the profile's regular tools.
+The **Tool instances** section of the **Capabilities** tab on an **AI Profile** (or an **AI Profile Template** of the *Profile* source) lists every instance the current user is allowed to access. Selected instances are stored in `AIToolInstanceMetadata` and passed to the AI model alongside the profile's regular tools.
 
 Because AI profile templates copy their properties onto the profiles created from them, instances selected on a template are inherited by every profile created from that template.
 
 ## Assigning instances to a chat interaction
 
-The **Capabilities** tab of a **Chat Interaction** has the same **Tool Instances** section. Cloning an interaction (**Chat with Preset Settings**) carries the selected instances over to the copy.
+The **Capabilities** tab of a **Chat Interaction** has the same **Tool instances** section. Cloning an interaction (**Chat with Preset Settings**) carries the selected instances over to the copy.
 
 See [Use a tool instance](../user-manual/ai/tools-and-agents.md#use-a-tool-instance) in the User Manual.
 
 ## Using instances during post-session processing
 
-AI profiles and profile templates that use post-session processing can also invoke tool instances while analyzing a closed conversation. Open the **Data Processing & Metrics** tab, then open the post-session **Capabilities** tab, where tools and tool instances are selected together.
+AI profiles and profile templates that use post-session processing can also invoke tool instances while analyzing a closed conversation. Open the **Data processing and metrics** tab, then open the post-session **Capabilities** tab, where tools and tool instances are selected together.
 
 This selection is stored separately from the **Capabilities** selection, so an instance that a live conversation may call is not automatically available during post-session analysis, and vice versa. Selecting only tool instances is enough to run post-session processing through the tool-enabled path; no regular tools are required.
 
@@ -137,7 +137,7 @@ Tool instances can be moved between tenants with the standard Orchard Core deplo
 
 ### Deployment plan
 
-Enable **OrchardCore.Deployment** together with **AI Tool Instances**. The **AI Tool Instances** deployment step then becomes available when you build a deployment plan under **Tools** → **Deployments** → **Plans**. The step exports either every tool instance or only the instances you select. Each exported instance keeps its source, name, description, owner, and source-specific settings.
+Enable **OrchardCore.Deployment** together with **AI tool instances**. The **AI tool instances** deployment step then becomes available when you build a deployment plan under **Tools** → **Deployments** → **Plans**. The step exports either every tool instance or only the instances you select. Each exported instance keeps its source, name, description, owner, and source-specific settings.
 
 Secrets are never written to the export. During export, each source can remove its own sensitive data through an `IAIToolInstanceHandler`. The built-in sources use this to strip their credentials: the **HTTP API request** source clears the API key, bearer token, password, client secret, and any cached OAuth tokens, and the **Algolia** source clears the search-only API key. After importing on the target tenant, edit the instance and re-enter the required credentials.
 

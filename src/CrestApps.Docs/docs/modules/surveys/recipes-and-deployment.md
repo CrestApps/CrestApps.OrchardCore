@@ -23,7 +23,7 @@ Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings
 
 ## Deployment plans
 
-Under **Tools** → **Deployments**, open a deployment plan and select **Add Step**. The steps **Survey Templates** and **Surveys** each export everything with **Export all**, or only the templates or surveys you pick. **Surveys** also has **Include link tokens and passwords**, left clear by default.
+Under **Tools** → **Deployments**, open a deployment plan and select **Add step**. The steps **Survey templates** and **Surveys** each export everything with **Export all**, or only the templates or surveys you pick. **Surveys** also has **Include link tokens and passwords**, left clear by default.
 
 <YouTube video="surveys-templates" title="Video of moving templates to another site" start={263} end={317} />
 
@@ -31,7 +31,7 @@ The video below shows the survey steps of a deployment plan, from the step picke
 
 <YouTube video="surveys-permissions-and-deployment" title="Video overview of survey permissions, the survey deployment steps, the sample recipe, the audit trail and notifications" />
 
-In the step picker of a deployment plan the steps are named **Surveys**, **Survey Templates**, **Question Banks**, **Survey Responses**, **Survey Accommodations** and **Survey Invitations**; they write the recipe steps in the table above (`Surveys`, `SurveyTemplates`, `SurveyQuestionBanks`, `SurveyResponses`, `SurveyOverrides` and `SurveyInvitations`). The **Surveys** and **Survey Responses** steps have **Export all** (clear it to pick surveys in **Choose**).
+In the step picker of a deployment plan the steps are named **Surveys**, **Survey templates**, **Question banks**, **Survey responses**, **Survey accommodations** and **Survey invitations**; they write the recipe steps in the table above (`Surveys`, `SurveyTemplates`, `SurveyQuestionBanks`, `SurveyResponses`, `SurveyOverrides` and `SurveyInvitations`). The **Surveys** and **Survey responses** steps have **Export all** (clear it to pick surveys in **Choose**).
 
 ## The Surveys step
 

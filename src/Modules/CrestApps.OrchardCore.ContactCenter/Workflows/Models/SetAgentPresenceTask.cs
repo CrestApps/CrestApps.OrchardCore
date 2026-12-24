@@ -46,7 +46,7 @@ public sealed class SetAgentPresenceTask : TaskActivity<SetAgentPresenceTask>
     public override LocalizedString DisplayText => S["Set Agent Presence"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the Orchard user identifier of the agent.

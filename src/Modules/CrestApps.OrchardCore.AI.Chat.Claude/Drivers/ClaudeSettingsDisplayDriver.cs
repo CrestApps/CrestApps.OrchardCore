@@ -12,6 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
 /// </summary>
 public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettings>
 {
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<ClaudeSettingsDisplayDriver>("Authentication");
+
     private const string ProtectorPurpose = "CrestApps.OrchardCore.AI.Chat.Claude.Settings";
 
     private const string DefaultBaseUrl = "https://api.anthropic.com";
@@ -86,7 +89,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
                 model.AvailableModels = ClaudeModelSelectListFactory.Build([], settings.DefaultModel);
             }
         })
-        .Location(l => l.Zone("Content", "9").Card(S["Authentication"], "1"))
+        .Location(l => l.Zone("Content", "9").Card(_authenticationSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ClaudePermissionProvider.ManageClaudeSettings));
     }

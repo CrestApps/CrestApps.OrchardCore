@@ -1,15 +1,15 @@
 @model MyWaiversViewModel
 
 @{
-    ViewData["Title"] = T["My Waivers"];
+    ViewData["Title"] = T["My waivers"];
 }
 
 <div class="product-breadcrumb">
-    <breadcrumb name="MyWaivers" title="@T["My Waivers"]">
+    <breadcrumb name="MyWaivers" title="@T["My waivers"]">
         <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
     </breadcrumb>
 </div>
-<h1 class="h3 mb-3">@T["My Waivers"]</h1>
+<h1 class="h3 mb-3">@T["My waivers"]</h1>
 <p class="text-body-secondary">@T["The waivers and consent forms you and the people in your care have signed, and what is still needed."]</p>
 
 @foreach (var person in Model.People)
@@ -69,7 +69,7 @@
                         }
                         else
                         {
-                            <a class="btn btn-primary btn-sm" href="@Url.Content(WaiversConstants.SignPath)?documentId=@Uri.EscapeDataString(standing.Document.ItemId)@(forValue is null ? null : "&for=" + Uri.EscapeDataString(forValue))">@(standing.State == WaiverStandingState.SignAgain ? T["Sign Again"] : T["Sign"])</a>
+                            <a class="btn btn-primary btn-sm" href="@Url.Content(WaiversConstants.SignPath)?documentId=@Uri.EscapeDataString(standing.Document.ItemId)@(forValue is null ? null : "&for=" + Uri.EscapeDataString(forValue))">@(standing.State == WaiverStandingState.SignAgain ? T["Sign again"] : T["Sign"])</a>
                         }
                     </li>
                 }
@@ -83,7 +83,7 @@
     <section class="card mb-3">
         <div class="card-body d-flex flex-wrap align-items-center gap-2">
             <p class="mb-0 me-auto">@T["Signing for a child or someone else in your care? Add them, then sign what they need."]</p>
-            <a class="btn btn-outline-primary" href="@Url.Content(WaiversConstants.SignPath)?for=@Uri.EscapeDataString(WaiversConstants.DependentPartyKind + ":")">@T["Sign for Someone in My Care"]</a>
+            <a class="btn btn-outline-primary" href="@Url.Content(WaiversConstants.SignPath)?for=@Uri.EscapeDataString(WaiversConstants.DependentPartyKind + ":")">@T["Sign for someone in my care"]</a>
         </div>
     </section>
 }

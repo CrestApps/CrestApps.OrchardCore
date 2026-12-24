@@ -4,7 +4,7 @@
     <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
     <div class="ocat-end">
         <input asp-for="Name" class="form-control" maxlength="255" />
-        <span class="hint">@T["What its key on the register, receipts and reports say, such as Candy."]</span>
+        <span class="hint">@T["What its key on the register, receipts and reports say, such as candy."]</span>
     </div>
 </div>
 
@@ -22,12 +22,12 @@
         @if (Model.HasTaxCategories)
         {
             <select asp-for="TaxCategoryCode" asp-items="Model.TaxCategories" class="form-select"></select>
-            <span class="hint">@T["What its sales are taxed as, from the tax categories under Taxation, such as groceries taxed at a lower rate."]</span>
+            <span class="hint">@T["What its sales are taxed as, from the tax categories under 'Taxation', such as groceries taxed at a lower rate."]</span>
         }
         else
         {
             <input asp-for="TaxCategoryCode" class="form-control" maxlength="255" />
-            <span class="hint">@T["The tax category code its sales are taxed by; blank uses the store's default rate. Turn on Taxation to pick from your tax categories."]</span>
+            <span class="hint">@T["The tax category code its sales are taxed by; blank uses the store's default rate. Turn on 'Taxation' to pick from your tax categories."]</span>
         }
     </div>
 </div>

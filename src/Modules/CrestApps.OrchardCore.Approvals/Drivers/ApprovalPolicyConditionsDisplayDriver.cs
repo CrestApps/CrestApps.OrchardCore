@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Approvals.Drivers;
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Approvals.Drivers;
 /// </summary>
 internal sealed class ApprovalPolicyConditionsDisplayDriver : DisplayDriver<ApprovalPolicy>
 {
+    private static readonly LocalizationSource _conditionsSource = LocalizationSource.Create<ApprovalPolicyConditionsDisplayDriver>("Conditions");
+
     private readonly IApprovalTypeCatalog _types;
 
     internal readonly IStringLocalizer S;
@@ -53,7 +56,7 @@ internal sealed class ApprovalPolicyConditionsDisplayDriver : DisplayDriver<Appr
                     model.ScopeOptions.Add(new SelectListItem(policy.AccessScope, policy.AccessScope, true));
                 }
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["Conditions"], "30"));
+        }).Location(l => l.Zone("Content", "2").Card(_conditionsSource, "30"));
 
     public override async Task<IDisplayResult> UpdateAsync(ApprovalPolicy policy, UpdateEditorContext context)
     {

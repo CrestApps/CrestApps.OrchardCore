@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments.Steps;
 public sealed class OmnichannelMessageTemplateDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<OmnichannelMessageTemplateDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelMessageTemplateDeploymentStep>("Messaging Templates");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<OmnichannelMessageTemplateDeploymentStep>("Messaging templates");
 
     /// <inheritdoc />
     public override string Name => MessagingDeploymentSteps.MessageTemplate;

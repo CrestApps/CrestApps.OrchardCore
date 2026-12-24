@@ -97,7 +97,7 @@ Capabilities let the framework select a suitable provider and enforce constraint
 
 ### Built-in payment providers
 
-- **Pay Later** — provided by the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
+- **Pay later** — provided by the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
 - **Stripe** — provided by the **[Stripe](payments#stripe-as-a-generic-checkout-provider)** module. When both the Stripe and Checkout features are enabled, Stripe registers a generic `ICheckoutPaymentProvider` (and `ICheckoutPaymentRefundProvider`) so *any* checkout — subscriptions today, a storefront tomorrow — can collect and refund a card payment through a Stripe PaymentIntent without depending on the subscription-specific endpoints. It verifies against Stripe's authoritative API and converts every amount through `StripeCurrency`.
 - **Test payments** — the **Test payments** feature (`CrestApps.OrchardCore.Checkout.TestProvider`) in this module. It confirms every payment without moving money, for development and automated tests. See [Test payments](#test-payments).
 
@@ -216,7 +216,7 @@ Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttem
 
 <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Marketing Agent for a coupon" start={214} end={255} />
 
-The **Marketing Agent** creates and looks at coupons in the chat. Tick it on the profile; the role needs **Access AI agent - Marketing Agent**. Ask it for a coupon with the code, the discount and the dates; it shows what it is about to do and waits for you to click **Allow**.
+The **Marketing agent** creates and looks at coupons in the chat. Tick it on the profile; the role needs **Access AI agent - Marketing Agent**. Ask it for a coupon with the code, the discount and the dates; it shows what it is about to do and waits for you to click **Allow**.
 
 ### Several codes and combining rules
 
@@ -291,7 +291,7 @@ An **`ICheckoutTaxProfileProvider`** resolves the merchant origin, customer dest
 
 The default provider then runs every **`ICheckoutTaxProfileHandler`**, at checkout and when a recurring charge is taxed, so modules add what they know without replacing it:
 
-- `TaxOriginCheckoutTaxProfileHandler` (with Taxation) sets `CheckoutTaxProfile.Origin` from the store's address under **Settings** → **Commerce** → **Tax Origin** (`TaxOriginSettings`), for taxes sourced where the seller is.
+- `TaxOriginCheckoutTaxProfileHandler` (with Taxation) sets `CheckoutTaxProfile.Origin` from the store's address under **Settings** → **Commerce** → **Tax origin** (`TaxOriginSettings`), for taxes sourced where the seller is.
 - `CustomerCheckoutTaxProfileHandler` (with [Customers](customers)) sets `CheckoutTaxProfile.Customer` for a signed-in buyer: business (`B2B`) or person, their tax id as the registration and VAT number, `IsTaxExempt`, and the ids of the exemption certificates on file for them. A rule the customer is exempt from charges nothing (`TaxTreatment.Exempt`). A guest is taxed as a person.
 
 A billing item whose tax was already decided sets **`BillingItem.ExcludeFromTax`** and is left out of the

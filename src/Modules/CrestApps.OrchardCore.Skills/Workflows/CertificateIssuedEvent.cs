@@ -20,5 +20,5 @@ public sealed class CertificateIssuedEvent : SkillsEventActivity
     public override string Name => nameof(CertificateIssuedEvent);
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Certificate Issued"];
+    public override LocalizedString DisplayText => S["Certificate issued"];
 }

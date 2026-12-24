@@ -25,13 +25,13 @@
             @if (ShellDescriptor.Features.Any(feature => feature.Id == "CrestApps.OrchardCore.WorkOrders"))
             {
                 <div class="col-auto">
-                    <a href="@Url.Action("Index", "WorkOrders", new { area = "CrestApps.OrchardCore.WorkOrders", assetId = asset.ItemId, status = "all" })" class="btn btn-secondary">@T["Work Orders"]</a>
+                    <a href="@Url.Action("Index", "WorkOrders", new { area = "CrestApps.OrchardCore.WorkOrders", assetId = asset.ItemId, status = "all" })" class="btn btn-secondary">@T["Work orders"]</a>
                 </div>
             }
             @if (Model.CanManage)
             {
                 <div class="col-auto">
-                    <a asp-action="Edit" asp-route-assetTypeId="" asp-route-parentAssetId="@asset.ItemId" class="btn btn-secondary">@T["Add a Part"]</a>
+                    <a asp-action="Edit" asp-route-assetTypeId="" asp-route-parentAssetId="@asset.ItemId" class="btn btn-secondary">@T["Add a part"]</a>
                     <a asp-action="Edit" asp-route-id="@asset.ItemId" class="btn btn-primary">@T["Edit"]</a>
                 </div>
             }
@@ -72,7 +72,7 @@
                 <p class="small mb-0">
                     @if (!string.IsNullOrEmpty(fleet.Plate)) { <span class="badge ta-badge fw-normal">@T["Plate {0}", fleet.Plate]</span> }
                     @if (fleet.Schedulable) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.CalendarId) ? T["Bookable, no calendar yet"] : T["Bookable on its calendar"])</span> }
-                    @if (fleet.CarriesStock) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.StockLocationId) ? T["Carries stock; turn on Inventory for its location"] : T["Carries stock at its own location"])</span> }
+                    @if (fleet.CarriesStock) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.StockLocationId) ? T["Carries stock; turn on inventory for its location"] : T["Carries stock at its own location"])</span> }
                 </p>
             }
             @if (asset.Documents.Count > 0)
@@ -94,7 +94,7 @@
 @if (Model.Children.Count > 0)
 {
     <div class="card mb-3"><div class="card-body">
-        <h2 class="h6">@T["Parts and Assets Inside It"]</h2>
+        <h2 class="h6">@T["Parts and assets inside it"]</h2>
         <ul class="list-unstyled mb-0">
             @foreach (var child in Model.Children)
             {
@@ -105,7 +105,7 @@
 }
 
 <div class="card mb-3"><div class="card-body">
-    <h2 class="h6">@T["Meter Readings"]</h2>
+    <h2 class="h6">@T["Meter readings"]</h2>
     @if (Model.Type?.Meters.Count > 0)
     {
         @if (Model.CanManage)

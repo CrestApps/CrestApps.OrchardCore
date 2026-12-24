@@ -525,9 +525,9 @@ internal static class MoodleCourseRows
     private static string FeatureName(string module, IStringLocalizer S)
         => module switch
         {
-            "assign" => S["Learning Coursework"],
-            "feedback" or "choice" => S["Learning Surveys"],
-            "scorm" or "imscp" => S["Learning SCORM Packages"],
+            "assign" => S["Learning coursework"],
+            "feedback" or "choice" => S["Learning surveys"],
+            "scorm" or "imscp" => S["Learning SCORM packages"],
             _ => module,
         };
 

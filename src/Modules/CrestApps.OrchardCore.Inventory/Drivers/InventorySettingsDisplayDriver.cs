@@ -12,6 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
@@ -25,6 +26,9 @@ namespace CrestApps.OrchardCore.Inventory.Drivers;
 /// </summary>
 public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<InventorySettings>
 {
+    private static readonly LocalizationSource _stockSource = LocalizationSource.Create<InventorySettingsDisplayDriver>("Stock");
+    private static readonly LocalizationSource _locationsSource = LocalizationSource.Create<InventorySettingsDisplayDriver>("Locations");
+
     private const int MaxThreshold = 100_000;
     private const int MaxHoldMinutes = 7 * 24 * 60;
 
@@ -62,11 +66,11 @@ public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<Inventory
     {
         return Combine(
             Initialize<InventorySettingsViewModel>("InventorySettings_Edit", model => FillAsync(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Stock"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_stockSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InventoryPermissions.ManageInventory))
                 .OnGroup(SettingsGroupId),
             Initialize<InventorySettingsViewModel>("InventorySettingsLocations_Edit", model => FillAsync(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Locations"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_locationsSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InventoryPermissions.ManageInventory))
                 .OnGroup(SettingsGroupId));
     }

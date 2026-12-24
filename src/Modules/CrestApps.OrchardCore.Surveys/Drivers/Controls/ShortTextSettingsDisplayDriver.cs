@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.ShortText;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class ShortTextSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<ShortTextSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<ShortTextSettingsDisplayDriver>("Short text settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ShortTextSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class ShortTextSettingsDisplayDriver : SurveyControlSettingsDispla
     protected override string ControlType => SurveyControlNames.ShortText;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Short Text Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

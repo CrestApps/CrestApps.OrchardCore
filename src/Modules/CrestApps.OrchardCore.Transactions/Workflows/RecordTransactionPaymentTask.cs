@@ -27,7 +27,7 @@ public sealed class RecordTransactionPaymentTask : TransactionTaskActivity<Recor
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Record Transaction Payment"];
+    public override LocalizedString DisplayText => S["Record transaction payment"];
 
     /// <summary>
     /// Gets or sets the amount received, a Liquid expression.

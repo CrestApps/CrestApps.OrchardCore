@@ -15,8 +15,8 @@
     var shipped = ViewData["ShippedTemplates"] as IReadOnlyList<string> ?? [];
     var isStyles = string.Equals(category, AISpeakingStyles.Category, StringComparison.OrdinalIgnoreCase);
     var isTopics = string.Equals(category, AIGuardrailTopics.Category, StringComparison.OrdinalIgnoreCase);
-    var pageTitle = isStyles ? T["Speaking Styles"] : isTopics ? T["Guardrail Topics"] : category is null ? T["AI Templates"] : T["Templates: {0}", category];
-    var addLabel = isStyles ? T["Add Speaking Style"] : isTopics ? T["Add Guardrail Topic"] : T["Add Template"];
+    var pageTitle = isStyles ? T["Speaking styles"] : isTopics ? T["Guardrail topics"] : category is null ? T["AI templates"] : T["Templates: {0}", category];
+    var addLabel = isStyles ? T["Add speaking style"] : isTopics ? T["Add guardrail topic"] : T["Add template"];
 }
 
 <zone Name="Title">
@@ -28,11 +28,11 @@
     <p class="text-muted">
         @if (isStyles)
         {
-            @T["A speaking style is a section added to the end of an AI profile's instructions. Choose them on each profile, under Speaking Style. The text you write is what the AI reads."]
+            @T["A speaking style is a section added to the end of an AI profile's instructions. Choose them on each profile, under 'Speaking style'. The text you write is what the AI reads."]
         }
         else if (isTopics)
         {
-            @T["A guardrail topic is something AI profiles refuse to discuss. Choose them on each profile, under Guardrails. The text you write tells the model what falls under the topic."]
+            @T["A guardrail topic is something AI profiles refuse to discuss. Choose them on each profile, under 'Guardrails'. The text you write tells the model what falls under the topic."]
         }
         @if (shipped.Count > 0)
         {
@@ -81,7 +81,7 @@
             <admin-list-column type="Select" />
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
             <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
-            <admin-list-column name="Modified" position="40" title="@T["Last Modified"]" width="auto" />
+            <admin-list-column name="Modified" position="40" title="@T["Last modified"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>
@@ -96,7 +96,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="available-template-types-title">@T["Available Sources"]</h5>
+                <h5 class="modal-title" id="available-template-types-title">@T["Available sources"]</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
             </div>
             <div class="modal-body">

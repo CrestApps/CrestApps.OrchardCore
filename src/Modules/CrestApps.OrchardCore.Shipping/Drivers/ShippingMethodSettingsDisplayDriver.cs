@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Shipping.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Shipping.Drivers;
 
@@ -57,7 +59,8 @@ internal abstract class ShippingMethodSettingsDisplayDriver<TSettings, TViewMode
     /// <summary>
     /// Gets the title of the card holding the provider's settings.
     /// </summary>
-    protected abstract LocalizedString CardName { get; }
+    [JsonIgnore]
+    protected abstract LocalizationSource CardName { get; }
 
     /// <summary>
     /// Fills the editor from the settings stored on the method.

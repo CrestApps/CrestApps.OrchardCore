@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Marketing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Marketing.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Marketing.Drivers;
 /// </summary>
 internal sealed class CampaignEditDisplayDriver : DisplayDriver<CampaignEditViewModel>
 {
+    private static readonly LocalizationSource _emailSource = LocalizationSource.Create<CampaignEditDisplayDriver>("Email");
+    private static readonly LocalizationSource _deliverySource = LocalizationSource.Create<CampaignEditDisplayDriver>("Delivery");
+
     internal readonly IStringLocalizer S;
 
     public CampaignEditDisplayDriver(IStringLocalizer<CampaignEditDisplayDriver> stringLocalizer)
@@ -21,11 +25,11 @@ internal sealed class CampaignEditDisplayDriver : DisplayDriver<CampaignEditView
     {
         return Combine(
             Initialize<CampaignEditViewModel>("CampaignGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<CampaignEditViewModel>("CampaignEmail_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Email"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_emailSource, "20")),
             Initialize<CampaignEditViewModel>("CampaignDelivery_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Delivery"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_deliverySource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CampaignEditViewModel model, UpdateEditorContext context)

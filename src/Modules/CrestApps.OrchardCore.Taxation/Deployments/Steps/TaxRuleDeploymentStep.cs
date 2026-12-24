@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Taxation.Deployments.Steps;
 public sealed class TaxRuleDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TaxRuleDeploymentStep>("Taxation");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<TaxRuleDeploymentStep>("Tax Rules");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<TaxRuleDeploymentStep>("Tax rules");
 
     /// <inheritdoc />
     public override string Name => TaxationDeploymentSteps.TaxRule;

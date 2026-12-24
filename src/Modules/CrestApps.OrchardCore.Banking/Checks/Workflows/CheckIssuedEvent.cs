@@ -20,5 +20,5 @@ public sealed class CheckIssuedEvent : CheckEventActivity
     public override string Name => nameof(CheckIssuedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Issued"];
+    public override LocalizedString DisplayText => S["Check issued"];
 }

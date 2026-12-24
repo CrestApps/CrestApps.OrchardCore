@@ -115,21 +115,21 @@ public sealed class AIStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetSchemaOrgOptionsTool>(GetSchemaOrgOptionsTool.TheName)
-            .WithTitle(S["Get Schema.org Options"])
+            .WithTitle(S["Get Schema.org options"])
             .WithDescription(S["Lists the schema.org types and, for a content type, its structured data settings, its values and the suggested mappings."])
-            .WithCategory(S["Search Engine Optimization"])
+            .WithCategory(S["Search engine optimization"])
             .Selectable();
 
         services.AddCoreAITool<ConfigureContentTypeSchemaOrgTool>(ConfigureContentTypeSchemaOrgTool.TheName)
-            .WithTitle(S["Configure Content Type Schema.org"])
+            .WithTitle(S["Configure content type Schema.org"])
             .WithDescription(S["Sets the schema.org type of a content type and maps its properties to the content type's fields."])
-            .WithCategory(S["Search Engine Optimization"])
+            .WithCategory(S["Search engine optimization"])
             .Selectable();
 
         services.AddCoreAITool<ConfigureSiteStructuredDataTool>(ConfigureSiteStructuredDataTool.TheName)
-            .WithTitle(S["Configure Site Structured Data"])
+            .WithTitle(S["Configure site structured data"])
             .WithDescription(S["Reads or changes the site's publisher, logo and profiles, and whether pages describe the web site."])
-            .WithCategory(S["Search Engine Optimization"])
+            .WithCategory(S["Search engine optimization"])
             .Selectable();
     }
 }

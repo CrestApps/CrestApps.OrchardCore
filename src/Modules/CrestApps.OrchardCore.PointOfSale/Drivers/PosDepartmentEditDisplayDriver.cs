@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.PointOfSale.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.PointOfSale.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.PointOfSale.Drivers;
 /// </summary>
 internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartmentEditViewModel>
 {
+    private static readonly LocalizationSource _departmentSource = LocalizationSource.Create<PosDepartmentEditDisplayDriver>("Department");
+    private static readonly LocalizationSource _keyAndLimitsSource = LocalizationSource.Create<PosDepartmentEditDisplayDriver>("Key and limits");
+
     internal readonly IStringLocalizer S;
 
     public PosDepartmentEditDisplayDriver(IStringLocalizer<PosDepartmentEditDisplayDriver> stringLocalizer)
@@ -21,9 +25,9 @@ internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartme
     {
         return Combine(
             Initialize<PosDepartmentEditViewModel>("PosDepartment_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Department"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_departmentSource, "10")),
             Initialize<PosDepartmentEditViewModel>("PosDepartmentLimits_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Key and Limits"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_keyAndLimitsSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PosDepartmentEditViewModel model, UpdateEditorContext context)

@@ -21,5 +21,5 @@ public sealed class WorkforceSchedulePublishedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.SchedulePublished;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Schedule Published"];
+    public override LocalizedString DisplayText => S["Schedule published"];
 }

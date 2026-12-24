@@ -235,7 +235,7 @@ public sealed class PayReviewNotificationObserver : IPayRunObserver
             {
                 Subject = S["Review your coming pay"],
                 Summary = S["Your pay for {0} is ready to look at before it is approved.", statement.PayDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture)],
-                TextBody = S["Your pay is ready to look at in My Pay before it is approved. Say it is right, or ask about it."],
+                TextBody = S["Your pay is ready to look at in 'My pay' before it is approved. Say it is right, or ask about it."],
                 Url = MyPayUrls.Review(statement.ItemId),
                 Type = PayrollConstants.PayReviewRequestedNotificationType,
                 ReferenceId = statement.ItemId,

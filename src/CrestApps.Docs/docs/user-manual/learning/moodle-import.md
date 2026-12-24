@@ -10,7 +10,7 @@ Moodle can back up a course into one file, a course backup with the `.mbz` exten
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Import** (the **Bulk Import** page, or the import page of the **Course** content type) |
+| **Menu** | **Content** → **Import** (the **Bulk import** page, or the import page of the **Course** content type) |
 | **Permission** | Import the Course content type and the item types (SCORM package, quiz, file, link and page lessons) |
 | **Feature** | Learning Moodle Import (it turns on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media) |
 

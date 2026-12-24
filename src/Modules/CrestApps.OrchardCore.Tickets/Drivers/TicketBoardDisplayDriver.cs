@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
@@ -21,6 +22,11 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketBoardDisplayDriver : DisplayDriver<TicketBoard>
 {
+    private static readonly LocalizationSource _boardSource = LocalizationSource.Create<TicketBoardDisplayDriver>("Board");
+    private static readonly LocalizationSource _whoItIsForSource = LocalizationSource.Create<TicketBoardDisplayDriver>("Who it is for");
+    private static readonly LocalizationSource _whichTicketsItShowsSource = LocalizationSource.Create<TicketBoardDisplayDriver>("Which tickets it shows");
+    private static readonly LocalizationSource _columnsSource = LocalizationSource.Create<TicketBoardDisplayDriver>("Columns");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly ICatalog<TicketStatus> _statuses;
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -155,13 +161,13 @@ internal sealed class TicketBoardDisplayDriver : DisplayDriver<TicketBoard>
 
         return Combine(
             Initialize<TicketBoardViewModel>("TicketBoardFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Board"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_boardSource, "10")),
             Initialize<TicketBoardViewModel>("TicketBoardSharing_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Who It Is For"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_whoItIsForSource, "20")),
             Initialize<TicketBoardViewModel>("TicketBoardFilters_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Which Tickets It Shows"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(_whichTicketsItShowsSource, "30")),
             Initialize<TicketBoardViewModel>("TicketBoardColumns_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Columns"], "40")));
+                .Location(l => l.Zone("Content", "1").Card(_columnsSource, "40")));
     }
 
     /// <inheritdoc/>

@@ -20,5 +20,5 @@ public sealed class CheckReissuedEvent : CheckEventActivity
     public override string Name => nameof(CheckReissuedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Reissued"];
+    public override LocalizedString DisplayText => S["Check reissued"];
 }

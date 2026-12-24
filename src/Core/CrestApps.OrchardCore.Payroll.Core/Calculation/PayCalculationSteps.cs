@@ -225,7 +225,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
 
         if (code is null)
         {
-            context.Warnings.Add(S["No pay code pays a salary: add one with Pays for set to Salary."]);
+            context.Warnings.Add(S["No pay code pays a salary: add one with 'Pays for' set to 'Salary'."]);
 
             return;
         }
@@ -309,7 +309,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
 
             if (amount is null)
             {
-                context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's Pay card.", input.Hours ?? 0, code.Code]);
+                context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's 'Pay' card.", input.Hours ?? 0, code.Code]);
 
                 continue;
             }

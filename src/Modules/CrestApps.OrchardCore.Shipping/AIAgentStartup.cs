@@ -35,8 +35,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Fulfillment Agent"];
-            agent.Description = S["Works with getting orders to buyers: shows what an order still has to ship and its shipments with tracking, creates shipments, ships them with a carrier and tracking number, marks them delivered or returned, deletes ones that haven't left, gets carrier label rates and buys labels, tests the shipping rates of a destination, and sends paid orders to fulfillment partners and lists those requests. Hand it any job about shipping an order, shipments, tracking numbers, carrier labels, shipping rates or fulfillment partners. Pass the order number or id, the lines and quantities, the carrier and tracking number, and the destination the user gave."];
+            agent.DisplayText = S["Fulfillment agent"];
+            agent.Description = S["Works with getting orders to buyers: shows what an order still has to ship and its shipments with tracking, creates shipments, ships them with a carrier and tracking number, marks them delivered or returned, deletes ones that haven't left, gets carrier label rates and buys labels, tests the shipping rates of a destination, and sends paid orders to fulfillment partners and lists those requests. Hand it any job about shipping an order, shipments, tracking numbers, carrier labels, shipping rates or fulfillment partners. Pass the order number or ID, the lines and quantities, the carrier and tracking number, and the destination the user gave."];
             agent.Instructions = """
                 You work with the store's shipments, carrier labels and fulfillment partners.
                 - Read the order with getOrder and what it still has to ship with getOrderFulfillment before you create, ship or change a shipment.

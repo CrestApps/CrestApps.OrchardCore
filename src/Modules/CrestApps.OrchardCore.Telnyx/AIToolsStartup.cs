@@ -32,25 +32,25 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetTelnyxConnectionStatusTool>(GetTelnyxConnectionStatusTool.TheName)
-            .WithTitle(S["Get Telnyx Connection Status"])
-            .WithDescription(S["Tells whether the Telnyx provider is enabled and connected (connection ids present) and returns the default caller id. Never returns the API key."])
+            .WithTitle(S["Get Telnyx connection status"])
+            .WithDescription(S["Tells whether the Telnyx provider is enabled and connected (connection ids present) and returns the default caller ID. Never returns the API key."])
             .WithCategory(S["Telephony"])
             .Selectable();
 
         services.AddCoreAITool<ListTelnyxNumbersTool>(ListTelnyxNumbersTool.TheName)
-            .WithTitle(S["List Telnyx Numbers"])
+            .WithTitle(S["List Telnyx numbers"])
             .WithDescription(S["Lists the phone numbers the Telnyx account owns, with status and reputation."])
             .WithCategory(S["Telephony"])
             .Selectable();
 
         services.AddCoreAITool<SearchTelnyxAvailableNumbersTool>(SearchTelnyxAvailableNumbersTool.TheName)
-            .WithTitle(S["Search Telnyx Available Numbers"])
+            .WithTitle(S["Search Telnyx available numbers"])
             .WithDescription(S["Searches phone numbers that can be bought, by country, area code, city, region, digits contained and whether SMS is needed. Returns up to 30."])
             .WithCategory(S["Telephony"])
             .Selectable();
 
         services.AddCoreAITool<SetTelnyxNumberCallerNameTool>(SetTelnyxNumberCallerNameTool.TheName)
-            .WithTitle(S["Set Telnyx Number Caller Name"])
+            .WithTitle(S["Set Telnyx number caller name"])
             .WithDescription(S["Sets the caller name shown for an owned number. Carriers can take days to show it."])
             .WithCategory(S["Telephony"])
             .AsExternal()

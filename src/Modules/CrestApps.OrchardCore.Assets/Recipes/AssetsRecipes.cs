@@ -130,6 +130,8 @@ public class AssetsDeploymentStepViewModel
 
 internal sealed class AssetsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AssetsDeploymentStep>
 {
+    private static readonly LocalizationSource _assetTypesAndAssetsSource = LocalizationSource.Create<AssetsDeploymentStepDisplayDriver>("Asset types and assets");
+
     internal readonly IStringLocalizer S;
 
     public AssetsDeploymentStepDisplayDriver(IStringLocalizer<AssetsDeploymentStepDisplayDriver> stringLocalizer)
@@ -146,7 +148,7 @@ internal sealed class AssetsDeploymentStepDisplayDriver : DisplayDriver<Deployme
         => Initialize<AssetsDeploymentStepViewModel>("AssetsDeploymentStep_Fields_Edit", model =>
         {
             model.IncludeAssets = step.IncludeAssets;
-        }).Location(l => l.Zone("Content", "1").Card(S["Asset Types and Assets"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_assetTypesAndAssetsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AssetsDeploymentStep step, UpdateEditorContext context)
     {

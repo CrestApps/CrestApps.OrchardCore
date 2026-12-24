@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -18,6 +19,13 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
 internal sealed class CheckLayoutDisplayDriver : DisplayDriver<CheckLayout>
 {
+    private static readonly LocalizationSource _theLayoutSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("The layout");
+    private static readonly LocalizationSource _checkDesignerSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("Check designer");
+    private static readonly LocalizationSource _payerBlankPaperSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("Payer (Blank paper)");
+    private static readonly LocalizationSource _signaturesSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("Signatures");
+    private static readonly LocalizationSource _checkLineMICRSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("Check line (MICR)");
+    private static readonly LocalizationSource _calibrationSource = LocalizationSource.Create<CheckLayoutDisplayDriver>("Calibration");
+
     private const long MaxImageBytes = 1024 * 1024;
     private const long MaxFontBytes = 2 * 1024 * 1024;
 
@@ -66,22 +74,22 @@ internal sealed class CheckLayoutDisplayDriver : DisplayDriver<CheckLayout>
     private CombinedResult Editor(CheckLayout layout, AddressEditorViewModel postedPayerAddress)
         => Combine(
             Initialize<CheckLayoutViewModel>("CheckLayoutFields_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "1").Card(S["The Layout"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_theLayoutSource, "10")),
             Initialize<CheckLayoutViewModel>("CheckLayoutDesigner_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "2").Card(S["Check Designer"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_checkDesignerSource, "20")),
             Initialize<CheckLayoutViewModel>("CheckLayoutPayer_Edit", async model =>
             {
                 Populate(model, layout);
 
                 model.PayerAddress = postedPayerAddress ?? await _addressEditor.BuildAsync(layout.PayerAddress, AddressOptions(layout.PayerAddress?.Country));
                 model.PayerAddressEditor = await _shapeFactory.CreateAddressEditorAsync(model.PayerAddress, $"{Prefix}.{nameof(CheckLayoutViewModel.PayerAddress)}");
-            }).Location(l => l.Zone("Content", "3").Card(S["Payer (Blank Paper)"], "30")),
+            }).Location(l => l.Zone("Content", "3").Card(_payerBlankPaperSource, "30")),
             Initialize<CheckLayoutViewModel>("CheckLayoutSignatures_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "4").Card(S["Signatures"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_signaturesSource, "40")),
             Initialize<CheckLayoutViewModel>("CheckLayoutMicr_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "5").Card(S["Check Line (MICR)"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_checkLineMICRSource, "50")),
             Initialize<CheckLayoutViewModel>("CheckLayoutCalibration_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "6").Card(S["Calibration"], "60")));
+                .Location(l => l.Zone("Content", "6").Card(_calibrationSource, "60")));
 
     private void Populate(CheckLayoutViewModel model, CheckLayout layout)
     {

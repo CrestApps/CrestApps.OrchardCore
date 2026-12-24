@@ -50,11 +50,11 @@ public sealed class RoutingRulesController : CatalogAdminController<MessagingRou
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Routing Rule"];
+        => S["Routing rule"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Routing Rule"];
+        => S["New routing rule"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

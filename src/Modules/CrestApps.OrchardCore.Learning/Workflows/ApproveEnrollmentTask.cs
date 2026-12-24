@@ -31,7 +31,7 @@ public sealed class ApproveEnrollmentTask : EnrollmentTaskActivity<ApproveEnroll
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Approve Enrollment"];
+    public override LocalizedString DisplayText => S["Approve enrollment"];
 
     /// <inheritdoc />
     protected override async Task<string> ChangeAsync(Enrollment enrollment, string reason, WorkflowExecutionContext workflowContext)

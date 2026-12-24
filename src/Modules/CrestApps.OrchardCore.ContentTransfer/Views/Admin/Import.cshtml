@@ -49,7 +49,7 @@
 
 <zone Name="Title">
     <breadcrumb name="ContentTransferImport" title="@title">
-        <breadcrumb-item id="ContentTransferImports" action="List" controller="Admin" area="CrestApps.OrchardCore.ContentTransfer" permission="@ContentTransferPermissions.ListContentTransferEntries.Name">@T["Bulk Import"]</breadcrumb-item>
+        <breadcrumb-item id="ContentTransferImports" action="List" controller="Admin" area="CrestApps.OrchardCore.ContentTransfer" permission="@ContentTransferPermissions.ListContentTransferEntries.Name">@T["Bulk import"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -74,7 +74,7 @@
 </form>
 
 <div class="card mb-3">
-    <div class="card-header fw-bold">@T["File Requirements"]</div>
+    <div class="card-header fw-bold">@T["File requirements"]</div>
 
     <div class="card-body">
         @if (supportedFormats.Count == 0)
@@ -121,12 +121,12 @@
             <table class="table">
                 <thead class="table-dark">
                     <tr>
-                        <th scope="col" colspan="3" class="text-center">@T["Columns Requirements"]</th>
+                        <th scope="col" colspan="3" class="text-center">@T["Columns requirements"]</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr class="table-secondary">
-                        <th scope="row">@T["Column Name as it must appear on the first row on the file"]</th>
+                        <th scope="row">@T["Column name as it must appear on the first row on the file"]</th>
                         <th scope="row">@T["Required?"]</th>
                         <th scope="row">@T["Description"]</th>
                     </tr>

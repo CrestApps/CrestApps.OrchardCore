@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.PayLater.Drivers;
 /// </summary>
 public sealed class PayLaterSettingsDisplayDriver : SiteDisplayDriver<PayLaterSettings>
 {
+    private static readonly LocalizationSource _payLaterSource = LocalizationSource.Create<PayLaterSettingsDisplayDriver>("Pay later");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IServiceProvider _serviceProvider;
@@ -64,7 +67,7 @@ public sealed class PayLaterSettingsDisplayDriver : SiteDisplayDriver<PayLaterSe
             {
                 model.PaymentTerms = [.. (await terms.GetEnabledAsync()).Select(term => new SelectListItem(term.Name, term.ItemId))];
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay Later"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_payLaterSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
     }

@@ -9,12 +9,15 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.AI.Memory.Drivers;
 
 internal sealed class UserMemoryDisplayDriver : DisplayDriver<User>
 {
+    private static readonly LocalizationSource _aIMemorySource = LocalizationSource.Create<UserMemoryDisplayDriver>("AI memory");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAIMemoryStore _memoryStore;
     private readonly IAuthorizationService _authorizationService;
@@ -60,7 +63,7 @@ internal sealed class UserMemoryDisplayDriver : DisplayDriver<User>
             model.IsOtherUser = isOtherUser;
             model.UserId = user.UserId;
             model.ReturnUrl = httpContext?.Request.GetEncodedPathAndQuery();
-        }).Location(l => l.Zone("Content", "10").Card(S["AI Memory"], "100"));
+        }).Location(l => l.Zone("Content", "10").Card(_aIMemorySource, "100"));
     }
 
     private bool IsCurrentUser(User user)

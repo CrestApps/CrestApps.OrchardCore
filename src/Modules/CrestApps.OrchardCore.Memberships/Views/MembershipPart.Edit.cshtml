@@ -8,7 +8,7 @@
         <div class="ocat-end">
             @if (Model.AvailableRoles.Count == 0)
             {
-                <span class="hint">@T["Add a role for members under Access Control, Roles first, such as Member."]</span>
+                <span class="hint">@T["Add a role for members under 'Access control', 'Roles' first, such as Member."]</span>
             }
             @foreach (var role in Model.AvailableRoles)
             {
@@ -19,7 +19,7 @@
                     <label class="form-check-label" for="@id">@role</label>
                 </div>
             }
-            <span class="hint">@T["Content gated to these roles with Content Access Control opens to members, and to each person it covers who has an account. Anyone in a role already stays in it when a membership ends. A visit pack or drop-in pass may have none."]</span>
+            <span class="hint">@T["Content gated to these roles with 'Content access control' opens to members, and to each person it covers who has an account. Anyone in a role already stays in it when a membership ends. A visit pack or drop-in pass may have none."]</span>
             @if (!Model.CanChangeRoles)
             {
                 <span class="hint">@T["Only someone who may manage memberships and assign roles to users can change these roles."]</span>
@@ -59,7 +59,7 @@
                 <input asp-for="ReminderDays" type="number" min="0" max="365" class="form-control" />
                 <span class="input-group-text">@T["days before it ends"]</span>
             </div>
-            <span class="hint">@T["The buyer is notified to renew it then, with Notifications on. 0 for no reminder."]</span>
+            <span class="hint">@T["The buyer is notified to renew it then, with 'Notifications' on. 0 for no reminder."]</span>
         </div>
     </div>
 </fieldset>

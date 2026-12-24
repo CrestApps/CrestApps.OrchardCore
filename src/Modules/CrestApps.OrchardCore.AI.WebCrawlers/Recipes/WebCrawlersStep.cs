@@ -48,6 +48,6 @@ internal sealed class WebCrawlersStep : IngestionSourceRecipeStep<WebCrawler>
 
     protected override string UnknownSourceError(string displayText, string source)
         => string.IsNullOrEmpty(source)
-            ? S["The web crawler '{0}' does not name its crawl strategy in Source.", displayText]
+            ? S["The web crawler '{0}' does not name its crawl strategy in 'Source'.", displayText]
             : S["The web crawler '{0}' uses the crawl strategy '{1}', which is not registered on this site.", displayText, source];
 }

@@ -27,12 +27,12 @@ public sealed class BankingAdminMenu : AdminNavigationProvider
             .AddClass("icon-class-fa-solid")
             .AddClass("icon-class-fa-building-columns")
             .Id(BankingConstants.AdminMenuId)
-            .Add(S["Bank Accounts"], S["Bank Accounts"].PrefixPosition("10"), accounts => accounts
+            .Add(S["Bank accounts"], S["Bank accounts"].PrefixPosition("10"), accounts => accounts
                 .Id("bankAccounts")
                 .Action("Index", "BankAccounts", BankingConstants.Features.Banking)
                 .Permission(BankingPermissions.ManageBankAccounts)
                 .LocalNav())
-            .Add(S["My Bank Accounts"], S["My Bank Accounts"].PrefixPosition("90"), mine => mine
+            .Add(S["My bank accounts"], S["My bank accounts"].PrefixPosition("90"), mine => mine
                 .Id("myBankAccounts")
                 .Action("Index", "MyBankAccounts", BankingConstants.Features.Banking)
                 .Permission(BankingPermissions.ManageOwnBankAccounts)

@@ -696,7 +696,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
             if (reminderService is null)
             {
-                result.Fail(S["Invoices are sent by the Transaction Reminders feature. Enable it to send invoices."]);
+                result.Fail(S["Invoices are sent by the 'Transaction reminders' feature. Enable it to send invoices."]);
 
                 return null;
             }
@@ -748,7 +748,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
             if (refundService is null || attemptStore is null || refundStore is null)
             {
-                result.Fail(S["Refunds are issued through the Checkout feature. Enable it to refund a transaction."]);
+                result.Fail(S["Refunds are issued through the 'Checkout' feature. Enable it to refund a transaction."]);
 
                 return null;
             }
@@ -895,7 +895,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (checkoutEngine is null || sessionStore is null || paymentMethods is null)
         {
-            return result.Fail(S["Saved cards are charged through the Checkout feature. Enable it to charge one."]);
+            return result.Fail(S["Saved cards are charged through the 'Checkout' feature. Enable it to charge one."]);
         }
 
         if (string.IsNullOrEmpty(transactionId))
@@ -1109,7 +1109,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 PaymentAttemptId = attemptId,
                 Message = trimmedReason is null
                     ? message
-                    : S["{0} Reason: {1}", message, trimmedReason].Value,
+                    : S["{0} reason: {1}", message, trimmedReason].Value,
             };
 
             await SetActorAsync(failed);
@@ -1140,7 +1140,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
         if (credit is null)
         {
-            result.Fail(S["Customer credit is not available. Enable the Store Credit feature to use it."]);
+            result.Fail(S["Customer credit is not available. Enable the 'Store credit' feature to use it."]);
 
             return false;
         }

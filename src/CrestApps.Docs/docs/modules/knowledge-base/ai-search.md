@@ -15,7 +15,7 @@ Knowledge Base articles are content items, so the [AI data sources](../../ai/dat
 | --- | --- | --- |
 | Knowledge Base | `CrestApps.OrchardCore.KnowledgeBase` | The articles |
 | Elasticsearch | `OrchardCore.Elasticsearch` | The content index of the `KnowledgeArticle` type; enabled with AI Data Sources - Elasticsearch |
-| AI Data Sources - Elasticsearch | `CrestApps.OrchardCore.AI.DataSources.Elasticsearch` | The **AI Knowledge Base Index (Elasticsearch)** type and the **Search Index Profile** data source; enables AI Data Sources and Indexing |
+| AI Data Sources - Elasticsearch | `CrestApps.OrchardCore.AI.DataSources.Elasticsearch` | The **AI knowledge base index (Elasticsearch)** type and the **Search index profile** data source; enables AI Data Sources and Indexing |
 | AI Chat | `CrestApps.OrchardCore.AI.Chat` | Admin chat and the **Artificial Intelligence Chat** widget |
 | Widgets, Layers | `OrchardCore.Widgets`, `OrchardCore.Layers` | Placing the widget; the Knowledge Base recipe enables them |
 
@@ -56,8 +56,8 @@ The Aspire host (`src/Startup/CrestApps.Aspire.AppHost`) runs Elasticsearch on p
 | --- | --- |
 | Content index (**Content in Elasticsearch**) | Content types: `KnowledgeArticle` only. **Index Latest version** off, so drafts stay out. **Store Source Data** on: `OrchardCoreElasticsearchDataSourceDocumentReader` reads each hit's `_source` and skips hits without one. |
 | Article full text | The type's full-text settings: display text and body parts by default. Adding `{{ Model.Content.KnowledgeArticlePart.Summary }}` as the custom full-text template puts the summary in `Content.ContentItem.FullText` too. |
-| AI knowledge base index (**AI Knowledge Base Index (Elasticsearch)**) | Its embedding deployment, fixed when created. Holds the chunks and their embeddings. |
-| Data source (**Search Index Profile**) | Source index: the content index. Destination index: the knowledge base index. Content field `Content.ContentItem.FullText`, title field a display text field, key field empty (the document id, which is the content item id). |
+| AI knowledge base index (**AI knowledge base index (Elasticsearch)**) | Its embedding deployment, fixed when created. Holds the chunks and their embeddings. |
+| Data source (**Search index profile**) | Source index: the content index. Destination index: the knowledge base index. Content field `Content.ContentItem.FullText`, title field a display text field, key field empty (the document id, which is the content item id). |
 
 `DataSourceIndexingService` reads the source documents, chunks and embeds them, and writes one document per chunk (`{referenceId}_{n}`). Content events and Orchard Core's index notifications queue a targeted re-sync, rebuilding the source index queues a full one, and a nightly alignment task repairs drift; see [Keeping the AI KB index in sync](../../ai/data-sources/index.md#keeping-the-ai-kb-index-in-sync).
 

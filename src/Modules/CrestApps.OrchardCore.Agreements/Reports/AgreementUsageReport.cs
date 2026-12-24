@@ -32,7 +32,7 @@ internal sealed class AgreementUsageReport : IReport
 
     public static string Name => "agreements-usage";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgreementUsageReport>("Agreement Usage");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgreementUsageReport>("Agreement usage");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgreementUsageReport>("For each agreement with covered hours, as of the last day chosen: the hours covered, used and left in its period, the overage, and when the hours ran out or are expected to.");
 
