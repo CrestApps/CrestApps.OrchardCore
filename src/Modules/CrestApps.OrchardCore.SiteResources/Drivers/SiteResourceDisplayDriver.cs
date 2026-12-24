@@ -60,56 +60,12 @@ internal sealed class SiteResourceDisplayDriver : DisplayDriver<SiteResource>
     }
 
     public override IDisplayResult Edit(SiteResource resource, BuildEditorContext context)
-        => Initialize<SiteResourceViewModel>("SiteResourceFields_Edit", model =>
-        {
-            model.IsNew = context.IsNew;
-            model.Name = resource.Name;
-            model.Description = resource.Description;
-            model.Type = resource.Type;
-            model.Content = resource.Content;
-            model.Minify = context.IsNew || resource.Minify;
-            model.Target = resource.Target;
-            model.Placement = resource.Placement;
-            model.Location = resource.Location;
-            model.Dependencies = string.Join(", ", resource.Dependencies ?? []);
-            model.Themes = [.. resource.Themes ?? []];
-
-            // Every installed theme, front end and admin, and any theme the resource names that isn't installed here.
-            var themes = _extensionManager.GetFeatures()
-                .Where(feature => feature.IsTheme())
-                .Select(feature => (feature.Id, feature.Name))
-                .DistinctBy(theme => theme.Id, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            themes.AddRange(model.Themes
-                .Where(id => !themes.Any(theme => string.Equals(theme.Id, id, StringComparison.OrdinalIgnoreCase)))
-                .Select(id => (id, id)));
-
-            model.ThemeOptions = themes
-                .OrderBy(theme => theme.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(theme => new SelectListItem(theme.Name, theme.Id, model.Themes.Contains(theme.Id, StringComparer.OrdinalIgnoreCase)))
-                .ToList();
-            model.Position = resource.Position;
-            model.Enabled = context.IsNew || resource.Enabled;
-            model.Url = context.IsNew || string.IsNullOrEmpty(resource.Name) ? null : _siteResourceService.GetUrl(resource);
-            model.ServedLength = resource.ServedContent?.Length ?? 0;
-            model.TargetOptions =
-            [
-                new SelectListItem(S["The front end"], nameof(SiteResourceTarget.Frontend)),
-                new SelectListItem(S["The admin"], nameof(SiteResourceTarget.Admin)),
-                new SelectListItem(S["Both"], nameof(SiteResourceTarget.Everywhere)),
-            ];
-            model.PlacementOptions =
-            [
-                new SelectListItem(S["Every page"], nameof(SiteResourcePlacement.Global)),
-                new SelectListItem(S["Only pages whose templates ask for it by name"], nameof(SiteResourcePlacement.OnDemand)),
-            ];
-            model.LocationOptions =
-            [
-                new SelectListItem(S["At the end of the page"], nameof(SiteResourceLocation.Foot)),
-                new SelectListItem(S["In the head"], nameof(SiteResourceLocation.Head)),
-            ];
-        }).Location("Content:1");
+        => Combine(
+            Initialize<SiteResourceViewModel>("SiteResourceFields_Edit", model => Populate(model, resource, context.IsNew))
+                .Location(l => l.Zone("Content", "1").Card(S["The resource"], "10")),
+            Initialize<SiteResourceViewModel>("SiteResourcePlacement_Edit", model => Populate(model, resource, context.IsNew))
+                .Location(l => l.Zone("Content", "5").Card(S["Where it goes"], "20"))
+        );
 
     public override async Task<IDisplayResult> UpdateAsync(SiteResource resource, UpdateEditorContext context)
     {
@@ -137,5 +93,56 @@ internal sealed class SiteResourceDisplayDriver : DisplayDriver<SiteResource>
         resource.Enabled = model.Enabled;
 
         return Edit(resource, context);
+    }
+
+    private void Populate(SiteResourceViewModel model, SiteResource resource, bool isNew)
+    {
+        model.IsNew = isNew;
+        model.Name = resource.Name;
+        model.Description = resource.Description;
+        model.Type = resource.Type;
+        model.Content = resource.Content;
+        model.Minify = isNew || resource.Minify;
+        model.Target = resource.Target;
+        model.Placement = resource.Placement;
+        model.Location = resource.Location;
+        model.Dependencies = string.Join(", ", resource.Dependencies ?? []);
+        model.Themes = [.. resource.Themes ?? []];
+
+        // Every installed theme, front end and admin, and any theme the resource names that isn't installed here.
+        var themes = _extensionManager.GetFeatures()
+            .Where(feature => feature.IsTheme())
+            .Select(feature => (feature.Id, feature.Name))
+            .DistinctBy(theme => theme.Id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        themes.AddRange(model.Themes
+            .Where(id => !themes.Any(theme => string.Equals(theme.Id, id, StringComparison.OrdinalIgnoreCase)))
+            .Select(id => (id, id)));
+
+        model.ThemeOptions = themes
+            .OrderBy(theme => theme.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(theme => new SelectListItem(theme.Name, theme.Id, model.Themes.Contains(theme.Id, StringComparer.OrdinalIgnoreCase)))
+            .ToList();
+        model.Position = resource.Position;
+        model.Enabled = isNew || resource.Enabled;
+        model.Url = isNew || string.IsNullOrEmpty(resource.Name) ? null : _siteResourceService.GetUrl(resource);
+        model.ServedLength = resource.ServedContent?.Length ?? 0;
+        model.TargetOptions =
+        [
+            new SelectListItem(S["The front end"], nameof(SiteResourceTarget.Frontend)),
+            new SelectListItem(S["The admin"], nameof(SiteResourceTarget.Admin)),
+            new SelectListItem(S["Both"], nameof(SiteResourceTarget.Everywhere)),
+        ];
+        model.PlacementOptions =
+        [
+            new SelectListItem(S["Every page"], nameof(SiteResourcePlacement.Global)),
+            new SelectListItem(S["Only pages whose templates ask for it by name"], nameof(SiteResourcePlacement.OnDemand)),
+        ];
+        model.LocationOptions =
+        [
+            new SelectListItem(S["At the end of the page"], nameof(SiteResourceLocation.Foot)),
+            new SelectListItem(S["In the head"], nameof(SiteResourceLocation.Head)),
+        ];
     }
 }

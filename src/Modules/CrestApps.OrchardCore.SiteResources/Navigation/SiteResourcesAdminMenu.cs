@@ -32,7 +32,7 @@ public sealed class SiteResourcesAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Design"], design => design
-                .Add(S["Site Resources"], S["Site Resources"].PrefixPosition(), resources => resources
+                .Add(S["Site resources"], S["Site resources"].PrefixPosition(), resources => resources
                     .Id("siteResources")
                     .Action(_routeValues)
                     .Permission(SiteResourcesPermissions.ManageSiteResources)
