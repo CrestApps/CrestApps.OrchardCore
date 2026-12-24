@@ -15,6 +15,12 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Addresses.Abstractions/Services/IAddressFormatter.cs: IAddressFormatter.GetLinesAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Addresses.Abstractions/Services/IAddressValidator.cs: IAddressValidator.ValidateAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Addresses.Abstractions/Services/ICountryService.cs: ICountryService.GetCountriesAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.CoverageVerifiedAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.EntitlementsVerifiedAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.GetCoverageReportAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.GetEntitlementsReportAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.SaveCoverageReportAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Agreements.Abstractions/Services/IAgreementShapeState.cs: IAgreementShapeState.SaveEntitlementsReportAsync"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Checkout.Abstractions/Handlers/ICheckoutHandler.cs: ICheckoutHandler.ActivatedAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Checkout.Abstractions/Handlers/ICheckoutHandler.cs: ICheckoutHandler.ActivatingAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Checkout.Abstractions/Handlers/ICheckoutHandler.cs: ICheckoutHandler.CanceledAsync"] = 1,
@@ -49,10 +55,15 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/Services/DispatchServices.cs: IDispatchSettingsProvider.GetAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/Services/DispatchServices.cs: IDispatchSettingsProvider.GetTimeZoneIdAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Geo.Abstractions/Services/GeoProviders.cs: IGeoSettingsService.GetAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.PaymentAuthorizations.Abstractions/Services/IPaymentAuthorizationTextService.cs: IPaymentAuthorizationTextService.RenderAsync"] = 1, // from main's #1654 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Receipts.Abstractions/IReceiptService.cs: IReceiptService.BuildAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/Audits/ISeoCheck.cs: ISeoCheck.EvaluateAsync"] = 1, // from main's #1609 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/ISeoContentVisibility.cs: ISeoContentVisibility.GetVisibilityAsync"] = 1, // from main's #1609 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/IStructuredDataManager.cs: IStructuredDataManager.BuildEntityAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/IStructuredDataManager.cs: IStructuredDataManager.BuildPageDocumentAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/IStructuredDataProvider.cs: IStructuredDataProvider.BuildAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/LlmsTxt/ILlmsTxtSectionProvider.cs: ILlmsTxtSectionProvider.ContributeAsync"] = 1, // from main's #1609 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Signatures.Abstractions/Services/IAssentEvidenceFactory.cs: IAssentEvidenceFactory.GetConsentTextAsync"] = 1, // from main's #1650 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Subscriptions.Abstractions/Services/ISubscriptionAccessService.cs: ISubscriptionEntitlementApplier.ApplyAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Subscriptions.Abstractions/Services/ISubscriptionAccessService.cs: ISubscriptionEntitlementApplier.RevokeAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Subscriptions.Abstractions/Services/ISubscriptionLifecycleHandler.cs: ISubscriptionLifecycleHandler.ChangedAsync"] = 1,
@@ -67,8 +78,11 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.GetChildRolesAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.GetParentAddressAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.IsHostInUseAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.LinkChildAsync"] = 1, // from main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.ListChildrenAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.RedactErrorsAsync"] = 1, // from main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.RedeemCodeAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.RefreshChildAsync"] = 1, // from main's #1652 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.ReloadChildAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.RemoveChildAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.ResumeChildAsync"] = 1,
@@ -77,6 +91,11 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.SuspendChildAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.UpdateChildSettingsAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/Services/ITenantHierarchyBroker.cs: ITenantHierarchyBroker.ValidateSessionAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/Services/IThemeBrandingService.cs: IThemeBrandingService.GetAsync"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/Services/IThemeSchemeService.cs: IThemeSchemeService.GetCurrentAsync"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/Services/IThemeSchemeService.cs: IThemeSchemeService.GetDefaultAsync"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/Services/IThemeSchemeService.cs: IThemeSchemeService.GetStylesheetUrlAsync"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Theming.Abstractions/Services/IThemeSchemeService.cs: IThemeSchemeService.ListAsync"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Users.Abstractions/IRoleGrantService.cs: IRoleGrantService.GrantAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Users.Abstractions/IRoleGrantService.cs: IRoleGrantService.ListAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.Users.Abstractions/IRoleGrantService.cs: IRoleGrantService.RevokeAsync"] = 1,
@@ -93,16 +112,19 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Wizard.Abstractions/IWizardAccessPolicy.cs: IWizardAccessPolicy.RequiresAuthenticatedUserAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.AI.Core/IAIProfileTemplateApplicationHandler.cs: IAIProfileTemplateApplicationHandler.AppliedAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.AI.Core/Services/IAIChatSessionAccessProvider.cs: IAIChatSessionAccessProvider.CanAccessAsync"] = 1,
+        ["src/Core/CrestApps.OrchardCore.AI.Core/Services/IAIProfileTextRenderer.cs: IAIProfileTextRenderer.RenderAsync"] = 1, // from main's #1635 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Addresses.Core/Editing/IAddressEditorService.cs: IAddressEditorService.BuildAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Addresses.Core/Editing/IAddressEditorService.cs: IAddressEditorService.GetLayoutAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Addresses.Core/Editing/IAddressEditorService.cs: IAddressEditorService.PopulateAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Addresses.Core/Editing/IAddressEditorService.cs: IAddressEditorService.ValidateAsync"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Banking.Core/AchOrigination/Services/IAchFileContentStore.cs: IAchFileContentStore.WriteAsync"] = 1, // from main's #1651 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/IContactCenterConfigurationCache.cs: IContactCenterConfigurationCache.InvalidateEnabledAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/IContactCenterScopeExecutor.cs: IContactCenterScopeExecutor.ExecuteAsync"] = 2,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/IDialerPacingCycleRecorder.cs: IDialerPacingCycleRecorder.RecordAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/IDialerPacingCycleRecorder.cs: IDialerPacingCycleRecorder.RecordNowAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContentTransfer.Core/IContentTransferEntryAdminListQueryService.cs: IContentTransferEntryAdminListQueryService.QueryAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContentTransfer.Core/Services/IContentTransferChunkFileUploadService.cs: IContentTransferChunkFileUploadService.ProcessRequestAsync"] = 1,
+        ["src/Core/CrestApps.OrchardCore.DataConnectors.Core/Services/DataConnectionSecrets.cs: IDataConnectionSecretManager.ApplyAsync"] = 1, // from main's #1594 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Dispatch.Core/Services/VisitCustomerServices.cs: IDispatchSiteInfo.CompanyNameAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Dispatch.Core/Services/VisitCustomerServices.cs: IDispatchSiteInfo.TrackingUrlAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Inventory.Core/Services/IInventoryLocationService.cs: IInventoryLocationService.GetLocationsAsync"] = 1,
@@ -115,6 +137,8 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Core/Services/ILeadConversionHandler.cs: ILeadConversionHandler.ConvertingAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Core/Services/ISubjectActionHandler.cs: ISubjectActionHandler.ExecuteAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Core/Services/IUnattendedLeadConverter.cs: IUnattendedLeadConverter.ConvertAsync"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Services/IEmailSecretProtector.cs: IEmailSecretProtector.ApplyAsync"] = 1, // from main's #1594 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Services/IEmailSecretProtector.cs: IEmailSecretProtector.ReadAsync"] = 1, // from main's #1594 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/IAIVoiceCallCommandRelay.cs: IAIVoiceCallCommandRelay.StartAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/IAIVoiceCallCommands.cs: IAIVoiceCallCommands.RelayAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/IAIVoiceCallCommands.cs: IAIVoiceCallCommands.SendAsync"] = 1,
@@ -153,6 +177,8 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripePaymentIntentService.cs: IStripePaymentIntentService.FindByCheckoutAttemptAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripePaymentIntentService.cs: IStripePaymentIntentService.RetrieveAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripePaymentMethodService.cs: IStripePaymentMethodService.GetInformationAsync"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripePaymentMethodSetupService.cs: IStripePaymentMethodSetupService.CreateAsync"] = 1, // from main's #1649 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripePaymentMethodSetupService.cs: IStripePaymentMethodSetupService.RetrieveAsync"] = 1, // from main's #1649 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripeRefundService.cs: IStripeRefundService.CreateAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripeSubscriptionService.cs: IStripeSubscriptionService.CancelAsync"] = 1,
         ["src/Core/CrestApps.OrchardCore.Stripe.Core/IStripeSubscriptionService.cs: IStripeSubscriptionService.CreateAsync"] = 1,
@@ -305,6 +331,5 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.SubscribedAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.UnsubscribedAsync"] = 1,
         ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.VerifiedAsync"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Profiles/PublishedChatWidgetFinder.cs: IPublishedChatWidgetFinder.CountAsync"] = 1,
     };
 }

@@ -31,6 +31,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Mcp/Drivers/AIProfileMcpConnectionsDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AI.Mcp/Drivers/AIProfileTemplateMcpConnectionsDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AI.Mcp/Drivers/ChatInteractionMcpConnectionsDisplayDriver.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.AI.Mcp/Drivers/McpServerHostSettingsDisplayDriver.cs"] = 2, // from main's #1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI/Controllers/AIPersonasController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Controllers/AIProfileVersionsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Controllers/AITemplatesController.cs"] = 1,
@@ -53,9 +54,17 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI/Workflows/Drivers/AICompletionFromProfileTaskDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Workflows/Flows/AIProfileFlowDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Workflows/Tools/WorkflowToolInstanceDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Agreements.Invoicing/Drivers/AgreementBillingDisplayDriver.cs"] = 1, // from main's #1655-#1679 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Agreements/Controllers/MyAgreementsController.cs"] = 1, // from main's #1648 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Agreements/Drivers/AgreementAdditionsDisplayDriver.cs"] = 1, // from main's #1648-#1666 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Agreements/Drivers/AgreementLifecycleDisplayDriver.cs"] = 1, // from main's #1648-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Assets/Controllers/AssetsController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Assets/Drivers/AssetDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Assets/Owners/ContactAssetsDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Banking/AchOrigination/Controllers/AchFilesController.cs"] = 1, // from main's #1651-#1664 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Banking/AchOrigination/Drivers/BankAccountOriginatorDisplayDriver.cs"] = 1, // from main's #1651 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Banking/BankDebits/Controllers/BankDebitsController.cs"] = 1, // from main's #1664 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Banking/BankDebits/Workflows/CreateBankDebitBatchTaskDisplayDriver.cs"] = 1, // from main's #1664 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Bookings/Calendar/BookingPartCalendarDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Bookings/Controllers/BookingsAdminController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Bookings/Controllers/BookingsController.cs"] = 1,
@@ -66,8 +75,11 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Calendars/Drivers/CalendarEventDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Calendars/Endpoints/CalendarAdminEndpoints.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Calendars/Workflows/CalendarEventActivityDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Checkout.BankDebits/Controllers/PartyBankAccountsController.cs"] = 1, // from main's #1664-#1673 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Checkout.BankDebits/Drivers/BankDebitPaymentMethodDisplayDriver.cs"] = 1, // from main's #1664 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Checkout/Api/CouponAdminApiEndpoints.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Checkout/Controllers/CouponsAdminController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Checkout/Controllers/PartyPaymentMethodsController.cs"] = 2, // from main's #1649-#1664 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/AgentEntitlementsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/CallRecordingsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/SharedVoicemailController.cs"] = 4,
@@ -89,6 +101,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Downloads/Controllers/AccountDownloadsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Downloads/Drivers/OrderDownloadsDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Geo/Controllers/TerritoriesController.cs"] = 3,
+        ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/MyEstimatesController.cs"] = 1, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Markets/Controllers/MarketsAdminController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Markets/Drivers/ProductMarketsDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.NLWeb/Drivers/NLWebDataSourceSettingsDisplayDriver.cs"] = 1,
@@ -115,10 +128,13 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Endpoints/SubjectActionEndpoints.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Workflows/Drivers/CreateAIActivityTaskDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Controllers/BroadcastsController.cs"] = 2, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.PaymentAuthorizations/Controllers/PaymentAuthorizationsController.cs"] = 1, // from main's #1654-#1667 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/Controllers/RecordsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Controllers/PosDepartmentsAdminController.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Controllers/RegistersAdminController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Products/Deployments/CurrencyDeploymentStepDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Proposals/Drivers/ProposalSettingsDisplayDriver.cs"] = 1, // from main's #1666 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Proposals/Drivers/ProposalTermsDisplayDriver.cs"] = 1, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Reports/Controllers/ReportDesignerApiController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Reports/Controllers/ReportDesignsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Reports/Controllers/ReportGroupsController.cs"] = 1,
@@ -146,6 +162,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Taxation/Drivers/TaxationPartDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Taxation/Drivers/TaxationPartSettingsDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Controllers/AccessController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Theming/Controllers/SchemesController.cs"] = 1, // from main's #1672 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.TimeTracker/Controllers/MyTimeController.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.TimeTracker/Controllers/TimeEntriesController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.TimeTracker/Controllers/TimeSettingsController.cs"] = 5,

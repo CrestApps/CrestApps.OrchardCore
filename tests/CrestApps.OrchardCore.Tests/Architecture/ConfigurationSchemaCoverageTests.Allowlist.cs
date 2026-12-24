@@ -65,7 +65,6 @@ public sealed partial class ConfigurationSchemaCoverageTests
         // Existing debt from main (dce900131): sections the libraries in src/Core and src/Abstractions bound before the
         // scan read them, which no module's schema describes; remove as each is described.
         ["CrestApps.OrchardCore.AI.Chat.Core: CrestApps:AI:RealtimeTransport:Cloudflare"] = 1,
-        ["CrestApps.OrchardCore.AI.Core: CrestApps:AI:RealtimeTransport"] = 1,
         ["CrestApps.OrchardCore.Telnyx.Core: OrchardCore_Sms_Telnyx"] = 1,
         ["CrestApps.OrchardCore.TenantHierarchy.Abstractions: TenantHierarchy:DeniedLocalPermissions"] = 1,
         ["CrestApps.OrchardCore.TenantHierarchy.Abstractions: TenantHierarchy:Policy"] = 1,

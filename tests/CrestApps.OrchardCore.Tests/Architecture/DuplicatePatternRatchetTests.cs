@@ -136,49 +136,27 @@ public sealed class DuplicatePatternRatchetTests
         },
         ["data protector outside Core"] = new(StringComparer.OrdinalIgnoreCase)
         {
+            ["src/Core/CrestApps.OrchardCore.AI.Core/Extensions/AIDataSourceSecretExtensions.cs"] = 1, // from main's #1594 when PR #1319 merged main; lower as it is paid down
+            ["src/Core/CrestApps.OrchardCore.AI.Core/Handlers/ImportedSecretProtectionHandler.cs"] = 1, // from main's #1635-#1690 when PR #1319 merged main; lower as it is paid down
             ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core/Twilio/TwilioWebhookEndpoint.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Handlers/UserRegistrationCheckoutHandler.cs"] = 1,
-            ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxSmsOptionsConfiguration.cs"] = 2,
             ["src/Core/CrestApps.OrchardCore.Webhooks.Core/Services/WebhookDispatcher.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultWebPushService.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Accounts.B2B/Services/PunchoutService.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Addresses/GooglePlaces/GooglePlacesAddressAutocompleteProvider.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpOrderWebhookFormatter.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Controllers/AgentPlatformsController.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.A2A/Handlers/A2AConnectionSettingsHandler.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.Chat.Claude/ClaudeOptionsConfiguration.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.Chat.Copilot/CopilotOptionsConfiguration.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.DataSources.AzureAI/Services/AzureAISearchAIDataSourceSourceHandler.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.DataSources.Elasticsearch/Services/ElasticsearchAIDataSourceSourceHandler.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI.DataSources.PostgreSQL/Services/PostgreSQLAIDataSourceSourceHandler.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AI/Services/AIWebhookImporter.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AI/Workflows/Models/SendSignedWebhookTask.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskAriClient.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskContactCenterVoiceMediaProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskRealtimeVoiceTenantEvents.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskTelephonyProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AzureAIInference/Handlers/AzureAIInferenceConnectionHandler.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AzureAIInference/Handlers/AzureAIInferenceConnectionSettingsHandler.cs"] = 1,
+            ["src/Modules/CrestApps.OrchardCore.Checkout/Services/PaymentMethodSetupLinks.cs"] = 1, // from main's #1649 when PR #1319 merged main; lower as it is paid down
             ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/CallRecordingLinks.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/CanadaDnclRegistry.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/UsaFtcDncRegistry.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Downloads/Services/DownloadService.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Geo.AzureMaps/AzureMapsProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Geo.GoogleMaps/GoogleMapsProvider.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Sms/Services/TwilioSmsMediaSender.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Services/MessagingAttachmentLinks.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.OpenAI.Azure/Handlers/AzureOpenAIConnectionHandler.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.OpenAI.Azure/Handlers/AzureOpenAIConnectionSettingsHandler.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.OpenAI/Handlers/OpenAIProviderConnectionHandler.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.OpenAI/Handlers/OpenAIProviderConnectionSettingsHandler.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/Services/AbstractApiPhoneNumberVerificationProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/Services/TwilioPhoneNumberVerificationProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/Services/VeriphonePhoneNumberVerificationProvider.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Telephony/Controllers/TelephonyOAuthController.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Telephony/Services/DefaultTelephonyUserTokenStore.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Telnyx/Controllers/TelnyxConnectController.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Telnyx/Endpoints/TelnyxWebhookEndpoint.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Telnyx/Services/TelnyxOptionsConfigurations.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Wizard/Services/WizardResumeCookieManager.cs"] = 1,
 
             // Existing debt from main's #1332 (Payroll, Banking, Approvals, Income Tax, PDF), baselined when PR #1319 merged main;
@@ -213,6 +191,7 @@ public sealed class DuplicatePatternRatchetTests
             // Existing debt from main's #1332 (Payroll, Banking, Approvals, Income Tax, PDF), baselined when PR #1319 merged main;
             // remove as it is paid down.
             ["src/Core/CrestApps.OrchardCore.Users.Core/Services/PasswordConfirmation.cs"] = 2,
+            ["src/Modules/CrestApps.OrchardCore.Checkout/Services/PaymentMethodSetupLinks.cs"] = 1, // from main's #1649 when PR #1319 merged main; lower as it is paid down
             ["src/Modules/CrestApps.OrchardCore.Payroll/DataSources/FileTaxIds.cs"] = 2,
 
             // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
@@ -278,8 +257,6 @@ public sealed class DuplicatePatternRatchetTests
 
             // Main's #1331 (Invoicing and Billing), reviewed when PR #1319 merged main: the address an estimate was accepted
             // from, kept with the acceptance as evidence.
-            ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimateController.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimatesAdminController.cs"] = 1,
 
             // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
             // baselined when PR #1319 merged main; remove as it is paid down.

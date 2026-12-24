@@ -70,10 +70,11 @@ public sealed partial class TestConventionTests
     /// </summary>
     private static readonly Dictionary<string, int> _knownDelays = new(StringComparer.Ordinal)
     {
-        ["tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CommerceApiFixture.cs"] = 1,
+        ["tests/CrestApps.OrchardCore.Agreements.IntegrationTests/ProposalTests.cs"] = 1, // from main's #1666-#1672 when PR #1319 merged main; lower as it is paid down
+        ["tests/CrestApps.OrchardCore.Banking.IntegrationTests/OriginSettingsUpgradeTests.cs"] = 1, // from main's #1651 when PR #1319 merged main; lower as it is paid down
         ["tests/CrestApps.OrchardCore.Commerce.IntegrationTests/WebhookDeliveryTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.ContactCenter.DistributedTests/TwoNodeRedisBackplaneTests.cs"] = 2,
-        ["tests/CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/ContactCenterFeatureActivationHost.cs"] = 1,
+        ["tests/CrestApps.OrchardCore.PlaywrightTests/Banking/BankAccountStalePageTests.cs"] = 1, // from main's #1673 when PR #1319 merged main; lower as it is paid down
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/Infrastructure/InMemoryTelephonyProvider.cs"] = 2,
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/Infrastructure/SoftPhoneBrowserTest.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/Infrastructure/TestVoicemailInbox.cs"] = 1,
@@ -88,11 +89,17 @@ public sealed partial class TestConventionTests
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/SoftPhoneTelnyxSendAudioTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/SoftPhoneTransferNameSearchTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/SupervisorDashboardInterventionTests.cs"] = 1,
-        ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/ChildTenantsAdminHttpTests.cs"] = 1,
+        ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/ChildTenantWorkflowTests.cs"] = 2, // from main's #1652 when PR #1319 merged main; lower as it is paid down
         ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/LinkedSessionTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/SecurityFlowTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/TenantHierarchyTestHost.cs"] = 1,
+        ["tests/CrestApps.OrchardCore.Testing/OrchardTestHost.cs"] = 1, // from main's #1637-#1656 when PR #1319 merged main; lower as it is paid down
+        ["tests/CrestApps.OrchardCore.Tests/AI/A2A/A2ARequestHandlerTests.cs"] = 1, // from main's #1635 when PR #1319 merged main; lower as it is paid down
         ["tests/CrestApps.OrchardCore.Tests/Abstractions/BackgroundWorkPacerTests.cs"] = 5,
+        ["tests/CrestApps.OrchardCore.Tests/AchOrigination/AchReturnServiceTests.cs"] = 1, // from main's #1651-#1664 when PR #1319 merged main; lower as it is paid down
+        ["tests/CrestApps.OrchardCore.Tests/AchOrigination/StubAchFileTransport.cs"] = 1, // from main's #1651 when PR #1319 merged main; lower as it is paid down
+        ["tests/CrestApps.OrchardCore.Tests/Checkout/SavedPaymentMethodStoreSqliteTests.cs"] = 1, // from main's #1649-#1673 when PR #1319 merged main; lower as it is paid down
+        ["tests/CrestApps.OrchardCore.Tests/Disbursements/DisbursementSettleRaceTests.cs"] = 3, // from main's #1651 when PR #1319 merged main; lower as it is paid down
         ["tests/CrestApps.OrchardCore.Tests/Dispatch/DispatchKit.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Modules/AI/Api/CustomLlmChatClientTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Modules/ContactCenter/ContactCenterShutdownDrainTests.cs"] = 1,
@@ -138,8 +145,6 @@ public sealed partial class TestConventionTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/LearningFeatureActivationTests.cs"] = 1,
-        ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/LearningSiteFixture.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/LearningTutorRetrievalTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/LtiDeepLinkingTests.cs"] = 2,
         ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/LtiServicesTests.cs"] = 2,
@@ -150,11 +155,11 @@ public sealed partial class TestConventionTests
 
         // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
         // baselined when PR #1319 merged main; remove as it is paid down.
-        ["tests/CrestApps.OrchardCore.Surveys.IntegrationTests/SurveysSiteFixture.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Doubles/SlowReadDistributedCache.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Surveys/Extras/SurveyInvitationDeliveryTests.cs"] = 5,
         // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/KeyedHashKeyTenantStartTests.cs"] = 1,
+        ["tests/CrestApps.OrchardCore.Tests/Transactions/LatePayments/UnansweredChargeTests.cs"] = 1, // from main's #1655-#1674 when PR #1319 merged main; lower as it is paid down
     };
 }

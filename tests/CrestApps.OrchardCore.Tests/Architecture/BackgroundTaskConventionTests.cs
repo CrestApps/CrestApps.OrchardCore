@@ -17,7 +17,7 @@ public sealed partial class BackgroundTaskConventionTests
     /// The number of tasks scheduled every minute when the ratchet was set. Lower it when one moves to a slower
     /// schedule or merges into another; never raise it.
     /// </summary>
-    private const int KnownEveryMinuteTasks = 52; // raised for main's #1330 (ResumableSteps, ServiceLevelMonitor, TicketEmailOutbox; WorkOrders' SLA monitor gone), #1338 (FulfillmentBackgroundTask) and #1343 (Learning's AttemptDeadlineBackgroundTask, now Surveys' SurveyDeadlineBackgroundTask) and #1372 (MessagingRoutingRulesBackgroundTask) and #1379-#1390 (EmailMailboxBackgroundTask) and #1369 (MailingListSyncBackgroundTask) when PR #1319 merged main; lower as it is paid down
+    private const int KnownEveryMinuteTasks = 57; // raised for main's #1330 (ResumableSteps, ServiceLevelMonitor, TicketEmailOutbox; WorkOrders' SLA monitor gone), #1338 (FulfillmentBackgroundTask) and #1343 (Learning's AttemptDeadlineBackgroundTask, now Surveys' SurveyDeadlineBackgroundTask) and #1372 (MessagingRoutingRulesBackgroundTask) and #1379-#1390 (EmailMailboxBackgroundTask) and #1369 (MailingListSyncBackgroundTask) and #1646 (FollowUpBackgroundTask), #1650 (SignatureFollowUpBackgroundTask), #1654 (PaymentAuthorizationFollowUpBackgroundTask), #1656 (TestPaymentReturnBackgroundTask) and #1664 (BankDebitWorkBackgroundTask) when PR #1319 merged main; lower as it is paid down
 
     private static readonly Lazy<List<BackgroundTaskDeclaration>> _tasks = new(ScanSources);
 
