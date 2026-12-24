@@ -1,4 +1,4 @@
-﻿using CrestApps.Core;
+using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.Drivers;
@@ -80,16 +80,16 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();
         var currentAddress = metadata.Endpoint?.ToString();
 
-        metadata.Endpoint = endpoint;
-
-        await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, endpoint?.ToString());
-
-        connection.Put(metadata);
-
-        if (!CredentialDestination.IsSameServer(currentAddress, endpoint?.ToString()))
+        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, endpoint?.ToString()))
         {
-            // The tools were accepted from the previous server; those of the new one have to be reviewed.
-            connection.Properties.Remove(nameof(McpConnectionToolPins));
+            metadata.Endpoint = endpoint;
+            connection.Put(metadata);
+
+            if (!CredentialDestination.IsSameServer(currentAddress, endpoint?.ToString()))
+            {
+                // The tools were accepted from the previous server; those of the new one have to be reviewed.
+                connection.Properties.Remove(nameof(McpConnectionToolPins));
+            }
         }
 
         return Edit(connection, context);

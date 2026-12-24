@@ -266,7 +266,7 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
             return metadata.AdditionalHeaders is not { Count: > 0 } headers || headers.Values.Any(string.IsNullOrWhiteSpace);
         }
 
-        return ConnectionAuthServers.GetCredentials(metadata.AuthenticationType) is [var required, ..] &&
+        return ConnectionAuthCredentials.GetUsed(metadata.AuthenticationType) is [var required, ..] &&
             connection.GetStoredSecret(required, protectedValue: null).SecretName is null &&
             string.IsNullOrEmpty((JsonSerializer.SerializeToNode(metadata) as JsonObject)?[required]?.ToString());
     }

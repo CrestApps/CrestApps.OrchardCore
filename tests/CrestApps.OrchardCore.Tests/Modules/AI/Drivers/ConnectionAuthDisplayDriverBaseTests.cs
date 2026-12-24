@@ -120,11 +120,13 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         var context = CreateContext();
 
         // Act
-        await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider)).ApplyAsync(context, model, new McpConnection(), metadata, address);
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider)).ApplyAsync(context, model, new McpConnection(), metadata, address);
 
-        // Assert
+        // Assert: a refused move changes nothing, so the secret stays with the server it was entered for.
         Assert.Equal(keeps, context.Updater.ModelState.IsValid);
-        Assert.Equal(keeps ? stored : null, metadata.OAuth2ClientSecret);
+        Assert.Equal(keeps, applied);
+        Assert.Equal(stored, metadata.OAuth2ClientSecret);
+        Assert.Equal(keeps ? tokenEndpoint : "https://login.example.com/token", metadata.OAuth2TokenEndpoint);
     }
 
     [Fact]
@@ -237,11 +239,12 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         var context = CreateContext();
 
         // Act
-        await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata, address);
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata, address);
 
         // Assert
         Assert.Equal(keeps, context.Updater.ModelState.IsValid);
-        Assert.Equal(keeps ? "Mcp.ApiKey" : null, connection.GetStoredSecret(nameof(metadata.ApiKey), null).SecretName);
+        Assert.Equal(keeps, applied);
+        Assert.Equal("Mcp.ApiKey", connection.GetStoredSecret(nameof(metadata.ApiKey), null).SecretName);
     }
 
     // An earlier recipe may have left the name beside another way to sign in; nobody knows any more which token endpoint
@@ -267,11 +270,12 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         var context = CreateContext();
 
         // Act
-        await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata);
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata);
 
         // Assert
         Assert.Equal(canViewSecrets, context.Updater.ModelState.IsValid);
-        Assert.Equal(canViewSecrets ? "Mcp.Secret" : null, connection.GetStoredSecret(nameof(metadata.OAuth2ClientSecret), null).SecretName);
+        Assert.Equal(canViewSecrets, applied);
+        Assert.Equal(canViewSecrets ? ClientAuthenticationType.OAuth2ClientCredentials : ClientAuthenticationType.Anonymous, metadata.AuthenticationType);
     }
 
     private static UpdateEditorContext CreateContext()
@@ -285,7 +289,7 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         {
         }
 
-        public Task ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata, string newAddress = CurrentAddress)
+        public Task<bool> ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata, string newAddress = CurrentAddress)
             => ApplyAuthFieldsAsync(context, model, connection, metadata, CurrentAddress, newAddress);
 
         public static ConnectionAuthFieldsViewModel Populate(TModel connection, IConnectionAuthMetadata metadata)

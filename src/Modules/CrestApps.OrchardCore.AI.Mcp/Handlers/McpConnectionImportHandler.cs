@@ -22,21 +22,6 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
     private static readonly string[] _sseNames = GetNames<SseMcpConnectionMetadata>();
     private static readonly string[] _stdioNames = GetNames<StdioMcpConnectionMetadata>();
 
-    private static readonly string[] _tokenEndpointCredentials =
-    [
-        nameof(SseMcpConnectionMetadata.OAuth2ClientSecret),
-        nameof(SseMcpConnectionMetadata.OAuth2PrivateKey),
-        nameof(SseMcpConnectionMetadata.OAuth2ClientCertificate),
-        nameof(SseMcpConnectionMetadata.OAuth2ClientCertificatePassword),
-    ];
-
-    private static readonly string[] _credentials =
-    [
-        nameof(SseMcpConnectionMetadata.ApiKey),
-        nameof(SseMcpConnectionMetadata.BasicPassword),
-        .. _tokenEndpointCredentials,
-    ];
-
     private readonly ILogger _logger;
 
     /// <summary>
@@ -94,19 +79,14 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
             _logger.LogWarning(ex, "The stored settings of the MCP connection '{ConnectionId}' can't be compared with the imported ones, so none of them are kept.", connection.ItemId.SanitizeLogValue());
 
             connection.Remove<SseMcpConnectionMetadata>();
-            RemoveCredentials(connection, stored: null, data, _credentials);
+            RemoveCredentials(connection, stored: null, data, ConnectionAuthCredentials.Names);
         }
     }
 
-    private static string[] GetMovedCredentials(SseMcpConnectionMetadata stored, JsonObject data)
+    private static IReadOnlyList<string> GetMovedCredentials(SseMcpConnectionMetadata stored, JsonObject data)
     {
         var settings = GetSettings<SseMcpConnectionMetadata>(data);
         var endpoint = data.TryGetUriValue(settings, nameof(SseMcpConnectionMetadata.Endpoint), out var newEndpoint) ? newEndpoint : stored.Endpoint;
-
-        if (CredentialDestination.IsAnotherServer(stored.Endpoint?.ToString(), endpoint?.ToString()))
-        {
-            return _credentials;
-        }
 
         // Data that has the endpoint describes the whole connection, so without a token endpoint it removes the stored one.
         if (!data.TryGetTrimmedStringValue(settings, nameof(SseMcpConnectionMetadata.OAuth2TokenEndpoint), out var tokenEndpoint) &&
@@ -115,12 +95,12 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
             tokenEndpoint = stored.OAuth2TokenEndpoint;
         }
 
-        return CredentialDestination.IsAnotherServer(stored.OAuth2TokenEndpoint, tokenEndpoint) ? _tokenEndpointCredentials : [];
+        return ConnectionAuthCredentials.GetMoved(stored.Endpoint?.ToString(), endpoint?.ToString(), stored.OAuth2TokenEndpoint, tokenEndpoint);
     }
 
-    private void RemoveCredentials(McpConnection connection, SseMcpConnectionMetadata stored, JsonObject data, string[] credentials)
+    private void RemoveCredentials(McpConnection connection, SseMcpConnectionMetadata stored, JsonObject data, IReadOnlyList<string> credentials)
     {
-        if (credentials.Length == 0)
+        if (credentials.Count == 0)
         {
             return;
         }
@@ -174,7 +154,7 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
         // A key of digits may be written as a number. As text, every handler sees that the data brings a credential.
         if (properties[nameof(SseMcpConnectionMetadata)] is JsonObject settings)
         {
-            foreach (var credential in _credentials.Where(name => settings[name]?.GetValueKind() == JsonValueKind.Number))
+            foreach (var credential in ConnectionAuthCredentials.Names.Where(name => settings[name]?.GetValueKind() == JsonValueKind.Number))
             {
                 settings[credential] = settings[credential].ToString();
             }

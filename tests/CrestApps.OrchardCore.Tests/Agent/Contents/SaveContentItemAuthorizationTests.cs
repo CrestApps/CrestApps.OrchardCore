@@ -88,10 +88,12 @@ public sealed class SaveContentItemAuthorizationTests
     [Fact]
     public async Task AnUpdate_ThatIsNotValid_IsUndone_AndKeepsTheOtherWorkOfTheMessage()
     {
-        // Arrange
+        // Arrange: the copy is valid, and the handlers of the update make the item invalid.
         var invalid = new ContentValidateResult();
         invalid.Fail(new ValidationResult("A title is required."));
-        _contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(invalid);
+        _contentManager.SetupSequence(manager => manager.ValidateAsync(It.IsAny<ContentItem>()))
+            .ReturnsAsync(new ContentValidateResult())
+            .ReturnsAsync(invalid);
         using var services = CreateServices((_, _) => true);
 
         // Act

@@ -51,7 +51,7 @@ internal static class ContentItemPayloadRules
 
         if (await FindMisplacedContentAsync(contentDefinitionManager, definition, payload) is { } misplaced)
         {
-            return misplaced;
+            return $"Nothing was saved: {misplaced}";
         }
 
         foreach (var nested in ContentItemEditAuthorization.GetNestedItems(payload))
@@ -60,12 +60,12 @@ internal static class ContentItemPayloadRules
             var nestedDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(contentType);
 
             var error = nestedDefinition is null
-                ? HoldsOwnLiquid(nested, withNestedItems: false) ? $"Nothing was saved: there is no content type named '{contentType}', so an item of it can't hold Liquid." : null
+                ? HoldsOwnLiquid(nested, withNestedItems: false) ? $"there is no content type named '{contentType}', so an item of it can't hold Liquid." : null
                 : await FindMisplacedContentAsync(contentDefinitionManager, nestedDefinition, nested);
 
             if (error is not null)
             {
-                return error;
+                return $"Nothing was saved: {error}";
             }
         }
 
@@ -89,7 +89,14 @@ internal static class ContentItemPayloadRules
                 Permissions.ManageLiquidTemplates);
     }
 
-    private static async Task<string> FindMisplacedContentAsync(IContentDefinitionManager contentDefinitionManager, ContentTypeDefinition definition, JsonObject item)
+    /// <summary>
+    /// Finds content that a content type has no place for. The items nested in it are left to the check of their own type.
+    /// </summary>
+    /// <param name="contentDefinitionManager">The content definition manager.</param>
+    /// <param name="definition">The content type of the item.</param>
+    /// <param name="item">The JSON of the item.</param>
+    /// <returns>The reason, or <see langword="null"/> when everything has a place.</returns>
+    internal static async Task<string> FindMisplacedContentAsync(IContentDefinitionManager contentDefinitionManager, ContentTypeDefinition definition, JsonObject item)
     {
         foreach (var (name, value) in item)
         {
@@ -106,7 +113,7 @@ internal static class ContentItemPayloadRules
                 // attachable: they are never on the content type.
                 if (HoldsLiquid(value) || (await contentDefinitionManager.GetPartDefinitionAsync(name))?.IsAttachable() == true)
                 {
-                    return $"Nothing was saved: the content type '{definition.Name}' has no part named '{name}'. Leave that part out, or have it added to the content type first.";
+                    return $"the content type '{definition.Name}' has no part named '{name}'. Leave that part out, or have it added to the content type first.";
                 }
 
                 continue;
@@ -126,7 +133,7 @@ internal static class ContentItemPayloadRules
 
                 if (isLiquid && !isLiquidField)
                 {
-                    return $"Nothing was saved: the part '{typePart.Name}' of the content type '{definition.Name}' has no Liquid field named '{fieldName}'.";
+                    return $"the part '{typePart.Name}' of the content type '{definition.Name}' has no Liquid field named '{fieldName}'.";
                 }
             }
         }

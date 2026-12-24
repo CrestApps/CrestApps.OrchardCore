@@ -15,6 +15,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
@@ -148,8 +149,8 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        // An existing item is looked up on its latest version. Its draft is asked for only once the change is allowed:
-        // asking for a required draft already queues a new version to be saved.
+        // An existing item is looked up on its latest version. Its draft is asked for only after every check: asking for a
+        // required draft already queues a new version to be saved.
         var existing = string.IsNullOrWhiteSpace(contentItemId)
             ? null
             : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
@@ -207,36 +208,63 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         }
 
         var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
+        var nestedItemError = await contentItemPreparationService.GetErrorAsync(contentDefinition, inputNode, cancellationToken);
+
+        if (nestedItemError is not null)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The nested items cannot be saved: {Error}", TheName, nestedItemError);
+
+            return $"Nothing was saved: {nestedItemError}";
+        }
+
+        // The change is made to a copy first, so a refusal leaves nothing behind: no draft and no change.
+        var copy = await contentItemPreparationService.PrepareCopyAsync(contentDefinition, inputNode, existing, cancellationToken);
+
+        if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, copy, existing, isDraft))
+        {
+            return Refuse(logger, contentDefinition);
+        }
+
+        if (existing is null)
+        {
+            await TrySetOwnerAsync(arguments, copy);
+        }
+
+        var operation = existing is null
+            ? "Unable to create the content item"
+            : "Unable to update the content item";
+        var error = await GetValidationErrorAsync(arguments.Services, contentDefinition, copy, operation, logger, cancellationToken);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
         ContentItem contentItem;
 
         if (existing is null)
         {
+            // The content items of their own that the payload names get their change in a draft, which has to be undone when the
+            // new item can't be saved after all.
+            await ContentItemChange.SaveEarlierWorkAsync(arguments.Services, cancellationToken);
+
             contentItem = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
                 inputNode,
                 cancellationToken: cancellationToken);
 
-            if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, contentItem, null, isDraft))
-            {
-                return Refuse(logger, contentDefinition);
-            }
-
             // When no user is authenticated, try to resolve an owner from optional parameters
             // so that contentItem.Owner is set correctly.
             await TrySetOwnerAsync(arguments, contentItem);
 
-            var result = await contentManager.ValidateAsync(contentItem);
+            // A handler can also complete the content item while it validates it.
+            error = await GetValidationErrorAsync(arguments.Services, contentDefinition, contentItem, operation, logger, cancellationToken);
 
-            if (!result.Succeeded)
+            if (error is not null)
             {
-                logger.LogWarning("AI tool '{ToolName}': Unable to create content item due to validation errors: {Errors}.", TheName, string.Join(", ", result.Errors.Select(x => x.ErrorMessage)));
+                await ContentItemChange.UndoAsync(arguments.Services);
 
-                return await CreateValidationFailureResponseAsync(
-                    payloadAssistanceService,
-                    contentDefinition,
-                    "Unable to create the content item",
-                    result.Errors.Select(x => x.ErrorMessage),
-                    cancellationToken);
+                return error;
             }
 
             await contentManager.CreateAsync(contentItem, VersionOptions.Draft);
@@ -244,18 +272,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            // The change is made to a copy first, so a refusal leaves nothing behind: no draft and no change.
-            var changed = await contentItemPreparationService.PrepareAsync(
-                contentDefinition,
-                inputNode.DeepClone().AsObject(),
-                existing.Clone(),
-                cancellationToken);
-
-            if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, changed, existing, isDraft))
-            {
-                return Refuse(logger, contentDefinition);
-            }
-
+            // The handlers of the update can still make the content item invalid. Nothing of the change is kept then.
             (contentItem, var result) = await ContentItemChange.ApplyAsync(
                 arguments.Services,
                 existing.ContentItemId,
@@ -269,14 +286,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
             if (!result.Succeeded)
             {
-                logger.LogWarning("AI tool '{ToolName}': Unable to update content item due to validation errors: {Errors}.", TheName, string.Join("; ", result.Errors.Select(x => x.ErrorMessage)));
-
-                return await CreateValidationFailureResponseAsync(
-                    payloadAssistanceService,
-                    contentDefinition,
-                    "Unable to update the content item",
-                    result.Errors.Select(x => x.ErrorMessage),
-                    cancellationToken);
+                return await CreateValidationErrorAsync(arguments.Services, contentDefinition, result, operation, logger, cancellationToken);
             }
         }
 
@@ -489,18 +499,36 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         """;
     }
 
-    private static async Task<string> CreateValidationFailureResponseAsync(
-        IContentItemPayloadAssistanceService payloadAssistanceService,
+    private static async Task<string> GetValidationErrorAsync(
+        IServiceProvider services,
         ContentTypeDefinition contentDefinition,
+        ContentItem contentItem,
         string operation,
-        IEnumerable<string> errors,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
-        var guidance = await payloadAssistanceService.GetGuidanceAsync(contentDefinition, cancellationToken);
+        var result = await services.GetRequiredService<IContentManager>().ValidateAsync(contentItem);
+
+        return result.Succeeded ? null : await CreateValidationErrorAsync(services, contentDefinition, result, operation, logger, cancellationToken);
+    }
+
+    private static async Task<string> CreateValidationErrorAsync(
+        IServiceProvider services,
+        ContentTypeDefinition contentDefinition,
+        ContentValidateResult result,
+        string operation,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var errors = string.Join(", ", result.Errors.Select(error => error.ErrorMessage));
+
+        logger.LogWarning("AI tool '{ToolName}': {Operation} due to validation errors: {Errors}.", TheName, operation, errors);
+
+        var guidance = await services.GetRequiredService<IContentItemPayloadAssistanceService>().GetGuidanceAsync(contentDefinition, cancellationToken);
 
         return
         $"""
-        {operation} due to the following errors: {string.Join(", ", errors)}.
+        {operation} due to the following errors: {errors}.
 
         {ContentItemToolGuidance.EnsureNestedContentInstruction(guidance)}
         """;

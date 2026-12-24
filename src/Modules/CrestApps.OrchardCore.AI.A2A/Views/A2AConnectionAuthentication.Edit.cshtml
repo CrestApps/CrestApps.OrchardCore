@@ -78,6 +78,10 @@
             <input type="url" asp-for="OAuth2TokenEndpoint" class="form-control" placeholder="https://auth.example.com/oauth2/token" />
             <span asp-validation-for="OAuth2TokenEndpoint" class="text-danger"></span>
             <span class="hint">@T["The OAuth 2.0 token endpoint URL."]</span>
+        @if (Model.HasOAuth2Credential)
+        {
+            <span class="hint">@T["Enter the credentials again when you change the scheme, the host or the port."]</span>
+        }
         </div>
     </div>
 
