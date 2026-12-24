@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter.AI;
+using CrestApps.OrchardCore.ContactCenter.Core;
+using CrestApps.OrchardCore.Tests.AI.Access;
+using CrestApps.OrchardCore.Tests.AI.Agents;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AI;
@@ -24,9 +28,9 @@ public sealed class ContactCenterAIToolGuardTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAskingForPermissionOrReadingAnything(string toolName)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutReadingAnything(string toolName)
     {
-        // Arrange
+        // Arrange: the host registers no data service at all, so any read by the tool would throw instead of returning.
         var host = new ContactCenterToolHost(authenticated: false);
 
         // Act
@@ -34,22 +38,18 @@ public sealed class ContactCenterAIToolGuardTests
 
         // Assert
         Assert.Contains("signed-in", result.GetProperty("error").GetString(), StringComparison.Ordinal);
-        Assert.Equal(0, host.Permission.Checks);
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenTheUserLacksTheSupervisorPermission_RefusesWithoutReadingAnything(string toolName)
+    public void Tool_ReadsOnlyAndNeedsTheSupervisorPermission(string toolName)
     {
-        // Arrange: the host registers no data service at all, so any read by the tool would throw instead of returning.
-        var host = new ContactCenterToolHost(permitted: false);
-
         // Act
-        var result = await host.RunAsync(Create(toolName), ("agent", "x"), ("activityId", "x"));
+        Assert.True(AIAgentRosterTests.RegisteredTools.TryGetTool(toolName, out var tool), toolName);
 
         // Assert
-        Assert.Contains("permission", result.GetProperty("error").GetString(), StringComparison.Ordinal);
-        Assert.Equal(1, host.Permission.Checks);
+        AIToolAccessTestServices.AssertNeeds(ContactCenterPermissions.MonitorContactCenter, toolName);
+        Assert.Equal(AIToolKind.Read, tool.Kind);
     }
 
     [Theory]

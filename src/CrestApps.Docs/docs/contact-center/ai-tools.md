@@ -12,7 +12,7 @@ user_manual:
 | **Feature ID** | `CrestApps.OrchardCore.ContactCenter.AITools` |
 | **Depends on** | Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and Artificial Intelligence (`CrestApps.OrchardCore.AI`) |
 
-The **Contact Center AI Tools** feature adds eight tools to the **Contact Center** category of the AI tool picker. Give them to an AI profile and a manager can ask, in plain words, why an agent is not getting calls, what a queue or campaign holds, why a record was not dialed, who is signed in and what is stuck. Each answer comes from the same services the supervisor dashboard and the Contact Center reports read, so the assistant and the screens never disagree.
+The **Contact Center AI Tools** feature adds eight tools to the **Contact center** category of the AI tool picker. Give them to an AI profile and a manager can ask, in plain words, why an agent is not getting calls, what a queue or campaign holds, why a record was not dialed, who is signed in and what is stuck. Each answer comes from the same services the supervisor dashboard and the Contact Center reports read, so the assistant and the screens never disagree.
 
 Every tool only reads. Nothing in this feature changes a queue, a reservation, an activity, an agent or a setting.
 
@@ -44,9 +44,9 @@ To chat with the tools from any admin page, also enable **AI Chat Admin Widget**
 | Who | What they need |
 | --- | --- |
 | Anyone who uses a tool | **Monitor the Contact Center in real time** (`MonitorContactCenter`), which **Manage the Contact Center** (`ManageContactCenter`) implies. The *Supervisor* and *Administrator* roles hold it. |
-| Anyone who chats with the profile | **Query any AI profile**, or **Query AI profile - *profile name***, and the permission to use the profile's tools (**Access any AI tool**, or **Access AI tool - *tool name*** for each one). |
+| Anyone who chats with the profile | **Query any AI profile**, or **Query AI profile - *profile name***. |
 
-A tool runs as the signed-in person and refuses an anonymous caller or a caller without the monitor permission. The refusal is an `error` in the result, which the assistant relays to the manager.
+Each tool declares the monitor permission as its [access rule](../ai/tools.md#who-may-call-a-tool): the assistant is not offered the tools when the person chatting does not hold it, and the rule is checked again right before every call. A tool runs as the signed-in person and answers nobody else: without one, its result is an `error`, which the assistant relays.
 
 ### Only what the person oversees
 
@@ -56,7 +56,7 @@ A person with the Administrator role but no entitlement record therefore sees no
 
 ## The tools
 
-Every tool is selectable in the **Contact Center** category of the **Capabilities** tab of an AI profile.
+Every tool is selectable in the **Contact center** category of the **Capabilities** tab of an AI profile.
 
 | Tool name | Title | Arguments | Answers |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ Lists such as queues, decisions or agents are capped at 40 rows, and each says h
 
 ## Safety
 
-- **Supervisor permission.** Every tool needs the monitor permission and refuses everyone else.
+- **Supervisor permission.** Every tool needs the monitor permission, checked before each call.
 - **Queue oversight.** Results are limited to the queues and campaigns the person oversees, as described above.
 - **Read only.** No tool writes data, sends a message, places a call or changes a setting.
 - **Size caps.** A result is at most 24,000 characters and 40 rows per list. A larger answer is replaced by an error asking for a narrower question, such as one queue, one campaign, one agent or a shorter period, so one call can never return a whole tenant's records.

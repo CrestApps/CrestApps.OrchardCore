@@ -2,19 +2,15 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.ContactCenter.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// The base of the Contact Center AI tools. Each tool runs as the signed-in user, requires a supervisor-level permission,
-/// reads only through the services the supervisor dashboard and the reports read, changes nothing, and keeps what it
-/// returns to a size a model can read.
+/// The base of the Contact Center AI tools. Its registration says who may call it: the people who may monitor the Contact
+/// Center. Each tool runs as the signed-in user, reads only through the services the supervisor dashboard and the reports
+/// read, changes nothing, and keeps what it returns to a size a model can read.
 /// </summary>
 internal abstract class ContactCenterAIToolBase : AIFunction
 {
@@ -44,30 +40,18 @@ internal abstract class ContactCenterAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the user must hold to use the tool. It is the supervisor permission, which an administrator
-    /// holds through the manage permission it is implied by.
-    /// </summary>
-    protected virtual Permission RequiredPermission => ContactCenterPermissions.MonitorContactCenter;
-
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
-        if (user?.Identity?.IsAuthenticated != true)
+        // What a tool shows depends on the queues and campaigns the person oversees, so there must be a person.
+        if (user is null)
         {
             return Error("Contact Center tools can only be used by a signed-in person.");
-        }
-
-        var authorization = services.GetService<IAuthorizationService>();
-
-        if (authorization is null || !await authorization.AuthorizeAsync(user, RequiredPermission))
-        {
-            return Error("You don't have the permission to monitor the Contact Center, so this tool can't be used. Ask an administrator for the supervisor permission.");
         }
 
         var result = await InvokeAsync(arguments, services, user, cancellationToken);

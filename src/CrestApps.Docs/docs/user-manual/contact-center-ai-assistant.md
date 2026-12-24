@@ -14,7 +14,7 @@ It only looks. It cannot sign an agent in, release a call, requeue a record or p
 | | |
 | --- | --- |
 | **Menu** | Artificial Intelligence > Profiles (to set it up); the chat button on every admin page (to use it) |
-| **Permission** | Monitor the Contact Center in real time (to use it); Manage AI profiles (to set it up); Query any AI profile, or Query AI profile - *profile name*, and Access any AI tool, or Access AI tool - *tool name* (to chat) |
+| **Permission** | Monitor the Contact Center in real time (to use it); Manage AI profiles (to set it up); Query any AI profile, or Query AI profile - *profile name* (to chat) |
 | **Feature** | Contact Center AI Tools, with AI Chat Admin Widget to chat from every admin page |
 
 <AskYourAdmin />
@@ -27,7 +27,7 @@ It only looks. It cannot sign an agent in, release a call, requeue a record or p
 4. Open **Settings > Artificial Intelligence**, go to the **Admin Widget** section, choose the new profile as the **Chat profile** and click **Save**.
 5. Make sure the supervisors' role may use the profile: give it **Query AI profile - *profile name*** (or **Query any AI profile**) under **Access Control > Roles**.
 
-If you would rather build your own profile, open its **Capabilities** tab and tick the tools in the **Contact Center** category. See [Tools, agents and connections](ai/tools-and-agents.md) and [Chat widgets](ai/chat-widgets.md).
+If you would rather build your own profile, open its **Capabilities** tab and tick the tools in the **Contact center** category. See [Tools, agents and connections](ai/tools-and-agents.md) and [Chat widgets](ai/chat-widgets.md).
 
 ## Ask a question
 

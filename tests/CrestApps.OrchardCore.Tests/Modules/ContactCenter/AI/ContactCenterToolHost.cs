@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
@@ -25,7 +24,7 @@ using CcAgentAvailabilityReader = CrestApps.OrchardCore.ContactCenter.Reports.Se
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AI;
 
 /// <summary>
-/// Builds the request a Contact Center AI tool runs in: a signed-in supervisor, the permission check, the oversight check
+/// Builds the request a Contact Center AI tool runs in: a signed-in supervisor, the oversight check
 /// and the clock, with each test adding the services its tool reads. Every service is a double, so no test reads or writes
 /// production data.
 /// </summary>
@@ -37,15 +36,13 @@ internal sealed class ContactCenterToolHost
 
     private readonly List<string> _unoverseen = [];
 
-    public ContactCenterToolHost(bool authenticated = true, bool permitted = true)
+    public ContactCenterToolHost(bool authenticated = true)
     {
         var principal = authenticated
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SupervisorId)], "Test"))
             : new ClaimsPrincipal(new ClaimsIdentity());
 
-        Permission = new FakeAuthorization(permitted);
         Services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = principal } });
-        Services.AddSingleton<IAuthorizationService>(Permission);
 
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(Now);
@@ -59,8 +56,6 @@ internal sealed class ContactCenterToolHost
     }
 
     public ServiceCollection Services { get; } = [];
-
-    public FakeAuthorization Permission { get; }
 
     /// <summary>
     /// Says the supervisor does not oversee a queue or campaign queue.
@@ -269,30 +264,4 @@ internal sealed class ContactCenterToolHost
 
     public static string[] FindingCodes(JsonElement result)
         => [.. result.GetProperty("findings").EnumerateArray().Select(finding => finding.GetProperty("code").GetString())];
-
-    public sealed class FakeAuthorization : IAuthorizationService
-    {
-        private readonly bool _permitted;
-
-        public FakeAuthorization(bool permitted)
-        {
-            _permitted = permitted;
-        }
-
-        public int Checks { get; private set; }
-
-        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements)
-        {
-            Checks++;
-
-            return Task.FromResult(_permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        }
-
-        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, string policyName)
-        {
-            Checks++;
-
-            return Task.FromResult(_permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        }
-    }
 }
