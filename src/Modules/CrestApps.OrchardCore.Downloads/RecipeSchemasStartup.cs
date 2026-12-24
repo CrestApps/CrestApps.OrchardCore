@@ -17,5 +17,6 @@ public sealed class RecipeSchemasStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, DigitalFilesRecipeStepSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, DownloadSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, DigitalFilesPartSchemaDefinition>();
     }
 }

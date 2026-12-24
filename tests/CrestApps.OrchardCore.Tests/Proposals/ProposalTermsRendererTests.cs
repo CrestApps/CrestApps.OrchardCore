@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Proposals.Models;
 using CrestApps.OrchardCore.Proposals.Services;
@@ -140,5 +141,5 @@ public sealed class ProposalTermsRendererTests
         });
 
     private static Task<(string Text, string Error)> RenderAsync(Estimate estimate, ProposalOffer offer, Agreement agreement)
-        => new ProposalTermsRenderer(LiquidTestClocks.In("Etc/UTC"), _summary, new PassThroughStringLocalizer<ProposalTermsRenderer>()).RenderAsync(estimate, offer, agreement);
+        => new ProposalTermsRenderer(LiquidTestClocks.In("Etc/UTC"), _summary, new EstimateAmountText(new PassThroughStringLocalizer<EstimateAmountText>()), new PassThroughStringLocalizer<ProposalTermsRenderer>()).RenderAsync(estimate, offer, agreement);
 }

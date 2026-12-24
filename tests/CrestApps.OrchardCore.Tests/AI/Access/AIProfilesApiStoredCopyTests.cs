@@ -129,6 +129,35 @@ public sealed class AIProfilesApiStoredCopyTests
         Assert.DoesNotContain(stored.Keys, key => key.EndsWith("DeploymentId", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Verifies that JSON the checks and the save would read differently is refused, and nothing is saved: settings that are
+    /// not an object, which the save skips and the checks took for empty, and a name given twice in different casing.
+    /// </summary>
+    [Theory]
+    [InlineData("Settings", """{"DisplayText":"New","Settings":null}""")]
+    [InlineData("settings", """{"settings":[]}""")]
+    [InlineData("Properties", """{"Properties":"none"}""")]
+    [InlineData("properties", """{"Properties":{},"properties":{"AIAgentAccessMetadata":{"Callers":"Anyone"}}}""")]
+    [InlineData("callers", """{"Properties":{"AIAgentAccessMetadata":{"Callers":"Default","callers":"Anyone"}}}""")]
+    [InlineData("name", """{"Properties":{"Other":{"List":[{"Name":"a","name":"b"}]}}}""")]
+    public async Task Save_JsonThatCanBeReadInTwoWays_IsRefusedAndNothingIsSaved(string name, string sent)
+    {
+        // Arrange
+        var manager = new CaseSensitiveProfileManager();
+        manager.Stored = new AIProfile { ItemId = "agent1", Name = "support", DisplayText = "Support", Type = AIProfileType.Agent };
+        var options = Microsoft.Extensions.Options.Options.Create(new AIToolDefinitionOptions());
+
+        // Act
+        var updated = await AIProfilesApiEndpoints.UpdateAsync("agent1", JsonNode.Parse(sent).AsObject(), CreateContext(), Authorization(), manager.Object, Mock.Of<IAIToolAccessEvaluator>(), Instances(), options);
+        var created = await AIProfilesApiEndpoints.CreateAsync(JsonNode.Parse(sent).AsObject(), CreateContext(), Authorization(), manager.Object, Mock.Of<IAIToolAccessEvaluator>(), Instances(), options);
+
+        // Assert
+        Assert.True(Assert.IsType<ValidationProblem>(updated.Result).ProblemDetails.Errors.ContainsKey(name));
+        Assert.True(Assert.IsType<ValidationProblem>(created.Result).ProblemDetails.Errors.ContainsKey(name));
+        Assert.Empty(manager.Updated);
+        Assert.Empty(manager.Created);
+    }
+
     private static DefaultHttpContext CreateContext()
         => new()
         {

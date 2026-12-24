@@ -29,7 +29,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Hubs;
@@ -53,6 +52,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Hubs;
 public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
     private readonly IStringLocalizer S;
+
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatHub"/> class.
@@ -82,9 +84,15 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     protected override async Task<bool> AuthorizeProfileAsync(IServiceProvider services, AIProfile profile)
     {
         var accessEvaluator = services.GetRequiredService<AIChatProfileAccessEvaluator>();
-        var httpContext = Context.GetHttpContext();
 
-        return await accessEvaluator.CanAccessProfileAsync(httpContext?.User ?? Context.User, profile);
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
+
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
+
+        return _isSignInCurrent && await accessEvaluator.CanAccessProfileAsync(user, profile);
     }
 
     /// <inheritdoc/>
@@ -413,12 +421,6 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         }
     }
 
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
-    }
-
     protected override string GenerateId()
         => IdGenerator.GenerateId();
 
@@ -443,7 +445,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         => S["Session not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to interact with the given profile."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to interact with the given profile."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     /// <summary>
     /// Gets the message shown when a caller is throttled while starting a new chat session.

@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -99,6 +100,7 @@ public sealed class ListAIToolsTool : AIFunction
         if (string.IsNullOrWhiteSpace(kind) || kind == "tool")
         {
             var definitions = services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value;
+            var approvalOptions = services.GetService<IOptions<AIToolApprovalOptions>>()?.Value;
 
             foreach (var (name, entry) in (definitions is null ? [] : await toolAccessEvaluator.GetPickableToolsAsync(user, definitions))
                 .OrderBy(tool => tool.Value.Category, StringComparer.OrdinalIgnoreCase)
@@ -121,7 +123,7 @@ public sealed class ListAIToolsTool : AIFunction
                     title = entry.Title,
                     description = entry.Description,
                     category = entry.Category,
-                    requiresApproval = entry.RequiresApproval,
+                    requiresApproval = entry.RequiresApproval || approvalOptions?.AsksFirst(name) == true,
                     safeForVisitors = definitions.IsSafeForVisitors(name),
                 });
             }

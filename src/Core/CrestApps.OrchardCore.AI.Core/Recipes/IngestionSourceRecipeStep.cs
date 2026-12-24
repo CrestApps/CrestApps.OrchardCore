@@ -122,9 +122,9 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
 
     private void RemoveProtectedSecrets(JsonObject token)
     {
-        var refused = IngestionSourceSecrets.RemoveProtected(token[nameof(IngestionSource.Properties)]);
+        var refused = Find(token, nameof(IngestionSource.Properties)).SelectMany(IngestionSourceSecrets.RemoveProtected).ToArray();
 
-        if (refused.Count > 0)
+        if (refused.Length > 0)
         {
             _logger.LogWarning("These credentials of the source '{SourceName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", Text(token, nameof(IngestionSource.DisplayText)).SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
         }
@@ -132,10 +132,16 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
 
     private void KeepStoredSecrets(TSource entry, JsonObject token)
     {
-        if (token[nameof(IngestionSource.Properties)] is not JsonObject properties)
+        var changesSource = Find(token, nameof(IngestionSource.Source)).Any(source => source is not null && !string.Equals(source.ToString().Trim(), entry.Source, StringComparison.OrdinalIgnoreCase));
+        var given = Find(token, nameof(IngestionSource.Properties)).OfType<JsonObject>().ToArray();
+
+        if (given.Length == 0 && !changesSource)
         {
             return;
         }
+
+        // The save finds names ignoring case, so whichever of two that differ in case it applies, the check sees both.
+        var properties = given.Aggregate(new JsonObject(), AISourceCatalogApi.Merge);
 
         var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject ?? [];
 
@@ -147,9 +153,16 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
         IngestionSourceCredentials.ReplaceSecretNames(changed, properties);
 
         // The names of secrets first: clearing one doesn't change what moves.
-        var removed = IngestionSourceCredentials.ClearMovedSecretNames(stored, changed, properties)
+        var removed = (changesSource
+                ? IngestionSourceCredentials.ClearSecretNames(changed, properties)
+                : IngestionSourceCredentials.ClearMovedSecretNames(stored, changed, properties))
             .Concat(IngestionSourceCredentials.ClearMovedSecrets(stored, changed))
             .ToArray();
+
+        foreach (var name in token.Select(member => member.Key).Where(name => string.Equals(name, nameof(IngestionSource.Properties), StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            token.Remove(name);
+        }
 
         token[nameof(IngestionSource.Properties)] = changed;
 
@@ -162,6 +175,9 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
                 string.Join(", ", removed).SanitizeLogValue());
         }
     }
+
+    private static JsonNode[] Find(JsonObject token, string name)
+        => token.Where(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase)).Select(member => member.Value).ToArray();
 
     private static string Text(JsonObject token, string name)
         => token[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;

@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Core.Deployments;
 using System.Globalization;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Diagnostics;
@@ -10,6 +9,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Deployments;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Workflows;
@@ -398,7 +398,7 @@ internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySche
 /// <summary>
 /// Exports every estimate.
 /// </summary>
-public sealed class EstimatesDeploymentStep : DeploymentStep
+public sealed class EstimatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "Estimates";
 
@@ -407,13 +407,11 @@ public sealed class EstimatesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<EstimatesDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EstimatesDeploymentStep>("Estimates");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class EstimatesDeploymentSource : CrestApps.OrchardCore.Core.Deployments.CatalogDeploymentSourceBase<EstimatesDeploymentStep, Estimate>
@@ -505,11 +503,14 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
+                        [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled or Invoiced.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines, as on an invoice.")))
+                            .. InvoicingDocumentSchema.GetDocumentMembers(),
+                            .. InvoicingDocumentSchema.GetEstimateMembers(),
+                        ])
                         .Required("ItemId")
                         .AdditionalProperties(true))
                     .Description("The estimates to import, as an Estimates deployment step writes them.")))

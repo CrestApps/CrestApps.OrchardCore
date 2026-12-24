@@ -147,7 +147,12 @@ public sealed class FileTransferConnectionSettingsTests
 
         // Assert
         Assert.False(context.Updater.ModelState.IsValid);
-        Assert.Null(resource.GetOrCreate<SftpConnectionMetadata>().HostKeyFingerprint);
+        var connection = resource.GetOrCreate<SftpConnectionMetadata>();
+        Assert.True(context.Updater.ModelState.TryGetValue(nameof(SftpConnectionFieldsViewModel.HostKeyFingerprint), out var entry) && entry.Errors.Count > 0);
+
+        // The old fingerprint is only ever beside the old server.
+        Assert.Equal("sftp.example.com", connection.Host);
+        Assert.Equal(Fingerprint, connection.HostKeyFingerprint);
     }
 
     private async Task<UpdateEditorContext> SaveResourceAsync(McpResource resource, string host, string fingerprint)

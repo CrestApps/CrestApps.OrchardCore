@@ -197,7 +197,7 @@ Store credit, loyalty points and referral codes have their own steps, each with 
 
 | Feature | Recipe step | Array | Matched by | Deployment step |
 | --- | --- | --- | --- | --- |
-| Store credit | `StoreCreditAccounts` | `Accounts` | `ItemId`, then `CustomerId` and `Currency` | **Store credit** |
+| Store credit | `StoreCreditAccounts` | `Accounts` | `ItemId`, then the holder (`CustomerId`, or `PartyKind` and `PartyId`) and `Currency` | **Store credit** |
 | Loyalty | `LoyaltyAccounts` | `Accounts` | `ItemId`, then `CustomerId` | **Loyalty points** |
 | Referrals | `ReferralProfiles` | `Profiles` | `ItemId`, then `CustomerId`; a `Code` another customer uses is refused | **Referral codes** |
 

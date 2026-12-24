@@ -90,9 +90,15 @@ internal static class ContentItemChange
         services.GetService<IContentManagerSession>()?.Clear();
     }
 
-    // Reset, not canceled: a canceled session saves nothing more, and the rest of the chat message uses it.
-    private static async Task UndoAsync(IServiceProvider services)
+    /// <summary>
+    /// Undoes what was changed since <see cref="SaveEarlierWorkAsync(IServiceProvider, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    public static async Task UndoAsync(IServiceProvider services)
     {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // Reset, not canceled: a canceled session saves nothing more, and the rest of the chat message uses it.
         if (services.GetService<YSession>() is { } session)
         {
             await session.ResetAsync();

@@ -53,6 +53,7 @@ public sealed class AIToolApprovalProfileAccessCheck : IAIProfileCapabilityAcces
         => profile is null
             ? []
             : [.. (ToolApprovalPolicy.FromSettings(profile.GetSettings<AIToolApprovalSettings>())?.KindsRunWithoutAsking ?? [])
-                .Where(kind => kind.RequiresApproval())
+                // A tool that writes asks too when it publishes (AIToolApprovalOptions).
+                .Where(kind => kind.RequiresApproval() || kind == AIToolKind.Write)
                 .Order()];
 }

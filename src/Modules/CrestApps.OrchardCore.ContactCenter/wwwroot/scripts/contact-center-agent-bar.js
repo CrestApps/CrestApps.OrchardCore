@@ -266,7 +266,7 @@
 		var escapeHtml = window.telephonyClient && window.telephonyClient.escapeHtml || function(value) {
 			var div = document.createElement("div");
 			div.textContent = value == null ? "" : String(value);
-			return div.innerHTML;
+			return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 		};
 		var formatDuration = (window.telephonyClient || {}).formatDuration;
 		function formatPhone(value) {

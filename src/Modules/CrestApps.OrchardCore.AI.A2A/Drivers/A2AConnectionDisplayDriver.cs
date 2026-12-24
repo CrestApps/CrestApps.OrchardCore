@@ -83,6 +83,8 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
+        string endpoint = null;
+
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint is required."]);
@@ -92,17 +94,20 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
-
-        var currentAddress = connection.Endpoint;
+        else
+        {
+            endpoint = model.Endpoint;
+        }
 
         connection.DisplayText = model.DisplayText;
-        connection.Endpoint = model.Endpoint;
 
         var metadata = connection.GetOrCreate<A2AConnectionMetadata>();
 
-        await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, model.Endpoint);
-
-        connection.Put(metadata);
+        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, connection.Endpoint, endpoint))
+        {
+            connection.Endpoint = model.Endpoint;
+            connection.Put(metadata);
+        }
 
         return Edit(connection, context);
     }

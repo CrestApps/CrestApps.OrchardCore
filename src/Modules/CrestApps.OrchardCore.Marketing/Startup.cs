@@ -33,6 +33,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<MarketingFeatureDependenciesMigrations>();
         services.AddDataMigration<MarketingMigrations>()
             .AddIndexProvider<MarketingIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<SegmentIndexProvider>()
             .AddIndexProvider<CampaignIndexProvider>();
         services.AddScoped<ICustomerPurchasesStore, CustomerPurchasesStore>();

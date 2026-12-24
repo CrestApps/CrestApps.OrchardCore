@@ -46,6 +46,19 @@ public interface ISavedPaymentMethodChargeService
     Task<SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Charges a transaction as <see cref="ChargeAsync"/> does, but only when its scheduled charge is still due. A sweep
+    /// charges with it, because the charge may have been made, declined, moved or canceled since the sweep listed it. When it
+    /// isn't due any more nothing is charged or recorded, and the result has no <see cref="SavedPaymentMethodChargeResult.ChargeStatus"/>.
+    /// </summary>
+    /// <param name="transactionId">The transaction to charge.</param>
+    /// <param name="utcNow">The time to compare the scheduled charge with.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It charges without looking at the time by default, so an implementation written before it existed keeps
+    /// compiling.</remarks>
+    Task<SavedPaymentMethodChargeResult> ChargeIfDueAsync(string transactionId, DateTime utcNow, CancellationToken cancellationToken = default)
+        => ChargeAsync(transactionId, cancellationToken);
+
+    /// <summary>
     /// Charges the transactions whose scheduled charge is due. Returns how many were charged successfully.
     /// </summary>
     /// <param name="utcNow">The time to compare the scheduled charges with.</param>

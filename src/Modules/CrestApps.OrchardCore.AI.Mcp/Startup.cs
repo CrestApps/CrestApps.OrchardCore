@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AgentSkills.Mcp.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -62,7 +63,8 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Runs before the handler AddCoreAIMcpClient adds.
+        // These run before the handler AddCoreAIMcpClient adds.
+        services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionImportHandler>();
         services.AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionSignInHandler>();
 
         services
@@ -79,6 +81,7 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<McpPermissionsProvider>()
             .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
+            .AddScoped<ICatalogEntryHandler<McpConnection>, StoredAccessRuleHandler<McpConnection, McpConnectionAccessMetadata>>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionAccessChangeHandler>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, ImportedCredentialHandler<McpConnection>>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
@@ -213,6 +216,7 @@ public sealed class McpServerStartup : StartupBase
         // Register MCP Prompt services.
         services.AddNavigationProvider<McpPromptsAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptHandler>()
+            .AddScoped<ICatalogEntryHandler<McpPrompt>, StoredAccessRuleHandler<McpPrompt, McpCapabilityAccessMetadata>>()
             .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptAccessChangeHandler>()
             .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>()
             .AddDisplayDriver<McpPrompt, McpPromptAccessDisplayDriver>();
@@ -220,6 +224,7 @@ public sealed class McpServerStartup : StartupBase
         // Register MCP Resource services.
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
+            .AddScoped<ICatalogEntryHandler<McpResource>, StoredAccessRuleHandler<McpResource, McpCapabilityAccessMetadata>>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceAccessChangeHandler>()
             .AddScoped<ICatalogEntryHandler<McpResource>, ImportedCredentialHandler<McpResource>>()
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()

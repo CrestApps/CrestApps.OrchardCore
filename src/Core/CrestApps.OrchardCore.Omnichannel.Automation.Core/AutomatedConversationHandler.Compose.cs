@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using Microsoft.Extensions.AI;
@@ -65,7 +66,7 @@ public sealed partial class AutomatedConversationHandler
             using var usageScope = AIUsageScope.Begin(contextType: turn.Channel.UsageCategory);
             var completion = await _completionService.CompleteAsync(deployment, transcript, context, generationToken);
 
-            reply = completion?.Messages?.FirstOrDefault()?.Text;
+            reply = completion.GetAnswerText();
             outcome.HandoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
             outcome.HandoffReason = outcome.HandoffRequested ? _handoffTurn.Reason : null;
         }
@@ -84,7 +85,8 @@ public sealed partial class AutomatedConversationHandler
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(reply))
+        // A model that asked for the handoff and then said nothing still hands over: the bridge line below is sent for it.
+        if (string.IsNullOrWhiteSpace(reply) && !outcome.HandoffRequested)
         {
             _logger.LogWarning("The AI completion returned no content for Activity {ActivityId}.", turn.Activity.ItemId.SanitizeLogValue());
 
@@ -97,7 +99,7 @@ public sealed partial class AutomatedConversationHandler
             reply = reply.Replace(HangupMarker, string.Empty, StringComparison.Ordinal).Trim();
         }
 
-        // The model ended with only a marker: the neutral bridge line for a handoff, or a neutral sign-off.
+        // The model ended with no words, or with only a marker: the neutral bridge line for a handoff, or a neutral sign-off.
         if (string.IsNullOrWhiteSpace(reply))
         {
             reply = outcome.HandoffRequested

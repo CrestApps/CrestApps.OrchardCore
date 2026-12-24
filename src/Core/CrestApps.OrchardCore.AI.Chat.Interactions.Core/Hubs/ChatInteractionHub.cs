@@ -20,7 +20,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
@@ -38,6 +37,9 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     // Set while SaveSettings runs: the selection the interaction had before any settings handler ran, read when the
     // interaction is authorized, which is the last step before the handlers.
     private bool _isSavingSettings;
+
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
     private ChatInteractionSelection _savedSelection;
 
     /// <summary>
@@ -83,15 +85,15 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         }
 
         var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var httpContext = Context.GetHttpContext();
 
-        return await authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.EditChatInteractions, interaction);
-    }
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
 
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
+
+        return _isSignInCurrent && await authorizationService.AuthorizeAsync(user, AIPermissions.EditChatInteractions, interaction);
     }
 
     protected override string GenerateId()
@@ -128,7 +130,9 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         => S["Interaction not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to access chat interactions."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to access chat interactions."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     protected override string GetFriendlyErrorMessage(Exception ex)
         => AIHubErrorMessageHelper.GetFriendlyErrorMessage(ex, S).Value;

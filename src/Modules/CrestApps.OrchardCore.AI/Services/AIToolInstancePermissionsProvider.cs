@@ -2,6 +2,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
@@ -53,7 +54,7 @@ internal sealed class AIToolInstancePermissionsProvider : IPermissionProvider
         {
             foreach (var instance in await _instancesCatalog.GetAllAsync())
             {
-                if (_aiOptions.GetEffectiveAccess(instance).Rule.DefaultPermissionResource is not null)
+                if (instance.NeedsOwnPermission(instance => _aiOptions.GetEffectiveAccess(instance).Rule.DefaultPermissionResource is not null, _logger))
                 {
                     permissions.Add(AIPermissions.CreateAIToolPermission(instance.GetFunctionName()));
                 }

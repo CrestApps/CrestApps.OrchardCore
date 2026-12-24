@@ -218,6 +218,18 @@ public sealed class AIServiceIdentityRecordLockTests
         Assert.False(await IsLockedAsync(Lock("Support", profile), Changed(Deployment("site-default"))));
     }
 
+    /// <summary>
+    /// Verifies that a task whose properties are named in another case locks its records too: Orchard Core reads them ignoring
+    /// the case, so the task runs as the role.
+    /// </summary>
+    [Theory]
+    [InlineData("runToolsAsRoleName", "ProfileId")]
+    [InlineData("RUNTOOLSASROLENAME", "profileId")]
+    public async Task ATaskThatNamesItsPropertiesInAnotherCase_LocksItsRecords(string roleProperty, string profileProperty)
+        => Assert.True(await IsLockedAsync(
+            LockWith(new JsonObject { [profileProperty] = "p1", [roleProperty] = "Support" }, Profile(), [Deployment("gpt")], null),
+            Changed(Deployment("gpt"))));
+
     private static async Task<bool> IsLockedAsync(AIServiceIdentityRecordLock recordLock, (AIServiceIdentityRecord Before, AIServiceIdentityRecord After) change)
         => (await recordLock.GetLockingWorkAsync(change.Before, change.After, AIServiceIdentityTests.Editor(), TestContext.Current.CancellationToken)).Count > 0;
 
@@ -235,7 +247,7 @@ public sealed class AIServiceIdentityRecordLockTests
     private static AIDeployment Deployment(string name)
         => new() { ItemId = name + "-id", Name = name, ModelName = "model", ConnectionName = name == "gpt" ? "azure" : "elsewhere" };
 
-    private static AIProfile Profile()
+    internal static AIProfile Profile()
     {
         var profile = new AIProfile { ItemId = "p1", Name = "support", ChatDeploymentName = "gpt", UtilityDeploymentName = "gpt" };
         profile.Put(new AIToolInstanceMetadata { ToolInstanceNames = ["crm"] });
@@ -252,11 +264,23 @@ public sealed class AIServiceIdentityRecordLockTests
         return profile;
     }
 
-    private static AIServiceIdentityRecordLock Lock(string roleName, AIProfile profile, params AIProfile[] agents)
+    internal static AIServiceIdentityRecordLock Lock(string roleName, AIProfile profile, params AIProfile[] agents)
         => LockWith(roleName, profile, [Deployment("gpt"), Deployment("unused"), Deployment("site-default")], "site-default", agents);
 
     // A workflow runs the first profile as a role. The deployments are resolved by the manager the site uses.
     private static AIServiceIdentityRecordLock LockWith(string roleName, AIProfile profile, AIDeployment[] deployments, string defaultChat, params AIProfile[] agents)
+    {
+        var properties = new JsonObject { ["ProfileId"] = profile.ItemId };
+
+        if (roleName is not null)
+        {
+            properties[AIServiceIdentityWorkflows.RoleNameProperty] = roleName;
+        }
+
+        return LockWith(properties, profile, deployments, defaultChat, agents);
+    }
+
+    private static AIServiceIdentityRecordLock LockWith(JsonObject properties, AIProfile profile, AIDeployment[] deployments, string defaultChat, params AIProfile[] agents)
     {
         AIProfile[] profiles = [profile, .. agents];
         var profileManager = Mock.Get(AIServiceIdentityTests.CreateServices(profiles).GetRequiredService<IAIProfileManager>());
@@ -283,13 +307,6 @@ public sealed class AIServiceIdentityRecordLockTests
             siteService.Object,
             NullLogger<SiteSettingsAIDeploymentManager>.Instance,
             Options.Create(AIDeploymentSlotOptions.CreateDefault()));
-
-        var properties = new JsonObject { ["ProfileId"] = profile.ItemId };
-
-        if (roleName is not null)
-        {
-            properties[AIServiceIdentityWorkflows.RoleNameProperty] = roleName;
-        }
 
         var workflows = new Mock<IWorkflowTypeStore>();
         workflows.Setup(store => store.ListAsync()).ReturnsAsync(

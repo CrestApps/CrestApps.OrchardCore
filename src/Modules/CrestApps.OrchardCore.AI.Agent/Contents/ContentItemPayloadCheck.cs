@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
@@ -28,6 +29,11 @@ internal static class ContentItemPayloadCheck
         string argumentName,
         CancellationToken cancellationToken)
     {
+        if (await ContentItemPayloadRules.GetErrorAsync(services.GetRequiredService<IContentDefinitionManager>(), definition, payload) is { } error)
+        {
+            return error;
+        }
+
         var payloadAssistanceService = services.GetRequiredService<IContentItemPayloadAssistanceService>();
         var result = await payloadAssistanceService.ValidateAsync(definition, payload, cancellationToken);
 

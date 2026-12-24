@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,7 +6,7 @@ namespace CrestApps.OrchardCore.Surveys.Deployments;
 /// <summary>
 /// Exports question banks with their questions.
 /// </summary>
-public sealed class SurveyQuestionBanksDeploymentStep : DeploymentStep
+public sealed class SurveyQuestionBanksDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SurveyQuestionBanksDeploymentStep>("Surveys");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SurveyQuestionBanksDeploymentStep>("Question banks");
@@ -15,7 +14,7 @@ public sealed class SurveyQuestionBanksDeploymentStep : DeploymentStep
     /// <summary>
     /// Gets the step name.
     /// </summary>
-    public override string Name => nameof(SurveyQuestionBanksDeploymentStep);
+    public static string Name => nameof(SurveyQuestionBanksDeploymentStep);
 
     /// <summary>
     /// Gets or sets whether every bank is exported.
@@ -28,10 +27,8 @@ public sealed class SurveyQuestionBanksDeploymentStep : DeploymentStep
     public string[] BankNames { get; set; } = [];
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

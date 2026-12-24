@@ -22,7 +22,7 @@ public sealed class UsersRecipeStep : RecipeStepSchemaBase
                             ("Email", RecipeStepSchemaBuilders.String().Description("Primary email address.")),
                             ("PasswordHash", RecipeStepSchemaBuilders.String().Description("Existing password hash to import. Use only when migrating users.")),
                             ("EmailConfirmed", RecipeStepSchemaBuilders.Boolean().Description("Whether the email address is already confirmed.")),
-                            ("IsEnabled", RecipeStepSchemaBuilders.Boolean().Description("Whether the user account is enabled.")),
+                            ("IsEnabled", RecipeStepSchemaBuilders.Boolean().Default(true).Description("Whether the user account is enabled.")),
                             ("NormalizedEmail", RecipeStepSchemaBuilders.String().Description("Normalized email value used by the identity store.")),
                             ("NormalizedUserName", RecipeStepSchemaBuilders.String().Description("Normalized user name used by the identity store.")),
                             ("SecurityStamp", RecipeStepSchemaBuilders.String().Description("ASP.NET Identity security stamp.")),

@@ -13,8 +13,10 @@ namespace CrestApps.OrchardCore.AI.Core.Recipes;
 /// <remarks>
 /// As in <see cref="IngestionSourceSecrets"/>, members are matched by name, ignoring case, so connection metadata added by
 /// other modules is covered without listing it: the secrets of an object go to the addresses in the same object, or in the
-/// one around it when it has none. Members that start with <c>Proxy</c> go to the proxy. A new host key or proxy, or a less
-/// protected FTP connection, counts as another server too, by the rules of <see cref="FileTransferDestination"/>.
+/// one around it when it has none. When there is no address at all, any other setting may be it, so a change to one counts as
+/// a move; a connection string is its own address. Members that start with <c>Proxy</c> go to the proxy. A new host key or
+/// proxy, or a less protected FTP connection, counts as another server too, by the rules of
+/// <see cref="FileTransferDestination"/>.
 /// </remarks>
 public static class IngestionSourceCredentials
 {
@@ -129,6 +131,26 @@ public static class IngestionSourceCredentials
     }
 
     /// <summary>
+    /// Stops a record from using the Orchard Core secrets it names, except those a change names again, for a change of its
+    /// source. A secret is found by the name of its credential, so the one of an FTP server would be used for the SFTP server
+    /// that another connector reads its settings for.
+    /// </summary>
+    /// <param name="changed">The extension data as it would be saved, changed in place.</param>
+    /// <param name="given">The extension data the change gives.</param>
+    /// <returns>The credentials that no longer have a secret.</returns>
+    public static IReadOnlyList<string> ClearSecretNames(JsonObject changed, JsonObject given)
+    {
+        var cleared = GetSecretNamesNotGiven(changed, given);
+
+        foreach (var credential in cleared)
+        {
+            SecretReferencesExtensions.ClearSecretName(changed, credential);
+        }
+
+        return cleared;
+    }
+
+    /// <summary>
     /// Clears the stored secrets a change keeps while it moves them to another server, for a caller that saves the change
     /// anyway, such as a recipe. They are set to <see langword="null"/>, not left out, because leaving a member out keeps
     /// the stored one when the change is merged into the record.
@@ -217,19 +239,25 @@ public static class IngestionSourceCredentials
 
         if (stored is not null && changed is not null)
         {
-            Collect(stored, changed, name: null, path: string.Empty, serverMoved: false, proxyMoved: false, moves);
+            Collect(stored, changed, name: null, path: string.Empty, serverMoved: false, proxyMoved: false, hasAddress: false, moves);
+
+            // The name of a secret doesn't sit beside the settings it is used with, so all of them count.
+            if (!moves.HasAddress && SecretReferencesExtensions.GetCredentialsInSecrets(stored).Any(credential => !IsConnectionString(credential)))
+            {
+                moves.Server |= !JsonNode.DeepEquals(WithoutSecrets(stored), WithoutSecrets(changed));
+            }
         }
 
         return moves;
     }
 
-    private static void Collect(JsonNode stored, JsonNode changed, string name, string path, bool serverMoved, bool proxyMoved, MoveSummary moves)
+    private static void Collect(JsonNode stored, JsonNode changed, string name, string path, bool serverMoved, bool proxyMoved, bool hasAddress, MoveSummary moves)
     {
         if (stored is JsonArray storedArray && changed is JsonArray changedArray)
         {
             for (var index = 0; index < Math.Min(storedArray.Count, changedArray.Count); index++)
             {
-                Collect(storedArray[index], changedArray[index], name, $"{path}[{index}]", serverMoved, proxyMoved, moves);
+                Collect(storedArray[index], changedArray[index], name, $"{path}[{index}]", serverMoved, proxyMoved, hasAddress, moves);
             }
 
             return;
@@ -243,6 +271,13 @@ public static class IngestionSourceCredentials
         if (GetAddressNames(storedObject, proxy: false).Count > 0 || GetAddressNames(changedObject, proxy: false).Count > 0)
         {
             serverMoved = HasMoved(name, storedObject, changedObject);
+            hasAddress = true;
+            moves.HasAddress = true;
+        }
+        else if (!hasAddress && storedObject.Any(member => IngestionSourceSecrets.IsSecretValue(member.Key, member.Value) && !IsConnectionString(member.Key)))
+        {
+            // Nothing says which setting is the address, so any of them may be it.
+            serverMoved = !JsonNode.DeepEquals(WithoutSecrets(storedObject), WithoutSecrets(changedObject));
         }
 
         if (GetAddressNames(storedObject, proxy: true).Count > 0 || GetAddressNames(changedObject, proxy: true).Count > 0)
@@ -269,7 +304,7 @@ public static class IngestionSourceCredentials
 
             if (!IngestionSourceSecrets.IsSecretValue(member, value))
             {
-                Collect(value, GetMember(changedObject, member), member, memberPath, serverMoved, proxyMoved, moves);
+                Collect(value, GetMember(changedObject, member), member, memberPath, serverMoved, proxyMoved, hasAddress, moves);
 
                 continue;
             }
@@ -283,6 +318,19 @@ public static class IngestionSourceCredentials
             }
         }
     }
+
+    // A connection string names its own server, so the settings beside it send it nowhere else.
+    private static bool IsConnectionString(string name)
+        => name.EndsWith("ConnectionString", StringComparison.OrdinalIgnoreCase);
+
+    // The settings of an object by their names in one casing, without its secrets and without members that are not set.
+    private static JsonObject WithoutSecrets(JsonObject connection)
+        => new(connection
+            .Where(member => member.Value is not null &&
+                !IngestionSourceSecrets.IsSecretValue(member.Key, member.Value) &&
+                !string.Equals(member.Key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+            .OrderBy(member => member.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(member => KeyValuePair.Create(member.Key.ToUpperInvariant(), member.Value.DeepClone())));
 
     private static List<string> GetAddressNames(JsonObject connection, bool proxy)
         => connection
@@ -355,5 +403,7 @@ public static class IngestionSourceCredentials
         public bool Server { get; set; }
 
         public bool Proxy { get; set; }
+
+        public bool HasAddress { get; set; }
     }
 }

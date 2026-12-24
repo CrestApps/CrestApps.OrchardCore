@@ -1,6 +1,11 @@
 @model ShapeViewModel<TimeSettingRow>
 
 <a asp-action="@(Model.Value.Kind == TimeSettingsController.Categories ? "EditCategory" : "EditStage")" asp-route-id="@Model.Value.Id" class="btn btn-primary btn-sm">@T["Edit"]</a>
-<form asp-action="Delete" asp-route-kind="@Model.Value.Kind" asp-route-id="@Model.Value.Id" method="post" class="d-inline">
-    <button type="submit" class="btn btn-danger btn-sm" data-url-af="RemoveUrl UnsafeUrl">@(Model.Value.Kind == TimeSettingsController.Categories ? T["Delete"] : T["Turn off"])</button>
-</form>
+@if (Model.Value.Kind == TimeSettingsController.Categories)
+{
+    <a asp-action="Delete" asp-route-kind="@Model.Value.Kind" asp-route-id="@Model.Value.Id" class="btn btn-danger btn-sm" role="button" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this category?"]">@T["Delete"]</a>
+}
+else
+{
+    <a asp-action="Delete" asp-route-kind="@Model.Value.Kind" asp-route-id="@Model.Value.Id" class="btn btn-danger btn-sm" role="button" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Turn off"]" data-message="@T["Turn this stage off? Its recorded time stays."]">@T["Turn off"]</a>
+}

@@ -15,7 +15,7 @@
 
 @if (canApply)
 {
-    <a asp-action="Apply" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Apply the change"]" data-message="@T["Correct the bank account of {0} with what the bank sent? It may have to be checked again before money goes to it.", Html.Encode(item.Name)]" data-url-af="RemoveUrl UnsafeUrl">@T["Apply the change"]</a>
+    <a asp-action="Apply" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Apply the change"]" data-message="@T["Correct the bank account of {0} with what the bank sent? It may have to be checked again before money goes to it.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Apply the change"]</a>
 }
 @if (canManage && item.Status != AchReturnItemStatus.Applied && !item.CanRetry && item.Kind == AchReturnItemKind.Return && !string.IsNullOrEmpty(item.OwnerId))
 {
@@ -23,7 +23,7 @@
 }
 @if (canReview && item.CanRetry)
 {
-    <a asp-action="Retry" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Try again"]" data-message="@T["Try the return or notice for {0} again? The feature of the payment must be on, and its bank file recorded as sent.", Html.Encode(item.Name)]" data-url-af="RemoveUrl UnsafeUrl">@T["Try again"]</a>
+    <a asp-action="Retry" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Try again"]" data-message="@T["Try the return or notice for {0} again? The feature of the payment must be on, and its bank file recorded as sent.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Try again"]</a>
 }
 @if (!string.IsNullOrEmpty(item.FileId))
 {

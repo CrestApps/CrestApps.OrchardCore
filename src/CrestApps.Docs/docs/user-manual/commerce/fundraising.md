@@ -30,7 +30,7 @@ Under **Settings** → **Commerce** → **Fundraising**:
 
 - **Organization**: who donations go to, as it reads on receipts. Leave it empty to use the site's name.
 - **Tax ID**: your tax or charity registration number.
-- **Receipt statement**: what the receipt says about the gift, such as that nothing was given in return.
+- **Receipt statement**: what the receipt says about the gift, such as that nothing was given in return. Clear it to leave it off receipts.
 - **Email donors their receipts**: untick it to have donors find receipts in their account only.
 
 ## Start a campaign

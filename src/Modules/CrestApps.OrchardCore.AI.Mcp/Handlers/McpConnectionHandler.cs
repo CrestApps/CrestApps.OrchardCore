@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
@@ -99,14 +100,14 @@ internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpCon
             return;
         }
 
-        var moved = ConnectionAuthServers.HasMoved(
+        var moved = ConnectionAuthCredentials.HasMoved(
             stored.Type,
             stored.Endpoint,
             stored.TokenEndpoint,
             metadata.AuthenticationType,
             metadata.Endpoint?.ToString(),
             metadata.OAuth2TokenEndpoint);
-        var credentials = ConnectionAuthServers.GetCredentials(metadata.AuthenticationType);
+        var credentials = ConnectionAuthCredentials.GetUsed(metadata.AuthenticationType);
         var removed = connection.RemoveMovedSecretNames(data, credential => moved || !credentials.Contains(credential, StringComparer.OrdinalIgnoreCase));
 
         if (moved && removed.Count > 0)

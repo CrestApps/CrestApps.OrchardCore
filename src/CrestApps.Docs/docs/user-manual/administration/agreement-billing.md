@@ -11,7 +11,7 @@ technical_manual:
 | | |
 | --- | --- |
 | **Menu** | **Content** → **Agreements**, the **Billing** card; **Settings** → **Agreements** → **Billing** |
-| **Permission** | Manage agreements; View invoices to see how the billing stands; Issue invoices to bill now, bill again, and change how or from when an agreement is billed; Manage the agreement billing settings |
+| **Permission** | Manage agreements with accounts; View invoices to see how the billing stands; Issue invoices to bill now, bill again, and change how or from when an agreement is billed; Manage the agreement billing settings |
 | **Feature** | Agreement Billing |
 
 <AskYourAdmin />
@@ -69,6 +69,8 @@ The **Billing** card shows the next invoice, the plans, and the last invoices wi
 ## No payment method to charge
 
 When an agreement is collected automatically and its account has no default payment method, the card says **No payment method to charge**, and its invoices stay unpaid. Send the link shown there to someone who manages the account's billing; they add the payment method themselves. The message goes away once they have, and the open invoices are charged within the hour, or at once with **Bill now**.
+
+An invoice that was paid in full and whose payment is taken back, by the bank or by you, is owed again but isn't charged automatically any more. The same goes for one that was written off and is collected again. Send the invoice or its share link so that the customer pays it, or record a payment you took another way. There is no button to charge the saved payment method again. If you revise such an invoice, or one whose scheduled charge you canceled, the revision isn't charged automatically either, and the editor doesn't let you tick **Charge the customer's saved payment method**. When only a part was paid and that part is taken back, the invoice is still charged on its due date.
 
 ## Suspend, cancel or change an agreement
 

@@ -164,7 +164,7 @@ internal static class ContentItemEditAuthorization
     }
 
     // Orchard Core finds nested items by a property named exactly ContentType, and a model may write it in another case. So
-    // the copy also lists each nested content type under that exact name.
+    // the copy also lists each nested content type under that exact name, all of them when an item names several.
     private static ContentItem CopyWithNestedContentTypes(ContentItem contentItem, JsonObject content)
     {
         var copy = contentItem.Clone();
@@ -172,7 +172,7 @@ internal static class ContentItemEditAuthorization
 
         foreach (var contentType in GetNestedItems(content)
             .Append(content)
-            .Select(item => GetString(item, nameof(ContentItem.ContentType)))
+            .SelectMany(item => GetStrings(item, nameof(ContentItem.ContentType)))
             .Where(contentType => !string.IsNullOrEmpty(contentType))
             .Distinct(StringComparer.Ordinal))
         {
@@ -191,7 +191,7 @@ internal static class ContentItemEditAuthorization
     }
 
     // The objects with a content type at any depth, without the given object itself.
-    private static IEnumerable<JsonObject> GetNestedItems(JsonObject content)
+    internal static IEnumerable<JsonObject> GetNestedItems(JsonObject content)
     {
         var pending = new Stack<JsonNode>(content?.Select(property => property.Value) ?? []);
 
@@ -219,18 +219,12 @@ internal static class ContentItemEditAuthorization
         }
     }
 
-    private static string GetString(JsonObject jsonObject, string name)
-    {
-        foreach (var property in jsonObject)
-        {
-            if (string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase) &&
-                property.Value is JsonValue value &&
-                value.TryGetValue<string>(out var text))
-            {
-                return text?.Trim();
-            }
-        }
+    internal static string GetString(JsonObject jsonObject, string name)
+        => GetStrings(jsonObject, name).FirstOrDefault();
 
-        return null;
-    }
+    private static IEnumerable<string> GetStrings(JsonObject jsonObject, string name)
+        => jsonObject
+            .Where(property => string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase))
+            .Select(property => property.Value is JsonValue value && value.TryGetValue<string>(out var text) ? text?.Trim() : null)
+            .Where(text => text is not null);
 }

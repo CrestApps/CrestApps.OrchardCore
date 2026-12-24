@@ -57,14 +57,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
 {
-    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public EmailSuppressionsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email

@@ -103,6 +103,52 @@ public sealed class WorkflowToolRoleTests
     }
 
     /// <summary>
+    /// Verifies that a role named in another case, which Orchard Core runs the task as, is checked as the usual name is.
+    /// </summary>
+    [Fact]
+    public async Task ARoleNamedInAnotherCase_IsRefusedInADraft_AndLeftOutOfACopy()
+    {
+        // Arrange
+        var changes = new List<AIToolAccessChangeRecord>();
+        var harness = CreateHarness(changes);
+        harness.AddWorkflowType(new WorkflowType
+        {
+            WorkflowTypeId = "ai-follow-up",
+            Name = "AI follow-up",
+            Activities =
+            [
+                new ActivityRecord { ActivityId = "start", Name = "StartedByWorkflowEvent", IsStart = true },
+                new ActivityRecord { ActivityId = "locked", Name = "AICompletionFromProfileTask", Properties = new JsonObject { ["ProfileId"] = "p1", ["runToolsAsRoleName"] = "Support" } },
+            ],
+        });
+        using var services = harness.Build();
+        var count = harness.Types.Count;
+
+        // Act
+        var draft = await AgentToolTestContext.InvokeAsync(new EditWorkflowDraftTool(), services, new()
+        {
+            ["name"] = "Summarize new posts",
+            ["operations"] = new JsonArray
+            {
+                new JsonObject { ["op"] = "addActivity", ["alias"] = "start", ["activity"] = "ContentPublishedEvent", ["isStart"] = true },
+                new JsonObject { ["op"] = "addActivity", ["alias"] = "summarize", ["activity"] = "AICompletionFromProfileTask", ["properties"] = new JsonObject { ["ProfileId"] = "p1", ["runToolsAsRoleName"] = "Support" } },
+                new JsonObject { ["op"] = "connect", ["source"] = "start", ["outcome"] = "Done", ["destination"] = "summarize" },
+            },
+        });
+        var saved = harness.Types.Count;
+        var clone = await AgentToolTestContext.InvokeAsync(new CloneWorkflowTypeTool(), services, new() { ["workflowTypeId"] = "ai-follow-up" });
+
+        // Assert
+        Assert.Contains("'Support'", draft, StringComparison.Ordinal);
+        Assert.Equal(count, saved);
+
+        var json = AgentToolTestContext.ReadJson(clone);
+        var copy = harness.Types[json.GetProperty("workflowTypeId").GetString()];
+        Assert.DoesNotContain(copy.Activities.Single(activity => activity.ActivityId == "locked").Properties, property => string.Equals(property.Key, AIServiceIdentityWorkflows.RoleNameProperty, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("'Support'", json.GetProperty("aiTasksNowRunAsVisitor").GetString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Verifies that a role changed in the workflow designer is recorded with the workflow and the task its address names,
     /// once the save is known, and that saving the same role records nothing.
     /// </summary>

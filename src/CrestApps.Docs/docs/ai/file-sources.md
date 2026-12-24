@@ -113,6 +113,13 @@ A stored password, private key, or passphrase is never sent back to the editor. 
 save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was
 entered for, so changing the host or port asks for it again.
 
+A stored credential is only sent to the server it was entered for. When you change the host or the port, enter
+the password of the new server, or tick **Remove the saved password** if it needs none. For FTP, enter it again
+when you weaken the encryption or accept any certificate too. For SFTP, enter the password or the private key
+again when you change the host, the port, the host key fingerprint or the proxy, and the proxy password when you
+change the proxy. A credential kept in a [secret](../modules/credentials-and-secrets.md) stays selected,
+but you need the **View secrets** permission to save it for another server.
+
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
 
 ## Scheduling
@@ -197,9 +204,11 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 }
 ```
 
-The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out or blank, the stored secret is kept, unless the recipe also moves the source to another server or proxy (another host or port): the stored secret is then removed, because it is never sent to a new server, and a warning in the site's log names the source. A secret written in a recipe in clear text is protected when it is stored. After importing a new FTP or SFTP file source, open it and enter its password or key.
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out or blank, the stored secret is kept, unless the recipe also moves the source: to another host or port, to another connector, or, for SFTP, to a new host key or proxy, or for FTP, to weaker encryption. The stored secret and the name of its [secret](../modules/credentials-and-secrets.md) are then removed, because they are never sent to a new server, and a warning in the site's log names the source. The recipe can name the secret of the new server in `SecretReferences`. The [API](conversations-api.md) refuses such a change instead, until it brings the credential. When none of a connector's settings is an address, any change to them removes the credentials stored with them. A secret written in a recipe in clear text is protected when it is stored. After importing a new FTP or SFTP file source, open it and enter its password or key.
 
 An SFTP connection needs `HostKeyFingerprint` in its `SftpConnectionMetadata`; without it every run fails. The optional `MaxFileBytes` (the most bytes read from one file, 100 MB when it is left out) of `SftpConnectionMetadata` and `FtpConnectionMetadata` is set by a recipe only, and saving the source in the admin keeps it.
+
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored, and the log says so.
 
 ## Related
 

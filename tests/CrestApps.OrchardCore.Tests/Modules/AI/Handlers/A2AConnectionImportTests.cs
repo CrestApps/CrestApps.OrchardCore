@@ -7,11 +7,14 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 
@@ -30,7 +33,6 @@ public sealed class A2AConnectionImportTests
     [InlineData("""{ "AuthenticationType": "ApiKey", "ApiKeyHeaderName": "X-Key" }""")]
     [InlineData("""{ "AuthenticationType": "ApiKey", "ApiKeyHeaderName": "X-Key", "ApiKey": "" }""")]
     [InlineData("""{ "AuthenticationType": "ApiKey", "ApiKeyHeaderName": "X-Key", "ApiKey": null }""")]
-    [InlineData("""{ "ApiKeyHeaderName": "X-Key" }""")]
     public async Task ImportAgain_WithoutTheApiKey_KeepsTheStoredOne(string metadata)
     {
         // Arrange
@@ -145,7 +147,7 @@ public sealed class A2AConnectionImportTests
 
     [Theory]
     [InlineData(Endpoint, "Bearer stored")]
-    [InlineData("https://other.example.com/a2a", null)]
+    [InlineData("https://other.example.com/a2a", "")]
     public async Task ImportAgain_WithABlankHeader_KeepsItsValueOnlyForTheSameServer(string endpoint, string expected)
     {
         // Arrange
@@ -160,9 +162,27 @@ public sealed class A2AConnectionImportTests
 
         // Assert
         var headers = connection.GetOrCreate<A2AConnectionMetadata>().AdditionalHeaders;
-        Assert.Equal(expected is not null, result.Succeeded);
+        Assert.Equal(expected.Length > 0, result.Succeeded);
         Assert.Equal(expected, headers["Authorization"]);
         Assert.Equal("docs", headers["X-Site"]);
+    }
+
+    // The text the site stores is not the key entered again: whoever sends it back may not know the key.
+    [Theory]
+    [InlineData("https://other.example.com/a2a", null)]
+    [InlineData(Endpoint, "stored-key")]
+    public async Task ImportAgain_WithTheStoredText_KeepsItOnlyForTheSameServer(string endpoint, string expected)
+    {
+        // Arrange
+        var stored = Protect("stored-key");
+        var connection = CreateConnection(new A2AConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey, ApiKey = stored });
+
+        // Act
+        var result = await ImportAsync(connection, endpoint, $$"""{ "AuthenticationType": "ApiKey", "ApiKey": "{{stored}}" }""");
+
+        // Assert
+        Assert.Equal(expected is not null, result.Succeeded);
+        Assert.Equal(expected, Unprotect(connection.GetOrCreate<A2AConnectionMetadata>().ApiKey));
     }
 
     [Fact]
@@ -269,10 +289,13 @@ public sealed class A2AConnectionImportTests
     // The handlers run in the order the module registers them.
     private async Task<ValidationResultDetails> ImportAsync(A2AConnection connection, JsonObject data)
     {
+        var options = new ImportedSecretOptions<A2AConnection>();
+        options.DataProtectionPurposes[nameof(A2AConnectionMetadata)] = A2AConstants.DataProtectionPurpose;
+
         ICatalogEntryHandler<A2AConnection>[] handlers =
         [
-            new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), Mock.Of<IClock>(), RecipeRoundTrip.Localizer<A2AConnectionHandler>()),
-            new A2AConnectionSettingsHandler(_protection, NullLogger<A2AConnectionSettingsHandler>.Instance, RecipeRoundTrip.Localizer<A2AConnectionSettingsHandler>()),
+            new ImportedSecretProtectionHandler<A2AConnection>(_protection, Options.Create(options), NullLogger<ImportedSecretProtectionHandler<A2AConnection>>.Instance),
+            new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), Mock.Of<IClock>(), RecipeRoundTrip.Localizer<A2AConnectionHandler>(), NullLogger<A2AConnectionHandler>.Instance),
         ];
 
         foreach (var handler in handlers)

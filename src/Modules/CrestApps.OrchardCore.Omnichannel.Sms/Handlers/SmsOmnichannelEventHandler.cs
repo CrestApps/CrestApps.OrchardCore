@@ -21,6 +21,7 @@ using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -577,7 +578,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Sms);
                             var completion = await _aICompletionService.CompleteAsync(deployment, transcript, context, generationToken);
 
-                            bestChoice = completion?.Messages?.FirstOrDefault()?.Text;
+                            bestChoice = completion.GetAnswerText();
                             handoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
 
                             if (handoffRequested)
@@ -603,7 +604,9 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                         }
                     }
 
-                    if (string.IsNullOrWhiteSpace(bestChoice))
+                    // A model that asked for the handoff and then said nothing still hands over: the bridge line below is
+                    // sent for it.
+                    if (string.IsNullOrWhiteSpace(bestChoice) && !handoffRequested)
                     {
                         _logger.LogWarning("AI Completion did not return any content for Activity {ActivityId} using AI profile {ProfileId}.", activity.ItemId.SanitizeLogValue(), profile.ItemId.SanitizeLogValue());
                         turn.Complete(MessagingTelemetry.AITurnResults.EmptyReply, CrestAppsOrchardCoreTelemetry.OutcomeError);
@@ -635,7 +638,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                     // handoffRequested was set from the transfer tool the model invoked during the completion above.
                     if (string.IsNullOrWhiteSpace(bestChoice))
                     {
-                        // The model ended with only a marker and no words. Send the neutral bridge line for a handoff,
+                        // The model ended with no words, or with only a marker. Send the neutral bridge line for a handoff,
                         // or a neutral sign-off otherwise.
                         bestChoice = handoffRequested
                             ? S["Thanks! I'm connecting you with a specialist who will continue from here."].Value

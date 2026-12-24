@@ -234,7 +234,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             depositAmount = estimate.DepositAmount,
             onAcceptance = ToCamel(estimate.OnAcceptance.ToString()),
             adminUrl = EstimateToolSupport.AdminPath(services, "EstimatesAdmin", estimate.ItemId),
-            message = $"Estimate drafted for {Format(estimate.Totals?.Total ?? 0m, estimate.Currency)}. It is a draft: nothing was sent. Check it, then send it with sendEstimate or from its page.",
+            message = $"Estimate drafted for {services.GetRequiredService<EstimateAmountText>().Describe(estimate)}. It is a draft: nothing was sent. Check it, then send it with sendEstimate or from its page.",
         });
     }
 

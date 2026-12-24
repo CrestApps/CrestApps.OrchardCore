@@ -3,6 +3,8 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
+using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Security.Permissions;
 
@@ -21,14 +23,19 @@ internal sealed class AIAgentPermissionProvider : IPermissionProvider
     ];
 
     private readonly IAIProfileManager _profileManager;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIAgentPermissionProvider"/> class.
     /// </summary>
     /// <param name="profileManager">The profile manager.</param>
-    public AIAgentPermissionProvider(IAIProfileManager profileManager)
+    /// <param name="logger">The logger.</param>
+    public AIAgentPermissionProvider(
+        IAIProfileManager profileManager,
+        ILogger<AIAgentPermissionProvider> logger)
     {
         _profileManager = profileManager;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -41,7 +48,7 @@ internal sealed class AIAgentPermissionProvider : IPermissionProvider
             // Always-available and system agents too: they are offered as tools, so one left on the default rule could
             // otherwise be granted to nobody but the holders of the permission to use any agent.
             .Where(agent => !string.IsNullOrEmpty(agent.Name) && !AIProfileVersionCopy.IsCopy(agent))
-            .Where(agent => AIToolAccessPermissions.UsesDefaultPermission(AIToolAccessSubject.ForAgentProfile(agent)))
+            .Where(agent => agent.NeedsOwnPermission(agent => AIToolAccessPermissions.UsesDefaultPermission(AIToolAccessSubject.ForAgentProfile(agent)), _logger))
             .OrderBy(agent => agent.DisplayText ?? agent.Name, StringComparer.OrdinalIgnoreCase))
         {
             permissions.Add(AIPermissions.CreateAIAgentPermission(agent.Name, agent.DisplayText));

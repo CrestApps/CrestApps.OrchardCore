@@ -27,6 +27,7 @@ public sealed class ContentTypesSitemapSourceSchema : SitemapSourceSchemaDefinit
 
         yield return ("IndexAll", new JsonSchemaBuilder()
             .Type(SchemaValueType.Boolean)
+            .Default(true)
             .Description("When true, every indexable content type is added to the sitemap. When false, only the content types listed in 'ContentTypes' are added."));
 
         yield return ("LimitItems", new JsonSchemaBuilder()

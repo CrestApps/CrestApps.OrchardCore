@@ -113,9 +113,14 @@ public sealed class FileTransferDestinationTests
         // Assert
         var connection = resource.GetOrCreate<SftpConnectionMetadata>();
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
-        Assert.Equal(saves ? "stored-password" : null, connection.Password);
-        Assert.Equal(saves ? "stored-key" : null, connection.PrivateKey);
-        Assert.Equal(saves ? "stored-passphrase" : null, connection.Passphrase);
+        Assert.Equal("stored-password", connection.Password);
+        Assert.Equal("stored-key", connection.PrivateKey);
+        Assert.Equal("stored-passphrase", connection.Passphrase);
+
+        // A refused change leaves the stored connection as it was, so the credentials stay beside their own server.
+        Assert.Equal(Key, connection.HostKeyFingerprint);
+        Assert.Equal(saves ? proxyHost : "proxy.example.com", connection.ProxyHost);
+        Assert.Equal(saves ? proxyType : "Http", connection.ProxyType);
     }
 
     [Fact]
@@ -148,9 +153,9 @@ public sealed class FileTransferDestinationTests
     [Theory]
     [InlineData("Explicit", false, "deploy", true, "stored")]
     [InlineData("Implicit", false, "deploy", true, "stored")]
-    [InlineData("None", false, "deploy", false, null)]
-    [InlineData("Auto", false, "deploy", false, null)]
-    [InlineData("Explicit", true, "deploy", false, null)]
+    [InlineData("None", false, "deploy", false, "stored")]
+    [InlineData("Auto", false, "deploy", false, "stored")]
+    [InlineData("Explicit", true, "deploy", false, "stored")]
     [InlineData("None", false, null, true, null)]
     public async Task TheFtpEditor_AsksForThePasswordAgain_WhenTheConnectionIsLessProtected(string mode, bool anyCertificate, string username, bool saves, string password)
     {
@@ -166,7 +171,12 @@ public sealed class FileTransferDestinationTests
         // Assert
         Assert.Equal(saves, context.Updater.ModelState.IsValid);
         Assert.Equal(!saves, context.Updater.ModelState.TryGetValue(nameof(FtpConnectionFieldsViewModel.Password), out var entry) && entry.Errors.Count > 0);
-        Assert.Equal(password, resource.GetOrCreate<FtpConnectionMetadata>().Password);
+        var connection = resource.GetOrCreate<FtpConnectionMetadata>();
+        Assert.Equal(password, connection.Password);
+
+        // A refused change leaves the stored connection as it was, as protected as the password was entered for.
+        Assert.Equal(saves ? mode : "Explicit", connection.EncryptionMode);
+        Assert.False(connection.ValidateAnyCertificate);
     }
 
     [Fact]

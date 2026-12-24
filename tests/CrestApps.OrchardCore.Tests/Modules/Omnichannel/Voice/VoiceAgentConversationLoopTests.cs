@@ -1453,7 +1453,9 @@ public sealed partial class VoiceAgentConversationLoopTests
                     CompletionContext = context;
                     DuringCompletion?.Invoke();
                 })
-                .ReturnsAsync(() => new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)));
+                .Returns((AIDeployment _, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken token) => ToolCall is null
+                    ? Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)))
+                    : ToolCall.CompleteAsync(context, messages, CreateToolServices(), token));
 
             DeploymentManager = new Mock<IAIDeploymentManager>();
             var deploymentManager = DeploymentManager;
@@ -1531,7 +1533,7 @@ public sealed partial class VoiceAgentConversationLoopTests
                 SessionTracker,
                 CallShutdown,
                 Mock.Of<IAIProfileTextRenderer>(),
-                Mock.Of<CrestApps.Core.AI.Tooling.IToolRegistry>(),
+                ToolRegistry.Object,
                 new CrestApps.OrchardCore.Omnichannel.Core.Services.OmnichannelConversationContextFactory(Mock.Of<IContentManager>(), Mock.Of<CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign>>(), Mock.Of<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointStore>()),
                 new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(),
                 Caller,

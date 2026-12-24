@@ -33,7 +33,7 @@ internal sealed class PaymentAuthorizationUserNotifier : IPaymentAuthorizationUs
         {
             Type = PaymentAuthorizationsConstants.NotificationTypes.Changed,
             ReferenceId = authorization.ItemId,
-            Subject = message.Subject,
+            Subject = message.NoticeSubject,
             Summary = message.Notice,
 
             // Short, because it goes out as a text message to someone who chose that. The e-mail has the whole text.

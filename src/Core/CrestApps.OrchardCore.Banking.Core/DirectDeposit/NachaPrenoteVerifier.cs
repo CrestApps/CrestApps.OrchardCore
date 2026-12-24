@@ -74,6 +74,7 @@ public sealed class NachaPrenoteVerifier : IBankAccountVerifier
         {
             Payee = account.Owner,
             PayeeName = account.HolderName,
+            IsBusinessPayee = await BankAccountHolders.IsBusinessAsync(_serviceProvider, account, cancellationToken),
             Amount = 0,
             Currency = account.Currency,
             Method = DisbursementsConstants.Methods.Ach,

@@ -131,18 +131,32 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
                     continue;
                 }
 
-                var roleName = Read(activity.Properties, AIServiceIdentityWorkflows.RoleNameProperty);
+                string roleName = null;
 
-                if (!await IsLockedAsync(roleName))
+                foreach (var name in AIServiceIdentityWorkflows.GetRoleNames(activity.Properties))
+                {
+                    if (await IsLockedAsync(name))
+                    {
+                        roleName = name;
+
+                        break;
+                    }
+                }
+
+                if (roleName is null)
                 {
                     continue;
                 }
 
-                var profileId = isProfileTask ? Read(activity.Properties, ProfileIdProperty) : null;
-                var reaches = profileId is not null && string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
-                    isAgent && alwaysAvailable ||
-                    isAgent && profileId is not null && await InvokesAsync(profileId) ||
-                    isAgent && !isProfileTask && NamesAgent(activity.Properties, profile.Name);
+                // A direct-config task names its agents itself; a profile task runs the agents its profile invokes.
+                var reaches = isAgent && (alwaysAvailable || !isProfileTask && NamesAgent(activity.Properties, profile.Name));
+
+                foreach (var profileId in isProfileTask ? AIServiceIdentityWorkflows.GetTexts(activity.Properties, ProfileIdProperty) : [])
+                {
+                    reaches = reaches ||
+                        string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
+                        isAgent && await InvokesAsync(profileId);
+                }
 
                 if (reaches)
                 {
@@ -251,15 +265,14 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
         => $"Work that runs as a role you may not choose would use this new profile: {string.Join(", ", locking)}. You can't create it as an always-available agent, or under a name that work already calls, until that work runs as a visitor or as a role you may choose.";
 
     // The direct-config task keeps its settings in a chat interaction, which lists the agents the task offers the model.
+    // Like the task's reader, this ignores the case of the property names.
     private static bool NamesAgent(JsonObject properties, string agentName)
-        => properties?[InteractionProperty] is JsonObject interaction &&
-            interaction[nameof(ChatInteraction.AgentNames)] is JsonArray names &&
-            names.Any(name => name is JsonValue value &&
+        => AIServiceIdentityWorkflows.GetValues(properties, InteractionProperty)
+            .OfType<JsonObject>()
+            .SelectMany(interaction => AIServiceIdentityWorkflows.GetValues(interaction, nameof(ChatInteraction.AgentNames)))
+            .OfType<JsonArray>()
+            .SelectMany(names => names)
+            .Any(name => name is JsonValue value &&
                 value.TryGetValue<string>(out var text) &&
                 string.Equals(text?.Trim(), agentName, StringComparison.OrdinalIgnoreCase));
-
-    private static string Read(JsonObject properties, string name)
-        => properties?[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
-            ? text.Trim()
-            : null;
 }

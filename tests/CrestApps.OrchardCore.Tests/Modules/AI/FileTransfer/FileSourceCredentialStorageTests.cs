@@ -57,6 +57,8 @@ public sealed class FileSourceCredentialStorageTests : IAsyncLifetime
         services.AddSingleton<IDataProtectionProvider>(_protection);
         services.AddSingleton(TimeProvider.System);
 
+        // The File Sources feature adds this one, ahead of every handler that reads the data.
+        services.AddImportedSecretProtection<FileSource>();
         new CrestApps.OrchardCore.AI.FileSources.Ftp.Startup().ConfigureServices(services);
         new CrestApps.OrchardCore.AI.FileSources.Sftp.Startup().ConfigureServices(services);
 

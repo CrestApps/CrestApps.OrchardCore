@@ -9,6 +9,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.AIModels;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -97,6 +98,11 @@ internal sealed class DiagnoseAIProfileTool : AIFunction
                 problems++;
             }
         }
+
+        // A profile saved before filters were checked: the model gets its instructions with the braces in them.
+        profile.TryGet<AIProfileMetadata>(out var metadata);
+        var canRender = RestrictedLiquid.TryValidate(metadata?.SystemMessage, out var liquidError);
+        Add("instructions", canRender, canRender ? "The instructions can be rendered." : $"The instructions aren't valid Liquid, so the model gets them unrendered: {liquidError}", $"Correct the instructions on {editPath}.");
 
         await CheckDeploymentsAsync(services, profile, capabilities, editPath, Add, cancellationToken);
         CheckTools(services, capabilities, editPath, Add);

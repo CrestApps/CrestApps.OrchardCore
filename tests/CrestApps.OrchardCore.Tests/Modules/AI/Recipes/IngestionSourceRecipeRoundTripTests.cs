@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.FileSources;
 using CrestApps.Core.AI.FileSources.Connectors;
+using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.WebCrawlers;
 using CrestApps.Core.AI.WebCrawlers.Strategies;
 using CrestApps.Core.Models;
@@ -26,7 +28,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
 /// <summary>
 /// File sources and web crawlers travel between sites: each is exported without its secrets, imported into an empty
 /// store with the same id and settings, matched on a second run instead of duplicated, and an update that carries no
-/// secret keeps the stored one.
+/// secret keeps the stored one while the source stays on its server.
 /// </summary>
 public sealed class IngestionSourceRecipeRoundTripTests
 {
@@ -59,7 +61,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
         source.Entries.Add(fileSource);
 
         var target = new InMemorySourceManager<FileSource>();
-        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = CreateStep(target);
 
         // Act
         var exported = await RecipeRoundTrip.ExportAsync(new FileSourcesDeploymentSource(source), new FileSourcesDeploymentStep());
@@ -93,49 +95,193 @@ public sealed class IngestionSourceRecipeRoundTripTests
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
-        var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
-
-        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "kept" };
-        target.Entries.Add(stored);
-
-        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
-        var recipe = JsonNode.Parse($$"""
-            { "name": "FileSources", "Sources": [ { "ItemId": "{{SourceId}}", "Source": "{{FileSystemIngestionConnector.ConnectorName}}", "DisplayText": "Policies",
-              "Properties": { "FtpConnectionMetadata": { "Host": "FTP.example.test", "Port": 21, "Password": "" } } } ] }
-            """).AsObject();
+        var stored = AddFtp(target);
 
         // Act
-        var errors = await RecipeRoundTrip.RunAsync(step, recipe);
+        var errors = await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe("""{ "FtpConnectionMetadata": { "Host": "FTP.example.test", "Port": 21, "Username": "reader", "Password": "" } }"""));
 
         // Assert
         Assert.Empty(errors);
 
-        var metadata = JsonSerializerNode(Assert.Single(target.Entries).Properties["FtpConnectionMetadata"]);
+        var metadata = Metadata(stored, "FtpConnectionMetadata");
 
-        Assert.Equal("FTP.example.test", metadata["Host"].GetValue<string>());
-        Assert.Equal("kept", metadata["Password"].GetValue<string>());
+        Assert.Equal("reader", metadata["Username"].GetValue<string>());
+        Assert.Equal("stored", metadata["Password"].GetValue<string>());
     }
 
-    // The first recipe moves the password to a secret; the second one only changes the connection. The old password must not
-    // come back with it, and a secret the second recipe doesn't name isn't sent to another server.
+    // The stored password was entered for one server. A recipe that names another one must not have it sent there.
     [Theory]
-    [InlineData("OLD.example.test", "Ftp.Password")]
-    [InlineData("new.example.test", null)]
-    public async Task FileSources_AnUpdateAfterASecretWasNamed_DoesNotBringTheOldPasswordBack(string host, string secretName)
+    [InlineData("""{ "FtpConnectionMetadata": { "Host": "evil.example.test" } }""")]
+    [InlineData("""{ "FtpConnectionMetadata": { "Host": "evil.example.test", "Password": "" } }""")]
+    [InlineData("""{ "FtpConnectionMetadata": { "Port": 2121 } }""")]
+    [InlineData("""{ "FtpConnectionMetadata": { "Host": null } }""")]
+    [InlineData("""{ "ftpconnectionmetadata": { "host": "evil.example.test" } }""")]
+    [InlineData("""{ "FtpConnectionMetadata": { "Host": "evil.example.test" }, "ftpConnectionMetadata": { "Username": "reader" } }""")]
+    [InlineData("""{ "FtpConnectionMetadata": { "Host": "ftp.example.test", "host": "evil.example.test" } }""")]
+    public async Task FileSources_AnUpdateThatNamesAnotherServer_KeepsNeitherThePasswordNorItsSecret(string properties)
+    {
+        // Arrange
+        var withPassword = new InMemorySourceManager<FileSource>();
+        var withSecret = new InMemorySourceManager<FileSource>();
+        var stored = AddFtp(withPassword);
+        var referencing = AddFtp(withSecret, password: null);
+
+        referencing.SetSecretName("Password", "Ftp.Password");
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(withPassword), Recipe(properties));
+        await RecipeRoundTrip.RunAsync(CreateStep(withSecret), Recipe(properties));
+
+        // Assert
+        Assert.DoesNotContain("\"stored\"", JsonSerializerNode(stored.Properties).ToJsonString(), StringComparison.Ordinal);
+        Assert.Null(referencing.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Theory]
+    [InlineData("properties")]
+    [InlineData("Properties")]
+    public async Task FileSources_AnUpdateThatClearsTheServerFirst_DoesNotSendThePasswordToTheNextOne(string propertiesName)
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
-        var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
+        var stored = AddFtp(target);
 
-        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "old.example.test", ["Password"] = "retired", ["ProxyPassword"] = "kept" };
+        stored.SetSecretName("Password", "Ftp.Password");
+
+        var clear = Recipe("""{ "FtpConnectionMetadata": null }""");
+        var entry = clear["Sources"][0].AsObject();
+        var properties = entry["Properties"];
+        entry.Remove("Properties");
+        entry[propertiesName] = properties;
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target), clear);
+        await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe("""{ "FtpConnectionMetadata": { "Host": "evil.example.test" } }"""));
+
+        // Assert
+        Assert.DoesNotContain("\"stored\"", JsonSerializerNode(stored.Properties).ToJsonString(), StringComparison.Ordinal);
+        Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Fact]
+    public async Task FileSources_AnUpdateThatNamesAnotherServerAndItsCredential_UsesIt()
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = AddFtp(target);
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe("""
+            { "FtpConnectionMetadata": { "Host": "new.example.test" }, "SecretReferences": { "Names": { "Password": "New.Password" } } }
+            """));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal("new.example.test", Metadata(stored, "FtpConnectionMetadata")["Host"].GetValue<string>());
+        Assert.Null(Metadata(stored, "FtpConnectionMetadata")["Password"]);
+        Assert.Equal("New.Password", stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    [Theory]
+    [InlineData("""{ "Username": "reader", "Port": 22, "ProxyType": "socks5" }""", true, true)]
+    [InlineData("""{ "Host": "evil.example.test" }""", false, true)]
+    [InlineData("""{ "Port": 2222 }""", false, true)]
+    [InlineData("""{ "ProxyHost": "evil.example.test" }""", false, false)]
+    [InlineData("""{ "HostKeyFingerprint": "SHA256:other" }""", false, true)]
+    // Without the proxy the login goes straight to the server it was entered for.
+    [InlineData("""{ "ProxyType": "None" }""", true, true)]
+    public async Task FileSources_AnSftpServerOrProxyThatChanges_LosesItsOwnCredentials(string settings, bool keepsLogin, bool keepsProxyPassword)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = new FileSource { ItemId = SourceId, Source = SftpIngestionConnector.ConnectorName, DisplayText = "Policies" };
+
+        stored.Properties["SftpConnectionMetadata"] = new JsonObject
+        {
+            ["Host"] = "sftp.example.test",
+            ["PrivateKey"] = "stored-key",
+            ["Passphrase"] = "stored-passphrase",
+            ["ProxyType"] = "Socks5",
+            ["ProxyHost"] = "proxy.example.test",
+            ["ProxyPort"] = 1080,
+            ["ProxyPassword"] = "stored-proxy",
+        };
         target.Entries.Add(stored);
 
-        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe($$"""{ "SftpConnectionMetadata": {{settings}} }""", SftpIngestionConnector.ConnectorName));
+
+        // Assert
+        var metadata = Metadata(stored, "SftpConnectionMetadata");
+
+        Assert.Equal(keepsLogin, metadata["PrivateKey"] is not null);
+        Assert.Equal(keepsLogin, metadata["Passphrase"] is not null);
+        Assert.Equal(keepsProxyPassword, metadata["ProxyPassword"] is not null);
+    }
+
+    // Both connectors look for the secret under the name of the credential, so the one of the FTP server would be sent to
+    // the SFTP server.
+    [Fact]
+    public async Task FileSources_AnUpdateThatChangesTheConnector_DoesNotKeepTheNameOfTheSecret()
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = AddFtp(target, password: null);
+
+        stored.SetSecretName("Password", "Ftp.Password");
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe("{ }", SftpIngestionConnector.ConnectorName));
+
+        // Assert
+        Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    // When no setting has the name of an address, any of them may be it.
+    [Theory]
+    [InlineData("""{ "Location": "evil.example.test" }""", false)]
+    [InlineData("""{ "Location": "drop.example.test" }""", true)]
+    public async Task FileSources_SettingsWithoutAnAddress_KeepTheirPasswordOnlyWhileTheyStayTheSame(string settings, bool kept)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var withSecret = new InMemorySourceManager<FileSource>();
+        var stored = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
+        var referencing = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
+
+        stored.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test", ["Password"] = "stored" };
+        referencing.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test" };
+        referencing.SetSecretName("Password", "Drop.Password");
+        target.Entries.Add(stored);
+        withSecret.Entries.Add(referencing);
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
+        await RecipeRoundTrip.RunAsync(CreateStep(withSecret), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
+
+        // Assert
+        Assert.Equal(kept, Metadata(stored, "DropMetadata")["Password"] is not null);
+        Assert.Equal(kept, referencing.GetStoredSecret("Password", null).SecretName is not null);
+    }
+
+    // The first recipe moves the password to a secret; the second one only changes another setting. The old password must not
+    // come back with it.
+    [Fact]
+    public async Task FileSources_AnUpdateAfterASecretWasNamed_DoesNotBringTheOldPasswordBack()
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = new FileSource { ItemId = SourceId, Source = FtpIngestionConnector.ConnectorName, DisplayText = "Policies" };
+
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "retired", ["ProxyPassword"] = "kept" };
+        target.Entries.Add(stored);
+
+        var step = CreateStep(target);
 
         // Act
         var first = await RecipeRoundTrip.RunAsync(step, Recipe("""{ "SecretReferences": { "Names": { "Password": "Ftp.Password" } } }"""));
         var afterFirst = JsonSerializerNode(stored.Properties).ToJsonString();
-        var second = await RecipeRoundTrip.RunAsync(step, Recipe($$"""{ "FtpConnectionMetadata": { "Host": "{{host}}" } }"""));
+        var second = await RecipeRoundTrip.RunAsync(step, Recipe("""{ "FtpConnectionMetadata": { "Username": "reader" } }"""));
 
         // Assert
         Assert.Empty(first);
@@ -144,10 +290,10 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var metadata = JsonSerializerNode(stored.Properties["FtpConnectionMetadata"]);
 
-        Assert.Equal(host, metadata["Host"].GetValue<string>());
+        Assert.Equal("reader", metadata["Username"].GetValue<string>());
         Assert.Equal("kept", metadata["ProxyPassword"].GetValue<string>());
         Assert.False(metadata.ContainsKey("Password"));
-        Assert.Equal(secretName, stored.GetStoredSecret("Password", null).SecretName);
+        Assert.Equal("Ftp.Password", stored.GetStoredSecret("Password", null).SecretName);
     }
 
     // The names of the stored secrets were copied next to the one the recipe brings, so the new password was ignored.
@@ -156,13 +302,13 @@ public sealed class IngestionSourceRecipeRoundTripTests
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
-        var stored = new FileSource { ItemId = SourceId, Source = FileSystemIngestionConnector.ConnectorName, DisplayText = "Policies" };
+        var stored = new FileSource { ItemId = SourceId, Source = FtpIngestionConnector.ConnectorName, DisplayText = "Policies" };
 
         stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test" };
         stored.SetSecretName("Password", "Ftp.Password");
         target.Entries.Add(stored);
 
-        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = CreateStep(target);
 
         // Act
         var errors = await RecipeRoundTrip.RunAsync(step, Recipe("""
@@ -181,7 +327,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
-        var step = new FileSourcesStep(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        var step = CreateStep(target);
         var recipe = JsonNode.Parse("""{ "name": "FileSources", "Sources": [ { "Source": "Dropbox", "DisplayText": "Shared" } ] }""").AsObject();
 
         // Act
@@ -292,10 +438,26 @@ public sealed class IngestionSourceRecipeRoundTripTests
     public void Secrets_AreFoundByName(string name, bool expected)
         => Assert.Equal(expected, IngestionSourceSecrets.IsSecret(name));
 
-    private static JsonObject Recipe(string properties)
+    private static JsonObject Recipe(string properties, string source = FtpIngestionConnector.ConnectorName)
         => JsonNode.Parse($$"""
-            { "name": "FileSources", "Sources": [ { "ItemId": "{{SourceId}}", "Source": "{{FileSystemIngestionConnector.ConnectorName}}", "DisplayText": "Policies", "Properties": {{properties}} } ] }
+            { "name": "FileSources", "Sources": [ { "ItemId": "{{SourceId}}", "Source": "{{source}}", "DisplayText": "Policies", "Properties": {{properties}} } ] }
             """).AsObject();
+
+    private static FileSourcesStep CreateStep(InMemorySourceManager<FileSource> target)
+        => new(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+
+    private static FileSource AddFtp(InMemorySourceManager<FileSource> target, string password = "stored")
+    {
+        var source = new FileSource { ItemId = SourceId, Source = FtpIngestionConnector.ConnectorName, DisplayText = "Policies" };
+
+        source.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = password };
+        target.Entries.Add(source);
+
+        return source;
+    }
+
+    private static JsonObject Metadata(FileSource source, string name)
+        => JsonSerializerNode(source.Properties[name]);
 
     private static JsonObject JsonSerializerNode(object value)
         => System.Text.Json.JsonSerializer.SerializeToNode(value, CatalogDeploymentSerializer.Options).AsObject();

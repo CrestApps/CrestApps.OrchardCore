@@ -326,6 +326,7 @@ YesSql 6.2 lets an index provider declare what its rows hold, and then runs simp
 * `ExclusiveToDocumentType()` on every `context.For<TIndex>()`. An index type of ours is produced by one provider, for one document type, so its counts can read the index table without joining `Document`. Never produce one index type from providers of two document types; split it into two index types.
 * `SingleRecordPerDocument()` as well when the map returns at most one row per document (a single `new TIndex { ... }` or `null`). Leave it out when the map returns a row per item of a list (phone numbers, attendees, queue memberships...): YesSql then still groups by document, and saving would throw. A query is only left ungrouped when every index it joins declares a single row, so this is what lets a page stop as soon as it is full.
 * A search with `Contains`, `EndsWith` or `NotContains` (a `LIKE '%…%'`) on a large table with a sort calls `NoIndexOptimizations()` first. A text can't seek; without the grouping the database can walk an index of the sort looking for the few matching rows, all of it when none does. An unsorted search with `Take` doesn't need it.
+* A startup that registers the provider of an index with `decimal`, `double` or `float` columns calls `services.AddIndexNumberReading()` (`CrestApps.OrchardCore.YesSql.Core`). SQLite keeps 995.00 as an integer and 224.68 as a floating-point number in one column, and without that call a query that loads both rows throws. `tests/CrestApps.OrchardCore.Tests/Architecture/IndexNumberReadingArchitectureTests.cs` guards it. Read only the column you need when a list of ids is all you use.
 * A hand-written `IQuery<T>` wrapper overrides `NoIndexOptimizations()`: the interface's default returns `this` and drops the request.
 * `tests/CrestApps.OrchardCore.Tests/Architecture/IndexDeclarationArchitectureTests.cs` guards the first two rules. Add a new multi-row index type to its list.
 
@@ -495,6 +496,10 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-payment-authorizations` — how to ask a payer for a signed permission to charge a
   saved bank account or card, and how to check and count every charge against it: `IPaymentAuthorizationService`,
   payment rails, observers and the rules a module that charges follows.
+- **Example**: `.agents/skills/crestapps-ach-origination` — how a module sends or collects US dollars by ACH bank file:
+  `IAchFileService`, originator profiles, trace numbers, returns, notices of change, return rates and delivery.
+- **Example**: `.agents/skills/crestapps-bank-debits` — how a module makes, cancels, refunds or reacts to a bank debit, and
+  how an account is verified by small deposits: `IBankDebitService`, its observers and the bridge to Checkout.
 - **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
   Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
   notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.

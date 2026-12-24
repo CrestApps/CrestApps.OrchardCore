@@ -1,4 +1,4 @@
 @model ShapeViewModel<AchOriginatorProfile>
 
 <a asp-controller="AchFiles" asp-action="Index" asp-route-ProfileId="@Model.Value.ItemId" class="dropdown-item">@T["Show its files"]</a>
-<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the ACH originator {0}? Its bank account can't send bank files without one.", Html.Encode(Model.Value.Name)]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>
+<a asp-action="Delete" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the ACH originator {0}? Its bank account can't send bank files without one.", Model.Value.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

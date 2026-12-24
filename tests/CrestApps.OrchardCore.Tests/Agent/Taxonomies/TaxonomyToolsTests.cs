@@ -103,6 +103,38 @@ public sealed class TaxonomyToolsTests
         Assert.Equal(Harness.DraftTitle, json.GetProperty("displayText").GetString());
     }
 
+    /// <summary>
+    /// Verifies that saving Liquid in a term takes the permission to manage Liquid templates, as the term editor asks for:
+    /// the tool's own rule asks only for the permission to manage taxonomies.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveTaxonomyTerm_WithLiquid_NeedsThePermissionToManageLiquid(bool mayManageLiquid)
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => mayManageLiquid || permission.Name != "ManageLiquidTemplates");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveTaxonomyTermTool(), harness.Services, new()
+        {
+            ["taxonomyContentItemId"] = "tax-1",
+            ["title"] = "Offers",
+            ["content"] = new JsonObject { ["LiquidPart"] = new JsonObject { ["Liquid"] = "{{ 1 }}" } },
+        });
+
+        // Assert
+        if (mayManageLiquid)
+        {
+            Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+        }
+        else
+        {
+            Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+            harness.VerifyNothingSaved();
+        }
+    }
+
     [Fact]
     public async Task GetTaxonomyTerms_WithoutATaxonomy_ListsTheTaxonomies()
     {
@@ -427,7 +459,7 @@ public sealed class TaxonomyToolsTests
             {
                 new ContentTypeDefinitionBuilder().WithName("Taxonomy").Draftable(draftable).Versionable(draftable)
                     .WithPart("TitlePart").WithPart("AliasPart").WithPart("TaxonomyPart").Build(),
-                new ContentTypeDefinitionBuilder().WithName("Category").WithPart("TitlePart").WithPart("Category").Build(),
+                new ContentTypeDefinitionBuilder().WithName("Category").WithPart("TitlePart").WithPart("Category").WithPart("LiquidPart").Build(),
                 new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart").Build(),
             };
 

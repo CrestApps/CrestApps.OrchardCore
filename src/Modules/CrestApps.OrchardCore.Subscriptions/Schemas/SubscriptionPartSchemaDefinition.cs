@@ -51,6 +51,10 @@ public sealed class SubscriptionPartSchemaDefinition : PartSchemaDefinitionBase
                 ("SubscriptionDayDelay", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Integer | SchemaValueType.Null)
                     .Description("The number of days to delay the first recurring subscription payment.")),
+                ("TrialDays", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Integer | SchemaValueType.Null)
+                    .Minimum(0)
+                    .Description("The number of days a new subscriber has before the first charge. The agreement starts at once, with a payment method.")),
                 ("Sort", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Integer | SchemaValueType.Null)
                     .Description("The sort position for displaying the subscription.")))

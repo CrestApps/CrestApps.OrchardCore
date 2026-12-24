@@ -41,7 +41,7 @@ public sealed class ConnectionSecretReferencesTests
         var connection = new A2AConnection();
         SetSecrets(connection);
 
-        var handler = new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), new StubClock(), new PassThroughStringLocalizer<A2AConnectionHandler>());
+        var handler = new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), new StubClock(), new PassThroughStringLocalizer<A2AConnectionHandler>(), NullLogger<A2AConnectionHandler>.Instance);
 
         await handler.UpdatingAsync(new UpdatingContext<A2AConnection>(connection, JsonNode.Parse(Recipe)), TestContext.Current.CancellationToken);
 

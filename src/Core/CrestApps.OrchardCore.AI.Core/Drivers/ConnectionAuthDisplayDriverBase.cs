@@ -1,9 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
-using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
@@ -128,37 +129,31 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
     /// <summary>
     /// Applies the posted authentication fields onto the stored metadata: the fields of other authentication types are
     /// cleared, the fields of the chosen type are validated, and each secret is protected, replaced by the name of an
-    /// Orchard Core secret or, when left blank, kept. When the connection or its OAuth 2.0 token endpoint moves to another
-    /// server, the secrets have to be entered or chosen again.
+    /// Orchard Core secret or, when left blank, kept. A stored secret was entered for the stored server, so it is not kept
+    /// for another one: without a new value, nothing is applied.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="connection">The connection, which holds the names of the secrets it uses.</param>
     /// <param name="metadata">The stored authentication metadata to update.</param>
-    /// <param name="currentAddress">The stored address of the connection, or <see langword="null"/> for a new one.</param>
-    /// <param name="newAddress">The posted address of the connection.</param>
-    protected async Task ApplyAuthFieldsAsync(
+    /// <param name="storedEndpoint">The stored address of the remote server.</param>
+    /// <param name="endpoint">The posted address of the remote server, or <see langword="null"/> when it is not valid.</param>
+    /// <returns>
+    /// <see langword="false"/> when a stored secret must be entered again for another server. The connection and its metadata
+    /// are unchanged then and the address must not be applied either, so the editor still says that a secret is stored.
+    /// </returns>
+    protected async Task<bool> ApplyAuthFieldsAsync(
         UpdateEditorContext context,
         ConnectionAuthFieldsViewModel model,
         TModel connection,
         IConnectionAuthMetadata metadata,
-        string currentAddress,
-        string newAddress)
+        string storedEndpoint,
+        string endpoint)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(metadata);
-
-        // The editor never shows a stored secret, so whoever moves the connection may not know it. Moving it must not
-        // hand the secret to the new server.
-        var moved = ConnectionAuthServers.HasMoved(
-            metadata.AuthenticationType,
-            currentAddress,
-            metadata.OAuth2TokenEndpoint,
-            model.AuthenticationType,
-            newAddress,
-            model.OAuth2TokenEndpoint);
 
         // Only the fields of the chosen authentication type are kept; every other field is cleared.
         var values = new ConnectionAuthValues
@@ -171,12 +166,17 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         var certificate = default(StoredSecret);
         var certificatePassword = default(StoredSecret);
 
+        // The editor never shows a stored secret, so whoever moves the connection may not know it. Moving it must not
+        // hand the secret to the new server.
+        var moved = ConnectionAuthCredentials.GetMoved(metadata.AuthenticationType, storedEndpoint, endpoint, metadata.OAuth2TokenEndpoint, model.OAuth2TokenEndpoint);
+        var mustEnterAgain = false;
+
         switch (model.AuthenticationType)
         {
             case ClientAuthenticationType.ApiKey:
                 values.ApiKeyHeaderName = model.ApiKeyHeaderName;
                 values.ApiKeyPrefix = model.ApiKeyPrefix;
-                apiKey = await ApplySecretAsync(context, moved, connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey), model.ApiKey, nameof(model.ApiKey), S["API key is required."]);
+                apiKey = await ApplyAsync(nameof(metadata.ApiKey), metadata.ApiKey, model.ApiKey, S["API key"], S["API key is required."]);
                 break;
 
             case ClientAuthenticationType.Basic:
@@ -186,12 +186,12 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
                 }
 
                 values.BasicUsername = model.BasicUsername;
-                basicPassword = await ApplySecretAsync(context, moved, connection.GetStoredSecret(nameof(metadata.BasicPassword), metadata.BasicPassword), model.BasicPassword, nameof(model.BasicPassword), S["Password is required."]);
+                basicPassword = await ApplyAsync(nameof(metadata.BasicPassword), metadata.BasicPassword, model.BasicPassword, S["Password"], S["Password is required."]);
                 break;
 
             case ClientAuthenticationType.OAuth2ClientCredentials:
                 ApplyOAuth2CommonFields(context, model, values);
-                clientSecret = await ApplySecretAsync(context, moved, connection.GetStoredSecret(nameof(metadata.OAuth2ClientSecret), metadata.OAuth2ClientSecret), model.OAuth2ClientSecret, nameof(model.OAuth2ClientSecret), S["Client secret is required."]);
+                clientSecret = await ApplyAsync(nameof(metadata.OAuth2ClientSecret), metadata.OAuth2ClientSecret, model.OAuth2ClientSecret, S["Client secret"], S["Client secret is required."]);
                 break;
 
             case ClientAuthenticationType.OAuth2PrivateKeyJwt:
@@ -199,18 +199,34 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
                 values.OAuth2KeyId = model.OAuth2KeyId;
 
                 // A key in PEM format keeps its line breaks, which the single-line editor of a secret would drop.
-                values.OAuth2PrivateKey = CredentialEditor.ApplyProtected(context, _serviceProvider, _protectionPurpose, metadata.OAuth2PrivateKey, model.OAuth2PrivateKey, moved, Prefix, nameof(model.OAuth2PrivateKey), S, S["Private key is required."]);
+                var keepsPrivateKey = !moved.Contains(nameof(metadata.OAuth2PrivateKey));
+                values.OAuth2PrivateKey = _serviceProvider.GetRequiredService<IDataProtectionProvider>().ApplySecret(_protectionPurpose, keepsPrivateKey ? metadata.OAuth2PrivateKey : null, model.OAuth2PrivateKey);
+
+                if (!keepsPrivateKey && ProtectedSettingExtensions.HasSecret(metadata.OAuth2PrivateKey) && !ProtectedSettingExtensions.HasSecret(values.OAuth2PrivateKey))
+                {
+                    RequireAgain(nameof(model.OAuth2PrivateKey), S["Private key (PEM)"], canRemove: false);
+                }
+                else if (!ProtectedSettingExtensions.HasSecret(values.OAuth2PrivateKey))
+                {
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2PrivateKey), S["Private key is required."]);
+                }
+
                 break;
 
             case ClientAuthenticationType.OAuth2Mtls:
                 ApplyOAuth2CommonFields(context, model, values);
-                certificate = await ApplySecretAsync(context, moved, connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificate), metadata.OAuth2ClientCertificate), model.OAuth2ClientCertificate, nameof(model.OAuth2ClientCertificate), S["Client certificate is required."]);
-                certificatePassword = await ApplySecretAsync(context, moved, connection.GetStoredSecret(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword), model.OAuth2ClientCertificatePassword, nameof(model.OAuth2ClientCertificatePassword), requiredMessage: null, model.RemoveOAuth2ClientCertificatePassword);
+                certificate = await ApplyAsync(nameof(metadata.OAuth2ClientCertificate), metadata.OAuth2ClientCertificate, model.OAuth2ClientCertificate, S["Client certificate (Base64 PFX)"], S["Client certificate is required."]);
+                certificatePassword = await ApplyAsync(nameof(metadata.OAuth2ClientCertificatePassword), metadata.OAuth2ClientCertificatePassword, model.OAuth2ClientCertificatePassword, S["Certificate password"], requiredMessage: null, model.RemoveOAuth2ClientCertificatePassword);
                 break;
 
             case ClientAuthenticationType.CustomHeaders:
                 ApplyCustomHeaders(context, model, values);
                 break;
+        }
+
+        if (mustEnterAgain)
+        {
+            return false;
         }
 
         values.ApiKey = apiKey.ProtectedValue;
@@ -225,10 +241,55 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         connection.SetSecretName(nameof(metadata.OAuth2ClientSecret), clientSecret.SecretName);
         connection.SetSecretName(nameof(metadata.OAuth2ClientCertificate), certificate.SecretName);
         connection.SetSecretName(nameof(metadata.OAuth2ClientCertificatePassword), certificatePassword.SecretName);
-    }
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, bool moved, StoredSecret existing, SecretInputViewModel posted, string fieldName, LocalizedString requiredMessage, bool remove = false)
-        => CredentialEditor.ApplySecretAsync(context, _serviceProvider, _protectionPurpose, existing, posted, moved, Prefix, fieldName, S, requiredMessage, remove);
+        return true;
+
+        // The field of a credential has the name the credential has in the metadata.
+        async Task<StoredSecret> ApplyAsync(string name, string protectedValue, SecretInputViewModel posted, LocalizedString label, LocalizedString requiredMessage, bool remove = false)
+        {
+            var stored = connection.GetStoredSecret(name, protectedValue);
+            var isMoved = moved.Contains(name);
+            var value = await _serviceProvider.ApplySecretAsync(_protectionPurpose, isMoved ? default : stored, posted, context.Updater.ModelState, $"{Prefix}.{name}", remove);
+
+            if (value.IsSet)
+            {
+                return value;
+            }
+
+            if (isMoved && stored.IsSet && !remove)
+            {
+                RequireAgain(name, label, canRemove: requiredMessage is null);
+            }
+            else if (requiredMessage is not null)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, name, requiredMessage);
+            }
+
+            return value;
+        }
+
+        void RequireAgain(string name, LocalizedString label, bool canRemove)
+        {
+            mustEnterAgain = true;
+
+            var endpointMoved = CredentialDestination.IsAnotherServer(storedEndpoint, endpoint);
+
+            // An address that is not valid has its own error, and so has a secret the person may not choose.
+            if (!Uri.TryCreate(endpointMoved ? endpoint : model.OAuth2TokenEndpoint, UriKind.Absolute, out _) ||
+                (context.Updater.ModelState.TryGetValue($"{Prefix}.{name}", out var entry) && entry.Errors.Count > 0))
+            {
+                return;
+            }
+
+            context.Updater.ModelState.AddModelError(Prefix, name, (endpointMoved, canRemove) switch
+            {
+                (true, false) => S["The endpoint is on another server now. Enter '{0}' for that server.", label.Value],
+                (true, true) => S["The endpoint is on another server now. Enter '{0}' for that server, or remove the saved one.", label.Value],
+                (false, false) => S["The token endpoint is on another server now. Enter '{0}' for that server.", label.Value],
+                (false, true) => S["The token endpoint is on another server now. Enter '{0}' for that server, or remove the saved one.", label.Value],
+            });
+        }
+    }
 
     private void ApplyOAuth2CommonFields(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, ConnectionAuthValues metadata)
     {

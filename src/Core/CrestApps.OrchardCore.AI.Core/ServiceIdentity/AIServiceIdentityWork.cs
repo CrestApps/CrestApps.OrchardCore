@@ -138,7 +138,7 @@ public static class AIServiceIdentityWork
         }
 
         var copy = properties.DeepClone().AsObject();
-        copy.Remove(roleNameProperty);
+        AIServiceIdentityWorkflows.Remove(copy, roleNameProperty);
 
         return copy.ToJsonString();
     }

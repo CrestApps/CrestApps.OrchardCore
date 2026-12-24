@@ -88,10 +88,12 @@ public sealed class SaveContentItemAuthorizationTests
     [Fact]
     public async Task AnUpdate_ThatIsNotValid_IsUndone_AndKeepsTheOtherWorkOfTheMessage()
     {
-        // Arrange
+        // Arrange: the copy is valid, and the handlers of the update make the item invalid.
         var invalid = new ContentValidateResult();
         invalid.Fail(new ValidationResult("A title is required."));
-        _contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(invalid);
+        _contentManager.SetupSequence(manager => manager.ValidateAsync(It.IsAny<ContentItem>()))
+            .ReturnsAsync(new ContentValidateResult())
+            .ReturnsAsync(invalid);
         using var services = CreateServices((_, _) => true);
 
         // Act
@@ -103,6 +105,32 @@ public sealed class SaveContentItemAuthorizationTests
         _session.Verify(session => session.ResetAsync(), Times.Once);
         _contentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
         _contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Verifies that content a content type has no place for is refused, even for someone who may do everything: Orchard Core
+    /// asks for the permission to manage Liquid by the parts of the type, but keeps every part, so the Liquid would run once
+    /// the part is added. The same holds for an item nested in the page, and for a name given twice in different casing.
+    /// </summary>
+    [Theory]
+    [InlineData("""{ "ContentType": "Page", "LiquidPart": { "Liquid": "{{ 1 }}" } }""", "LiquidPart")]
+    [InlineData("""{ "ContentItemId": "page-1", "liquidpart": { "liquid": "{{ 1 }}" } }""", "liquidpart")]
+    [InlineData("""{ "ContentType": "Page", "FlowPart": { "Body": { "Liquid": "{{ 1 }}" } } }""", "Body")]
+    [InlineData("""{ "ContentType": "Page", "FlowPart": { "Widgets": [ { "ContentType": "Quote", "LiquidPart": { "Liquid": "{{ 1 }}" } } ] } }""", "LiquidPart")]
+    [InlineData("""{ "ContentType": "Page", "FlowPart": { "Widgets": [ { "ContentType": "Gone", "LiquidPart": { "Liquid": "{{ 1 }}" } } ] } }""", "Gone")]
+    [InlineData("""{ "ContentType": "Page", "FlowPart": { "Widgets": [ { "ContentType": "Quote", "contentType": "Page" } ] } }""", "contentType")]
+    public async Task ContentTheTypeHasNoPlaceFor_SavesNothing(string payload, string named)
+    {
+        // Arrange
+        using var services = CreateServices((_, _) => true);
+
+        // Act
+        var result = await SaveAsync(services, payload, isDraft: true);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains($"'{named}'", result, StringComparison.Ordinal);
+        VerifyNothingSaved();
     }
 
     private static Task<string> SaveAsync(IServiceProvider services, string payload, bool isDraft)
