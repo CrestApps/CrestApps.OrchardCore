@@ -48,7 +48,7 @@ Signing in merges the guest cart into the user's cart: lines of the same product
 | --- | --- | --- |
 | `AddToCart` | The quantity, the price choice when a product has several one-time prices, and **Add to cart** | The **Actions** zone of the product's `ProductAction` display, so on listing cards and product pages |
 | `Cart` | The cart page at `/cart`, with each line, its price, a quantity box, a remove button and the subtotal | `CartController` |
-| `CartLink` | A cart link with the item count | The `Navbar` shape, beside the user menu, in themes that render it (TheTheme does; TheAgencyTheme and TheBlogTheme don't) |
+| `CartLink` | A cart link with the item count | The `Navbar` shape, beside the user menu, in themes that render it (the [CrestApps Theme](theming.md) and TheTheme do; TheAgencyTheme and TheBlogTheme don't) |
 
 Each shape can be overridden in Razor or Liquid. A theme hides the cart link with an empty `CartLink` template.
 
