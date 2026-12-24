@@ -30,6 +30,37 @@ public class AgreementEntitlementsViewModel
     /// </summary>
     [BindNever]
     public IReadOnlyList<EntitlementBalance> Balances { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the currency of the amounts of money; empty when the agreement has none.
+    /// </summary>
+    [BindNever]
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day work logged late for an agreement that ended is recorded; <see langword="null"/> when
+    /// that day is over.
+    /// </summary>
+    [BindNever]
+    public DateOnly? LateWorkUntil { get; set; }
+
+    /// <summary>
+    /// Gets or sets which terms a feature bills; the others are offered only where the agreement has them.
+    /// </summary>
+    [BindNever]
+    public AgreementBillingOptions Billing { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets whether the entitlements are an agreement's, whose periods and purchases have dates, and not a type's.
+    /// </summary>
+    [BindNever]
+    public bool HasDates { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the person may see prices.
+    /// </summary>
+    [BindNever]
+    public bool ShowMoney { get; set; }
 }
 
 /// <summary>
@@ -61,6 +92,11 @@ public class EntitlementRowViewModel
     /// Gets or sets the period.
     /// </summary>
     public EntitlementPeriod Period { get; set; } = EntitlementPeriod.Month;
+
+    /// <summary>
+    /// Gets or sets the first day it counts; empty is the agreement's first day.
+    /// </summary>
+    public DateOnly? From { get; set; }
 
     /// <summary>
     /// Gets or sets the rollover mode.

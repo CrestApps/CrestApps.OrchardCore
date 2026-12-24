@@ -227,6 +227,11 @@ public sealed class RecurringPlansAdminController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
+        if (IsManagedElsewhere(plan))
+        {
+            return await RefuseAsync(itemId);
+        }
+
         return View(await PrepareAsync(Build(plan), plan));
     }
 
@@ -252,6 +257,11 @@ public sealed class RecurringPlansAdminController : Controller
         if (plan.Status is RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled)
         {
             return RedirectToAction(nameof(Detail), new { itemId });
+        }
+
+        if (IsManagedElsewhere(plan))
+        {
+            return await RefuseAsync(itemId);
         }
 
         return await SaveAsync(plan, model, submit, isNew: false);
@@ -292,6 +302,7 @@ public sealed class RecurringPlansAdminController : Controller
             Plan = plan,
             Upcoming = plan.Status is RecurringPlanStatus.Draft or RecurringPlanStatus.Active ? _service.GetUpcoming(plan, 6) : [],
             CanManage = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageRecurringInvoices),
+            IsManagedElsewhere = IsManagedElsewhere(plan),
             Meters = meters,
         });
     }
@@ -358,6 +369,11 @@ public sealed class RecurringPlansAdminController : Controller
             return NotFound();
         }
 
+        if (IsManagedElsewhere(plan))
+        {
+            return await RefuseAsync(itemId);
+        }
+
         if (plan.Status != RecurringPlanStatus.Draft)
         {
             await _notifier.WarningAsync(H["Only a draft plan can be deleted. Cancel it instead."]);
@@ -378,7 +394,24 @@ public sealed class RecurringPlansAdminController : Controller
             return Forbid();
         }
 
+        if (await FindAsync(itemId) is { } plan && IsManagedElsewhere(plan))
+        {
+            return await RefuseAsync(itemId);
+        }
+
         return await CompleteAsync(await command(), itemId, success);
+    }
+
+    // A plan whose lines another feature writes, such as an agreement's, follows that feature's record: changed here, it
+    // would be changed back, or bill what was not agreed.
+    private bool IsManagedElsewhere(RecurringPlan plan)
+        => HttpContext.RequestServices.GetServices<IRecurringPlanSource>().Any(source => string.Equals(source.Name, plan.Source, StringComparison.Ordinal));
+
+    private async Task<IActionResult> RefuseAsync(string itemId)
+    {
+        await _notifier.WarningAsync(H["This plan follows the record it bills, such as an agreement. Change that record instead."]);
+
+        return RedirectToAction(nameof(Detail), new { itemId });
     }
 
     private async Task<IActionResult> CompleteAsync(RecurringPlanResult result, string itemId, LocalizedHtmlString success)

@@ -20,7 +20,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents.Access;
 
 /// <summary>
 /// Finds the content item that an ID, a URL, a path, an alias or a handle names, and checks the permission to view it on
-/// the version the tool returns. When the call asks for the translations, it checks each of them too.
+/// the version the tool returns. Someone who may view the item but not preview or edit it gets only its published version,
+/// and an item that was never published is not found. The translations the call asks for follow the same rule.
 /// </summary>
 internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatch>
 {
@@ -73,7 +74,7 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
 
         if (hasId)
         {
-            return await GetAsync(contentItemId.Trim(), match: new ContentItemMatch(null, null));
+            return await GetAsync(context, contentItemId.Trim(), new ContentItemMatch(null, null));
         }
 
         handle = handle.Trim();
@@ -90,7 +91,7 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
 
             return contentItemId is null
                 ? homepage
-                : await GetAsync(contentItemId, homepage);
+                : await GetAsync(context, contentItemId, homepage);
         }
 
         var handleManager = context.Services.GetRequiredService<IContentHandleManager>();
@@ -101,7 +102,7 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
 
             if (!string.IsNullOrEmpty(contentItemId))
             {
-                return await GetAsync(contentItemId, new ContentItemMatch(null, null, handle, candidate));
+                return await GetAsync(context, contentItemId, new ContentItemMatch(null, null, handle, candidate));
             }
         }
 
@@ -117,15 +118,19 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
             return true;
         }
 
-        var readsPublished = context.Arguments.TryGetFirstString("version", out var version) &&
-            string.Equals(version.Trim(), PublishedVersion, StringComparison.OrdinalIgnoreCase);
-
-        return await AuthorizationService.AuthorizeAsync(context.User, Permission, readsPublished ? record.Published ?? record.Current : record.Current) &&
-            await MaySeeTheTranslationsAsync(context, readsPublished ? record.Published ?? record.Current : record.Current);
+        return await AuthorizationService.AuthorizeAsync(context.User, Permission, GetRequestedVersion(context, record));
     }
 
-    // The answer can name each translation of the item, with its title and state, so the caller must be allowed to see all of them.
-    private async Task<bool> MaySeeTheTranslationsAsync(AIToolAccessContext context, ContentItem contentItem)
+    private static ContentItem GetRequestedVersion(AIToolAccessContext context, ContentItemMatch match)
+    {
+        return context.Arguments.TryGetFirstString("version", out var version) &&
+            string.Equals(version.Trim(), PublishedVersion, StringComparison.OrdinalIgnoreCase)
+            ? match.Published ?? match.Current
+            : match.Current;
+    }
+
+    // The answer names each translation of the item, with its title and state, so those the caller may not see are left out.
+    private async Task<IReadOnlyList<ContentItem>> GetVisibleTranslationsAsync(AIToolAccessContext context, ContentItem contentItem)
     {
         if (!AgentToolArguments.TryReadStrings(context.Arguments, "include", out var include) ||
             include?.Any(value => string.Equals(value, GetContentItemTool.LocalizationsInclude, StringComparison.OrdinalIgnoreCase)) != true ||
@@ -133,24 +138,33 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
             !contentItem.TryGet<LocalizationPart>(out var localizationPart) ||
             string.IsNullOrEmpty(localizationPart.LocalizationSet))
         {
-            return true;
+            return null;
         }
 
-        // The tool shows the latest version of each translation, else another one.
-        var translations = (await localizationManager.GetItemsForSetAsync(localizationPart.LocalizationSet))
-            .GroupBy(item => item.ContentItemId)
-            .Select(group => group.FirstOrDefault(item => item.Latest) ?? group.First());
+        var visible = new List<ContentItem>();
 
-        foreach (var translation in translations)
+        foreach (var translation in (await localizationManager.GetItemsForSetAsync(localizationPart.LocalizationSet)).GroupBy(item => item.ContentItemId))
         {
-            if (!await AuthorizationService.AuthorizeAsync(context.User, Permission, translation))
+            var versions = translation.ToList();
+            var current = GetCurrentVersion(versions);
+
+            if (!current.Published && !await ContentItemDrafts.MaySeeAsync(AuthorizationService, context.User, current))
             {
-                return false;
+                versions.RemoveAll(version => !version.Published);
+            }
+
+            if (versions.Count > 0 && await AuthorizationService.AuthorizeAsync(context.User, Permission, GetCurrentVersion(versions)))
+            {
+                visible.AddRange(versions);
             }
         }
 
-        return true;
+        return visible;
     }
+
+    // The tool shows the latest version of each translation, else another one.
+    private static ContentItem GetCurrentVersion(List<ContentItem> versions)
+        => versions.Find(version => version.Latest) ?? versions[0];
 
     /// <inheritdoc/>
     protected override string GetRefusal(AIToolAccessContext context)
@@ -168,17 +182,25 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
             : $"The user may see no content item with the handle '{handle}'. A path is matched by the Autoroute feature and an alias by the Alias feature; a content item that was never published has no path yet. Use listContentItems to find it.";
     }
 
-    private async Task<ContentItemMatch> GetAsync(string contentItemId, ContentItemMatch match)
+    private async Task<ContentItemMatch> GetAsync(AIToolAccessContext context, string contentItemId, ContentItemMatch match)
     {
+        var published = await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
+        var latest = await _contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+
+        if (latest is { Published: false } && !await ContentItemDrafts.MaySeeAsync(AuthorizationService, context.User, latest))
+        {
+            latest = published;
+        }
+
         match = match with
         {
-            Published = await _contentManager.GetAsync(contentItemId, VersionOptions.Published),
-            Latest = await _contentManager.GetAsync(contentItemId, VersionOptions.Latest),
+            Published = published,
+            Latest = latest,
         };
 
         return match.Current is null
             ? null
-            : match;
+            : match with { Localizations = await GetVisibleTranslationsAsync(context, GetRequestedVersion(context, match)) };
     }
 
     /// <summary>

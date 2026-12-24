@@ -1,7 +1,7 @@
 ---
 sidebar_label: Extending Tickets
 title: Extending Tickets
-description: "The extension points other modules use: ticket observers, actions and reply templates on the ticket page, panels, the ticket and access services, and the board service."
+description: "Extend Tickets with observers, actions, reply templates and panels on the ticket page, and use the ticket, access and board services."
 ---
 
 | To | Use |

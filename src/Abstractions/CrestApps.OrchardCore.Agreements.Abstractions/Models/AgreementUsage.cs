@@ -12,6 +12,14 @@ public sealed class AgreementUsage
     public string Source { get; set; }
 
     /// <summary>
+    /// Gets or sets the entry's own id at its provider, such as a time entry's: the same when the entry is moved, changed
+    /// or finished again, and the same for every piece of an entry that was split. A closed period keeps what it counted by
+    /// it, so later periods count only what the entry gained since. Without it an entry is known by <see cref="SourceRef"/>
+    /// and <see cref="StartUtc"/>, and one that starts at another time is another entry.
+    /// </summary>
+    public string EntryId { get; set; }
+
+    /// <summary>
     /// Gets or sets what the usage was spent on, in the provider's terms, such as <c>Ticket:4k...</c>.
     /// </summary>
     public string SourceRef { get; set; }
@@ -22,7 +30,8 @@ public sealed class AgreementUsage
     public string Description { get; set; }
 
     /// <summary>
-    /// Gets or sets the person who did the work, if any.
+    /// Gets or sets the person who did the work, if any. Time that person deleted and logged again, for the same
+    /// <see cref="SourceRef"/> and day, isn't counted twice; without a person it is.
     /// </summary>
     public string UserId { get; set; }
 

@@ -2,7 +2,7 @@
 sidebar_label: Email
 sidebar_position: 4
 title: Email Channel and Email Automation
-description: Send and receive email in the Omnichannel Messaging workspace, route inbound email to agents, queues or an AI agent, and run automated email campaigns, with any email provider.
+description: "Send and receive email in the Messaging workspace, route it to agents, queues or AI, and run automated campaigns with any provider."
 ---
 
 | | |
@@ -91,7 +91,7 @@ The route is `POST ~/api/omnichannel/email/inbound/{provider}?key=…`. The key 
 | Provider | `{provider}` | Set up in the provider |
 | --- | --- | --- |
 | SendGrid | `sendgrid` | **Settings** → **Inbound Parse**: add the receiving domain and the webhook address. Ticking **POST the raw, full MIME message** is recommended. |
-| Mailgun | `mailgun` | **Receiving** → **Routes**: a route whose action is `forward("…webhook address…")`. The parsed fields are read, and the raw message (`body-mime`) when the forwarding address ends in `mime`. Paste the **HTTP webhook signing key** in the site's inbound email settings so every call's signature is checked; until it is set, every unsigned call is logged as a warning. |
+| Mailgun | `mailgun` | **Receiving** → **Routes**: a route whose action is `forward("…webhook address…")`. The parsed fields are read, and the raw message (`body-mime`) when the forwarding address ends in `mime`. Paste the **HTTP webhook signing key** in the site's inbound email settings so every call's signature is checked; until it is set, every unsigned call is logged as a warning. While a key is set but can't be read, because its [secret](../modules/credentials-and-secrets.md) was deleted for example, every call is refused. |
 | Postmark | `postmark` | The inbound stream's **Webhook** setting. |
 | Amazon SES | `ses` | A receipt rule with an **SNS** action whose **encoding** is UTF-8 or Base64, and an HTTPS subscription of that topic to the webhook address. The subscription is confirmed automatically. List the topic ARN under **Allowed Amazon SNS topics** to refuse any other topic; until the list is set, every call is logged as a warning. |
 | Raw MIME | `mime` | Anything that can relay the raw RFC 822 message: a Cloudflare Email Worker, an AWS Lambda, a mail server's pipe-to-script. Post the message as the body, or as an `email` form field or file. Pass the envelope recipient as the `to` query value or the `X-Envelope-To` header when the headers may not name the address (a Bcc). |
@@ -183,7 +183,7 @@ With **Email Omnichannel Automation** on:
 Anybody can write to an address, so automated replies have safeguards:
 
 - The subject of the customer's email reaches the AI inside the customer's own message, on one line of at most 200 characters, never as an instruction.
-- The AI profile's own tools are not offered on an automated email reply. The only tool is the transfer to a person, when one is available.
+- Only the profile's tools that a caller who is not signed in may call are offered: tools marked safe for anonymous callers, and tools whose permission the **Anonymous** role holds. Tool instances, MCP tools and agents need their own permission for the Anonymous role. The transfer to a person is added when one is available. The tools run for the customer, as an anonymous caller. Text messages follow the same rule.
 - A message that reaches the AI twice (a provider's redelivery under the same `Message-ID`) is answered once.
 - The AI sends at most five messages in a conversation within an hour, its opening email and follow-ups included. Past that it stops replying and hands the conversation to a person when one is available, so two automated mailboxes never write to each other forever.
 - When the check of whether a reply is warranted cannot decide (no chat deployment, a failed call), the AI sends nothing. It hands the conversation to a person when one is available; otherwise the message stays owed, and the lost-reply recovery may try again while it is recent.

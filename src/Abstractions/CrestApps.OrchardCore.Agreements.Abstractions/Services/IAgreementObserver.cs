@@ -3,7 +3,10 @@ using CrestApps.OrchardCore.Agreements.Models;
 namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
-/// Hears about agreements: when one is about to end, and when one passes a share of its hours.
+/// Hears about agreements. Every call comes after the change is saved, in a scope of its own that is saved when the call
+/// returns: an observer that fails stops no other and is called again later, with growing delays, until it succeeds or the
+/// notice is given up. A call can come twice when the site stops between the observer's save and the notice's, so an
+/// observer that must act once keys what it writes, such as by <see cref="AgreementClosedPeriod.Id"/>.
 /// </summary>
 public interface IAgreementObserver
 {
@@ -26,13 +29,24 @@ public interface IAgreementObserver
     Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Called after an agreement moves to another state.
+    /// Called after an agreement is added, by the editor, a recipe, an import or a renewal. One can be added already in
+    /// force: read its <see cref="Agreement.Status"/>, for no change of state is told for it.
     /// </summary>
-    /// <param name="agreement">The agreement, in its new state.</param>
-    /// <param name="from">The state it left.</param>
+    /// <param name="agreement">The agreement.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
-    Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
+    Task OnCreatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after an agreement moves to another state.
+    /// </summary>
+    /// <param name="agreement">The agreement, as it is now.</param>
+    /// <param name="from">The state it left.</param>
+    /// <param name="to">The state it moved to, which it may have left again since.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>
@@ -55,6 +69,18 @@ public interface IAgreementObserver
         => Task.CompletedTask;
 
     /// <summary>
+    /// Called once when an agreement that renews on its own couldn't be renewed at its end, so it expired, or when the
+    /// proposal that renews it couldn't be sent by the site, before its end or after it. Whoever looks after it renews it by
+    /// hand, or lets it end.
+    /// </summary>
+    /// <param name="agreement">The agreement. It may not have ended yet.</param>
+    /// <param name="reason">Why it couldn't.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnRenewalFailedAsync(Agreement agreement, string reason, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Called after an agreement is amended.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
@@ -73,6 +99,29 @@ public interface IAgreementObserver
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task OnThresholdReachedAsync(Agreement agreement, AgreementEntitlement entitlement, int percent, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called once when a period of an entitlement closes, some days after its end or, for the last one, after the
+    /// agreement ended. The period never changes again, so its overage can be billed. Periods that ended before the site
+    /// kept the agreement are closed without a call (<see cref="AgreementClosedPeriod.IsHistory"/>).
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="period">The closed period, with its terms and figures.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnPeriodClosedAsync(Agreement agreement, AgreementClosedPeriod period, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called once when usage was logged for a closed period of an agreement that ended, which no renewal goes on to
+    /// count. Its overage can be billed; a later entry gets an adjustment and a call of its own.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <param name="adjustment">The late usage, with what was covered and what wasn't.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnLateUsageAsync(Agreement agreement, AgreementLateAdjustment adjustment, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>

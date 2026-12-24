@@ -31,6 +31,10 @@ public sealed class SetUserRolesTool : AIFunction
           "type": "string",
           "description": "The ID of the user, from listUsers or getUser."
         },
+        "userName": {
+          "type": "string",
+          "description": "The user name of that user, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose roles change."
+        },
         "add": {
           "type": "array",
           "description": "The exact names of the roles to give the user, from listRoles.",
@@ -47,7 +51,8 @@ public sealed class SetUserRolesTool : AIFunction
         }
       },
       "required": [
-        "userId"
+        "userId",
+        "userName"
       ],
       "additionalProperties": false
     }
@@ -87,6 +92,13 @@ public sealed class SetUserRolesTool : AIFunction
         if (error is not null)
         {
             return error;
+        }
+
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
+        {
+            return "Nothing was changed: userName does not match the user with this ID. Read the user with getUser and give its user name.";
         }
 
         // The role editor lets an administrator change their own roles. A chat must not: one sentence could lock the

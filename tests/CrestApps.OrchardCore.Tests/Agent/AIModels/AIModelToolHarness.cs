@@ -13,6 +13,8 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Speech;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.Tests.AI.ServiceIdentity;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using CrestApps.OrchardCore.Tests.Agent.Media;
 using Microsoft.AspNetCore.Authorization;
@@ -64,6 +66,11 @@ internal sealed class AIModelToolHarness
 
     public InMemoryMediaFileStore Media { get; } = new();
 
+    /// <summary>
+    /// Whether work can run as a role, such as "Support", which the caller may not choose.
+    /// </summary>
+    public bool HasRoles { get; set; }
+
     public ServiceProvider Build()
     {
         var services = AgentToolTestContext.CreateServices(SignedIn);
@@ -83,6 +90,11 @@ internal sealed class AIModelToolHarness
         services.AddSingleton(CreateCapabilityService());
         services.AddSingleton(CreateVoiceLibraryResolver());
         services.AddSingleton<IMediaFileStore>(Media);
+
+        if (HasRoles)
+        {
+            services.AddSingleton(AIServiceIdentityTests.CreateServices().GetRequiredService<AIServiceIdentityRoles>());
+        }
 
         services.Configure<AIOptions>(options =>
         {

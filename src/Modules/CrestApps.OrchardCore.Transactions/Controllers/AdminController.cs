@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -54,6 +55,8 @@ public sealed class AdminController : Controller
     private readonly IDisplayManager<Transaction> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly ILocalClock _localClock;
+    private readonly IPartyMembershipService _membership;
+    private readonly IPartyBillingProfileService _billingProfiles;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -76,6 +79,8 @@ public sealed class AdminController : Controller
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="localizerFactory">The localizer factory that translates the registered transaction sources' names.</param>
     /// <param name="reminderService">The optional reminder service, available only when the Transaction Reminders feature is enabled.</param>
+    /// <param name="membership">The optional service that tells who manages the billing of the party that owes a transaction.</param>
+    /// <param name="billingProfiles">The optional service that keeps the billing e-mail address of a party.</param>
     public AdminController(
         ITransactionManager transactionManager,
         ITransactionCommandService commandService,
@@ -91,8 +96,12 @@ public sealed class AdminController : Controller
         IHtmlLocalizer<AdminController> htmlLocalizer,
         IStringLocalizer<AdminController> stringLocalizer,
         IStringLocalizerFactory localizerFactory,
-        ITransactionReminderService reminderService = null)
+        ITransactionReminderService reminderService = null,
+        IPartyMembershipService membership = null,
+        IPartyBillingProfileService billingProfiles = null)
     {
+        _membership = membership;
+        _billingProfiles = billingProfiles;
         _transactionManager = transactionManager;
         _commandService = commandService;
         _reminderService = reminderService;
@@ -285,11 +294,13 @@ public sealed class AdminController : Controller
                 return RedirectToAction(nameof(Detail), new { itemId });
             }
 
-            await _notifier.SuccessAsync(H["A payment reminder was sent to the transaction owner."]);
+            await _notifier.SuccessAsync(await GoesToBillingContactsAsync(transaction)
+                ? H["A payment reminder was sent to the payer's billing contacts."]
+                : H["A payment reminder was sent to the transaction owner."]);
         }
         else
         {
-            await _notifier.WarningAsync(H["The reminder could not be sent. The owner may not have a notification channel configured."]);
+            await _notifier.WarningAsync(H["The reminder could not be sent. Whoever pays this transaction may have no e-mail address or notification channel."]);
         }
 
         return RedirectToAction(nameof(Detail), new { itemId });
@@ -407,10 +418,28 @@ public sealed class AdminController : Controller
     }
 
     /// <summary>
-    /// Cancels the scheduled charge of the owner's saved card, so the owner pays the balance themselves.
+    /// Closes a payment the provider never answered, once a person found that no money was taken, so the balance can be
+    /// paid again.
     /// </summary>
     /// <param name="itemId">The transaction identifier.</param>
-    /// <param name="charges">The saved card charges.</param>
+    [HttpPost]
+    public async Task<IActionResult> PaymentNotTaken(string itemId)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, TransactionsPermissions.ManageTransactions))
+        {
+            return Forbid();
+        }
+
+        var result = await _commandService.ConfirmPaymentNotTakenAsync(itemId);
+
+        return await CompleteAsync(result, itemId, H["The payment was closed as not taken. The balance can be paid again."]);
+    }
+
+    /// <summary>
+    /// Cancels the scheduled charge of the owner's saved payment method, so the owner pays the balance themselves.
+    /// </summary>
+    /// <param name="itemId">The transaction identifier.</param>
+    /// <param name="charges">The scheduled charges.</param>
     [HttpPost]
     public async Task<IActionResult> CancelAutoCharge(string itemId, [FromServices] ISavedPaymentMethodChargeService charges)
     {
@@ -491,7 +520,9 @@ public sealed class AdminController : Controller
 
         var result = await _commandService.SendInvoiceAsync(itemId);
 
-        return await CompleteAsync(result, itemId, H["The invoice was sent to the transaction owner."]);
+        return await CompleteAsync(result, itemId, result.Transaction is { } sent && await GoesToBillingContactsAsync(sent)
+            ? H["The invoice was sent to the payer's billing contacts."]
+            : H["The invoice was sent to the transaction owner."]);
     }
 
     /// <summary>
@@ -530,6 +561,10 @@ public sealed class AdminController : Controller
     }
 
     // Shows what came of a command: not found, each reason it was refused, or the success message.
+    // Someone else than the owner is asked to pay what their buyer ordered.
+    private async Task<bool> GoesToBillingContactsAsync(Transaction transaction)
+        => (await TransactionBillingContacts.GetAsync(transaction, _membership, _billingProfiles, HttpContext?.RequestAborted ?? default)).Count > 0;
+
     private async Task<IActionResult> CompleteAsync(TransactionCommandResult result, string itemId, LocalizedHtmlString success)
     {
         if (result.Transaction is null)

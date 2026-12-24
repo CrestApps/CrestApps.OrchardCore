@@ -70,8 +70,17 @@ public sealed class EstimatePortalService
         return (await GetPartiesAsync(userId, cancellationToken)).Contains(party) ? estimate : null;
     }
 
-    private static bool IsSent(Estimate estimate)
-        => estimate.Status is not EstimateStatus.Draft and not EstimateStatus.PendingApproval;
+    /// <summary>
+    /// Tells whether the customer may see an estimate: it was sent. A draft that was canceled never was.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <returns>Whether it was sent.</returns>
+    public static bool IsSent(Estimate estimate)
+    {
+        ArgumentNullException.ThrowIfNull(estimate);
+
+        return estimate.Status is not EstimateStatus.Draft && estimate.SentUtc is not null;
+    }
 
     private async Task<List<PartyRef>> GetPartiesAsync(string userId, CancellationToken cancellationToken)
         => string.IsNullOrEmpty(userId)

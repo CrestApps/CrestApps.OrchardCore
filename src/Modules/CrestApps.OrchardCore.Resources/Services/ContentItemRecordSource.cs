@@ -53,6 +53,12 @@ internal sealed class ContentItemRecordSource : IRecordSource
     public async Task<bool> CanSearchAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
         => user is not null && await _authorizationService.AuthorizeAsync(user, CommonPermissions.ListContent);
 
+    public async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
+        => user is not null &&
+            !string.IsNullOrEmpty(id) &&
+            await _contentManager.GetAsync(id, VersionOptions.Latest) is { } item &&
+            await _authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, item);
+
     public async Task<IReadOnlyList<RecordSummary>> SearchAsync(RecordSearch search, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(search);

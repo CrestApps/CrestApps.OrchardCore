@@ -6,9 +6,6 @@
         : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.BillTo, text = Model.BillToName ?? Model.BillTo, selected = true } });
 }
 
-@* The opportunity the estimate quotes, kept as it is. *@
-<input type="hidden" asp-for="OpportunityId" />
-
 <div class="ocat-wrapper" asp-validation-class-for="BillTo">
     <label for="estimate-bill-to" class="ocat-label">@T["Customer"]</label>
     <div class="ocat-end">

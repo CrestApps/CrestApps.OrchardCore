@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.AI.Chat.ViewModels
+
+@model AIClientToolsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AllowClientTools" />
+            <label class="form-check-label" asp-for="AllowClientTools">@T["Allow tools declared by the browser"]</label>
+            <span class="hint dashed">@T["A page that chats through the AG-UI endpoint can declare tools of its own, which the page runs in the browser. When this is off (the default), the model is never offered them. Turn it on only for a page you trust: the page decides what those tools do, and anyone who can call the endpoint with this profile can declare them."]</span>
+        </div>
+    </div>
+</div>

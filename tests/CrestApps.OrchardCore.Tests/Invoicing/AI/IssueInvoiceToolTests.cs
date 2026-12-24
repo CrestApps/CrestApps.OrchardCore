@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 /// <summary>
 /// <c>issueInvoice</c> issues a draft as the Issue button does, e-mails it only to the customer's own addresses, submits
 /// a draft that needs approval when asked, and refuses what would move money or void another invoice without a preview:
-/// a draft that charges a saved card and a revision.
+/// a draft that charges a saved payment method and a revision.
 /// </summary>
 public sealed class IssueInvoiceToolTests
 {
@@ -70,7 +70,7 @@ public sealed class IssueInvoiceToolTests
         var answer = await _context.InvokeAsync(harness, new IssueInvoiceTool(), new() { ["invoice"] = draft.ItemId });
 
         // Assert
-        Assert.Contains("charges the customer's saved card", answer, StringComparison.Ordinal);
+        Assert.Contains("charges the customer's saved payment method", answer, StringComparison.Ordinal);
         Assert.Equal(InvoiceStatus.Draft, (await harness.FindInvoiceAsync(draft.ItemId)).Status);
         Assert.Empty(harness.ChargedCards);
     }

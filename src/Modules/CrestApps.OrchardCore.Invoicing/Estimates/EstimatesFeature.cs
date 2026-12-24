@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Navigation;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.AspNetCore.Builder;
@@ -46,6 +47,7 @@ public sealed class EstimatesStartup : StartupBase
     {
         services
             .AddInvoicingEstimates()
+            .AddIndexNumberReading()
             .AddIndexProvider<EstimateIndexProvider>()
             .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, EstimatePersonalDataContributor>()
             .AddDataMigration<EstimatesMigrations>()
@@ -54,6 +56,8 @@ public sealed class EstimatesStartup : StartupBase
             .AddDisplayDriver<EstimateEditViewModel, EstimateEditDisplayDriver>()
             .AddSiteDisplayDriver<EstimateApprovalSettingsDisplayDriver>()
             .AddNavigationProvider<EstimatesAdminMenu>()
+            .AddNavigationProvider<EstimatesAccountMenu>()
+            .AddScoped<EstimateConversionTargetNames>()
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Estimate, _kindTitle)
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.EstimateSent,

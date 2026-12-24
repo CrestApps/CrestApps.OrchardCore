@@ -37,6 +37,7 @@
     <PackageReference Include="OrchardCore.RateLimits.Core" />
     <PackageReference Include="OrchardCore.ResourceManagement" />
     <PackageReference Include="OrchardCore.Settings" />
+    <PackageReference Include="OrchardCore.Settings.Core" />
     <PackageReference Include="OrchardCore.Users.Abstractions" />
     <PackageReference Include="OrchardCore.Workflows.Abstractions" />
     <PackageReference Include="OrchardCore.Deployment.Abstractions" />

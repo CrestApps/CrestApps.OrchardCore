@@ -2,6 +2,7 @@
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @inject IEnumerable<CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> AISuggestionKinds
+@inject CrestApps.OrchardCore.Signatures.Services.IAssentEvidenceFactory AssentEvidenceFactory
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -15,6 +16,9 @@
     var margin = Model.Margin;
     var needsApproval = margin?.RequiresApproval == true && !Model.IsApproved;
     string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) : MoneyFormatter.Format(amount, estimate.Currency);
+
+    // Only the customer's signature accepts it, and nothing is invoiced before.
+    var needsSignature = estimate.RequiresSignature && !estimate.HasAcceptance();
     string TargetName(string target) => target is not null && Model.TargetNames.TryGetValue(target, out var name) ? name : target;
 }
 
@@ -103,22 +107,28 @@
                             <button type="submit" class="btn btn-outline-secondary">@T["E-mail it again"]</button>
                         </form>
                     }
-                    <form asp-action="Accept" asp-route-itemId="@estimate.ItemId" method="post">
-                        <label for="accept-name" class="form-label small">@T["Accepted outside the site? Record who accepted it:"]</label>
-                        <div class="input-group">
-                            <input id="accept-name" name="name" class="form-control" maxlength="255" required placeholder="@T["Name"]" />
-                            <button type="submit" class="btn btn-success">@T["Mark accepted"]</button>
-                        </div>
-                    </form>
-                    <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
-                        <div class="input-group">
-                            <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
-                            <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
-                        </div>
-                    </form>
+                    @if (!needsSignature)
+                    {
+                        <form asp-action="Accept" asp-route-itemId="@estimate.ItemId" method="post">
+                            <label for="accept-name" class="form-label small">@T["Accepted outside the site? Record who accepted it:"]</label>
+                            <div class="input-group">
+                                <input id="accept-name" name="name" class="form-control" maxlength="255" required placeholder="@T["Name"]" />
+                                <button type="submit" class="btn btn-success">@T["Mark accepted"]</button>
+                            </div>
+                        </form>
+                    }
+                    @if (Model.CanClose)
+                    {
+                        <form asp-action="Decline" asp-route-itemId="@estimate.ItemId" method="post">
+                            <div class="input-group">
+                                <input name="reason" class="form-control" maxlength="1000" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
+                                <button type="submit" class="btn btn-outline-danger">@T["Mark declined"]</button>
+                            </div>
+                        </form>
+                    }
                 }
 
-                @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
+                @if (Model.CanManage && !needsSignature && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
                 {
                     <form asp-action="Convert" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <input type="hidden" name="conversion" value="@EstimateConversion.Full" />
@@ -133,14 +143,14 @@
                     }
                 }
 
-                @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
+                @if (Model.CanManage && Model.CanClose && estimate.Status is EstimateStatus.Sent or EstimateStatus.Declined or EstimateStatus.Expired)
                 {
                     <form asp-action="Revise" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-secondary">@T["Revise"]</button>
                     </form>
                 }
 
-                @if (Model.CanManage && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
+                @if (Model.CanManage && Model.CanClose && estimate.Status is not (EstimateStatus.Draft or EstimateStatus.Canceled or EstimateStatus.Invoiced))
                 {
                     <form asp-action="Cancel" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-danger">@T["Cancel the estimate"]</button>
@@ -220,7 +230,7 @@
             </div>
         }
 
-        @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
+        @if (Model.CanManage && !needsSignature && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Invoice in part"]</div>
@@ -249,6 +259,11 @@
                     </div>
                 </form>
             </div>
+        }
+
+        @if (Model.Extensions is not null)
+        {
+            @await DisplayAsync(Model.Extensions)
         }
 
         @if (Model.Sections.Count > 0)
@@ -307,44 +322,35 @@
                 <div class="card-header">@T["Link for the customer"]</div>
                 <div class="card-body">
                     <input class="form-control form-control-sm" readonly value="@Model.ShareUrl" aria-label="@T["Link for the customer"]" onclick="this.select();" />
-                    <span class="hint">@T["The customer reads the estimate and accepts or declines it there, without signing in."]</span>
+                    <span class="hint">@T["The customer reads it and gives their answer there, without signing in."]</span>
                 </div>
             </div>
         }
 
-        @if (estimate.Signature is { } signature)
+        @if (estimate.GetAcceptanceEvidence() is { } acceptance)
         {
-            <div class="card mb-3">
-                <div class="card-header">@T["Signature"]</div>
-                <div class="card-body small">
-                    <div>@T["Signed by {0}", signature.Name]</div>
-                    <div>@((await LocalAsync(signature.SignedUtc)).ToString("g"))</div>
-                    <div class="text-muted text-break">@T["Document fingerprint (SHA-256): {0}", signature.DocumentSha256]</div>
-                    @if (!string.IsNullOrEmpty(signature.IpHash))
-                    {
-                        <div class="text-muted text-break">@T["Address hash: {0}", signature.IpHash]</div>
-                    }
-                    @if (Model.SignatureMatches)
-                    {
-                        <span class="badge text-bg-success mt-1">@T["The estimate still says what was signed"]</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-danger mt-1">@T["The estimate no longer matches what was signed"]</span>
-                    }
-                </div>
-            </div>
-        }
-        else if (estimate.Acceptance is { } acceptance)
-        {
-            <div class="card mb-3">
+            var acceptedFrom = AssentEvidenceFactory.RevealAddress(acceptance);
+
+            <div class="card mb-3" data-estimate-acceptance>
                 <div class="card-header">@T["Accepted"]</div>
                 <div class="card-body small">
-                    <div>@T["By {0}", acceptance.Name]</div>
-                    <div>@((await LocalAsync(acceptance.AcceptedUtc)).ToString("g"))</div>
-                    @if (!string.IsNullOrEmpty(acceptance.IpAddress))
+                    <div>@T["By {0}", acceptance.SignerName]</div>
+                    <div>@((await LocalAsync(acceptance.SignedUtc)).ToString("g"))</div>
+                    @if (acceptance.Method == CrestApps.OrchardCore.Signatures.Models.AssentMethod.Recorded)
                     {
-                        <div class="text-muted">@T["From {0}", acceptance.IpAddress]</div>
+                        <div class="text-muted">@T["Recorded by staff"]</div>
+                    }
+                    else if (!string.IsNullOrEmpty(acceptedFrom))
+                    {
+                        <div class="text-muted">@T["From {0}", acceptedFrom]</div>
+                    }
+                    else if (acceptance.Address is not null)
+                    {
+                        <div class="text-muted">@T["Address kept as a hash"]</div>
+                    }
+                    @if (!string.IsNullOrEmpty(acceptance.DocumentSha256))
+                    {
+                        <div class="text-muted text-break" title="@T["The SHA-256 of what the estimate said when it was accepted"]">SHA-256 @acceptance.DocumentSha256</div>
                     }
                 </div>
             </div>

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CrestApps.OrchardCore.Agreements.Models;
 
 /// <summary>
@@ -17,6 +19,11 @@ public sealed class AgreementEntitlementsReport
     public string Step { get; set; } = StepName;
 
     /// <summary>
+    /// How many of the balances that differ are stored.
+    /// </summary>
+    public const int MaxDifferences = 200;
+
+    /// <summary>
     /// Gets or sets how many agreements the step read.
     /// </summary>
     public int AgreementsRead { get; set; }
@@ -24,33 +31,61 @@ public sealed class AgreementEntitlementsReport
     /// <summary>
     /// Gets or sets the agreements that received an entitlement.
     /// </summary>
+    [JsonIgnore]
     public List<string> WrittenIds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the agreements that cover no hours, so nothing was written.
     /// </summary>
+    [JsonIgnore]
     public List<string> SkippedNoHoursIds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the agreements that already had entitlements and were left as they were.
     /// </summary>
+    [JsonIgnore]
     public List<string> SkippedAlreadyMigratedIds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the balances compared, before (earlier hours) and after (entitlements).
     /// </summary>
+    [JsonIgnore]
     public List<AgreementBalanceCheck> Balances { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how many agreements were written, kept when the report is stored without their ids.
+    /// </summary>
+    public int Written { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many agreements had no hours.
+    /// </summary>
+    public int SkippedNoHours { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many agreements had entitlements already.
+    /// </summary>
+    public int SkippedAlreadyMigrated { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many balances were compared.
+    /// </summary>
+    public int BalancesCompared { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many balances differ.
+    /// </summary>
+    public int Mismatches { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first <see cref="MaxDifferences"/> balances that differ, the only ones stored.
+    /// </summary>
+    public List<AgreementBalanceCheck> Differences { get; set; } = [];
 
     /// <summary>
     /// Gets or sets when the step finished, in UTC.
     /// </summary>
     public DateTime CompletedUtc { get; set; }
-
-    /// <summary>
-    /// Gets how many balances differ; the step is verified only when none does.
-    /// </summary>
-    public int Mismatches
-        => Balances.Count(check => !check.Match);
 
     /// <summary>
     /// Gets whether every balance compared is the same before and after.

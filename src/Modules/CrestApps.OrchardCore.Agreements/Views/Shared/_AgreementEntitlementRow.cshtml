@@ -12,12 +12,16 @@
     var balance = isNew ? null : editor.Balances.FirstOrDefault(item => item.Entitlement.Id == row.Id);
     var prefix = ViewData.TemplateInfo.HtmlFieldPrefix;
     var collapseId = Html.GenerateIdFromName(prefix) + "_fields";
+    var showPrice = editor.ShowMoney && (editor.Billing.PricedTopUps || row.TopUpPrice > 0);
     var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
 
-    Microsoft.AspNetCore.Html.IHtmlContent Amount(EntitlementKind kind, decimal value)
-        => kind == EntitlementKind.Hours
-            ? T["{0} hours", (value / 60).ToString("0.##", CultureInfo.CurrentCulture)]
-            : new Microsoft.AspNetCore.Html.HtmlString(value.ToString(kind == EntitlementKind.Money ? "N2" : "0.##", CultureInfo.CurrentCulture));
+    object Amount(EntitlementKind kind, decimal value)
+        => kind switch
+        {
+            EntitlementKind.Hours => T["{0} hours", (value / 60).ToString("0.##", CultureInfo.CurrentCulture)],
+            EntitlementKind.Money => AgreementMoneyText.Of(value, editor.Currency, T),
+            _ => value.ToString("0.##", CultureInfo.CurrentCulture),
+        };
 
     string KindName(EntitlementKind? kind) => kind switch
     {
@@ -40,7 +44,7 @@
     <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(isNew ? T["New entitlement"] : T["Entitlement {0}", string.IsNullOrEmpty(row.Name) ? KindName(row.Kind) : row.Name])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="Id" />
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
         <span class="flex-grow-1">
             @if (!isNew && row.Kind is EntitlementKind.Unlimited)
             {
@@ -64,7 +68,10 @@
                 <select asp-for="Kind" class="form-select">
                     <option value="">@T["Choose what it gives"]</option>
                     <option value="@EntitlementKind.Hours">@T["Hours"]</option>
-                    <option value="@EntitlementKind.Money">@T["Money"]</option>
+                    @if (editor.Billing.MoneyEntitlements || row.Kind is EntitlementKind.Money)
+                    {
+                        <option value="@EntitlementKind.Money">@T["Money"]</option>
+                    }
                     <option value="@EntitlementKind.Incidents">@T["Incidents"]</option>
                     <option value="@EntitlementKind.Unlimited">@T["Unlimited"]</option>
                 </select>
@@ -95,6 +102,16 @@
                 </select>
             </div>
         </div>
+        @if (editor.HasDates)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="From" class="ocat-label">@T["Counts from"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="From" type="date" class="form-control" />
+                    <span class="hint">@T["Empty counts from the agreement's first day, or, when added to an agreement in force, from the start of the current period."]</span>
+                </div>
+            </div>
+        }
         <div class="ocat-limited-wrapper">
             <label asp-for="RolloverMode" class="ocat-label">@T["Unused amount"]</label>
             <div class="ocat-limited">
@@ -119,19 +136,22 @@
                 <span class="hint">@T["Periods after the one they came from; empty keeps them while the agreement runs."]</span>
             </div>
         </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="OverageRate" class="ocat-label">@T["Overage rate"]</label>
-            <div class="ocat-limited">
-                <input asp-for="OverageRate" type="number" step="0.01" min="0" class="form-control" />
-                <span class="hint">@T["For hours: the price of an hour past what a period gives, billed when the period closes. Empty bills no overage."]</span>
+        @if (editor.ShowMoney)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="OverageRate" class="ocat-label">@T["Overage rate"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="OverageRate" type="number" step="0.01" min="0" class="form-control" />
+                    <span class="hint">@T["For hours: the price of an hour past what a period gives, for a billing feature to bill when the period closes. Zero makes those hours free. Empty bills none and shows them as not billed."]</span>
+                </div>
             </div>
-        </div>
+        }
         <div class="ocat-wrapper">
             <div class="ocat-end-offset">
                 <div class="form-check">
                     <input asp-for="TopUpEnabled" type="checkbox" class="form-check-input" />
                     <label asp-for="TopUpEnabled" class="form-check-label">@T["Top up automatically"]</label>
-                    <span class="hint dashed">@T["Buys the amount below once a period when the share used passes the threshold, and bills its price."]</span>
+                    <span class="hint dashed">@(showPrice ? T["Buys the amount below once a period when the share used passes the threshold, and bills its price."] : T["Adds the amount below once a period when the share used passes the threshold."])</span>
                 </div>
             </div>
         </div>
@@ -153,12 +173,15 @@
                 <input asp-for="TopUpValidMonths" type="number" min="1" class="form-control" />
             </div>
         </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="TopUpPrice" class="ocat-label">@T["Top-up price"]</label>
-            <div class="ocat-limited">
-                <input asp-for="TopUpPrice" type="number" step="0.01" min="0" class="form-control" />
+        @if (showPrice)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TopUpPrice" class="ocat-label">@T["Top-up price"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="TopUpPrice" type="number" step="0.01" min="0" class="form-control" />
+                </div>
             </div>
-        </div>
+        }
         @if (!isNew)
         {
             @if (row.Purchases.Count > 0)
@@ -227,6 +250,19 @@
                             @if (current.Overage > 0)
                             {
                                 <span class="text-danger ms-2">@T["Over by {0}, billable", Amount(kind, current.Overage)]</span>
+                            }
+                            @if (balance.LateUsage > 0)
+                            {
+                                <span class="text-danger ms-2">
+                                    @if (editor.LateWorkUntil is { } until)
+                                    {
+                                        @T["{0} logged after the last period closed. The next hourly run records it as a late adjustment; late work is recorded until {1}.", Amount(kind, balance.LateUsage), until.ToString("d", CultureInfo.CurrentCulture)]
+                                    }
+                                    else
+                                    {
+                                        @T["{0} logged after the last period closed. It isn't recorded: the {1} days for late work are over.", Amount(kind, balance.LateUsage), AgreementsConstants.LateWorkDays]
+                                    }
+                                </span>
                             }
                         </p>
                     }

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Product listings
 title: Product listings
-description: Publish pages that list your products with filters, sorting, search and product pages, for products you sell online and products you only list, such as homes or cars.
+description: "Publish product list and detail pages with filters, sorting and search, for what you sell online or only list, such as homes or cars."
 technical_manual:
   - modules/products
   - modules/agentic-commerce
@@ -262,5 +262,5 @@ Three recipes under **Configuration** → **Recipes** set up a complete example 
 Run a sample on a test site first: each one adds content types, taxonomies and content items.
 
 :::note[Your site needs a theme]
-Listing pages are styled by your site's theme, which must be built on Bootstrap 5, as **TheTheme** and **The Blog Theme** are. A site set up with the **Blank** recipe has no front-end theme, so its listings show unstyled. Choose one under **Design** → **Themes** with **Make Current**.
+Listing pages are styled by your site's theme, which must be built on Bootstrap 5, as **CrestApps Theme** and **The Blog Theme** are. A site set up with the **Blank** recipe has no front-end theme, so its listings show unstyled. Choose one under **Design** → **Themes** with **Make Current**.
 :::

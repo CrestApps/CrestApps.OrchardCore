@@ -42,7 +42,7 @@
     <div class="ocat-end">
         <input asp-for="UpcomingReminderDays" type="number" min="0" class="form-control" />
         <span asp-validation-for="UpcomingReminderDays"></span>
-        <span class="hint">@T["How many days before a payment falls due the customer is told it is coming due, once per payment. A payment charged automatically to a saved card names the card. Use 0 to send no such reminder."]</span>
+        <span class="hint">@T["How many days before a payment falls due the customer is told it is coming due, once per payment. A payment charged automatically names the payment method. Use 0 to send no such reminder."]</span>
     </div>
 </div>
 

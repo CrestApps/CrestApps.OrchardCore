@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fulfillment partners
 title: Fulfillment partners
-description: Connect your store to the outside companies that make and ship your products, such as a print-on-demand service, send paid orders to them from the order page or automatically, and follow what was sent.
+description: "Connect print-on-demand and other fulfillment partners, send them paid orders by hand or automatically, and follow what was sent."
 technical_manual:
   - modules/fulfillment-partners
 ---

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Recipes;
@@ -16,21 +15,19 @@ namespace CrestApps.OrchardCore.Agreements.Deployments;
 /// <summary>
 /// Exports every agreement type.
 /// </summary>
-public sealed class AgreementTypesDeploymentStep : DeploymentStep
+public sealed class AgreementTypesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AgreementTypesDeploymentStep>("Agreements");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AgreementTypesDeploymentStep>("Agreement types");
 
     /// <inheritdoc/>
-    public override string Name => AgreementTypesRecipeStep.RecipeStepName;
+    public static string Name => AgreementTypesRecipeStep.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AgreementTypesDeploymentSource : CatalogDeploymentSource<AgreementTypesDeploymentStep, AgreementType>
@@ -66,7 +63,7 @@ internal sealed class AgreementTypesDeploymentStepSchema : DeploymentStepSchemaD
 {
     public override string StepType => nameof(AgreementTypesDeploymentStep);
 
-    protected override string DisplayText => "Agreement Types";
+    protected override string DisplayText => "Agreement types";
 
     protected override string Description => "Exports every agreement type.";
 

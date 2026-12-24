@@ -100,6 +100,21 @@ public sealed class QuerySchemaServiceTests
         Assert.True(result);
     }
 
+    [Theory]
+    [InlineData("""{ "Source": "Sql", "Name": "RecentPosts", "Properties": { "SqlQueryMetadata": { "Template": "SELECT 1" } } }""", true)]
+    [InlineData("""{ "Source": "Sql", "Name": "RecentPosts" }""", false)]
+    public async Task GetQuerySchemaAsync_AcceptsAnExportedQuery(string json, bool expected)
+    {
+        // Arrange
+        var schema = await CreateQuerySchemaAsync();
+
+        // Act
+        var result = Evaluate(schema, json);
+
+        // Assert
+        Assert.Equal(expected, result);
+    }
+
     [Fact]
     public async Task GetQuerySchemaAsync_RejectsAQueryWithoutASource()
     {

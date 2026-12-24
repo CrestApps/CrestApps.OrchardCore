@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.AgenticCommerce.Feeds;
 using CrestApps.OrchardCore.Products.Core.Feeds;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -101,7 +102,7 @@ public sealed class AgentFeedPushServiceTests
 
         return new AgentFeedPushService(
             siteService.Object,
-            new AgentFeedSftpPusher(siteService.Object, null, _status, dataProtection, clock, NullLogger<AgentFeedSftpPusher>.Instance),
-            new AcpFeedPusher(siteService.Object, productFeeds.Object, null, _status, dataProtection, clock, NullLogger<AcpFeedPusher>.Instance));
+            new AgentFeedSftpPusher(siteService.Object, null, _status, SecretServices.Create(dataProtection), clock, NullLogger<AgentFeedSftpPusher>.Instance),
+            new AcpFeedPusher(siteService.Object, productFeeds.Object, null, _status, SecretServices.Create(dataProtection), clock, NullLogger<AcpFeedPusher>.Instance));
     }
 }

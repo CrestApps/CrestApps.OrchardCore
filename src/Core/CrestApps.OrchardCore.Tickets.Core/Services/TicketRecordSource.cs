@@ -63,6 +63,14 @@ public sealed class TicketRecordSource : IRecordSource
         => (await _access.GetViewScopesAsync(user, cancellationToken)).Count > 0;
 
     /// <inheritdoc/>
+    public async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
+        => user is not null &&
+            !string.IsNullOrEmpty(id) &&
+            await _contentManager.GetAsync(id, VersionOptions.Latest) is { } ticket &&
+            ticket.Has<TicketPart>() &&
+            await _access.CanAsync(user, ticket, TicketOperation.ViewAssigned, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<RecordSummary>> SearchAsync(RecordSearch search, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(search);

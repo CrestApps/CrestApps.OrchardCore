@@ -59,6 +59,9 @@
 		function hasAmount(kind) {
 			return kind !== "Text" && kind !== "Section";
 		}
+		function isOneTime(kind) {
+			return hasAmount(kind) && kind !== "Recurring";
+		}
 		function counted(items) {
 			var sectionOut = false;
 			return items.map(function(item) {
@@ -67,8 +70,12 @@
 					sectionOut = out;
 					return false;
 				}
-				return hasAmount(item.kind) && item.kind !== "Recurring" && !sectionOut && !out;
+				return isOneTime(item.kind) && !sectionOut && !out;
 			});
+		}
+		var narrowWidth = 52;
+		function isNarrow(width, rootFontSize) {
+			return width > 0 && width <= narrowWidth * rootFontSize;
 		}
 		globalThis.CrestAppsDocumentLines = {
 			parseAmount,
@@ -78,7 +85,9 @@
 			renumber,
 			move,
 			hasAmount,
-			counted
+			isOneTime,
+			counted,
+			isNarrow
 		};
 		if (typeof document === "undefined" || !document.querySelectorAll) return;
 		function setUp(editor) {
@@ -137,8 +146,7 @@
 				var optional = field(row, "optional");
 				row.classList.toggle("document-line-no-amount", !!kind && !hasAmount(kind.value));
 				row.querySelectorAll("[data-line-for-kinds]").forEach(function(element) {
-					var kinds = (element.getAttribute("data-line-for-kinds") || "").split(" ");
-					element.hidden = !kind || kinds.indexOf(kind.value) < 0;
+					element.hidden = !kind || (element.getAttribute("data-line-for-kinds") || "").split(" ").indexOf(kind.value) < 0;
 				});
 				row.querySelectorAll("[data-line-optional-only]").forEach(function(element) {
 					element.hidden = !optional || !optional.checked;
@@ -175,7 +183,9 @@
 					var taxCell = row.querySelector("[data-line-tax]");
 					if (amountCell) amountCell.textContent = kind && !hasAmount(kind.value) ? "" : money(amount);
 					if (taxCell) taxCell.textContent = tax === null ? amount === 0 ? "" : editor.getAttribute("data-tax-on-save") || "" : money(tax) + (rate ? " (" + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + "%)" : "");
-					row.classList.toggle("document-line-left-out", !inTotal[index] && !!kind && hasAmount(kind.value));
+					var recurring = !!kind && kind.value === "Recurring";
+					row.classList.toggle("document-line-recurring", recurring);
+					row.classList.toggle("document-line-left-out", !recurring && !inTotal[index] && !!kind && hasAmount(kind.value));
 					return {
 						amount,
 						rate
@@ -342,8 +352,13 @@
 					}
 				} else if (row && button.matches("[data-line-product-id]")) pick(row, button.getAttribute("data-line-product-id"));
 			});
+			function fit() {
+				editor.classList.toggle("document-lines-narrow", isNarrow(editor.clientWidth, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+			}
 			rows().forEach(showKind);
 			update();
+			fit();
+			if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(editor);
 		}
 		function start() {
 			document.querySelectorAll("[data-document-lines]").forEach(setUp);

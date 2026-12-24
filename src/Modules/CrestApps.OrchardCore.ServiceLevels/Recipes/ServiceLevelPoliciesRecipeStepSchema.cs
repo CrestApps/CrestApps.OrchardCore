@@ -27,7 +27,7 @@ internal sealed class ServiceLevelPoliciesRecipeStepSchema : IRecipeStep
     }
 
     private static JsonSchemaBuilder Text(string description)
-        => new JsonSchemaBuilder().Type(SchemaValueType.String).Description(description);
+        => new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description(description);
 
     private static JsonSchemaBuilder Policy()
     {

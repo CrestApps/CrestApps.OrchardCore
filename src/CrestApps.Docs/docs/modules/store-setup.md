@@ -1,13 +1,13 @@
 ---
-sidebar_label: Store setup and theme
-title: Store setup and the Storefront theme
-description: "The store's setup guide and its IStoreSetupStep seam, the steps each commerce module adds, staff role presets, the Online store setup recipe, and the Storefront theme."
+sidebar_label: Store setup
+title: Store setup
+description: "The store's setup guide, the steps each commerce module adds, staff role presets and the Online store recipe."
 user_manual: user-manual/commerce/set-up-your-store
 ---
 
 | | |
 | --- | --- |
-| **Features** | `CrestApps.OrchardCore.Commerce` (the guide), `CrestApps.OrchardCore.StorefrontTheme` (the theme) |
+| **Feature** | `CrestApps.OrchardCore.Commerce` |
 | **Category** | Commerce |
 | **Seams it adds** | `IStoreSetupStep` |
 
@@ -82,18 +82,10 @@ A module that adds a staff permission declares it in its own permission provider
 
 `online-store.recipe.json` in the Commerce module is a setup recipe (`issetuprecipe`). It does the following:
 
-- Enables the content features, the commerce features (products and listings, carts, checkout, orders, customers, transactions, receipts, inventory, shipping, taxation, Stripe and offline payments), TheAdmin and the Storefront theme.
+- Enables the content features, the commerce features (products and listings, carts, checkout, orders, customers, transactions, receipts, inventory, shipping, taxation, Stripe and offline payments), TheAdmin and the CrestApps Theme.
 - Defines a `Product` type: title, autoroute under `products/`, the Product part with its details shown on its page, an `Images` media field, a description, shipping and SEO.
 - Creates a product listing at `/shop` as the home page, and a main menu.
 
-## The Storefront theme
+## The store's theme
 
-`CrestApps.OrchardCore.StorefrontTheme` has TheTheme as its base theme, so TheTheme's shapes and templates carry over. It overrides `Layout` with the following:
-
-- A sticky header with the store's name or logo, a search box that sends `q` to the home page's listing, and the `Navbar` shape (the cart link, the market picker and the user menu).
-- The `alias:main-menu` menu.
-- The `Title` zone, where account and admin-style pages put their breadcrumb.
-- The `Header`, `Messages` and `Footer` zones.
-- A footer with the business name, address, email and phone from the typed `ReceiptSettings` of `CrestApps.OrchardCore.Receipts.Core`, which the theme references; the Receipts module itself doesn't have to be enabled.
-
-`wwwroot/styles/storefront.css` styles it with Bootstrap variables, so a child theme can restyle it by overriding `--storefront-accent`, `--storefront-header-bg` and `--storefront-footer-bg`. To change a commerce page, override its shape, as described in [Theming the storefront](commerce.md#theming-the-storefront).
+The recipe sets the [CrestApps Theme](theming.md) as the site's theme. Its header shows the main menu and the `Navbar` shape, which holds the cart link, the market picker and the user menu. The listing on the home page has the search and the filters. To change a commerce page, override its shape, as described in [Theming the storefront](commerce.md#theming-the-storefront).

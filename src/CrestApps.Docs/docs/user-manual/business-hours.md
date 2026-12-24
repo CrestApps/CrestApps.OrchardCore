@@ -2,7 +2,7 @@
 sidebar_label: Business Hours
 sidebar_position: 23
 title: Business Hours in the Contact Center
-description: Pick a business hours schedule on queues, entry points, the dialer's calling window, and automated SMS follow-ups. The hours themselves are kept under Content → Business Hours.
+description: "Choose business hours for queues, entry points, dialer calling windows and SMS follow-ups; edit the hours under Content → Business Hours."
 technical_manual:
   - contact-center/agents-queues-dialer
   - contact-center/voice-routing

@@ -362,6 +362,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class OmnichannelActivitiesRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public OmnichannelActivitiesRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
     public sealed class OmnichannelActivitiesStartup : OrchardCore.Modules.StartupBase
     {
         public OmnichannelActivitiesStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.OmnichannelActivitiesStartup> stringLocalizer) { }
@@ -879,77 +887,61 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps
 {
-    public sealed class CadenceDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class CadenceDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public CadenceDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class LeadStatusDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class LeadStatusDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public LeadStatusDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelCampaignDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelCampaignDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelCampaignDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelCampaignGroupDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelCampaignGroupDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelCampaignGroupDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelChannelEndpointDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelChannelEndpointDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelChannelEndpointDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelDispositionDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelDispositionDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelDispositionDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelSubjectActionDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelSubjectActionDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelSubjectActionDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OpportunityStageDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OpportunityStageDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OpportunityStageDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers
@@ -2590,11 +2582,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
         public bool IsClosed { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool IsWon { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public decimal? OneTimeAmount { get; set; }
         public int? Probability { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public decimal? RecurringAmount { get; set; }
         public string StageId { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public string StageName { get; set; }

@@ -101,11 +101,11 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
 
         var outcome = await RunOnceAsync(services, caller, key, fingerprint, async token =>
         {
-            string failure;
+            BookingBalanceChargeResult charge;
 
             try
             {
-                failure = await charger.ChargeNowAsync(balance, token);
+                charge = await charger.ChargeNowAsync(balance, token);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -115,21 +115,35 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
                 return $"The balance charge for booking '{booking.Title}' stopped with an error, and whether the card was charged is unknown. Do not retry with this or another key; check the booking's page and its order.";
             }
 
-            if (failure is not null)
-            {
-                await CommitAsync(services, token);
+            var saveError = await CommitAsync(services, token);
 
+            if (charge.Status is BookingBalanceChargeStatus.NotOwed or BookingBalanceChargeStatus.NotCharged)
+            {
                 return Json(new
                 {
                     bookingId = booking.ItemId,
                     charged = false,
                     amount = balance.Amount,
                     currency = balance.Currency,
-                    message = $"The card wasn't charged: {failure}",
+                    message = charge.Status == BookingBalanceChargeStatus.NotOwed
+                        ? $"{charge.Message} Do not charge it again."
+                        : $"The balance wasn't charged: {charge.Message}",
                 });
             }
 
-            var saveError = await CommitAsync(services, token);
+            if (charge.Status == BookingBalanceChargeStatus.Processing)
+            {
+                return Json(new
+                {
+                    bookingId = booking.ItemId,
+                    orderNumber = balance.OrderNumber,
+                    charged = false,
+                    processing = true,
+                    amount = balance.Amount,
+                    currency = balance.Currency,
+                    message = $"The payment of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}' is being processed. The balance is recorded as paid when it clears. Do not charge it again.",
+                });
+            }
 
             return Json(new
             {
@@ -140,7 +154,7 @@ internal sealed class ChargeBookingBalanceTool : BookingsAIToolBase
                 currency = balance.Currency,
                 recordSaved = saveError is null,
                 message = saveError is null
-                    ? $"The payment provider accepted the charge of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}'; it may still be settling. The balance is recorded as paid."
+                    ? $"The payment provider accepted the charge of {Format(balance.Amount, balance.Currency)} for booking '{booking.Title}'. The balance is recorded as paid."
                     : $"The payment provider may have charged {Format(balance.Amount, balance.Currency)}, but the balance's record was not saved because it changed at the same moment. Do not retry; check the booking's page and its order.",
             });
         }, cancellationToken);

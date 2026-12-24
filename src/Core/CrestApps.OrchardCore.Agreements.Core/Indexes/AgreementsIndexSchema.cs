@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Indexes;
@@ -24,7 +25,8 @@ public static class AgreementsIndexSchema
     }
 
     /// <summary>
-    /// Adds the version and earlier version to the agreement index, and the amendment index (WP06-T08).
+    /// Adds the version, the earlier version and whether its periods are settled to the agreement index, and the
+    /// amendment index and the index of the notices to its observers.
     /// </summary>
     /// <param name="schemaBuilder">The schema builder.</param>
     /// <returns>A task.</returns>
@@ -36,13 +38,15 @@ public static class AgreementsIndexSchema
 
         await schemaBuilder.AlterIndexTableAsync<AgreementIndex>(table =>
         {
-            table.AddColumn<int>("Version", column => column.Nullable());
+            table.AddColumn<int>("VersionNumber", column => column.Nullable());
+            table.AddColumn<bool>("PeriodsSettled", column => column.NotNull().WithDefault(false));
             table.AddColumn<string>("ParentAgreementId", column => column.Nullable().WithLength(26));
         }, collection: collection);
 
         await schemaBuilder.AlterIndexTableAsync<AgreementIndex>(table => table.CreateIndex("IDX_AgreementIndex_Parent", "ParentAgreementId"), collection: collection);
 
         await AgreementAmendmentIndexSchema.CreateAsync(schemaBuilder);
+        await LeasedWorkItemIndexSchema.CreateAsync(schemaBuilder, collection);
     }
 
     /// <summary>

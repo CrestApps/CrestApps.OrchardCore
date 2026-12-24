@@ -42,6 +42,7 @@
         <div class="card mb-3 no-print">
             <div class="card-body">
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Accept")" asp-route-token="@Model.Token" class="mb-3">
+                    <input type="hidden" name="shown" value="@Model.DocumentSha256" />
                     @if (options.Count > 0)
                     {
                         <fieldset class="mb-3">
@@ -68,14 +69,7 @@
                     <div class="form-check mt-2">
                         <input class="form-check-input" type="checkbox" name="agree" value="true" id="estimate-accept-agree" required />
                         <label class="form-check-label" for="estimate-accept-agree">
-                            @if (string.IsNullOrEmpty(estimate.Terms))
-                            {
-                                @T["I accept this estimate, with the options chosen above, and sign it with my name."]
-                            }
-                            else
-                            {
-                                @T["I accept this estimate, with the options chosen above, and its terms, and sign it with my name."]
-                            }
+                            @Model.AcceptanceStatement
                         </label>
                     </div>
                     <button type="submit" class="btn btn-success mt-2">@T["Accept and sign"]</button>
@@ -90,9 +84,9 @@
             </div>
         </div>
     }
-    else if (estimate.Signature is { } signature)
+    else if (estimate.Acceptance is { } acceptance)
     {
-        <div class="alert alert-success no-print">@T["Accepted and signed by {0} on {1}.", signature.Name, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(signature.SignedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]</div>
+        <div class="alert alert-success no-print">@T["Accepted and signed by {0} on {1}.", acceptance.Name, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(acceptance.AcceptedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]</div>
     }
     else if (Model.IsExpired)
     {

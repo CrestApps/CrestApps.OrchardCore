@@ -1394,7 +1394,7 @@ public sealed class TicketsController : Controller
             return RedirectToAction(nameof(Display), new { id });
         }
 
-        // A link is only made to a record the user may see: a ticket in their scope, or a record of a kind they may search.
+        // A link is only made to a record the user may see: a ticket in their scope, or another record its kind lets them see.
         // Removing a link needs no such check.
         if (!string.IsNullOrEmpty(kind) && !await CanSeeRecordAsync(target, cancellationToken))
         {
@@ -1786,12 +1786,14 @@ public sealed class TicketsController : Controller
 
     private async Task<bool> CanSeeRecordAsync(RecordRef record, CancellationToken cancellationToken)
     {
-        if (record.Kind == TicketsConstants.RecordKind)
+        if (string.Equals(record.Kind, TicketsConstants.RecordKind, StringComparison.OrdinalIgnoreCase))
         {
             return await _tickets.GetAsync(record.Id) is { } linked && await _access.CanAsync(User, linked, TicketOperation.ViewAssigned, cancellationToken);
         }
 
-        return _serviceProvider.GetService<IRecordDirectory>()?.GetSource(record.Kind) is { } source && await source.CanSearchAsync(User, cancellationToken);
+        return _serviceProvider.GetService<IRecordDirectory>()?.GetSource(record.Kind) is { } source &&
+            await source.CanSearchAsync(User, cancellationToken) &&
+            await source.CanViewAsync(User, record.Id, cancellationToken);
     }
 
     private static bool Edited(string value, string loaded)

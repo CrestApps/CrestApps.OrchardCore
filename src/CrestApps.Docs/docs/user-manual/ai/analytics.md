@@ -1,7 +1,7 @@
 ---
 sidebar_label: Analytics
 title: AI Chat and Usage Analytics
-description: See how your AI assistants are used, whether they solve people's problems, what users think of them, what they collect, and how many tokens and minutes they use.
+description: "See how your AI assistants are used, whether they solve problems, what users think, what they collect and the tokens and minutes they use."
 technical_manual:
   - ai/chat-analytics
   - ai/usage-analytics

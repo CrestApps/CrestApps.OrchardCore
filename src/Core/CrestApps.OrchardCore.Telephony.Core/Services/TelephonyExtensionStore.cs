@@ -13,6 +13,10 @@ public sealed class TelephonyExtensionStore : DocumentCatalog<TelephonyExtension
     /// <inheritdoc/>
     protected override bool CheckConcurrency => true;
 
+    /// <inheritdoc/>
+    protected override IReadOnlyList<string> SearchedColumns
+        => [nameof(TelephonyExtensionIndex.Name), nameof(TelephonyExtensionIndex.Number)];
+
     /// <summary>
     /// Initializes a new instance of the <see cref="TelephonyExtensionStore"/> class.
     /// </summary>

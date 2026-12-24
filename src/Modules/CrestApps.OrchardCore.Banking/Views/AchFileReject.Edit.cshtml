@@ -1,0 +1,23 @@
+@model AchFileRejectViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Reason">
+    <label asp-for="Reason" class="ocat-label ocat-label-required">@T["Reason"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Reason" class="text-danger"></span>
+        <span class="hint">@T["What the bank said, or why the file was never sent. The payments keep it as the reason they failed."]</span>
+    </div>
+</div>
+@if (Model.File is { } file && (file.Status != AchFileStatus.Created || file.DownloadedUtc is not null))
+{
+    <div class="ocat-wrapper" asp-validation-class-for="NotProcessed">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="NotProcessed" />
+                <label class="form-check-label" asp-for="NotProcessed">@T["I asked the bank, and it did not process the file"]</label>
+                <span class="hint dashed">@T["The file was sent or downloaded, or the site could not tell. If the bank did process it, its payments would be made twice when they are paid again."]</span>
+            </div>
+            <span asp-validation-for="NotProcessed" class="text-danger"></span>
+        </div>
+    </div>
+}

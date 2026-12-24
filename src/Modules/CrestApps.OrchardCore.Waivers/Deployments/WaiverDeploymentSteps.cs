@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -16,41 +15,37 @@ namespace CrestApps.OrchardCore.Waivers.Deployments;
 /// <summary>
 /// Exports every waiver document with its versions.
 /// </summary>
-public sealed class WaiverDocumentsDeploymentStep : DeploymentStep
+public sealed class WaiverDocumentsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WaiverDocumentsDeploymentStep>("Waivers");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverDocumentsDeploymentStep>("Waiver documents");
 
     /// <inheritdoc/>
-    public override string Name => WaiversConstants.RecipeSteps.Documents;
+    public static string Name => WaiversConstants.RecipeSteps.Documents;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every waiver signature.
 /// </summary>
-public sealed class WaiverSignaturesDeploymentStep : DeploymentStep
+public sealed class WaiverSignaturesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WaiverSignaturesDeploymentStep>("Waivers");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WaiverSignaturesDeploymentStep>("Waiver signatures");
 
     /// <inheritdoc/>
-    public override string Name => WaiversConstants.RecipeSteps.Signatures;
+    public static string Name => WaiversConstants.RecipeSteps.Signatures;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -130,7 +125,7 @@ internal sealed class WaiverDocumentsDeploymentStepSchema : DeploymentStepSchema
 {
     public override string StepType => nameof(WaiverDocumentsDeploymentStep);
 
-    protected override string DisplayText => "Waiver Documents";
+    protected override string DisplayText => "Waiver documents";
 
     protected override string Description => "Exports every waiver and consent document with its versions.";
 
@@ -145,7 +140,7 @@ internal sealed class WaiverSignaturesDeploymentStepSchema : DeploymentStepSchem
 {
     public override string StepType => nameof(WaiverSignaturesDeploymentStep);
 
-    protected override string DisplayText => "Waiver Signatures";
+    protected override string DisplayText => "Waiver signatures";
 
     protected override string Description => "Exports every signature of a waiver or consent document.";
 

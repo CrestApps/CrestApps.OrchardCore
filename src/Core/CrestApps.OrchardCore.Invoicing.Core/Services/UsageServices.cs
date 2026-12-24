@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Indexes
     /// <summary>
     /// Indexes a usage meter by name, code and whether it takes usage.
     /// </summary>
-    public sealed class UsageMeterIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class UsageMeterIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex
     {
         public string Name { get; set; }
 
@@ -132,6 +132,10 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
         {
             CollectionName = InvoicingConstants.CollectionName;
         }
+
+        /// <inheritdoc/>
+        protected override IReadOnlyList<string> SearchedColumns
+            => [nameof(UsageMeterIndex.Name), nameof(UsageMeterIndex.Code)];
 
         /// <inheritdoc/>
         public async Task<UsageMeter> FindByCodeAsync(string code, CancellationToken cancellationToken = default)

@@ -2,6 +2,8 @@ using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,6 +75,8 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
 
         var manager = services.GetRequiredService<ISourceCatalogManager<AIToolInstance>>();
         var protectedConfiguration = await AIConfigurationGuard.GetProtectedAsync(services, cancellationToken);
+        var recordLock = services.GetRequiredService<AIServiceIdentityRecordLock>();
+        var caller = AIModuleTools.GetCaller(services);
         var deleted = new List<object>();
         var skipped = new List<object>();
 
@@ -90,6 +94,15 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
             if (protectedConfiguration.IsProtectedToolInstance(instance.Name))
             {
                 skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = AIProfileToolSupport.RunningAssistantRefusal($"the tool instance '{instance.Name}'", AIProfileToolSupport.GetToolInstanceEditPath(services, instance.ItemId)) });
+
+                continue;
+            }
+
+            var locking = await recordLock.GetLockingWorkAsync(AIServiceIdentityRecord.From(instance), after: null, caller, cancellationToken);
+
+            if (locking.Count > 0)
+            {
+                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = AIServiceIdentityRecordLock.GetMessage(locking) });
 
                 continue;
             }

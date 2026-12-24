@@ -1,15 +1,20 @@
+using System.Text.Encodings.Web;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Agreements.Workflows;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -69,18 +74,94 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Equal((0, 1, 0), (early, renewed, again));
         Assert.Equal(AgreementStatus.Renewed, old.Status);
         Assert.Equal(AgreementStatus.Active, renewal.Status);
-        Assert.Equal((2, agreement.ItemId), (renewal.Version, renewal.ParentAgreementId));
+        Assert.Equal((2, agreement.ItemId), (renewal.VersionNumber, renewal.ParentAgreementId));
         Assert.Equal((new DateOnly(2026, 12, 1), new DateOnly(2027, 11, 30)), (renewal.StartDate, renewal.EndDate));
         Assert.Equal(78.75m, Assert.Single(renewal.Additions).UnitPrice);
         Assert.Empty(Assert.Single(renewal.Entitlements).Purchases);
         Assert.NotEqual(old.Number, renewal.Number);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task CancelingARenewalThatHasNotStarted_TurnsOffTheAutomaticRenewal_UntilStaffTurnItOnAgain(bool turnedOnAgain, int renewals)
+    {
+        // Arrange (a year to 30 November 2026 that renews on its own, renewed before its end; today is 16 November)
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var (agreement, renewal) = await RenewEarlyAsync(kit);
+
+        // Act
+        var canceled = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(renewal.ItemId, AgreementAction.Cancel));
+        var after = await FindAsync(kit, agreement.ItemId);
+        var amendment = Assert.Single(await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(agreement.ItemId), commit: false));
+
+        if (turnedOnAgain)
+        {
+            var turnedOn = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(agreement.ItemId, item => item.RenewalPolicy.AutoRenew = true, "The customer stays"));
+            Assert.True(turnedOn.Succeeded, string.Join(" ", turnedOn.Errors));
+        }
+
+        kit.Now = AgreementsTests.Noon.AddDays(16);
+        var made = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewDueAsync());
+        await kit.RunLifecycleAsync();
+        var ended = await FindAsync(kit, agreement.ItemId);
+
+        // Assert
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+        Assert.Equal((AgreementStatus.Active, false, null), (after.Status, after.RenewalPolicy.AutoRenew, after.RenewedById));
+        Assert.Equal(12, after.RenewalPolicy.TermMonths);
+        Assert.Contains($"Its renewal {renewal.Number} was canceled before it started", amendment.Reason, StringComparison.Ordinal);
+        Assert.Contains(amendment.Changes, change => change.StartsWith("RenewalPolicy: AutoRenew", StringComparison.Ordinal));
+        Assert.Equal(renewals, made);
+        Assert.Equal(turnedOnAgain ? AgreementStatus.Renewed : AgreementStatus.Expired, ended.Status);
+    }
+
+    [Fact]
+    public async Task TheWorkflowTaskThatCancelsARenewal_SaysThatTheAgreementNoLongerRenews()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var (agreement, renewal) = await RenewEarlyAsync(kit);
+        var expressions = new Mock<IWorkflowExpressionEvaluator>();
+        expressions.Setup(evaluator => evaluator.EvaluateAsync(It.IsAny<WorkflowExpression<string>>(), It.IsAny<WorkflowExecutionContext>(), It.IsAny<TextEncoder>()))
+            .ReturnsAsync((WorkflowExpression<string> expression, WorkflowExecutionContext _, TextEncoder _) => expression.Expression);
+        var context = new WorkflowExecutionContext(new WorkflowType { WorkflowTypeId = "t1" }, new Workflow { WorkflowId = "w1" }, new Dictionary<string, object>(), new Dictionary<string, object>(), new Dictionary<string, object>(), [], null, []);
+
+        // Act
+        var result = await kit.Harness.RunAsync(services => new ChangeAgreementStatusTask(services.GetRequiredService<IAgreementLifecycleService>(), services, expressions.Object, new PassThroughStringLocalizer<ChangeAgreementStatusTask>())
+        {
+            AgreementId = renewal.ItemId,
+            Action = nameof(AgreementAction.Cancel),
+        }.ExecuteAsync(context, null));
+
+        // Assert
+        Assert.Equal(["Done"], result.Outcomes);
+        Assert.Equal(renewal.ItemId, context.LastResult);
+        Assert.Equal(agreement.ItemId, context.Output.TryGetValue("NoLongerRenewsId", out var id) ? id : null);
+        Assert.StartsWith($"The agreement {agreement.Number} no longer renews on its own", Assert.IsType<string>(context.Output["Message"]), StringComparison.Ordinal);
+    }
+
+    private static async Task<(Agreement Agreement, Agreement Renewal)> RenewEarlyAsync(AgreementsTests.Kit kit)
+    {
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true, TermMonths = 12 };
+        });
+        var renewed = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+
+        return (agreement, renewed.Created);
+    }
+
     [Fact]
     public async Task AnAmendment_RecordsWhatChangedAndWhy_AndASuspendedAgreementResumes()
     {
         // Arrange
-        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddAgreementBilling(billing => billing.MoneyEntitlements = true));
         var agreement = await kit.CreateAsync(item =>
         {
             item.Name = "Retainer";
@@ -129,7 +210,7 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Equal((1, 0), (first, second));
         var purchase = Assert.Single(stored.Entitlements[0].Purchases);
         Assert.Equal((120m, new DateOnly(2026, 11, 16), new DateOnly(2027, 1, 15)), (purchase.Amount, purchase.From, purchase.To));
-        Assert.Equal("h:90:2026-11-01", purchase.TopUpKey);
+        Assert.Equal($"{agreement.ItemId}:h:90:2026-11-01", purchase.TopUpKey);
     }
 
     [Fact]
@@ -178,6 +259,7 @@ public sealed class AgreementLifecycleCommandsTests
             .Returns(Task.CompletedTask);
 
         await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddAgreementBilling(billing => billing.PricedTopUps = true)
             .AddSingleton(charger.Object)
             .AddSingleton(observer.Object));
         var agreement = await kit.CreateAsync(item =>
@@ -190,7 +272,7 @@ public sealed class AgreementLifecycleCommandsTests
         kit.Usage.Add((agreement.ItemId, AgreementsTests.Noon.AddDays(-2), 560));
 
         // Act: a manual top-up, then the automatic one twice.
-        var manual = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h"));
+        var manual = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h", "request-1"));
         var first = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpDueAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId)));
         var second = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpDueAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId)));
         var stored = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId), commit: false);
@@ -201,4 +283,280 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Empty(stored.Entitlements[0].Purchases);
         Assert.Equal(["The card was declined.", "The card was declined."], failures);
     }
+
+    [Fact]
+    public async Task TheSameTopUpRequest_IsBoughtOnce()
+    {
+        // Arrange
+        var charged = new List<string>();
+        var charger = new Mock<IAgreementTopUpCharger>();
+        charger.Setup(value => value.ChargeAsync(It.IsAny<Agreement>(), It.IsAny<AgreementEntitlement>(), It.IsAny<EntitlementPurchase>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement _, AgreementEntitlement _, EntitlementPurchase purchase, decimal _, CancellationToken _) => charged.Add(purchase.Id))
+            .ReturnsAsync((string)null);
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddAgreementBilling(billing => billing.PricedTopUps = true)
+            .AddSingleton(charger.Object));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Block";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 1, 1);
+            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, TopUp = new EntitlementTopUp { ThresholdPercent = 90, Amount = 120, ValidMonths = 1, Price = 300m } }];
+        });
+        Task<AgreementCommandResult> BuyAsync(string requestId)
+            => kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h", requestId));
+
+        // Act: the second is the first one again, as after a lost answer.
+        AgreementCommandResult[] results = [await BuyAsync("request-1"), await BuyAsync("request-1"), await BuyAsync("request-2")];
+        var unnamed = await BuyAsync(" ");
+        var stored = await FindAsync(kit, agreement.ItemId);
+
+        // Assert
+        Assert.All(results, result => Assert.True(result.Succeeded, string.Join(" ", result.Errors)));
+        Assert.False(unnamed.Succeeded);
+        Assert.Equal(["request-1", "request-2"], charged);
+        Assert.Equal(["request-1", "request-2"], stored.Entitlements[0].Purchases.Select(purchase => purchase.Id));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelingARenewedAgreement_CancelsItsRenewal_UnlessThatStarted(bool started)
+    {
+        // Arrange (a year to 30 November 2026, renewed on 16 November; the task hasn't run since when the renewal started)
+        var moves = new List<(string Id, AgreementStatus To)>();
+        var observer = new Mock<IAgreementObserver>();
+        observer.Setup(value => value.OnStatusChangedAsync(It.IsAny<Agreement>(), It.IsAny<AgreementStatus>(), It.IsAny<AgreementStatus>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement moved, AgreementStatus _, AgreementStatus to, CancellationToken _) => moves.Add((moved.ItemId, to)))
+            .Returns(Task.CompletedTask);
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer.Object));
+        var agreement = await CreateYearAsync(kit);
+        var renewed = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        kit.Now = started ? AgreementsTests.Noon.AddDays(16) : kit.Now;
+
+        // Act
+        var canceled = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Cancel));
+        var renewal = await FindAsync(kit, renewed.Created.ItemId);
+
+        // Assert
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+        Assert.Equal(AgreementStatus.Canceled, (await FindAsync(kit, agreement.ItemId)).Status);
+        Assert.Equal((started ? AgreementStatus.Active : AgreementStatus.Canceled, started), (renewal.Status, renewal.CanceledUtc is null));
+        Assert.Equal(started ? [agreement.ItemId] : new[] { agreement.ItemId, renewal.ItemId }, moves.Where(move => move.To == AgreementStatus.Canceled).Select(move => move.Id));
+    }
+
+    [Fact]
+    public async Task ARenewedAgreement_KeepsItsEnd_AndTellsNobodyOfIt()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateYearAsync(kit);
+        await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+
+        // Act: the end is 14 days away, within the notice.
+        await kit.RunLifecycleAsync();
+        var moved = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(agreement.ItemId, item => item.EndDate = new DateOnly(2026, 12, 31), "Longer"));
+
+        // Assert
+        Assert.DoesNotContain("Expiring", kit.Told);
+        Assert.Contains("was renewed", Assert.Single(moved.Errors), StringComparison.Ordinal);
+        Assert.Equal(new DateOnly(2026, 11, 30), (await FindAsync(kit, agreement.ItemId)).EndDate);
+    }
+
+    [Fact]
+    public async Task ANewEnd_IsToldOfAgain_HoweverItWasChanged()
+    {
+        // Arrange: told of its end on 30 November.
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateYearAsync(kit);
+        await kit.RunLifecycleAsync();
+
+        // Act: amended, not saved in the editor.
+        await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementAmendmentService>().AmendAsync(agreement.ItemId, item => item.EndDate = new DateOnly(2026, 12, 5), "A few days more"));
+        await kit.RunLifecycleAsync();
+        await kit.RunLifecycleAsync();
+
+        // Assert
+        Assert.Equal(["Expiring", "Expiring"], kit.Told);
+    }
+
+    [Fact]
+    public async Task AnAutoRenewalThatHitsAConflict_IsTriedAgain_AndTheAgreementStaysInForce()
+    {
+        // Arrange: someone saves a note while the renewal takes its number, the first time.
+        AgreementsTests.Kit kit = null;
+        string agreementId = null;
+        var interruptions = 0;
+        var numbers = new InterruptedNumberSequence(async () =>
+        {
+            if (agreementId is null || interruptions++ > 0)
+            {
+                return;
+            }
+
+            await kit.Harness.RunAsync(async services =>
+            {
+                var manager = services.GetRequiredService<IAgreementManager>();
+                var edited = await manager.FindByIdAsync(agreementId);
+                edited.Notes = "Call first";
+                await manager.UpdateAsync(edited);
+            });
+        });
+        kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton<INumberSequence>(numbers));
+        await using var owner = kit;
+        agreementId = (await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true };
+        })).ItemId;
+        kit.Now = AgreementsTests.Noon.AddDays(16);
+
+        // Act
+        await kit.RunLifecycleAsync();
+        var interrupted = await FindAsync(kit, agreementId);
+        await kit.RunLifecycleAsync();
+        var renewed = await FindAsync(kit, agreementId);
+
+        // Assert
+        Assert.True(interruptions > 0);
+        Assert.Equal((AgreementStatus.Active, null), (interrupted.Status, interrupted.RenewedById));
+        Assert.Equal((AgreementStatus.Renewed, "Call first"), (renewed.Status, renewed.Notes));
+        Assert.NotNull(renewed.RenewedById);
+    }
+
+    [Theory]
+    [InlineData(true, AgreementStatus.Active)]
+    [InlineData(false, AgreementStatus.Expired)]
+    public async Task AnAutoRenewalThatFails_ExpiresTheAgreement_OnlyWhenItCantSucceedLater(bool canRetry, AgreementStatus expected)
+    {
+        // Arrange
+        var renewals = new Mock<IAgreementRenewalService>();
+        renewals.Setup(service => service.RenewAsync(It.IsAny<string>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgreementCommandResult { CanRetry = canRetry }.Fail("Not now."));
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(renewals.Object));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.RenewalPolicy = new AgreementRenewalPolicy { AutoRenew = true };
+        });
+        kit.Now = AgreementsTests.Noon.AddDays(16);
+
+        // Act
+        await kit.RunLifecycleAsync();
+
+        // Assert
+        Assert.Equal(expected, (await FindAsync(kit, agreement.ItemId)).Status);
+    }
+
+    [Fact]
+    public async Task CancelingOnlyTheRenewal_LetsTheAgreementBeRenewedAgain()
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await CreateYearAsync(kit);
+        Task<AgreementCommandResult> RenewAsync() => kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        var first = await RenewAsync();
+
+        // Act
+        var canceled = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(first.Created.ItemId, AgreementAction.Cancel));
+        var freed = await FindAsync(kit, agreement.ItemId);
+        var second = await RenewAsync();
+
+        // Assert
+        Assert.True(canceled.Succeeded, string.Join(" ", canceled.Errors));
+        Assert.Equal((AgreementStatus.Active, null), (freed.Status, freed.RenewedById));
+        Assert.True(second.Succeeded, string.Join(" ", second.Errors));
+        Assert.Equal(second.Created.ItemId, (await FindAsync(kit, agreement.ItemId)).RenewedById);
+    }
+
+    [Theory]
+    [InlineData(null, 5, true)]
+    [InlineData(120, -100, true)]
+    [InlineData(1, 100, true)]
+    [InlineData(0, 5, false)]
+    [InlineData(-12, 5, false)]
+    [InlineData(121, 5, false)]
+    [InlineData(12, 101, false)]
+    [InlineData(12, -101, false)]
+    public async Task TheRenewalPolicy_HasATermAndAnUpliftWithinBounds(int? months, int uplift, bool allowed)
+    {
+        // Arrange
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+
+        // Act
+        var validation = await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync();
+            agreement.Name = "Managed services";
+            agreement.RenewalPolicy = new AgreementRenewalPolicy { TermMonths = months, UpliftPercent = uplift };
+
+            return await manager.ValidateAsync(agreement);
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(allowed ? [] : new[] { nameof(Agreement.RenewalPolicy) }, validation.Errors.SelectMany(error => error.MemberNames));
+    }
+
+    [Theory]
+    [InlineData("2026-11-30", false)]
+    [InlineData("2026-12-01", true)]
+    public async Task ARenewal_StartsAfterTheAgreementItRenewsEnds(string start, bool allowed)
+    {
+        // Arrange: a year to 30 November.
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var parent = await CreateYearAsync(kit);
+
+        // Act
+        var validation = await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync();
+            agreement.Name = "Managed services";
+            agreement.ParentAgreementId = parent.ItemId;
+            agreement.StartDate = DateOnly.ParseExact(start, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+            return await manager.ValidateAsync(agreement);
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(allowed ? [] : new[] { nameof(Agreement.StartDate) }, validation.Errors.SelectMany(error => error.MemberNames));
+    }
+
+    private sealed class InterruptedNumberSequence(Func<Task> interrupt) : INumberSequence
+    {
+        private readonly InMemoryNumberSequence _numbers = new();
+
+        public async Task<long> NextAsync(string series, NumberSequenceOptions options = null, CancellationToken cancellationToken = default)
+        {
+            await interrupt();
+
+            return await _numbers.NextAsync(series, options, cancellationToken);
+        }
+
+        public Task<long?> GetLastAsync(string series, CancellationToken cancellationToken = default)
+            => _numbers.GetLastAsync(series, cancellationToken);
+
+        public Task SetNextAsync(string series, long next, CancellationToken cancellationToken = default)
+            => _numbers.SetNextAsync(series, next, cancellationToken);
+    }
+
+    private static Task<Agreement> CreateYearAsync(AgreementsTests.Kit kit)
+        => kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.ExpiringNoticeDays = 30;
+        });
+
+    private static Task<Agreement> FindAsync(AgreementsTests.Kit kit, string id)
+        => kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(id).AsTask(), commit: false);
 }

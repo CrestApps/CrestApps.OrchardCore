@@ -36,6 +36,12 @@ public sealed class AgreementEntitlement
     public EntitlementPeriod Period { get; set; }
 
     /// <summary>
+    /// Gets or sets the first day the entitlement counts, when it was added to an agreement already in force; empty is
+    /// the agreement's first day. Work done before it is not drawn from the entitlement.
+    /// </summary>
+    public DateOnly? From { get; set; }
+
+    /// <summary>
     /// Gets or sets what happens to an unused amount at the end of a period. Ignored for
     /// <see cref="EntitlementPeriod.Term"/> and <see cref="EntitlementKind.Unlimited"/>.
     /// </summary>
@@ -52,8 +58,8 @@ public sealed class AgreementEntitlement
     public EntitlementTopUp TopUp { get; set; }
 
     /// <summary>
-    /// Gets or sets the price of an hour past what an Hours entitlement gives, in the agreement's currency; the
-    /// Agreements Billing bridge bills the overage of each closed period at it. Empty bills none.
+    /// Gets or sets the price of an hour past what an Hours entitlement gives, in the agreement's currency; a
+    /// billing feature for agreements bills the overage of each closed period at it. Empty bills none.
     /// </summary>
     public decimal? OverageRate { get; set; }
 }

@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
 /// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
-/// estimate's recurring services section (plan M09 J, M10). Invoicing runs a target once per estimate and section
+/// estimate's recurring services section. Invoicing runs a target once per estimate and section
 /// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
 /// register theirs with <c>AddEstimateConversionTarget</c>.
 /// </summary>
@@ -16,6 +16,13 @@ public interface IEstimateConversionTarget
     /// Gets the target's name, such as <c>Agreement</c>, kept on the section heading that names it.
     /// </summary>
     string Name { get; }
+
+    /// <summary>
+    /// Gets whether staff choose the target for a section. A target another module runs by itself, such as the agreement a
+    /// signed proposal becomes, isn't offered.
+    /// </summary>
+    bool CanBeChosen
+        => true;
 
     /// <summary>
     /// Tells whether a section of an estimate can be turned into the target.
@@ -48,7 +55,7 @@ public interface IEstimateConversionTarget
 }
 
 /// <summary>
-/// Decides how billable work is grouped into invoices, such as one invoice per agreement (plan M09 J, M17). Modules
+/// Decides how billable work is grouped into invoices, such as one invoice per agreement. Modules
 /// register theirs with <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
 /// </summary>
 public interface IInvoiceGroupingPolicy

@@ -28,11 +28,11 @@ A provider is a module that implements the connection layer between CrestApps AI
 
 | Provider | Module | Description |
 |----------|--------|-------------|
-| [Azure AI Inference](azure-ai-inference) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
-| [Custom LLM (WebSocket)](custom-llm) | `CrestApps.OrchardCore.AI.CustomLlm` | Your own server, over a WebSocket |
-| [Azure OpenAI](azure-openai) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
-| [Ollama](ollama) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
-| [OpenAI](openai) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
+| [Azure AI Inference](azure-ai-inference.md) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
+| [Custom LLM (WebSocket)](custom-llm.md) | `CrestApps.OrchardCore.AI.CustomLlm` | Your own server, over a WebSocket |
+| [Azure OpenAI](azure-openai.md) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
+| [Ollama](ollama.md) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
+| [OpenAI](openai.md) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
 
 <YouTube video="ai-providers-other" title="Video overview of the other AI providers" />
 

@@ -41,7 +41,7 @@ public sealed class McpServerToolsStartup : StartupBase
             .WithTitle(S["Save MCP prompt"])
             .WithDescription(S["Creates or updates an MCP server prompt: name, title, description, arguments and the user and assistant messages."])
             .WithCategory(S["MCP server"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(McpPermissions.ManageMcpPrompts)
             .Selectable();
 

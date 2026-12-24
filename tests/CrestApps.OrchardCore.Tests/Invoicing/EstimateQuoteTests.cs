@@ -12,9 +12,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// Estimates as quotes (WP07-T01, plan M10): sections with optional lines, recurring lines kept out of the one-time
-/// totals and added up per frequency, labor lines priced by the rate cards, and an invoice made of the one-time lines
-/// in the offer only.
+/// Estimates as quotes: sections with optional lines, recurring lines kept out of the one-time totals and added up per
+/// frequency, labor lines priced by the rate cards, and an invoice made of the one-time lines in the offer only.
 /// </summary>
 public sealed class EstimateQuoteTests
 {
@@ -28,7 +27,7 @@ public sealed class EstimateQuoteTests
         // Act
         await harness.InScopeAsync(async services =>
         {
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], estimate, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, new InvoicingSettings(), null, TestContext.Current.CancellationToken);
 
             return true;
         });

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Tickets Portal
 title: Let Customers Open Requests on the Site
-description: "Let customers and employees send and follow requests from their account, guests answer through a link, account administrators see their account's requests, and requesters rate solved requests."
+description: "Let customers and employees send and follow requests from their account, guests reply by link, and requesters rate results."
 technical_manual:
   - modules/tickets/portal-and-web-form
 ---

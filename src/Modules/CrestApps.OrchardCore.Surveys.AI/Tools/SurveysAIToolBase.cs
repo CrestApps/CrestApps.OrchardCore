@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,12 +29,7 @@ public abstract class SurveysAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            user = null;
-        }
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
         return await InvokeAsync(arguments, services, user, cancellationToken);
     }

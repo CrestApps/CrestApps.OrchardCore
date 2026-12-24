@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,11 +37,8 @@ internal abstract class WorkforceSelfServiceToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; the request's user is the fallback.
-        var published = arguments.Services?.GetService<IUserAccessor>()?.User;
-        var user = published?.Identity?.IsAuthenticated == true
-            ? published
-            : arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         if (user?.Identity?.IsAuthenticated != true)
         {

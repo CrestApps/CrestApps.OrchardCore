@@ -3,7 +3,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// Makes the copy of an estimate its customer sees on the public page and in its PDF (plan M10): what the estimate offers,
+/// Makes the copy of an estimate its customer sees on the public page: what the estimate offers,
 /// and nothing staff keep for themselves: no cost, no rate card, no margin approval, no internal note, no history.
 /// </summary>
 public static class EstimatePublicCopy
@@ -48,8 +48,7 @@ public static class EstimatePublicCopy
             DepositPercent = estimate.DepositPercent,
             DepositAmount = estimate.DepositAmount,
             OnAcceptance = estimate.OnAcceptance,
-            Acceptance = estimate.Acceptance is { } acceptance ? new EstimateAcceptance { Name = acceptance.Name, AcceptedUtc = acceptance.AcceptedUtc, TermsShown = acceptance.TermsShown } : null,
-            Signature = estimate.Signature,
+            Acceptance = estimate.GetAcceptanceEvidence() is { } acceptance ? new EstimateAcceptance { Name = acceptance.SignerName, AcceptedUtc = acceptance.SignedUtc } : null,
             DeclineReason = estimate.DeclineReason,
             SentUtc = estimate.SentUtc,
             ClosedUtc = estimate.ClosedUtc,

@@ -38,6 +38,7 @@ public static class TicketIndexSchema
             .Column<DateTime>("NextDueUtc", column => column.Nullable())
             .Column<DateTime>("DueSortUtc", column => column.Nullable())
             .Column<DateTime>("SolvedUtc", column => column.Nullable())
+            .Column<DateTime>("FirstSolvedUtc", column => column.Nullable())
             .Column<DateTime>("ClosedUtc", column => column.Nullable())
             .Column<DateTime>("AssignedUtc", column => column.Nullable())
             .Column<DateTime>("FirstResponseUtc", column => column.Nullable())

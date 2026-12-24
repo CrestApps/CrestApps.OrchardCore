@@ -25,7 +25,7 @@ This video shows the buyer's account, checking out as a guest, how a guest finds
 <YouTube video="carts-checkout" title="Video of Add to cart, the mini cart and the cart page" start={93} end={139} />
 
 - **Add to cart** appears on each product that can be bought online, on its listing card and its page. Buyers choose how many, and the option when a product has several prices. Products that are only listed, and subscription plans, do not show it; plans have their own **Sign up** button.
-- The **Cart** link in the navigation bar shows how many items are in the cart. Only themes with a navigation bar, such as **TheTheme**, show it; in any theme, the message shown after adding a product has a **View cart** link.
+- The **Cart** link in the navigation bar shows how many items are in the cart. Only themes with a navigation bar, such as **CrestApps Theme**, show it; in any theme, the message shown after adding a product has a **View cart** link.
 - Clicking **Cart** slides out the **mini cart** from the side: each product with its quantity and price, a **Remove** link, the subtotal, **Checkout** and **View cart**. With the cart link on the page, **Add to cart** adds without leaving the page and opens the mini cart with *added to your cart*.
 - The **cart page** lists each product with its price, a quantity box and a remove button, and the subtotal. Discounts and tax are worked out at checkout.
 - **Checkout** takes the buyer to the [checkout](checkout.md), where they enter a promotion code and pay. The confirmation shows their **order number**.
@@ -160,7 +160,7 @@ The buyer sees the order on its link, or in their account, with *This order is w
 
 Sending the invoice needs your site's email to be set up; the draft's editor warns you when it isn't. Either way, the order's page shows the draft's **Pay link**: copy it and send it to the buyer yourself, such as in a chat.
 
-With **Invoicing Estimates** on, an accepted quote can make the draft for you: on the estimate's page, the **Sections** card turns a section of products into an order. See [Invoicing: quotes](invoicing#quotes-with-options-recurring-services-and-labor).
+With **Invoicing Estimates** on, an accepted quote can make the draft for you: on the estimate's page, the **Sections** card turns a section of products into an order. See [Invoicing: quotes](invoicing.md#quotes-with-options-recurring-services-and-labor).
 
 ### Add items to a paid order
 

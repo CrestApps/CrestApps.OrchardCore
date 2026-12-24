@@ -19,7 +19,7 @@ This video shows the product screens in the admin:
 
 <YouTube video="products" title="Video overview of products, prices and listings" />
 
-The **Products** module turns any Orchard Core content type into a purchasable product by attaching a reusable **`ProductPart`**. It provides the shared pricing and product-type metadata that other modules — most notably [Subscriptions](subscriptions) — build on top of, without prescribing how a product is sold. It also manages the shared **Commerce** → **Currencies** catalog that product and subscription editors use for currency dropdowns.
+The **Products** module turns any Orchard Core content type into a purchasable product by attaching a reusable **`ProductPart`**. It provides the shared pricing and product-type metadata that other modules — most notably [Subscriptions](subscriptions.md) — build on top of, without prescribing how a product is sold. It also manages the shared **Commerce** → **Currencies** catalog that product and subscription editors use for currency dropdowns.
 
 ## Overview
 
@@ -95,7 +95,7 @@ The `ProductType` enum lets the editor and downstream modules reason about what 
 | `Service` | A service offering. |
 | `Digital` | A digital good or download. |
 
-When the [Taxation](taxation) feature is enabled, the product type maps to a taxable-item kind so the taxation engine can classify what is being sold: `Good` → *Physical*, `Service` → *Service*, `Digital` → *Digital*, and `Undefined` falls back to *Physical*.
+When the [Taxation](taxation.md) feature is enabled, the product type maps to a taxable-item kind so the taxation engine can classify what is being sold: `Good` → *Physical*, `Service` → *Service*, `Digital` → *Digital*, and `Undefined` falls back to *Physical*.
 
 ## Listed or for sale
 
@@ -156,7 +156,7 @@ Recipe example:
 
 ## Taxation
 
-Products participate in taxation through the [Taxation](taxation) framework — the Products module never calculates tax itself. When both **Products** and **Taxation** are enabled, add the **Taxation** part to a product content type and mark it taxable. A `ProductTaxableItemProvider` then exposes each product to the taxation engine as an `ITaxableItem`, supplying:
+Products participate in taxation through the [Taxation](taxation.md) framework — the Products module never calculates tax itself. When both **Products** and **Taxation** are enabled, add the **Taxation** part to a product content type and mark it taxable. A `ProductTaxableItemProvider` then exposes each product to the taxation engine as an `ITaxableItem`, supplying:
 
 - the price from the **Product** part,
 - the taxable-item kind derived from the product type,
@@ -164,7 +164,7 @@ Products participate in taxation through the [Taxation](taxation) framework — 
 
 A product whose **Taxable** box is unticked is sold with no tax, whatever its tax category. The product snapshot carries it as `ISellableProduct.Taxable`, an order line keeps it as `OrderLine.ExcludeFromTax`, and checkout bills the line with `BillingItem.ExcludeFromTax`, so no tax rule is applied to it.
 
-Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation) module for how tax is then determined, snapshotted, and refunded.
+Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation.md) module for how tax is then determined, snapshotted, and refunded.
 
 ## The sellable snapshot
 
@@ -243,7 +243,7 @@ These work on the **Product** part and need nothing else unless a feature is nam
 - **Comparison** (feature `CrestApps.OrchardCore.Products.Comparison`). A `ProductCompareToggle` shape in the `ProductAction` display, a bar that keeps up to four product ids in the browser, and a `products/compare` page that renders their cards with their specifications.
 - **Grouped products** (feature `CrestApps.OrchardCore.Products.Grouped`). `ProductGroupPart.ProductIds`, up to 20, edited with a picker. The Carts module's `GroupedProductsDisplayDriver` renders a `GroupedProducts` shape in the product's `ProductAction` display: a quantity per product on its page, posted to `cart/add-many` (`CartConstants.RouteNames.AddMany`), or a link to the page on a card. A grouped product saves without a price.
 - **Bundles** (feature `CrestApps.OrchardCore.Products.Bundles`). `ProductBundlePart.Items` (`ProductBundleItem`: `ContentItemId`, `Title`, `Quantity`), up to 10, indexed one row per part in `ProductBundleIndex`. `ProductBundles.GetAvailability` works out what the parts can make; the Inventory module answers bundles with it before its stock items, and expands a bundle line into its parts when it holds, sells and restocks. `OrderLine.BundleItems` keeps the parts as they were when the order was placed, and `OrderLineText.DescribeForPacking` lists what to put in the box. The page gets a `ProductBundleContents` shape.
-- **Import and export** (with [Content Transfer](content-transfer)). `ProductPartContentImportHandler` adds the `ProductPart_*` columns (price, compare-at and sale prices with the sale's dates, SKU, currency, external address and label, quantity rules), and `ProductVariantsPartContentImportHandler` the `ProductVariantsPart_Options` column (`Size: S, M; Color: Red, Blue`, kept to the options the type offers) and `ProductVariantsPart_Variants` column (a JSON list of each variant's options, SKU, prices and whether it's sold). `StoreExportReaderTransformer` reads a Shopify or WooCommerce product export (`ProductCsv.Read`) as one row per product with those columns, the category and brand as taxonomy term names, and stock; a product already in the store, matched by its SKU, a variant's SKU or its handle, gets its content item id so the import updates it. For any product import, `ProductImportRowFilter` (a Content Transfer row filter) looks up each batch's SKUs, the product's and its variants', in one query of `ProductSkuIndex`: a row without a content item id gets the id of the product with its SKU when the file has a `ContentItemId` column, and is skipped with why when it hasn't; a row whose SKU an earlier row of the file used is skipped too. The product search behind the merchant's product pickers (`Admin/api/crestapps/products/search`) moved to the **Product Listing** feature.
+- **Import and export** (with [Content Transfer](content-transfer.md)). `ProductPartContentImportHandler` adds the `ProductPart_*` columns (price, compare-at and sale prices with the sale's dates, SKU, currency, external address and label, quantity rules), and `ProductVariantsPartContentImportHandler` the `ProductVariantsPart_Options` column (`Size: S, M; Color: Red, Blue`, kept to the options the type offers) and `ProductVariantsPart_Variants` column (a JSON list of each variant's options, SKU, prices and whether it's sold). `StoreExportReaderTransformer` reads a Shopify or WooCommerce product export (`ProductCsv.Read`) as one row per product with those columns, the category and brand as taxonomy term names, and stock; a product already in the store, matched by its SKU, a variant's SKU or its handle, gets its content item id so the import updates it. For any product import, `ProductImportRowFilter` (a Content Transfer row filter) looks up each batch's SKUs, the product's and its variants', in one query of `ProductSkuIndex`: a row without a content item id gets the id of the product with its SKU when the file has a `ContentItemId` column, and is skipped with why when it hasn't; a row whose SKU an earlier row of the file used is skipped too. The product search behind the merchant's product pickers (`Admin/api/crestapps/products/search`) moved to the **Product Listing** feature.
 
 ## Product listing
 
@@ -326,7 +326,7 @@ A range filter offers a minimum and a maximum box, within the lowest and highest
 
 Range filters work on number fields and the price.
 
-A listing lists every kind of product the same way: goods sold online, items that are only listed, and [subscription plans](subscriptions#listing-your-plans), whose types carry the Product part automatically. A product with a recurring price shows its billing period, such as *$29 / month*.
+A listing lists every kind of product the same way: goods sold online, items that are only listed, and [subscription plans](subscriptions.md#listing-your-plans), whose types carry the Product part automatically. A product with a recurring price shows its billing period, such as *$29 / month*.
 
 Filtering is done with an ordinary GET form, so a listing works without JavaScript, every state has a URL that can be bookmarked or shared, and the back button works. With JavaScript, filters apply as they change on wide screens and the results update in place. On small screens the filters open in a side panel.
 
@@ -427,14 +427,14 @@ The kinds are fixed, because each one is a different way of searching. A new way
 
 ### Adding actions from your module
 
-A module adds an action to products, such as a subscribe form or the [Carts](carts-and-orders) feature's *Add to cart* button, through the product's `ProductAction` display: its part's display driver places a shape in the **Actions** zone of that display type, and the shape shows on the product's card and on its page.
+A module adds an action to products, such as a subscribe form or the [Carts](carts-and-orders.md) feature's *Add to cart* button, through the product's `ProductAction` display: its part's display driver places a shape in the **Actions** zone of that display type, and the shape shows on the product's card and on its page.
 
 ```csharp
 return Initialize<MyActionViewModel>("MyAction", model => { /* ... */ })
     .Location("ProductAction", "Actions");
 ```
 
-A module can also add to a product's search record by implementing `IProductSearchDocumentContributor`, which Subscriptions uses to give a plan its billing period and its position, and Inventory to say whether it is in stock (`ProductAttributeKeys.InStock`, offered as the automatic *In stock* toggle filter). Turning a contributor's feature on or off changes the index fingerprint, so the records are rebuilt. To offer what a contributor writes as an automatic filter or sort, implement `IProductListingEntryProvider`: [Product Reviews](reviews) adds *Customer rating* this way, from `ProductAttributeKeys.Rating`. When something other than the product changes what its record holds, call `IProductSearchIndexRefresher.RefreshAsync(contentItemIds)` to rebuild those records now, or `RequestRebuildAsync()` to rebuild them all on the next pass.
+A module can also add to a product's search record by implementing `IProductSearchDocumentContributor`, which Subscriptions uses to give a plan its billing period and its position, and Inventory to say whether it is in stock (`ProductAttributeKeys.InStock`, offered as the automatic *In stock* toggle filter). Turning a contributor's feature on or off changes the index fingerprint, so the records are rebuilt. To offer what a contributor writes as an automatic filter or sort, implement `IProductListingEntryProvider`: [Product Reviews](reviews.md) adds *Customer rating* this way, from `ProductAttributeKeys.Rating`. When something other than the product changes what its record holds, call `IProductSearchIndexRefresher.RefreshAsync(contentItemIds)` to rebuild those records now, or `RequestRebuildAsync()` to rebuild them all on the next pass.
 
 Merchandising lives on the **Product** part of every product: **Featured** (`ProductPart.Featured`) and **Position** (`ProductPart.Position`). Every listing offers **Recommended**, which orders by position with products without one last, and **Featured first**, and a *Featured* toggle filter. Ties in any sort go to featured products, then the newest. A contributor can set `ProductSearchDocument.Position` for products without one; Subscriptions does this with a plan's **Sort** value.
 
@@ -480,9 +480,9 @@ Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/e
 
 ### Samples
 
-Three recipes show the feature end to end. They need a front-end theme on Bootstrap 5, such as TheTheme; a site set up with the Blank recipe has none, so set one first.
+Three recipes show the feature end to end. They need a front-end theme on Bootstrap 5, such as the [CrestApps Theme](theming.md); a site set up with the Blank recipe has none, so set one first.
 
-- **Product listing: online store sample** creates a *Store Product* type with category and brand taxonomies, color, size, material and rating attributes, 30 products that can all be bought online, and a **Shop** listing page at `/shop`. It enables [Carts](carts-and-orders), so every product has *Add to cart*, plus Orders and [Customers](customers), and adds two sample customers: a person with a home and a work address, and a business in Canada with a tax id. It also enables [Inventory](inventory) and [Shipping](shipping): every product is counted (25 of most, a few at 2 to 4 so they show *Only N left*, and the *Adventure Works Everyday Backpack* sold out) and has a shipping weight, with boots in a *Bulky* class; the `Stock`, `ShippingZones` and `Settings` steps add the counts, zones for the United States (standard, express by weight, free from $100), Canada and the rest of the world, and three carriers with tracking links. The category filter offers the top level of the category tree, and a *Type* filter offers the level below once a category is picked.
+- **Product listing: online store sample** creates a *Store Product* type with category and brand taxonomies, color, size, material and rating attributes, 30 products that can all be bought online, and a **Shop** listing page at `/shop`. It enables [Carts](carts-and-orders.md), so every product has *Add to cart*, plus Orders and [Customers](customers.md), and adds two sample customers: a person with a home and a work address, and a business in Canada with a tax id. It also enables [Inventory](inventory.md) and [Shipping](shipping.md): every product is counted (25 of most, a few at 2 to 4 so they show *Only N left*, and the *Adventure Works Everyday Backpack* sold out) and has a shipping weight, with boots in a *Bulky* class; the `Stock`, `ShippingZones` and `Settings` steps add the counts, zones for the United States (standard, express by weight, free from $100), Canada and the rest of the world, and three carriers with tracking links. The category filter offers the top level of the category tree, and a *Type* filter offers the level below once a category is picked.
 - **Product listing: real estate sample** creates a *Property* type that is listed but never sold online, with a city and neighborhood taxonomy, type, bedrooms, bathrooms, living area, year built, features and status, 20 properties (some with the price on request and an inquiry button that schedules a viewing), and a **Homes for sale** listing page at `/homes`.
 - **Product listing: vehicle dealership sample** creates a *Vehicle* product type with make and model, body style, year, mileage, fuel, drivetrain and color attributes, 28 vehicles (some for sale online, the rest listed only), and a **Vehicles** listing page at `/vehicles`.
 
@@ -702,6 +702,6 @@ Then enable **Products** in the **Orchard Core Admin Dashboard** under **Tools**
 
 ## Related modules
 
-- [Subscriptions](subscriptions) — builds recurring billing flows on top of product-enabled content types.
-- [Payments](payments) — the provider-agnostic payment framework used to charge for products.
-- [Taxation](taxation) — determines tax for products that opt in via the Taxation part.
+- [Subscriptions](subscriptions.md) — builds recurring billing flows on top of product-enabled content types.
+- [Payments](payments.md) — the provider-agnostic payment framework used to charge for products.
+- [Taxation](taxation.md) — determines tax for products that opt in via the Taxation part.

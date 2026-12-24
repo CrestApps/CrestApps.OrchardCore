@@ -174,14 +174,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
 {
-    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public EmailSuppressionsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports
@@ -271,7 +269,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> DeliveryEventUrls { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool HasMailgunSigningKey { get; set; }
-        public string MailgunSigningKey { get; set; }
+        public OrchardCore.Secrets.SecretInputViewModel MailgunSigningKey { get; set; }
         public bool RegenerateWebhookKey { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }

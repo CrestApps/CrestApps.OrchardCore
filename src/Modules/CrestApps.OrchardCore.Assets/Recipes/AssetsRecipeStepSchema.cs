@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using Json.Schema;
 using static CrestApps.OrchardCore.Assets.Recipes.AssetsSchemaBuilder;
 
@@ -86,5 +87,10 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
                 ("CalendarId", Text("The id of its Equipment calendar.")),
                 ("Plate", Text("The registration plate.")),
                 ("Vin", Text("The vehicle identification number.")),
-                ("Capacity", Text("What it can carry or hold.")))));
+                ("Capacity", Text("What it can carry or hold.")),
+                ("FuelType", Text("The fuel type.")),
+                ("HomeBase", RecordSchemaBuilders.PostalAddress("Where it is kept overnight.")),
+                ("DefaultDriverWorkerId", Text("The worker who drives it by default.")),
+                ("CarriesStock", Flag("Whether it carries stock, kept at its own Inventory location.")),
+                ("StockLocationId", Text("The id of its Inventory location.")))));
 }

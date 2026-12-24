@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
-/// What a line of an estimate adds to a document line (plan M10): whether the customer may leave it out, how often a
+/// What a line of an estimate adds to a document line: whether the customer may leave it out, how often a
 /// recurring line is billed, the work role and stage a labor line is priced for, what one unit costs, and for a section
 /// heading, what accepting turns the section into. Invoices never carry it.
 /// </summary>
@@ -72,6 +72,12 @@ public sealed class EstimateRecurrence
     /// Gets or sets how many months it runs, or <see langword="null"/> until it is stopped.
     /// </summary>
     public int? TermMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether its quantity is counted for each period, such as the contacts of an account;
+    /// the line's own quantity is what it was when the estimate was made or sent.
+    /// </summary>
+    public bool IsCounted { get; set; }
 }
 
 /// <summary>

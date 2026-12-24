@@ -35,7 +35,7 @@ internal sealed class SchedulingDeploymentSource : DeploymentSourceBase<Scheduli
     {
         var node = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = SchedulingDeploymentStep.Name,
             ["Resources"] = ToArray(await _resourceStore.ListAsync(), "bookingVersion"),
             ["AppointmentTypes"] = ToArray(await _typeStore.ListAsync()),
         };

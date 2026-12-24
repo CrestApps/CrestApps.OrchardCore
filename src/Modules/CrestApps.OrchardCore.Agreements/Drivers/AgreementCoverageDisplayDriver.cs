@@ -19,6 +19,7 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
     private readonly IEnumerable<ICoverageSubjectFilter> _filters;
     private readonly AgreementCoverageFilterNames _names;
     private readonly AgreementCoverageChoices _choices;
+    private readonly IAgreementShapeState _shapeState;
 
     internal readonly IStringLocalizer S;
 
@@ -26,8 +27,10 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
         IEnumerable<ICoverageSubjectFilter> filters,
         AgreementCoverageFilterNames names,
         AgreementCoverageChoices choices,
+        IAgreementShapeState shapeState,
         IStringLocalizer<AgreementCoverageDisplayDriver> stringLocalizer)
     {
+        _shapeState = shapeState;
         _filters = filters;
         _names = names;
         _choices = choices;
@@ -52,7 +55,8 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), Keeps);
 
         agreement.IsAccountDefault = model.IsAccountDefault;
-        agreement.CoverageRules = [.. rows.Where(Keeps).Select(ToRule)];
+        var stored = agreement.CoverageRules ?? [];
+        agreement.CoverageRules = [.. rows.Where(Keeps).Select(row => KeepUnregistered(ToRule(row), row is { IsNew: false, Position: { } position } && position >= 0 && position < stored.Count ? stored[position] : null, IsRegistered))];
 
         return BuildEditor(agreement, keys);
     }
@@ -65,13 +69,24 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
     private static bool Keeps(CoverageRuleRowViewModel row)
         => !row.Remove && !(row.IsNew && IsEmpty(row));
 
+    private bool IsRegistered(string kind)
+        => string.Equals(kind, CoverageSubjectKinds.RecordKind, StringComparison.OrdinalIgnoreCase)
+            || _filters.Any(filter => string.Equals(filter.Kind, kind, StringComparison.OrdinalIgnoreCase));
+
     private ShapeResult BuildEditor(Agreement agreement, IReadOnlyList<string> postedKeys)
         => Initialize<AgreementCoverageViewModel>("AgreementCoverage_Edit", async model =>
         {
             model.IsAccountDefault = agreement.IsAccountDefault;
-            model.Rows = [.. (agreement.CoverageRules ?? []).Select(ToRow)];
+            model.Rows = [.. (agreement.CoverageRules ?? []).Select((rule, position) =>
+            {
+                var row = ToRow(rule);
+                row.Position = position;
+                row.KeptFilters = [.. (rule.SubjectFilters ?? []).Where(filter => !IsRegistered(filter.Kind)).Select(filter => _names.NameOf(filter.Kind)).Distinct(StringComparer.Ordinal)];
+
+                return row;
+            })];
             model.RowKeys = postedKeys;
-            model.HasEarlierTerms = agreement.CoverageRules is not { Count: > 0 } && agreement.Properties?.Count > 0;
+            model.HasEarlierTerms = agreement.CoverageRules is not { Count: > 0 } && agreement.Properties?.Count > 0 && !await _shapeState.CoverageVerifiedAsync();
 
             var options = new List<CoverageFilterOption>
             {
@@ -120,6 +135,31 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
             TimeWindow = string.IsNullOrWhiteSpace(row.ScheduleId) ? null : new CoverageTimeWindow { HoursScheduleId = row.ScheduleId.Trim(), Inside = row.Inside },
             RateCardId = string.IsNullOrWhiteSpace(row.RateCardId) ? null : row.RateCardId.Trim(),
         };
+
+    /// <summary>
+    /// Keeps the filters of a stored rule that the page doesn't show, because the feature that registers them is off:
+    /// without them the rule would match more work.
+    /// </summary>
+    /// <param name="rule">The rule as it was posted.</param>
+    /// <param name="stored">The rule it edits, if any.</param>
+    /// <param name="isRegistered">Tells whether the page shows filters of a kind.</param>
+    /// <returns>The rule.</returns>
+    internal static CoverageRule KeepUnregistered(CoverageRule rule, CoverageRule stored, Func<string, bool> isRegistered)
+    {
+        var kept = (stored?.SubjectFilters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Kind) && !isRegistered(filter.Kind)).ToList();
+
+        if (kept.Count > 0)
+        {
+            // In the order they were, so a save that changes nothing leaves no amendment.
+            var order = stored.SubjectFilters.Select(filter => filter.Kind).ToList();
+            rule.SubjectFilters = [.. rule.SubjectFilters
+                .Where(filter => isRegistered(filter.Kind))
+                .Concat(kept)
+                .OrderBy(filter => order.FindIndex(kind => string.Equals(kind, filter.Kind, StringComparison.OrdinalIgnoreCase)) is >= 0 and var place ? place : int.MaxValue)];
+        }
+
+        return rule;
+    }
 
     internal static bool IsEmpty(CoverageRuleRowViewModel row)
         => Split(row.WorkRoles).Count == 0

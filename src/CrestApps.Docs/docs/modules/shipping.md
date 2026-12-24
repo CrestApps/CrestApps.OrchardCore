@@ -1,7 +1,7 @@
 ---
 sidebar_label: Shipping
 title: Shipping
-description: Shipping zones by country and region, the methods each zone offers, the rate providers that price them, store pickup, shipments, carrier rates and labels through ICarrierProvider and EasyPost, and product shipping data.
+description: "Shipping zones and methods, rate providers, store pickup, shipments, carrier rates and labels with EasyPost, and product shipping data."
 user_manual:
   - user-manual/commerce/shipping
   - user-manual/commerce/headless-api
@@ -231,4 +231,4 @@ The **Shipping zones** deployment step (*Commerce*) exports every zone with its 
 
 ## Not included
 
-Return labels; carriers other than through EasyPost (another account implements `ICarrierProvider`); a parcel other than the default box when quoting at checkout; postal-code zones (local delivery lists postal codes within a zone); dimensional weight; and pick lists. Buyer returns are the Orders module's [Returns](carts-and-orders#returns) feature.
+Return labels; carriers other than through EasyPost (another account implements `ICarrierProvider`); a parcel other than the default box when quoting at checkout; postal-code zones (local delivery lists postal codes within a zone); dimensional weight; and pick lists. Buyer returns are the Orders module's [Returns](carts-and-orders.md#returns) feature.

@@ -5,12 +5,14 @@ using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 
@@ -23,16 +25,19 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Authentication");
 
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
     private readonly DataConnectionEditor _editor;
 
     internal readonly IStringLocalizer S;
 
     public HttpConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         DataConnectionEditor editor,
         IStringLocalizer<HttpConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
         _editor = editor;
         S = stringLocalizer;
@@ -75,9 +80,13 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
             model.Audience = authentication.Audience;
             model.GrantType = authentication.GrantType;
             model.ClientAuthentication = authentication.ClientAuthentication;
+            model.ApiKey = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ApiKey).ToInput();
             model.HasApiKey = _secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey);
+            model.Password = _secretManager.GetStored(connection, HttpAuthenticationSecrets.Password).ToInput();
             model.HasPassword = _secretManager.Has(connection, HttpAuthenticationSecrets.Password);
+            model.BearerToken = _secretManager.GetStored(connection, HttpAuthenticationSecrets.BearerToken).ToInput();
             model.HasBearerToken = _secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken);
+            model.ClientSecret = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ClientSecret).ToInput();
             model.HasClientSecret = _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret);
             model.IsElasticsearch = isElasticsearch;
             model.AuthenticationTypes = GetAuthenticationTypes(isElasticsearch);
@@ -94,24 +103,61 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
+
         _editor.ApplyHttp(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
 
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ApiKey, model.ApiKey?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.Password, model.Password);
-        _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
+        // The editor never shows a stored secret, so whoever changes the server may not know it. It isn't sent to a new one,
+        // and neither is one kept in an Orchard Core secret, unless the user may choose it again.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
-        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
+        // Only the credentials of the chosen way to sign in are on screen; the others stay as they are stored.
+        switch (model.AuthenticationType)
+        {
+            case HttpAuthenticationType.ApiKey:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ApiKey, model.ApiKey, nameof(model.ApiKey), trim: true);
+                break;
+
+            case HttpAuthenticationType.Basic:
+                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                break;
+
+            case HttpAuthenticationType.Bearer:
+                await ApplySecretAsync(HttpAuthenticationSecrets.BearerToken, model.BearerToken, nameof(model.BearerToken), trim: true);
+                break;
+
+            case HttpAuthenticationType.OAuth2:
+            case HttpAuthenticationType.OpenIdConnect:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false, model.RemoveClientSecret);
+
+                if (model.GrantType == OAuthGrantType.Password)
+                {
+                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                }
+
+                break;
+        }
+
+        // The fields of the secrets are named after them.
+        foreach (var secret in removed.Where(name => !_secretManager.Has(connection, name) && context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{name}") != ModelValidationState.Invalid))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, secret, S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]);
+        }
+
+        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !removed.Contains(HttpAuthenticationSecrets.ApiKey) && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
         }
 
-        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
+        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !removed.Contains(HttpAuthenticationSecrets.BearerToken) && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
         }
 
         return Edit(connection, context);
+
+        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim, bool remove = false)
+            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim, remove);
     }
 
     private static bool Applies(DataConnection connection)

@@ -26,7 +26,7 @@
                     {
                         <li class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <span>
-                                <span class="text-muted">@KindName(link.Link.Kind) · @link.KindName:</span>
+                                <span class="text-muted">@KindName(link.Link.Kind) · @link.KindName@(string.IsNullOrEmpty(link.Name) ? null : ":")</span>
                                 @if (string.IsNullOrEmpty(link.Url))
                                 {
                                     @link.Name

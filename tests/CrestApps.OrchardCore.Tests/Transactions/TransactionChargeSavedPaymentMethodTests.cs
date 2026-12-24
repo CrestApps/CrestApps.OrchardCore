@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -101,7 +102,7 @@ public sealed class TransactionChargeSavedPaymentMethodTests
         Assert.Equal(100m, result.Event.Amount);
         Assert.Contains("Visa •••• 4242", result.Event.Message, StringComparison.Ordinal);
         Assert.Contains(result.Transaction.Events, evt => evt.Type == TransactionEventType.PaymentFailed);
-        Assert.Equal(["The charge of a saved card was not accepted."], context.CanceledReasons);
+        Assert.Equal(["The charge of a saved payment method was not accepted."], context.CanceledReasons);
         context.PaymentMethods.Verify(store => store.MarkChargedAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -186,6 +187,41 @@ public sealed class TransactionChargeSavedPaymentMethodTests
     }
 
     [Fact]
+    public async Task ChargeSavedPaymentMethodAsync_WithTheBuyersOwnCard_ForADebtTheirAccountOwes_IsRefusedWithoutCharging()
+    {
+        // Arrange: the buyer placed it, so they own the transaction, and their account owes it.
+        var transaction = CreateOutstanding();
+        transaction.SetPayer(new CrestApps.OrchardCore.Parties.Models.PartyRef("Account", "account-1"));
+
+        var context = new TestContextBuilder(transaction);
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(SavedPaymentMethodChargeStatus.NotCharged, result.ChargeStatus);
+        Assert.Empty(context.Started);
+        Assert.Empty(context.Begun);
+    }
+
+    [Fact]
+    public async Task ChargeSavedPaymentMethodAsync_WithACardOfTheProvidersOtherMode_IsRefusedWithoutCharging()
+    {
+        // Arrange: a card kept while the site was tested, and the provider is live now.
+        var context = new TestContextBuilder(CreateOutstanding()) { Mode = GatewayMode.Live };
+        context.Card.PaymentMethod.GatewayMode = GatewayMode.Testing;
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert: refused for good, not tried again every hour.
+        Assert.False(result.Succeeded);
+        Assert.Equal(SavedPaymentMethodChargeStatus.NotCharged, result.ChargeStatus);
+        Assert.Empty(context.Started);
+    }
+
+    [Fact]
     public async Task ChargeSavedPaymentMethodAsync_WithAnExpiredCard_IsRefusedWithoutCharging()
     {
         // Arrange
@@ -232,6 +268,20 @@ public sealed class TransactionChargeSavedPaymentMethodTests
             SessionId = "earlier-session",
             Status = CheckoutSessionStatus.AwaitingProvider,
         };
+
+        await context.Attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-earlier",
+            SessionId = "earlier-session",
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = "transaction-1",
+            ProviderKey = "test",
+            ProviderReference = "pi_earlier",
+            Currency = "USD",
+            ExpectedAmount = 100m,
+            State = PaymentAttemptState.Pending,
+            IsOffSession = true,
+        }, TestContext.Current.CancellationToken);
 
         context.Completion = new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
 
@@ -437,6 +487,8 @@ public sealed class TransactionChargeSavedPaymentMethodTests
 
         public Mock<ISavedPaymentMethodStore> PaymentMethods { get; } = new();
 
+        public GatewayMode Mode { get; init; }
+
         public CustomerPaymentMethod Card { get; }
 
         public CheckoutSession Previous { get; set; }
@@ -499,6 +551,7 @@ public sealed class TransactionChargeSavedPaymentMethodTests
                     .AddSingleton(_engine.Object)
                     .AddSingleton(_sessions.Object)
                     .AddSingleton(PaymentMethods.Object)
+                    .AddSingleton(Mock.Of<ICheckoutGatewayModeProvider>(provider => provider.Key == "test" && provider.Mode == Mode))
                     .AddSingleton<IPaymentAttemptStore>(Attempts)
                     .AddSingleton(KeptCards.Object)
                     .AddSingleton<ITransactionSettlementService>(sp => new TransactionSettlementService(

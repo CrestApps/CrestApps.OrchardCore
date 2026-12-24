@@ -113,6 +113,11 @@
     return kind !== 'Text' && kind !== 'Section';
   }
 
+  // Whether a line counts toward the one-time total of an estimate: a recurring line has a total of its own.
+  function isOneTime(kind) {
+    return hasAmount(kind) && kind !== 'Recurring';
+  }
+
   // Which rows count toward the one-time total of an estimate: not a recurring line, not an optional line or section
   // left out. Each item is { kind, optional, selected }; a section heading's choice applies to the lines after it.
   function counted(items) {
@@ -127,8 +132,15 @@
         return false;
       }
 
-      return hasAmount(item.kind) && item.kind !== 'Recurring' && !sectionOut && !out;
+      return isOneTime(item.kind) && !sectionOut && !out;
     });
+  }
+
+  // Below this width, in rem, a line is a stacked card instead of a table row.
+  var narrowWidth = 52;
+
+  function isNarrow(width, rootFontSize) {
+    return width > 0 && width <= narrowWidth * rootFontSize;
   }
 
   globalThis.CrestAppsDocumentLines = {
@@ -139,7 +151,9 @@
     renumber: renumber,
     move: move,
     hasAmount: hasAmount,
+    isOneTime: isOneTime,
     counted: counted,
+    isNarrow: isNarrow,
   };
 
   if (typeof document === 'undefined' || !document.querySelectorAll) {
@@ -212,9 +226,7 @@
 
       // An estimate's quote options show only what applies to the line's kind.
       row.querySelectorAll('[data-line-for-kinds]').forEach(function (element) {
-        var kinds = (element.getAttribute('data-line-for-kinds') || '').split(' ');
-
-        element.hidden = !kind || kinds.indexOf(kind.value) < 0;
+        element.hidden = !kind || (element.getAttribute('data-line-for-kinds') || '').split(' ').indexOf(kind.value) < 0;
       });
 
       row.querySelectorAll('[data-line-optional-only]').forEach(function (element) {
@@ -264,7 +276,10 @@
             : money(tax) + (rate ? ' (' + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + '%)' : '');
         }
 
-        row.classList.toggle('document-line-left-out', !inTotal[index] && !!kind && hasAmount(kind.value));
+        var recurring = !!kind && kind.value === 'Recurring';
+
+        row.classList.toggle('document-line-recurring', recurring);
+        row.classList.toggle('document-line-left-out', !recurring && !inTotal[index] && !!kind && hasAmount(kind.value));
 
         return { amount: amount, rate: rate };
       });
@@ -504,8 +519,19 @@
       }
     });
 
+    // The editor's own width picks the layout, so it works beside the admin menu and on a phone alike. It isn't a CSS
+    // container query: Chromium sometimes never lays out the first element of a container, and the lines were missing.
+    function fit() {
+      editor.classList.toggle('document-lines-narrow', isNarrow(editor.clientWidth, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+    }
+
     rows().forEach(showKind);
     update();
+    fit();
+
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(fit).observe(editor);
+    }
   }
 
   function start() {

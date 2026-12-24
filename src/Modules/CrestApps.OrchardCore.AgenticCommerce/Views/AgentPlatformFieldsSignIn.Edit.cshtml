@@ -13,7 +13,7 @@
             {
                 <code>agk_…@Model.ApiKeyHint</code>
             }
-            <a class="btn btn-sm btn-secondary ms-2" role="button" href="@Url.Action("ApiKey", "AgentPlatforms", new { area = "CrestApps.OrchardCore.AgenticCommerce", id = Model.ItemId })" data-title="@T["New API key"]" data-message="@T["The old key stops working at once. Continue?"]" data-url-af="RemoveUrl UnsafeUrl">@T["New API key"]</a>
+            <a role="button" class="btn btn-sm btn-secondary ms-2" href="@Url.Action("ApiKey", "AgentPlatforms", new { area = "CrestApps.OrchardCore.AgenticCommerce", id = Model.ItemId })" data-title="@T["New API key"]" data-message="@T["The old key stops working at once. Continue?"]" data-url-af="RemoveUrl UnsafeUrl">@T["New API key"]</a>
             <span class="hint">@T["The platform sends it as a bearer token. ACP platforms sign in this way."]</span>
         </div>
     </div>

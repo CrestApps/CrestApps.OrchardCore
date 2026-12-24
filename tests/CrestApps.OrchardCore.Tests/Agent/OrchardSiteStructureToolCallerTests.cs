@@ -11,6 +11,7 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Builders;
+using OrchardCore.Seo;
 using OrchardCore.Settings;
 using OrchardCore.Sitemaps.Cache;
 using OrchardCore.Sitemaps.Services;
@@ -18,8 +19,8 @@ using OrchardCore.Sitemaps.Services;
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// The tools for addresses, the home page, menus, taxonomies, robots.txt and sitemaps check no permission: a menu tool runs
-/// for a caller who is not signed in and holds no permission. Each JSON schema takes no argument it does not declare and
+/// The tools for addresses, the home page, menus, taxonomies, robots.txt and sitemaps check no permission themselves: a tool that
+/// changes a menu runs for a caller who is not signed in and holds no permission, because its rule decides before the call. Each JSON schema takes no argument it does not declare and
 /// describes each argument.
 /// </summary>
 public sealed class OrchardSiteStructureToolCallerTests
@@ -28,6 +29,7 @@ public sealed class OrchardSiteStructureToolCallerTests
     [
         GetContentItemTool.TheName,
         SetHomepageTool.TheName,
+        GetMenuTreeTool.TheName,
         GetTaxonomyTermsTool.TheName,
         SaveTaxonomyTermTool.TheName,
         DeleteTaxonomyTermTool.TheName,
@@ -39,7 +41,6 @@ public sealed class OrchardSiteStructureToolCallerTests
 
     public static TheoryData<string> MenuToolNames =>
     [
-        GetMenuTreeTool.TheName,
         SaveMenuItemTool.TheName,
         DeleteMenuItemTool.TheName,
     ];
@@ -140,11 +141,15 @@ public sealed class OrchardSiteStructureToolCallerTests
             var handleManager = new Mock<IContentHandleManager>();
             handleManager.Setup(manager => manager.GetContentItemIdAsync(It.IsAny<string>())).ReturnsAsync("item-1");
 
+            var robotsFileService = new Mock<IRobotsFileService>();
+            robotsFileService.Setup(service => service.GetAsync()).ReturnsAsync(RobotsFile.FromContent("User-agent: *\n"));
+
             var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => authorized);
 
             services.AddSingleton(_contentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
             services.AddSingleton(handleManager.Object);
+            services.AddSingleton(robotsFileService.Object);
             services.AddSingleton(_siteService.Object);
             services.AddSingleton(_sitemapManager.Object);
             services.AddSingleton(_sitemapCacheProvider.Object);

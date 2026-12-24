@@ -189,7 +189,7 @@ internal static class SiteSettingsEditor
     /// <param name="normalized">The changes with the section and field names of the editor.</param>
     /// <returns>The problems found, empty when the changes can be posted.</returns>
     public static List<string> ValidateChanges(SettingsEditor editor, JsonObject changes, out Dictionary<string, JsonObject> normalized)
-        => EditorReplay.ValidateChanges(editor, changes, out normalized, ReadTool);
+        => EditorReplay.ValidateChanges(editor, changes, out normalized, ReadTool, hasStoredSecrets: true);
 
     /// <summary>
     /// Builds the form values a settings page post would send: every field of every section the editor was built

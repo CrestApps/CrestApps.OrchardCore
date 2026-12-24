@@ -2,7 +2,7 @@
 sidebar_label: Phone Number Verifications
 sidebar_position: 8
 title: Phone Number Verifications
-description: A provider-agnostic framework for verifying contact phone numbers, with pluggable providers, content-part storage, SQL indexing, background revalidation, and shared Reports-module integration.
+description: "Verify contact phone numbers with pluggable providers, stored results, background revalidation and reports."
 user_manual:
   - user-manual/administration/phone-number-verification
 ---
@@ -14,7 +14,7 @@ user_manual:
 
 <YouTube video="phone-number-verification" title="Video overview of Phone Number Verification: providers, status icons, the queue and the report" />
 
-The **Phone number verifications** module provides a provider-agnostic framework for verifying phone numbers and storing the results directly on content items through a content part. It manages verification providers, content-part storage helpers, SQL indexing, and a background revalidation process. When the shared [Reports](reports) module is enabled, this module also contributes its report automatically.
+The **Phone number verifications** module provides a provider-agnostic framework for verifying phone numbers and storing the results directly on content items through a content part. It manages verification providers, content-part storage helpers, SQL indexing, and a background revalidation process. When the shared [Reports](reports.md) module is enabled, this module also contributes its report automatically.
 
 The core feature does not depend on any external verification provider. Providers ship as separate features (for example, **AbstractAPI Phone Number Verification**, **Veriphone Phone Number Verification**, and **Twilio Phone Number Verification**) and are discovered dynamically, so adding a provider never requires changes to the core feature.
 

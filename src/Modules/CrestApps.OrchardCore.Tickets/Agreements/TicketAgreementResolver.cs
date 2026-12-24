@@ -16,6 +16,7 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
     private readonly IAgreementBalanceService _balances;
     private readonly IAgreementManager _agreements;
     private readonly IAgreementCoverageService _coverage;
+    private readonly IAgreementShapeState _shapeState;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -27,10 +28,11 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
 
     // The coverage service decides once Agreements registers it: the most specific agreement covering the ticket wins
     // (plan M09 D rule 2); without it, the earliest agreement whose ticket terms cover the ticket, as before.
-    public TicketAgreementResolver(IAgreementBalanceService balances, IAgreementManager agreements, IAgreementCoverageService coverage, ILocalClock localClock, IClock clock)
+    public TicketAgreementResolver(IAgreementBalanceService balances, IAgreementManager agreements, IAgreementCoverageService coverage, IAgreementShapeState shapeState, ILocalClock localClock, IClock clock)
         : this(balances, agreements)
     {
         _coverage = coverage;
+        _shapeState = shapeState;
         _localClock = localClock;
         _clock = clock;
     }
@@ -38,7 +40,10 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
     /// <inheritdoc/>
     public async Task<TicketAgreementInfo> FindForNewTicketAsync(string accountId, string deskId, string contentType, CancellationToken cancellationToken = default)
     {
-        if (_coverage is not null)
+        // Until the ticket terms are written as coverage rules and checked, they still decide for an account that has any:
+        // the earliest agreement whose terms cover the ticket, or none, so an upgrade changes no ticket on its way. An
+        // account without ticket terms never had an agreement chosen here, and reads the coverage rules at once.
+        if (_coverage is not null && (await _shapeState.CoverageVerifiedAsync() || !await HasTermsAsync(accountId, cancellationToken)))
         {
             var today = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc)))).DateTime);
             var decision = await _coverage.ResolveAsync(new CoverageRequest
@@ -57,6 +62,15 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
                 ? null
                 : Info(covering, TermsOf(covering) ?? new TicketAgreementTerms());
         }
+
+        return await FindByTermsAsync(accountId, deskId, contentType, cancellationToken);
+    }
+
+    private async Task<bool> HasTermsAsync(string accountId, CancellationToken cancellationToken)
+        => (await _balances.ListInForceAsync(accountId, cancellationToken: cancellationToken)).Any(agreement => TermsOf(agreement) is not null);
+
+    private async Task<TicketAgreementInfo> FindByTermsAsync(string accountId, string deskId, string contentType, CancellationToken cancellationToken)
+    {
         foreach (var agreement in await _balances.ListInForceAsync(accountId, cancellationToken: cancellationToken))
         {
             if (TermsOf(agreement) is { } terms && terms.Covers(deskId, contentType))
@@ -70,16 +84,14 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
 
     /// <inheritdoc/>
     public async Task<TicketAgreementInfo> FindAsync(string agreementId, CancellationToken cancellationToken = default)
-        => string.IsNullOrEmpty(agreementId) || await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement || TermsOf(agreement) is not { } terms
+        => string.IsNullOrEmpty(agreementId) || await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement
             ? null
-            : Info(agreement, terms);
+            : Info(agreement, TermsOf(agreement) ?? new TicketAgreementTerms());
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<TicketAgreementInfo>> ListForAccountAsync(string accountId, CancellationToken cancellationToken = default)
         => [.. (await _balances.ListInForceAsync(accountId, cancellationToken: cancellationToken))
-            .Select(agreement => (agreement, terms: TermsOf(agreement)))
-            .Where(pair => pair.terms is not null)
-            .Select(pair => Info(pair.agreement, pair.terms))];
+            .Select(agreement => Info(agreement, TermsOf(agreement) ?? new TicketAgreementTerms()))];
 
     private static TicketAgreementTerms TermsOf(Agreement agreement)
         => agreement.TryGet<TicketAgreementTerms>(out var terms) ? terms : null;

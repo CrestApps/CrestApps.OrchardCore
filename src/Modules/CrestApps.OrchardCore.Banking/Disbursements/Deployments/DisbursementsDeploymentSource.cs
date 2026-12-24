@@ -69,6 +69,12 @@ internal sealed class DisbursementsDeploymentSource : DeploymentSourceBase<Disbu
 
             foreach (var disbursement in page)
             {
+                // The deposits of an account check mean nothing on another site, and their amounts are a secret.
+                if (AccountCheckAmounts.AreHidden(disbursement.SourceKind))
+                {
+                    continue;
+                }
+
                 var node = JsonSerializer.SerializeToNode(disbursement, DisbursementsRecipeStep.JsonOptions).AsObject();
 
                 node.Remove("id");
@@ -84,7 +90,7 @@ internal sealed class DisbursementsDeploymentSource : DeploymentSourceBase<Disbu
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = DisbursementsDeploymentStep.Name,
             [DisbursementsRecipeStep.DisbursementsProperty] = disbursements,
         });
     }

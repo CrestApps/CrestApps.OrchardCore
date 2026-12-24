@@ -59,5 +59,6 @@ public enum DocumentLineKind
     /// A line billed again each period, such as a monthly service, kept out of an estimate's one-time totals
     /// (<see cref="EstimateLineOptions.Recurrence"/>).
     /// </summary>
+    /// <remarks>9 is reserved for labor priced by rate cards.</remarks>
     Recurring = 10,
 }

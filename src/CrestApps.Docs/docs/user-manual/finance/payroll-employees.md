@@ -1,7 +1,7 @@
 ---
 sidebar_label: Pay profiles
 title: Pay profiles and pay items
-description: "Set up how each person is paid by each employer: the pay schedule, the tax id kept protected, tax elections with their history, where net pay goes, and standing pay items such as an allowance or a loan."
+description: "Set how each person is paid: schedule, protected tax ID, tax elections, where net pay goes, and allowances or loans."
 technical_manual:
   - modules/payroll
 ---

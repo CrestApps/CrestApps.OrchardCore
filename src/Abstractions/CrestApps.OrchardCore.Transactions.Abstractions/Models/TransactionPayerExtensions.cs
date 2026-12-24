@@ -41,6 +41,30 @@ public static class TransactionPayerExtensions
     }
 
     /// <summary>
+    /// Gets whether the transaction's owner is who to talk to about paying it: they owe it themselves, or they are a guest
+    /// reached at the payer's own contact, as the debt of an invoice billed to an account is. The buyer who ordered for an
+    /// account isn't.
+    /// </summary>
+    /// <param name="transaction">The transaction.</param>
+    /// <returns><see langword="true"/> when its owner answers for paying it.</returns>
+    public static bool IsOwnerThePayersContact(this Transaction transaction)
+    {
+        var payer = transaction.GetPayer();
+        var isGuest = transaction.OwnerKind == CustomerOwnerKind.Guest;
+
+        if (payer.IsEmpty ||
+            (string.Equals(payer.Kind, isGuest ? PartyKinds.Guest : PartyKinds.User, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(payer.Id, transaction.OwnerId, StringComparison.Ordinal)))
+        {
+            return true;
+        }
+
+        return isGuest &&
+            !string.IsNullOrWhiteSpace(transaction.GuestContactEmail) &&
+            string.Equals(transaction.GuestContactEmail, transaction.PayerContact?.Email, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Sets the party that owes the transaction.
     /// </summary>
     /// <param name="transaction">The transaction.</param>

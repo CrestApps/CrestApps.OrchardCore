@@ -54,7 +54,7 @@ public sealed class EstimateSection
 }
 
 /// <summary>
-/// Reads the sections, optional lines and recurring lines of an estimate (plan M10), the one way the totals, the
+/// Reads the sections, optional lines and recurring lines of an estimate, the one way the totals, the
 /// conversions and the pages read them.
 /// </summary>
 public static class EstimateSections
@@ -157,7 +157,16 @@ public static class EstimateSections
     /// </summary>
     /// <param name="estimate">The estimate.</param>
     public static IEnumerable<DocumentLine> OneTimeLines(Estimate estimate)
-        => IncludedLines(estimate).Where(line => !IsRecurring(line));
+    {
+        // The heading of a section whose lines in the offer all recur is left out, so an invoice never prints a heading
+        // with nothing under it.
+        var recurringOnly = Of(estimate)
+            .Where(section => section.Heading is not null && section.IncludedLines.Any() && section.IncludedLines.All(IsRecurring))
+            .Select(section => section.Heading)
+            .ToHashSet();
+
+        return IncludedLines(estimate).Where(line => !IsRecurring(line) && !recurringOnly.Contains(line));
+    }
 
     /// <summary>
     /// Gets the recurring lines in the offer.

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import '../../../src/Modules/CrestApps.OrchardCore.Invoicing/Assets/js/document-lines-editor.js';
@@ -105,7 +107,7 @@ describe('hasAmount', () => {
     });
 });
 
-// An estimate's one-time total leaves out recurring lines and optional lines or sections not chosen (plan M10).
+// An estimate's one-time total leaves out recurring lines and optional lines or sections not chosen.
 describe('counted', () => {
     it('counts one-time lines and leaves out recurring lines', () => {
         expect(lines.counted([{ kind: 'Item' }, { kind: 'Recurring' }, { kind: 'Labor' }])).toEqual([true, false, true]);
@@ -122,5 +124,32 @@ describe('counted', () => {
             { kind: 'Section' },
             { kind: 'Item' },
         ])).toEqual([false, false, false, true]);
+    });
+});
+
+// Recurring lines have a total of their own.
+describe('isOneTime', () => {
+    it('counts lines with an amount and leaves out recurring lines, headings and text', () => {
+        expect(['Item', 'Time', 'Fee', 'Recurring', 'Section', 'Text'].map(kind => lines.isOneTime(kind))).toEqual([true, true, true, false, false, false]);
+    });
+});
+
+// The width comes from the script: a CSS container query on the editor made Chromium leave the lines out of the page.
+describe('isNarrow', () => {
+    it('stacks the lines up to 52rem', () => {
+        expect(lines.isNarrow(832, 16)).toBe(true);
+        expect(lines.isNarrow(833, 16)).toBe(false);
+        expect(lines.isNarrow(988, 20)).toBe(true);
+    });
+
+    it('keeps the table while the editor is hidden and has no width', () => {
+        expect(lines.isNarrow(0, 16)).toBe(false);
+    });
+
+    it('is the only thing that picks the layout: the styles make no container', () => {
+        const styles = readFileSync(new URL('../../../src/Modules/CrestApps.OrchardCore.Invoicing/Assets/css/document-lines-editor.css', import.meta.url), 'utf8');
+
+        expect(styles).not.toMatch(/container-type|@container/);
+        expect(styles).toContain('.document-lines-narrow .document-lines');
     });
 });

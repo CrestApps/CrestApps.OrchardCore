@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Indexes
     /// <summary>
     /// Indexes a late-fee policy by name and whether it charges fees.
     /// </summary>
-    public sealed class LateFeePolicyIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class LateFeePolicyIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex
     {
         /// <summary>
         /// The policy's name.

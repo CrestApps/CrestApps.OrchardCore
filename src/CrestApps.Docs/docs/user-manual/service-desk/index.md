@@ -1,7 +1,7 @@
 ---
 sidebar_label: Overview
 title: Service Desk
-description: "Answer requests from customers and employees as tickets: who does what, the Service Desk menu and settings, the features to turn on, and where to find each task."
+description: "Answer customer and employee requests as tickets: who does what, the menu and settings, features to turn on and each task."
 technical_manual:
   - modules/tickets
 ---

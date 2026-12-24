@@ -1,34 +1,17 @@
-using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OrchardCore.Abstractions.Setup;
 using OrchardCore.ContentManagement;
-using OrchardCore.Data;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Html.Models;
 using OrchardCore.Lists.Models;
 using OrchardCore.Media;
 using OrchardCore.Notifications;
-using OrchardCore.Recipes.Models;
-using OrchardCore.Recipes.Services;
-using OrchardCore.Setup.Services;
 using OrchardCore.Title.Models;
-using OrchardCore.Users;
-using OrchardCore.Users.Models;
-using OrchardCore.Users.Services;
 
 namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 
@@ -37,12 +20,12 @@ namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 /// Secure Media and GraphQL; a published course with a page lesson and a file lesson whose attached file is in the
 /// media store; a learner who is enrolled and one who is not.
 /// </summary>
-public sealed partial class LearningSiteFixture : IAsyncLifetime
+public sealed class LearningSiteFixture : IAsyncLifetime
 {
     /// <summary>
     /// The password of every account the fixture creates.
     /// </summary>
-    public const string Password = "Password1!";
+    public const string Password = TestSiteLogin.Password;
 
     /// <summary>
     /// The text of the page lesson's body, which only enrolled learners may read.
@@ -100,12 +83,11 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Learning.AI.LearningAIConstants.Features.Authoring,
     ];
 
-    private WebApplication _application;
-    private string _applicationDataPath;
+    private OrchardTestHost _host;
 
-    public IShellHost ShellHost { get; private set; }
+    public IShellHost ShellHost => _host.ShellHost;
 
-    public Uri BaseAddress { get; private set; }
+    public Uri BaseAddress => _host.BaseAddress;
 
     public string CourseId { get; private set; }
 
@@ -139,43 +121,16 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _applicationDataPath = Path.Combine(Path.GetTempPath(), $"crestapps-learning-{Guid.NewGuid():N}");
-        var webRootPath = Path.Combine(_applicationDataPath, "wwwroot");
-        Directory.CreateDirectory(webRootPath);
-
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        _host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
         {
-            ApplicationName = typeof(LearningSiteFixture).Assembly.FullName,
-            ContentRootPath = _applicationDataPath,
-            EnvironmentName = Environments.Development,
-            WebRootPath = webRootPath,
+            ApplicationAssembly = typeof(LearningSiteFixture).Assembly,
+            Name = "learning",
+
+            // A delivery method of the tests' own, so notification preferences have a method to choose (no e-mail is set up).
+            ConfigureOrchard = orchardCore => orchardCore.ConfigureServices(services => services.AddScoped<INotificationMethodProvider, TestNotificationMethodProvider>()),
         });
 
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
-        builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        // A delivery method of the tests' own, so notification preferences have a method to choose (no e-mail is set up).
-        builder.Services.AddOrchardCms().ConfigureServices(services => services.AddScoped<INotificationMethodProvider, TestNotificationMethodProvider>());
-        builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = _applicationDataPath);
-
-        _application = builder.Build();
-        _application.UseOrchardCore();
-        await _application.StartAsync();
-
-        ShellHost = _application.Services.GetRequiredService<IShellHost>();
-        await ShellHost.InitializeAsync();
-
-        var port = new Uri(_application.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.First()).Port;
-        BaseAddress = new Uri($"http://127.0.0.1:{port}/");
-
-        await SetupAsync();
-        await InTenantAsync(async services =>
-        {
-            var features = services.GetRequiredService<IShellFeaturesManager>();
-            var available = await features.GetAvailableFeaturesAsync();
-
-            await features.EnableFeaturesAsync(available.Where(feature => _features.Contains(feature.Id)), force: true);
-        });
+        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
 
         // Everyone may run GraphQL queries and view published content, as on a public site; the Learning access
         // handler must still keep lessons from people who are not enrolled.
@@ -187,12 +142,12 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
                 new JsonObject
                 {
                     ["name"] = "feature",
-                    ["enable"] = new JsonArray("CrestApps.OrchardCore.StorefrontTheme"),
+                    ["enable"] = new JsonArray("CrestApps.OrchardCore.CrestAppsTheme"),
                 },
                 new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = "CrestApps.OrchardCore.StorefrontTheme",
+                    ["Site"] = "CrestApps.OrchardCore.CrestAppsTheme",
                 },
                 // The OpenID server with the token endpoint for client credentials (the LRS and the LTI services) and
                 // the authorization endpoint, and token validation on this tenant for the Api scheme.
@@ -244,122 +199,35 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
     /// <summary>
     /// Runs an operation in the tenant, with an HTTP context, as one of its background jobs would.
     /// </summary>
-    public async Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
-    {
-        var settings = ShellHost.TryGetSettings(ShellSettings.DefaultShellName, out var found) ? found : throw new InvalidOperationException("No Default tenant.");
-        var result = default(T);
-
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var accessor = services.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
-
-            try
-            {
-                result = await operation(services);
-            }
-            finally
-            {
-                accessor.HttpContext = null;
-            }
-        });
-
-        return result;
-    }
+    public Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
+        => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     public Task InTenantAsync(Func<IServiceProvider, Task> operation)
-        => InTenantAsync<bool>(async services =>
-        {
-            await operation(services);
-
-            return true;
-        });
+        => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     /// <summary>
     /// Creates a browser-like client, signed in when a user name is given.
     /// </summary>
-    public async Task<HttpClient> CreateClientAsync(string userName = null)
-    {
-        var http = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false })
-        {
-            BaseAddress = BaseAddress,
-        };
-
-        if (userName is not null)
-        {
-            var login = await http.GetStringAsync("Login", TestContext.Current.CancellationToken);
-            var signedIn = await http.PostAsync("Login", new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["LoginForm.UserName"] = userName,
-                ["LoginForm.Password"] = Password,
-                ["__RequestVerificationToken"] = Token(login),
-            }), TestContext.Current.CancellationToken);
-
-            Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
-        }
-
-        return http;
-    }
+    public Task<HttpClient> CreateClientAsync(string userName = null)
+        => _host.CreateClientAsync(userName: userName, cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Reads the antiforgery token of a page.
     /// </summary>
     public static string Token(string html)
-        => TokenPattern().Match(html) is { Success: true } match ? WebUtility.HtmlDecode(match.Groups["token"].Value) : throw new InvalidOperationException("The page has no antiforgery token.");
+        => OrchardTestHost.AntiforgeryToken(html);
 
     /// <summary>
     /// Runs a recipe given as JSON.
     /// </summary>
-    public static async Task RunRecipeAsync(IServiceProvider services, JsonObject recipe)
-    {
-        var folder = Path.Combine(Path.GetTempPath(), $"crestapps-learning-recipe-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(folder);
-
-        try
-        {
-            await File.WriteAllTextAsync(Path.Combine(folder, "Recipe.json"), recipe.ToJsonString(), Encoding.UTF8);
-
-            using var fileProvider = new PhysicalFileProvider(folder);
-            var descriptor = new RecipeDescriptor
-            {
-                Name = recipe["name"]?.GetValue<string>() ?? "Recipe",
-                FileProvider = fileProvider,
-                BasePath = string.Empty,
-                RecipeFileInfo = fileProvider.GetFileInfo("Recipe.json"),
-            };
-
-            await services.GetRequiredService<IRecipeExecutor>().ExecuteAsync(Guid.NewGuid().ToString("n"), descriptor, new Dictionary<string, object>(), CancellationToken.None);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
-    }
+    public static Task RunRecipeAsync(IServiceProvider services, JsonObject recipe)
+        => OrchardTestHost.RunRecipeAsync(services, recipe);
 
     public async ValueTask DisposeAsync()
     {
-        if (_application is not null)
+        if (_host is not null)
         {
-            await _application.StopAsync();
-            await _application.DisposeAsync();
-        }
-
-        Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite")
-            ?.GetMethod("ClearAllPools", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            ?.Invoke(null, null);
-
-        for (var attempt = 0; attempt < 10 && Directory.Exists(_applicationDataPath); attempt++)
-        {
-            try
-            {
-                Directory.Delete(_applicationDataPath, recursive: true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                await Task.Delay(200);
-            }
+            await _host.DisposeAsync();
         }
     }
 
@@ -372,22 +240,8 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
             ["Permissions"] = new JsonArray(permissions.Select(permission => (JsonNode)permission).ToArray()),
         };
 
-    internal static async Task<string> CreateUserAsync(IServiceProvider services, string userName, params string[] roles)
-    {
-        var errors = new List<string>();
-        var user = await services.GetRequiredService<IUserService>().CreateUserAsync(new User
-        {
-            UserName = userName,
-            Email = userName + "@example.com",
-            EmailConfirmed = true,
-            IsEnabled = true,
-            RoleNames = roles.ToList(),
-        }, Password, (_, message) => errors.Add(message));
-
-        Assert.True(user is not null, string.Join(", ", errors));
-
-        return ((User)user).UserId;
-    }
+    internal static Task<string> CreateUserAsync(IServiceProvider services, string userName, params string[] roles)
+        => OrchardTestHost.CreateUserAsync(services, userName, roles);
 
     private async Task CreateCourseAsync(IServiceProvider services)
     {
@@ -453,48 +307,6 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
 
         return lesson;
     }
-
-    private async Task SetupAsync()
-    {
-        var settings = ShellHost.TryGetSettings(ShellSettings.DefaultShellName, out var found) ? found : null;
-        var errors = new Dictionary<string, string>();
-
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var accessor = services.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
-
-            var setup = services.GetRequiredService<ISetupService>();
-            var recipe = (await setup.GetSetupRecipesAsync()).First(candidate => candidate.Name == "Blank");
-
-            await setup.SetupAsync(new SetupContext
-            {
-                ShellSettings = settings,
-                EnabledFeatures = [],
-                Errors = errors,
-                Recipe = recipe,
-                Properties =
-                {
-                    [SetupConstants.SiteName] = "Learning tests",
-                    [SetupConstants.AdminUsername] = "admin",
-                    [SetupConstants.AdminEmail] = "admin@example.com",
-                    [SetupConstants.AdminPassword] = Password,
-                    [SetupConstants.DatabaseProvider] = DatabaseProviderValue.Sqlite,
-                    [SetupConstants.DatabaseName] = "OrchardCore.db",
-                    [SetupConstants.DatabaseTablePrefix] = string.Empty,
-                },
-            });
-
-            accessor.HttpContext = null;
-        });
-
-        Assert.Empty(errors);
-    }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]
-    private static partial Regex TokenPattern();
 }
 
 [CollectionDefinition(Name)]

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Taxes
 title: Taxes
-description: Set up the categories, tax types, jurisdictions, tables and rules your site uses to charge tax, classify your products so checkout adds the right tax, and use the EU VAT rates, import duty, TaxJar and the VAT one-stop-shop report.
+description: "Set up tax categories, jurisdictions and rules, classify products, and use EU VAT rates, import duty, TaxJar and the VAT report."
 technical_manual:
   - modules/taxation
 ---

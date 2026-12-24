@@ -15,6 +15,8 @@ internal sealed class InMemorySecretManager : ISecretManager
 
     public int Saves { get; private set; }
 
+    public int Reads { get; private set; }
+
     public Type TypeOf(string name)
         => _secrets.TryGetValue(name, out var entry) ? entry.Type : null;
 
@@ -22,7 +24,11 @@ internal sealed class InMemorySecretManager : ISecretManager
         => _secrets.TryGetValue(name, out var entry) ? entry.Options : null;
 
     public Task<Secret> GetSecretAsync(string name)
-        => Task.FromResult(_secrets.TryGetValue(name, out var entry) ? Secret.FromValue(JsonSerializer.Deserialize(entry.Json, entry.Type)) : default);
+    {
+        Reads++;
+
+        return Task.FromResult(_secrets.TryGetValue(name, out var entry) ? Secret.FromValue(JsonSerializer.Deserialize(entry.Json, entry.Type)) : default);
+    }
 
     public Task<Secret> GetSecretAsync(string name, string storeName)
         => GetSecretAsync(name);

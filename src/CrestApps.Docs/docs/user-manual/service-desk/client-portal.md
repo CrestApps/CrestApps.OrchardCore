@@ -49,4 +49,4 @@ In the user menu on your site's pages, **Profile** opens a person's profile in t
 
 ## Let customers approve their own requests
 
-In a catalog category's **Approval** (see [service catalog](service-catalog)), check **The account's administrators** on a step. A request of that category waits for one of the requester's account administrators, who decides it under **Approvals** in the portal.
+In a catalog category's **Approval** (see [service catalog](service-catalog.md)), check **The account's administrators** on a step. A request of that category waits for one of the requester's account administrators, who decides it under **Approvals** in the portal.

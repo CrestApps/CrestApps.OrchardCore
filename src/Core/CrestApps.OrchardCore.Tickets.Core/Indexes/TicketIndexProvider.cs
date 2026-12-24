@@ -60,6 +60,7 @@ public sealed class TicketIndexProvider : IndexProvider<ContentItem>
                     NextDueUtc = part.NextDueUtc,
                     DueSortUtc = part.NextDueUtc ?? NoDueUtc,
                     SolvedUtc = part.SolvedUtc,
+                    FirstSolvedUtc = part.FirstSolvedUtc,
                     SolvedById = part.SolvedById,
                     AgreementId = part.AgreementId,
                     EstimatedStartUtc = part.EstimatedStartUtc,

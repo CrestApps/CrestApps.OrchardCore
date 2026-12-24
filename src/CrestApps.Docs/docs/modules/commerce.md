@@ -2,7 +2,7 @@
 sidebar_label: Overview
 sidebar_position: 13
 title: Commerce
-description: An overview of the commerce modules (checkout, payments, transactions, receipts, subscriptions, installment plans, coupons and taxes), how a purchase flows through them, and the shared Commerce feature that hosts their admin menu, list UI and financial-document policy.
+description: "How a purchase flows through checkout, payments, transactions, receipts, subscriptions, installment plans, coupons and taxes."
 user_manual:
   - user-manual/commerce/index
 ---
@@ -20,20 +20,20 @@ This video walks through the commerce modules, their screens, configuration and 
 | Module | Feature | What it owns | Page |
 | --- | --- | --- | --- |
 | Commerce | Commerce | The **Commerce** admin menu, the shared admin list UI, and the default financial-document policy. Enabled by dependency only. | This page |
-| Products | Products, Product Listing | The `ProductPart`, prices, the managed **Currencies** catalog, whether products are sold online or only listed, and front-end listing pages with filters, sorting and product pages. | [Products](products) |
-| Checkout | Checkout | The checkout engine: sessions, steps, the durable payment and refund ledgers, coupons, and the public checkout. | [Checkout](checkout) |
-| Stripe | Stripe | The Stripe payment provider: cards, saved cards, Apple Pay and Google Pay, Connect, webhooks. | [Payments](payments) |
-| Pay Later | Pay Later | An offline "pay later" payment option that records the balance as a transaction. | [Pay Later](pay-later) |
-| Inventory | Inventory | How many units of each product and variant are on hand, with a ledger of every change and a **Commerce** → **Inventory** screen. | [Inventory](inventory) |
-| Shipping | Shipping | Shipping zones by country and region, their methods with flat, table and free rates, and product weights and shipping classes. | [Shipping](shipping) |
-| Customers | Customers | A record for everyone who buys, a person or a business, with an account or as a guest, linked to their Orchard Core user. | [Customers](customers) |
-| Transactions | Transactions, Transaction Reminders, Send Payment Receipts | The ledger of what customers owe and paid, reminders, receipts, invoices and pay links, and the **Payments** and **Refunds** consoles. | [Transactions](transactions) |
-| Receipts | Receipts | The reusable printable receipt and its branding settings. | [Receipts](receipts) |
-| Subscriptions | Subscriptions, Subscriptions - Sites, Subscriptions - Installment Plans | Recurring plans and their agreements, selling sites, and administrator-made payment plans. | [Subscriptions](subscriptions), [Installment Plans](installment-plans) |
-| Taxation | Taxation, TaxJar | Tax categories, jurisdictions, rules and calculation, and TaxJar for sales tax. | [Taxation](taxation) |
-| Marketing | Marketing | Customers' purchases, segments by them, and email campaigns to the customers who accept marketing, with an unsubscribe link. | [Marketing](marketing) |
-| Accounts B2B | Accounts B2B | Accounts that buy as a business, with buyers, locations, payment terms on account, purchase order numbers, price lists, approvals and budgets, and OCI punchout. | [Accounts B2B](accounts-b2b) |
-| Markets | Markets | Groups of countries with their own currency, exchange rate, rounding, language and tax treatment, a storefront market picker, and products not sold in a market. | [Markets](markets) |
+| Products | Products, Product Listing | The `ProductPart`, prices, the managed **Currencies** catalog, whether products are sold online or only listed, and front-end listing pages with filters, sorting and product pages. | [Products](products.md) |
+| Checkout | Checkout | The checkout engine: sessions, steps, the durable payment and refund ledgers, coupons, and the public checkout. | [Checkout](checkout.md) |
+| Stripe | Stripe | The Stripe payment provider: cards, saved cards, Apple Pay and Google Pay, Connect, webhooks. | [Payments](payments.md) |
+| Pay Later | Pay Later | An offline "pay later" payment option that records the balance as a transaction. | [Pay Later](pay-later.md) |
+| Inventory | Inventory | How many units of each product and variant are on hand, with a ledger of every change and a **Commerce** → **Inventory** screen. | [Inventory](inventory.md) |
+| Shipping | Shipping | Shipping zones by country and region, their methods with flat, table and free rates, and product weights and shipping classes. | [Shipping](shipping.md) |
+| Customers | Customers | A record for everyone who buys, a person or a business, with an account or as a guest, linked to their Orchard Core user. | [Customers](customers.md) |
+| Transactions | Transactions, Transaction Reminders, Send Payment Receipts | The ledger of what customers owe and paid, reminders, receipts, invoices and pay links, and the **Payments** and **Refunds** consoles. | [Transactions](transactions.md) |
+| Receipts | Receipts | The reusable printable receipt and its branding settings. | [Receipts](receipts.md) |
+| Subscriptions | Subscriptions, Subscriptions - Sites, Subscriptions - Installment Plans | Recurring plans and their agreements, selling sites, and administrator-made payment plans. | [Subscriptions](subscriptions.md), [Installment Plans](installment-plans.md) |
+| Taxation | Taxation, TaxJar | Tax categories, jurisdictions, rules and calculation, and TaxJar for sales tax. | [Taxation](taxation.md) |
+| Marketing | Marketing | Customers' purchases, segments by them, and email campaigns to the customers who accept marketing, with an unsubscribe link. | [Marketing](marketing.md) |
+| Accounts B2B | Accounts B2B | Accounts that buy as a business, with buyers, locations, payment terms on account, purchase order numbers, price lists, approvals and budgets, and OCI punchout. | [Accounts B2B](accounts-b2b.md) |
+| Markets | Markets | Groups of countries with their own currency, exchange rate, rounding, language and tax treatment, a storefront market picker, and products not sold in a market. | [Markets](markets.md) |
 
 ## How a purchase flows
 
@@ -53,8 +53,8 @@ The payment modules aren't tied to subscriptions or installment plans. Any modul
 
 | You want to | Use | How |
 | --- | --- | --- |
-| Sell something in a checkout the buyer goes through now | `ICheckoutEngine` and an `ICheckoutHandler` | Start a checkout with a `ReferenceType` and `ReferenceId` for what is being bought, and redirect to the `CheckoutStep` route. Your handler adds the billing items when the checkout starts, and finishes the purchase in `CompletedAsync` once the payment is confirmed. See [Extending checkout](checkout#extending-checkout). |
-| Bill a customer for an amount they pay later | A transaction | Create a transaction with your own source through `ITransactionManager`. The customer sees it in My Transactions, gets reminders and an invoice with a pay link, and pays it through the same checkout. React to the payment with `ITransactionPaymentHandler`. See [Registering a transaction source](transactions#registering-a-transaction-source). |
+| Sell something in a checkout the buyer goes through now | `ICheckoutEngine` and an `ICheckoutHandler` | Start a checkout with a `ReferenceType` and `ReferenceId` for what is being bought, and redirect to the `CheckoutStep` route. Your handler adds the billing items when the checkout starts, and finishes the purchase in `CompletedAsync` once the payment is confirmed. See [Extending checkout](checkout.md#extending-checkout). |
+| Bill a customer for an amount they pay later | A transaction | Create a transaction with your own source through `ITransactionManager`. The customer sees it in My Transactions, gets reminders and an invoice with a pay link, and pays it through the same checkout. React to the payment with `ITransactionPaymentHandler`. See [Registering a transaction source](transactions.md#registering-a-transaction-source). |
 
 Subscriptions and Installment Plans are built exactly this way, so they are working examples of both.
 
@@ -111,7 +111,7 @@ Keep `.AddClass("commerce").Id("commerce")` on the node: the icon is attached to
 
 ### Storefront account
 
-The buyer's account is the [Users](./users#my-account) module's **My account** feature, which the Commerce feature depends on: it serves `account` (route `CommerceAccount`, signed-in users only) and adds **Account** to Orchard Core's user menu, on the site's pages and in the admin, beside **Profile** and **Security** (`AccountUserMenuDisplayDriver`, the `UserMenuItems__CommerceAccount` shape). Commerce Foundation, which Billing turns on without the store, depends on it too. The names didn't change when it moved out of Commerce, and `CommerceConstants.Account` keeps them beside `UsersConstants.Account`. The account is the `commerce-account` navigation menu (`CommerceConstants.Account.MenuName`): each module adds its pages with a `NamedNavigationProvider` created for that name, and the `CommerceAccountNavigation` shape renders the menu beside each account page, marking the page whose link the current path starts with.
+The buyer's account is the [Users](users.md#my-account) module's **My Account** feature, which the Commerce feature depends on: it serves `account` (route `CommerceAccount`, signed-in users only) and adds **Account** to Orchard Core's user menu, on the site's pages and in the admin, beside **Profile** and **Security** (`AccountUserMenuDisplayDriver`, the `UserMenuItems__CommerceAccount` shape). Commerce Foundation, which Billing turns on without the store, depends on it too. The names didn't change when it moved out of Commerce, and `CommerceConstants.Account` keeps them beside `UsersConstants.Account`. The account is the `commerce-account` navigation menu (`CommerceConstants.Account.MenuName`): each module adds its pages with a `NamedNavigationProvider` created for that name, and the `CommerceAccountNavigation` shape renders the menu beside each account page, marking the page whose link the current path starts with.
 
 ```csharp
 public sealed class MyAccountMenu : INavigationProvider
@@ -186,7 +186,7 @@ public sealed class MySubscriptionsController : Controller
 
 Receipts, invoices, credit notes and refund documents take their numbers from **`IFinancialDocumentNumberGenerator`** (`CrestApps.OrchardCore.Transactions.Abstractions`, namespace `CrestApps.OrchardCore.Transactions.FinancialDocuments`): it issues a `FinancialDocumentNumber` for a `FinancialDocumentNumberRequest` (a `FinancialDocumentKind` and an optional series). The Transactions feature registers `SequentialFinancialDocumentNumberGenerator`, an adapter over the shared number series (`INumberSeries`): each kind is a registered series (`FinancialDocumentSeries`: `Financial.Receipt`, `Financial.Invoice`, `Financial.CreditNote` and `Financial.RefundDocument`) with a format a site can change, by default `R-{seq}`, `INV-{seq}`, `CN-{seq}` and `RF-{seq}` from 1001. A series used for the first time carries on after the numbers the earlier generator issued, so no number repeats.
 
-The series takes its next number under a lock held until the caller's unit of work is saved, so two nodes or two requests never issue the same number. A number taken by work that then fails is not saved, so the next issuer gets it and the series has no gaps. Invoicing passes over an invoice or credit note number a document imported from another site already holds (see [Invoicing](invoicing#recipes-and-deployment)).
+The series takes its next number under a lock held until the caller's unit of work is saved, so two nodes or two requests never issue the same number. A number taken by work that then fails is not saved, so the next issuer gets it and the series has no gaps. Invoicing passes over an invoice or credit note number a document imported from another site already holds (see [Invoicing](invoicing.md#recipes-and-deployment)).
 
 Before this release an `IFinancialDocumentPolicy` seam with a receipts-only default was registered but never asked; it is removed.
 
@@ -208,7 +208,7 @@ The person is named by their owner (`CustomerOwner.ForUser(userId)`, or `Custome
 - **`ExportAsync`** returns a `CommercePersonalDataExport` with typed records: `Transactions` (with the invoice number and the receipt numbers of their payments), `Payments`, `Refunds`, `InstallmentPlans`, `Subscriptions`, `CheckoutSessions` (with the contact, IP address, user agent and saved steps), `CouponRedemptions` and `ProviderCustomers`, plus `Warnings` for anything that could not be read.
 - **`AnonymizeAsync`** removes names, emails, phone numbers, addresses (all but the billing country and region), IP addresses, user agents, saved checkout steps, internal plan notes and card descriptions, and replaces the person's emails and names wherever they appear in titles, history messages and failure or refund reasons. A removed name becomes `replacementText`, or is cleared when it is `null`. Amounts, dates, statuses, invoice and receipt numbers and the payment provider's references stay, because the business must keep them, so ledger totals do not change and an open plan or subscription can still be collected. It returns a `CommercePersonalDataAnonymizeResult` with how many records of each kind changed and any `Warnings`.
 
-Commerce Foundation also registers `CommercePersonalDataContributor`, which brings this service into the site-wide [personal-data service](personal-data) (`IPersonalDataService`), so a privacy request reaches commerce together with the CRM, Workforce, Scheduling and the other modules. The Customers feature uses that service from its own privacy actions: `PersonalDataCustomerPrivacyHandler` is an `ICustomerPrivacyHandler`, so erasing a customer anonymizes their data in every module and exporting a customer adds a `personalData` section to the download. See [Customers: Privacy](customers#privacy).
+Commerce Foundation also registers `CommercePersonalDataContributor`, which brings this service into the site-wide [personal-data service](personal-data.md) (`IPersonalDataService`), so a privacy request reaches commerce together with the CRM, Workforce, Scheduling and the other modules. The Customers feature uses that service from its own privacy actions: `PersonalDataCustomerPrivacyHandler` is an `ICustomerPrivacyHandler`, so erasing a customer anonymizes their data in every module and exporting a customer adds a `personalData` section to the download. See [Customers: Privacy](customers.md#privacy).
 
 #### How a request finds the person
 
@@ -226,11 +226,11 @@ Identification comes first because a guest checkout is owned by an id derived fr
 | --- | --- | --- |
 | Checkout | `CheckoutPersonalDataContributor` | Finds checkout sessions by owner and email (`ICheckoutSessionStore.GetByCustomerAsync`), adds a guest owner per guest session, exports the sessions and the payments and refunds taken in them, and anonymizes the sessions with `CheckoutSession.Anonymize`: owner, contact, IP address, user agent and saved steps, then the person's details anywhere else in the session's property bag. The modification time is left alone, so the abandoned-checkout sweep is unaffected. |
 | Checkout | `CouponPersonalDataContributor` | A coupon keeps only a count, so a redemption is a coupon discount line of a completed checkout's invoice. Exports those and scrubs them. |
-| Transactions | `TransactionPersonalDataContributor` | Transactions of every owner of the person: the guest contact, the auto-collection card description, and the person's details in the title and history. Adds the creating and online-settling checkouts. |
+| Transactions | `TransactionPersonalDataContributor` | Transactions of every owner of the person: the guest contact, the auto-collection card description (exported only when the card is the person's or they manage the payer's billing), and the person's details in the title and history. Adds the creating and online-settling checkouts. |
 | Transactions (with Checkout) | `TransactionSettlementPersonalDataContributor` | Adds every checkout that paid toward the person's transactions, so a balance paid over several pay links is covered. |
 | Subscriptions | `SubscriptionPersonalDataContributor` | Subscriptions of every owner: the guest contact, and the person's details in the title, cancellation reason and history. Adds the provider customer each one bills. |
-| Subscriptions - Installment Plans | `InstallmentPlanPersonalDataContributor` | Plans by owner and by the email recorded on the plan: the customer's name and email, the note, the saved card's brand, last four digits and expiry, and the person's details in the title, history and failure messages. Adds the plan's checkouts and the provider customer of its saved card. |
-| Stripe | `StripePersonalDataContributor` | The Stripe customers of the person's subscriptions and plans, and the customers the store's checkout created for their email (marked with `checkout_session_id` in their metadata; a customer another system created in the same account is left alone). Redaction calls the Stripe customer update API: the name becomes the replacement text and the email and phone are removed. The customer, its payment methods and its history stay at Stripe. Nothing is called when Stripe has no secret key, and a Stripe failure becomes a warning rather than stopping the request. |
+| Subscriptions - Installment Plans | `InstallmentPlanPersonalDataContributor` | Plans by owner and by the email recorded on the plan: the customer's name and email, the note, the saved card's brand, last four digits and expiry (exported only when the card is the person's or they manage the payer's billing), and the person's details in the title, history and failure messages. Adds the plan's checkouts and the provider customer of its saved card. |
+| Stripe | `StripePersonalDataContributor` | The Stripe customers of the person's subscriptions and plans, and the customers the store's checkout created for their email (marked with `checkout_session_id` in their metadata; a customer another system created in the same account is left alone). The customer of an account the person is the billing contact of is left alone too, and erasing adds a warning that names it, because it still has their e-mail address: replace the contact in Stripe. Redaction calls the Stripe customer update API: the name becomes the replacement text and the email and phone are removed. The customer, its payment methods and its history stay at Stripe. Nothing is called when Stripe has no secret key, and a Stripe failure becomes a warning rather than stopping the request. |
 | Fundraising | `DonationPersonalDataContributor` | Donations by the donor's account. Adds the donor's name and email; anonymizing replaces the name, removes the email and scrubs the tribute. Amounts and receipt numbers stay. |
 | Memberships | `MembershipPersonalDataContributor` | Memberships by the member's account; anonymizing replaces the user name the membership copied and scrubs its end reason. |
 | Marketplace | `VendorPersonalDataContributor` | The vendors the person runs; anonymizing takes their user and user name off the vendor and removes the vendor's email when it is the person's. The vendor, its sales and payouts stay. |
@@ -238,7 +238,7 @@ Identification comes first because a guest checkout is owned by an id derived fr
 
 These modules have no typed list on the export, so they add `CommercePersonalDataRecord` entries (kind, ID, time and named values) to `CommercePersonalDataExport.Records`, and count what they anonymize with `context.Result.Count(kind)` into `CommercePersonalDataAnonymizeResult.Records`. A new module uses the same two, rather than a new typed list.
 
-To take part from a new module, implement the site-wide `IPersonalDataContributor` and register it with `services.AddPersonalDataContributor<MyContributor>()`; see [Personal Data](personal-data). Implement `ICommercePersonalDataContributor` only when your records need the commerce subject (guest owners, checkout sessions or payment-provider customers): register it with `services.AddScoped<ICommercePersonalDataContributor, MyContributor>()` in your feature's startup, and keep `IdentifyAsync` safe to call more than once. Records owned by a guest id that is not a checkout session (for example one your application derives from an email) are found when the caller passes that owner; the shipped modules cannot find them by email alone.
+To take part from a new module, implement the site-wide `IPersonalDataContributor` and register it with `services.AddPersonalDataContributor<MyContributor>()`; see [Personal Data](personal-data.md). Implement `ICommercePersonalDataContributor` only when your records need the commerce subject (guest owners, checkout sessions or payment-provider customers): register it with `services.AddScoped<ICommercePersonalDataContributor, MyContributor>()` in your feature's startup, and keep `IdentifyAsync` safe to call more than once. Records owned by a guest id that is not a checkout session (for example one your application derives from an email) are found when the caller passes that owner; the shipped modules cannot find them by email alone.
 
 ### Architectural boundary
 
@@ -296,7 +296,7 @@ Every storefront page renders through a named shape, so a theme changes any of t
 
 | Page | Shapes |
 | --- | --- |
-| Listings and product pages | The listing and card shapes in [Products](products#theming); on a product's actions, `AddToCart`, `GroupedProducts`, `ExternalProductAction` and `ProductCompareToggle`; on its page, `ProductBundleContents`, `ProductUpsells`, `ProductRelated` and `ProductRecentlyViewed`; card strips, `ProductCardStrip` |
+| Listings and product pages | The listing and card shapes in [Products](products.md#theming); on a product's actions, `AddToCart`, `GroupedProducts`, `ExternalProductAction` and `ProductCompareToggle`; on its page, `ProductBundleContents`, `ProductUpsells`, `ProductRelated` and `ProductRecentlyViewed`; card strips, `ProductCardStrip` |
 | Comparison | `ProductCompare` |
 | Cart | `Cart`, `MiniCart`, `CartRecommendations` |
 | Checkout | `CheckoutFlow` and each step's editor, such as `CheckoutCoupon` and `CheckoutOrderBump`; `CheckoutThankYou` and `OrderConfirmation` on the confirmation, with `OrderConfirmationOffers`; `CheckoutEnded` |
@@ -307,7 +307,7 @@ The emails (order confirmations, abandoned checkout and shipment emails) are wri
 
 ## Related
 
-- [Checkout](checkout), [Payments](payments) and [Pay Later](pay-later): taking money.
-- [Transactions](transactions) and [Receipts](receipts): recording it, and telling the customer.
-- [Subscriptions](subscriptions) and [Installment Plans](installment-plans): what is sold.
-- [Products](products) and [Taxation](taxation): prices, currencies and taxes.
+- [Checkout](checkout.md), [Payments](payments.md) and [Pay Later](pay-later.md): taking money.
+- [Transactions](transactions.md) and [Receipts](receipts.md): recording it, and telling the customer.
+- [Subscriptions](subscriptions.md) and [Installment Plans](installment-plans.md): what is sold.
+- [Products](products.md) and [Taxation](taxation.md): prices, currencies and taxes.

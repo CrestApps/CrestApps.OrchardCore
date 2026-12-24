@@ -1,7 +1,7 @@
 ---
 sidebar_label: Answer a Ticket
 title: Answer a Ticket
-description: "Reply to the requester or write internal notes, use reply templates and article suggestions, attach files, change the ticket's values and details, plan the work, and see who else is on the ticket."
+description: "Reply or add internal notes, use templates and article suggestions, attach files, update the ticket and see who else is on it."
 technical_manual:
   - modules/tickets
   - modules/tickets/assignment-and-life-cycle

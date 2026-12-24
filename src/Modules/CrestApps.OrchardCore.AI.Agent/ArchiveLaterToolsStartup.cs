@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.PublishLater;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,5 +36,6 @@ public sealed class ArchiveLaterToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(ScheduleContentItemTool.TheName));
     }
 }

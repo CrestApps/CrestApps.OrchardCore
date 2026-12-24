@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
 
@@ -28,7 +29,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("AccountId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The account it is with.")),
                             ("StartDate", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("Its first day.")),
                             ("EndDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("Its last day; empty when it runs until canceled.")),
-                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The time zone its days and months are counted in.")),
+                            ("TimeZoneId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The IANA time zone its days and months are counted in. Left out of a new agreement, it is the site's; null is none, and its days are counted in UTC.")),
                             ("Hours", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object | SchemaValueType.Null)
                                 .Properties(
@@ -39,12 +40,14 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
                             ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
                             ("Additions", AgreementsRecipeSchemas.Additions()),
-                            ("Version", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
+                            ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version: 1, then one more for each renewal.")),
                             ("ParentAgreementId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The earlier version it renewed.")),
-                            ("RenewalPolicy", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Properties(
-                                ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                                ("UpliftPercent", new JsonSchemaBuilder().Type(SchemaValueType.Number)),
-                                ("TermMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1))).Description("How it renews.")),
+                            ("RenewedById", RecordSchemaBuilders.Text("The version that renewed this one, if any.")),
+                            ("SignedUtc", RecordSchemaBuilders.UtcDateTime("When it was signed, in UTC.", optional: true)),
+                            ("CanceledUtc", RecordSchemaBuilders.UtcDateTime("When it was canceled, in UTC.", optional: true)),
+                            ("Suspensions", RecordSchemaBuilders.ListOf(RecordSchemaBuilders.Record("A time it was suspended.", ("FromUtc", RecordSchemaBuilders.UtcDateTime("When the suspension started, in UTC.")), ("ToUtc", RecordSchemaBuilders.UtcDateTime("When it ended, in UTC, or null while it lasts.", optional: true))), "The times it was suspended, the earliest first.")),
+                            ("ClosedPeriods", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Description("The periods of its entitlements that are over, as an Agreements deployment step writes them. Leave it out when you write an agreement by hand.")),
+                            ("RenewalPolicy", AgreementsRecipeSchemas.RenewalPolicy()),
                             ("Milestones", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String)),
@@ -54,8 +57,9 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                                 ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Billable", "Billed"))).AdditionalProperties(true)).Description("The milestones of a fixed-price agreement.")),
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement kind, such as RecurringService or Retainer.")),
                             ("TypeId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement type it was made from.")),
-                            ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
-                            ("IsAccountDefault", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the account's default agreement.")),                            ("ExpiringNoticeDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(365).Description("Days before its end it is told to be about to end.")),
+                            ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The three-letter code of the currency of its amounts, such as USD. Required for a new agreement with recurring lines, milestones, a money entitlement, an overage rate or a priced top-up.")),
+                            ("IsAccountDefault", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is the account's default agreement.")),
+                            ("ExpiringNoticeDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(365).Description("Days before its end it is told to be about to end.")),
                             ("Notes", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Notes for the people who work under it.")),
                             ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The terms other modules keep, by name.")))
                         .Required("Name")

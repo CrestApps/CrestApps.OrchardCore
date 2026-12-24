@@ -122,7 +122,7 @@ Set the thresholds, or turn the detection off, under **Settings** → **PSA anal
 
 **Where.** **Reports** → **PSA insights** (`/Admin/psa/insights`) lists the cards, most severe first, filtered by state and kind; each card links to its agreement, account or desk's tickets. The **PSA Insights** admin dashboard widget (with Admin Dashboard on) shows the most severe open cards (5 by default) to people with `ViewPsaAnalytics`; the [PSA recipe](./psa.md#role-dashboards) adds it below the KPIs.
 
-**AI explanation.** With [AI Suggestions](../ai/suggestions) on and a model set up, **Explain with AI** drafts what the reasons say and one next step, from the reasons the person sees (prompt `psa-insight-explanation`, kind `PsaInsightExplanation`). The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to people who see every reason. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no AI model the cards show their reasons as they are.
+**AI explanation.** With [AI Suggestions](../ai/suggestions.md) on and a model set up, **Explain with AI** drafts what the reasons say and one next step, from the reasons the person sees (prompt `psa-insight-explanation`, kind `PsaInsightExplanation`). The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to people who see every reason. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no AI model the cards show their reasons as they are.
 
 ## Workflows
 

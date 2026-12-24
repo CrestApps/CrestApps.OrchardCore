@@ -99,7 +99,7 @@
         <button class="btn btn-primary" type="submit">@T["Save"]</button>
         @if (!Model.IsNew)
         {
-            <button class="btn btn-danger action-bar-secondary" type="submit" asp-action="Delete" asp-route-id="@Model.Id" data-url-af="RemoveUrl" data-title="@T["Delete"]" data-message="@T["Remove this template? Surveys made from it keep their questions."]">@T["Delete"]</button>
+            <a class="btn btn-danger action-bar-secondary" role="button" asp-action="Delete" asp-route-id="@Model.Id" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Remove this template? Surveys made from it keep their questions."]">@T["Delete"]</a>
         }
         <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
     </div>

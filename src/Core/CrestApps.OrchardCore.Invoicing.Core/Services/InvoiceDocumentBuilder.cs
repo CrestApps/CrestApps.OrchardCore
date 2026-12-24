@@ -204,13 +204,9 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 : S["A deposit of {0}% ({1}) is due when the estimate is accepted.", estimate.DepositPercent.Value.ToString("0.##", culture ?? CultureInfo.CurrentCulture), Money(Math.Round((document.Totals?.Total ?? 0m) * estimate.DepositPercent.Value / 100m, 2, MidpointRounding.AwayFromZero))]));
         }
 
-        if (estimate?.Signature is { } signature)
+        if (estimate?.GetAcceptanceEvidence() is { } acceptance)
         {
-            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted and signed by {0}. Fingerprint of the document signed (SHA-256): {1}", signature.Name, signature.DocumentSha256]));
-        }
-        else if (estimate?.Acceptance is { } acceptance)
-        {
-            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted by {0}.", acceptance.Name]));
+            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted by {0}.", acceptance.SignerName]));
         }
 
         if (creditNote is not null && !string.IsNullOrWhiteSpace(creditNote.Reason))
@@ -352,6 +348,12 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         var recurring = (document as Estimate)?.RecurringTotals ?? [];
 
         business.Totals.Add(new BusinessDocumentTotal(recurring.Count > 0 ? S["One-time total"] : S["Total"], money(totals.Total), emphasized: invoice is null || !document.IssuedUtc.HasValue));
+
+        // The paid prepayments the offer promises to deduct from the invoice it makes.
+        foreach (var credit in (document as Estimate)?.PrepaymentCredits ?? [])
+        {
+            business.Totals.Add(new BusinessDocumentTotal(S["Less the payment on invoice {0}", credit.InvoiceNumber], money(-credit.Amount)));
+        }
 
         foreach (var period in recurring)
         {

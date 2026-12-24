@@ -6,18 +6,19 @@ namespace CrestApps.OrchardCore.Tests.Seo;
 public sealed class SeoStartupTests
 {
     [Fact]
-    public void SeoStartup_RegistersTheRobotsProviderWithoutAScope()
+    public void AICrawlerRobotsStartup_AddsTheHandlerAfterTheOtherStartups()
     {
-        // Arrange: Orchard Core's robots.txt middleware takes every IRobotsProvider in its constructor, from the
-        // tenant's root container, so a scoped provider stops the tenant's pipeline from being built.
+        // Arrange: robots handlers run in the order of their registration, and the AI crawler handler copies what the
+        // others wrote for all robots, so its startup runs last.
+        var startup = new global::CrestApps.OrchardCore.Seo.AICrawlerRobotsStartup();
         var services = new ServiceCollection();
 
         // Act
-        new global::CrestApps.OrchardCore.Seo.SeoStartup().ConfigureServices(services);
+        startup.ConfigureServices(services);
 
         // Assert
-        var providers = services.Where(service => service.ServiceType == typeof(IRobotsProvider)).ToList();
-        Assert.NotEmpty(providers);
-        Assert.All(providers, provider => Assert.NotEqual(ServiceLifetime.Scoped, provider.Lifetime));
+        Assert.Single(services, service => service.ServiceType == typeof(IRobotsHandler));
+        Assert.True(startup.Order > new global::OrchardCore.Seo.Startup().Order);
+        Assert.True(startup.Order >= 10_000);
     }
 }

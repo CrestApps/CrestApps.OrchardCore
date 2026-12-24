@@ -1,7 +1,7 @@
 ---
 sidebar_label: Inventory
 title: Inventory
-description: Count how many of each product and variant you have in each location, receive stock, record counts and corrections, move stock, take pre-orders, email shoppers when it's back, and order from suppliers.
+description: "Track stock per location, receive and move it, take pre-orders, send back-in-stock emails and order from suppliers."
 technical_manual:
   - modules/inventory
 ---

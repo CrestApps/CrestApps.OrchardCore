@@ -20,7 +20,7 @@ else
         @foreach (var agreement in Model)
         {
             <a class="list-group-item list-group-item-action" data-number="@agreement.Number" href="@Url.Action("Show", "MyAgreements", new { area = "CrestApps.OrchardCore.Agreements", agreementId = agreement.Id })">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-start gap-2">
                     <span class="fw-semibold">@agreement.Number @agreement.Name</span>
                     <span class="badge text-bg-secondary"><partial name="_AgreementStatusName" model="agreement.Status" /></span>
                 </div>

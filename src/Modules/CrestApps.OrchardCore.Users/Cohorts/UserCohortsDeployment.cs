@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
 using Microsoft.AspNetCore.Identity;
@@ -15,21 +14,19 @@ namespace CrestApps.OrchardCore.Users.Cohorts;
 /// <summary>
 /// Exports every cohort with its people, by user name.
 /// </summary>
-public sealed class UserCohortsDeploymentStep : DeploymentStep
+public sealed class UserCohortsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<UserCohortsDeploymentStep>("Users");
     private static readonly LocalizationSource _title = LocalizationSource.Create<UserCohortsDeploymentStep>("Cohorts");
 
     /// <inheritdoc/>
-    public override string Name => UsersConstants.CohortsRecipeStepName;
+    public static string Name => UsersConstants.CohortsRecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class UserCohortsDeploymentSource : DeploymentSourceBase<UserCohortsDeploymentStep>
@@ -74,7 +71,7 @@ internal sealed class UserCohortsDeploymentSource : DeploymentSourceBase<UserCoh
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = UserCohortsDeploymentStep.Name,
             ["Cohorts"] = rows,
         });
     }

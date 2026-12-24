@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports MCP connections.
 /// </summary>
-public sealed class McpConnectionDeploymentStep : DeploymentStep
+public sealed class McpConnectionDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<McpConnectionDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<McpConnectionDeploymentStep>("MCP connections");
 
     /// <inheritdoc />
-    public override string Name => McpConnectionStep.StepKey;
+    public static string Name => McpConnectionStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the include all.

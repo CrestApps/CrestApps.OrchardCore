@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Agreements.Invoicing.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementPaymentSetupMissingEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Agreement Payment Setup Missing"]</h4>
+<p>@T["Starts when an agreement is charged automatically and its account has no default payment method."]</p>

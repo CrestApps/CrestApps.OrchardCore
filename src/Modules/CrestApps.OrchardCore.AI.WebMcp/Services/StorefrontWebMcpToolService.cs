@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.WebMcp.Models;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +15,8 @@ namespace CrestApps.OrchardCore.AI.WebMcp.Services;
 
 /// <summary>
 /// Lists and calls the storefront tools: the registered AI tools that count as safe for visitors
-/// (<see cref="AIToolDefinitionAccessExtensions.IsSafeForVisitors"/>) and that the WebMCP settings select. Tool instances
-/// and all other tools are never offered, whoever calls.
+/// (<see cref="AIToolDefinitionAccessExtensions.IsSafeForVisitors"/>), that the WebMCP settings select, and that the
+/// access gate offers to a visitor. Tool instances and all other tools are never offered, whoever calls.
 /// </summary>
 internal sealed class StorefrontWebMcpToolService
 {
@@ -46,10 +48,26 @@ internal sealed class StorefrontWebMcpToolService
     /// Lists the storefront tools.
     /// </summary>
     /// <returns>The tools, by the function name the agent calls them by.</returns>
-    public IReadOnlyList<WebMcpToolDescriptor> GetTools()
-        => ResolveTools()
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<IReadOnlyList<WebMcpToolDescriptor>> GetToolsAsync(CancellationToken cancellationToken = default)
+    {
+        var denied = new Dictionary<string, (AIToolAccessSubject Subject, string Reason)>(StringComparer.Ordinal);
+        var tools = await ResolveToolsAsync(denied, cancellationToken);
+
+        // The exposed tools a visitor may not use are audited in one entry for the request, as CrestApps.Core's WebMCP
+        // endpoints audit theirs.
+        await AIToolAuditor.RecordOfferDenialsAsync(
+            _serviceProvider,
+            AIToolCaller.Visitor,
+            denied.ToDictionary(entry => entry.Key, entry => entry.Value.Reason, StringComparer.Ordinal),
+            _logger,
+            cancellationToken,
+            AIToolCallPath.WebMcp);
+
+        return tools
             .Select(tool => tool.Descriptor)
             .ToList();
+    }
 
     /// <summary>
     /// Calls one of the storefront tools.
@@ -68,12 +86,18 @@ internal sealed class StorefrontWebMcpToolService
             return WebMcpToolInvocationResult.NotFound();
         }
 
-        var function = ResolveTools()
-            .FirstOrDefault(tool => string.Equals(tool.Descriptor.Name, name, StringComparison.Ordinal))
-            .Function;
+        var denied = new Dictionary<string, (AIToolAccessSubject Subject, string Reason)>(StringComparer.Ordinal);
+        var (_, function, subject) = (await ResolveToolsAsync(denied, cancellationToken))
+            .FirstOrDefault(tool => string.Equals(tool.Descriptor.Name, name, StringComparison.Ordinal));
 
         if (function is null)
         {
+            // A call of an exposed tool a visitor may not use is audited; a call of a name nothing exposes is not.
+            if (denied.TryGetValue(name, out var refused))
+            {
+                await RecordRefusalAsync(refused.Subject, "not_offered", arguments, cancellationToken);
+            }
+
             return WebMcpToolInvocationResult.NotFound();
         }
 
@@ -87,14 +111,40 @@ internal sealed class StorefrontWebMcpToolService
             functionArguments[argument.Key] = argument.Value;
         }
 
+        // The call is checked like every other call of a tool, with its arguments, for the visitor it is offered to. A
+        // tool the gate refuses is not found, so the answer says nothing about why.
+        var gate = _serviceProvider.GetService<IAIToolAccessGate>();
+
+        if (gate is not null)
+        {
+            var decision = await gate.CanCallAsync(subject, AIToolCaller.Visitor, functionArguments, cancellationToken);
+
+            if (!decision.IsAllowed)
+            {
+                await RecordRefusalAsync(subject, string.IsNullOrEmpty(decision.Reason) ? "call_access" : "call_access: " + decision.Reason, arguments, cancellationToken);
+
+                return WebMcpToolInvocationResult.NotFound();
+            }
+        }
+
         try
         {
-            // A WebMCP call stands in for a top-level completion, so it opens the invocation scope tools expect.
+            // Anyone may load a storefront page, so the tool runs for a visitor, whoever is signed in: a tool that reads
+            // the caller never acts as the person whose browser holds the page. A WebMCP call stands in for a top-level
+            // completion, so it opens the invocation scope tools expect.
+            using var visitorScope = _serviceProvider.GetService<IUserAccessor>()?.BeginVisitorScope();
             using var invocationScope = AIInvocationScope.Begin();
 
-            var result = await function.InvokeAsync(functionArguments, cancellationToken);
+            // The tool's own check records the call on the WebMCP path, and its telemetry is the same as any other
+            // WebMCP call's. A call the tool refused, or whose error it handed back, is an error to the agent.
+            using var callPath = AIToolCallPath.Begin(AIToolCallPath.WebMcp);
 
-            return WebMcpToolInvocationResult.Success(Format(result));
+            var outcome = await AIToolInvocation.InvokeWithOutcomeAsync(function, functionArguments, "webmcp", cancellationToken);
+            var text = Format(outcome.Result);
+
+            return outcome.Failed
+                ? WebMcpToolInvocationResult.Failure(text)
+                : WebMcpToolInvocationResult.Success(text);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -108,19 +158,61 @@ internal sealed class StorefrontWebMcpToolService
         }
     }
 
-    private List<(WebMcpToolDescriptor Descriptor, AIFunction Function)> ResolveTools()
+    // A refused call is recorded on the WebMCP path, for the visitor it ran as, with the (redacted) arguments it was sent.
+    private async Task RecordRefusalAsync(AIToolAccessSubject subject, string reason, IDictionary<string, object> arguments, CancellationToken cancellationToken)
+    {
+        using var refusedPath = AIToolCallPath.Begin(AIToolCallPath.WebMcp);
+
+        await AIToolAuditor.RecordCallAsync(
+            _serviceProvider,
+            subject,
+            AIToolCaller.Visitor,
+            AIToolAuditOutcome.Denied,
+            reason,
+            arguments is null ? null : new AIFunctionArguments(arguments),
+            _logger,
+            cancellationToken);
+    }
+
+    private async Task<List<(WebMcpToolDescriptor Descriptor, AIFunction Function, AIToolAccessSubject Subject)>> ResolveToolsAsync(
+        Dictionary<string, (AIToolAccessSubject Subject, string Reason)> denied,
+        CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
+        var gate = _serviceProvider.GetService<IAIToolAccessGate>();
         var selected = new HashSet<string>((options.Tools ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()), StringComparer.OrdinalIgnoreCase);
-        var tools = new List<(WebMcpToolDescriptor Descriptor, AIFunction Function)>();
+        var tools = new List<(WebMcpToolDescriptor Descriptor, AIFunction Function, AIToolAccessSubject Subject)>();
         var seenNames = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var (key, definition) in _toolDefinitions.Tools)
         {
-            if (!definition.IsSelectable() ||
-                !_toolDefinitions.IsSafeForVisitors(key) ||
-                (!options.ExposeAllTools && !selected.Contains(key) && !(definition.Name is { } name && selected.Contains(name))))
+            var isSelected = selected.Contains(key) || (definition.Name is { } name && selected.Contains(name));
+
+            if (!definition.IsSelectable() || (!options.ExposeAllTools && !isSelected))
             {
+                continue;
+            }
+
+            var subject = AIToolAccessSubject.ForDefinition(definition);
+
+            // A tool chosen by name that is not safe for visitors is left out and audited. "Expose all tools" only ever
+            // means the tools safe for visitors, so the others are not counted as refused.
+            if (!_toolDefinitions.IsSafeForVisitors(key))
+            {
+                if (isSelected)
+                {
+                    denied.TryAdd(key, (subject, "not_allowed"));
+                }
+
+                continue;
+            }
+
+            // Anyone may load a storefront page, so the tool is offered as to a visitor, whoever is signed in: the gate
+            // decides, as it does for every other caller of a tool.
+            if (gate is not null && !await gate.CanOfferAsync(subject, AIToolCaller.Visitor, cancellationToken))
+            {
+                denied.TryAdd(key, (subject, "not_allowed"));
+
                 continue;
             }
 
@@ -137,7 +229,7 @@ internal sealed class StorefrontWebMcpToolService
                 Title = string.IsNullOrWhiteSpace(definition.Title) ? function.Name : definition.Title,
                 Description = string.IsNullOrWhiteSpace(function.Description) ? definition.Description : function.Description,
                 InputSchema = function.JsonSchema,
-            }, function));
+            }, function, subject));
         }
 
         return tools;

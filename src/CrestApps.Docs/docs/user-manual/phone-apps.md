@@ -2,7 +2,7 @@
 sidebar_label: Browser Extension & Windows App
 sidebar_position: 42
 title: Soft Phone Browser Extension and Windows App
-description: Install the CrestApps Soft Phone browser extension or Windows app so calls keep going while you move between pages, and incoming calls ring even when the phone window is closed.
+description: "Install the Soft Phone browser extension or Windows app so calls continue across pages and ring when the phone window is closed."
 technical_manual:
   - telephony/index
 ---

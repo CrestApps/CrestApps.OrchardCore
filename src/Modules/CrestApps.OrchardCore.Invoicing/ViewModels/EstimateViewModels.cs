@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Invoicing.ViewModels;
 
@@ -28,11 +29,6 @@ public class EstimateEditViewModel : InvoiceEditViewModel
     public bool CanSend { get; set; }
 
     /// <summary>
-    /// Gets or sets the content item id of the opportunity the estimate quotes, kept through the editor.
-    /// </summary>
-    public string OpportunityId { get; set; }
-
-    /// <summary>
     /// Gets or sets what the lines editor offers for the estimate's own line options.
     /// </summary>
     public EstimateLinesEditorOptions QuoteOptions { get; set; }
@@ -41,6 +37,12 @@ public class EstimateEditViewModel : InvoiceEditViewModel
     /// Gets or sets the recurring totals from the last calculation, shown only.
     /// </summary>
     public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the cards other modules add to the editor, from the display drivers of <see cref="Estimate"/>.
+    /// </summary>
+    [BindNever]
+    public IShape Extensions { get; set; }
 }
 
 public class EstimatesAdminIndexOptions
@@ -78,6 +80,11 @@ public class EstimateRowViewModel
 /// </summary>
 public class EstimateDetailViewModel
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether it can still be declined, canceled or revised, as far as its modules say.
+    /// </summary>
+    public bool CanClose { get; set; }
+
     public Estimate Estimate { get; set; }
 
     public BusinessDocument Document { get; set; }
@@ -115,11 +122,6 @@ public class EstimateDetailViewModel
     public bool IsApproved { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the estimate still says what its customer signed: its fingerprint matches the signature's.
-    /// </summary>
-    public bool SignatureMatches { get; set; }
-
-    /// <summary>
     /// Gets or sets the sections of an accepted estimate, with what they were or can be turned into.
     /// </summary>
     public IReadOnlyList<EstimateSectionConversionViewModel> Sections { get; set; } = [];
@@ -128,6 +130,11 @@ public class EstimateDetailViewModel
     /// Gets or sets the names people see for the conversion targets, by target.
     /// </summary>
     public IReadOnlyDictionary<string, string> TargetNames { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets what other modules add to the page, from the display drivers of <see cref="Estimate"/>.
+    /// </summary>
+    public IShape Extensions { get; set; }
 }
 
 /// <summary>
@@ -152,6 +159,12 @@ public class EstimateSectionConversionViewModel
 /// </summary>
 public class EstimatePublicViewModel
 {
+    /// <summary>
+    /// Gets or sets the SHA-256 of what the page shows, which comes back with an acceptance, so a customer never accepts
+    /// another text than the one they read.
+    /// </summary>
+    public string DocumentSha256 { get; set; }
+
     public Estimate Estimate { get; set; }
 
     public BusinessDocument Document { get; set; }
@@ -163,4 +176,10 @@ public class EstimatePublicViewModel
     public bool CanAnswer { get; set; }
 
     public bool IsExpired { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement shown next to the accept button, or <see langword="null"/> when the estimate has no terms
+    /// to agree to. The evidence of an acceptance keeps it.
+    /// </summary>
+    public string AcceptanceStatement { get; set; }
 }

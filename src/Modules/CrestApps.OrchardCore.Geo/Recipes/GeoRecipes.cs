@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Geo.Core.Services;
 using CrestApps.OrchardCore.Geo.Models;
@@ -43,21 +42,19 @@ internal sealed class GeoRecipeStep : NamedRecipeStepHandler
 /// <summary>
 /// Exports every service territory, with its shape or postal codes, parent and time zone.
 /// </summary>
-public sealed class GeoDeploymentStep : DeploymentStep
+public sealed class GeoDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<GeoDeploymentStep>("Geo");
     private static readonly LocalizationSource _title = LocalizationSource.Create<GeoDeploymentStep>("Service territories");
 
     /// <inheritdoc/>
-    public override string Name => GeoRecipeStep.RecipeName;
+    public static string Name => GeoRecipeStep.RecipeName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentStep>
@@ -71,7 +68,7 @@ internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentSt
 
     protected override async Task ProcessAsync(GeoDeploymentStep step, DeploymentPlanResult result)
     {
-        var node = new JsonObject { ["name"] = step.Name };
+        var node = new JsonObject { ["name"] = GeoDeploymentStep.Name };
 
         node["Territories"] = CatalogRecipeSections.Export(ParentsFirst((await _services.GetRequiredService<ServiceTerritoryManager>().GetAllAsync()).ToList(), item => item.ParentId));
 

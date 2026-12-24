@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Taxonomies;
 using CrestApps.OrchardCore.AI.Agent.Taxonomies.Access;
@@ -49,6 +50,7 @@ public sealed class TaxonomiesToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<EditTaxonomyPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveTaxonomyTermTool.TheName));
 
         services.AddCoreAITool<DeleteTaxonomyTermTool>(DeleteTaxonomyTermTool.TheName)
             .WithTitle(S["Delete taxonomy term"])

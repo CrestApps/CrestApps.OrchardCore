@@ -85,6 +85,13 @@ public sealed class PartyBillingProfile
     public string InvoiceGroupingPolicy { get; set; }
 
     /// <summary>
+    /// Gets or sets another party whose saved payment methods may pay what this party owes, when the party keeps none of
+    /// its own, such as the user a customer record belongs to. Empty when only the party's own payment methods pay its
+    /// debts.
+    /// </summary>
+    public PartyRef PaymentMethodOwner { get; set; }
+
+    /// <summary>
     /// Adds an e-mail address that gets a copy of the party's billing documents. A blank address, one already listed
     /// and the contact's own address are left out. Addresses compare without case.
     /// </summary>

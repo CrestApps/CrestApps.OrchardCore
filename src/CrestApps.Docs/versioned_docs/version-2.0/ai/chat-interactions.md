@@ -142,7 +142,7 @@ When playback is enabled, the message action buttons are anchored at the bottom-
 
 ### AI Memory
 
-For persistent private memory across chat interactions, see the [AI Memory documentation](memory).
+For persistent private memory across chat interactions, see the [AI Memory documentation](memory.md).
 
 Chat Interaction memory is:
 
@@ -153,7 +153,7 @@ Chat Interaction memory is:
 
 ### AI Documents
 
-For document upload and retrieval-augmented generation (RAG) support, see the [Documents feature documentation](documents/).
+For document upload and retrieval-augmented generation (RAG) support, see the [Documents feature documentation](documents/index.md).
 
 :::note[Note]
 The `AI Documents` feature is provided on demand and is only enabled when another feature that requires it is enabled (for example one of the document indexing provider features). To configure document indexing you must enable either the `AI Documents (Azure AI Search)` feature or the `AI Documents (Elasticsearch)` feature in Orchard Core admin.

@@ -494,7 +494,8 @@ public sealed partial class DefaultPayRunService
         if (method == NetPayMethod.BankAccount && payer is not null && methods.TryGetValue(NetPayMethod.Check, out var checks)
             && _services.GetService<CrestApps.OrchardCore.Banking.Services.IBankAccountManager>() is { } accounts
             && (string.IsNullOrEmpty(payment.BankAccountId)
-                || await accounts.FindByIdAsync(payment.BankAccountId, cancellationToken) is not { Status: CrestApps.OrchardCore.Banking.Models.BankAccountStatus.Verified }))
+                || await accounts.FindByIdAsync(payment.BankAccountId, cancellationToken) is not { } account
+                || !account.CanReceivePayments()))
         {
             method = NetPayMethod.Check;
             payer = checks;

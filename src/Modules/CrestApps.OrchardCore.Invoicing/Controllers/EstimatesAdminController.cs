@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
@@ -21,6 +22,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
@@ -56,6 +58,7 @@ public sealed class EstimatesAdminController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly ISession _session;
     private readonly IDisplayManager<EstimateEditViewModel> _editorManager;
+    private readonly IDisplayManager<Estimate> _estimateDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly INotifier _notifier;
 
@@ -73,6 +76,7 @@ public sealed class EstimatesAdminController : Controller
         IAuthorizationService authorizationService,
         ISession session,
         IDisplayManager<EstimateEditViewModel> editorManager,
+        IDisplayManager<Estimate> estimateDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
         INotifier notifier,
         IHtmlLocalizer<EstimatesAdminController> htmlLocalizer,
@@ -88,6 +92,7 @@ public sealed class EstimatesAdminController : Controller
         _authorizationService = authorizationService;
         _session = session;
         _editorManager = editorManager;
+        _estimateDisplayManager = estimateDisplayManager;
         _updateModelAccessor = updateModelAccessor;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -161,10 +166,9 @@ public sealed class EstimatesAdminController : Controller
     }
 
     /// <summary>
-    /// Opens a new draft, with the defaults of the invoicing settings, for a customer and the opportunity it quotes when
-    /// they are given.
+    /// Opens a new draft, with the defaults of the invoicing settings, for a customer when one is given.
     /// </summary>
-    public async Task<IActionResult> Create(string billTo, string opportunityId)
+    public async Task<IActionResult> Create(string billTo)
     {
         if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates))
         {
@@ -181,8 +185,6 @@ public sealed class EstimatesAdminController : Controller
         {
             estimate.BillTo.Party = party;
         }
-
-        estimate.OpportunityId = string.IsNullOrWhiteSpace(opportunityId) ? null : opportunityId.Trim();
 
         var model = new EstimateEditViewModel();
         EstimateDraftEditor.Build(estimate, model);
@@ -292,9 +294,17 @@ public sealed class EstimatesAdminController : Controller
             }
         }
 
+        var canClose = true;
+
+        foreach (var handler in HttpContext.RequestServices.GetServices<IEstimateLifecycleHandler>())
+        {
+            canClose &= await handler.CanCloseAsync(estimate, HttpContext.RequestAborted);
+        }
+
         return View(new EstimateDetailViewModel
         {
             Estimate = estimate,
+            CanClose = canClose,
             Document = await builder.BuildAsync(estimate, HttpContext.RequestAborted),
             ShareUrl = estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted or EstimateStatus.Invoiced ? await links.CreateUrlAsync(estimate) : null,
             CanManage = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates),
@@ -306,7 +316,7 @@ public sealed class EstimatesAdminController : Controller
             CanApprove = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins),
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
-            SignatureMatches = estimate.Signature is { } signature && string.Equals(signature.DocumentSha256, EstimateDocumentHash.ComputeDocument(estimate), StringComparison.Ordinal),
+            Extensions = await _estimateDisplayManager.BuildDisplayAsync(estimate, _updateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin),
             Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate) : [],
             TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
                 .Select(target => target.Name)
@@ -403,6 +413,12 @@ public sealed class EstimatesAdminController : Controller
             return Forbid();
         }
 
+        // A target another module runs by itself, such as the agreement of a signed proposal, isn't started here.
+        if (HttpContext.RequestServices.GetServices<IEstimateConversionTarget>().Any(candidate => !candidate.CanBeChosen && string.Equals(candidate.Name, target, StringComparison.OrdinalIgnoreCase)))
+        {
+            return NotFound();
+        }
+
         var result = await _commands.ConvertSectionAsync(itemId, sectionId, target, HttpContext.RequestAborted);
 
         if (result.Succeeded && result.Conversion is { Status: EstimateConversionStatus.Failed } failed)
@@ -426,10 +442,11 @@ public sealed class EstimatesAdminController : Controller
             return Forbid();
         }
 
+        // The customer accepted somewhere else: the evidence records who on the staff recorded it, not their address.
         var result = await _commands.AcceptAsync(itemId, new EstimateAcceptanceRequest
         {
             Name = name,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            RecordedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
             Today = await GetTodayAsync(),
         }, HttpContext.RequestAborted);
 
@@ -572,6 +589,9 @@ public sealed class EstimatesAdminController : Controller
 
         EstimateDraftEditor.Apply(model, estimate, await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates));
 
+        // The cards other modules add read the draft with what was just typed in it.
+        model.Extensions = await _estimateDisplayManager.UpdateEditorAsync(estimate, _updateModelAccessor.ModelUpdater, isNew);
+
         if (!string.IsNullOrEmpty(estimate.Currency) && estimate.Currency.Length != 3)
         {
             ModelState.AddModelError(nameof(model.Currency), S["The currency must be a three-letter code, such as USD."]);
@@ -650,6 +670,7 @@ public sealed class EstimatesAdminController : Controller
         model.CanSend = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates);
         model.Totals ??= estimate.Totals;
         model.QuoteOptions = await BuildQuoteOptionsAsync(estimate);
+        model.Extensions ??= await _estimateDisplayManager.BuildEditorAsync(estimate, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.ItemId));
 
         if (PartyRef.TryParse(model.BillTo, out var party))
         {
@@ -676,7 +697,9 @@ public sealed class EstimatesAdminController : Controller
             : new Dictionary<RecordRef, RecordSummary>();
 
         return [.. EstimateSections.Of(estimate)
-            .Where(section => section.IsIncluded && section.IncludedLines.Any(line => line.HasAmount))
+            .Where(section => section.IsIncluded && section.IncludedLines.Any(line => line.HasAmount) &&
+                (estimate.Conversions.Any(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)) ||
+                    targets.Any(target => target.CanBeChosen && target.CanConvert(estimate, section))))
             .Select(section =>
             {
                 var conversion = estimate.Conversions.FirstOrDefault(candidate => string.Equals(candidate.SectionId, section.Id, StringComparison.Ordinal));
@@ -686,7 +709,7 @@ public sealed class EstimatesAdminController : Controller
                     Section = section,
                     Conversion = conversion,
                     Record = conversion is { Status: EstimateConversionStatus.Done } && RecordRef.TryParse(conversion.TargetRef, out var record) && records.TryGetValue(record, out var summary) ? summary : null,
-                    Targets = [.. targets.Where(target => target.CanConvert(estimate, section)).Select(target => target.Name)],
+                    Targets = [.. targets.Where(target => target.CanBeChosen && target.CanConvert(estimate, section)).Select(target => target.Name)],
                 };
             })];
     }
@@ -695,11 +718,13 @@ public sealed class EstimatesAdminController : Controller
     private async Task<EstimateLinesEditorOptions> BuildQuoteOptionsAsync(Estimate estimate)
     {
         var services = HttpContext.RequestServices;
+        var names = services.GetRequiredService<EstimateConversionTargetNames>();
         var options = new EstimateLinesEditorOptions
         {
             CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
             ConversionTargets = [.. services.GetServices<IEstimateConversionTarget>()
-                .Select(target => new SelectListItem(services.GetRequiredService<EstimateConversionTargetNames>().NameOf(target.Name), target.Name))
+                .Where(target => target.CanBeChosen)
+                .Select(target => new SelectListItem(names.NameOf(target.Name), target.Name))
                 .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase)],
         };
 

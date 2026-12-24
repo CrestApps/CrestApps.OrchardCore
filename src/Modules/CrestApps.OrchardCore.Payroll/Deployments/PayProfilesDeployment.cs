@@ -21,21 +21,19 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// <summary>
 /// Exports pay profiles and their pay items. Tax ids are left out unless the step includes sensitive data.
 /// </summary>
-public sealed class PayProfilesDeploymentStep : DeploymentStep
+public sealed class PayProfilesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PayProfilesDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PayProfilesDeploymentStep>("Pay profiles and pay items");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.PayProfilesRecipeStepName;
+    public static string Name => PayrollConstants.PayProfilesRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether tax ids are written, in clear.

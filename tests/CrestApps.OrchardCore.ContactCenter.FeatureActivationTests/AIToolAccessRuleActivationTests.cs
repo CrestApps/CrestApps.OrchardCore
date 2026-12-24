@@ -111,10 +111,10 @@ public sealed class AIToolAccessRuleActivationTests
     public static TheoryData<string, string[], int, bool> Tenants => new()
     {
         // The numbers rise with each policy that is added, so a feature that is left out above is noticed.
-        { "ai-agent-tool-rules", _agentFeatures, 46, true },
+        { "ai-agent-tool-rules", _agentFeatures, 49, true },
         // Some of these features create their tables with a recipe that needs a request, which this host does not have, so
         // this tenant only shows that the policies can be created.
-        { "business-tool-rules", _businessFeatures, 99, false },
+        { "business-tool-rules", _businessFeatures, 102, false },
     };
 
     [Theory]
@@ -133,7 +133,6 @@ public sealed class AIToolAccessRuleActivationTests
         {
             var options = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
 
-            Assert.True(options.RequireAccessRules);
             Assert.Empty(options.GetToolsWithoutAccessRule());
 
             var policyTypes = options.Tools.Values

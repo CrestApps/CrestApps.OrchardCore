@@ -1,62 +1,93 @@
-using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
 /// <summary>
-/// A saved agreement is told to every agreement observer, so a feature that extends agreements, such as Agreements
-/// Billing, keeps in step without registering rules of its own for agreements.
+/// An agreement added or saved is told to every agreement observer, so a feature that extends agreements, such as
+/// Agreements Billing, keeps in step without registering rules of its own for agreements. An observer that failed is told
+/// again later, the others aren't.
 /// </summary>
 public sealed class AgreementObserversHandlerTests
 {
     [Fact]
-    public async Task UpdatedAsync_TellsEveryObserver_EvenWhenOneFails()
+    public async Task ASavedAgreement_IsToldToEveryObserver_EvenWhenOneFails_AndLaterAgainToThatOne()
     {
-        // Arrange
-        var agreement = new Agreement { ItemId = "agreement-1" };
-        var listening = new ListeningObserver();
-        var services = new ServiceCollection()
-            .AddSingleton<IAgreementObserver, FailingObserver>()
-            .AddSingleton<IAgreementObserver>(listening)
-            .BuildServiceProvider();
-        var handler = new AgreementObserversHandler(services, NullLogger<AgreementObserversHandler>.Instance);
+        // Arrange: the first observer fails until it is fixed.
+        var (failing, listening) = (new Mock<IAgreementObserver>(), new Mock<IAgreementObserver>());
+        var broken = true;
+        var toldFailing = new List<string>();
+        var toldListening = new List<string>();
+        failing.Setup(value => value.OnUpdatedAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>()))
+            .Returns((Agreement agreement, CancellationToken _) =>
+            {
+                if (broken)
+                {
+                    throw new InvalidOperationException("Broken");
+                }
 
-        // Act
-        await handler.UpdatedAsync(new UpdatedContext<Agreement>(agreement), TestContext.Current.CancellationToken);
+                toldFailing.Add(agreement.Notes);
+
+                return Task.CompletedTask;
+            });
+        listening.Setup(value => value.OnUpdatedAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>()))
+            .Returns((Agreement agreement, CancellationToken _) =>
+            {
+                toldListening.Add(agreement.Notes);
+
+                return Task.CompletedTask;
+            });
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(failing.Object).AddSingleton(listening.Object));
+        var agreement = await kit.CreateAsync(item => item.Name = "Support");
+        await TellDueAsync(kit);
+
+        // Act: saved, told, then told again when the first observer works.
+        await kit.Harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var stored = await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            stored.Notes = "Changed";
+            await manager.UpdateAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
+        });
+        var first = await TellDueAsync(kit);
+        broken = false;
+        var tooSoon = await TellDueAsync(kit);
+        kit.Now = kit.Now.AddMinutes(10);
+        var later = await TellDueAsync(kit);
 
         // Assert
-        Assert.Equal(["agreement-1"], listening.Updated);
+        Assert.Equal((0, 0, 1), (first, tooSoon, later));
+        Assert.Equal(["Changed"], toldListening);
+        Assert.Equal(["Changed"], toldFailing);
     }
 
-    private sealed class FailingObserver : QuietObserver
+    [Fact]
+    public async Task AnAgreementAddedInForce_IsToldAsAdded()
     {
-        public override Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
-            => throw new InvalidOperationException("Broken");
-    }
+        // Arrange
+        var told = new List<(string Id, AgreementStatus Status)>();
+        var observer = new Mock<IAgreementObserver>();
+        observer.Setup(value => value.OnCreatedAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement created, CancellationToken _) => told.Add((created.ItemId, created.Status)))
+            .Returns(Task.CompletedTask);
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services.AddSingleton(observer.Object));
 
-    private sealed class ListeningObserver : QuietObserver
-    {
-        public List<string> Updated { get; } = [];
-
-        public override Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
+        // Act
+        var agreement = await kit.CreateAsync(item =>
         {
-            Updated.Add(agreement.ItemId);
+            item.Name = "Imported";
+            item.Status = AgreementStatus.Active;
+        });
+        await TellDueAsync(kit);
+        await TellDueAsync(kit);
 
-            return Task.CompletedTask;
-        }
+        // Assert
+        Assert.Equal([(agreement.ItemId, AgreementStatus.Active)], told);
     }
 
-    private abstract class QuietObserver : IAgreementObserver
-    {
-        public Task OnExpiringAsync(Agreement agreement, CancellationToken cancellationToken = default)
-            => Task.CompletedTask;
-
-        public Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default)
-            => Task.CompletedTask;
-
-        public abstract Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default);
-    }
+    private static Task<int> TellDueAsync(AgreementsTests.Kit kit)
+        => kit.Harness.RunAsync(services => services.GetRequiredService<AgreementNotices>().TellDueAsync(TestContext.Current.CancellationToken));
 }

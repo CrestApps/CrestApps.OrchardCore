@@ -2,7 +2,7 @@
 sidebar_label: Business Documents
 sidebar_position: 16
 title: Business Documents
-description: One document model, template catalog, HTML renderer, PDF renderer and themeable shape for receipts, payment requests, invoices, estimates, credit notes and any other printable business document.
+description: "One document model, template catalog and HTML and PDF renderers for receipts, invoices, estimates, credit notes and other printable documents."
 user_manual:
   - user-manual/commerce/document-templates-and-number-series
 ---
@@ -38,7 +38,7 @@ Every value in a `BusinessDocument` is text that is already written for the read
 | `Fields` | Labelled values printed near the top: dates, a reference, the terms. |
 | `Columns`, `Rows` | The line table. A column has a `Name`, a `Title`, an `Alignment` (`Start`, `Center`, `End`) and a relative `Width` (0 sizes it to its content). A row has a `Kind` (`Item`, `Section`, `Subtotal`, `Note`), `Cells` keyed by column name and an optional `Detail` printed in smaller text under the first cell. |
 | `Totals` | `Label`, `Value`, `Emphasized` (the total or amount due) and `Muted` (a tax line). |
-| `Sections` | Titled text blocks after the totals: notes, terms, payment instructions. |
+| `Sections` | Titled text blocks after the totals: notes, terms, payment instructions. `Image` adds a PNG or JPEG picture under the text, such as a drawn signature, with `ImageDescription` for people who can't see it. A picture that can't be read is left out. |
 | `Footer`, `LogoUrl`, `AccentColor`, `PaperSize` | The look. `AccentColor` must be `#RRGGBB`; any other value is ignored. `PaperSize` is `Default`, `Letter` or `A4`; `Default` takes the template's, and prints on Letter when there is none. |
 
 ## Registering a kind
@@ -91,7 +91,8 @@ The shape takes the document as its `Document` property. The module adds a `Busi
 The PDF renderer lays the document out on the shared PDF library (`CrestApps.OrchardCore.Pdf.Core`, written with the Apache-2.0-licensed PdfPig): the title, number and status beside the issuer and its logo, a rule in the accent color, the recipient, ship-to and fields side by side, the line table with its header row filled with the accent color and repeated on every page, wrapped cells, section, subtotal and note rows, the totals on the right with the emphasized total, the sections, the footer, **Page X of Y** on every page, and the watermark as large light text behind the content of every page. A row moves to the next page whole; only a row taller than a page is split between its lines.
 
 - **Logo.** The logo is read only from the site's media library, through Orchard Core's media file store, and only when it is a PNG or JPEG file (checked from its content) of at most 2 MB. The address may be relative (`/media/logo.png`), absolute with the media library's path, or a media path (`logo.png`). The server never fetches any other address, so a document cannot make it call a URL someone typed. Without the **Media** feature, PDFs are written without a logo. A logo PdfPig cannot embed is left out and logged as a warning.
-- **Fonts.** The PDF embeds the installed Arial, or the TrueType font that stands in for it. A host with no usable font writes the PDF in Helvetica, which cannot show text outside Latin-1; each such document is counted on `crestapps.business_document.pdf.font_fallbacks` (meter `CrestApps.OrchardCore.BusinessDocuments`) and a warning is logged once.
+- **Fonts.** The PDF embeds the installed Arial, or the TrueType font that stands in for it. A host with no usable font writes the PDF in Helvetica, which writes ASCII only: accents are dropped and other characters print as `?`. Each such document is counted on `crestapps.business_document.pdf.font_fallbacks` (meter `CrestApps.OrchardCore.BusinessDocuments`) and a warning is logged once.
+- **Documents that must be exact.** `RenderExactAsync` returns a PDF only when every character of the document can be written. It tries the usual font, then another installed font that has all the characters. Otherwise `Content` is `null`, and `Problem` says whether characters are missing (`MissingCharacters` lists them) or the text runs from right to left or needs shaping, which no font solves. `CanWrite(text)` says whether the usual font has the characters of a text you add yourself, such as a bullet. The [signed copy](signatures.md#fonts-the-certificate-needs) of Signatures is made this way.
 
 ## Document templates
 
@@ -160,5 +161,5 @@ The number series formats travel in Orchard Core's `Settings` step:
 
 ## Consumers
 
-- **[Receipts](receipts)** registers the `Receipt` kind and maps its `ReceiptDocument` to a `BusinessDocument`: the printable receipt view renders the shape, and the receipt e-mail body comes from the HTML renderer.
-- **[Transactions](transactions)** registers the `PaymentRequest` kind (`TransactionsConstants.BusinessDocumentKinds.PaymentRequest`, listed as *Payment requests*) while the Receipts module is on: `ITransactionInvoiceBuilder` returns the payment request of a transaction (shown to customers as its invoice) as a `BusinessDocument` with the payment request template applied, and the invoice and pay pages render the `BusinessDocument` shape. An invoicing module replaces the builder so a transaction posted for a real invoice shows that invoice.
+- **[Receipts](receipts.md)** registers the `Receipt` kind and maps its `ReceiptDocument` to a `BusinessDocument`: the printable receipt view renders the shape, and the receipt e-mail body comes from the HTML renderer.
+- **[Transactions](transactions.md)** registers the `PaymentRequest` kind (`TransactionsConstants.BusinessDocumentKinds.PaymentRequest`, listed as *Payment requests*) while the Receipts module is on: `ITransactionInvoiceBuilder` returns the payment request of a transaction (shown to customers as its invoice) as a `BusinessDocument` with the payment request template applied, and the invoice and pay pages render the `BusinessDocument` shape. An invoicing module replaces the builder so a transaction posted for a real invoice shows that invoice.

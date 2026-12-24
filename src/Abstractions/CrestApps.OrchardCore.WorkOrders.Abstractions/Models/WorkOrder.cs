@@ -424,6 +424,12 @@ public sealed class WorkOrder : CatalogItem
     public decimal? AgreedPrice { get; set; }
 
     /// <summary>
+    /// Gets or sets the ISO code of the currency <see cref="AgreedPrice"/> was agreed in, the agreement's;
+    /// <see langword="null"/> when it isn't known, and then it is billed in its type's currency.
+    /// </summary>
+    public string AgreedCurrency { get; set; }
+
+    /// <summary>
     /// Gets or sets why it was canceled.
     /// </summary>
     public string CancelReason { get; set; }

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -55,6 +56,23 @@ public static class AgreementEditorRules
             Hours = kind == AgreementHoursKind.None ? 0 : hours,
             RoundingMinutes = roundingMinutes,
         };
+    }
+
+    /// <summary>
+    /// Tells whether someone may change an agreement's currency, which says what each of its prices is worth: without
+    /// <see cref="AgreementsPermissions.ViewAgreementFinancials"/> only while it has no amount of money, or when its
+    /// currency is missing.
+    /// </summary>
+    /// <param name="before">The agreement before the change: as it is stored, or a new one as it was made, which has the
+    /// prices of its type or of the agreement it copies.</param>
+    /// <param name="seesMoney">Whether the person has the permission.</param>
+    /// <param name="terms">What checks the terms of other modules, which may have amounts too.</param>
+    /// <returns><see langword="true"/> when they may change it.</returns>
+    public static bool CanChangeCurrency(Agreement before, bool seesMoney, IEnumerable<IAgreementTermsValidator> terms)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+
+        return AgreementCurrencyRules.CanChange(before.Currency, AgreementCurrencyRules.HasAmounts(before, terms), seesMoney);
     }
 
     /// <summary>

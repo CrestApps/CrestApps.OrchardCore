@@ -1,7 +1,7 @@
 ---
 sidebar_label: B2B Accounts
 title: B2B Accounts
-description: "Sell to businesses: let an account buy as a business, with several buyers and admins, the places it ships to, payment terms with a deposit and an invoice due in net days, purchase order numbers, price lists, order limits and monthly budgets that need an admin's approval, and punchout from its procurement system."
+description: "Sell to businesses with shared accounts, buyers, payment terms, purchase orders, price lists, budgets, approvals and punchout."
 technical_manual:
   - modules/accounts-b2b
 ---

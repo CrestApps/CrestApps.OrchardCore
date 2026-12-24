@@ -1,6 +1,8 @@
 ﻿using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
+using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +40,8 @@ public sealed class Startup : StartupBase
             ];
         });
 
+        services.Configure<McpResourceSecretOptions>(options
+            => options.Add(FileTransferCredentials.ForFtp(FtpResourceConstants.Type)));
         services.AddDisplayDriver<McpResource, FtpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, FtpMcpResourceHandler>();
     }

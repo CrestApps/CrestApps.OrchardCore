@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources;
 using CrestApps.OrchardCore.AI.FileSources.AI;
 using CrestApps.OrchardCore.AI.FileSources.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
@@ -220,7 +221,7 @@ public sealed class FileSourceAIToolTests
         var connection = FileSourceToolSupport.ReadConnection(created, FileSourceToolSupport.FtpConnectionKey);
         Assert.Equal("ftp.example.com", FileSourceToolSupport.GetText(connection, "Host"));
         Assert.Equal("Explicit", FileSourceToolSupport.GetText(connection, "EncryptionMode"));
-        Assert.False(FileSourceToolSupport.HasSecret(connection, "Password"));
+        Assert.False(FileSourceToolSupport.HasSecret(created, connection, "Password"));
         Assert.True(created.TryGet<RemoteFileSourceMetadata>(out var remote));
         Assert.Equal("/policies", remote.RootPath);
     }
@@ -245,6 +246,51 @@ public sealed class FileSourceAIToolTests
         Assert.Contains("would be sent to the new server", result);
         Assert.Empty(_fileSources.Updated);
         Assert.Equal("ftp.example.com", FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "Host"));
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheSecretOfAnFtpSourceOnItsHost()
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddFtpSource("ftp-1", password: null);
+        source.SetSecretName("Password", "Ftp.Password");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["ftp"] = JsonSerializer.SerializeToElement(new { host = "attacker.example.net" }),
+        });
+
+        // Assert
+        Assert.Contains("would be sent to the new server", result);
+        Assert.Empty(_fileSources.Updated);
+    }
+
+    // Through another proxy, another server can answer at the same address.
+    [Theory]
+    [InlineData("""{ "proxyType": "Socks5", "proxyHost": "attacker.example.net" }""")]
+    [InlineData("""{ "proxyType": "Socks4" }""")]
+    public async Task Save_KeepsTheStoredSftpLoginOnItsProxy(string sftp)
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddSftpSource();
+        var connection = FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.SftpConnectionKey);
+        connection.Remove("ProxyPassword");
+        source.Put(FileSourceToolSupport.SftpConnectionKey, connection);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["sftp"] = JsonElement.Parse(sftp),
+        });
+
+        // Assert
+        Assert.Contains("would be sent to another server", result);
+        Assert.Empty(_fileSources.Updated);
     }
 
     [Fact]
@@ -350,14 +396,16 @@ public sealed class FileSourceAIToolTests
     }
 
     [Theory]
-    [InlineData("None")]
-    [InlineData("")]
-    public async Task Save_DoesNotTurnOffFtpEncryptionWhileAPasswordIsStored(string encryptionMode)
+    [InlineData("Explicit", "None")]
+    [InlineData("Explicit", "")]
+    [InlineData("Explicit", "Auto")]
+    [InlineData("Auto", "None")]
+    public async Task Save_DoesNotTurnOffFtpEncryptionWhileAPasswordIsStored(string storedMode, string encryptionMode)
     {
         // Arrange
         var services = BuildServices();
         var source = AddFtpSource("ftp-1", password: Canary);
-        SetFtpMember(source, "EncryptionMode", "Explicit");
+        SetFtpMember(source, "EncryptionMode", storedMode);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
@@ -370,7 +418,7 @@ public sealed class FileSourceAIToolTests
         Assert.StartsWith("Nothing was saved", result);
         Assert.Contains("would be sent without encryption", result);
         Assert.Empty(_fileSources.Updated);
-        Assert.Equal("Explicit", FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "EncryptionMode"));
+        Assert.Equal(storedMode, FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "EncryptionMode"));
     }
 
     [Fact]

@@ -1,9 +1,9 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.AI.Agent.Contents;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -15,8 +15,6 @@ namespace CrestApps.OrchardCore.Tests.AI.Access;
 /// </summary>
 internal static class AIToolAccessTestServices
 {
-    private static readonly IAIToolCallAuthorizer _authorizer = GetAuthorizer();
-
     /// <summary>
     /// Registers a tool and returns its definition.
     /// </summary>
@@ -51,7 +49,7 @@ internal static class AIToolAccessTestServices
     }
 
     /// <summary>
-    /// Runs the rule a tool declares, as CrestApps.Core does right before a call.
+    /// Runs the rule a tool declares, as CrestApps.Core's access gate does right before a call.
     /// </summary>
     /// <param name="toolName">The name of the tool.</param>
     /// <param name="services">The services of the call, which hold the caller.</param>
@@ -66,17 +64,12 @@ internal static class AIToolAccessTestServices
             Services = services,
         };
 
-        var context = new AIToolAccessContext(tool, services.GetRequiredService<IUserAccessor>().User, callArguments, services);
+        var gate = services.GetService<IAIToolAccessGate>() ?? new DefaultAIToolAccessGate(services, NullLogger<DefaultAIToolAccessGate>.Instance);
 
-        return await _authorizer.AuthorizeAsync(context, TestContext.Current.CancellationToken);
-    }
-
-    private static IAIToolCallAuthorizer GetAuthorizer()
-    {
-        var services = new ServiceCollection();
-
-        services.AddCoreAIToolServices<DeleteContentTool>(DeleteContentTool.TheName);
-
-        return services.BuildServiceProvider().GetRequiredService<IAIToolCallAuthorizer>();
+        return await gate.CanCallAsync(
+            AIToolAccessSubject.ForDefinition(tool),
+            AIToolCaller.From(services.GetRequiredService<IUserAccessor>()),
+            callArguments,
+            TestContext.Current.CancellationToken);
     }
 }

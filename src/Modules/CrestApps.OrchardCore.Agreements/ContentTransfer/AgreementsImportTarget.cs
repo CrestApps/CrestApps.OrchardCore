@@ -7,9 +7,11 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Modules;
+using Microsoft.Extensions.Options;
+using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Agreements.ContentTransfer;
 
@@ -60,7 +62,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
     private readonly IAgreementTypeService _typeService;
     private readonly IServiceProvider _services;
     private readonly IPartyDirectory _parties;
-    private readonly ILocalClock _localClock;
+    private readonly AgreementBillingOptions _billing;
 
     internal readonly IStringLocalizer S;
 
@@ -71,7 +73,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         IAgreementTypeService typeService,
         IServiceProvider services,
         IPartyDirectory parties,
-        ILocalClock localClock,
+        IOptions<AgreementBillingOptions> billing,
         IStringLocalizer<AgreementsImportTarget> stringLocalizer)
     {
         _agreements = agreements;
@@ -80,7 +82,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         _typeService = typeService;
         _services = services;
         _parties = parties;
-        _localClock = localClock;
+        _billing = billing.Value;
         S = stringLocalizer;
     }
 
@@ -121,7 +123,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             {
                 Name = KindColumn,
                 Description = S["The kind of agreement, when no type is given."],
-                ValidValues = _kinds,
+                ValidValues = [.. _kinds.Where(kind => AgreementBillingRules.Offers(_billing, kind))],
             },
             new ImportColumn
             {
@@ -136,7 +138,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             new ImportColumn
             {
                 Name = CurrencyColumn,
-                Description = S["The three-letter code of the agreement's currency, such as USD."],
+                Description = S["The three-letter code of the agreement's currency, such as USD. It is required when the agreement has an amount of money or an overage rate, unless its type gives it."],
             },
             new ImportColumn
             {
@@ -158,7 +160,9 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             {
                 Name = EntitlementKindColumn,
                 Description = S["What the entitlement gives."],
-                ValidValues = [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Money), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)],
+                ValidValues = _billing.MoneyEntitlements
+                    ? [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Money), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)]
+                    : [nameof(EntitlementKind.Hours), nameof(EntitlementKind.Incidents), nameof(EntitlementKind.Unlimited)],
             },
             new ImportColumn
             {
@@ -180,7 +184,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             new ImportColumn
             {
                 Name = OverageRateColumn,
-                Description = S["The price of an hour past what an Hours entitlement gives."],
+                Description = S["The price of an hour past what an Hours entitlement gives. It is used only when the person who imports the file may view agreement money."],
             },
         ]);
 
@@ -189,7 +193,11 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         ArgumentNullException.ThrowIfNull(batch);
 
         var types = (await _types.GetAllAsync(cancellationToken)).ToList();
-        var timeZoneId = (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
+        var owner = await FindOwnerAsync(batch.Entry.Owner);
+        var seesMoney = _services.GetService<IAuthorizationService>() is { } authorization && await authorization.AuthorizeAsync(owner, AgreementsPermissions.ViewAgreementFinancials);
+
+        // What a change of an agreement needs of a user is asked of them too.
+        _services.GetService<AgreementChanges>()?.ActFor(owner);
 
         var groups = batch.Rows
             .Where(row => !row.Failed)
@@ -244,15 +252,16 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
                 agreement.Name = group.Key.Agreement;
                 agreement.AccountId = account.Party.Id;
-                agreement.TimeZoneId ??= timeZoneId;
             }
 
             var activate = isNew;
             var applied = new List<ContentTransferImportRow>();
+            var storedCurrency = agreement.Currency;
+            var changesCurrency = AgreementEditorRules.CanChangeCurrency(agreement, seesMoney, _services.GetServices<IAgreementTermsValidator>());
 
             foreach (var row in rows)
             {
-                var (error, draft) = Read(row, agreement, isNew);
+                var (error, draft) = Read(row, agreement, seesMoney, changesCurrency);
 
                 if (error is not null)
                 {
@@ -317,8 +326,38 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
                     Fail(applied, S["The agreement was added as a draft but couldn't be activated: {0}", string.Join(" ", result.Errors)]);
                 }
             }
+
+            // A row's result is only why it failed, so a value that wasn't used is told there, though the rest is saved.
+            foreach (var row in applied.Where(row => !row.Failed))
+            {
+                var ignored = new List<string>();
+
+                if (!seesMoney && row.Get(OverageRateColumn) is not null)
+                {
+                    ignored.Add(OverageRateColumn);
+                }
+
+                if (!changesCurrency && Value(row, CurrencyColumn) is { } currency && !string.Equals(currency, storedCurrency, StringComparison.OrdinalIgnoreCase))
+                {
+                    ignored.Add(CurrencyColumn);
+                }
+
+                if (ignored.Count > 0)
+                {
+                    row.Fail(S["The row was imported, but {0} was ignored, because the person who imported the file may not view agreement money.", string.Join(", ", ignored)], S["Agreement money ignored"]);
+                }
+            }
         }
     }
+
+    // The file is imported in the background, for the person who uploaded it; for someone who may nothing when they are gone.
+    private async Task<ClaimsPrincipal> FindOwnerAsync(string userId)
+        => !string.IsNullOrEmpty(userId)
+            && _services.GetService<UserManager<IUser>>() is { } users
+            && _services.GetService<IUserClaimsPrincipalFactory<IUser>>() is { } principals
+            && await users.FindByIdAsync(userId) is { } user
+                ? await principals.CreateAsync(user)
+                : new ClaimsPrincipal(new ClaimsIdentity());
 
     // A new agreement from the type the first row names, or a blank one. Null when the type isn't found.
     private async Task<(Agreement Agreement, AgreementType Type)> NewAsync(List<ContentTransferImportRow> rows, List<AgreementType> types, CancellationToken cancellationToken)
@@ -337,7 +376,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
     // Reads one row into the agreement: its agreement-level values and its entitlement. Returns why the row can't be
     // read, and whether it asks for a draft.
-    private (string Error, bool Draft) Read(ContentTransferImportRow row, Agreement agreement, bool isNew)
+    private (string Error, bool Draft) Read(ContentTransferImportRow row, Agreement agreement, bool seesMoney, bool changesCurrency)
     {
         var draft = false;
 
@@ -373,7 +412,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             agreement.EndDate = end;
         }
 
-        if (Value(row, CurrencyColumn) is { } currency)
+        if (changesCurrency && Value(row, CurrencyColumn) is { } currency)
         {
             agreement.Currency = currency.ToUpperInvariant();
         }
@@ -395,11 +434,12 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
             }
         }
 
-        return (ReadEntitlement(row, agreement), draft);
+        return (ReadEntitlement(row, agreement, seesMoney), draft);
     }
 
-    // Reads the row's entitlement into the agreement, replacing one of the same name. Returns why it can't, or null.
-    private string ReadEntitlement(ContentTransferImportRow row, Agreement agreement)
+    // Reads the row's entitlement into the agreement, replacing one of the same name. Its overage rate stays as it is when
+    // the file has no such column, or the person may not see it. Returns why the row can't be read, or null.
+    private string ReadEntitlement(ContentTransferImportRow row, Agreement agreement, bool seesMoney)
     {
         var name = Value(row, EntitlementColumn);
         var kindText = Value(row, EntitlementKindColumn);
@@ -450,7 +490,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
         decimal? overageRate = null;
 
-        if (Value(row, OverageRateColumn) is { } overageText)
+        if (seesMoney && Value(row, OverageRateColumn) is { } overageText)
         {
             if (!TryParseNumber(overageText, out var rate) || rate < 0)
             {
@@ -464,7 +504,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
         if (entitlement is null)
         {
-            entitlement = new AgreementEntitlement { Id = Guid.NewGuid().ToString("n")[..12], Name = name };
+            entitlement = new AgreementEntitlement { Name = name };
             agreement.Entitlements.Add(entitlement);
         }
 
@@ -472,7 +512,11 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         entitlement.Amount = amount;
         entitlement.Period = period;
         entitlement.Rollover = new EntitlementRollover { Mode = rollover };
-        entitlement.OverageRate = overageRate;
+
+        if (seesMoney && row.Has(OverageRateColumn))
+        {
+            entitlement.OverageRate = overageRate;
+        }
 
         return null;
     }

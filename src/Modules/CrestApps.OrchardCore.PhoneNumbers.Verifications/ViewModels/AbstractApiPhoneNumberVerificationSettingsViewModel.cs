@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.ViewModels;
 
@@ -16,7 +17,7 @@ public class AbstractApiPhoneNumberVerificationSettingsViewModel
     /// <summary>
     /// Gets or sets the API key used to authenticate with AbstractAPI.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the authentication strategy used by the provider.

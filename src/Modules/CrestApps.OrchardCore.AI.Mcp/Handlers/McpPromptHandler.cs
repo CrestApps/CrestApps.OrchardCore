@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
@@ -154,6 +155,25 @@ internal sealed class McpPromptHandler : CatalogEntryAuditHandlerBase<McpPrompt>
                 .ToList();
         }
 
+        // Who may list and read the prompt comes with recipes and deployments; other properties stay as they are.
+        PopulateAccess(entry, data);
+
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Takes the access rule of a prompt or a resource from the data of a recipe or a deployment.
+    /// </summary>
+    /// <param name="entry">The prompt or resource.</param>
+    /// <param name="data">The data.</param>
+    internal static void PopulateAccess(ExtensibleEntity entry, JsonNode data)
+    {
+        var access = data?[nameof(ExtensibleEntity.Properties)]?[nameof(McpCapabilityAccessMetadata)];
+
+        if (access is JsonObject)
+        {
+            entry.Properties ??= new Dictionary<string, object>();
+            entry.Properties[nameof(McpCapabilityAccessMetadata)] = access.DeepClone();
+        }
     }
 }

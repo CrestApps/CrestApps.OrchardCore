@@ -27,21 +27,19 @@ internal static class ContactCenterRecipeExport
 /// <summary>
 /// Exports the adherence rule sets.
 /// </summary>
-public sealed class WorkforceAdherenceDeploymentStep : DeploymentStep
+public sealed class WorkforceAdherenceDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WorkforceAdherenceDeploymentStep>("Workforce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WorkforceAdherenceDeploymentStep>("Adherence rule sets");
 
     /// <inheritdoc/>
-    public override string Name => AdherenceRecipeStep.AdherenceStepName;
+    public static string Name => AdherenceRecipeStep.AdherenceStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class WorkforceAdherenceDeploymentSource : DeploymentSourceBase<WorkforceAdherenceDeploymentStep>
@@ -57,7 +55,7 @@ internal sealed class WorkforceAdherenceDeploymentSource : DeploymentSourceBase<
     {
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = WorkforceAdherenceDeploymentStep.Name,
             ["RuleSets"] = ContactCenterRecipeExport.Export(await _ruleSets.GetAllAsync()),
         });
     }
@@ -103,21 +101,19 @@ internal sealed class WorkforceAdherenceDeploymentStepSchema : DeploymentStepSch
 /// <summary>
 /// Exports the forecasting setup: planning groups, forecast events and capacity plans.
 /// </summary>
-public sealed class WorkforceForecastingDeploymentStep : DeploymentStep
+public sealed class WorkforceForecastingDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WorkforceForecastingDeploymentStep>("Workforce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WorkforceForecastingDeploymentStep>("Forecasting setup");
 
     /// <inheritdoc/>
-    public override string Name => ForecastingRecipeStep.ForecastingStepName;
+    public static string Name => ForecastingRecipeStep.ForecastingStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class WorkforceForecastingDeploymentSource : DeploymentSourceBase<WorkforceForecastingDeploymentStep>
@@ -137,7 +133,7 @@ internal sealed class WorkforceForecastingDeploymentSource : DeploymentSourceBas
     {
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = WorkforceForecastingDeploymentStep.Name,
             ["PlanningGroups"] = ContactCenterRecipeExport.Export(await _groups.GetAllAsync()),
             ["ForecastEvents"] = ContactCenterRecipeExport.Export(await _events.GetAllAsync()),
             ["CapacityPlans"] = ContactCenterRecipeExport.Export(await _plans.GetAllAsync()),

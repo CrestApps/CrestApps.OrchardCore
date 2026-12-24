@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -47,6 +48,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
     private readonly IClock _clock;
     private readonly IServiceProvider _serviceProvider;
     private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly TicketLinkOptions _linkOptions;
 
     internal readonly IStringLocalizer S;
 
@@ -63,6 +65,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         IClock clock,
         IServiceProvider serviceProvider,
         IStringLocalizerFactory localizerFactory,
+        IOptions<TicketLinkOptions> linkOptions,
         IStringLocalizer<TicketPartDisplayDriver> stringLocalizer)
     {
         _tickets = tickets;
@@ -77,6 +80,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         _clock = clock;
         _serviceProvider = serviceProvider;
         _localizerFactory = localizerFactory;
+        _linkOptions = linkOptions.Value;
         S = stringLocalizer;
     }
 
@@ -214,19 +218,49 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.PreviousTotal = Math.Max(0, total - 1);
     }
 
+    /// <summary>
+    /// Describes the links of a ticket. A record the user may not see is neither named nor linked to. One of a kind no module
+    /// describes has no name of its own: only its kind is shown.
+    /// </summary>
+    /// <param name="part">The ticket part.</param>
+    internal async Task<List<TicketLinkView>> BuildLinkViewsAsync(TicketPart part)
+    {
+        var visibleRecords = new HashSet<RecordRef>();
+
+        foreach (var record in part.Links.Select(link => link.Record).Distinct())
+        {
+            if (_records.GetSource(record.Kind) is { } source && await source.CanViewAsync(User, record.Id, CancellationToken))
+            {
+                visibleRecords.Add(record);
+            }
+        }
+
+        var summaries = await _records.GetSummariesAsync(visibleRecords, CancellationToken);
+
+        return [.. part.Links.Select(link =>
+        {
+            var source = _records.GetSource(link.Record.Kind);
+            var kindName = source?.DisplayName ?? (_linkOptions.RecordKindNames.TryGetValue(link.Record.Kind, out var name) ? name : null);
+
+            return new TicketLinkView
+            {
+                Link = link,
+                Name = source is null
+                    ? null
+                    : visibleRecords.Contains(link.Record)
+                    ? summaries.GetValueOrDefault(link.Record)?.Title ?? link.Record.Id
+                    : S["A record you can't see"],
+                Url = summaries.GetValueOrDefault(link.Record)?.AdminUrl,
+                KindName = kindName is null ? link.Record.Kind : _localizerFactory.Localize(kindName).Value,
+            };
+        })];
+    }
+
     private async ValueTask BuildLinksAsync(TicketLinksViewModel model, ContentItem ticket, TicketPart part)
     {
-        var summaries = await _records.GetSummariesAsync(part.Links.Select(link => link.Record), CancellationToken);
-
         model.Ticket = ticket;
         model.CanEdit = !TicketLifecycle.IsReadOnly(part) && await _access.CanAsync(User, ticket, TicketOperation.Edit, CancellationToken);
-        model.Links = [.. part.Links.Select(link => new TicketLinkView
-        {
-            Link = link,
-            Name = summaries.TryGetValue(link.Record, out var summary) ? summary.Title : link.Record.Id,
-            Url = summary?.AdminUrl,
-            KindName = _records.GetSource(link.Record.Kind)?.DisplayName is { } displayName ? _localizerFactory.Localize(displayName).Value : link.Record.Kind,
-        })];
+        model.Links = await BuildLinkViewsAsync(part);
 
         // The tickets that name this one as their problem: solving it solves them.
         var incidents = (await new Core.Services.TicketLinkReader(_serviceProvider).LinkingTicketIdsAsync(ticket.ContentItemId, TicketLinkKinds.Problem, CancellationToken))

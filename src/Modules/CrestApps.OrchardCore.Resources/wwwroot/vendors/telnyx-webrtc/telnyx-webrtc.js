@@ -158,7 +158,7 @@ var TelnyxWebRTC = (function() {
 				SIGNALING_RECOVERY_REQUIRED: 36003,
 				MEDIA_RECOVERY_REQUIRED: 36004,
 				RECONNECTION_FAILED_WITH_NO_AUTO_RECONNECT: 36005
-			}, { SDP_CREATE_OFFER_FAILED: u, SDP_CREATE_ANSWER_FAILED: h, SDP_SET_LOCAL_DESCRIPTION_FAILED: p, SDP_SET_REMOTE_DESCRIPTION_FAILED: g, SDP_SEND_FAILED: v, MEDIA_MICROPHONE_PERMISSION_DENIED: m, MEDIA_DEVICE_NOT_FOUND: f, MEDIA_GET_USER_MEDIA_FAILED: _, UNABLE_READ_AUDIO_INPUT_ON_DEVICE_CHANGE: y, HOLD_FAILED: b, INVALID_CALL_PARAMETERS: S, BYE_SEND_FAILED: I, SUBSCRIBE_FAILED: E, PEER_CLOSED_DURING_INIT: C, WEBSOCKET_CONNECTION_FAILED: w, WEBSOCKET_ERROR: k, RECONNECTION_EXHAUSTED: T, GATEWAY_FAILED: R, LOGIN_FAILED: A, INVALID_CREDENTIALS: O, AUTHENTICATION_REQUIRED: D, ICE_RESTART_FAILED: N, NETWORK_OFFLINE: M, SESSION_NOT_REATTACHED: L, UNEXPECTED_ERROR: P } = d, { HIGH_RTT: x, HIGH_JITTER: U, HIGH_PACKET_LOSS: F, LOW_MOS: $, LOW_LOCAL_AUDIO: j, LOW_INBOUND_AUDIO: B, LOW_BYTES_RECEIVED: H, LOW_BYTES_SENT: W, RECORDING_UNAVAILABLE: G, RECORDING_BUFFER_OVERFLOW: V, ICE_CONNECTIVITY_LOST: q, ICE_GATHERING_TIMEOUT: Y, ICE_GATHERING_EMPTY: K, PEER_CONNECTION_FAILED: J, ONLY_HOST_ICE_CANDIDATES: z, ANSWER_WHILE_PEER_ACTIVE: X, ICE_CANDIDATE_PAIR_CHANGED: Q, AUDIO_INPUT_DEVICE_CHANGE_SKIPPED: Z, MULTIPLE_ACTIVE_CALLS_DETECTED: ee, DUPLICATE_INBOUND_ANSWER: te, SHARED_REMOTE_ELEMENT_OVERWRITE: ie, REMOTE_AUDIO_ELEMENT_UNRESOLVED: ne, TOKEN_EXPIRING_SOON: se, UNKNOWN_REATTACHED_SESSION: oe, SIGNALING_RECOVERY_REQUIRED: re, MEDIA_RECOVERY_REQUIRED: ae, RECONNECTION_FAILED_WITH_NO_AUTO_RECONNECT: ce } = l, de = "wss://rtc.telnyx.com", le = {
+			}, { SDP_CREATE_OFFER_FAILED: u, SDP_CREATE_ANSWER_FAILED: h, SDP_SET_LOCAL_DESCRIPTION_FAILED: p, SDP_SET_REMOTE_DESCRIPTION_FAILED: g, SDP_SEND_FAILED: v, MEDIA_MICROPHONE_PERMISSION_DENIED: m, MEDIA_DEVICE_NOT_FOUND: f, MEDIA_GET_USER_MEDIA_FAILED: _, UNABLE_READ_AUDIO_INPUT_ON_DEVICE_CHANGE: y, HOLD_FAILED: b, INVALID_CALL_PARAMETERS: S, BYE_SEND_FAILED: E, SUBSCRIBE_FAILED: I, PEER_CLOSED_DURING_INIT: w, WEBSOCKET_CONNECTION_FAILED: C, WEBSOCKET_ERROR: k, RECONNECTION_EXHAUSTED: T, GATEWAY_FAILED: R, LOGIN_FAILED: A, INVALID_CREDENTIALS: O, AUTHENTICATION_REQUIRED: D, ICE_RESTART_FAILED: N, NETWORK_OFFLINE: M, SESSION_NOT_REATTACHED: L, UNEXPECTED_ERROR: P } = d, { HIGH_RTT: x, HIGH_JITTER: U, HIGH_PACKET_LOSS: F, LOW_MOS: j, LOW_LOCAL_AUDIO: $, LOW_INBOUND_AUDIO: B, LOW_BYTES_RECEIVED: W, LOW_BYTES_SENT: H, RECORDING_UNAVAILABLE: G, RECORDING_BUFFER_OVERFLOW: V, ICE_CONNECTIVITY_LOST: q, ICE_GATHERING_TIMEOUT: Y, ICE_GATHERING_EMPTY: K, PEER_CONNECTION_FAILED: J, ONLY_HOST_ICE_CANDIDATES: z, ANSWER_WHILE_PEER_ACTIVE: X, ICE_CANDIDATE_PAIR_CHANGED: Q, AUDIO_INPUT_DEVICE_CHANGE_SKIPPED: Z, MULTIPLE_ACTIVE_CALLS_DETECTED: ee, DUPLICATE_INBOUND_ANSWER: te, SHARED_REMOTE_ELEMENT_OVERWRITE: ie, REMOTE_AUDIO_ELEMENT_UNRESOLVED: ne, TOKEN_EXPIRING_SOON: se, UNKNOWN_REATTACHED_SESSION: oe, SIGNALING_RECOVERY_REQUIRED: re, MEDIA_RECOVERY_REQUIRED: ae, RECONNECTION_FAILED_WITH_NO_AUTO_RECONNECT: ce } = l, de = "wss://rtc.telnyx.com", le = {
 				NORMAL_CLOSURE: 1e3,
 				GOING_AWAY: 1001,
 				PROTOCOL_ERROR: 1002,
@@ -217,7 +217,7 @@ var TelnyxWebRTC = (function() {
 			};
 			var Se;
 			(Se = e.SwEvent || (e.SwEvent = {})).SocketOpen = "telnyx.socket.open", Se.SocketClose = "telnyx.socket.close", Se.SocketError = "telnyx.socket.error", Se.SocketMessage = "telnyx.socket.message", Se.SpeedTest = "telnyx.internal.speedtest", Se.SocketActivity = "telnyx.internal.socketActivity", Se.Ready = "telnyx.ready", Se.Error = "telnyx.error", Se.Warning = "telnyx.warning", Se.Notification = "telnyx.notification", Se.StatsFrame = "telnyx.stats.frame", Se.StatsReport = "telnyx.stats.report", Se.Messages = "telnyx.messages", Se.Calls = "telnyx.calls", Se.MediaError = "telnyx.rtc.mediaError", Se.PeerConnectionFailureError = "telnyx.rtc.peerConnectionFailureError", Se.PeerConnectionSignalingStateClosed = "telnyx.rtc.peerConnectionSignalingStateClosed", Se.AIConversationMessage = "telnyx.ai.conversation";
-			const Ie = {
+			const Ee = {
 				40001: {
 					name: "SDP_CREATE_OFFER_FAILED",
 					message: "Failed to create call offer",
@@ -500,7 +500,7 @@ var TelnyxWebRTC = (function() {
 					solutions: ["Check the originalError property for the underlying cause", "Report the issue if it persists"],
 					fatal: !0
 				}
-			}, Ee = {
+			}, Ie = {
 				31001: {
 					name: "HIGH_RTT",
 					message: "High network latency detected",
@@ -898,8 +898,8 @@ var TelnyxWebRTC = (function() {
 					]
 				}
 			};
-			function Ce(e, t) {
-				const i = Ee[e];
+			function we(e, t) {
+				const i = Ie[e];
 				return {
 					code: e,
 					name: i.name,
@@ -909,9 +909,9 @@ var TelnyxWebRTC = (function() {
 					solutions: [...i.solutions]
 				};
 			}
-			class we extends Error {
+			class Ce extends Error {
 				constructor(e) {
-					super(e.message || `[${e.code}] ${e.name}`), this.name = e.name, this.code = e.code, this.description = e.description, this.causes = e.causes, this.solutions = e.solutions, this.originalError = e.originalError, this.fatal = e.fatal, Object.setPrototypeOf(this, we.prototype);
+					super(e.message || `[${e.code}] ${e.name}`), this.name = e.name, this.code = e.code, this.description = e.description, this.causes = e.causes, this.solutions = e.solutions, this.originalError = e.originalError, this.fatal = e.fatal, Object.setPrototypeOf(this, Ce.prototype);
 				}
 				toJSON() {
 					return {
@@ -934,8 +934,8 @@ var TelnyxWebRTC = (function() {
 				return _;
 			}
 			function Te(e, t, i, n) {
-				const s = Ie[e];
-				return new we({
+				const s = Ee[e];
+				return new Ce({
 					code: e,
 					name: s.name,
 					description: s.description,
@@ -972,10 +972,9 @@ var TelnyxWebRTC = (function() {
 				}
 			}
 			var De = "undefined" != typeof globalThis ? globalThis : "undefined" != typeof window ? window : "undefined" != typeof global ? global : "undefined" != typeof self ? self : {};
-			function Ne(e, t) {
+			var Ne = function(e, t) {
 				return e(t = { exports: {} }, t.exports), t.exports;
-			}
-			var Me = Ne((function(e) {
+			}((function(e) {
 				var t = De, i = function() {
 					var e = function() {}, t = "undefined", i = typeof window !== t && typeof window.navigator !== t && /Trident\/|MSIE /.test(window.navigator.userAgent), n = [
 						"trace",
@@ -1092,13 +1091,13 @@ var TelnyxWebRTC = (function() {
 				};
 				e.exports ? e.exports = i() : t.log = i();
 			}));
-			const Le = {
+			const Me = {
 				debug: 0,
 				info: 1,
 				warn: 2,
 				error: 3
 			};
-			class Pe {
+			class Le {
 				constructor(e = {}) {
 					var t, i, n;
 					this.buffer = [], this.isCapturing = !1, this.options = {
@@ -1115,7 +1114,7 @@ var TelnyxWebRTC = (function() {
 				}
 				addEntry(e, t, i) {
 					if (!this.isCapturing || !this.options.enabled) return;
-					if (Le[e] < Le[this.options.level]) return;
+					if (Me[e] < Me[this.options.level]) return;
 					const n = Object.assign({
 						timestamp: (/* @__PURE__ */ new Date()).toISOString(),
 						level: e,
@@ -1143,15 +1142,15 @@ var TelnyxWebRTC = (function() {
 					return this.options.enabled;
 				}
 			}
-			let xe = null;
-			const Ue = Me.getLogger("telnyx"), Fe = {
+			let Pe = null;
+			const xe = Ne.getLogger("telnyx"), Ue = {
 				trace: 0,
 				debug: 1,
 				info: 2,
 				warn: 3,
 				error: 4
 			};
-			let $e = Fe.info;
+			let Fe = Ue.info;
 			function je(e) {
 				if (null == e) return e;
 				if ("object" != typeof e) return e;
@@ -1172,30 +1171,30 @@ var TelnyxWebRTC = (function() {
 				} catch (e) {}
 				return Object.keys(t).length > 0 ? t : { value: String(e) };
 			}
-			const Be = Ue.methodFactory;
-			Ue.methodFactory = (e, t, i) => {
-				const n = Be(e, t, i);
+			const $e = xe.methodFactory;
+			xe.methodFactory = (e, t, i) => {
+				const n = $e(e, t, i);
 				return function(...t) {
-					if (Fe[e] >= $e) {
+					if (Ue[e] >= Fe) {
 						const e = [(/* @__PURE__ */ new Date()).toISOString().replace("T", " ").replace("Z", ""), "-"];
 						for (const i of t) e.push(i);
 						n(...e);
 					}
-					const i = xe;
+					const i = Pe;
 					if (null == i ? void 0 : i.isActive()) {
 						const [n, ...s] = t, o = "string" == typeof n ? n : JSON.stringify(n);
 						let r;
 						s.length > 0 && (r = 1 === s.length && "object" == typeof s[0] && null !== s[0] ? je(s[0]) : { args: s.map(je) }), i.addEntry(e, o, r);
 					}
 				};
-			}, Ue.setLevel("debug", !1);
-			const He = (e) => {
+			}, xe.setLevel("debug", !1);
+			const Be = (e) => {
 				const [t, i, n, s, o, r] = e;
 				let a = {};
 				try {
 					a = JSON.parse(o.replace(/ID"/g, "Id\""));
 				} catch (e) {
-					Ue.warn("Verto LA invalid media JSON string:", o);
+					xe.warn("Verto LA invalid media JSON string:", o);
 				}
 				return {
 					participantId: Number(t),
@@ -1212,46 +1211,46 @@ var TelnyxWebRTC = (function() {
 				} catch (t) {
 					return e;
 				}
-			}, Ge = (e) => e instanceof Function || "function" == typeof e, Ve = (e) => {
+			}, He = (e) => e instanceof Function || "function" == typeof e, Ge = (e) => {
 				var t;
 				if ("undefined" != typeof HTMLMediaElement && e instanceof HTMLMediaElement) return !0;
-				const i = qe(e) ? null === (t = e.ownerDocument) || void 0 === t ? void 0 : t.defaultView : null;
-				return !!((null == i ? void 0 : i.HTMLMediaElement) && e instanceof i.HTMLMediaElement) && (Ue.info("Using a media element owned by another window (iframe, popout or Picture-in-Picture)"), !0);
-			}, qe = (e) => "object" == typeof e && null !== e && "ownerDocument" in e, Ye = (e) => "object" == typeof document && "getElementById" in document ? "string" == typeof e ? document.getElementById(e) || null : "function" == typeof e ? e() : Ve(e) ? e : null : null, Ke = /^(ws|wss):\/\//, Je = (e) => {
+				const i = Ve(e) ? null === (t = e.ownerDocument) || void 0 === t ? void 0 : t.defaultView : null;
+				return !!((null == i ? void 0 : i.HTMLMediaElement) && e instanceof i.HTMLMediaElement) && (xe.info("Using a media element owned by another window (iframe, popout or Picture-in-Picture)"), !0);
+			}, Ve = (e) => "object" == typeof e && null !== e && "ownerDocument" in e, qe = (e) => "object" == typeof document && "getElementById" in document ? "string" == typeof e ? document.getElementById(e) || null : "function" == typeof e ? e() : Ge(e) ? e : null : null, Ye = /^(ws|wss):\/\//, Ke = (e) => {
 				const { host: t, env: i, region: n } = e;
 				let s = de;
-				return i && (s = "development" === i ? "wss://rtcdev.telnyx.com" : de), t && (s = ((e) => `${Ke.test(e) ? "" : "wss://"}${e}`)(t)), n && (s = s.replace(/rtc(dev)?/, `${n}.rtc$1`)), s;
-			}, ze = (e, t = null) => {
+				return i && (s = "development" === i ? "wss://rtcdev.telnyx.com" : de), t && (s = ((e) => `${Ye.test(e) ? "" : "wss://"}${e}`)(t)), n && (s = s.replace(/rtc(dev)?/, `${n}.rtc$1`)), s;
+			}, Je = (e, t = null) => {
 				const { result: i = {}, error: n } = e;
 				if (n) return { error: n };
 				const { result: s = null } = i;
 				if (null === s) return null !== t && (i.node_id = t), { result: i };
 				const { code: o = null, node_id: r = null, result: a = null } = s;
-				return o && "200" !== o ? { error: s } : a ? ze(a, r) : { result: s };
-			}, Xe = ({ login: e, passwd: t, password: i, login_token: n }) => Boolean(e && (t || i) || n), Qe = ({ anonymous_login: e }) => Boolean(e) && Boolean(e.target_id) && Boolean(e.target_type), Ze = (e) => {
+				return o && "200" !== o ? { error: s } : a ? Je(a, r) : { result: s };
+			}, ze = ({ login: e, passwd: t, password: i, login_token: n }) => Boolean(e && (t || i) || n), Xe = ({ anonymous_login: e }) => Boolean(e) && Boolean(e.target_id) && Boolean(e.target_type), Qe = (e) => {
 				var t, i, n, s, o, r;
 				let a = "", c = "";
 				null !== (i = null === (t = null == e ? void 0 : e.result) || void 0 === t ? void 0 : t.params) && void 0 !== i && i.state && (a = null === (s = null === (n = null == e ? void 0 : e.result) || void 0 === n ? void 0 : n.params) || void 0 === s ? void 0 : s.state), null !== (o = null == e ? void 0 : e.params) && void 0 !== o && o.state && (c = null === (r = null == e ? void 0 : e.params) || void 0 === r ? void 0 : r.state);
 				return a || c;
 			};
-			function et({ debounceTime: e }) {
+			function Ze({ debounceTime: e }) {
 				let t, i;
 				return {
 					promise: new Promise(((n, s) => {
-						t = e ? tt(n, e) : n, i = s;
+						t = e ? et(n, e) : n, i = s;
 					})),
 					resolve: t,
 					reject: i
 				};
 			}
-			const tt = (e, t) => {
+			const et = (e, t) => {
 				let i;
 				return (...n) => {
 					clearTimeout(i), i = window.setTimeout((() => {
 						e(...n);
 					}), t);
 				};
-			}, it = "telnyx-voice-sdk-id", nt = "telnyx-voice-sdk-id-canary-rtc-server", st = "telnyx-voice-sdk-session-id", ot = "telnyx-voice-sdk-session-id-stored-at", rt = "telnyx-voice-sdk-active-calls", at = 9e4;
+			}, tt = "telnyx-voice-sdk-id", it = "telnyx-voice-sdk-id-canary-rtc-server", nt = "telnyx-voice-sdk-id-region", st = "telnyx-voice-sdk-session-id", ot = "telnyx-voice-sdk-session-id-stored-at", rt = "telnyx-voice-sdk-active-calls", at = 9e4;
 			function ct(e = Date.now()) {
 				const t = function() {
 					const e = Number(sessionStorage.getItem(ot));
@@ -1260,53 +1259,56 @@ var TelnyxWebRTC = (function() {
 				return null !== t && e - t <= at;
 			}
 			function dt() {
-				return sessionStorage.getItem(it);
+				return sessionStorage.getItem(tt);
 			}
 			function lt() {
-				const e = pt(nt);
+				const e = gt(it);
 				return "true" === e || "false" !== e && void 0;
 			}
-			function ut(e, t = Date.now()) {
+			function ut() {
+				return gt(nt) || null;
+			}
+			function ht(e, t = Date.now()) {
 				sessionStorage.setItem(st, e), sessionStorage.setItem(ot, String(t));
 			}
-			function ht() {
-				sessionStorage.removeItem(it), sessionStorage.removeItem(nt), sessionStorage.removeItem(st), sessionStorage.removeItem(ot);
+			function pt() {
+				sessionStorage.removeItem(tt), sessionStorage.removeItem(it), sessionStorage.removeItem(nt), sessionStorage.removeItem(st), sessionStorage.removeItem(ot);
 			}
-			function pt(e) {
+			function gt(e) {
 				try {
 					return sessionStorage.getItem(e);
 				} catch (t) {
-					return Ue.debug(`safeGetItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`), null;
+					return xe.debug(`safeGetItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`), null;
 				}
 			}
-			function gt() {
+			function vt() {
 				(function(e) {
 					try {
 						sessionStorage.removeItem(e);
 					} catch (t) {
-						Ue.debug(`safeRemoveItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`);
+						xe.debug(`safeRemoveItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`);
 					}
 				})(rt);
 			}
-			function vt(e = Date.now()) {
-				const t = pt(rt);
+			function mt(e = Date.now()) {
+				const t = gt(rt);
 				if (!t) return null;
 				try {
 					const i = JSON.parse(t);
-					if (!i || "object" != typeof i || !Array.isArray(i.calls)) return Ue.debug("Active-calls recovery marker payload was malformed — discarded."), gt(), null;
+					if (!i || "object" != typeof i || !Array.isArray(i.calls)) return xe.debug("Active-calls recovery marker payload was malformed — discarded."), vt(), null;
 					const n = Number(i.storedAt);
-					return !Number.isFinite(n) || e - n > 9e5 ? (Ue.debug("Active-calls recovery marker was stale or had an invalid timestamp — discarded."), gt(), null) : 0 === i.calls.length ? (Ue.debug("Active-calls recovery marker had no call records — discarded."), gt(), null) : i;
+					return !Number.isFinite(n) || e - n > 9e5 ? (xe.debug("Active-calls recovery marker was stale or had an invalid timestamp — discarded."), vt(), null) : 0 === i.calls.length ? (xe.debug("Active-calls recovery marker had no call records — discarded."), vt(), null) : i;
 				} catch (e) {
-					return Ue.debug(`Active-calls recovery marker JSON parse failed — discarded: ${e instanceof Error ? e.message : String(e)}`), gt(), null;
+					return xe.debug(`Active-calls recovery marker JSON parse failed — discarded: ${e instanceof Error ? e.message : String(e)}`), vt(), null;
 				}
 			}
-			function mt(e, t, i = Date.now()) {
-				if (!Array.isArray(e) || 0 === e.length) return void gt();
+			function ft(e, t, i = Date.now()) {
+				if (!Array.isArray(e) || 0 === e.length) return void vt();
 				(function(e, t) {
 					try {
 						sessionStorage.setItem(e, t);
 					} catch (t) {
-						Ue.info(`safeSetItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`);
+						xe.info(`safeSetItem('${e}') failed: ${t instanceof Error ? t.message : String(t)}`);
 					}
 				})(rt, JSON.stringify({
 					sessionId: t,
@@ -1314,25 +1316,25 @@ var TelnyxWebRTC = (function() {
 					storedAt: i
 				}));
 			}
-			var ft, _t, yt;
+			var _t, yt, bt;
 			(function(e) {
 				e.Offer = "offer", e.Answer = "answer";
-			})(ft || (ft = {})), function(e) {
+			})(_t || (_t = {})), function(e) {
 				e.Inbound = "inbound", e.Outbound = "outbound";
-			}(_t || (_t = {})), function(e) {
+			}(yt || (yt = {})), function(e) {
 				e.Invite = "telnyx_rtc.invite", e.Attach = "telnyx_rtc.attach", e.Answer = "telnyx_rtc.answer", e.Info = "telnyx_rtc.info", e.Candidate = "telnyx_rtc.candidate", e.EndOfCandidates = "telnyx_rtc.endOfCandidates", e.Display = "telnyx_rtc.display", e.Media = "telnyx_rtc.media", e.Event = "telnyx_rtc.event", e.Bye = "telnyx_rtc.bye", e.Punt = "telnyx_rtc.punt", e.Broadcast = "telnyx_rtc.broadcast", e.Subscribe = "telnyx_rtc.subscribe", e.Unsubscribe = "telnyx_rtc.unsubscribe", e.ClientReady = "telnyx_rtc.clientReady", e.Modify = "telnyx_rtc.modify", e.Ringing = "telnyx_rtc.ringing", e.GatewayState = "telnyx_rtc.gatewayState", e.Ping = "telnyx_rtc.ping", e.Pong = "telnyx_rtc.pong";
-			}(yt || (yt = {}));
-			const bt = {
+			}(bt || (bt = {}));
+			const St = {
 				generic: "event",
-				[yt.Display]: "participantData",
-				[yt.Attach]: "participantData",
+				[bt.Display]: "participantData",
+				[bt.Attach]: "participantData",
 				conferenceUpdate: "conferenceUpdate",
 				callUpdate: "callUpdate",
 				vertoClientReady: "vertoClientReady",
 				userMediaError: "userMediaError",
 				peerConnectionFailureError: "peerConnectionFailureError",
 				signalingStateClosed: "signalingStateClosed"
-			}, St = { invalidCredentialsOptions: "InvalidCredentialsOptions" }, It = 8e6, Et = {
+			}, Et = { invalidCredentialsOptions: "InvalidCredentialsOptions" }, It = 8e6, wt = {
 				destinationNumber: "",
 				remoteCallerName: "Outbound Call",
 				remoteCallerNumber: "",
@@ -1352,76 +1354,76 @@ var TelnyxWebRTC = (function() {
 				mutedMicOnStart: !1,
 				prefetchIceCandidates: !1
 			};
-			var Ct, wt, kt, Tt, Rt, At;
+			var Ct, kt, Tt, Rt, At, Ot;
 			(function(e) {
 				e[e.New = 0] = "New", e[e.Requesting = 1] = "Requesting", e[e.Trying = 2] = "Trying", e[e.Recovering = 3] = "Recovering", e[e.Ringing = 4] = "Ringing", e[e.Answering = 5] = "Answering", e[e.Early = 6] = "Early", e[e.Active = 7] = "Active", e[e.Held = 8] = "Held", e[e.Hangup = 9] = "Hangup", e[e.Destroy = 10] = "Destroy", e[e.Purge = 11] = "Purge";
 			})(Ct || (Ct = {})), function(e) {
 				e.Participant = "participant", e.Moderator = "moderator";
-			}(wt || (wt = {})), function(e) {
-				e.Join = "join", e.Leave = "leave", e.Bootstrap = "bootstrap", e.Add = "add", e.Modify = "modify", e.Delete = "delete", e.Clear = "clear", e.ChatMessage = "chatMessage", e.LayerInfo = "layerInfo", e.LogoInfo = "logoInfo", e.LayoutInfo = "layoutInfo", e.LayoutList = "layoutList", e.ModCmdResponse = "modCommandResponse";
 			}(kt || (kt = {})), function(e) {
-				e.Video = "videoinput", e.AudioIn = "audioinput", e.AudioOut = "audiooutput";
+				e.Join = "join", e.Leave = "leave", e.Bootstrap = "bootstrap", e.Add = "add", e.Modify = "modify", e.Delete = "delete", e.Clear = "clear", e.ChatMessage = "chatMessage", e.LayerInfo = "layerInfo", e.LogoInfo = "logoInfo", e.LayoutInfo = "layoutInfo", e.LayoutList = "layoutList", e.ModCmdResponse = "modCommandResponse";
 			}(Tt || (Tt = {})), function(e) {
-				e.REGED = "REGED", e.UNREGED = "UNREGED", e.NOREG = "NOREG", e.FAILED = "FAILED", e.FAIL_WAIT = "FAIL_WAIT", e.TIMEOUT = "TIMEOUT", e.REGISTER = "REGISTER", e.TRYING = "TRYING", e.EXPIRED = "EXPIRED", e.UNREGISTER = "UNREGISTER";
+				e.Video = "videoinput", e.AudioIn = "audioinput", e.AudioOut = "audiooutput";
 			}(Rt || (Rt = {})), function(e) {
+				e.REGED = "REGED", e.UNREGED = "UNREGED", e.NOREG = "NOREG", e.FAILED = "FAILED", e.FAIL_WAIT = "FAIL_WAIT", e.TIMEOUT = "TIMEOUT", e.REGISTER = "REGISTER", e.TRYING = "TRYING", e.EXPIRED = "EXPIRED", e.UNREGISTER = "UNREGISTER";
+			}(At || (At = {})), function(e) {
 				e.Hold = "hold", e.Unhold = "unhold", e.ToggleHold = "toggleHold", e.UpdateMedia = "updateMedia";
-			}(At || (At = {}));
-			const Ot = "GLOBAL", Dt = {}, Nt = (e, t) => `${e}|${t}`, Mt = (e, t = Ot) => Nt(e, t) in Dt, Lt = (e, t, i = Ot) => {
-				const n = Nt(e, i);
-				n in Dt || (Dt[n] = []), Dt[n].push(t);
-			}, Pt = (e, t, i = Ot) => {
+			}(Ot || (Ot = {}));
+			const Dt = "GLOBAL", Nt = {}, Mt = (e, t) => `${e}|${t}`, Lt = (e, t = Dt) => Mt(e, t) in Nt, Pt = (e, t, i = Dt) => {
+				const n = Mt(e, i);
+				n in Nt || (Nt[n] = []), Nt[n].push(t);
+			}, xt = (e, t, i = Dt) => {
 				const n = function(s) {
-					xt(e, n, i), t(s);
+					Ut(e, n, i), t(s);
 				};
-				return n.prototype.targetRef = t, Lt(e, n, i);
-			}, xt = (e, t, i = Ot) => {
-				if (!Mt(e, i)) return !1;
-				const n = Nt(e, i);
-				if (Ge(t)) for (let e = Dt[n].length - 1; e >= 0; e--) {
-					const i = Dt[n][e];
-					(t === i || i.prototype && t === i.prototype.targetRef) && Dt[n].splice(e, 1);
+				return n.prototype.targetRef = t, Pt(e, n, i);
+			}, Ut = (e, t, i = Dt) => {
+				if (!Lt(e, i)) return !1;
+				const n = Mt(e, i);
+				if (He(t)) for (let e = Nt[n].length - 1; e >= 0; e--) {
+					const i = Nt[n][e];
+					(t === i || i.prototype && t === i.prototype.targetRef) && Nt[n].splice(e, 1);
 				}
-				else Dt[n] = [];
-				return 0 === Dt[n].length && delete Dt[n], !0;
-			}, Ut = (e, t, i = Ot, n = !0) => {
-				const s = n && i !== Ot;
-				if (!Mt(e, i)) return s && Ut(e, t), !1;
-				const o = Nt(e, i), r = Dt[o].length;
-				if (!r) return s && Ut(e, t), !1;
-				for (let e = r - 1; e >= 0; e--) Dt[o][e](t);
-				return s && Ut(e, t), !0;
-			}, Ft = (e) => {
-				const t = Nt(e, "");
-				Object.keys(Dt).filter(((e) => 0 === e.indexOf(t))).forEach(((e) => delete Dt[e]));
+				else Nt[n] = [];
+				return 0 === Nt[n].length && delete Nt[n], !0;
+			}, Ft = (e, t, i = Dt, n = !0) => {
+				const s = n && i !== Dt;
+				if (!Lt(e, i)) return s && Ft(e, t), !1;
+				const o = Mt(e, i), r = Nt[o].length;
+				if (!r) return s && Ft(e, t), !1;
+				for (let e = r - 1; e >= 0; e--) Nt[o][e](t);
+				return s && Ft(e, t), !0;
+			}, jt = (e) => {
+				const t = Mt(e, "");
+				Object.keys(Nt).filter(((e) => 0 === e.indexOf(t))).forEach(((e) => delete Nt[e]));
 			};
 			let $t = "undefined" != typeof WebSocket ? WebSocket : null;
-			const jt = 0, Bt = 1, Ht = 2, Wt = 3;
-			class Gt {
+			const Bt = 0, Wt = 1, Ht = 2, Gt = 3;
+			class Vt {
 				constructor(e) {
 					this.session = e, this.previousGatewayState = "", this.lastInboundAt = 0, this.socketGeneration = 0, this._wsClient = null, this._host = de, this._timers = {}, this._safetyTimeoutId = null, this._pendingRequestIds = /* @__PURE__ */ new Set(), this._pendingRequestTimers = /* @__PURE__ */ new Map(), this._pendingRequestRejecters = /* @__PURE__ */ new Map(), this.upDur = null, this.downDur = null;
 					const { host: t, env: i, region: n, useCanaryRtcServer: s } = e.options;
-					Ue.debug("Creating new Connection", {
+					xe.debug("Creating new Connection", {
 						host: this._host,
 						env: i,
 						region: n,
 						useCanaryRtcServer: s
-					}), this._host = Je({
+					}), this._host = Ke({
 						host: t,
 						env: i,
 						region: n
 					});
 				}
 				get connected() {
-					return !!this._wsClient && this._wsClient.readyState === Bt;
+					return !!this._wsClient && this._wsClient.readyState === Wt;
 				}
 				get connecting() {
-					return !!this._wsClient && this._wsClient.readyState === jt;
+					return !!this._wsClient && this._wsClient.readyState === Bt;
 				}
 				get closing() {
 					return !!this._wsClient && this._wsClient.readyState === Ht;
 				}
 				get closed() {
-					return !!this._wsClient && this._wsClient.readyState === Wt;
+					return !!this._wsClient && this._wsClient.readyState === Gt;
 				}
 				get isAlive() {
 					return this.connecting || this.connected;
@@ -1433,32 +1435,43 @@ var TelnyxWebRTC = (function() {
 					return this._host;
 				}
 				connect() {
-					var t, i;
-					Ue.debug("Connection.connect() called", {
+					var t, i, n;
+					xe.debug("Connection.connect() called", {
 						host: this._host,
 						socketGeneration: this.socketGeneration,
 						sessionId: this.session.sessionid
 					});
-					const n = new URL(this._host), s = dt();
-					s !== this.session.reconnectTokenVoiceSdkId && (this.session.reconnectTokenVoiceSdkId = s, this.session.reconnectTokenCanaryRtcServer = lt());
-					let o, r = this.session.reconnectTokenVoiceSdkId;
-					this.session.options.rtcIp && this.session.options.rtcPort && (r = null, n.searchParams.set("rtc_ip", this.session.options.rtcIp), n.searchParams.set("rtc_port", this.session.options.rtcPort.toString())), r && n.searchParams.set("voice_sdk_id", r), this.session.options.rtcIp && this.session.options.rtcPort || (o = this.session.options.useCanaryRtcServer, "boolean" == typeof o && n.searchParams.set("canary", String(o)), r && o !== this.session.reconnectTokenCanaryRtcServer && (n.searchParams.delete("voice_sdk_id"), Ue.debug("Canary routing changed. Refreshing voice_sdk_id", {
+					const s = new URL(this._host), o = dt();
+					o !== this.session.reconnectTokenVoiceSdkId && (this.session.reconnectTokenVoiceSdkId = o, this.session.reconnectTokenCanaryRtcServer = lt(), this.session.reconnectTokenRegion = ut());
+					let r, a = this.session.reconnectTokenVoiceSdkId;
+					const c = "string" == typeof (d = this.session.options.region) && "" !== d.trim() ? d.trim() : null;
+					var d;
+					this.session.options.rtcIp && this.session.options.rtcPort && (a = null, s.searchParams.set("rtc_ip", this.session.options.rtcIp), s.searchParams.set("rtc_port", this.session.options.rtcPort.toString())), a && s.searchParams.set("voice_sdk_id", a), this.session.options.rtcIp && this.session.options.rtcPort || (r = this.session.options.useCanaryRtcServer, "boolean" == typeof r && s.searchParams.set("canary", String(r)), a && r !== this.session.reconnectTokenCanaryRtcServer && (s.searchParams.delete("voice_sdk_id"), xe.debug("Canary routing changed. Refreshing voice_sdk_id", {
 						previous: this.session.reconnectTokenCanaryRtcServer,
-						current: o
-					}))), this.session.callReportVoiceSdkId = n.searchParams.get("voice_sdk_id"), this.session.options.skipLastVoiceSdkId && n.searchParams.has("voice_sdk_id") && n.searchParams.set("skip_last_voice_sdk_id", "true"), this.session.options.skipTrailing && n.searchParams.set("skip_trailing", "true");
+						current: r
+					})));
+					const l = null !== (t = this.session.reconnectTokenRegion) && void 0 !== t ? t : null;
+					let u = c;
+					s.searchParams.has("voice_sdk_id") && c !== l && (ct() ? (u = l, xe.debug("Region changed. Keeping voice_sdk_id for the session resume", {
+						previous: l,
+						current: c
+					})) : (s.searchParams.delete("voice_sdk_id"), xe.debug("Region changed. Refreshing voice_sdk_id", {
+						previous: l,
+						current: c
+					}))), this.session.callReportVoiceSdkId = s.searchParams.get("voice_sdk_id"), this.session.options.skipLastVoiceSdkId && s.searchParams.has("voice_sdk_id") && s.searchParams.set("skip_last_voice_sdk_id", "true"), this.session.options.skipTrailing && s.searchParams.set("skip_trailing", "true");
 					try {
 						const e = this.socketGeneration;
-						null === (t = this.session._registrationTimings) || void 0 === t || t.mark("create WebSocket", { generation: e + 1 }), this._wsClient = new $t(n.toString()), this.socketGeneration += 1, Ue.debug("WebSocket connection created", {
+						null === (i = this.session._registrationTimings) || void 0 === i || i.mark("create WebSocket", { generation: e + 1 }), this._wsClient = new $t(s.toString()), this.socketGeneration += 1, xe.debug("WebSocket connection created", {
 							sessionId: this.session.sessionid,
 							voiceSdkId: this.session.callReportVoiceSdkId,
 							socketGeneration: this.socketGeneration,
 							reconnectCount: e
-						}), this.lastInboundAt = 0, this._cleanupPendingRequests(), this._registerSocketEvents(this._wsClient, o);
+						}), this.lastInboundAt = 0, this._cleanupPendingRequests(), this._registerSocketEvents(this._wsClient, r, u);
 					} catch (t) {
-						null === (i = this.session._registrationTimings) || void 0 === i || i.mark("WebSocket construction failed"), Ue.error("WebSocket connection failed:", t);
-						const n = Te(w, t);
-						Ut(e.SwEvent.Error, {
-							error: n,
+						null === (n = this.session._registrationTimings) || void 0 === n || n.mark("WebSocket construction failed"), xe.error("WebSocket connection failed:", t);
+						const i = Te(C, t);
+						Ft(e.SwEvent.Error, {
+							error: i,
 							sessionId: this.session.sessionid
 						}, this.session.uuid), this.session._terminateActiveCallsLocally("sdk:websocket-connection-failed");
 					}
@@ -1474,21 +1487,21 @@ var TelnyxWebRTC = (function() {
 						let n = !1, a = null;
 						const c = (t) => {
 							if (null !== a && (clearTimeout(a), this._pendingRequestTimers.delete(s.id), a = null), this._pendingRequestIds.delete(s.id), this._pendingRequestRejecters.delete(s.id), this.session.onOutboundConfirmed(), n) return;
-							const { result: o, error: r } = ze(t);
+							const { result: o, error: r } = Je(t);
 							return r ? i(r) : e(o);
 						};
-						Pt(s.id, c), this._pendingRequestIds.add(s.id), this._pendingRequestRejecters.set(s.id, {
+						xt(s.id, c), this._pendingRequestIds.add(s.id), this._pendingRequestRejecters.set(s.id, {
 							reject: i,
 							generation: o
 						}), t && t > 0 && (a = setTimeout((() => {
-							if (n = !0, a = null, this._pendingRequestTimers.delete(s.id), this._pendingRequestRejecters.delete(s.id), xt(s.id, c), this._pendingRequestIds.delete(s.id), this.socketGeneration !== o) return Ue.debug(`Stale request timeout for ${s.id} (gen ${o}, current ${this.socketGeneration}) — settling with StaleRequestError`), void i(new Oe(s.id, o, this.socketGeneration));
+							if (n = !0, a = null, this._pendingRequestTimers.delete(s.id), this._pendingRequestRejecters.delete(s.id), Ut(s.id, c), this._pendingRequestIds.delete(s.id), this.socketGeneration !== o) return xe.debug(`Stale request timeout for ${s.id} (gen ${o}, current ${this.socketGeneration}) — settling with StaleRequestError`), void i(new Oe(s.id, o, this.socketGeneration));
 							i(new Ae(s.id, t, r));
 						}), t), this._pendingRequestTimers.set(s.id, a));
 					}));
-					return Ue.debug("SEND: \n", JSON.stringify(s, null, 2), "\n"), this.connected && (null === (i = this.session._registrationTimings) || void 0 === i || i.requestSent(s.id, r)), null === (n = this._wsClient) || void 0 === n || n.send(JSON.stringify(s)), a;
+					return xe.debug("SEND: \n", JSON.stringify(s, null, 2), "\n"), this.connected && (null === (i = this.session._registrationTimings) || void 0 === i || i.requestSent(s.id, r)), null === (n = this._wsClient) || void 0 === n || n.send(JSON.stringify(s)), a;
 				}
 				close() {
-					if (Ue.debug("Connection.close() called", {
+					if (xe.debug("Connection.close() called", {
 						hasWsClient: !!this._wsClient,
 						closing: this.closing,
 						closed: this.closed,
@@ -1498,56 +1511,56 @@ var TelnyxWebRTC = (function() {
 					}), !this._wsClient || this.closing) return;
 					this._cleanupPendingRequests();
 					const e = this._wsClient;
-					Ge(this._wsClient._beginClose) ? this._wsClient._beginClose() : this._wsClient.close(), this._safetyTimeoutId || (this._safetyTimeoutId = setTimeout((() => this._handleCloseTimeout(e)), 5e3));
+					He(this._wsClient._beginClose) ? this._wsClient._beginClose() : this._wsClient.close(), this._safetyTimeoutId || (this._safetyTimeoutId = setTimeout((() => this._handleCloseTimeout(e)), 5e3));
 				}
-				_registerSocketEvents(t, i) {
-					const n = this.socketGeneration, s = () => t === this._wsClient && n === this.socketGeneration && this.session.connection === this;
+				_registerSocketEvents(t, i, n) {
+					const s = this.socketGeneration, o = () => t === this._wsClient && s === this.socketGeneration && this.session.connection === this;
 					t.onopen = (t) => {
 						var i;
-						return s() && (null === (i = this.session._registrationTimings) || void 0 === i || i.mark("WebSocket open", { generation: n })), Ue.debug("WebSocket onopen", {
+						return o() && (null === (i = this.session._registrationTimings) || void 0 === i || i.mark("WebSocket open", { generation: s })), xe.debug("WebSocket onopen", {
 							socketGeneration: this.socketGeneration,
 							sessionId: this.session.sessionid
-						}), Ut(e.SwEvent.SocketOpen, t, this.session.uuid);
+						}), Ft(e.SwEvent.SocketOpen, t, this.session.uuid);
 					}, t.onclose = (i) => {
-						var o;
-						return s() && (null === (o = this.session._registrationTimings) || void 0 === o || o.mark("WebSocket closed", {
-							generation: n,
+						var n;
+						return o() && (null === (n = this.session._registrationTimings) || void 0 === n || n.mark("WebSocket closed", {
+							generation: s,
 							code: null == i ? void 0 : i.code
-						})), this._clearSafetyTimeout(), this._safetyCleanupSocket(t, "close"), Ue.debug("WebSocket onclose", {
+						})), this._clearSafetyTimeout(), this._safetyCleanupSocket(t, "close"), xe.debug("WebSocket onclose", {
 							code: null == i ? void 0 : i.code,
 							reason: null == i ? void 0 : i.reason,
 							wasClean: null == i ? void 0 : i.wasClean,
-							socketGeneration: n,
+							socketGeneration: s,
 							sessionId: this.session.sessionid
-						}), Ut(e.SwEvent.SocketClose, {
+						}), Ft(e.SwEvent.SocketClose, {
 							event: i,
-							socketGeneration: n
+							socketGeneration: s
 						}, this.session.uuid);
 					}, t.onerror = (i) => {
-						var o;
-						s() && (null === (o = this.session._registrationTimings) || void 0 === o || o.mark("WebSocket error", { generation: n })), this._clearSafetyTimeout(), this._safetyCleanupSocket(t, "error"), Ue.debug("WebSocket onerror", {
+						var n;
+						o() && (null === (n = this.session._registrationTimings) || void 0 === n || n.mark("WebSocket error", { generation: s })), this._clearSafetyTimeout(), this._safetyCleanupSocket(t, "error"), xe.debug("WebSocket onerror", {
 							socketGeneration: this.socketGeneration,
 							sessionId: this.session.sessionid
 						});
 						const r = Te(k);
-						return Ut(e.SwEvent.Error, {
+						return Ft(e.SwEvent.Error, {
 							error: r,
 							sessionId: this.session.sessionid
-						}, this.session.uuid), Ut(e.SwEvent.SocketError, {
+						}, this.session.uuid), Ft(e.SwEvent.SocketError, {
 							error: i,
 							sessionId: this.session.sessionid,
-							socketGeneration: n
+							socketGeneration: s
 						}, this.session.uuid);
-					}, t.onmessage = (s) => {
-						var o, r, a;
-						this.lastInboundAt = Date.now(), Ut(e.SwEvent.SocketActivity, { timestamp: this.lastInboundAt }, this.session.uuid);
-						const c = We(s.data);
-						if ("string" == typeof c) return void this._handleStringResponse(c);
-						const d = t === this._wsClient && n === this.socketGeneration && this.session.connection === this;
-						var l, u;
-						if (d && (null === (o = this.session._registrationTimings) || void 0 === o || o.responseReceived(c)), c.voice_sdk_id && d && (this.session.callReportVoiceSdkId = c.voice_sdk_id, this.session.reconnectTokenVoiceSdkId = c.voice_sdk_id, this.session.reconnectTokenCanaryRtcServer = i, l = c.voice_sdk_id, u = i, sessionStorage.setItem(it, l), "boolean" == typeof u ? sessionStorage.setItem(nt, String(u)) : sessionStorage.removeItem(nt)), this._unsetTimer(c.id), Ue.debug("RECV: \n", JSON.stringify(c, null, 2), "\n"), Rt[`${null === (a = null === (r = null == c ? void 0 : c.result) || void 0 === r ? void 0 : r.params) || void 0 === a ? void 0 : a.state}`] || !Ut(c.id, c)) {
-							const t = Ze(c);
-							Ut(e.SwEvent.SocketMessage, c, this.session.uuid), Boolean(t) && (this.previousGatewayState = t);
+					}, t.onmessage = (o) => {
+						var r, a, c;
+						this.lastInboundAt = Date.now(), Ft(e.SwEvent.SocketActivity, { timestamp: this.lastInboundAt }, this.session.uuid);
+						const d = We(o.data);
+						if ("string" == typeof d) return void this._handleStringResponse(d);
+						const l = t === this._wsClient && s === this.socketGeneration && this.session.connection === this;
+						var u, h, p;
+						if (l && (null === (r = this.session._registrationTimings) || void 0 === r || r.responseReceived(d)), d.voice_sdk_id && l && (this.session.callReportVoiceSdkId = d.voice_sdk_id, this.session.reconnectTokenVoiceSdkId = d.voice_sdk_id, this.session.reconnectTokenCanaryRtcServer = i, this.session.reconnectTokenRegion = n, u = d.voice_sdk_id, h = i, p = n, sessionStorage.setItem(tt, u), "boolean" == typeof h ? sessionStorage.setItem(it, String(h)) : sessionStorage.removeItem(it), "string" == typeof p && "" !== p ? sessionStorage.setItem(nt, p) : sessionStorage.removeItem(nt)), this._unsetTimer(d.id), xe.debug("RECV: \n", JSON.stringify(d, null, 2), "\n"), At[`${null === (c = null === (a = null == d ? void 0 : d.result) || void 0 === a ? void 0 : a.params) || void 0 === c ? void 0 : c.state}`] || !Ft(d.id, d)) {
+							const t = Qe(d);
+							Ft(e.SwEvent.SocketMessage, d, this.session.uuid), Boolean(t) && (this.previousGatewayState = t);
 						}
 					};
 				}
@@ -1555,28 +1568,28 @@ var TelnyxWebRTC = (function() {
 					e.onopen = null, e.onclose = null, e.onerror = null, e.onmessage = null;
 				}
 				_handleCloseTimeout(t) {
-					this._safetyTimeoutId = null, t && t.readyState !== Wt ? (Ue.warn("Socket stuck in CLOSING after 5s — forcefully cleaning up"), this._deregisterSocketEvents(t), this._safetyCleanupSocket(t, "timeout"), this._wsClient && this._wsClient !== t ? Ue.debug("Safety timeout: socket was replaced, not emitting SocketClose", {
+					this._safetyTimeoutId = null, t && t.readyState !== Gt ? (xe.warn("Socket stuck in CLOSING after 5s — forcefully cleaning up"), this._deregisterSocketEvents(t), this._safetyCleanupSocket(t, "timeout"), this._wsClient && this._wsClient !== t ? xe.debug("Safety timeout: socket was replaced, not emitting SocketClose", {
 						hasWsClient: !!this._wsClient,
 						isSameSocket: this._wsClient === t
-					}) : (Ue.debug("Safety timeout: emitting SocketClose for stuck socket", {
+					}) : (xe.debug("Safety timeout: emitting SocketClose for stuck socket", {
 						hasWsClient: !!this._wsClient,
 						isSameSocket: this._wsClient === t
-					}), Ut(e.SwEvent.SocketClose, {
+					}), Ft(e.SwEvent.SocketClose, {
 						code: le.ABNORMAL_CLOSURE,
 						reason: "STUCK_WS_TIMEOUT: Socket got stuck in CLOSING state and was forcefully cleaned up by safety timeout",
 						wasClean: !1,
 						socketGeneration: this.socketGeneration
-					}, this.session.uuid))) : Ue.warn("Safety timeout fired but socket is already closed or cleaned up");
+					}, this.session.uuid))) : xe.warn("Safety timeout fired but socket is already closed or cleaned up");
 				}
 				_clearSafetyTimeout() {
-					this._safetyTimeoutId && (Ue.debug("Clearing safety timeout"), clearTimeout(this._safetyTimeoutId), this._safetyTimeoutId = null);
+					this._safetyTimeoutId && (xe.debug("Clearing safety timeout"), clearTimeout(this._safetyTimeoutId), this._safetyTimeoutId = null);
 				}
 				_safetyCleanupSocket(e, t) {
-					this._wsClient === e ? (Ue.debug(`Nulling socket reference (reason: ${t})`), this._wsClient = null) : Ue.debug(`Skipping socket cleanup - old socket already replaced (reason: ${t})`);
+					this._wsClient === e ? (xe.debug(`Nulling socket reference (reason: ${t})`), this._wsClient = null) : xe.debug(`Skipping socket cleanup - old socket already replaced (reason: ${t})`);
 				}
 				_cleanupPendingRequests() {
 					Array.from(this._pendingRequestIds).forEach(((e) => {
-						xt(e);
+						Ut(e);
 						const t = this._pendingRequestTimers.get(e), i = this._pendingRequestRejecters.get(e);
 						t && (clearTimeout(t), this._pendingRequestTimers.delete(e), i && i.reject(new Oe(e, i.generation, this.socketGeneration))), this._pendingRequestRejecters.delete(e);
 					})), this._pendingRequestIds.clear();
@@ -1589,16 +1602,16 @@ var TelnyxWebRTC = (function() {
 						case "U":
 							this.upDur = parseInt(t.substring(4));
 							break;
-						case "D": this.downDur = parseInt(t.substring(4)), Ut(e.SwEvent.SpeedTest, {
+						case "D": this.downDur = parseInt(t.substring(4)), Ft(e.SwEvent.SpeedTest, {
 							upDur: this.upDur,
 							downDur: this.downDur
 						}, this.session.uuid);
 					}
-					else Ue.warn("Unknown message from socket", t);
+					else xe.warn("Unknown message from socket", t);
 				}
 			}
-			Gt.DEFAULT_REQUEST_TIMEOUT_MS = 1e4;
-			class Vt {
+			Vt.DEFAULT_REQUEST_TIMEOUT_MS = 1e4;
+			class qt {
 				buildRequest(e) {
 					this.request = Object.assign({
 						jsonrpc: "2.0",
@@ -1609,16 +1622,17 @@ var TelnyxWebRTC = (function() {
 					this.request = Object.assign({ jsonrpc: "2.0" }, e);
 				}
 			}
-			const qt = {
+			const Yt = {
 				id: "callID",
 				destinationNumber: "destination_number",
 				remoteCallerName: "remote_caller_id_name",
 				remoteCallerNumber: "remote_caller_id_number",
 				callerName: "caller_id_name",
 				callerNumber: "caller_id_number",
-				customHeaders: "custom_headers"
+				customHeaders: "custom_headers",
+				linkTo: "link_to"
 			};
-			class Yt extends Vt {
+			class Kt extends qt {
 				constructor(e = {}) {
 					if (super(), e.hasOwnProperty("dialogParams")) {
 						const i = t(e.dialogParams, [
@@ -1632,7 +1646,7 @@ var TelnyxWebRTC = (function() {
 							"micId",
 							"speakerId"
 						]);
-						for (const e in qt) e && i.hasOwnProperty(e) && (i[qt[e]] = i[e], delete i[e]);
+						for (const e in Yt) e && i.hasOwnProperty(e) && (i[Yt[e]] = i[e], delete i[e]);
 						e.dialogParams = i;
 					}
 					this.buildRequest({
@@ -1641,9 +1655,9 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Kt extends Yt {
+			class Jt extends Kt {
 				constructor(e) {
-					super(), this.method = yt.GatewayState;
+					super(), this.method = bt.GatewayState;
 					this.buildRequest({
 						method: this.method,
 						voice_sdk_id: e,
@@ -1651,21 +1665,21 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Jt {
+			class zt {
 				constructor(e) {
 					this.pendingRequestId = null, this.onSocketMessage = (e) => i(this, void 0, void 0, (function* () {
-						e.id === this.pendingRequestId && this.gatewayStateTask.resolve(Ze(e));
+						e.id === this.pendingRequestId && this.gatewayStateTask.resolve(Qe(e));
 					})), this.getIsRegistered = () => i(this, void 0, void 0, (function* () {
-						const e = new Kt(dt());
-						this.pendingRequestId = e.request.id, this.gatewayStateTask = et({}), this.session.execute(e);
+						const e = new Jt(dt());
+						this.pendingRequestId = e.request.id, this.gatewayStateTask = Ze({}), this.session.execute(e);
 						const t = yield this.gatewayStateTask.promise;
-						return !!t && [Rt.REGISTER, Rt.REGED].includes(t);
-					})), this.session = e, this.gatewayStateTask = et({}), this.session.on("telnyx.socket.message", this.onSocketMessage);
+						return !!t && [At.REGISTER, At.REGED].includes(t);
+					})), this.session = e, this.gatewayStateTask = Ze({}), this.session.on("telnyx.socket.message", this.onSocketMessage);
 				}
 			}
-			class zt extends Yt {
+			class Xt extends Kt {
 				constructor(e) {
-					super(), this.method = yt.Ping;
+					super(), this.method = bt.Ping;
 					this.buildRequest({
 						method: this.method,
 						voice_sdk_id: e,
@@ -1673,18 +1687,18 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Xt {
+			class Qt {
 				constructor(e) {
 					this._session = e, this._lastInboundAt = 0, this._lastOutboundConfirmedAt = 0, this._lastProbeSentAt = 0, this._probeInFlight = !1, this._intervalId = null, this._pendingMediaRecovery = null, this._browserWasOffline = !1, this._onlineHandler = null, this._offlineHandler = null;
 				}
 				static isCriticalMethod(e) {
-					return Xt.CRITICAL_METHODS.has(e);
+					return Qt.CRITICAL_METHODS.has(e);
 				}
 				start() {
-					this._intervalId || (Ue.debug("Signaling health: monitor started"), this._lastInboundAt = Date.now(), this._lastOutboundConfirmedAt = Date.now(), this._probeInFlight = !1, this._lastProbeSentAt = 0, this._setupBrowserListeners(), this._intervalId = setInterval((() => this._check()), 3e3));
+					this._intervalId || (xe.debug("Signaling health: monitor started"), this._lastInboundAt = Date.now(), this._lastOutboundConfirmedAt = Date.now(), this._probeInFlight = !1, this._lastProbeSentAt = 0, this._setupBrowserListeners(), this._intervalId = setInterval((() => this._check()), 3e3));
 				}
 				stop() {
-					this._intervalId && (clearInterval(this._intervalId), this._intervalId = null, this._probeInFlight = !1, this._lastProbeSentAt = 0), this._pendingMediaRecovery = null, this._cleanupBrowserListeners(), Ue.debug("Signaling health: monitor stopped");
+					this._intervalId && (clearInterval(this._intervalId), this._intervalId = null, this._probeInFlight = !1, this._lastProbeSentAt = 0), this._pendingMediaRecovery = null, this._cleanupBrowserListeners(), xe.debug("Signaling health: monitor stopped");
 				}
 				get isRunning() {
 					return null !== this._intervalId;
@@ -1700,32 +1714,32 @@ var TelnyxWebRTC = (function() {
 				}
 				_resolveProbe() {
 					if (!this._probeInFlight) return;
-					if (this._probeInFlight = !1, this._lastProbeSentAt = 0, this._lastInboundAt = Date.now(), this._lastOutboundConfirmedAt = Date.now(), Ue.debug("Signaling health: probe resolved by matching Ping response"), !this._pendingMediaRecovery) return void Ue.debug("Signaling health: probe resolved but no pending media recovery");
+					if (this._probeInFlight = !1, this._lastProbeSentAt = 0, this._lastInboundAt = Date.now(), this._lastOutboundConfirmedAt = Date.now(), xe.debug("Signaling health: probe resolved by matching Ping response"), !this._pendingMediaRecovery) return void xe.debug("Signaling health: probe resolved but no pending media recovery");
 					const e = this._pendingMediaRecovery;
-					this._pendingMediaRecovery = null, "healthy" === this._getSignalingHealthState() && (Ue.info(`Signaling health: signaling probe resolved, triggering pending ICE restart for call ${e.callId}`), this._triggerIceRestart(e.callId, e.reason));
+					this._pendingMediaRecovery = null, "healthy" === this._getSignalingHealthState() && (xe.info(`Signaling health: signaling probe resolved, triggering pending ICE restart for call ${e.callId}`), this._triggerIceRestart(e.callId, e.reason));
 				}
 				_probeIfNeeded(e) {
 					var t;
-					null !== (t = this._session.connection) && void 0 !== t && t.connected && (this._probeInFlight ? Ue.debug(`Signaling health: probe already in flight, skipping duplicate probe (${e})`) : (Ue.info(`Signaling health: ${e}, sending signaling probe`), this._sendProbe()));
+					null !== (t = this._session.connection) && void 0 !== t && t.connected && (this._probeInFlight ? xe.debug(`Signaling health: probe already in flight, skipping duplicate probe (${e})`) : (xe.info(`Signaling health: ${e}, sending signaling probe`), this._sendProbe()));
 				}
 				onRequestTimeout(e, t, i = "") {
 					var n;
 					if (!(null === (n = this._session.connection) || void 0 === n ? void 0 : n.connected)) return;
-					Xt.isCriticalMethod(i) ? (Ue.warn(`Critical signaling request timed out (id=${e}, method=${i}, timeout=${t}ms) — declaring signaling unhealthy`), this._triggerSignalingRecovery(`Critical signaling request timed out (method=${i}, id=${e}, timeout=${t}ms)`, "request")) : Ue.warn(`Non-critical signaling request timed out (id=${e}, method=${i || "unknown"}, timeout=${t}ms) — logging but not triggering signaling recovery`);
+					Qt.isCriticalMethod(i) ? (xe.warn(`Critical signaling request timed out (id=${e}, method=${i}, timeout=${t}ms) — declaring signaling unhealthy`), this._triggerSignalingRecovery(`Critical signaling request timed out (method=${i}, id=${e}, timeout=${t}ms)`, "request")) : xe.warn(`Non-critical signaling request timed out (id=${e}, method=${i || "unknown"}, timeout=${t}ms) — logging but not triggering signaling recovery`);
 				}
 				onPeerFailure(e, t) {
-					Ue.warn(`Signaling health: peer failure reported (callId=${e}, evidence=${t})`), this._recoverMediaOrSignaling(e, `Peer connection failure (${t})`, `Peer failure detected (${t}) while signaling is unhealthy`, "peer_failure");
+					xe.warn(`Signaling health: peer failure reported (callId=${e}, evidence=${t})`), this._recoverMediaOrSignaling(e, `Peer connection failure (${t})`, `Peer failure detected (${t}) while signaling is unhealthy`, "peer_failure");
 				}
 				onNoRtp(e, t) {
-					Ue.warn(`Signaling health: no RTP detected (callId=${e}, direction=${t})`), this._recoverMediaOrSignaling(e, `No RTP ${t} while media should be active`, `No RTP ${t} while signaling is unhealthy`, "no_rtp");
+					xe.warn(`Signaling health: no RTP detected (callId=${e}, direction=${t})`), this._recoverMediaOrSignaling(e, `No RTP ${t} while media should be active`, `No RTP ${t} while signaling is unhealthy`, "no_rtp");
 				}
 				_setupBrowserListeners() {
 					"undefined" == typeof window || this._onlineHandler || (this._onlineHandler = () => {
-						this._browserWasOffline && (Ue.debug(`Signaling health: browser online — clearing browser offline state for session ${this._session.sessionid}`), this._browserWasOffline = !1);
+						this._browserWasOffline && (xe.debug(`Signaling health: browser online — clearing browser offline state for session ${this._session.sessionid}`), this._browserWasOffline = !1);
 					}, this._offlineHandler = () => {
-						this._browserWasOffline = !0, Ue.debug(`Signaling health: browser offline signal received for session ${this._session.sessionid}`);
+						this._browserWasOffline = !0, xe.debug(`Signaling health: browser offline signal received for session ${this._session.sessionid}`);
 						const t = Te(M);
-						Ut(e.SwEvent.Error, {
+						Ft(e.SwEvent.Error, {
 							error: t,
 							sessionId: this._session.sessionid
 						}, this._session.uuid), this.isRunning && this._probeIfNeeded("browser offline signal while monitor is active");
@@ -1735,33 +1749,33 @@ var TelnyxWebRTC = (function() {
 					"undefined" != typeof window && this._onlineHandler && this._offlineHandler && (window.removeEventListener("online", this._onlineHandler), window.removeEventListener("offline", this._offlineHandler), this._onlineHandler = null, this._offlineHandler = null, this._browserWasOffline = !1);
 				}
 				onIceRestartFailed(e) {
-					Ue.warn(`Signaling health: ICE restart failed (callId=${e}) — triggering socket reconnect`), this._triggerSignalingRecovery(`ICE restart failed for call ${e}`, "peer_failure");
+					xe.warn(`Signaling health: ICE restart failed (callId=${e}) — triggering socket reconnect`), this._triggerSignalingRecovery(`ICE restart failed for call ${e}`, "peer_failure");
 				}
 				_check() {
 					var e;
 					if (!(null === (e = this._session.connection) || void 0 === e ? void 0 : e.connected)) return;
 					const t = Date.now(), i = t - this._lastInboundAt, n = t - this._lastOutboundConfirmedAt, s = i >= 2e4;
 					if (!s && !(n >= 45e3)) return;
-					if (!this._probeInFlight) return Ue.info(s ? `Signaling health: no inbound WS activity for ${Math.round(i / 1e3)}s during active call, sending health probe` : `Signaling health: inbound WS activity is flowing but no outbound request has been answered for ${Math.round(n / 1e3)}s, sending health probe`), void this._sendProbe();
+					if (!this._probeInFlight) return xe.info(s ? `Signaling health: no inbound WS activity for ${Math.round(i / 1e3)}s during active call, sending health probe` : `Signaling health: inbound WS activity is flowing but no outbound request has been answered for ${Math.round(n / 1e3)}s, sending health probe`), void this._sendProbe();
 					const o = t - this._lastProbeSentAt;
-					o >= 5e3 && (Ue.warn(`Signaling health: probe timed out after ${o}ms (inbound silent for ${Math.round(i / 1e3)}s, no outbound request answered for ${Math.round(n / 1e3)}s) — declaring signaling unhealthy`), this._triggerSignalingRecovery(s ? "Signaling health probe timed out: no inbound WS activity after probe" : "Signaling health probe timed out: inbound WS activity is flowing but no outbound request is being answered", "probe"));
+					o >= 5e3 && (xe.warn(`Signaling health: probe timed out after ${o}ms (inbound silent for ${Math.round(i / 1e3)}s, no outbound request answered for ${Math.round(n / 1e3)}s) — declaring signaling unhealthy`), this._triggerSignalingRecovery(s ? "Signaling health probe timed out: no inbound WS activity after probe" : "Signaling health probe timed out: inbound WS activity is flowing but no outbound request is being answered", "probe"));
 				}
 				_sendProbe() {
 					var e;
 					this._probeInFlight = !0, this._lastProbeSentAt = Date.now();
-					const t = new zt(dt());
+					const t = new Xt(dt());
 					null === (e = this._session.connection) || void 0 === e || e.send(t).then((() => this._resolveProbe())).catch(((e) => {
-						Ue.warn("Signaling health: probe Ping failed to send", e);
+						xe.warn("Signaling health: probe Ping failed to send", e);
 					}));
 				}
 				_recoverMediaOrSignaling(e, t, i, n) {
-					if (!this._session.hasActiveCall()) return void Ue.debug(`Signaling health: ignoring ${n} recovery without an active call`);
+					if (!this._session.hasActiveCall()) return void xe.debug(`Signaling health: ignoring ${n} recovery without an active call`);
 					const s = this._getSignalingHealthState();
-					"healthy" === s ? (Ue.info(`Signaling health: signaling is healthy, triggering ICE restart for call ${e}`), this._triggerIceRestart(e, t)) : "unknown" === s ? (Ue.info(`Signaling health: signaling health is unknown, deferring ICE restart decision for call ${e}`), this._pendingMediaRecovery = {
+					"healthy" === s ? (xe.info(`Signaling health: signaling is healthy, triggering ICE restart for call ${e}`), this._triggerIceRestart(e, t)) : "unknown" === s ? (xe.info(`Signaling health: signaling health is unknown, deferring ICE restart decision for call ${e}`), this._pendingMediaRecovery = {
 						callId: e,
 						reason: t,
 						source: n
-					}, this._probeIfNeeded(`${n} detected with stale/unknown signaling`)) : (Ue.info("Signaling health: signaling is unhealthy, triggering socket reconnect instead of ICE restart"), this._triggerSignalingRecovery(i, n));
+					}, this._probeIfNeeded(`${n} detected with stale/unknown signaling`)) : (xe.info("Signaling health: signaling is unhealthy, triggering socket reconnect instead of ICE restart"), this._triggerSignalingRecovery(i, n));
 				}
 				_getSignalingHealthState() {
 					var e;
@@ -1772,25 +1786,25 @@ var TelnyxWebRTC = (function() {
 				}
 				_triggerSignalingRecovery(t, i = "probe") {
 					var n, s, o;
-					this._pendingMediaRecovery = null, this._probeInFlight = !1, this._lastProbeSentAt = 0, Ue.debug(`Signaling recovery triggered (source=${i}, reason=${t})`);
-					const r = Ce(re);
-					Ut(e.SwEvent.Warning, {
+					this._pendingMediaRecovery = null, this._probeInFlight = !1, this._lastProbeSentAt = 0, xe.debug(`Signaling recovery triggered (source=${i}, reason=${t})`);
+					const r = we(re);
+					Ft(e.SwEvent.Warning, {
 						warning: r,
 						reason: t,
 						source: i,
 						sessionId: this._session.sessionid
-					}, this._session.uuid), (null === (n = this._session.connection) || void 0 === n ? void 0 : n.connected) ? (Ue.info("Signaling health: force-closing WebSocket to trigger reconnect"), this._session.socketDisconnect()) : Ue.debug("Signaling health: recovery triggered but connection not connected", {
+					}, this._session.uuid), (null === (n = this._session.connection) || void 0 === n ? void 0 : n.connected) ? (xe.info("Signaling health: force-closing WebSocket to trigger reconnect"), this._session.socketDisconnect()) : xe.debug("Signaling health: recovery triggered but connection not connected", {
 						connected: null === (s = this._session.connection) || void 0 === s ? void 0 : s.connected,
 						hasConnection: !!this._session.connection,
 						socketGeneration: null === (o = this._session.connection) || void 0 === o ? void 0 : o.socketGeneration
 					});
 				}
 				_triggerIceRestart(t, i) {
-					Ue.info(`Signaling health: triggering ICE restart for call ${t}`);
+					xe.info(`Signaling health: triggering ICE restart for call ${t}`);
 					const n = this._session.triggerIceRestart(t);
-					if (!n.started) return void Ue.info(`Signaling health: ICE restart not started for call ${t}: ${n.reason}`);
-					const s = Ce(ae);
-					Ut(e.SwEvent.Warning, {
+					if (!n.started) return void xe.info(`Signaling health: ICE restart not started for call ${t}: ${n.reason}`);
+					const s = we(ae);
+					Ft(e.SwEvent.Warning, {
 						warning: s,
 						reason: i,
 						callId: t,
@@ -1798,13 +1812,13 @@ var TelnyxWebRTC = (function() {
 					}, this._session.uuid);
 				}
 			}
-			Xt.CRITICAL_METHODS = /* @__PURE__ */ new Set([
-				yt.Modify,
-				yt.Bye,
-				yt.Ping
+			Qt.CRITICAL_METHODS = /* @__PURE__ */ new Set([
+				bt.Modify,
+				bt.Bye,
+				bt.Ping
 			]);
-			var Qt = "2.28.2", Zt = Qt;
-			class ei extends Yt {
+			var Zt = "2.29.0", ei = Zt;
+			class ti extends Kt {
 				constructor(e, t, i, n, s = {}, o, r = !1) {
 					super(), this.method = "login";
 					const a = {
@@ -1815,7 +1829,7 @@ var TelnyxWebRTC = (function() {
 						reconnection: o,
 						loginParams: { early_sdp_answer: r },
 						"User-Agent": {
-							sdkVersion: Zt,
+							sdkVersion: ei,
 							data: navigator.userAgent
 						}
 					};
@@ -1825,7 +1839,7 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class ti extends Yt {
+			class ii extends Kt {
 				constructor(e, t) {
 					super(), this.buildRequest({
 						id: e,
@@ -1833,62 +1847,62 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class ii extends Yt {
+			class ni extends Kt {
 				toString() {
-					return yt.Invite;
+					return bt.Invite;
 				}
 			}
-			class ni extends Yt {
+			class si extends Kt {
 				toString() {
-					return yt.Answer;
+					return bt.Answer;
 				}
 			}
-			class si extends Yt {
+			class oi extends Kt {
 				toString() {
-					return yt.Attach;
+					return bt.Attach;
 				}
 			}
-			class oi extends Yt {
+			class ri extends Kt {
 				toString() {
-					return yt.Bye;
+					return bt.Bye;
 				}
 			}
-			class ri extends Yt {
+			class ai extends Kt {
 				toString() {
-					return yt.Candidate;
+					return bt.Candidate;
 				}
 			}
-			class ai extends Yt {
+			class ci extends Kt {
 				toString() {
-					return yt.EndOfCandidates;
+					return bt.EndOfCandidates;
 				}
 			}
-			class ci extends Yt {
+			class di extends Kt {
 				toString() {
-					return yt.Modify;
+					return bt.Modify;
 				}
 			}
-			class di extends Yt {
+			class li extends Kt {
 				toString() {
-					return yt.Info;
+					return bt.Info;
 				}
 			}
-			class li extends Yt {
+			class ui extends Kt {
 				toString() {
-					return yt.Broadcast;
+					return bt.Broadcast;
 				}
 			}
-			class ui extends Yt {
+			class hi extends Kt {
 				toString() {
-					return yt.Subscribe;
+					return bt.Subscribe;
 				}
 			}
-			class hi extends Yt {
+			class pi extends Kt {
 				toString() {
-					return yt.Unsubscribe;
+					return bt.Unsubscribe;
 				}
 			}
-			class pi extends Yt {
+			class gi extends Kt {
 				constructor(e) {
 					super(), this.method = "anonymous_login";
 					const { target_type: t, target_id: i, target_version_id: n, target_params: s, userVariables: o, sessionId: r, reconnection: a } = e, c = {
@@ -1897,7 +1911,7 @@ var TelnyxWebRTC = (function() {
 						userVariables: o,
 						reconnection: a,
 						"User-Agent": {
-							sdkVersion: Zt,
+							sdkVersion: ei,
 							data: navigator.userAgent
 						}
 					};
@@ -1907,14 +1921,14 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class gi {
+			class vi {
 				constructor(e) {
-					if (this.options = e, this.uuid = c(), this.sessionid = "", this.subscriptions = {}, this.signature = null, this.relayProtocol = null, this.contexts = [], this.timeoutErrorCode = -32e3, this.invalidMethodErrorCode = -32601, this.authenticationRequiredErrorCode = -32e3, this.callReportId = null, this.callReportVoiceSdkId = null, this.reconnectTokenVoiceSdkId = dt(), this.reconnectTokenCanaryRtcServer = lt(), this.dc = null, this.region = null, this.connection = null, this._jwtAuth = !1, this._autoReconnect = !0, this._idle = !1, this._reconnectAttempts = 0, this._reconnectCountedGeneration = -1, this._intentionalClose = !1, this._tokenExpiryTimeout = null, this._pendingCallReportUploads = /* @__PURE__ */ new Set(), this._signalingHealthMonitor = new Xt(this), this._executeQueue = [], !this.validateOptions()) throw new Error("Invalid init options");
+					if (this.options = e, this.uuid = c(), this.sessionid = "", this.subscriptions = {}, this.signature = null, this.relayProtocol = null, this.contexts = [], this.timeoutErrorCode = -32e3, this.invalidMethodErrorCode = -32601, this.authenticationRequiredErrorCode = -32e3, this.callReportId = null, this.callReportVoiceSdkId = null, this.reconnectTokenVoiceSdkId = dt(), this.reconnectTokenCanaryRtcServer = lt(), this.reconnectTokenRegion = ut(), this.dc = null, this.region = null, this.connection = null, this._jwtAuth = !1, this._autoReconnect = !0, this._idle = !1, this._reconnectAttempts = 0, this._reconnectCountedGeneration = -1, this._intentionalClose = !1, this._tokenExpiryTimeout = null, this._pendingCallReportUploads = /* @__PURE__ */ new Set(), this._signalingHealthMonitor = new Qt(this), this._executeQueue = [], !this.validateOptions()) throw new Error("Invalid init options");
 					var t = e.debug ? "debug" : "info", i;
-					$e = null !== (i = Fe[t]) && void 0 !== i ? i : Fe.info, this._onSocketOpen = this._onSocketOpen.bind(this), this.onNetworkClose = this.onNetworkClose.bind(this), this._onSocketMessage = this._onSocketMessage.bind(this), this._handleLoginError = this._handleLoginError.bind(this), this._onSocketActivity = this._onSocketActivity.bind(this), this._attachListeners(), this.connection = new Gt(this), this.registerAgent = new Jt(this);
+					Fe = null !== (i = Ue[t]) && void 0 !== i ? i : Ue.info, this._onSocketOpen = this._onSocketOpen.bind(this), this.onNetworkClose = this.onNetworkClose.bind(this), this._onSocketMessage = this._onSocketMessage.bind(this), this._handleLoginError = this._handleLoginError.bind(this), this._onSocketActivity = this._onSocketActivity.bind(this), this._attachListeners(), this.connection = new Vt(this), this.registerAgent = new zt(this);
 				}
 				get __logger() {
-					return Ue;
+					return xe;
 				}
 				get connected() {
 					return this.connection && this.connection.connected;
@@ -1926,7 +1940,7 @@ var TelnyxWebRTC = (function() {
 				}
 				get reconnectDelay() {
 					const e = this._reconnectAttempts, t = Math.min(1e3 * Math.pow(2, e - 1), 3e4), i = Math.floor(.25 * t * (2 * Math.random() - 1)), n = t + i;
-					return Ue.debug("Reconnect delay computed", {
+					return xe.debug("Reconnect delay computed", {
 						attempt: e,
 						baseDelayMs: 1e3,
 						maxDelayMs: 3e4,
@@ -1946,16 +1960,16 @@ var TelnyxWebRTC = (function() {
 						this._executeQueue.push({
 							resolve: e,
 							msg: t
-						}), Ue.debug("Calling connect from execute since not currently connected."), this.connect();
+						}), xe.debug("Calling connect from execute since not currently connected."), this.connect();
 					}));
-					const s = Xt.isCriticalMethod((null === (n = t.request) || void 0 === n ? void 0 : n.method) || "") ? Gt.DEFAULT_REQUEST_TIMEOUT_MS : void 0;
+					const s = Qt.isCriticalMethod((null === (n = t.request) || void 0 === n ? void 0 : n.method) || "") ? Vt.DEFAULT_REQUEST_TIMEOUT_MS : void 0;
 					return (null != s ? this.connection.send(t, s) : this.connection.send(t)).catch(((t) => i(this, void 0, void 0, (function* () {
-						if (t instanceof Oe) throw Ue.debug(`Stale request settled (id=${t.requestId}, gen=${t.staleGeneration}) — not triggering recovery`), t;
+						if (t instanceof Oe) throw xe.debug(`Stale request settled (id=${t.requestId}, gen=${t.staleGeneration}) — not triggering recovery`), t;
 						if ("RequestTimeoutError" === (null == t ? void 0 : t.name)) throw this.onSignalingRequestTimeout(t.requestId, t.timeoutMs, t.method), t;
 						if ((null == t ? void 0 : t.code) === this.authenticationRequiredErrorCode) {
 							if (!this._autoReconnect) {
 								const i = Te(D, t, void 0, !0);
-								Ut(e.SwEvent.Error, {
+								Ft(e.SwEvent.Error, {
 									error: i,
 									sessionId: this.sessionid
 								}, this.uuid);
@@ -1978,28 +1992,28 @@ var TelnyxWebRTC = (function() {
 						let t = !1;
 						yield Promise.race([Promise.all(e.map(((e) => e.catch((() => {}))))), new Promise(((e) => setTimeout((() => {
 							t = !0, e();
-						}), gi.CALL_REPORT_UPLOAD_DRAIN_TIMEOUT_MS)))]), t && Ue.warn("Timed out waiting for pending call report uploads", { pendingCount: this._pendingCallReportUploads.size });
+						}), vi.CALL_REPORT_UPLOAD_DRAIN_TIMEOUT_MS)))]), t && xe.warn("Timed out waiting for pending call report uploads", { pendingCount: this._pendingCallReportUploads.size });
 					}));
 				}
 				validateOptions() {
-					return Xe(this.options) || Qe(this.options);
+					return ze(this.options) || Xe(this.options);
 				}
 				broadcast(e) {}
 				disconnect() {
 					return i(this, void 0, void 0, (function* () {
-						clearTimeout(this._reconnectTimeout), this._clearTokenExpiryTimeout(), this.subscriptions = {}, this._autoReconnect = !1, this._intentionalClose = !0, this._reconnectAttempts = 0, this.relayProtocol = null, yield this._drainCallReportUploads(), this._closeConnection(), yield sessionStorage.removeItem(this.signature), this._executeQueue = [], this._detachListeners(), Ue.debug("Session disconnected. Cleaned up all listeners and subscriptions, closed connection, disabled auto-reconnect.");
+						clearTimeout(this._reconnectTimeout), this._clearTokenExpiryTimeout(), this.subscriptions = {}, this._autoReconnect = !1, this._intentionalClose = !0, this._reconnectAttempts = 0, this.relayProtocol = null, yield this._drainCallReportUploads(), this._closeConnection(), yield sessionStorage.removeItem(this.signature), this._executeQueue = [], this._detachListeners(), xe.debug("Session disconnected. Cleaned up all listeners and subscriptions, closed connection, disabled auto-reconnect.");
 					}));
 				}
 				on(e, t) {
-					return Lt(e, t, this.uuid), this;
+					return Pt(e, t, this.uuid), this;
 				}
 				off(e, t) {
-					return xt(e, t, this.uuid), this;
+					return Ut(e, t, this.uuid), this;
 				}
 				connect() {
 					var e;
 					return i(this, void 0, void 0, (function* () {
-						null === (e = this._registrationTimings) || void 0 === e || e.mark("client.connect() called"), this.connection || (Ue.debug("No existing connection found, creating a new one."), this.connection = new Gt(this)), this._attachListeners(), this._autoReconnect || (Ue.debug("autoReconnect was disabled, resetting reconnect attempts"), this._reconnectAttempts = 0), this._autoReconnect = !0, this.connection.isAlive || (Ue.debug("Connection wasn't alive, initiating connection to the server..."), this.connection.connect()), Ue.debug("Connect method called. Connection initiated.");
+						null === (e = this._registrationTimings) || void 0 === e || e.mark("client.connect() called"), this.connection || (xe.debug("No existing connection found, creating a new one."), this.connection = new Vt(this)), this._attachListeners(), this._autoReconnect || (xe.debug("autoReconnect was disabled, resetting reconnect attempts"), this._reconnectAttempts = 0), this._autoReconnect = !0, this.connection.isAlive || (xe.debug("Connection wasn't alive, initiating connection to the server..."), this.connection.connect()), xe.debug("Connect method called. Connection initiated.");
 					}));
 				}
 				resetReconnectAttempts() {
@@ -2009,13 +2023,13 @@ var TelnyxWebRTC = (function() {
 					var i;
 					null === (i = this._registrationTimings) || void 0 === i || i.mark("login failed");
 					const n = Te(A, t);
-					Ut(e.SwEvent.Error, {
+					Ft(e.SwEvent.Error, {
 						error: n,
 						sessionId: this.sessionid
 					}, this.uuid);
 				}
 				clearReconnectToken() {
-					ht(), this.reconnectTokenVoiceSdkId = null, this.reconnectTokenCanaryRtcServer = void 0;
+					pt(), this.reconnectTokenVoiceSdkId = null, this.reconnectTokenCanaryRtcServer = void 0, this.reconnectTokenRegion = null;
 				}
 				_checkTokenExpiry() {
 					this._clearTokenExpiryTimeout();
@@ -2027,20 +2041,20 @@ var TelnyxWebRTC = (function() {
 						if ("number" != typeof i) return;
 						const n = i - Math.floor(Date.now() / 1e3);
 						if (n <= 0) return;
-						if (n <= gi.TOKEN_EXPIRY_WARNING_SECONDS) this._emitTokenExpiryWarning();
+						if (n <= vi.TOKEN_EXPIRY_WARNING_SECONDS) this._emitTokenExpiryWarning();
 						else {
-							const e = 1e3 * (n - gi.TOKEN_EXPIRY_WARNING_SECONDS);
+							const e = 1e3 * (n - vi.TOKEN_EXPIRY_WARNING_SECONDS);
 							this._tokenExpiryTimeout = setTimeout((() => {
 								this._emitTokenExpiryWarning();
 							}), e);
 						}
 					} catch (e) {
-						Ue.debug("login_token is not a decodable JWT, skipping expiry check");
+						xe.debug("login_token is not a decodable JWT, skipping expiry check");
 					}
 				}
 				_emitTokenExpiryWarning() {
-					const t = Ce(se);
-					Ut(e.SwEvent.Warning, {
+					const t = we(se);
+					Ft(e.SwEvent.Warning, {
 						warning: t,
 						sessionId: this.sessionid
 					}, this.uuid);
@@ -2051,23 +2065,23 @@ var TelnyxWebRTC = (function() {
 				login({ creds: t, onSuccess: n, onError: s } = {}) {
 					return i(this, void 0, void 0, (function* () {
 						if (this.connection && this.connection.isAlive) {
-							if (t && (void 0 !== t.login && (this.options.login = t.login), void 0 !== t.password && (this.options.password = t.password), void 0 !== t.passwd && (this.options.passwd = t.passwd), void 0 !== t.login_token && (this.options.login_token = t.login_token), void 0 !== t.userVariables && (this.options.userVariables = t.userVariables), void 0 !== t.anonymous_login && (this.options.anonymous_login = t.anonymous_login)), Xe(this.options)) return this._login({
+							if (t && (void 0 !== t.login && (this.options.login = t.login), void 0 !== t.password && (this.options.password = t.password), void 0 !== t.passwd && (this.options.passwd = t.passwd), void 0 !== t.login_token && (this.options.login_token = t.login_token), void 0 !== t.userVariables && (this.options.userVariables = t.userVariables), void 0 !== t.anonymous_login && (this.options.anonymous_login = t.anonymous_login)), ze(this.options)) return this._login({
 								type: "login",
 								onSuccess: n,
 								onError: s
 							});
-							if (Qe(this.options)) return this._login({
+							if (Xe(this.options)) return this._login({
 								type: "anonymous_login",
 								onSuccess: n,
 								onError: s
 							});
 							{
 								const t = "Invalid login options provided for authentication.";
-								Ue.error(t);
+								xe.error(t);
 								const i = Te(O, void 0, t);
-								Ut(e.SwEvent.Error, {
+								Ft(e.SwEvent.Error, {
 									error: i,
-									type: St.invalidCredentialsOptions,
+									type: Et.invalidCredentialsOptions,
 									sessionId: this.sessionid
 								}, this.uuid);
 								return;
@@ -2089,8 +2103,8 @@ var TelnyxWebRTC = (function() {
 								push_when_active: e,
 								pn_late_fanout: e
 							}), n = null !== (c = this.options.earlySdpAnswer) && void 0 !== c && c;
-							i = new ei(this.options.login, this.options.password || this.options.passwd, this.options.login_token, h, t, u, n);
-						} else i = new pi({
+							i = new ti(this.options.login, this.options.password || this.options.passwd, this.options.login_token, h, t, u, n);
+						} else i = new gi({
 							target_id: this.options.anonymous_login.target_id,
 							target_type: this.options.anonymous_login.target_type,
 							target_version_id: this.options.anonymous_login.target_version_id,
@@ -2102,7 +2116,7 @@ var TelnyxWebRTC = (function() {
 						const p = yield this.execute(i).catch(((e) => {
 							this._handleLoginError(e), n && n(e);
 						}));
-						p && (null === (d = this._registrationTimings) || void 0 === d || d.mark("login response processing started"), this.sessionid = p.sessid, this.sessionid && ut(this.sessionid), this._checkTokenExpiry(), t && t(), null === (l = this._registrationTimings) || void 0 === l || l.mark("login response processing complete"));
+						p && (null === (d = this._registrationTimings) || void 0 === d || d.mark("login response processing started"), this.sessionid = p.sessid, this.sessionid && ht(this.sessionid), this._checkTokenExpiry(), t && t(), null === (l = this._registrationTimings) || void 0 === l || l.mark("login response processing complete"));
 					}));
 				}
 				_onSocketOpen() {
@@ -2116,7 +2130,7 @@ var TelnyxWebRTC = (function() {
 						if (null == t ? void 0 : t.flushIntermediateCallReport) try {
 							t.flushIntermediateCallReport(e);
 						} catch (i) {
-							Ue.error("Failed to flush intermediate call report", {
+							xe.error("Failed to flush intermediate call report", {
 								callId: t.id,
 								flushReason: e,
 								error: i
@@ -2147,9 +2161,9 @@ var TelnyxWebRTC = (function() {
 				onNetworkClose(t) {
 					var i, n, s, o, r;
 					const a = null !== (n = null === (i = this.connection) || void 0 === i ? void 0 : i.socketGeneration) && void 0 !== n ? n : 0, c = null !== (s = null == t ? void 0 : t.socketGeneration) && void 0 !== s ? s : a;
-					if (c < a) Ue.debug(`Skipping stale onNetworkClose for socket generation ${c} (current generation is ${a})`);
+					if (c < a) xe.debug(`Skipping stale onNetworkClose for socket generation ${c} (current generation is ${a})`);
 					else if (c !== this._reconnectCountedGeneration) {
-						this._flushIntermediateCallReports(this._createSocketCloseFlushReason(t)), Ue.debug("onNetworkClose called", {
+						this._flushIntermediateCallReports(this._createSocketCloseFlushReason(t)), xe.debug("onNetworkClose called", {
 							closeCode: null == t ? void 0 : t.code,
 							closeReason: null == t ? void 0 : t.reason,
 							wasClean: null == t ? void 0 : t.wasClean,
@@ -2157,14 +2171,14 @@ var TelnyxWebRTC = (function() {
 							sessid: this.sessionid || void 0,
 							autoReconnect: this._autoReconnect,
 							reconnectAttempts: this._reconnectAttempts
-						}), this.relayProtocol && Ft(this.relayProtocol);
-						for (const e in this.subscriptions) Ft(e);
-						if (this.subscriptions = {}, this.contexts = [], clearTimeout(this._keepAliveTimeout), clearTimeout(this._reconnectTimeout), this.stopSignalingHealthMonitor(), this.sessionid && this._autoReconnect && ut(this.sessionid), this.connection && (this.connection.previousGatewayState = ""), this._autoReconnect) {
+						}), this.relayProtocol && jt(this.relayProtocol);
+						for (const e in this.subscriptions) jt(e);
+						if (this.subscriptions = {}, this.contexts = [], clearTimeout(this._keepAliveTimeout), clearTimeout(this._reconnectTimeout), this.stopSignalingHealthMonitor(), this.sessionid && this._autoReconnect && ht(this.sessionid), this.connection && (this.connection.previousGatewayState = ""), this._autoReconnect) {
 							const t = null !== (o = this.options.maxReconnectAttempts) && void 0 !== o ? o : 10;
 							if (this._reconnectCountedGeneration = c, this._reconnectAttempts += 1, t > 0 && this._reconnectAttempts > t) {
-								Ue.info(`Reconnection exhausted after ${t} attempts. Stopping automatic reconnect.`), this._reconnectAttempts = 0, this._autoReconnect = !1, this._terminateActiveCallsLocally("sdk:reconnection-exhausted");
+								xe.info(`Reconnection exhausted after ${t} attempts. Stopping automatic reconnect.`), this._reconnectAttempts = 0, this._autoReconnect = !1, this._terminateActiveCallsLocally("sdk:reconnection-exhausted");
 								const i = Te(T);
-								Ut(e.SwEvent.Error, {
+								Ft(e.SwEvent.Error, {
 									error: i,
 									sessionId: this.sessionid
 								}, this.uuid);
@@ -2174,40 +2188,40 @@ var TelnyxWebRTC = (function() {
 							null === (r = this._registrationTimings) || void 0 === r || r.mark("schedule WebSocket reconnect", {
 								delayMs: i,
 								attempt: this._reconnectAttempts
-							}), Ue.debug(`Reconnect attempt ${this._reconnectAttempts}${t > 0 ? ` of ${t}` : ""} (delay=${i}ms)`), this._reconnectTimeout = setTimeout((() => {
+							}), xe.debug(`Reconnect attempt ${this._reconnectAttempts}${t > 0 ? ` of ${t}` : ""} (delay=${i}ms)`), this._reconnectTimeout = setTimeout((() => {
 								var e;
-								null === (e = this._registrationTimings) || void 0 === e || e.mark("WebSocket reconnect timer fired"), Ue.debug("Calling connect due to network close and auto-reconnect enabled."), this.connect();
+								null === (e = this._registrationTimings) || void 0 === e || e.mark("WebSocket reconnect timer fired"), xe.debug("Calling connect due to network close and auto-reconnect enabled."), this.connect();
 							}), i);
-						} else if (Ue.debug("auto_reconnect disabled, not reconnecting", {
+						} else if (xe.debug("auto_reconnect disabled, not reconnecting", {
 							voiceSdkId: this.callReportVoiceSdkId,
 							sessid: this.sessionid || void 0,
 							intentionalClose: this._intentionalClose
 						}), !this._intentionalClose) {
-							const t = Ce(ce);
-							Ut(e.SwEvent.Warning, {
+							const t = we(ce);
+							Ft(e.SwEvent.Warning, {
 								warning: t,
 								reason: "auto_reconnect_disabled",
 								sessionId: this.sessionid
 							}, this.uuid);
 						}
 						this._intentionalClose = !1;
-					} else Ue.debug(`Skipping duplicate onNetworkClose for socket generation ${c} (already handled, reconnect attempt ${this._reconnectAttempts})`);
+					} else xe.debug(`Skipping duplicate onNetworkClose for socket generation ${c} (already handled, reconnect attempt ${this._reconnectAttempts})`);
 				}
 				_onSocketMessage(e) {}
 				_removeSubscription(e, t) {
-					this._existsSubscription(e, t) && (t ? (delete this.subscriptions[e][t], xt(e, null, t)) : (delete this.subscriptions[e], Ft(e)));
+					this._existsSubscription(e, t) && (t ? (delete this.subscriptions[e][t], Ut(e, null, t)) : (delete this.subscriptions[e], jt(e)));
 				}
 				_addSubscription(e, t = null, i) {
-					this._existsSubscription(e, i) || (this._existsSubscription(e) || (this.subscriptions[e] = {}), this.subscriptions[e][i] = {}, Ge(t) && Lt(e, t, i));
+					this._existsSubscription(e, i) || (this._existsSubscription(e) || (this.subscriptions[e] = {}), this.subscriptions[e][i] = {}, He(t) && Pt(e, t, i));
 				}
 				_existsSubscription(e, t) {
 					return !(!this.subscriptions.hasOwnProperty(e) || !(!t || t && this.subscriptions[e].hasOwnProperty(t)));
 				}
 				_attachListeners() {
-					this._detachListeners(), Ue.debug("Attaching socket event listeners"), this.on(e.SwEvent.SocketOpen, this._onSocketOpen), this.on(e.SwEvent.SocketClose, this.onNetworkClose), this.on(e.SwEvent.SocketError, this.onNetworkClose), this.on(e.SwEvent.SocketMessage, this._onSocketMessage), this.on(e.SwEvent.SocketActivity, this._onSocketActivity);
+					this._detachListeners(), xe.debug("Attaching socket event listeners"), this.on(e.SwEvent.SocketOpen, this._onSocketOpen), this.on(e.SwEvent.SocketClose, this.onNetworkClose), this.on(e.SwEvent.SocketError, this.onNetworkClose), this.on(e.SwEvent.SocketMessage, this._onSocketMessage), this.on(e.SwEvent.SocketActivity, this._onSocketActivity);
 				}
 				_detachListeners() {
-					Ue.debug("Detaching socket event listeners"), this.off(e.SwEvent.SocketOpen, this._onSocketOpen), this.off(e.SwEvent.SocketClose, this.onNetworkClose), this.off(e.SwEvent.SocketError, this.onNetworkClose), this.off(e.SwEvent.SocketMessage, this._onSocketMessage), this.off(e.SwEvent.SocketActivity, this._onSocketActivity);
+					xe.debug("Detaching socket event listeners"), this.off(e.SwEvent.SocketOpen, this._onSocketOpen), this.off(e.SwEvent.SocketClose, this.onNetworkClose), this.off(e.SwEvent.SocketError, this.onNetworkClose), this.off(e.SwEvent.SocketMessage, this._onSocketMessage), this.off(e.SwEvent.SocketActivity, this._onSocketActivity);
 				}
 				_emptyExecuteQueues() {
 					this._executeQueue.forEach((({ resolve: e, msg: t }) => {
@@ -2216,7 +2230,7 @@ var TelnyxWebRTC = (function() {
 				}
 				_closeConnection() {
 					var e, t;
-					this._idle = !0, clearTimeout(this._keepAliveTimeout), this.stopSignalingHealthMonitor(), Ue.debug("_closeConnection called", {
+					this._idle = !0, clearTimeout(this._keepAliveTimeout), this.stopSignalingHealthMonitor(), xe.debug("_closeConnection called", {
 						connected: null === (e = this.connection) || void 0 === e ? void 0 : e.connected,
 						socketGeneration: null === (t = this.connection) || void 0 === t ? void 0 : t.socketGeneration,
 						voiceSdkId: this.callReportVoiceSdkId,
@@ -2224,15 +2238,15 @@ var TelnyxWebRTC = (function() {
 					}), this.connection && this.connection.close();
 				}
 				_resetKeepAlive() {
-					!1 === this._pong && (Ue.warn("No ping/pong received, forcing PING ACK to keep alive"), this.execute(new zt(dt())).catch(((e) => {
-						Ue.debug("Keep-alive ping was not acknowledged", e);
+					!1 === this._pong && (xe.warn("No ping/pong received, forcing PING ACK to keep alive"), this.execute(new Xt(dt())).catch(((e) => {
+						xe.debug("Keep-alive ping was not acknowledged", e);
 					}))), clearTimeout(this._keepAliveTimeout), this._triggerKeepAliveTimeoutCheck();
 				}
 				_triggerKeepAliveTimeoutCheck() {
 					this._pong = !1, this._keepAliveTimeout = setTimeout((() => this._resetKeepAlive()), 35e3);
 				}
 				setPingReceived() {
-					Ue.debug("Ping received"), this._pong = !0;
+					xe.debug("Ping received"), this._pong = !0;
 				}
 				_onSocketActivity() {
 					this._signalingHealthMonitor.onSocketActivity();
@@ -2255,7 +2269,7 @@ var TelnyxWebRTC = (function() {
 					if (!t) return;
 					const i = Object.keys(t);
 					if (0 !== i.length) {
-						Ue.debug(`Locally terminating ${i.length} active call(s) (no BYE, initiator: ${e}): ${i.join(", ")}`);
+						xe.debug(`Locally terminating ${i.length} active call(s) (no BYE, initiator: ${e}): ${i.join(", ")}`);
 						for (const n of i) t[n]?.hangup({ initiator: e }, !1);
 					}
 				}
@@ -2267,17 +2281,17 @@ var TelnyxWebRTC = (function() {
 				}
 				triggerIceRestart(e) {
 					const t = this.calls, i = null == t ? void 0 : t[e];
-					if (!i) return Ue.warn(`Signaling health: cannot trigger ICE restart — call ${e} not found`), {
+					if (!i) return xe.warn(`Signaling health: cannot trigger ICE restart — call ${e} not found`), {
 						started: !1,
 						reason: "call not found"
 					};
 					const n = i.peer;
-					if (!(null == n ? void 0 : n.restartIce)) return Ue.warn(`Signaling health: cannot trigger ICE restart — no peer for call ${e}`), {
+					if (!(null == n ? void 0 : n.restartIce)) return xe.warn(`Signaling health: cannot trigger ICE restart — no peer for call ${e}`), {
 						started: !1,
 						reason: "no peer"
 					};
 					const s = n.restartIce();
-					return s.started || Ue.debug(`Signaling health: ICE restart skipped for call ${e}: ${s.reason}`), s;
+					return s.started || xe.debug(`Signaling health: ICE restart skipped for call ${e}: ${s.reason}`), s;
 				}
 				onSignalingRequestTimeout(e, t, i = "") {
 					this._signalingHealthMonitor.onRequestTimeout(e, t, i);
@@ -2292,10 +2306,10 @@ var TelnyxWebRTC = (function() {
 					this._signalingHealthMonitor.onIceRestartFailed(e);
 				}
 				static on(e, t) {
-					Lt(e, t);
+					Pt(e, t);
 				}
 				static off(e) {
-					xt(e);
+					Ut(e);
 				}
 				static uuid() {
 					return c();
@@ -2307,48 +2321,48 @@ var TelnyxWebRTC = (function() {
 					return this._autoReconnect;
 				}
 			}
-			gi.TOKEN_EXPIRY_WARNING_SECONDS = 120, gi.CALL_REPORT_UPLOAD_DRAIN_TIMEOUT_MS = 1e4;
-			const vi = (e) => navigator.mediaDevices.getUserMedia(e), mi = (e) => e && e instanceof MediaStream, fi = (t, i, n) => {
+			vi.TOKEN_EXPIRY_WARNING_SECONDS = 120, vi.CALL_REPORT_UPLOAD_DRAIN_TIMEOUT_MS = 1e4;
+			const mi = (e) => navigator.mediaDevices.getUserMedia(e), fi = (e) => e && e instanceof MediaStream, _i = (t, i, n) => {
 				if (null == t) return null;
-				const s = Ye(t);
-				if (s instanceof Promise) return s.then(((e) => fi(e, i, n)), ((e) => (Ue.error("attachMediaStream: element resolver rejected", e), null)));
-				if (!Ve(s)) return "function" == typeof t ? Ue.warn(`attachMediaStream: element resolver returned ${s} instead of an <audio> or <video> element`) : "string" == typeof t ? Ue.warn(`attachMediaStream: id "${t}" did not resolve to an <audio> or <video> element`) : Ue.warn("attachMediaStream: not an <audio> or <video> element:", t), null;
-				if (s.getAttribute("autoplay") || s.setAttribute("autoplay", "autoplay"), s.getAttribute("playsinline") || s.setAttribute("playsinline", "playsinline"), s.srcObject && s.srcObject !== i && (Ue.warn("attachMediaStream: element already has a different MediaStream attached; overwriting will disrupt the existing call. Use a per-call remoteElement (client.newCall({ remoteElement }) or call.answer({ remoteElement })) for concurrent calls."), n)) {
-					const t = Ce(ie);
-					Ut(e.SwEvent.Warning, {
+				const s = qe(t);
+				if (s instanceof Promise) return s.then(((e) => _i(e, i, n)), ((e) => (xe.error("attachMediaStream: element resolver rejected", e), null)));
+				if (!Ge(s)) return "function" == typeof t ? xe.warn(`attachMediaStream: element resolver returned ${s} instead of an <audio> or <video> element`) : "string" == typeof t ? xe.warn(`attachMediaStream: id "${t}" did not resolve to an <audio> or <video> element`) : xe.warn("attachMediaStream: not an <audio> or <video> element:", t), null;
+				if (s.getAttribute("autoplay") || s.setAttribute("autoplay", "autoplay"), s.getAttribute("playsinline") || s.setAttribute("playsinline", "playsinline"), s.srcObject && s.srcObject !== i && (xe.warn("attachMediaStream: element already has a different MediaStream attached; overwriting will disrupt the existing call. Use a per-call remoteElement (client.newCall({ remoteElement }) or call.answer({ remoteElement })) for concurrent calls."), n)) {
+					const t = we(ie);
+					Ft(e.SwEvent.Warning, {
 						warning: t,
 						callId: n.callId,
 						sessionId: n.sessionId
 					}, n.eventTarget);
 				}
 				return s.srcObject = i, s;
-			}, _i = (e, t) => {
-				const i = Ye(e);
+			}, yi = (e, t) => {
+				const i = qe(e);
 				if (i) {
 					if (t && i.srcObject !== t) return;
 					i.srcObject = null;
 				}
-			}, yi = (e, t) => i(void 0, void 0, void 0, (function* () {
-				const i = Ye(e);
-				if (null === i) return Ue.info("No HTMLMediaElement to attach the speakerId"), !1;
-				if ("string" != typeof t) return Ue.info(`Invalid speaker deviceId: '${t}'`), !1;
+			}, bi = (e, t) => i(void 0, void 0, void 0, (function* () {
+				const i = qe(e);
+				if (null === i) return xe.info("No HTMLMediaElement to attach the speakerId"), !1;
+				if ("string" != typeof t) return xe.info(`Invalid speaker deviceId: '${t}'`), !1;
 				try {
 					return yield i.setSinkId(t), !0;
 				} catch (e) {
 					return !1;
 				}
-			})), bi = (e) => {
+			})), Si = (e) => {
 				e && "live" === e.readyState && e.stop();
-			}, Si = (e) => {
-				mi(e) && e.getTracks().forEach(bi), e = null;
+			}, Ei = (e) => {
+				fi(e) && e.getTracks().forEach(Si), e = null;
 			}, Ii = (e) => i(void 0, void 0, void 0, (function* () {
-				Ue.info("RTCService.getUserMedia", e);
+				xe.info("RTCService.getUserMedia", e);
 				const { audio: t, video: i } = e;
 				if (!t && !i) return null;
 				try {
-					return yield vi(e);
+					return yield mi(e);
 				} catch (t) {
-					if (Ue.error("getUserMedia error: ", t), ((e) => "NotReadableError" === e.name || "NotFoundError" === e.name || "OverconstrainedError" === e.name)(t)) {
+					if (xe.error("getUserMedia error: ", t), ((e) => "NotReadableError" === e.name || "NotFoundError" === e.name || "OverconstrainedError" === e.name)(t)) {
 						const i = ((e) => {
 							const { audio: t, video: i } = e;
 							let n = !1, s = t, o = i;
@@ -2368,24 +2382,24 @@ var TelnyxWebRTC = (function() {
 							} : null;
 						})(e);
 						if (i) {
-							Ue.warn("Device not found or not readable, falling back to default device");
+							xe.warn("Device not found or not readable, falling back to default device");
 							try {
-								return yield vi(i);
+								return yield mi(i);
 							} catch (e) {
-								throw Ue.error("Fallback getUserMedia also failed: ", e), t;
+								throw xe.error("Fallback getUserMedia also failed: ", e), t;
 							}
 						}
 					}
 					throw t;
 				}
-			})), Ei = (e = null, t = !1) => i(void 0, void 0, void 0, (function* () {
+			})), wi = (e = null, t = !1) => i(void 0, void 0, void 0, (function* () {
 				let i = [];
 				const n = yield navigator.mediaDevices.getUserMedia(((e = null) => ({
-					audio: !e || e === Tt.AudioIn || e === Tt.AudioOut,
-					video: !e || e === Tt.Video
-				}))(e)).catch(((e) => (Ue.error(e), null)));
+					audio: !e || e === Rt.AudioIn || e === Rt.AudioOut,
+					video: !e || e === Rt.Video
+				}))(e)).catch(((e) => (xe.error(e), null)));
 				if (n) {
-					if (Si(n), i = yield navigator.mediaDevices.enumerateDevices(), e && (i = i.filter(((t) => t.kind === e))), !0 === t) return i;
+					if (Ei(n), i = yield navigator.mediaDevices.enumerateDevices(), e && (i = i.filter(((t) => t.kind === e))), !0 === t) return i;
 					const s = [];
 					i = i.filter(((e) => {
 						if (!e.groupId) return !0;
@@ -2400,33 +2414,33 @@ var TelnyxWebRTC = (function() {
 				[640, 480],
 				[1280, 720],
 				[1920, 1080]
-			], wi = (e, t, n) => i(void 0, void 0, void 0, (function* () {
-				const i = yield Ei(n, !0);
+			], ki = (e, t, n) => i(void 0, void 0, void 0, (function* () {
+				const i = yield wi(n, !0);
 				for (let n = 0; n < i.length; n++) {
 					const { deviceId: s, label: o } = i[n];
 					if (e === s || t === o) return s;
 				}
 				return null;
-			})), ki = (e) => {
+			})), Ti = (e) => {
 				const t = navigator.mediaDevices.getSupportedConstraints();
 				Object.keys(e).map(((i) => {
 					t.hasOwnProperty(i) && null !== e[i] && void 0 !== e[i] || delete e[i];
 				}));
-			}, Ti = (e) => e ? {
+			}, Ri = (e) => e ? {
 				id: e.id,
 				kind: e.kind,
 				enabled: e.enabled,
 				muted: e.muted,
 				readyState: e.readyState
-			} : null, Ri = (e) => {
+			} : null, Ai = (e) => {
 				var t, i, n, s, o, r;
 				if (!e) return [];
-				return (null !== (i = null === (t = e.getTracks) || void 0 === t ? void 0 : t.call(e)) && void 0 !== i ? i : [...null !== (s = null === (n = e.getAudioTracks) || void 0 === n ? void 0 : n.call(e)) && void 0 !== s ? s : [], ...null !== (r = null === (o = e.getVideoTracks) || void 0 === o ? void 0 : o.call(e)) && void 0 !== r ? r : []]).map(((e) => Ti(e)));
-			}, Ai = (e, t) => {
+				return (null !== (i = null === (t = e.getTracks) || void 0 === t ? void 0 : t.call(e)) && void 0 !== i ? i : [...null !== (s = null === (n = e.getAudioTracks) || void 0 === n ? void 0 : n.call(e)) && void 0 !== s ? s : [], ...null !== (r = null === (o = e.getVideoTracks) || void 0 === o ? void 0 : o.call(e)) && void 0 !== r ? r : []]).map(((e) => Ri(e)));
+			}, Oi = (e, t) => {
 				if (!e) return !1;
-				const { subscribed: i, alreadySubscribed: n } = Oi(e);
+				const { subscribed: i, alreadySubscribed: n } = Di(e);
 				return i.includes(t) || n.includes(t);
-			}, Oi = (e) => {
+			}, Di = (e) => {
 				const t = {
 					subscribed: [],
 					alreadySubscribed: [],
@@ -2437,8 +2451,8 @@ var TelnyxWebRTC = (function() {
 				return Object.keys(t).forEach(((i) => {
 					t[i] = e[`${i}Channels`] || [];
 				})), t;
-			}, Di = (e, t = null, i = null) => {
-				if (!mi(e)) return null;
+			}, Ni = (e, t = null, i = null) => {
+				if (!fi(e)) return null;
 				let n = [];
 				switch (t) {
 					case "audio":
@@ -2462,12 +2476,12 @@ var TelnyxWebRTC = (function() {
 						default: e.enabled = !e.enabled;
 					}
 				}));
-			}, Ni = (e) => {
-				Di(e, "audio", !0);
 			}, Mi = (e) => {
-				Di(e, "audio", !1);
+				Ni(e, "audio", !0);
+			}, Li = (e) => {
+				Ni(e, "audio", !1);
 			};
-			function Li() {
+			function Pi() {
 				try {
 					const { browserInfo: e, name: t, version: i, supportAudio: n, supportVideo: s } = function() {
 						if (!window || !window.navigator || !window.navigator.userAgent) throw new Error("You should use @telnyx/webrtc in a web browser such as Chrome|Firefox|Safari");
@@ -2530,8 +2544,8 @@ var TelnyxWebRTC = (function() {
 					return e.message;
 				}
 			}
-			var Pi;
-			function xi(e, t) {
+			var xi;
+			function Ui(e, t) {
 				const i = document.getElementById(t);
 				if (i) return i;
 				if (e && t) {
@@ -2540,14 +2554,14 @@ var TelnyxWebRTC = (function() {
 				}
 				return null;
 			}
-			function Ui(e) {
+			function Fi(e) {
 				e && (e._playFulfilled = !1, e._promise = e.play(), e._promise.then((() => {
 					e._playFulfilled = !0;
 				})).catch(((t) => {
-					Ue.error("playAudio", t), e._playFulfilled = !0;
+					xe.error("playAudio", t), e._playFulfilled = !0;
 				})));
 			}
-			function Fi(e) {
+			function ji(e) {
 				e && (e._playFulfilled ? (e.pause(), e.currentTime = 0) : e._promise && e._promise.then ? e._promise.then((() => {
 					e.pause(), e.currentTime = 0;
 				})) : setTimeout((() => {
@@ -2556,7 +2570,7 @@ var TelnyxWebRTC = (function() {
 			}
 			(function(e) {
 				e.not_supported = "not supported", e.full = "full", e.partial = "partial";
-			})(Pi || (Pi = {}));
+			})(xi || (xi = {}));
 			const $i = (e) => {
 				const t = [], i = [];
 				return e && 0 !== e.length ? (e.forEach(((e) => {
@@ -2570,7 +2584,7 @@ var TelnyxWebRTC = (function() {
 					videoCodecs: i
 				};
 			};
-			class ji extends Vt {
+			class Bi extends qt {
 				constructor(e, t) {
 					super(), this.method = "ai_conversation", this.buildRequest({
 						method: this.method,
@@ -2593,7 +2607,7 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Bi extends Vt {
+			class Wi extends qt {
 				constructor(e) {
 					super(), this.method = "ai_conversation", this.buildNotification({
 						method: this.method,
@@ -2618,12 +2632,12 @@ var TelnyxWebRTC = (function() {
 						level: "debug",
 						maxEntries: 1e3
 					}, this.callStartTime = /* @__PURE__ */ new Date(), this._lastIntermediateFlushTime = this.callStartTime, this.logCollectorOptions.enabled && (this.logCollector = function(e) {
-						return new Pe(e);
-					}(this.logCollectorOptions), this.logCollector.start(), n = this.logCollector, xe = n);
+						return new Le(e);
+					}(this.logCollectorOptions), this.logCollector.start(), n = this.logCollector, Pe = n);
 				}
 				start(e) {
 					var t, i;
-					this.options.enabled && (this.peerConnection = e, this.intervalStartTime = /* @__PURE__ */ new Date(), this._lastIntermediateFlushTime = this.intervalStartTime, this._stopped = !1, Ue.info("CallReportCollector: Starting stats collection", {
+					this.options.enabled && (this.peerConnection = e, this.intervalStartTime = /* @__PURE__ */ new Date(), this._lastIntermediateFlushTime = this.intervalStartTime, this._stopped = !1, xe.info("CallReportCollector: Starting stats collection", {
 						interval: this.options.interval,
 						initialInterval: Hi.INITIAL_COLLECTION_INTERVAL_MS,
 						logCollectorActive: null !== (i = null === (t = this.logCollector) || void 0 === t ? void 0 : t.isActive()) && void 0 !== i && i
@@ -2634,7 +2648,7 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						this._stopped = !0, this.intervalId && (clearTimeout(this.intervalId), this.intervalId = null), this.callEndTime = /* @__PURE__ */ new Date(), this.peerConnection && this.intervalStartTime && (yield this._collectStats(!0));
 						const i = null !== (t = null === (e = this.logCollector) || void 0 === e ? void 0 : e.getLogCount()) && void 0 !== t ? t : 0;
-						this.logCollector && this.logCollector.stop(), Ue.info("CallReportCollector: Stopped stats collection", {
+						this.logCollector && this.logCollector.stop(), xe.info("CallReportCollector: Stopped stats collection", {
 							totalIntervals: this.statsBuffer.length,
 							totalLogs: i,
 							duration: this.callEndTime.getTime() - this.callStartTime.getTime()
@@ -2644,7 +2658,7 @@ var TelnyxWebRTC = (function() {
 				flush(e, t) {
 					var i, n, s, o;
 					const r = this._getRegistrationTimingLog(), a = this.statsBuffer.length, c = null !== (n = null === (i = this.logCollector) || void 0 === i ? void 0 : i.getLogCount()) && void 0 !== n ? n : 0, d = "socket-close" === (null == t ? void 0 : t.type) || "socket-error" === (null == t ? void 0 : t.type), l = a > 0 || c > 0 || d || !!r;
-					if (this._flushing || !l) return Ue.debug("CallReportCollector: Skipping intermediate flush", {
+					if (this._flushing || !l) return xe.debug("CallReportCollector: Skipping intermediate flush", {
 						reason: this._flushing ? "already-flushing" : "no-stats-or-logs",
 						flushReason: t,
 						statsIntervals: a,
@@ -2664,7 +2678,7 @@ var TelnyxWebRTC = (function() {
 							}),
 							stats: n
 						}, a.length > 0 ? { logs: a } : {}), { segment: i }), t ? { flushReason: t } : {});
-						return Ue.info("CallReportCollector: Flushed intermediate segment", {
+						return xe.info("CallReportCollector: Flushed intermediate segment", {
 							segment: i,
 							intervals: n.length,
 							logEntries: a.length,
@@ -2679,8 +2693,8 @@ var TelnyxWebRTC = (function() {
 					var o, r, a;
 					return i(this, void 0, void 0, (function* () {
 						const i = this._withRegistrationTiming(null !== (r = null === (o = this.logCollector) || void 0 === o ? void 0 : o.getLogs()) && void 0 !== r ? r : [], this._getRegistrationTimingLog()), c = i && i.length > 0;
-						if (!this.options.enabled) return void Ue.info("CallReportCollector: Skipping report — call reports disabled");
-						if (0 === this.statsBuffer.length && !c) return void Ue.info("CallReportCollector: Skipping report — no stats or logs collected");
+						if (!this.options.enabled) return void xe.info("CallReportCollector: Skipping report — call reports disabled");
+						if (0 === this.statsBuffer.length && !c) return void xe.info("CallReportCollector: Skipping report — no stats or logs collected");
 						const d = this._segmentIndex > 0, l = this._segmentIndex, u = Object.assign(Object.assign({
 							summary: Object.assign(Object.assign({}, e), {
 								durationSeconds: this.callEndTime && this.callStartTime ? (this.callEndTime.getTime() - this.callStartTime.getTime()) / 1e3 : void 0,
@@ -2717,7 +2731,7 @@ var TelnyxWebRTC = (function() {
 					var a, c;
 					return i(this, void 0, void 0, (function* () {
 						const i = new URL(n), d = `${i.protocol.replace(/^ws/, "http")}//${i.host}/call_report`, l = o ? "final report" : `intermediate segment ${e.segment}`;
-						Ue.info(`CallReportCollector: Posting ${l}`, {
+						xe.info(`CallReportCollector: Posting ${l}`, {
 							endpoint: d,
 							intervals: e.stats.length,
 							logEntries: null !== (c = null === (a = e.logs) || void 0 === a ? void 0 : a.length) && void 0 !== c ? c : 0,
@@ -2739,29 +2753,29 @@ var TelnyxWebRTC = (function() {
 									headers: u,
 									body: h
 								}, p ? { keepalive: !0 } : {}));
-								if (t.ok) return void Ue.info(`CallReportCollector: Successfully posted ${l}`, {
+								if (t.ok) return void xe.info(`CallReportCollector: Successfully posted ${l}`, {
 									attempt: e + 1,
 									status: t.status
 								});
 								{
 									const i = yield t.text();
-									g = /* @__PURE__ */ new Error(`Call report POST failed with status ${t.status}`), Ue.error(`CallReportCollector: Failed to post ${l}`, {
+									g = /* @__PURE__ */ new Error(`Call report POST failed with status ${t.status}`), xe.error(`CallReportCollector: Failed to post ${l}`, {
 										attempt: e + 1,
 										status: t.status,
 										error: i
 									});
 								}
 							} catch (t) {
-								g = t, Ue.warn(`CallReportCollector: Network error posting ${l}`, {
+								g = t, xe.warn(`CallReportCollector: Network error posting ${l}`, {
 									attempt: e + 1,
 									error: t
 								});
 							}
 							const t = Hi.RETRY_DELAYS_MS[e];
 							if (void 0 === t) break;
-							Ue.info(`CallReportCollector: Retrying ${l} in ${t}ms`, { attempt: e + 2 }), yield new Promise(((e) => setTimeout(e, t)));
+							xe.info(`CallReportCollector: Retrying ${l} in ${t}ms`, { attempt: e + 2 }), yield new Promise(((e) => setTimeout(e, t)));
 						}
-						throw Ue.error(`CallReportCollector: Exhausted retries posting ${l}`, { error: g }), g instanceof Error ? g : /* @__PURE__ */ new Error("Call report POST failed after retries");
+						throw xe.error(`CallReportCollector: Exhausted retries posting ${l}`, { error: g }), g instanceof Error ? g : /* @__PURE__ */ new Error("Call report POST failed after retries");
 					}));
 				}
 				getStatsBuffer() {
@@ -2772,8 +2786,8 @@ var TelnyxWebRTC = (function() {
 					if (this.statsBuffer.length < 2) return !1;
 					const m = this.statsBuffer[this.statsBuffer.length - 1], f = this.statsBuffer[this.statsBuffer.length - 2], _ = null === (e = m.ice) || void 0 === e ? void 0 : e.local;
 					if (!("vpn" === (null == _ ? void 0 : _.networkType) && "relay" !== (null == _ ? void 0 : _.candidateType))) return !1;
-					const y = !1 === (null === (t = m.ice) || void 0 === t ? void 0 : t.writable), b = "disconnected" === (null === (i = m.transport) || void 0 === i ? void 0 : i.iceState) || "failed" === (null === (n = m.transport) || void 0 === n ? void 0 : n.iceState), S = this._positiveDelta(null === (s = m.ice) || void 0 === s ? void 0 : s.requestsSent, null === (o = f.ice) || void 0 === o ? void 0 : o.requestsSent), I = this._positiveDelta(null === (r = m.ice) || void 0 === r ? void 0 : r.responsesReceived, null === (a = f.ice) || void 0 === a ? void 0 : a.responsesReceived), E = S > 0 && 0 === I, C = this._positiveDelta(null === (d = null === (c = m.audio) || void 0 === c ? void 0 : c.outbound) || void 0 === d ? void 0 : d.bytesSent, null === (u = null === (l = f.audio) || void 0 === l ? void 0 : l.outbound) || void 0 === u ? void 0 : u.bytesSent), w = this._positiveDelta(null === (p = null === (h = m.audio) || void 0 === h ? void 0 : h.inbound) || void 0 === p ? void 0 : p.bytesReceived, null === (v = null === (g = f.audio) || void 0 === g ? void 0 : g.inbound) || void 0 === v ? void 0 : v.bytesReceived);
-					return y || b || E || C > 0 && 0 === w;
+					const y = !1 === (null === (t = m.ice) || void 0 === t ? void 0 : t.writable), b = "disconnected" === (null === (i = m.transport) || void 0 === i ? void 0 : i.iceState) || "failed" === (null === (n = m.transport) || void 0 === n ? void 0 : n.iceState), S = this._positiveDelta(null === (s = m.ice) || void 0 === s ? void 0 : s.requestsSent, null === (o = f.ice) || void 0 === o ? void 0 : o.requestsSent), E = this._positiveDelta(null === (r = m.ice) || void 0 === r ? void 0 : r.responsesReceived, null === (a = f.ice) || void 0 === a ? void 0 : a.responsesReceived), I = S > 0 && 0 === E, w = this._positiveDelta(null === (d = null === (c = m.audio) || void 0 === c ? void 0 : c.outbound) || void 0 === d ? void 0 : d.bytesSent, null === (u = null === (l = f.audio) || void 0 === l ? void 0 : l.outbound) || void 0 === u ? void 0 : u.bytesSent), C = this._positiveDelta(null === (p = null === (h = m.audio) || void 0 === h ? void 0 : h.inbound) || void 0 === p ? void 0 : p.bytesReceived, null === (v = null === (g = f.audio) || void 0 === g ? void 0 : g.inbound) || void 0 === v ? void 0 : v.bytesReceived);
+					return y || b || I || w > 0 && 0 === C;
 				}
 				getLogs() {
 					var e, t;
@@ -2786,7 +2800,7 @@ var TelnyxWebRTC = (function() {
 					this._lastLocalAudioTrackSnapshotJson = null, this.logCollector && (this.logCollector.clear(), this.logCollector = null);
 				}
 				setHeld(e) {
-					this._isHeld !== e && (this._isHeld = e, this._trackBreach(B, !1), this._trackBreach(H, !1));
+					this._isHeld !== e && (this._isHeld = e, this._trackBreach(B, !1), this._trackBreach(W, !1));
 				}
 				_scheduleNextCollection() {
 					if (this._stopped || !this.peerConnection || !this.intervalStartTime || this.intervalId) return;
@@ -2869,17 +2883,17 @@ var TelnyxWebRTC = (function() {
 								currentRoundTripTime: l.currentRoundTripTime,
 								requestsSent: l.requestsSent,
 								responsesReceived: l.responsesReceived
-							}, f ? { local: f } : {}), _ ? { remote: _ } : {}), null !== this.previousCandidatePairSnapshot && l.id !== this.previousCandidatePairSnapshot.id && (Ue.debug("CallReportCollector: ICE candidate pair changed mid-call", {
+							}, f ? { local: f } : {}), _ ? { remote: _ } : {}), null !== this.previousCandidatePairSnapshot && l.id !== this.previousCandidatePairSnapshot.id && (xe.debug("CallReportCollector: ICE candidate pair changed mid-call", {
 								previous: this.previousCandidatePairSnapshot,
 								current: y
 							}), this._emitWarning(Q)), this.previousCandidatePairSnapshot = y), o && (b = this._getLocalAudioTrackSnapshot(), S = this._getOutboundAudioSourceStats(i, o)), this._logLocalAudioTrackSnapshot(b, S), this.previousStats.timestamp = s.getTime();
-							const I = s.getTime() - this.intervalStartTime.getTime(), E = this._collectionIntervalFor();
-							if (e || I >= E) {
+							const E = s.getTime() - this.intervalStartTime.getTime(), I = this._collectionIntervalFor();
+							if (e || E >= I) {
 								const e = this._createStatsEntry(this.intervalStartTime, s, o, r, l, f, _, h, b, S, a, c, d, v, m);
-								this.statsBuffer.push(e), this.statsBuffer.length > this.MAX_BUFFER_SIZE && (this.statsBuffer.shift(), Ue.warn("CallReportCollector: Buffer size limit reached, removing oldest entry")), this._checkQualityWarnings(e, r), this._requestIntermediateFlushIfNeeded(s), this.intervalStartTime = s, this._resetIntervalAccumulators();
+								this.statsBuffer.push(e), this.statsBuffer.length > this.MAX_BUFFER_SIZE && (this.statsBuffer.shift(), xe.warn("CallReportCollector: Buffer size limit reached, removing oldest entry")), this._checkQualityWarnings(e, r), this._requestIntermediateFlushIfNeeded(s), this.intervalStartTime = s, this._resetIntervalAccumulators();
 							}
 						} catch (e) {
-							Ue.error("CallReportCollector: Error collecting stats", { error: e });
+							xe.error("CallReportCollector: Error collecting stats", { error: e });
 						}
 					}));
 				}
@@ -2891,11 +2905,11 @@ var TelnyxWebRTC = (function() {
 					var t, i;
 					const n = this.statsBuffer.length, s = null !== (i = null === (t = this.logCollector) || void 0 === t ? void 0 : t.getLogCount()) && void 0 !== i ? i : 0;
 					if (!this.onFlushNeeded || this._flushing) return;
-					if (0 === n && 0 === s) return void Ue.debug("CallReportCollector: Skipping intermediate flush request — no stats or logs buffered");
+					if (0 === n && 0 === s) return void xe.debug("CallReportCollector: Skipping intermediate flush request — no stats or logs buffered");
 					const o = this._getIntermediateReportInterval(), r = e.getTime() - this._lastIntermediateFlushTime.getTime();
 					let a = null;
 					if (n >= Hi.STATS_FLUSH_THRESHOLD || s >= Hi.LOGS_FLUSH_THRESHOLD ? a = "buffer-limit" : o > 0 && r >= o && (a = "safety-interval"), a) {
-						Ue.info("CallReportCollector: Requesting intermediate report flush", {
+						xe.info("CallReportCollector: Requesting intermediate report flush", {
 							reason: a,
 							statsIntervals: n,
 							logEntries: s,
@@ -2904,7 +2918,7 @@ var TelnyxWebRTC = (function() {
 						try {
 							this.onFlushNeeded();
 						} catch (e) {
-							Ue.error("CallReportCollector: onFlushNeeded callback error", { error: e });
+							xe.error("CallReportCollector: onFlushNeeded callback error", { error: e });
 						}
 					}
 				}
@@ -2923,15 +2937,15 @@ var TelnyxWebRTC = (function() {
 					}
 					if (this._trackBreach(x, void 0 !== f && f > Hi.THRESHOLD_RTT_MS), this._trackBreach(U, void 0 !== _ && _ > Hi.THRESHOLD_JITTER_MS), this._trackBreach(F, void 0 !== y && y > Hi.THRESHOLD_PACKET_LOSS_PCT), this._trackLowLocalAudio(e), this._isHeld ? this._trackBreach(B, !1) : this._trackLowInboundAudio(e), void 0 !== f && void 0 !== _ && void 0 !== y) {
 						const e = 93.2 - .11 * _ - 2.5 * y - .01 * (1e3 * f), t = Math.max(1, Math.min(4.5, 1 + .035 * e + e * (e - 60) * (100 - e) * 7e-6));
-						this._trackBreach($, t < Hi.THRESHOLD_MOS);
-					} else this._trackBreach($, !1);
+						this._trackBreach(j, t < Hi.THRESHOLD_MOS);
+					} else this._trackBreach(j, !1);
 					if (void 0 !== (null === (c = null === (a = e.audio) || void 0 === a ? void 0 : a.inbound) || void 0 === c ? void 0 : c.bytesReceived)) {
 						const t = null === (u = null === (l = null === (d = this._previousStatsEntryForWarnings) || void 0 === d ? void 0 : d.audio) || void 0 === l ? void 0 : l.inbound) || void 0 === u ? void 0 : u.bytesReceived, i = e.audio.inbound.bytesReceived;
-						this._trackBreach(H, !this._isHeld && void 0 !== t && i - t == 0);
+						this._trackBreach(W, !this._isHeld && void 0 !== t && i - t == 0);
 					}
 					if (void 0 !== (null === (p = null === (h = e.audio) || void 0 === h ? void 0 : h.outbound) || void 0 === p ? void 0 : p.bytesSent)) {
 						const t = null === (m = null === (v = null === (g = this._previousStatsEntryForWarnings) || void 0 === g ? void 0 : g.audio) || void 0 === v ? void 0 : v.outbound) || void 0 === m ? void 0 : m.bytesSent, i = e.audio.outbound.bytesSent;
-						this._trackBreach(W, void 0 !== t && i - t == 0);
+						this._trackBreach(H, void 0 !== t && i - t == 0);
 					}
 					this._previousStatsEntryForWarnings = e;
 				}
@@ -2939,11 +2953,11 @@ var TelnyxWebRTC = (function() {
 					var t;
 					const i = null === (t = e.audio) || void 0 === t ? void 0 : t.outbound, n = null == i ? void 0 : i.audioLevelAvg, s = null == i ? void 0 : i.localTrack;
 					if (void 0 === n || !1 === (null == s ? void 0 : s.enabled) || !0 === (null == s ? void 0 : s.muted)) return void this._resetLowLocalAudioWarning();
-					if (!(n <= Hi.THRESHOLD_LOCAL_AUDIO_LEVEL)) return this._hasConfirmedLocalAudio = !0, this._confirmedLocalAudioSilenceMs = 0, void this._trackBreach(j, !1);
-					this._hasConfirmedLocalAudio ? (this._confirmedLocalAudioSilenceMs += this._getStatsIntervalDurationMs(e), this._confirmedLocalAudioSilenceMs >= Hi.CONFIRMED_LOCAL_AUDIO_SILENCE_MS && this._emitWarningOncePerEpisode(j)) : this._trackBreach(j, !0);
+					if (!(n <= Hi.THRESHOLD_LOCAL_AUDIO_LEVEL)) return this._hasConfirmedLocalAudio = !0, this._confirmedLocalAudioSilenceMs = 0, void this._trackBreach($, !1);
+					this._hasConfirmedLocalAudio ? (this._confirmedLocalAudioSilenceMs += this._getStatsIntervalDurationMs(e), this._confirmedLocalAudioSilenceMs >= Hi.CONFIRMED_LOCAL_AUDIO_SILENCE_MS && this._emitWarningOncePerEpisode($)) : this._trackBreach($, !0);
 				}
 				_resetLowLocalAudioWarning() {
-					this._confirmedLocalAudioSilenceMs = 0, this._trackBreach(j, !1);
+					this._confirmedLocalAudioSilenceMs = 0, this._trackBreach($, !1);
 				}
 				_getStatsIntervalDurationMs(e) {
 					const t = new Date(e.intervalStartUtc).getTime(), i = new Date(e.intervalEndUtc).getTime() - t;
@@ -2972,10 +2986,10 @@ var TelnyxWebRTC = (function() {
 				_emitWarning(e) {
 					var t;
 					try {
-						const i = Ce(e);
-						Ue.warn(`CallReportCollector: warning ${i.code}: ${i.message}`), null === (t = this.onWarning) || void 0 === t || t.call(this, i);
+						const i = we(e);
+						xe.warn(`CallReportCollector: warning ${i.code}: ${i.message}`), null === (t = this.onWarning) || void 0 === t || t.call(this, i);
 					} catch (t) {
-						Ue.error(`CallReportCollector: Failed to emit warning ${e}`, { error: t });
+						xe.error(`CallReportCollector: Failed to emit warning ${e}`, { error: t });
 					}
 				}
 				_createStatsEntry(e, t, i, n, s, o, r, a, c, d, l, u, h, p, g) {
@@ -3056,12 +3070,12 @@ var TelnyxWebRTC = (function() {
 					return v;
 				}
 				_resolveCandidate(e, t) {
-					if (!t) return void Ue.debug("CallReportCollector: candidateId is empty, skipping resolve");
+					if (!t) return void xe.debug("CallReportCollector: candidateId is empty, skipping resolve");
 					const i = e.get(t);
-					if (!i) return void Ue.debug("CallReportCollector: candidate not found in stats report", { candidateId: t });
+					if (!i) return void xe.debug("CallReportCollector: candidate not found in stats report", { candidateId: t });
 					const n = {};
 					if (void 0 !== i.id && (n.id = i.id), void 0 !== i.address ? n.address = i.address : void 0 !== i.ip && (n.address = i.ip), void 0 !== i.port && (n.port = i.port), void 0 !== i.candidateType && (n.candidateType = i.candidateType), void 0 !== i.protocol && (n.protocol = i.protocol), void 0 !== i.networkType && (n.networkType = i.networkType), void 0 !== i.url && (n.url = i.url), void 0 !== i.relayProtocol && (n.relayProtocol = i.relayProtocol), 0 !== Object.keys(n).length) return n;
-					Ue.debug("CallReportCollector: candidate report has no usable fields", { candidateId: t });
+					xe.debug("CallReportCollector: candidate report has no usable fields", { candidateId: t });
 				}
 				_getCodec(e, t) {
 					if (!t) return;
@@ -3112,7 +3126,7 @@ var TelnyxWebRTC = (function() {
 						}, Object.keys(o).length > 0 ? { settings: o } : {}));
 						return Object.keys(r).length > 0 ? r : void 0;
 					} catch (e) {
-						Ue.debug("CallReportCollector: unable to snapshot local audio track", { error: e });
+						xe.debug("CallReportCollector: unable to snapshot local audio track", { error: e });
 						return;
 					}
 				}
@@ -3133,7 +3147,7 @@ var TelnyxWebRTC = (function() {
 				_logLocalAudioTrackSnapshot(e, t) {
 					if (!e || 0 === Object.keys(e).length) return;
 					const i = this._stableStringify(e);
-					i !== this._lastLocalAudioTrackSnapshotJson && (this._lastLocalAudioTrackSnapshotJson = i, Ue.debug("CallReportCollector: local audio track snapshot", {
+					i !== this._lastLocalAudioTrackSnapshotJson && (this._lastLocalAudioTrackSnapshotJson = i, xe.debug("CallReportCollector: local audio track snapshot", {
 						localTrack: e,
 						mediaSource: t
 					}));
@@ -3199,7 +3213,7 @@ var TelnyxWebRTC = (function() {
 				1e3,
 				2e3
 			], Hi.KEEPALIVE_BODY_LIMIT_BYTES = 61440;
-			class Wi {
+			class Gi {
 				constructor(e, t) {
 					this._buffers = {
 						local: [],
@@ -3217,11 +3231,11 @@ var TelnyxWebRTC = (function() {
 				}
 				start(e, t) {
 					if (!this.options.enabled || this._started) return;
-					if ("function" != typeof MediaStreamTrackProcessor) return Ue.warn("CallRecorder: MediaStreamTrackProcessor unavailable — recording disabled for this call"), this._emitWarning(G), void (this._started = !0);
+					if ("function" != typeof MediaStreamTrackProcessor) return xe.warn("CallRecorder: MediaStreamTrackProcessor unavailable — recording disabled for this call"), this._emitWarning(G), void (this._started = !0);
 					const i = this.options.tracks || ["local", "remote"];
 					let n = 0;
-					if (i.includes("local") && e && (this._attach(e, "local"), n++), i.includes("remote") && t && (this._attach(t, "remote"), n++), 0 === n) return Ue.info("CallRecorder: no audio tracks available to record — recording idle for this call", { callId: this.callContext.callId }), void (this._started = !0);
-					this._startedAt = /* @__PURE__ */ new Date(), this._started = !0, this._scheduleFlush(), Ue.info("CallRecorder: started", {
+					if (i.includes("local") && e && (this._attach(e, "local"), n++), i.includes("remote") && t && (this._attach(t, "remote"), n++), 0 === n) return xe.info("CallRecorder: no audio tracks available to record — recording idle for this call", { callId: this.callContext.callId }), void (this._started = !0);
+					this._startedAt = /* @__PURE__ */ new Date(), this._started = !0, this._scheduleFlush(), xe.info("CallRecorder: started", {
 						callId: this.callContext.callId,
 						tracksAttached: n,
 						flushIntervalMs: this._flushIntervalMs(),
@@ -3229,7 +3243,7 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 				stop() {
-					this._stopped || (this._stopped = !0, this._clearFlushTimer(), this._cancelReaders(), this._endedAt = /* @__PURE__ */ new Date(), Ue.info("CallRecorder: stopped", {
+					this._stopped || (this._stopped = !0, this._clearFlushTimer(), this._cancelReaders(), this._endedAt = /* @__PURE__ */ new Date(), xe.info("CallRecorder: stopped", {
 						callId: this.callContext.callId,
 						packetsBuffered: this._buffers.local.length + this._buffers.remote.length
 					}));
@@ -3237,9 +3251,9 @@ var TelnyxWebRTC = (function() {
 				postFinalReport() {
 					return i(this, void 0, void 0, (function* () {
 						if (!this.options.enabled) return;
-						if (this.stop(), !this._startedAt) return void Ue.debug("CallRecorder: postFinalReport skipped — never started");
+						if (this.stop(), !this._startedAt) return void xe.debug("CallRecorder: postFinalReport skipped — never started");
 						const e = this._resolveEndpointFromContext();
-						if (!e) return void Ue.debug("CallRecorder: postFinalReport skipped — no host available");
+						if (!e) return void xe.debug("CallRecorder: postFinalReport skipped — no host available");
 						const t = this.options.tracks || ["local", "remote"], i = this._startedAt, n = this._endedAt || /* @__PURE__ */ new Date(), s = t.flatMap(((e) => {
 							const t = this._drain(e);
 							if (0 === t.length) return [];
@@ -3248,7 +3262,7 @@ var TelnyxWebRTC = (function() {
 								envelope: s,
 								bodyBytes: JSON.stringify(s).length
 							}];
-						})), o = s.reduce(((e, t) => e + t.bodyBytes), 0) <= Wi.KEEPALIVE_BODY_LIMIT_BYTES, r = (yield Promise.allSettled(s.map((({ envelope: t }) => this._postRecording(e, t, o))))).find(((e) => "rejected" === e.status));
+						})), o = s.reduce(((e, t) => e + t.bodyBytes), 0) <= Gi.KEEPALIVE_BODY_LIMIT_BYTES, r = (yield Promise.allSettled(s.map((({ envelope: t }) => this._postRecording(e, t, o))))).find(((e) => "rejected" === e.status));
 						if (r) throw r.reason;
 					}));
 				}
@@ -3287,14 +3301,14 @@ var TelnyxWebRTC = (function() {
 									this._onFrame(t, i);
 								}
 							} catch (e) {
-								this._stopped || Ue.warn("CallRecorder: reader loop error", {
+								this._stopped || xe.warn("CallRecorder: reader loop error", {
 									track: t,
 									error: e
 								});
 							}
 						})))();
 					} catch (e) {
-						Ue.warn("CallRecorder: failed to attach track", {
+						xe.warn("CallRecorder: failed to attach track", {
 							track: t,
 							error: e
 						}), this._trackStates[t] = null;
@@ -3320,13 +3334,13 @@ var TelnyxWebRTC = (function() {
 					this._pushPacket(c, e);
 				}
 				_pushPacket(e, t) {
-					const i = e.payloadBytes.length + Wi.PACKET_OVERHEAD_BYTES, n = this._maxBufferBytes(), s = this._buffers[t];
+					const i = e.payloadBytes.length + Gi.PACKET_OVERHEAD_BYTES, n = this._maxBufferBytes(), s = this._buffers[t];
 					if (s.push(e), this._bufferBytes[t] += i, this._bufferBytes[t] > n) {
 						for (; s.length > 1 && this._bufferBytes[t] > n;) {
 							const e = s.shift();
-							e && (this._bufferBytes[t] -= e.payloadBytes.length + Wi.PACKET_OVERHEAD_BYTES);
+							e && (this._bufferBytes[t] -= e.payloadBytes.length + Gi.PACKET_OVERHEAD_BYTES);
 						}
-						this._overflowWarnedThisWindow[t] || (this._overflowWarnedThisWindow[t] = !0, Ue.warn("CallRecorder: buffer overflow — oldest packets dropped", { track: t }), this._emitWarning(V));
+						this._overflowWarnedThisWindow[t] || (this._overflowWarnedThisWindow[t] = !0, xe.warn("CallRecorder: buffer overflow — oldest packets dropped", { track: t }), this._emitWarning(V));
 					}
 				}
 				_flushIntervalMs() {
@@ -3335,7 +3349,7 @@ var TelnyxWebRTC = (function() {
 					return t <= 0 ? t : Math.min(t, this._maxSafeFlushIntervalMs());
 				}
 				_maxSafeFlushIntervalMs() {
-					const e = this._sampleRate() * Wi.BYTES_PER_SAMPLE + Wi.FRAMES_PER_SECOND * Wi.PACKET_OVERHEAD_BYTES;
+					const e = this._sampleRate() * Gi.BYTES_PER_SAMPLE + Gi.FRAMES_PER_SECOND * Gi.PACKET_OVERHEAD_BYTES;
 					return Math.max(1e3, this._maxBufferBytes() / e * 500);
 				}
 				_maxBufferBytes() {
@@ -3351,7 +3365,7 @@ var TelnyxWebRTC = (function() {
 					const e = this._flushIntervalMs();
 					e <= 0 || (this._flushTimerId = setInterval((() => {
 						this._periodicFlush().catch(((e) => {
-							Ue.error("CallRecorder: periodic flush error", { error: e });
+							xe.error("CallRecorder: periodic flush error", { error: e });
 						}));
 					}), e));
 				}
@@ -3370,14 +3384,14 @@ var TelnyxWebRTC = (function() {
 							this._flushing = !0;
 							try {
 								const e = this._resolveEndpointFromContext();
-								if (!e) return void Ue.debug("CallRecorder: periodic flush skipped — no host available");
+								if (!e) return void xe.debug("CallRecorder: periodic flush skipped — no host available");
 								const t = this.options.tracks || ["local", "remote"], i = this._startedAt || /* @__PURE__ */ new Date(), n = /* @__PURE__ */ new Date();
 								yield Promise.allSettled(t.map(((t) => {
 									const s = this._drain(t);
 									if (0 === s.length) return Promise.resolve();
 									const o = this._buildEnvelope(s, t, "intermediate", i, n);
 									return this._postRecording(e, o, !1).catch(((e) => {
-										Ue.error("CallRecorder: intermediate flush failed", {
+										xe.error("CallRecorder: intermediate flush failed", {
 											track: t,
 											error: e
 										});
@@ -3452,16 +3466,16 @@ var TelnyxWebRTC = (function() {
 							"x-call-id": t.call_id
 						};
 						t.voice_sdk_id && (i["x-voice-sdk-id"] = t.voice_sdk_id);
-						const s = JSON.stringify(t), o = n && s.length <= Wi.KEEPALIVE_BODY_LIMIT_BYTES, r = this.options.fetchImpl || fetch;
+						const s = JSON.stringify(t), o = n && s.length <= Gi.KEEPALIVE_BODY_LIMIT_BYTES, r = this.options.fetchImpl || fetch;
 						let a;
-						for (let n = 0; n <= Wi.RETRY_DELAYS_MS.length; n++) {
+						for (let n = 0; n <= Gi.RETRY_DELAYS_MS.length; n++) {
 							try {
 								const c = yield r(e, Object.assign({
 									method: "POST",
 									headers: i,
 									body: s
 								}, o ? { keepalive: !0 } : {}));
-								if (c.ok) return void Ue.info("CallRecorder: posted", {
+								if (c.ok) return void xe.info("CallRecorder: posted", {
 									track: t.track,
 									segment: t.segment,
 									attempt: n + 1,
@@ -3470,7 +3484,7 @@ var TelnyxWebRTC = (function() {
 								});
 								{
 									const e = yield c.text().catch((() => ""));
-									a = /* @__PURE__ */ new Error(`Call recording POST failed with status ${c.status}`), Ue.error("CallRecorder: failed to post", {
+									a = /* @__PURE__ */ new Error(`Call recording POST failed with status ${c.status}`), xe.error("CallRecorder: failed to post", {
 										track: t.track,
 										segment: t.segment,
 										attempt: n + 1,
@@ -3479,23 +3493,23 @@ var TelnyxWebRTC = (function() {
 									});
 								}
 							} catch (e) {
-								a = e, Ue.warn("CallRecorder: network error posting", {
+								a = e, xe.warn("CallRecorder: network error posting", {
 									track: t.track,
 									segment: t.segment,
 									attempt: n + 1,
 									error: e
 								});
 							}
-							const c = Wi.RETRY_DELAYS_MS[n];
+							const c = Gi.RETRY_DELAYS_MS[n];
 							if (void 0 === c) break;
-							Ue.info("CallRecorder: retrying", {
+							xe.info("CallRecorder: retrying", {
 								track: t.track,
 								segment: t.segment,
 								inMs: c,
 								attempt: n + 2
 							}), yield new Promise(((e) => setTimeout(e, c)));
 						}
-						throw Ue.error("CallRecorder: exhausted retries", {
+						throw xe.error("CallRecorder: exhausted retries", {
 							track: t.track,
 							segment: t.segment,
 							error: a
@@ -3505,10 +3519,10 @@ var TelnyxWebRTC = (function() {
 				_emitWarning(e) {
 					var t;
 					try {
-						const i = Ce(e);
+						const i = we(e);
 						null === (t = this.onWarning) || void 0 === t || t.call(this, i);
 					} catch (t) {
-						Ue.warn("CallRecorder: failed to emit warning", {
+						xe.warn("CallRecorder: failed to emit warning", {
 							code: e,
 							error: t
 						});
@@ -3523,13 +3537,13 @@ var TelnyxWebRTC = (function() {
 					return btoa(t);
 				}
 			}
-			Wi.RETRY_DELAYS_MS = [
+			Gi.RETRY_DELAYS_MS = [
 				500,
 				1e3,
 				2e3
-			], Wi.KEEPALIVE_BODY_LIMIT_BYTES = 61440, Wi.PACKET_OVERHEAD_BYTES = 160, Wi.BYTES_PER_SAMPLE = 4, Wi.FRAMES_PER_SECOND = 100;
-			const Gi = (e) => !e || "default" === e || "communications" === e;
-			class Vi {
+			], Gi.KEEPALIVE_BODY_LIMIT_BYTES = 61440, Gi.PACKET_OVERHEAD_BYTES = 160, Gi.BYTES_PER_SAMPLE = 4, Gi.FRAMES_PER_SECOND = 100;
+			const Vi = (e) => !e || "default" === e || "communications" === e;
+			class qi {
 				constructor(e, t) {
 					this._call = e, this._recoverInput = t, this._rawDeviceCache = [], this._deviceChangeHandler = null, this._stopped = !1, this._running = !1, this._pending = !1;
 				}
@@ -3547,13 +3561,13 @@ var TelnyxWebRTC = (function() {
 				}
 				_usable(e, t) {
 					const i = e.filter(((e) => e.kind === t));
-					return i.some(((e) => !Gi(e.deviceId))) && i.every(((e) => Boolean(e.deviceId && e.label)));
+					return i.some(((e) => !Vi(e.deviceId))) && i.every(((e) => Boolean(e.deviceId && e.label)));
 				}
 				_bind(e, t, i, n, s) {
 					var o;
 					if (!t) return;
 					if ((null == e ? void 0 : e.owner) === t && e.id === i) return e;
-					if (!Gi(i)) return {
+					if (!Vi(i)) return {
 						owner: t,
 						id: i,
 						physicalId: i,
@@ -3561,8 +3575,8 @@ var TelnyxWebRTC = (function() {
 					};
 					const r = this._rawDeviceCache.filter(((e) => e.kind === n));
 					let a;
-					if (Gi(i)) {
-						const e = s || (null === (o = r.find(((e) => e.deviceId === (i || "default")))) || void 0 === o ? void 0 : o.groupId), t = r.filter(((t) => e && t.groupId === e && !Gi(t.deviceId)));
+					if (Vi(i)) {
+						const e = s || (null === (o = r.find(((e) => e.deviceId === (i || "default")))) || void 0 === o ? void 0 : o.groupId), t = r.filter(((t) => e && t.groupId === e && !Vi(t.deviceId)));
 						1 === t.length && (a = t[0]);
 					}
 					return a ? {
@@ -3584,7 +3598,7 @@ var TelnyxWebRTC = (function() {
 					} catch (e) {
 						this._input = void 0;
 					}
-					const o = Ye(this._call.options.remoteElement);
+					const o = qe(this._call.options.remoteElement);
 					this._output = o && "function" == typeof o.setSinkId && "string" == typeof o.sinkId ? this._bind(this._output, o, o.sinkId, "audiooutput") : void 0;
 				}
 				_removed(e, t, i) {
@@ -3596,7 +3610,7 @@ var TelnyxWebRTC = (function() {
 						const i = this._rawDeviceCache;
 						this._rawDeviceCache = ["audioinput", "audiooutput"].reduce(((t, n) => t.concat((this._usable(e, n) ? e : i).filter(((e) => e.kind === n)))), []), this._refreshBindings();
 						const s = this._input, o = this._output, r = this._removed(s, e, "audioinput"), a = this._removed(o, e, "audiooutput");
-						if (Ue.debug("MediaDeviceCollector: audio devices during call", {
+						if (xe.debug("MediaDeviceCollector: audio devices during call", {
 							devices: this._rawDeviceCache,
 							disconnected: i.filter(((e) => !this._rawDeviceCache.some(((t) => t.kind === e.kind && t.deviceId === e.deviceId))))
 						}), r) {
@@ -3604,7 +3618,7 @@ var TelnyxWebRTC = (function() {
 							try {
 								yield this._recoverInput();
 							} catch (e) {
-								Ue.warn("Audio input disconnect recovery failed", { error: e });
+								xe.warn("Audio input disconnect recovery failed", { error: e });
 							}
 						}
 						if (!this._stopped && !this._pending) {
@@ -3612,9 +3626,9 @@ var TelnyxWebRTC = (function() {
 								o.attempted = !0;
 								try {
 									const e = yield null === (n = (t = this._call).setAudioOutDevice) || void 0 === n ? void 0 : n.call(t, "default");
-									this._stopped || e || Ue.warn("Audio output disconnect recovery failed"), e && (this._output = void 0);
+									this._stopped || e || xe.warn("Audio output disconnect recovery failed"), e && (this._output = void 0);
 								} catch (e) {
-									Ue.warn("Audio output disconnect recovery failed", { error: e });
+									xe.warn("Audio output disconnect recovery failed", { error: e });
 								}
 							}
 							this._stopped || this._pending || this._refreshBindings();
@@ -3630,14 +3644,14 @@ var TelnyxWebRTC = (function() {
 									this._pending = !1;
 									try {
 										const e = yield navigator.mediaDevices.enumerateDevices();
-										if (this._stopped) return void Ue.debug("MediaDeviceCollector: stopped before applying enumeration", { callId: this._call.id });
+										if (this._stopped) return void xe.debug("MediaDeviceCollector: stopped before applying enumeration", { callId: this._call.id });
 										if (this._pending) {
-											Ue.debug("MediaDeviceCollector: skipping superseded enumeration", { callId: this._call.id });
+											xe.debug("MediaDeviceCollector: skipping superseded enumeration", { callId: this._call.id });
 											continue;
 										}
 										yield this._scan(e);
 									} catch (e) {
-										Ue.debug("MediaDeviceCollector: enumerate/devices failed", { error: e });
+										xe.debug("MediaDeviceCollector: enumerate/devices failed", { error: e });
 									}
 								}
 							} finally {
@@ -3647,455 +3661,551 @@ var TelnyxWebRTC = (function() {
 					}));
 				}
 			}
-			var qi, Yi = Ne((function(e, t) {
-				var i;
-				function n() {}
+			function Yi(e, t, i, n, s, o, r) {
+				try {
+					var a = e[o](r), c = a.value;
+				} catch (e) {
+					i(e);
+					return;
+				}
+				a.done ? t(c) : Promise.resolve(c).then(n, s);
+			}
+			function Ki(e) {
+				return function() {
+					var t = this, i = arguments;
+					return new Promise((function(n, s) {
+						var o = e.apply(t, i);
+						function r(e) {
+							Yi(o, n, s, r, a, "next", e);
+						}
+						function a(e) {
+							Yi(o, n, s, r, a, "throw", e);
+						}
+						r(void 0);
+					}));
+				};
+			}
+			function Ji(e, t) {
+				var i = Object.keys(e);
+				if (Object.getOwnPropertySymbols) {
+					var n = Object.getOwnPropertySymbols(e);
+					t && (n = n.filter((function(t) {
+						return Object.getOwnPropertyDescriptor(e, t).enumerable;
+					}))), i.push.apply(i, n);
+				}
+				return i;
+			}
+			function zi(e) {
+				for (var t = 1; t < arguments.length; t++) {
+					var i = null != arguments[t] ? arguments[t] : {};
+					t % 2 ? Ji(Object(i), !0).forEach((function(t) {
+						Xi(e, t, i[t]);
+					})) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(i)) : Ji(Object(i)).forEach((function(t) {
+						Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(i, t));
+					}));
+				}
+				return e;
+			}
+			function Xi(e, t, i) {
+				return (t = function(e) {
+					var t = function(e, t) {
+						if ("object" != typeof e || null === e) return e;
+						var i = e[Symbol.toPrimitive];
+						if (void 0 !== i) {
+							var n = i.call(e, t || "default");
+							if ("object" != typeof n) return n;
+							throw new TypeError("@@toPrimitive must return a primitive value.");
+						}
+						return ("string" === t ? String : Number)(e);
+					}(e, "string");
+					return "symbol" == typeof t ? t : String(t);
+				}(t)) in e ? Object.defineProperty(e, t, {
+					value: i,
+					enumerable: !0,
+					configurable: !0,
+					writable: !0
+				}) : e[t] = i, e;
+			}
+			var Qi, Zi = { exports: {} };
+			var en, tn = function() {
+				if (Qi) return Zi.exports;
+				Qi = 1;
+				var e, t = "object" == typeof Reflect ? Reflect : null, i = t && "function" == typeof t.apply ? t.apply : function(e, t, i) {
+					return Function.prototype.apply.call(e, t, i);
+				};
+				e = t && "function" == typeof t.ownKeys ? t.ownKeys : Object.getOwnPropertySymbols ? function(e) {
+					return Object.getOwnPropertyNames(e).concat(Object.getOwnPropertySymbols(e));
+				} : function(e) {
+					return Object.getOwnPropertyNames(e);
+				};
+				var n = Number.isNaN || function(e) {
+					return e != e;
+				};
 				function s() {
 					s.init.call(this);
 				}
-				function o(e) {
+				Zi.exports = s, Zi.exports.once = function(e, t) {
+					return new Promise((function(i, n) {
+						function s(i) {
+							e.removeListener(t, o), n(i);
+						}
+						function o() {
+							"function" == typeof e.removeListener && e.removeListener("error", s), i([].slice.call(arguments));
+						}
+						g(e, t, o, { once: !0 }), "error" !== t && function(e, t, i) {
+							"function" == typeof e.on && g(e, "error", t, i);
+						}(e, s, { once: !0 });
+					}));
+				}, s.EventEmitter = s, s.prototype._events = void 0, s.prototype._eventsCount = 0, s.prototype._maxListeners = void 0;
+				var o = 10;
+				function r(e) {
+					if ("function" != typeof e) throw new TypeError("The \"listener\" argument must be of type Function. Received type " + typeof e);
+				}
+				function a(e) {
 					return void 0 === e._maxListeners ? s.defaultMaxListeners : e._maxListeners;
 				}
-				function r(e, t, i, s) {
-					var r, a, c;
-					if ("function" != typeof i) throw new TypeError("\"listener\" argument must be a function");
-					if ((a = e._events) ? (a.newListener && (e.emit("newListener", t, i.listener ? i.listener : i), a = e._events), c = a[t]) : (a = e._events = new n(), e._eventsCount = 0), c) {
-						if ("function" == typeof c ? c = a[t] = s ? [i, c] : [c, i] : s ? c.unshift(i) : c.push(i), !c.warned && (r = o(e)) && 0 < r && c.length > r) {
-							c.warned = !0;
-							var d = /* @__PURE__ */ new Error("Possible EventEmitter memory leak detected. " + c.length + " " + t + " listeners added. Use emitter.setMaxListeners() to increase limit");
-							d.name = "MaxListenersExceededWarning", d.emitter = e, d.type = t, d.count = c.length, function(e) {
-								"function" == typeof console.warn ? console.warn(e) : console.log(e);
-							}(d);
-						}
-					} else c = a[t] = i, ++e._eventsCount;
+				function c(e, t, i, n) {
+					var s, o, c;
+					if (r(i), void 0 === (o = e._events) ? (o = e._events = Object.create(null), e._eventsCount = 0) : (void 0 !== o.newListener && (e.emit("newListener", t, i.listener ? i.listener : i), o = e._events), c = o[t]), void 0 === c) c = o[t] = i, ++e._eventsCount;
+					else if ("function" == typeof c ? c = o[t] = n ? [i, c] : [c, i] : n ? c.unshift(i) : c.push(i), (s = a(e)) > 0 && c.length > s && !c.warned) {
+						c.warned = !0;
+						var d = /* @__PURE__ */ new Error("Possible EventEmitter memory leak detected. " + c.length + " " + String(t) + " listeners added. Use emitter.setMaxListeners() to increase limit");
+						d.name = "MaxListenersExceededWarning", d.emitter = e, d.type = t, d.count = c.length, function(e) {
+							console && console.warn && console.warn(e);
+						}(d);
+					}
 					return e;
 				}
-				function a(e, t, i) {
-					function n() {
-						e.removeListener(t, n), s || (s = !0, i.apply(e, arguments));
-					}
-					var s = !1;
-					return n.listener = i, n;
+				function d() {
+					if (!this.fired) return this.target.removeListener(this.type, this.wrapFn), this.fired = !0, 0 === arguments.length ? this.listener.call(this.target) : this.listener.apply(this.target, arguments);
 				}
-				function c(e) {
+				function l(e, t, i) {
+					var n = {
+						fired: !1,
+						wrapFn: void 0,
+						target: e,
+						type: t,
+						listener: i
+					}, s = d.bind(n);
+					return s.listener = i, n.wrapFn = s, s;
+				}
+				function u(e, t, i) {
+					var n = e._events;
+					if (void 0 === n) return [];
+					var s = n[t];
+					return void 0 === s ? [] : "function" == typeof s ? i ? [s.listener || s] : [s] : i ? function(e) {
+						for (var t = new Array(e.length), i = 0; i < t.length; ++i) t[i] = e[i].listener || e[i];
+						return t;
+					}(s) : p(s, s.length);
+				}
+				function h(e) {
 					var t = this._events;
-					if (t) {
+					if (void 0 !== t) {
 						var i = t[e];
 						if ("function" == typeof i) return 1;
-						if (i) return i.length;
+						if (void 0 !== i) return i.length;
 					}
 					return 0;
 				}
-				function d(e, t) {
-					for (var i = Array(t); t--;) i[t] = e[t];
+				function p(e, t) {
+					for (var i = new Array(t), n = 0; n < t; ++n) i[n] = e[n];
 					return i;
 				}
-				Object.defineProperty(t, "__esModule", { value: !0 }), n.prototype = Object.create(null), s.EventEmitter = s, s.usingDomains = !1, s.prototype.domain = void 0, s.prototype._events = void 0, s.prototype._maxListeners = void 0, s.defaultMaxListeners = 10, s.init = function() {
-					this.domain = null, s.usingDomains && i.active && !(this instanceof i.Domain) && (this.domain = i.active), this._events && this._events !== Object.getPrototypeOf(this)._events || (this._events = new n(), this._eventsCount = 0), this._maxListeners = this._maxListeners || void 0;
+				function g(e, t, i, n) {
+					if ("function" == typeof e.on) n.once ? e.once(t, i) : e.on(t, i);
+					else {
+						if ("function" != typeof e.addEventListener) throw new TypeError("The \"emitter\" argument must be of type EventEmitter. Received type " + typeof e);
+						e.addEventListener(t, (function s(o) {
+							n.once && e.removeEventListener(t, s), i(o);
+						}));
+					}
+				}
+				return Object.defineProperty(s, "defaultMaxListeners", {
+					enumerable: !0,
+					get: function() {
+						return o;
+					},
+					set: function(e) {
+						if ("number" != typeof e || e < 0 || n(e)) throw new RangeError("The value of \"defaultMaxListeners\" is out of range. It must be a non-negative number. Received " + e + ".");
+						o = e;
+					}
+				}), s.init = function() {
+					void 0 !== this._events && this._events !== Object.getPrototypeOf(this)._events || (this._events = Object.create(null), this._eventsCount = 0), this._maxListeners = this._maxListeners || void 0;
 				}, s.prototype.setMaxListeners = function(e) {
-					if ("number" != typeof e || 0 > e || isNaN(e)) throw new TypeError("\"n\" argument must be a positive number");
+					if ("number" != typeof e || e < 0 || n(e)) throw new RangeError("The value of \"n\" is out of range. It must be a non-negative number. Received " + e + ".");
 					return this._maxListeners = e, this;
 				}, s.prototype.getMaxListeners = function() {
-					return o(this);
+					return a(this);
 				}, s.prototype.emit = function(e) {
-					var t, i, n, s, o, r, a, c = "error" === e;
-					if (r = this._events) c = c && null == r.error;
-					else if (!c) return !1;
-					if (a = this.domain, c) {
-						if (t = arguments[1], !a) {
-							if (t instanceof Error) throw t;
-							var l = /* @__PURE__ */ new Error("Uncaught, unspecified \"error\" event. (" + t + ")");
-							throw l.context = t, l;
-						}
-						return t || (t = /* @__PURE__ */ new Error("Uncaught, unspecified \"error\" event")), t.domainEmitter = this, t.domain = a, t.domainThrown = !1, a.emit("error", t), !1;
+					for (var t = [], n = 1; n < arguments.length; n++) t.push(arguments[n]);
+					var s = "error" === e, o = this._events;
+					if (void 0 !== o) s = s && void 0 === o.error;
+					else if (!s) return !1;
+					if (s) {
+						var r;
+						if (t.length > 0 && (r = t[0]), r instanceof Error) throw r;
+						var a = /* @__PURE__ */ new Error("Unhandled error." + (r ? " (" + r.message + ")" : ""));
+						throw a.context = r, a;
 					}
-					if (!(i = r[e])) return !1;
-					var u = "function" == typeof i;
-					switch (n = arguments.length) {
-						case 1:
-							(function(e, t, i) {
-								if (t) e.call(i);
-								else for (var n = e.length, s = d(e, n), o = 0; o < n; ++o) s[o].call(i);
-							})(i, u, this);
-							break;
-						case 2:
-							(function(e, t, i, n) {
-								if (t) e.call(i, n);
-								else for (var s = e.length, o = d(e, s), r = 0; r < s; ++r) o[r].call(i, n);
-							})(i, u, this, arguments[1]);
-							break;
-						case 3:
-							(function(e, t, i, n, s) {
-								if (t) e.call(i, n, s);
-								else for (var o = e.length, r = d(e, o), a = 0; a < o; ++a) r[a].call(i, n, s);
-							})(i, u, this, arguments[1], arguments[2]);
-							break;
-						case 4:
-							(function(e, t, i, n, s, o) {
-								if (t) e.call(i, n, s, o);
-								else for (var r = e.length, a = d(e, r), c = 0; c < r; ++c) a[c].call(i, n, s, o);
-							})(i, u, this, arguments[1], arguments[2], arguments[3]);
-							break;
-						default:
-							for (s = Array(n - 1), o = 1; o < n; o++) s[o - 1] = arguments[o];
-							(function(e, t, i, n) {
-								if (t) e.apply(i, n);
-								else for (var s = e.length, o = d(e, s), r = 0; r < s; ++r) o[r].apply(i, n);
-							})(i, u, this, s);
+					var c = o[e];
+					if (void 0 === c) return !1;
+					if ("function" == typeof c) i(c, this, t);
+					else {
+						var d = c.length, l = p(c, d);
+						for (n = 0; n < d; ++n) i(l[n], this, t);
 					}
 					return !0;
 				}, s.prototype.addListener = function(e, t) {
-					return r(this, e, t, !1);
+					return c(this, e, t, !1);
 				}, s.prototype.on = s.prototype.addListener, s.prototype.prependListener = function(e, t) {
-					return r(this, e, t, !0);
+					return c(this, e, t, !0);
 				}, s.prototype.once = function(e, t) {
-					if ("function" != typeof t) throw new TypeError("\"listener\" argument must be a function");
-					return this.on(e, a(this, e, t)), this;
+					return r(t), this.on(e, l(this, e, t)), this;
 				}, s.prototype.prependOnceListener = function(e, t) {
-					if ("function" != typeof t) throw new TypeError("\"listener\" argument must be a function");
-					return this.prependListener(e, a(this, e, t)), this;
+					return r(t), this.prependListener(e, l(this, e, t)), this;
 				}, s.prototype.removeListener = function(e, t) {
-					var i, s, o, r, a;
-					if ("function" != typeof t) throw new TypeError("\"listener\" argument must be a function");
-					if (!(s = this._events)) return this;
-					if (!(i = s[e])) return this;
-					if (i === t || i.listener && i.listener === t) 0 == --this._eventsCount ? this._events = new n() : (delete s[e], s.removeListener && this.emit("removeListener", e, i.listener || t));
+					var i, n, s, o, a;
+					if (r(t), void 0 === (n = this._events)) return this;
+					if (void 0 === (i = n[e])) return this;
+					if (i === t || i.listener === t) 0 == --this._eventsCount ? this._events = Object.create(null) : (delete n[e], n.removeListener && this.emit("removeListener", e, i.listener || t));
 					else if ("function" != typeof i) {
-						for (o = -1, r = i.length; 0 < r--;) if (i[r] === t || i[r].listener && i[r].listener === t) {
-							a = i[r].listener, o = r;
+						for (s = -1, o = i.length - 1; o >= 0; o--) if (i[o] === t || i[o].listener === t) {
+							a = i[o].listener, s = o;
 							break;
 						}
-						if (0 > o) return this;
-						if (1 === i.length) {
-							if (i[0] = void 0, 0 == --this._eventsCount) return this._events = new n(), this;
-							delete s[e];
-						} else (function(e, t) {
-							for (var i = t, n = i + 1, s = e.length; n < s; i += 1, n += 1) e[i] = e[n];
+						if (s < 0) return this;
+						0 === s ? i.shift() : function(e, t) {
+							for (; t + 1 < e.length; t++) e[t] = e[t + 1];
 							e.pop();
-						})(i, o);
-						s.removeListener && this.emit("removeListener", e, a || t);
+						}(i, s), 1 === i.length && (n[e] = i[0]), void 0 !== n.removeListener && this.emit("removeListener", e, a || t);
 					}
 					return this;
-				}, s.prototype.removeAllListeners = function(e) {
-					var t, i;
-					if (!(i = this._events)) return this;
-					if (!i.removeListener) return 0 === arguments.length ? (this._events = new n(), this._eventsCount = 0) : i[e] && (0 == --this._eventsCount ? this._events = new n() : delete i[e]), this;
+				}, s.prototype.off = s.prototype.removeListener, s.prototype.removeAllListeners = function(e) {
+					var t, i, n;
+					if (void 0 === (i = this._events)) return this;
+					if (void 0 === i.removeListener) return 0 === arguments.length ? (this._events = Object.create(null), this._eventsCount = 0) : void 0 !== i[e] && (0 == --this._eventsCount ? this._events = Object.create(null) : delete i[e]), this;
 					if (0 === arguments.length) {
-						for (var s, o = Object.keys(i), r = 0; r < o.length; ++r) "removeListener" !== (s = o[r]) && this.removeAllListeners(s);
-						return this.removeAllListeners("removeListener"), this._events = new n(), this._eventsCount = 0, this;
+						var s, o = Object.keys(i);
+						for (n = 0; n < o.length; ++n) "removeListener" !== (s = o[n]) && this.removeAllListeners(s);
+						return this.removeAllListeners("removeListener"), this._events = Object.create(null), this._eventsCount = 0, this;
 					}
 					if ("function" == typeof (t = i[e])) this.removeListener(e, t);
-					else if (t) do
-						this.removeListener(e, t[t.length - 1]);
-					while (t[0]);
+					else if (void 0 !== t) for (n = t.length - 1; n >= 0; n--) this.removeListener(e, t[n]);
 					return this;
 				}, s.prototype.listeners = function(e) {
-					var t, i, n = this._events;
-					return n ? i = (t = n[e]) ? "function" == typeof t ? [t.listener || t] : function(e) {
-						for (var t = Array(e.length), i = 0; i < t.length; ++i) t[i] = e[i].listener || e[i];
-						return t;
-					}(t) : [] : i = [], i;
+					return u(this, e, !0);
+				}, s.prototype.rawListeners = function(e) {
+					return u(this, e, !1);
 				}, s.listenerCount = function(e, t) {
-					return "function" == typeof e.listenerCount ? e.listenerCount(t) : c.call(e, t);
-				}, s.prototype.listenerCount = c, s.prototype.eventNames = function() {
-					return 0 < this._eventsCount ? Reflect.ownKeys(this._events) : [];
+					return "function" == typeof e.listenerCount ? e.listenerCount(t) : h.call(e, t);
+				}, s.prototype.listenerCount = h, s.prototype.eventNames = function() {
+					return this._eventsCount > 0 ? e(this._events) : [];
+				}, Zi.exports;
+			}(), nn = /* @__PURE__ */ new Uint8Array(16);
+			function sn() {
+				if (!en && !(en = "undefined" != typeof crypto && crypto.getRandomValues && crypto.getRandomValues.bind(crypto) || "undefined" != typeof msCrypto && "function" == typeof msCrypto.getRandomValues && msCrypto.getRandomValues.bind(msCrypto))) throw new Error("crypto.getRandomValues() not supported. See https://github.com/uuidjs/uuid#getrandomvalues-not-supported");
+				return en(nn);
+			}
+			var on = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000)$/i;
+			for (var rn = [], an = 0; an < 256; ++an) rn.push((an + 256).toString(16).substr(1));
+			function cn(e) {
+				var t = arguments.length > 1 && void 0 !== arguments[1] ? arguments[1] : 0, i = (rn[e[t + 0]] + rn[e[t + 1]] + rn[e[t + 2]] + rn[e[t + 3]] + "-" + rn[e[t + 4]] + rn[e[t + 5]] + "-" + rn[e[t + 6]] + rn[e[t + 7]] + "-" + rn[e[t + 8]] + rn[e[t + 9]] + "-" + rn[e[t + 10]] + rn[e[t + 11]] + rn[e[t + 12]] + rn[e[t + 13]] + rn[e[t + 14]] + rn[e[t + 15]]).toLowerCase();
+				if (!function(e) {
+					return "string" == typeof e && on.test(e);
+				}(i)) throw TypeError("Stringified UUID is invalid");
+				return i;
+			}
+			function dn(e, t, i) {
+				var n = (e = e || {}).random || (e.rng || sn)();
+				return n[6] = 15 & n[6] | 64, n[8] = 63 & n[8] | 128, cn(n);
+			}
+			function ln(e, t) {
+				e.inbound.forEach(((e) => {
+					var i = t.inbound.find(((t) => t.id === e.id));
+					e.bitrate = pn(e, i, "bytesReceived"), e.packetRate = hn(e, i, "packetsReceived"), e.packetLossRate = function(e, t) {
+						if (!t) return null;
+						var i = e.packetsLost, n = t.packetsLost, s = e.packetsReceived, o = t.packetsReceived;
+						if (null == i || null == n || null == s || null == o) return null;
+						var r = +i, a = +n, c = +s, d = +o;
+						if ([
+							r,
+							a,
+							c,
+							d
+						].some(((e) => Number.isNaN(e)))) return null;
+						var l = r - a, u = c - d, h = 0 < l ? l : 0;
+						if (0 > u) return null;
+						var p = u + h;
+						if (0 >= p) return null;
+						var g = h / p;
+						return 0 > g ? 0 : 1 < g ? 1 : g;
+					}(e, i);
+				})), e.outbound.forEach(((e) => {
+					var i = t.outbound.find(((t) => t.id === e.id));
+					e.bitrate = pn(e, i, "bytesSent"), e.packetRate = hn(e, i, "packetsSent");
+				}));
+			}
+			function un(e, t) {
+				if (!e || !t) return {};
+				var i = zi({}, e);
+				if (i.localCandidateId) i.local = zi({}, t.get(i.localCandidateId));
+				if (i.remoteCandidateId) i.remote = zi({}, t.get(i.remoteCandidateId));
+				return i;
+			}
+			function hn(e, t, i) {
+				var n = Number.isNaN;
+				if (!t) return null;
+				var s = e[i], o = t[i];
+				if (null == s || null == o) return null;
+				var r = +s, a = +o;
+				if (n(r) || n(a)) return null;
+				var c = e.timestamp - t.timestamp;
+				if (!(0 < c)) return null;
+				var d = r - a;
+				return 0 > d ? null : d / c * 1e3;
+			}
+			function pn(e, t, i) {
+				var n = hn(e, t, i);
+				return null == n ? null : 8 * n;
+			}
+			function gn(e) {
+				if (!e.entries) return e;
+				var t = {};
+				return e.forEach((function(e, i) {
+					t[i] = e;
+				})), t;
+			}
+			function vn(e, t) {
+				var i = arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : {};
+				if (!e) return null;
+				var n = {
+					audio: {
+						inbound: [],
+						outbound: []
+					},
+					video: {
+						inbound: [],
+						outbound: []
+					},
+					connection: {
+						inbound: [],
+						outbound: []
+					}
 				};
-				var l, u = /* @__PURE__ */ new Uint8Array(16);
-				function h() {
-					if (!l && !(l = "undefined" != typeof crypto && crypto.getRandomValues && crypto.getRandomValues.bind(crypto) || "undefined" != typeof msCrypto && "function" == typeof msCrypto.getRandomValues && msCrypto.getRandomValues.bind(msCrypto))) throw new Error("crypto.getRandomValues() not supported. See https://github.com/uuidjs/uuid#getrandomvalues-not-supported");
-					return l(u);
-				}
-				var p = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000)$/i;
-				for (var g = [], v = 0; 256 > v; ++v) g.push((v + 256).toString(16).substr(1));
-				function m(e) {
-					var t = 1 < arguments.length && void 0 !== arguments[1] ? arguments[1] : 0, i = (g[e[t + 0]] + g[e[t + 1]] + g[e[t + 2]] + g[e[t + 3]] + "-" + g[e[t + 4]] + g[e[t + 5]] + "-" + g[e[t + 6]] + g[e[t + 7]] + "-" + g[e[t + 8]] + g[e[t + 9]] + "-" + g[e[t + 10]] + g[e[t + 11]] + g[e[t + 12]] + g[e[t + 13]] + g[e[t + 14]] + g[e[t + 15]]).toLowerCase();
-					if (!function(e) {
-						return "string" == typeof e && p.test(e);
-					}(i)) throw TypeError("Stringified UUID is invalid");
-					return i;
-				}
-				function f(e, t, i) {
-					var n = (e = e || {}).random || (e.rng || h)();
-					if (n[6] = 64 | 15 & n[6], n[8] = 128 | 63 & n[8], t) {
-						i = i || 0;
-						for (var s = 0; 16 > s; ++s) t[i + s] = n[s];
-						return t;
+				for (var s of (i.remote && (n.remote = {
+					audio: {
+						inbound: [],
+						outbound: []
+					},
+					video: {
+						inbound: [],
+						outbound: []
 					}
-					return m(n);
+				}), e.values())) switch (s.type) {
+					case "outbound-rtp":
+						var o, r = s.mediaType || s.kind, a = {};
+						if (!["audio", "video"].includes(r)) continue;
+						if (s.codecId) {
+							var c = e.get(s.codecId);
+							c && (a.clockRate = c.clockRate, a.mimeType = c.mimeType, a.payloadType = c.payloadType);
+						}
+						o = e.get(s.mediaSourceId) || e.get(s.trackId) || {}, n[r].outbound.push(zi(zi(zi({}, s), a), {}, { track: zi({}, o) }));
+						break;
+					case "inbound-rtp":
+						var d, l = s.mediaType || s.kind, u = {};
+						if (!["audio", "video"].includes(l)) if (s.id.includes("Video")) l = "video";
+						else {
+							if (!s.id.includes("Audio")) continue;
+							l = "audio";
+						}
+						if (s.codecId) {
+							var h = e.get(s.codecId);
+							h && (u.clockRate = h.clockRate, u.mimeType = h.mimeType, u.payloadType = h.payloadType);
+						}
+						if (!n.connection.id && s.transportId) {
+							var p = e.get(s.transportId);
+							if (p && p.selectedCandidatePairId) {
+								var g = e.get(p.selectedCandidatePairId);
+								n.connection = un(g, e);
+							}
+						}
+						d = e.get(s.mediaSourceId) || e.get(s.trackId) || {}, n[l].inbound.push(zi(zi(zi({}, s), u), {}, { track: zi({}, d) }));
+						break;
+					case "peer-connection":
+						n.connection.dataChannelsClosed = s.dataChannelsClosed, n.connection.dataChannelsOpened = s.dataChannelsOpened;
+						break;
+					case "remote-inbound-rtp":
+						if (!i.remote) break;
+						var v = s.mediaType || s.kind, m = {};
+						if (!["audio", "video"].includes(v)) if (s.id.includes("Video")) v = "video";
+						else {
+							if (!s.id.includes("Audio")) continue;
+							v = "audio";
+						}
+						if (s.codecId) {
+							var f = e.get(s.codecId);
+							f && (m.clockRate = f.clockRate, m.mimeType = f.mimeType, m.payloadType = f.payloadType);
+						}
+						if (!n.connection.id && s.transportId) {
+							var _ = e.get(s.transportId);
+							if (_ && _.selectedCandidatePairId) {
+								var y = e.get(_.selectedCandidatePairId);
+								n.connection = un(y, e);
+							}
+						}
+						n.remote[v].inbound.push(zi(zi({}, s), m));
+						break;
+					case "remote-outbound-rtp":
+						if (!i.remote) break;
+						var b = s.mediaType || s.kind, S = {};
+						if (!["audio", "video"].includes(b)) continue;
+						if (s.codecId) {
+							var E = e.get(s.codecId);
+							E && (S.clockRate = E.clockRate, S.mimeType = E.mimeType, S.payloadType = E.payloadType);
+						}
+						n.remote[b].outbound.push(zi(zi({}, s), S));
 				}
-				function _(e, t) {
-					if (!e || !t) return {};
-					const i = { ...e };
-					if (i.localCandidateId) i.local = { ...t.get(i.localCandidateId) };
-					if (i.remoteCandidateId) i.remote = { ...t.get(i.remoteCandidateId) };
-					return i;
+				if (!n.connection.id) for (var I of e.values()) "candidate-pair" === I.type && I.nominated && "succeeded" === I.state && (n.connection = un(I, e));
+				return n = function(e, t) {
+					return t ? (ln(e.audio, t.audio), ln(e.video, t.video), e.remote && t.remote && (ln(e.remote.audio, t.remote.audio), ln(e.remote.video, t.remote.video)), e) : e;
+				}(n, t), n;
+			}
+			var mn = {}, fn = [], _n = "__webrtcStatsGumWrapped__", yn = null, bn = null, Sn = /* @__PURE__ */ new Set(), En = "__webrtcStatsGdmWrapped__", In = null, wn = null, Cn = /* @__PURE__ */ new Set();
+			class kn extends tn.EventEmitter {
+				constructor(e) {
+					if (super(), Xi(this, "monitoringSetInterval", 0), Xi(this, "connectionMonitoringSetInterval", 0), Xi(this, "connectionMonitoringInterval", 1e3), Xi(this, "gumSubscriber", null), Xi(this, "gdmSubscriber", null), Xi(this, "remote", !0), Xi(this, "peersToMonitor", {}), Xi(this, "timeline", []), Xi(this, "statsToMonitor", [
+						"inbound-rtp",
+						"outbound-rtp",
+						"remote-inbound-rtp",
+						"remote-outbound-rtp",
+						"peer-connection",
+						"data-channel",
+						"stream",
+						"track",
+						"sender",
+						"receiver",
+						"transport",
+						"candidate-pair",
+						"local-candidate",
+						"remote-candidate"
+					]), "undefined" == typeof window) throw new Error("WebRTCStats only works in browser");
+					var t = zi({}, e);
+					this.isEdge = !!window.RTCIceGatherer, this.getStatsInterval = t.getStatsInterval || 1e3, this.rawStats = !!t.rawStats, this.statsObject = !!t.statsObject, this.filteredStats = !!t.filteredStats, this.shouldWrapGetUserMedia = !!t.wrapGetUserMedia, this.shouldWrapGetDisplayMedia = !!t.wrapGetDisplayMedia, "boolean" == typeof t.remote && (this.remote = t.remote), this.debug = !!t.debug, this.logLevel = t.logLevel || "none", this.shouldWrapGetUserMedia && this.wrapGetUserMedia(), this.shouldWrapGetDisplayMedia && this.wrapGetDisplayMedia();
 				}
-				function y(e, t, i) {
-					return 8 * function(e, t, i) {
-						const n = e[i], s = t ? t[i] : null;
-						return null === n || null === s ? null : (n - s) / (e.timestamp - t.timestamp) * 1e3;
-					}(e, t, i);
-				}
-				function b(e) {
-					if (!e.entries) return e;
-					const t = {};
-					return e.forEach((function(e, i) {
-						t[i] = e;
-					})), t;
-				}
-				function S(e, t, i = {}) {
-					if (!e) return null;
-					let n = {
-						audio: {
-							inbound: [],
-							outbound: []
-						},
-						video: {
-							inbound: [],
-							outbound: []
-						},
-						connection: {
-							inbound: [],
-							outbound: []
-						}
-					};
-					i.remote && (n.remote = {
-						audio: {
-							inbound: [],
-							outbound: []
-						},
-						video: {
-							inbound: [],
-							outbound: []
-						}
-					});
-					for (const t of e.values()) switch (t.type) {
-						case "outbound-rtp": {
-							const i = t.mediaType || t.kind, s = {};
-							let o = {};
-							if (!["audio", "video"].includes(i)) continue;
-							if (t.codecId) {
-								const i = e.get(t.codecId);
-								i && (s.clockRate = i.clockRate, s.mimeType = i.mimeType, s.payloadType = i.payloadType);
-							}
-							o = e.get(t.mediaSourceId) || e.get(t.trackId) || {}, n[i].outbound.push({
-								...t,
-								...s,
-								track: { ...o }
-							});
-							break;
-						}
-						case "inbound-rtp": {
-							let i = t.mediaType || t.kind, s = {};
-							const o = {};
-							if (!["audio", "video"].includes(i)) if (t.id.includes("Video")) i = "video";
-							else {
-								if (!t.id.includes("Audio")) continue;
-								i = "audio";
-							}
-							if (t.codecId) {
-								const i = e.get(t.codecId);
-								i && (o.clockRate = i.clockRate, o.mimeType = i.mimeType, o.payloadType = i.payloadType);
-							}
-							if (!n.connection.id && t.transportId) {
-								const i = e.get(t.transportId);
-								if (i && i.selectedCandidatePairId) {
-									const t = e.get(i.selectedCandidatePairId);
-									n.connection = _(t, e);
-								}
-							}
-							s = e.get(t.mediaSourceId) || e.get(t.trackId) || {}, n[i].inbound.push({
-								...t,
-								...o,
-								track: { ...s }
-							});
-							break;
-						}
-						case "peer-connection":
-							n.connection.dataChannelsClosed = t.dataChannelsClosed, n.connection.dataChannelsOpened = t.dataChannelsOpened;
-							break;
-						case "remote-inbound-rtp": {
-							if (!i.remote) break;
-							let s = t.mediaType || t.kind;
-							const o = {};
-							if (!["audio", "video"].includes(s)) if (t.id.includes("Video")) s = "video";
-							else {
-								if (!t.id.includes("Audio")) continue;
-								s = "audio";
-							}
-							if (t.codecId) {
-								const i = e.get(t.codecId);
-								i && (o.clockRate = i.clockRate, o.mimeType = i.mimeType, o.payloadType = i.payloadType);
-							}
-							if (!n.connection.id && t.transportId) {
-								const i = e.get(t.transportId);
-								if (i && i.selectedCandidatePairId) {
-									const t = e.get(i.selectedCandidatePairId);
-									n.connection = _(t, e);
-								}
-							}
-							n.remote[s].inbound.push({
-								...t,
-								...o
-							});
-							break;
-						}
-						case "remote-outbound-rtp": {
-							if (!i.remote) break;
-							const s = t.mediaType || t.kind, o = {};
-							if (!["audio", "video"].includes(s)) continue;
-							if (t.codecId) {
-								const i = e.get(t.codecId);
-								i && (o.clockRate = i.clockRate, o.mimeType = i.mimeType, o.payloadType = i.payloadType);
-							}
-							n.remote[s].outbound.push({
-								...t,
-								...o
-							});
-							break;
-						}
-					}
-					if (!n.connection.id) for (const t of e.values()) "candidate-pair" === t.type && t.nominated && "succeeded" === t.state && (n.connection = _(t, e));
-					return n = function(e, t) {
-						return t ? (e.audio.inbound.map(((e) => {
-							let i = t.audio.inbound.find(((t) => t.id === e.id));
-							e.bitrate = y(e, i, "bytesReceived"), e.packetRate = y(e, i, "packetsReceived");
-						})), e.audio.outbound.map(((e) => {
-							let i = t.audio.outbound.find(((t) => t.id === e.id));
-							e.bitrate = y(e, i, "bytesSent"), e.packetRate = y(e, i, "packetsSent");
-						})), e.video.inbound.map(((e) => {
-							let i = t.video.inbound.find(((t) => t.id === e.id));
-							e.bitrate = y(e, i, "bytesReceived"), e.packetRate = y(e, i, "packetsReceived");
-						})), e.video.outbound.map(((e) => {
-							let i = t.video.outbound.find(((t) => t.id === e.id));
-							e.bitrate = y(e, i, "bytesSent"), e.packetRate = y(e, i, "packetsSent");
-						})), e) : e;
-					}(n, t), n;
-				}
-				let I, E = {}, C = [];
-				t.WebRTCStats = class extends s {
-					constructor(e) {
-						if (super(), this.monitoringSetInterval = 0, this.connectionMonitoringSetInterval = 0, this.connectionMonitoringInterval = 1e3, this.remote = !0, this.peersToMonitor = {}, this.timeline = [], this.statsToMonitor = [
-							"inbound-rtp",
-							"outbound-rtp",
-							"remote-inbound-rtp",
-							"remote-outbound-rtp",
-							"peer-connection",
-							"data-channel",
-							"stream",
-							"track",
-							"sender",
-							"receiver",
-							"transport",
-							"candidate-pair",
-							"local-candidate",
-							"remote-candidate"
-						], "undefined" == typeof window) throw new Error("WebRTCStats only works in browser");
-						const t = { ...e };
-						this.isEdge = !!window.RTCIceGatherer, this.getStatsInterval = t.getStatsInterval || 1e3, this.rawStats = !!t.rawStats, this.statsObject = !!t.statsObject, this.filteredStats = !!t.filteredStats, this.shouldWrapGetUserMedia = !!t.wrapGetUserMedia, "boolean" == typeof t.remote && (this.remote = t.remote), this.debug = !!t.debug, this.logLevel = t.logLevel || "none", this.shouldWrapGetUserMedia && this.wrapGetUserMedia();
-					}
-					async addPeer(e, t) {
-						return console.warn("The addPeer() method has been deprecated, please use addConnection()"), this.addConnection({
+				addPeer(e, t) {
+					var i = this;
+					return Ki((function* () {
+						return console.warn("The addPeer() method has been deprecated, please use addConnection()"), i.addConnection({
 							peerId: e,
 							pc: t
 						});
-					}
-					async addConnection(e) {
-						const { pc: t, peerId: i } = e;
-						let { connectionId: n, remote: s } = e;
-						if (s = "boolean" == typeof s ? s : this.remote, !(t && t instanceof RTCPeerConnection)) throw new Error("Missing argument 'pc' or is not of instance RTCPeerConnection");
-						if (!i) throw new Error("Missing argument peerId");
-						if (this.isEdge) throw new Error("Can't monitor peers in Edge at this time.");
-						if (this.peersToMonitor[i]) {
-							if (n && n in this.peersToMonitor[i]) throw new Error(`We are already monitoring connection with id ${n}.`);
-							for (let e in this.peersToMonitor[i]) {
-								const n = this.peersToMonitor[i][e];
-								if (n.pc === t) throw new Error(`We are already monitoring peer with id ${i}.`);
-								"closed" === n.pc.connectionState && this.removeConnection({ pc: n.pc });
+					}))();
+				}
+				addConnection(e) {
+					var t = this;
+					return Ki((function* () {
+						var { pc: i, peerId: n } = e, { connectionId: s, remote: o } = e;
+						if (o = "boolean" == typeof o ? o : t.remote, !(i && i instanceof RTCPeerConnection)) throw new Error("Missing argument 'pc' or is not of instance RTCPeerConnection");
+						if (!n) throw new Error("Missing argument peerId");
+						if (t.isEdge) throw new Error("Can't monitor peers in Edge at this time.");
+						if (t.peersToMonitor[n]) {
+							if (s && s in t.peersToMonitor[n]) throw new Error("We are already monitoring connection with id ".concat(s, "."));
+							for (var r in t.peersToMonitor[n]) {
+								var a = t.peersToMonitor[n][r];
+								if (a.pc === i) throw new Error("We are already monitoring peer with id ".concat(n, "."));
+								"closed" === a.pc.connectionState && t.removeConnection({ pc: a.pc });
 							}
 						}
-						const o = t.getConfiguration();
-						return o.iceServers && o.iceServers.forEach((function(e) {
+						var c = i.getConfiguration();
+						return c.iceServers && c.iceServers.forEach((function(e) {
 							delete e.credential;
-						})), n || (n = f()), this.emitEvent({
+						})), s || (s = dn()), t.emitEvent({
 							event: "addConnection",
 							tag: "peer",
-							peerId: i,
-							connectionId: n,
+							peerId: n,
+							connectionId: s,
 							data: {
 								options: e,
-								peerConfiguration: o
+								peerConfiguration: c
 							}
-						}), this.monitorPeer({
-							peerId: i,
-							connectionId: n,
-							pc: t,
-							remote: s
-						}), { connectionId: n };
-					}
-					getTimeline(e) {
-						return this.timeline = this.timeline.sort(((e, t) => e.timestamp.getTime() - t.timestamp.getTime())), e ? this.timeline.filter(((t) => t.tag === e)) : this.timeline;
-					}
-					get logger() {
-						const e = (e) => {
-							const t = [
-								"none",
-								"error",
-								"warn",
-								"info",
-								"debug"
-							];
-							return t.slice(0, t.indexOf(this.logLevel) + 1).indexOf(e) > -1;
-						};
-						return {
-							error(...t) {
-								this.debug && e("error") && console.error("[webrtc-stats][error] ", ...t);
-							},
-							warn(...t) {
-								this.debug && e("warn") && console.warn("[webrtc-stats][warn] ", ...t);
-							},
-							info(...t) {
-								this.debug && e("info") && console.log("[webrtc-stats][info] ", ...t);
-							},
-							debug(...t) {
-								this.debug && e("debug") && console.debug("[webrtc-stats][debug] ", ...t);
-							}
-						};
-					}
-					removeConnection(e) {
-						let t, { connectionId: i, pc: n } = e;
-						if (!n && !i) throw new Error("Missing arguments. You need to either send pc or a connectionId.");
-						if (i) {
-							if ("string" != typeof i) throw new Error("connectionId must be a string.");
-							for (let e in this.peersToMonitor) i in this.peersToMonitor[e] && (n = this.peersToMonitor[e][i].pc, t = e);
-						} else if (n) {
-							if (!(n instanceof RTCPeerConnection)) throw new Error("pc must be an instance of RTCPeerConnection.");
-							for (let e in this.peersToMonitor) for (let s in this.peersToMonitor[e]) this.peersToMonitor[e][s].pc === n && (i = s, t = e);
+						}), t.monitorPeer({
+							peerId: n,
+							connectionId: s,
+							pc: i,
+							remote: o
+						}), { connectionId: s };
+					}))();
+				}
+				getTimeline(e) {
+					return this.timeline = this.timeline.sort(((e, t) => e.timestamp.getTime() - t.timestamp.getTime())), e ? this.timeline.filter(((t) => t.tag === e)) : this.timeline;
+				}
+				get logger() {
+					var e = (e) => {
+						var t = [
+							"none",
+							"error",
+							"warn",
+							"info",
+							"debug"
+						];
+						return -1 < t.slice(0, t.indexOf(this.logLevel) + 1).indexOf(e);
+					};
+					return {
+						error() {
+							for (var t = arguments.length, i = new Array(t), n = 0; n < t; n++) i[n] = arguments[n];
+							this.debug && e("error") && console.error("[webrtc-stats][error] ", ...i);
+						},
+						warn() {
+							for (var t = arguments.length, i = new Array(t), n = 0; n < t; n++) i[n] = arguments[n];
+							this.debug && e("warn") && console.warn("[webrtc-stats][warn] ", ...i);
+						},
+						info() {
+							for (var t = arguments.length, i = new Array(t), n = 0; n < t; n++) i[n] = arguments[n];
+							this.debug && e("info") && console.log("[webrtc-stats][info] ", ...i);
+						},
+						debug() {
+							for (var t = arguments.length, i = new Array(t), n = 0; n < t; n++) i[n] = arguments[n];
+							this.debug && e("debug") && console.debug("[webrtc-stats][debug] ", ...i);
 						}
-						if (!n || !i) throw new Error("Could not find the desired connection.");
-						return this.removePeerConnectionEventListeners(i, n), delete this.peersToMonitor[t][i], 0 === Object.values(this.peersToMonitor[t]).length && delete this.peersToMonitor[t], { connectionId: i };
+					};
+				}
+				removeConnection(e) {
+					var t, { connectionId: i, pc: n } = e;
+					if (!n && !i) throw new Error("Missing arguments. You need to either send pc or a connectionId.");
+					if (i) {
+						if ("string" != typeof i) throw new Error("connectionId must be a string.");
+						for (var s in this.peersToMonitor) i in this.peersToMonitor[s] && (n = this.peersToMonitor[s][i].pc, t = s);
+					} else if (n) {
+						if (!(n instanceof RTCPeerConnection)) throw new Error("pc must be an instance of RTCPeerConnection.");
+						for (var o in this.peersToMonitor) for (var r in this.peersToMonitor[o]) this.peersToMonitor[o][r].pc === n && (i = r, t = o);
 					}
-					removeAllPeers() {
-						for (let e in this.peersToMonitor) this.removePeer(e);
-					}
-					removePeer(e) {
-						if (this.logger.info(`Removing PeerConnection with id ${e}.`), this.peersToMonitor[e]) {
-							for (let t in this.peersToMonitor[e]) {
-								let i = this.peersToMonitor[e][t].pc;
-								this.removePeerConnectionEventListeners(t, i);
-							}
-							delete this.peersToMonitor[e];
+					if (!n || !i) throw new Error("Could not find the desired connection.");
+					return this.removePeerConnectionEventListeners(i, n), delete this.peersToMonitor[t][i], 0 === Object.values(this.peersToMonitor[t]).length && delete this.peersToMonitor[t], { connectionId: i };
+				}
+				removeAllPeers() {
+					for (var e in this.peersToMonitor) this.removePeer(e);
+				}
+				removePeer(e) {
+					if (this.logger.info("Removing PeerConnection with id ".concat(e, ".")), this.peersToMonitor[e]) {
+						for (var t in this.peersToMonitor[e]) {
+							var i = this.peersToMonitor[e][t].pc;
+							this.removePeerConnectionEventListeners(t, i);
 						}
+						delete this.peersToMonitor[e];
 					}
-					destroy() {
-						this.removeAllPeers(), C.forEach(((e) => {
-							this.removeTrackEventListeners(e);
-						})), C = [], this.shouldWrapGetUserMedia && I && (navigator.mediaDevices.getUserMedia = I);
-					}
-					monitorPeer(e) {
-						let { peerId: t, connectionId: i, pc: n, remote: s } = e;
-						if (!n) return void this.logger.warn("Did not receive pc argument when calling monitorPeer()");
-						const o = {
+				}
+				clearTimeline() {
+					this.timeline = [];
+				}
+				destroy() {
+					this.removeAllPeers(), fn.forEach(((e) => {
+						this.removeTrackEventListeners(e);
+					})), fn = [], this.gumSubscriber && this.unwrapGetUserMedia(), this.gdmSubscriber && this.unwrapGetDisplayMedia(), this.clearTimeline();
+				}
+				monitorPeer(e) {
+					var { peerId: t, connectionId: i, pc: n, remote: s } = e;
+					if (n) {
+						var o = {
 							pc: n,
 							connectionId: i,
 							stream: null,
@@ -4106,346 +4216,400 @@ var TelnyxWebRTC = (function() {
 							options: { remote: s }
 						};
 						if (this.peersToMonitor[t]) {
-							if (i in this.peersToMonitor[t]) return void this.logger.warn(`Already watching connection with ID ${i}`);
+							if (i in this.peersToMonitor[t]) return void this.logger.warn("Already watching connection with ID ".concat(i));
 							this.peersToMonitor[t][i] = o;
 						} else this.peersToMonitor[t] = { [i]: o };
 						this.addPeerConnectionEventListeners(t, i, n), 1 === this.numberOfMonitoredPeers && (this.startStatsMonitoring(), this.startConnectionStateMonitoring());
-					}
-					startStatsMonitoring() {
-						this.monitoringSetInterval || (this.monitoringSetInterval = window.setInterval((() => {
-							this.numberOfMonitoredPeers || this.stopStatsMonitoring(), this.getStats().then(((e) => {
-								e.forEach(((e) => {
-									this.emitEvent(e);
-								}));
+					} else this.logger.warn("Did not receive pc argument when calling monitorPeer()");
+				}
+				startStatsMonitoring() {
+					this.monitoringSetInterval || (this.monitoringSetInterval = window.setInterval((() => {
+						this.numberOfMonitoredPeers || this.stopStatsMonitoring(), this.getStats().then(((e) => {
+							e.forEach(((e) => {
+								this.emitEvent(e);
 							}));
-						}), this._getStatsInterval));
-					}
-					stopStatsMonitoring() {
-						this.monitoringSetInterval && (window.clearInterval(this.monitoringSetInterval), this.monitoringSetInterval = 0);
-					}
-					async getStats(e = null) {
-						this.logger.info(e ? `Getting stats from peer ${e}` : "Getting stats from all peers");
-						let t = {};
-						if (e) {
-							if (!this.peersToMonitor[e]) throw new Error(`Cannot get stats. Peer with id ${e} does not exist`);
-							t[e] = this.peersToMonitor[e];
-						} else t = this.peersToMonitor;
-						let i = [];
-						for (const e in t) for (const n in t[e]) {
-							const s = t[e][n], o = s.pc;
-							if (o && !this.checkIfConnectionIsClosed(e, n, o)) try {
-								const t = this.getTimestamp(), r = o.getStats(null);
-								if (r) {
-									const o = await r, a = this.getTimestamp(), c = b(o), d = { remote: s.options.remote }, l = S(o, s.stats.parsed, d), u = {
+						}));
+					}), this._getStatsInterval));
+				}
+				stopStatsMonitoring() {
+					this.monitoringSetInterval && (window.clearInterval(this.monitoringSetInterval), this.monitoringSetInterval = 0);
+				}
+				getStats() {
+					var e = arguments, t = this;
+					return Ki((function* () {
+						var i = e.length > 0 && void 0 !== e[0] ? e[0] : null;
+						t.logger.info(i ? "Getting stats from peer ".concat(i) : "Getting stats from all peers");
+						var n = {};
+						if (i) {
+							if (!t.peersToMonitor[i]) throw new Error("Cannot get stats. Peer with id ".concat(i, " does not exist"));
+							n[i] = t.peersToMonitor[i];
+						} else n = t.peersToMonitor;
+						var s = [];
+						for (var o in n) for (var r in n[o]) {
+							var a = n[o][r], c = a.pc;
+							if (c && !t.checkIfConnectionIsClosed(o, r, c)) try {
+								var d = t.getTimestamp(), l = c.getStats(null);
+								if (l) {
+									var u = yield l, h = t.getTimestamp(), p = gn(u), g = { remote: a.options.remote }, v = vn(u, a.stats.parsed, g), m = {
 										event: "stats",
 										tag: "stats",
-										peerId: e,
-										connectionId: n,
-										timeTaken: a - t,
-										data: l
+										peerId: o,
+										connectionId: r,
+										timeTaken: h - d,
+										data: v
 									};
-									!0 === this.rawStats && (u.rawStats = o), !0 === this.statsObject && (u.statsObject = c), !0 === this.filteredStats && (u.filteredStats = this.filteroutStats(c)), i.push(u), s.stats.parsed = l;
-								} else this.logger.error(`PeerConnection from peer ${e} did not return any stats data`);
-							} catch (e) {
-								this.logger.error(e);
+									!0 === t.rawStats && (m.rawStats = u), !0 === t.statsObject && (m.statsObject = p), !0 === t.filteredStats && (m.filteredStats = t.filteroutStats(p)), s.push(m), a.stats.parsed = v;
+								} else t.logger.error("PeerConnection from peer ".concat(o, " did not return any stats data"));
+							} catch (i) {
+								t.logger.error(i);
 							}
 						}
-						return i;
+						return s;
+					}))();
+				}
+				startConnectionStateMonitoring() {
+					this.connectionMonitoringSetInterval = window.setInterval((() => {
+						for (var e in this.numberOfMonitoredPeers || this.stopConnectionStateMonitoring(), this.peersToMonitor) for (var t in this.peersToMonitor[e]) {
+							var i = this.peersToMonitor[e][t].pc;
+							this.checkIfConnectionIsClosed(e, t, i);
+						}
+					}), this.connectionMonitoringInterval);
+				}
+				checkIfConnectionIsClosed(e, t, i) {
+					var n = this.isConnectionClosed(i);
+					if (n) {
+						this.removeConnection({ pc: i });
+						var s = "closed" === i.connectionState ? "onconnectionstatechange" : "oniceconnectionstatechange";
+						this.emitEvent({
+							event: s,
+							peerId: e,
+							connectionId: t,
+							tag: "connection",
+							data: "closed"
+						});
 					}
-					startConnectionStateMonitoring() {
-						this.connectionMonitoringSetInterval = window.setInterval((() => {
-							this.numberOfMonitoredPeers || this.stopConnectionStateMonitoring();
-							for (const e in this.peersToMonitor) for (const t in this.peersToMonitor[e]) {
-								const i = this.peersToMonitor[e][t].pc;
-								this.checkIfConnectionIsClosed(e, t, i);
-							}
-						}), this.connectionMonitoringInterval);
+					return n;
+				}
+				isConnectionClosed(e) {
+					return "closed" === e.connectionState || "closed" === e.iceConnectionState;
+				}
+				stopConnectionStateMonitoring() {
+					this.connectionMonitoringSetInterval && (window.clearInterval(this.connectionMonitoringSetInterval), this.connectionMonitoringSetInterval = 0);
+				}
+				wrapGetUserMedia() {
+					if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+						var e = this.parseGetUserMedia.bind(this);
+						this.gumSubscriber = e, Sn.add(e);
+						var t = navigator.mediaDevices.getUserMedia;
+						if (t && t[_n]) this.logger.info("getUserMedia already wrapped by WebRTCStats; subscribing this instance.");
+						else {
+							this.logger.info("Wrapping getUserMedia.");
+							var i = bn = navigator.mediaDevices.getUserMedia, n = function(e) {
+								return Sn.forEach(((t) => {
+									try {
+										t({ constraints: e });
+									} catch (e) {}
+								})), i.apply(navigator.mediaDevices, [e]).then(((e) => (Sn.forEach(((t) => {
+									try {
+										t({ stream: e });
+									} catch (e) {}
+								})), e)), ((e) => (Sn.forEach(((t) => {
+									try {
+										t({ error: e });
+									} catch (e) {}
+								})), Promise.reject(e))));
+							}.bind(navigator.mediaDevices);
+							n[_n] = !0, yn = n, navigator.mediaDevices.getUserMedia = n;
+						}
+					} else this.logger.warn("'navigator.mediaDevices.getUserMedia' is not available in browser. Will not wrap getUserMedia.");
+				}
+				unwrapGetUserMedia() {
+					this.gumSubscriber && (Sn.delete(this.gumSubscriber), this.gumSubscriber = null, !(0 < Sn.size) && yn && navigator.mediaDevices && (navigator.mediaDevices.getUserMedia === yn ? navigator.mediaDevices.getUserMedia = bn : this.logger.warn("getUserMedia was wrapped again after WebRTCStats installed; not restoring native. The outer wrapper remains; our wrapper now passes through to the previous implementation."), yn = null, bn = null));
+				}
+				filteroutStats() {
+					var e = zi({}, arguments.length > 0 && void 0 !== arguments[0] ? arguments[0] : {});
+					for (var t in e) {
+						var i = e[t];
+						this.statsToMonitor.includes(i.type) || delete e[t];
 					}
-					checkIfConnectionIsClosed(e, t, i) {
-						const n = this.isConnectionClosed(i);
-						if (n) {
-							this.removeConnection({ pc: i });
-							let n = "closed" === i.connectionState ? "onconnectionstatechange" : "oniceconnectionstatechange";
-							this.emitEvent({
-								event: n,
+					return e;
+				}
+				get peerConnectionListeners() {
+					return {
+						icecandidate: (e, t, i, n) => {
+							this.logger.debug("[pc-event] icecandidate | peerId: ${peerId}", n), this.emitEvent({
+								event: "onicecandidate",
+								tag: "connection",
 								peerId: e,
 								connectionId: t,
+								data: n.candidate
+							});
+						},
+						track: (e, t, i, n) => {
+							this.logger.debug("[pc-event] track | peerId: ".concat(e), n);
+							var s = n.track, o = n.streams[0];
+							e in this.peersToMonitor && t in this.peersToMonitor[e] && (this.peersToMonitor[e][t].stream = o), this.addTrackEventListeners(s, t), this.emitEvent({
+								event: "ontrack",
+								tag: "track",
+								peerId: e,
+								connectionId: t,
+								data: {
+									stream: o ? this.getStreamDetails(o) : null,
+									track: s ? this.getMediaTrackDetails(s) : null,
+									title: n.track.kind + ":" + n.track.id + " " + n.streams.map((function(e) {
+										return "stream:" + e.id;
+									}))
+								}
+							});
+						},
+						signalingstatechange: (e, t, i) => {
+							this.logger.debug("[pc-event] signalingstatechange | peerId: ".concat(e)), this.emitEvent({
+								event: "onsignalingstatechange",
 								tag: "connection",
-								data: "closed"
+								peerId: e,
+								connectionId: t,
+								data: {
+									signalingState: i.signalingState,
+									localDescription: i.localDescription,
+									remoteDescription: i.remoteDescription
+								}
+							});
+						},
+						iceconnectionstatechange: (e, t, i) => {
+							this.logger.debug("[pc-event] iceconnectionstatechange | peerId: ".concat(e)), this.emitEvent({
+								event: "oniceconnectionstatechange",
+								tag: "connection",
+								peerId: e,
+								connectionId: t,
+								data: i.iceConnectionState
+							});
+						},
+						icegatheringstatechange: (e, t, i) => {
+							this.logger.debug("[pc-event] icegatheringstatechange | peerId: ".concat(e)), this.emitEvent({
+								event: "onicegatheringstatechange",
+								tag: "connection",
+								peerId: e,
+								connectionId: t,
+								data: i.iceGatheringState
+							});
+						},
+						icecandidateerror: (e, t, i, n) => {
+							this.logger.debug("[pc-event] icecandidateerror | peerId: ".concat(e)), this.emitEvent({
+								event: "onicecandidateerror",
+								tag: "connection",
+								peerId: e,
+								connectionId: t,
+								error: { errorCode: n.errorCode }
+							});
+						},
+						connectionstatechange: (e, t, i) => {
+							this.logger.debug("[pc-event] connectionstatechange | peerId: ".concat(e)), this.emitEvent({
+								event: "onconnectionstatechange",
+								tag: "connection",
+								peerId: e,
+								connectionId: t,
+								data: i.connectionState
+							});
+						},
+						negotiationneeded: (e, t) => {
+							this.logger.debug("[pc-event] negotiationneeded | peerId: ".concat(e)), this.emitEvent({
+								event: "onnegotiationneeded",
+								tag: "connection",
+								peerId: e,
+								connectionId: t
+							});
+						},
+						datachannel: (e, t, i, n) => {
+							this.logger.debug("[pc-event] datachannel | peerId: ".concat(e), n), this.emitEvent({
+								event: "ondatachannel",
+								tag: "datachannel",
+								peerId: e,
+								connectionId: t,
+								data: n.channel
 							});
 						}
-						return n;
-					}
-					isConnectionClosed(e) {
-						return "closed" === e.connectionState || "closed" === e.iceConnectionState;
-					}
-					stopConnectionStateMonitoring() {
-						this.connectionMonitoringSetInterval && (window.clearInterval(this.connectionMonitoringSetInterval), this.connectionMonitoringSetInterval = 0);
-					}
-					wrapGetUserMedia() {
-						if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return void this.logger.warn("'navigator.mediaDevices.getUserMedia' is not available in browser. Will not wrap getUserMedia.");
-						this.logger.info("Wrapping getUsermedia functions."), I = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-						const e = this.parseGetUserMedia.bind(this);
-						navigator.mediaDevices.getUserMedia = function() {
-							return e({ constraints: arguments[0] }), I.apply(navigator.mediaDevices, arguments).then(((t) => (e({ stream: t }), t)), ((t) => (e({ error: t }), Promise.reject(t))));
-						}.bind(navigator.mediaDevices);
-					}
-					filteroutStats(e = {}) {
-						const t = { ...e };
-						for (const e in t) {
-							var i = t[e];
-							this.statsToMonitor.includes(i.type) || delete t[e];
+					};
+				}
+				addPeerConnectionEventListeners(e, t, i) {
+					this.logger.debug("Adding event listeners for peer ".concat(e, " and connection ").concat(t, ".")), mn[t] = {}, Object.keys(this.peerConnectionListeners).forEach(((n) => {
+						mn[t][n] = this.peerConnectionListeners[n].bind(this, e, t, i), i.addEventListener(n, mn[t][n], !1);
+					}));
+				}
+				parseGetUserMedia(e) {
+					try {
+						var t = {
+							event: "getUserMedia",
+							tag: "getUserMedia",
+							data: zi({}, e)
+						};
+						e.stream && (t.data.details = this.parseStream(e.stream), e.stream.getTracks().map(((e) => {
+							this.addTrackEventListeners(e), fn.push(e);
+						}))), this.emitEvent(t);
+					} catch (e) {}
+				}
+				parseStream(e) {
+					var t = {
+						audio: [],
+						video: []
+					};
+					return e.getTracks().forEach(((e) => {
+						t[e.kind].push(this.getMediaTrackDetails(e));
+					})), t;
+				}
+				getMediaTrackDetails(e) {
+					return {
+						enabled: e.enabled,
+						id: e.id,
+						contentHint: e.contentHint,
+						kind: e.kind,
+						label: e.label,
+						muted: e.muted,
+						readyState: e.readyState,
+						constructorName: e.constructor.name,
+						capabilities: e.getCapabilities ? e.getCapabilities() : {},
+						constraints: e.getConstraints ? e.getConstraints() : {},
+						settings: e.getSettings ? e.getSettings() : {},
+						_track: e
+					};
+				}
+				getStreamDetails(e) {
+					return {
+						active: e.active,
+						id: e.id,
+						_stream: e
+					};
+				}
+				getTrackEventObject(e) {
+					return {
+						mute: (t) => {
+							this.emitEvent({
+								event: "mute",
+								tag: "track",
+								connectionId: e,
+								data: { event: t }
+							});
+						},
+						unmute: (t) => {
+							this.emitEvent({
+								event: "unmute",
+								tag: "track",
+								connectionId: e,
+								data: { event: t }
+							});
+						},
+						overconstrained: (t) => {
+							this.emitEvent({
+								event: "overconstrained",
+								tag: "track",
+								connectionId: e,
+								data: { event: t }
+							});
+						},
+						ended: (t) => {
+							this.emitEvent({
+								event: "ended",
+								tag: "track",
+								connectionId: e,
+								data: { event: t }
+							}), this.removeTrackEventListeners(t.target);
 						}
-						return t;
-					}
-					get peerConnectionListeners() {
-						return {
-							icecandidate: (e, t, i, n) => {
-								this.logger.debug("[pc-event] icecandidate | peerId: ${peerId}", n), this.emitEvent({
-									event: "onicecandidate",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									data: n.candidate
-								});
-							},
-							track: (e, t, i, n) => {
-								this.logger.debug(`[pc-event] track | peerId: ${e}`, n);
-								const s = n.track, o = n.streams[0];
-								e in this.peersToMonitor && t in this.peersToMonitor[e] && (this.peersToMonitor[e][t].stream = o), this.addTrackEventListeners(s, t), this.emitEvent({
-									event: "ontrack",
-									tag: "track",
-									peerId: e,
-									connectionId: t,
-									data: {
-										stream: o ? this.getStreamDetails(o) : null,
-										track: s ? this.getMediaTrackDetails(s) : null,
-										title: n.track.kind + ":" + n.track.id + " " + n.streams.map((function(e) {
-											return "stream:" + e.id;
-										}))
-									}
-								});
-							},
-							signalingstatechange: (e, t, i) => {
-								this.logger.debug(`[pc-event] signalingstatechange | peerId: ${e}`), this.emitEvent({
-									event: "onsignalingstatechange",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									data: {
-										signalingState: i.signalingState,
-										localDescription: i.localDescription,
-										remoteDescription: i.remoteDescription
-									}
-								});
-							},
-							iceconnectionstatechange: (e, t, i) => {
-								this.logger.debug(`[pc-event] iceconnectionstatechange | peerId: ${e}`), this.emitEvent({
-									event: "oniceconnectionstatechange",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									data: i.iceConnectionState
-								});
-							},
-							icegatheringstatechange: (e, t, i) => {
-								this.logger.debug(`[pc-event] icegatheringstatechange | peerId: ${e}`), this.emitEvent({
-									event: "onicegatheringstatechange",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									data: i.iceGatheringState
-								});
-							},
-							icecandidateerror: (e, t, i, n) => {
-								this.logger.debug(`[pc-event] icecandidateerror | peerId: ${e}`), this.emitEvent({
-									event: "onicecandidateerror",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									error: { errorCode: n.errorCode }
-								});
-							},
-							connectionstatechange: (e, t, i) => {
-								this.logger.debug(`[pc-event] connectionstatechange | peerId: ${e}`), this.emitEvent({
-									event: "onconnectionstatechange",
-									tag: "connection",
-									peerId: e,
-									connectionId: t,
-									data: i.connectionState
-								});
-							},
-							negotiationneeded: (e, t, i) => {
-								this.logger.debug(`[pc-event] negotiationneeded | peerId: ${e}`), this.emitEvent({
-									event: "onnegotiationneeded",
-									tag: "connection",
-									peerId: e,
-									connectionId: t
-								});
-							},
-							datachannel: (e, t, i, n) => {
-								this.logger.debug(`[pc-event] datachannel | peerId: ${e}`, n), this.emitEvent({
-									event: "ondatachannel",
-									tag: "datachannel",
-									peerId: e,
-									connectionId: t,
-									data: n.channel
-								});
-							}
-						};
-					}
-					addPeerConnectionEventListeners(e, t, i) {
-						this.logger.debug(`Adding event listeners for peer ${e} and connection ${t}.`), E[t] = {}, Object.keys(this.peerConnectionListeners).forEach(((n) => {
-							E[t][n] = this.peerConnectionListeners[n].bind(this, e, t, i), i.addEventListener(n, E[t][n], !1);
-						}));
-					}
-					parseGetUserMedia(e) {
-						try {
-							const t = {
-								event: "getUserMedia",
-								tag: "getUserMedia",
-								data: { ...e }
-							};
-							e.stream && (t.data.details = this.parseStream(e.stream), e.stream.getTracks().map(((e) => {
-								this.addTrackEventListeners(e), C.push(e);
-							}))), this.emitEvent(t);
-						} catch (e) {}
-					}
-					parseStream(e) {
-						const t = {
-							audio: [],
-							video: []
-						};
-						return e.getTracks().forEach(((e) => {
-							t[e.kind].push(this.getMediaTrackDetails(e));
-						})), t;
-					}
-					getMediaTrackDetails(e) {
-						return {
-							enabled: e.enabled,
-							id: e.id,
-							contentHint: e.contentHint,
-							kind: e.kind,
-							label: e.label,
-							muted: e.muted,
-							readyState: e.readyState,
-							constructorName: e.constructor.name,
-							capabilities: e.getCapabilities ? e.getCapabilities() : {},
-							constraints: e.getConstraints ? e.getConstraints() : {},
-							settings: e.getSettings ? e.getSettings() : {},
-							_track: e
-						};
-					}
-					getStreamDetails(e) {
-						return {
-							active: e.active,
-							id: e.id,
-							_stream: e
-						};
-					}
-					getTrackEventObject(e) {
-						return {
-							mute: (t) => {
-								this.emitEvent({
-									event: "mute",
-									tag: "track",
-									connectionId: e,
-									data: { event: t }
-								});
-							},
-							unmute: (t) => {
-								this.emitEvent({
-									event: "unmute",
-									tag: "track",
-									connectionId: e,
-									data: { event: t }
-								});
-							},
-							overconstrained: (t) => {
-								this.emitEvent({
-									event: "overconstrained",
-									tag: "track",
-									connectionId: e,
-									data: { event: t }
-								});
-							},
-							ended: (t) => {
-								this.emitEvent({
-									event: "ended",
-									tag: "track",
-									connectionId: e,
-									data: { event: t }
-								}), this.removeTrackEventListeners(t.target);
-							}
-						};
-					}
-					addTrackEventListeners(e, t) {
-						E[e.id] = {};
-						const i = this.getTrackEventObject(t);
-						Object.keys(i).forEach(((t) => {
-							E[e.id][t] = i[t].bind(this), e.addEventListener(t, E[e.id][t]);
-						})), E[e.id].readyState = setInterval((() => {
-							if ("ended" === e.readyState) {
-								let t = new CustomEvent("ended", { detail: { check: "readyState" } });
-								e.dispatchEvent(t);
-							}
-						}), 1e3);
-					}
-					removeTrackEventListeners(e) {
-						if (e.id in E) {
-							const t = this.getTrackEventObject();
-							Object.keys(t).forEach(((t) => {
-								e.removeEventListener(t, E[e.id][t]);
-							})), clearInterval(E[e.id].readyState), delete E[e.id];
+					};
+				}
+				addTrackEventListeners(e, t) {
+					mn[e.id] = {};
+					var i = this.getTrackEventObject(t);
+					Object.keys(i).forEach(((t) => {
+						mn[e.id][t] = i[t].bind(this), e.addEventListener(t, mn[e.id][t]);
+					})), mn[e.id].readyState = setInterval((() => {
+						if ("ended" === e.readyState) {
+							var t = new CustomEvent("ended", { detail: { check: "readyState" } });
+							e.dispatchEvent(t);
 						}
+					}), 1e3);
+				}
+				removeTrackEventListeners(e) {
+					if (e.id in mn) {
+						var t = this.getTrackEventObject();
+						Object.keys(t).forEach(((t) => {
+							e.removeEventListener(t, mn[e.id][t]);
+						})), clearInterval(mn[e.id].readyState), delete mn[e.id];
 					}
-					addToTimeline(e) {
-						this.timeline.push(e), this.emit("timeline", e);
-					}
-					emitEvent(e) {
-						const t = {
-							...e,
-							timestamp: /* @__PURE__ */ new Date()
+				}
+				addToTimeline(e) {
+					this.timeline.push(e), this.emit("timeline", e);
+				}
+				emitEvent(e) {
+					var t = zi(zi({}, e), {}, { timestamp: /* @__PURE__ */ new Date() });
+					this.addToTimeline(t), t.tag && this.emit(t.tag, t);
+				}
+				set getStatsInterval(e) {
+					if (!Number.isInteger(e)) throw new Error("getStatsInterval should be an integer, got: ".concat(e));
+					this._getStatsInterval = e, this.monitoringSetInterval && (this.stopStatsMonitoring(), this.startStatsMonitoring());
+				}
+				get numberOfMonitoredPeers() {
+					return Object.keys(this.peersToMonitor).length;
+				}
+				removePeerConnectionEventListeners(e, t) {
+					e in mn && (Object.keys(this.peerConnectionListeners).forEach(((i) => {
+						t.removeEventListener(i, mn[e][i], !1);
+					})), delete mn[e]), t.getSenders().forEach(((e) => {
+						e.track && this.removeTrackEventListeners(e.track);
+					})), t.getReceivers().forEach(((e) => {
+						e.track && this.removeTrackEventListeners(e.track);
+					}));
+				}
+				getTimestamp() {
+					return Date.now();
+				}
+				parseGetDisplayMedia(e) {
+					try {
+						var t = {
+							event: "getDisplayMedia",
+							tag: "getDisplayMedia",
+							data: zi({}, e)
 						};
-						this.addToTimeline(t), t.tag && this.emit(t.tag, t);
-					}
-					set getStatsInterval(e) {
-						if (!Number.isInteger(e)) throw new Error(`getStatsInterval should be an integer, got: ${e}`);
-						this._getStatsInterval = e, this.monitoringSetInterval && (this.stopStatsMonitoring(), this.startStatsMonitoring());
-					}
-					get numberOfMonitoredPeers() {
-						return Object.keys(this.peersToMonitor).length;
-					}
-					removePeerConnectionEventListeners(e, t) {
-						e in E && (Object.keys(this.peerConnectionListeners).forEach(((i) => {
-							t.removeEventListener(i, E[e][i], !1);
-						})), delete E[e]), t.getSenders().forEach(((e) => {
-							e.track && this.removeTrackEventListeners(e.track);
-						})), t.getReceivers().forEach(((e) => {
-							e.track && this.removeTrackEventListeners(e.track);
-						}));
-					}
-					getTimestamp() {
-						return Date.now();
-					}
-					wrapGetDisplayMedia() {
-						const e = this;
-						if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
-							const t = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices), i = function() {
-								return e.debug("navigator.mediaDevices.getDisplayMedia", null, arguments[0]), t.apply(navigator.mediaDevices, arguments).then((function(e) {
-									return e;
-								}), (function(t) {
-									return e.debug("navigator.mediaDevices.getDisplayMediaOnFailure", null, t.name), Promise.reject(t);
-								}));
-							};
-							navigator.mediaDevices.getDisplayMedia = i.bind(navigator.mediaDevices);
+						e.stream && (t.data.details = this.parseStream(e.stream), e.stream.getTracks().map(((e) => {
+							this.addTrackEventListeners(e), fn.push(e);
+						}))), this.emitEvent(t);
+					} catch (e) {}
+				}
+				wrapGetDisplayMedia() {
+					var e = navigator.mediaDevices;
+					if (e && "function" == typeof e.getDisplayMedia) {
+						var t = this.parseGetDisplayMedia.bind(this);
+						this.gdmSubscriber = t, Cn.add(t);
+						var i = e.getDisplayMedia;
+						if (i && i[En]) this.logger.info("getDisplayMedia already wrapped by WebRTCStats; subscribing this instance.");
+						else {
+							this.logger.info("Wrapping getDisplayMedia.");
+							var n = wn = e.getDisplayMedia, s = function(e) {
+								return Cn.forEach(((t) => {
+									try {
+										t({ constraints: e });
+									} catch (e) {}
+								})), n.apply(navigator.mediaDevices, [e]).then(((e) => (Cn.forEach(((t) => {
+									try {
+										t({ stream: e });
+									} catch (e) {}
+								})), e)), ((e) => (Cn.forEach(((t) => {
+									try {
+										t({ error: e });
+									} catch (e) {}
+								})), Promise.reject(e))));
+							}.bind(navigator.mediaDevices);
+							s[En] = !0, In = s, e.getDisplayMedia = s;
 						}
+					} else this.logger.warn("'navigator.mediaDevices.getDisplayMedia' is not available in browser. Will not wrap getDisplayMedia.");
+				}
+				unwrapGetDisplayMedia() {
+					if (this.gdmSubscriber && (Cn.delete(this.gdmSubscriber), this.gdmSubscriber = null, !(0 < Cn.size)) && In) {
+						var e = navigator.mediaDevices;
+						e && (e.getDisplayMedia === In ? e.getDisplayMedia = wn : this.logger.warn("getDisplayMedia was wrapped again after WebRTCStats installed; not restoring native. The outer wrapper remains; our wrapper now passes through to the previous implementation."), In = null, wn = null);
 					}
-				};
-			}));
-			(qi = Yi) && qi.__esModule && Object.prototype.hasOwnProperty.call(qi, "default") && qi.default;
-			var Ki = Yi.WebRTCStats;
-			function Ji(e) {
+				}
+			}
+			var Tn = kn;
+			function Rn(e) {
 				const { packetsLost: t, packetsReceived: i, jitter: n, rtt: s } = e, o = function(e) {
 					const { jitter: t, rtt: i } = e, n = t + i / 2;
 					return .024 * n + .11 * (n - 177.3) * (n > 177.3 ? 1 : 0);
@@ -4461,10 +4625,10 @@ var TelnyxWebRTC = (function() {
 				}), a = 93.2 - o - r + 0, c = 1 + .035 * a + 7e-6 * a * (a - 60) * (100 - a);
 				return Math.min(Math.max(c, 1), 5);
 			}
-			function zi(e) {
+			function An(e) {
 				return isNaN(e) ? null : e > 4.2 ? "excellent" : e >= 4.1 && e <= 4.2 ? "good" : e >= 3.7 && e <= 4 ? "fair" : e >= 3.1 && e <= 3.6 ? "poor" : "bad";
 			}
-			class Xi extends Vt {
+			class On extends qt {
 				constructor(e, t) {
 					super(), this.buildRequest({
 						type: "debug_report_start",
@@ -4474,7 +4638,7 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Qi extends Vt {
+			class Dn extends qt {
 				constructor(e, t) {
 					super(), this.buildRequest({
 						type: "debug_report_stop",
@@ -4484,7 +4648,7 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			class Zi extends Vt {
+			class Nn extends qt {
 				constructor(e, t, i) {
 					super(), this.buildRequest({
 						type: "debug_report_data",
@@ -4495,10 +4659,10 @@ var TelnyxWebRTC = (function() {
 					});
 				}
 			}
-			function en(t, n) {
+			function Mn(t, n) {
 				const s = c();
 				let o = !1;
-				const r = new Ki({
+				const r = new Tn({
 					getStatsInterval: 1e3,
 					rawStats: !1,
 					statsObject: !0,
@@ -4507,9 +4671,9 @@ var TelnyxWebRTC = (function() {
 					debug: !1,
 					logLevel: "warn"
 				}), a = (o) => i(this, void 0, void 0, (function* () {
-					"stats" === o.event && Ut(e.SwEvent.StatsFrame, function({ data: e }) {
+					"stats" === o.event && Ft(e.SwEvent.StatsFrame, function({ data: e }) {
 						var t, i, n, s, o, r, a, c;
-						const { audio: d, remote: l } = e, { audio: u } = l, h = null !== (i = null === (t = u.inbound[0]) || void 0 === t ? void 0 : t.jitter) && void 0 !== i ? i : 1 / 0, p = null !== (s = null === (n = u.inbound[0]) || void 0 === n ? void 0 : n.roundTripTime) && void 0 !== s ? s : 1 / 0, g = null !== (r = null === (o = d.inbound[0]) || void 0 === o ? void 0 : o.packetsReceived) && void 0 !== r ? r : -1, v = null !== (c = null === (a = d.inbound[0]) || void 0 === a ? void 0 : a.packetsLost) && void 0 !== c ? c : -1, m = Ji({
+						const { audio: d, remote: l } = e, { audio: u } = l, h = null !== (i = null === (t = u.inbound[0]) || void 0 === t ? void 0 : t.jitter) && void 0 !== i ? i : 1 / 0, p = null !== (s = null === (n = u.inbound[0]) || void 0 === n ? void 0 : n.roundTripTime) && void 0 !== s ? s : 1 / 0, g = null !== (r = null === (o = d.inbound[0]) || void 0 === o ? void 0 : o.packetsReceived) && void 0 !== r ? r : -1, v = null !== (c = null === (a = d.inbound[0]) || void 0 === a ? void 0 : a.packetsLost) && void 0 !== c ? c : -1, m = Rn({
 							jitter: 1e3 * h,
 							rtt: 1e3 * p,
 							packetsLost: v,
@@ -4519,22 +4683,22 @@ var TelnyxWebRTC = (function() {
 							jitter: h,
 							rtt: p,
 							mos: m,
-							quality: zi(m),
+							quality: An(m),
 							inboundAudio: d.inbound[0],
 							outboundAudio: d.outbound[0],
 							remoteInboundAudio: u.inbound[0],
 							remoteOutboundAudio: u.outbound[0]
 						};
-					}(o), t.uuid), yield t.execute(new Zi(s, n, o));
+					}(o), t.uuid), yield t.execute(new Nn(s, n, o));
 				}));
 				return {
 					get isRunning() {
 						return o;
 					},
 					start: (e, c, d) => i(this, void 0, void 0, (function* () {
-						if (o) Ue.debug(`[${n}] Stats reporter already running, skipping start`);
+						if (o) xe.debug(`[${n}] Stats reporter already running, skipping start`);
 						else {
-							yield t.execute(new Xi(s, n)), r.on("timeline", a);
+							yield t.execute(new On(s, n)), r.on("timeline", a);
 							try {
 								yield r.addConnection({
 									pc: e,
@@ -4542,17 +4706,17 @@ var TelnyxWebRTC = (function() {
 									connectionId: d
 								}), o = !0;
 							} catch (e) {
-								Ue.error(`[${n}] Failed to start stats reporter:`, e), r.removeAllPeers(), r.destroy();
+								xe.error(`[${n}] Failed to start stats reporter:`, e), r.removeAllPeers(), r.destroy();
 							}
 						}
 					})),
 					stop: (a) => i(this, void 0, void 0, (function* () {
 						const i = r.getTimeline();
-						if (Ut(e.SwEvent.StatsReport, i, t.uuid), "file" === a) (function(e, t) {
+						if (Ft(e.SwEvent.StatsReport, i, t.uuid), "file" === a) (function(e, t) {
 							const i = new Blob([JSON.stringify(e)], { type: "application/json" }), n = URL.createObjectURL(i), s = document.createElement("a");
 							s.href = n, s.download = `${t}.json`, s.click(), URL.revokeObjectURL(n);
 						})(i, `webrtc-stats-${s}-${Date.now()}`);
-						yield t.execute(new Qi(s, n)), r.removeAllPeers(), r.destroy(), o = !1;
+						yield t.execute(new Dn(s, n)), r.removeAllPeers(), r.destroy(), o = !1;
 					})),
 					reportConnectionStateChange: (e) => {
 						const t = {
@@ -4574,31 +4738,31 @@ var TelnyxWebRTC = (function() {
 					}
 				};
 			}
-			const tn = (t, i) => {
+			const Ln = (t, i) => {
 				const { contentType: n, canvasType: s, callID: o, canvasInfo: r = null, currentLayerIdx: a = -1 } = i;
 				r && "mcu-personal-canvas" !== s && delete r.memberID;
 				const c = {
-					type: bt.conferenceUpdate,
+					type: St.conferenceUpdate,
 					call: t.calls[o],
-					canvasInfo: nn(r),
+					canvasInfo: Pn(r),
 					currentLayerIdx: a
 				};
 				switch (n) {
 					case "layer-info": {
-						const i = Object.assign({ action: kt.LayerInfo }, c);
-						Ut(e.SwEvent.Notification, i, t.uuid);
+						const i = Object.assign({ action: Tt.LayerInfo }, c);
+						Ft(e.SwEvent.Notification, i, t.uuid);
 						break;
 					}
 					case "layout-info": {
-						const i = Object.assign({ action: kt.LayoutInfo }, c);
-						Ut(e.SwEvent.Notification, i, t.uuid);
+						const i = Object.assign({ action: Tt.LayoutInfo }, c);
+						Ft(e.SwEvent.Notification, i, t.uuid);
 						break;
 					}
 				}
-			}, nn = (e) => {
+			}, Pn = (e) => {
 				const t = JSON.stringify(e).replace(/memberID/g, "participantId").replace(/ID"/g, "Id\"").replace(/POS"/g, "Pos\"");
 				return We(t);
-			}, sn = [
+			}, xn = [
 				"new-call-start",
 				"new-peer",
 				"get-user-media",
@@ -4621,7 +4785,7 @@ var TelnyxWebRTC = (function() {
 				"dtls-connected",
 				"call-active",
 				"answer-called"
-			], on = {
+			], Un = {
 				"new-call-start": "Call Start",
 				"new-peer": "Peer object created",
 				"get-user-media": "Media devices acquired",
@@ -4645,10 +4809,10 @@ var TelnyxWebRTC = (function() {
 				"call-active": "Call is active",
 				"answer-called": "Answer delay (invite → call.answer)"
 			};
-			function rn(e, t) {
+			function Fn(e, t) {
 				return `telnyx:call:${e}:${t}`;
 			}
-			function an(e) {
+			function jn(e) {
 				try {
 					const t = performance.getEntriesByName(e, "mark");
 					return t.length > 0 ? t[0].startTime : void 0;
@@ -4656,19 +4820,19 @@ var TelnyxWebRTC = (function() {
 					return;
 				}
 			}
-			function cn(e, t, i) {
-				const n = an(rn(e, "new-call-start"));
+			function $n(e, t, i) {
+				const n = jn(Fn(e, "new-call-start"));
 				if (void 0 === n) return {
 					mode: t,
 					direction: i,
 					steps: []
 				};
 				const s = [];
-				for (const t of sn) {
+				for (const t of xn) {
 					if ("new-call-start" === t) continue;
-					const i = an(rn(e, t));
+					const i = jn(Fn(e, t));
 					void 0 !== i && s.push({
-						label: on[t] || t,
+						label: Un[t] || t,
 						fromStart: i - n
 					});
 				}
@@ -4686,20 +4850,20 @@ var TelnyxWebRTC = (function() {
 					steps: o
 				};
 			}
-			function dn(e) {
-				for (const t of sn) try {
-					performance.clearMarks(rn(e, t));
+			function Bn(e) {
+				for (const t of xn) try {
+					performance.clearMarks(Fn(e, t));
 				} catch (e) {
-					Ue.warn("Clearing performance marks is failed");
+					xe.warn("Clearing performance marks is failed");
 				}
 			}
-			class ln {
+			class Wn {
 				constructor(t, n, s, o, r) {
 					this.type = t, this.options = n, this.statsReporter = null, this.isIceRestarting = !1, this.iceDone = !1, this._negotiating = !1, this._prevConnectionState = null, this._restartedIceOnConnectionStateFailed = !1, this._sleepWakeupIntervalId = null, this._iceGatheringSafetyTimeout = null, this._gatheredCandidatesCount = 0, this._firstMediaTrackMarked = !1, this._timingsCollected = !1, this._iceRestartTimeoutId = null, this.handleConnectionStateChange = () => i(this, void 0, void 0, (function* () {
 						var t, n;
-						if (!this.instance) return void Ue.debug("Connection state change ignored: instance is null");
+						if (!this.instance) return void xe.debug("Connection state change ignored: instance is null");
 						const { connectionState: s } = this.instance;
-						if (Ue.info(`[${(/* @__PURE__ */ new Date()).toISOString()}] Connection State changed: ${this._prevConnectionState} -> ${s}`), "failed" !== s && "disconnected" !== s || (this.isDebugEnabled && this.statsReporter && function(e, t) {
+						if (xe.info(`[${(/* @__PURE__ */ new Date()).toISOString()}] Connection State changed: ${this._prevConnectionState} -> ${s}`), "failed" !== s && "disconnected" !== s || (this.isDebugEnabled && this.statsReporter && function(e, t) {
 							return i(this, void 0, void 0, (function* () {
 								const i = {
 									connectionState: e.connectionState,
@@ -4737,40 +4901,40 @@ var TelnyxWebRTC = (function() {
 										}))), "transport" === e.type && (i.dtlsCipher = e.dtlsCipher, i.srtpCipher = e.srtpCipher, i.tlsVersion = e.tlsVersion, e.dtlsState && (i.dtlsState = e.dtlsState));
 									}));
 								} catch (e) {
-									Ue.error("Error gathering connection state details:", e);
+									xe.error("Error gathering connection state details:", e);
 								}
 								return i;
 							}));
 						}(this.instance, this._prevConnectionState).then(((e) => {
 							this.statsReporter.reportConnectionStateChange(e);
 						})), null === (n = (t = this._session).reportPeerFailure) || void 0 === n || n.call(t, this.options.id, "connection_failed")), "disconnected" === s) {
-							const t = Ce(q);
-							Ut(e.SwEvent.Warning, {
+							const t = we(q);
+							Ft(e.SwEvent.Warning, {
 								warning: t,
 								callId: this.options.id,
 								sessionId: this._session.sessionid
 							}, this.options.id);
 						}
 						if ("failed" === s) {
-							const t = Ce(J);
-							Ut(e.SwEvent.PeerConnectionFailureError, {
+							const t = we(J);
+							Ft(e.SwEvent.PeerConnectionFailureError, {
 								warning: t,
 								error: /* @__PURE__ */ new Error(`Peer Connection failed. previous state: ${this._prevConnectionState}, current state: ${s}`),
 								sessionId: this._session.sessionid
 							}, this.options.id);
 						}
-						this._prevConnectionState = s, "connected" === s && (performance.mark(rn(this.options.id, "dtls-connected")), this.tryCollectTimings(), this._restartedIceOnConnectionStateFailed = !1), this._isTrickleIce() && ("connecting" === s && performance.mark(rn(this.options.id, "peer-connection-connecting")), "connected" === s && (this._clearIceGatheringSafetyTimeout(), performance.mark(rn(this.options.id, "peer-connection-connected"))));
+						this._prevConnectionState = s, "connected" === s && (performance.mark(Fn(this.options.id, "dtls-connected")), this.tryCollectTimings(), this._restartedIceOnConnectionStateFailed = !1), this._isTrickleIce() && ("connecting" === s && performance.mark(Fn(this.options.id, "peer-connection-connecting")), "connected" === s && (this._clearIceGatheringSafetyTimeout(), performance.mark(Fn(this.options.id, "peer-connection-connected"))));
 					})), this._handleIceConnectionStateChange = () => {
 						var e, t;
-						if (!this.instance) return void Ue.debug("ICE connection state change ignored: instance is null");
+						if (!this.instance) return void xe.debug("ICE connection state change ignored: instance is null");
 						const i = this.instance.iceConnectionState;
-						Ue.debug(`[${(/* @__PURE__ */ new Date()).toISOString()}] ICE Connection State`, i), "connected" === i && performance.mark(rn(this.options.id, "ice-connected")), "failed" === i && (null === (t = (e = this._session).reportPeerFailure) || void 0 === t || t.call(e, this.options.id, "ice_failed"));
+						xe.debug(`[${(/* @__PURE__ */ new Date()).toISOString()}] ICE Connection State`, i), "connected" === i && performance.mark(Fn(this.options.id, "ice-connected")), "failed" === i && (null === (t = (e = this._session).reportPeerFailure) || void 0 === t || t.call(e, this.options.id, "ice_failed"));
 					}, this._handleIceGatheringStateChange = () => {
 						const e = this.instance.iceGatheringState;
-						Ue.debug(`[${(/* @__PURE__ */ new Date()).toISOString()}] ICE Gathering State`, e), "gathering" === e ? (this._gatheredCandidatesCount = 0, this._startIceGatheringSafetyTimeout()) : "complete" === e && this._clearIceGatheringSafetyTimeout();
+						xe.debug(`[${(/* @__PURE__ */ new Date()).toISOString()}] ICE Gathering State`, e), "gathering" === e ? (this._gatheredCandidatesCount = 0, this._startIceGatheringSafetyTimeout()) : "complete" === e && this._clearIceGatheringSafetyTimeout();
 					}, this._setCodecs = (e, t) => {
 						if (e.setCodecPreferences) return e.setCodecPreferences(t);
-					}, Ue.debug("New Peer with type:", this.type, "Options:", this.options), this._constraints = {
+					}, xe.debug("New Peer with type:", this.type, "Options:", this.options), this._constraints = {
 						offerToReceiveAudio: !0,
 						offerToReceiveVideo: !!n.video
 					}, this.handleSignalingStateChangeEvent = this.handleSignalingStateChangeEvent.bind(this), this.handleNegotiationNeededEvent = this.handleNegotiationNeededEvent.bind(this), this.handleTrackEvent = this.handleTrackEvent.bind(this), this.createPeerConnection = this.createPeerConnection.bind(this), this._session = s, this._trickleIceSdpFn = o, this._registerPeerEvents = r;
@@ -4779,24 +4943,24 @@ var TelnyxWebRTC = (function() {
 					this.isIceRestarting && (this.isIceRestarting = !1, this._iceRestartTimeoutId && (clearTimeout(this._iceRestartTimeoutId), this._iceRestartTimeoutId = null));
 				}
 				restartIce() {
-					return this.instance ? this.isIceRestarting ? (Ue.debug("ICE restart: already in progress, skipping"), {
+					return this.instance ? this.isIceRestarting ? (xe.debug("ICE restart: already in progress, skipping"), {
 						started: !1,
 						reason: "already in progress"
 					}) : this._session.connected ? (this.isIceRestarting = !0, this._restartedIceOnConnectionStateFailed = !0, this.instance.restartIce(), this.iceDone = !1, this._iceRestartTimeoutId = setTimeout((() => {
-						this.isIceRestarting && (Ue.warn("ICE restart: Modify exchange timed out, clearing isIceRestarting flag"), this.isIceRestarting = !1), this._iceRestartTimeoutId = null;
-					}), ln.ICE_RESTART_TIMEOUT_MS), Ue.info("ICE restart: initiated by signaling health monitor"), { started: !0 }) : (Ue.debug("ICE restart: session not connected, skipping"), {
+						this.isIceRestarting && (xe.warn("ICE restart: Modify exchange timed out, clearing isIceRestarting flag"), this.isIceRestarting = !1), this._iceRestartTimeoutId = null;
+					}), Wn.ICE_RESTART_TIMEOUT_MS), xe.info("ICE restart: initiated by signaling health monitor"), { started: !0 }) : (xe.debug("ICE restart: session not connected, skipping"), {
 						started: !1,
 						reason: "session not connected"
-					}) : (Ue.warn("ICE restart: no RTCPeerConnection instance"), {
+					}) : (xe.warn("ICE restart: no RTCPeerConnection instance"), {
 						started: !1,
 						reason: "no RTCPeerConnection instance"
 					});
 				}
 				get isOffer() {
-					return this.type === ft.Offer;
+					return this.type === _t.Offer;
 				}
 				get isAnswer() {
-					return this.type === ft.Answer;
+					return this.type === _t.Answer;
 				}
 				get isDebugEnabled() {
 					return this.options.debug || this._session.options.debug;
@@ -4814,44 +4978,44 @@ var TelnyxWebRTC = (function() {
 					return !!this.instance && "connected" === this.instance.connectionState && "connected" === this.instance.iceConnectionState && "closed" !== this.instance.signalingState;
 				}
 				startNegotiation() {
-					performance.mark(rn(this.options.id, "start-negotiation")), this._negotiating = !0, this._isOffer() || this.isIceRestarting ? this._createOffer().catch(((e) => this._emitNegotiationError(e))) : this._createAnswer().catch(((e) => this._emitNegotiationError(e)));
+					performance.mark(Fn(this.options.id, "start-negotiation")), this._negotiating = !0, this._isOffer() || this.isIceRestarting ? this._createOffer().catch(((e) => this._emitNegotiationError(e))) : this._createAnswer().catch(((e) => this._emitNegotiationError(e)));
 				}
 				startTrickleIceNegotiation() {
 					return i(this, void 0, void 0, (function* () {
-						performance.mark(rn(this.options.id, "start-negotiation")), this._negotiating = !0, this._isOffer() || this.isIceRestarting ? yield this._createOffer().then(this._trickleIceSdpFn.bind(this)) : yield this._createAnswer().then(this._trickleIceSdpFn.bind(this));
+						performance.mark(Fn(this.options.id, "start-negotiation")), this._negotiating = !0, this._isOffer() || this.isIceRestarting ? yield this._createOffer().then(this._trickleIceSdpFn.bind(this)) : yield this._createAnswer().then(this._trickleIceSdpFn.bind(this));
 					}));
 				}
 				_emitNegotiationError(t) {
-					t instanceof we && Ut(e.SwEvent.Error, {
+					t instanceof Ce && Ft(e.SwEvent.Error, {
 						error: t,
 						sessionId: this._session.sessionid
 					}, this.options.id);
 				}
 				_logTransceivers() {
-					this.instance ? (Ue.info("Number of transceivers:", this.instance.getTransceivers().length), this.instance.getTransceivers().forEach(((e, t) => {
-						Ue.info(`>> Transceiver [${t}]:`, e.mid, e.direction, e.stopped), Ue.info(`>> Sender Params [${t}]:`, JSON.stringify(e.sender.getParameters(), null, 2));
-					}))) : Ue.warn("Cannot log transceivers: peer connection is null");
+					this.instance ? (xe.info("Number of transceivers:", this.instance.getTransceivers().length), this.instance.getTransceivers().forEach(((e, t) => {
+						xe.info(`>> Transceiver [${t}]:`, e.mid, e.direction, e.stopped), xe.info(`>> Sender Params [${t}]:`, JSON.stringify(e.sender.getParameters(), null, 2));
+					}))) : xe.warn("Cannot log transceivers: peer connection is null");
 				}
 				handleSignalingStateChangeEvent() {
-					switch (Ue.info("signalingState:", this.instance.signalingState), this.instance.signalingState) {
+					switch (xe.info("signalingState:", this.instance.signalingState), this.instance.signalingState) {
 						case "stable":
 							this._negotiating = !1;
 							break;
 						case "closed":
-							Ut(e.SwEvent.PeerConnectionSignalingStateClosed, { sessionId: this._session.sessionid }, this.options.id), this.instance && (Ue.debug(`[${this.options.id}] Closing peer due to signalingState closed`), this.close());
+							Ft(e.SwEvent.PeerConnectionSignalingStateClosed, { sessionId: this._session.sessionid }, this.options.id), this.instance && (xe.debug(`[${this.options.id}] Closing peer due to signalingState closed`), this.close());
 							break;
 						default: this._negotiating = !0;
 					}
 				}
 				handleNegotiationNeededEvent() {
-					Ue.info("Negotiation needed event"), "stable" !== this.instance.signalingState || this._negotiating ? Ue.debug("Skipping negotiation, state:", this.instance.signalingState, "negotiating:", this._negotiating) : this._isTrickleIce() ? this.startTrickleIceNegotiation().catch(((e) => this._emitNegotiationError(e))) : this.startNegotiation();
+					xe.info("Negotiation needed event"), "stable" !== this.instance.signalingState || this._negotiating ? xe.debug("Skipping negotiation, state:", this.instance.signalingState, "negotiating:", this._negotiating) : this._isTrickleIce() ? this.startTrickleIceNegotiation().catch(((e) => this._emitNegotiationError(e))) : this.startNegotiation();
 				}
 				handleTrackEvent(e) {
 					var t;
-					this._firstMediaTrackMarked || (performance.mark(rn(this.options.id, "first-remote-media-track")), this._firstMediaTrackMarked = !0);
+					this._firstMediaTrackMarked || (performance.mark(Fn(this.options.id, "first-remote-media-track")), this._firstMediaTrackMarked = !0);
 					const { streams: [i] } = e, { remoteElement: n, screenShare: s } = this.options;
 					if (this.options.remoteStream = i, !1 === s) {
-						const i = fi(n, this.options.remoteStream, {
+						const i = _i(n, this.options.remoteStream, {
 							callId: this.options.id,
 							sessionId: this._session.sessionid,
 							eventTarget: this._session.uuid
@@ -4862,8 +5026,8 @@ var TelnyxWebRTC = (function() {
 				_warnIfRemoteElementUnresolved(t) {
 					const i = null != this._session.remoteElementId && null == this._session.remoteElement;
 					if (null === t && (null != this.options.remoteElement || i) && !this._session.markMissingRemoteAudioElementWarned(this.options.id)) {
-						const t = Ce(ne);
-						Ut(e.SwEvent.Warning, {
+						const t = we(ne);
+						Ft(e.SwEvent.Warning, {
 							warning: t,
 							callId: this.options.id,
 							sessionId: this._session.sessionid
@@ -4872,12 +5036,12 @@ var TelnyxWebRTC = (function() {
 				}
 				tryCollectTimings() {
 					if (this._timingsCollected) return;
-					if (!(performance.getEntriesByName(rn(this.options.id, "call-active"), "mark").length > 0) || "connected" !== this.instance.connectionState) return;
+					if (!(performance.getEntriesByName(Fn(this.options.id, "call-active"), "mark").length > 0) || "connected" !== this.instance.connectionState) return;
 					this._timingsCollected = !0;
-					const e = this._isTrickleIce() ? "trickle" : "non-trickle", t = this.isOffer ? "outbound" : "inbound", i = cn(this.options.id, e, t);
+					const e = this._isTrickleIce() ? "trickle" : "non-trickle", t = this.isOffer ? "outbound" : "inbound", i = $n(this.options.id, e, t);
 					this._callEstablishmentTimings = i, function(e) {
 						const { mode: t, direction: i, steps: n } = e, s = `[CallTimings][${i}][${t}]`;
-						if (0 === n.length) return void Ue.info(`${s} No timing data collected`);
+						if (0 === n.length) return void xe.info(`${s} No timing data collected`);
 						const o = Math.max(...n.map(((e) => e.label.length)), 4) + 2, r = (e, t) => {
 							for (; e.length < t;) e += " ";
 							return e;
@@ -4887,13 +5051,13 @@ var TelnyxWebRTC = (function() {
 						}, c = r("Step", o) + a("Delta", 14) + a("From Start", 14);
 						let d = "";
 						for (let e = 0; e < c.length; e++) d += "-";
-						Ue.info(`${s} Call establishment timing breakdown:`), Ue.info(`${s} ${c}`), Ue.info(`${s} ${d}`), Ue.info(`${s} ${r("Call Start", o)}${a("-", 14)}${a("0.00ms", 14)}`);
+						xe.info(`${s} Call establishment timing breakdown:`), xe.info(`${s} ${c}`), xe.info(`${s} ${d}`), xe.info(`${s} ${r("Call Start", o)}${a("-", 14)}${a("0.00ms", 14)}`);
 						for (const e of n) {
 							const t = e.delta.toFixed(2) + "ms", i = e.fromStart.toFixed(2) + "ms";
-							Ue.info(`${s} ${r(e.label, o)}${a(t, 14)}${a(i, 14)}`);
+							xe.info(`${s} ${r(e.label, o)}${a(t, 14)}${a(i, 14)}`);
 						}
-						Ue.info(`${s} ${d}`);
-					}(i), dn(this.options.id);
+						xe.info(`${s} ${d}`);
+					}(i), Bn(this.options.id);
 				}
 				createPeerConnection() {
 					return i(this, void 0, void 0, (function* () {
@@ -4902,8 +5066,8 @@ var TelnyxWebRTC = (function() {
 							this.options.remoteStream = e.stream;
 						})), this._registerPeerEvents(this.instance), this._prevConnectionState = this.instance.connectionState, this.isAnswer && (yield this._setRemoteDescription({
 							sdp: this.options.remoteSdp,
-							type: ft.Offer
-						}), performance.mark(rn(this.options.id, "set-remote-description")), !this.instance)) throw Te(C);
+							type: _t.Offer
+						}), performance.mark(Fn(this.options.id, "set-remote-description")), !this.instance)) throw Te(w);
 						const n = Boolean(this.options.receiveOnlyAudio) && !this.options.audio;
 						let s = null;
 						if (this.options.localStream = yield this._retrieveLocalStream().catch(((t) => i(this, void 0, void 0, (function* () {
@@ -4911,7 +5075,7 @@ var TelnyxWebRTC = (function() {
 							if ((null == n ? void 0 : n.enabled) && this._isAnswer()) {
 								let o = null, r = null;
 								return yield new Promise(((i, s) => {
-									r = setTimeout((() => s(/* @__PURE__ */ new Error("Media recovery flow timed out!"))), n.timeout), Ut(e.SwEvent.Error, {
+									r = setTimeout((() => s(/* @__PURE__ */ new Error("Media recovery flow timed out!"))), n.timeout), Ft(e.SwEvent.Error, {
 										error: Te(ke(t), t, void 0, !1),
 										callId: this.options.id,
 										sessionId: this._session.sessionid,
@@ -4933,9 +5097,9 @@ var TelnyxWebRTC = (function() {
 								})), o;
 							}
 							return s = t, null;
-						})))), !this.instance) throw Te(C);
+						})))), !this.instance) throw Te(w);
 						if (!this.options.localStream && !n) throw Te(s ? ke(s) : _, null != s ? s : void 0);
-						performance.mark(rn(this.options.id, "get-user-media")), this.options.mutedMicOnStart && mi(this.options.localStream) && (Ue.info("Muting local audio tracks on start"), Mi(this.options.localStream)), this.options.applyDesiredAudioMuteState && this.options.applyDesiredAudioMuteState(), performance.mark(rn(this.options.id, "peer-creation-end"));
+						performance.mark(Fn(this.options.id, "get-user-media")), this.options.mutedMicOnStart && fi(this.options.localStream) && (xe.info("Muting local audio tracks on start"), Li(this.options.localStream)), this.options.applyDesiredAudioMuteState && this.options.applyDesiredAudioMuteState(), performance.mark(Fn(this.options.id, "peer-creation-end"));
 					}));
 				}
 				incrementGatheredCandidates() {
@@ -4945,22 +5109,22 @@ var TelnyxWebRTC = (function() {
 					this._clearIceGatheringSafetyTimeout(), this._iceGatheringSafetyTimeout = setTimeout((() => {
 						if (this.instance) {
 							if (0 === this._gatheredCandidatesCount) {
-								const t = Ce(K);
-								Ut(e.SwEvent.Warning, {
+								const t = we(K);
+								Ft(e.SwEvent.Warning, {
 									warning: t,
 									callId: this.options.id,
 									sessionId: this._session.sessionid
 								}, this.options.id);
 							} else if ("complete" !== this.instance.iceGatheringState) {
-								const t = Ce(Y);
-								Ut(e.SwEvent.Warning, {
+								const t = we(Y);
+								Ft(e.SwEvent.Warning, {
 									warning: t,
 									callId: this.options.id,
 									sessionId: this._session.sessionid
 								}, this.options.id);
 							}
 						}
-					}), ln.ICE_GATHERING_SAFETY_TIMEOUT_MS);
+					}), Wn.ICE_GATHERING_SAFETY_TIMEOUT_MS);
 				}
 				_clearIceGatheringSafetyTimeout() {
 					null !== this._iceGatheringSafetyTimeout && (clearTimeout(this._iceGatheringSafetyTimeout), this._iceGatheringSafetyTimeout = null);
@@ -4968,39 +5132,39 @@ var TelnyxWebRTC = (function() {
 				init() {
 					var e;
 					return i(this, void 0, void 0, (function* () {
-						if (yield this.createPeerConnection(), !this.instance) throw Te(C);
-						this.isDebugEnabled && (this.statsReporter = en(this._session, this.options.id), yield null === (e = this.statsReporter) || void 0 === e ? void 0 : e.start(this.instance, this._session.sessionid, this._session.sessionid));
+						if (yield this.createPeerConnection(), !this.instance) throw Te(w);
+						this.isDebugEnabled && (this.statsReporter = Mn(this._session, this.options.id), yield null === (e = this.statsReporter) || void 0 === e ? void 0 : e.start(this.instance, this._session.sessionid, this._session.sessionid));
 						const { localElement: t, localStream: i = null, screenShare: n = !1 } = this.options;
-						if (mi(i)) {
+						if (fi(i)) {
 							const e = i.getAudioTracks();
 							let s = [...e];
-							if (Ue.info("Local audio tracks: ", e), "object" == typeof this.options.audio && e.forEach(((e) => {
-								Ue.info("Local audio tracks constraints: ", e.getConstraints());
+							if (xe.info("Local audio tracks: ", e), "object" == typeof this.options.audio && e.forEach(((e) => {
+								xe.info("Local audio tracks constraints: ", e.getConstraints());
 							})), this.options.video) {
 								const t = i.getVideoTracks();
-								s = [...e, ...t], Ue.info("Local video tracks: ", t), "object" == typeof this.options.video && t.forEach(((e) => {
-									Ue.info("Local video tracks constraints: ", e.getConstraints());
+								s = [...e, ...t], xe.info("Local video tracks: ", t), "object" == typeof this.options.video && t.forEach(((e) => {
+									xe.info("Local video tracks constraints: ", e.getConstraints());
 								}));
 							}
 							const { audioCodecs: o, videoCodecs: r } = $i(this.options.preferred_codecs), a = (t, n, o) => {
 								var r, a, c;
 								const d = null === (a = (r = this.instance).getTransceivers) || void 0 === a ? void 0 : a.call(r);
-								Ue.debug(t, {
+								xe.debug(t, {
 									callId: this.options.id,
 									streamId: i.id,
 									isOffer: this.isOffer,
 									audioTracksLength: e.length,
 									tracksLength: s.length,
-									tracks: s.map(Ti),
+									tracks: s.map(Ri),
 									trackIndex: o,
-									track: Ti(n),
+									track: Ri(n),
 									transceiversLength: null !== (c = null == d ? void 0 : d.length) && void 0 !== c ? c : null,
 									transceivers: null == d ? void 0 : d.map(((e) => ({
 										mid: e.mid,
 										direction: e.direction,
 										currentDirection: e.currentDirection,
-										senderTrack: Ti(e.sender.track),
-										receiverTrack: Ti(e.receiver.track)
+										senderTrack: Ri(e.sender.track),
+										receiverTrack: Ri(e.receiver.track)
 									})))
 								});
 							};
@@ -5020,10 +5184,10 @@ var TelnyxWebRTC = (function() {
 							})), this.instance.getTransceivers().forEach(((e) => {
 								"audio" === e.receiver.track.kind && o.length > 0 && this._setCodecs(e, o), "video" === e.receiver.track.kind && r.length > 0 && this._setCodecs(e, r);
 							}))) : (a("Attaching local stream using legacy addStream"), this.instance.addStream(i), a("After legacy addStream"));
-							!1 === n && fi(t, i);
+							!1 === n && _i(t, i);
 						} else if (this.options.receiveOnlyAudio && "function" == typeof this.instance.addTransceiver) {
 							const e = this.instance.addTransceiver("audio", { direction: "recvonly" });
-							Ue.info("Added recvonly audio transceiver for receive-only mode", e);
+							xe.info("Added recvonly audio transceiver for receive-only mode", e);
 							const { audioCodecs: t } = $i(this.options.preferred_codecs);
 							t.length > 0 && this._setCodecs(e, t);
 						}
@@ -5036,18 +5200,18 @@ var TelnyxWebRTC = (function() {
 				_checkMediaToNegotiate(e) {
 					if (!this._getSenderByKind(e)) {
 						const t = this.instance.addTransceiver(e);
-						Ue.info("Add transceiver", e, t);
+						xe.info("Add transceiver", e, t);
 					}
 				}
 				_createOffer() {
 					return i(this, void 0, void 0, (function* () {
 						if (this._isOffer() || this.isIceRestarting) {
-							this._constraints.offerToReceiveAudio = !1 !== this.options.audio || Boolean(this.options.receiveOnlyAudio), this._constraints.offerToReceiveVideo = Boolean(this.options.video), Ue.info("_createOffer - this._constraints", this._constraints);
+							this._constraints.offerToReceiveAudio = !1 !== this.options.audio || Boolean(this.options.receiveOnlyAudio), this._constraints.offerToReceiveVideo = Boolean(this.options.video), xe.info("_createOffer - this._constraints", this._constraints);
 							try {
 								const e = yield this.instance.createOffer(this._constraints);
-								return performance.mark(rn(this.options.id, "create-offer")), yield this._setLocalDescription(e), performance.mark(rn(this.options.id, "set-local-description")), performance.mark(rn(this.options.id, "ice-gathering-started")), e;
+								return performance.mark(Fn(this.options.id, "create-offer")), yield this._setLocalDescription(e), performance.mark(Fn(this.options.id, "set-local-description")), performance.mark(Fn(this.options.id, "ice-gathering-started")), e;
 							} catch (e) {
-								if (Ue.error("Peer _createOffer error:", e), e instanceof we) throw e;
+								if (xe.error("Peer _createOffer error:", e), e instanceof Ce) throw e;
 								throw Te(u, e);
 							}
 						}
@@ -5055,11 +5219,11 @@ var TelnyxWebRTC = (function() {
 				}
 				_setRemoteDescription(e) {
 					return i(this, void 0, void 0, (function* () {
-						Ue.debug("Setting remote description", e);
+						xe.debug("Setting remote description", e);
 						try {
 							yield this.instance.setRemoteDescription(e);
 						} catch (e) {
-							Ue.error("Peer _setRemoteDescription error:", e);
+							xe.error("Peer _setRemoteDescription error:", e);
 							throw Te(g, e);
 						}
 					}));
@@ -5067,16 +5231,16 @@ var TelnyxWebRTC = (function() {
 				_createAnswer() {
 					return i(this, void 0, void 0, (function* () {
 						if (this._isAnswer()) {
-							if ("stable" !== this.instance.signalingState && "have-remote-offer" !== this.instance.signalingState) return Ue.debug("Skipping negotiation, state:", this.instance.signalingState), Ue.debug("  - But the signaling state isn't stable, so triggering rollback"), void (yield Promise.all([this.instance.setLocalDescription({ type: "rollback" }), this.instance.setRemoteDescription({
+							if ("stable" !== this.instance.signalingState && "have-remote-offer" !== this.instance.signalingState) return xe.debug("Skipping negotiation, state:", this.instance.signalingState), xe.debug("  - But the signaling state isn't stable, so triggering rollback"), void (yield Promise.all([this.instance.setLocalDescription({ type: "rollback" }), this.instance.setRemoteDescription({
 								sdp: this.options.remoteSdp,
-								type: ft.Offer
+								type: _t.Offer
 							})]));
 							this._logTransceivers();
 							try {
 								const e = yield this.instance.createAnswer();
-								return performance.mark(rn(this.options.id, "create-answer")), yield this._setLocalDescription(e), performance.mark(rn(this.options.id, "set-local-description")), performance.mark(rn(this.options.id, "ice-gathering-started")), e;
+								return performance.mark(Fn(this.options.id, "create-answer")), yield this._setLocalDescription(e), performance.mark(Fn(this.options.id, "set-local-description")), performance.mark(Fn(this.options.id, "ice-gathering-started")), e;
 							} catch (e) {
-								if (Ue.error("Peer _createAnswer error:", e), e instanceof we) throw e;
+								if (xe.error("Peer _createAnswer error:", e), e instanceof Ce) throw e;
 								throw Te(h, e);
 							}
 						}
@@ -5087,18 +5251,18 @@ var TelnyxWebRTC = (function() {
 						try {
 							yield this.instance.setLocalDescription(e);
 						} catch (e) {
-							Ue.error("Peer _setLocalDescription error:", e);
+							xe.error("Peer _setLocalDescription error:", e);
 							throw Te(p, e);
 						}
 					}));
 				}
 				_retrieveLocalStream() {
 					return i(this, void 0, void 0, (function* () {
-						if (mi(this.options.localStream)) return this.options.localStream;
+						if (fi(this.options.localStream)) return this.options.localStream;
 						const e = yield (t = this.options, i(void 0, void 0, void 0, (function* () {
 							let { audio: e = !0, micId: i, video: n = !1, camId: s } = t;
 							const { micLabel: o = "", camLabel: r = "" } = t;
-							return !1 !== e && i && (i = yield wi(i, o, Tt.AudioIn).catch((() => null)), i && (e = Object.assign(Object.assign({}, "object" == typeof e ? e : {}), { deviceId: { exact: i } }))), !1 !== n && s && (s = yield wi(s, r, Tt.Video).catch((() => null)), s && (n = Object.assign(Object.assign({}, "object" == typeof n ? n : {}), { deviceId: { exact: s } }))), {
+							return !1 !== e && i && (i = yield ki(i, o, Rt.AudioIn).catch((() => null)), i && (e = Object.assign(Object.assign({}, "object" == typeof e ? e : {}), { deviceId: { exact: i } }))), !1 !== n && s && (s = yield ki(s, r, Rt.Video).catch((() => null)), s && (n = Object.assign(Object.assign({}, "object" == typeof n ? n : {}), { deviceId: { exact: s } }))), {
 								audio: e,
 								video: n
 							};
@@ -5108,10 +5272,10 @@ var TelnyxWebRTC = (function() {
 					}));
 				}
 				_isOffer() {
-					return this.type === ft.Offer;
+					return this.type === _t.Offer;
 				}
 				_isAnswer() {
-					return this.type === ft.Answer;
+					return this.type === _t.Answer;
 				}
 				_isTrickleIce() {
 					return !0 === this.options.trickleIce;
@@ -5123,25 +5287,25 @@ var TelnyxWebRTC = (function() {
 						iceServers: i,
 						iceTransportPolicy: t ? "relay" : "all"
 					};
-					return Ue.info("RTC config", n), n;
+					return xe.info("RTC config", n), n;
 				}
 				restartStatsReporter() {
 					return i(this, void 0, void 0, (function* () {
-						this.isDebugEnabled && this.statsReporter && (this.instance ? this.statsReporter.isRunning ? Ue.debug(`[${this.options.id}] Stats reporter already running, skipping restart`) : (Ue.debug(`[${this.options.id}] Restarting stats reporter after reconnect`), yield this.statsReporter.start(this.instance, this._session.sessionid, this._session.sessionid)) : Ue.debug(`[${this.options.id}] Cannot restart stats reporter - no peer connection instance`));
+						this.isDebugEnabled && this.statsReporter && (this.instance ? this.statsReporter.isRunning ? xe.debug(`[${this.options.id}] Stats reporter already running, skipping restart`) : (xe.debug(`[${this.options.id}] Restarting stats reporter after reconnect`), yield this.statsReporter.start(this.instance, this._session.sessionid, this._session.sessionid)) : xe.debug(`[${this.options.id}] Cannot restart stats reporter - no peer connection instance`));
 					}));
 				}
 				close() {
 					return i(this, void 0, void 0, (function* () {
-						dn(this.options.id), this.finishIceRestart(), this._clearIceGatheringSafetyTimeout(), null !== this._sleepWakeupIntervalId && (clearInterval(this._sleepWakeupIntervalId), this._sleepWakeupIntervalId = null), this.isDebugEnabled && this.statsReporter && (yield this.statsReporter.stop(this.debugOutput)), this.instance && (this.instance.close(), this.instance = null);
+						Bn(this.options.id), this.finishIceRestart(), this._clearIceGatheringSafetyTimeout(), null !== this._sleepWakeupIntervalId && (clearInterval(this._sleepWakeupIntervalId), this._sleepWakeupIntervalId = null), this.isDebugEnabled && this.statsReporter && (yield this.statsReporter.stop(this.debugOutput)), this.instance && (this.instance.close(), this.instance = null);
 					}));
 				}
 			}
-			ln.ICE_GATHERING_SAFETY_TIMEOUT_MS = 15e3, ln.ICE_RESTART_TIMEOUT_MS = 15e3;
-			const un = Zt;
-			class hn {
+			Wn.ICE_GATHERING_SAFETY_TIMEOUT_MS = 15e3, Wn.ICE_RESTART_TIMEOUT_MS = 15e3;
+			const Hn = ei;
+			class Gn {
 				constructor(e, t) {
 					var i;
-					this.session = e, this._callReportCollector = null, this._callRecorder = null, this._mediaDeviceCollector = null, this._audioDeviceRecoveryErrors = /* @__PURE__ */ new WeakSet(), this._mediaDeviceGeneration = 0, this.id = "", this.recoveredCallId = "", this.state = Ct[Ct.New], this.prevState = "", this.channels = [], this.role = wt.Participant, this.extension = null, this._state = Ct.New, this._prevState = Ct.New, this.gotAnswer = !1, this.gotEarly = !1, this._lastSerno = 0, this._targetNodeId = null, this._iceTimeout = null, this._statsBindings = [], this._statsIntervalId = null, this._pendingIceCandidates = [], this._isRemoteDescriptionSet = !1, this._signalingStateClosed = !1, this._creatingPeer = !1, this._desiredAudioMuted = !1, this._firstCandidateSent = !1, this._firstNonHostCandidateSent = !1, this._isRecovering = !1, this._wasHeldBeforeRecovery = !1, this._checkConferenceSerno = (e) => {
+					this.session = e, this._callReportCollector = null, this._callRecorder = null, this._mediaDeviceCollector = null, this._audioDeviceRecoveryErrors = /* @__PURE__ */ new WeakSet(), this._mediaDeviceGeneration = 0, this.id = "", this.recoveredCallId = "", this.state = Ct[Ct.New], this.prevState = "", this.channels = [], this.role = kt.Participant, this.extension = null, this._state = Ct.New, this._prevState = Ct.New, this.gotAnswer = !1, this.gotEarly = !1, this._lastSerno = 0, this._targetNodeId = null, this._iceTimeout = null, this._statsBindings = [], this._statsIntervalId = null, this._pendingIceCandidates = [], this._isRemoteDescriptionSet = !1, this._signalingStateClosed = !1, this._creatingPeer = !1, this._desiredAudioMuted = !1, this._firstCandidateSent = !1, this._firstNonHostCandidateSent = !1, this._isRecovering = !1, this._wasHeldBeforeRecovery = !1, this._checkConferenceSerno = (e) => {
 						const t = e < 0 || !this._lastSerno || this._lastSerno && e === this._lastSerno + 1;
 						return t && e >= 0 && (this._lastSerno = e), t;
 					}, this._doStats = () => {
@@ -5159,7 +5323,7 @@ var TelnyxWebRTC = (function() {
 						}));
 					};
 					const { iceServers: n, speaker: s, micId: o, micLabel: r, camId: a, camLabel: c, localElement: d, remoteElement: l, options: u, mediaConstraints: { audio: h, video: p }, ringtoneFile: g, ringbackFile: v } = e;
-					this.options = Object.assign({}, Et, {
+					this.options = Object.assign({}, wt, {
 						audio: h,
 						video: p,
 						iceServers: (null == t ? void 0 : t.iceServers) && Array.isArray(t.iceServers) ? t.iceServers : n,
@@ -5175,11 +5339,11 @@ var TelnyxWebRTC = (function() {
 						debug: u.debug,
 						debugOutput: u.debugOutput,
 						trickleIce: u.trickleIce,
-						prefetchIceCandidates: null !== (i = u.prefetchIceCandidates) && void 0 !== i ? i : Et.prefetchIceCandidates,
+						prefetchIceCandidates: null !== (i = u.prefetchIceCandidates) && void 0 !== i ? i : wt.prefetchIceCandidates,
 						forceRelayCandidate: u.forceRelayCandidate,
 						keepConnectionAliveOnSocketClose: u.keepConnectionAliveOnSocketClose,
 						mutedMicOnStart: u.mutedMicOnStart
-					}, t), this._onMediaError = this._onMediaError.bind(this), this._onPeerConnectionFailureError = this._onPeerConnectionFailureError.bind(this), this._onPeerConnectionSignalingStateClosed = this._onPeerConnectionSignalingStateClosed.bind(this), this._onTrickleIceSdp = this._onTrickleIceSdp.bind(this), this._registerPeerEvents = this._registerPeerEvents.bind(this), this._desiredAudioMuted = Boolean(this.options.mutedMicOnStart), this.options.applyDesiredAudioMuteState = this._applyDesiredAudioMuteState.bind(this), this._init(), this.options && (this._ringtone = xi(this.options.ringtoneFile, "_ringtone"), this._ringback = xi(this.options.ringbackFile, "_ringback"));
+					}, t), this._onMediaError = this._onMediaError.bind(this), this._onPeerConnectionFailureError = this._onPeerConnectionFailureError.bind(this), this._onPeerConnectionSignalingStateClosed = this._onPeerConnectionSignalingStateClosed.bind(this), this._onTrickleIceSdp = this._onTrickleIceSdp.bind(this), this._registerPeerEvents = this._registerPeerEvents.bind(this), this._desiredAudioMuted = Boolean(this.options.mutedMicOnStart), this.options.applyDesiredAudioMuteState = this._applyDesiredAudioMuteState.bind(this), this._init(), this.options && (this._ringtone = Ui(this.options.ringtoneFile, "_ringtone"), this._ringback = Ui(this.options.ringbackFile, "_ringback"));
 				}
 				get creatingPeer() {
 					return this._creatingPeer;
@@ -5233,13 +5397,13 @@ var TelnyxWebRTC = (function() {
 				}
 				invite() {
 					return i(this, void 0, void 0, (function* () {
-						this._creatingPeer = !0, this.direction = _t.Outbound, this.options.trickleIce && this._resetTrickleIceCandidateState(), performance.mark(rn(this.id, "new-peer")), this.peer = new ln(ft.Offer, this.options, this.session, this._onTrickleIceSdp, this._registerPeerEvents);
+						this._creatingPeer = !0, this.direction = yt.Outbound, this.options.trickleIce && this._resetTrickleIceCandidateState(), performance.mark(Fn(this.id, "new-peer")), this.peer = new Wn(_t.Offer, this.options, this.session, this._onTrickleIceSdp, this._registerPeerEvents);
 						try {
 							yield this.peer.init();
 						} catch (t) {
-							Ue.error("Peer init failed, aborting call", t), this._creatingPeer = !1;
-							const i = t instanceof we ? t : Te(P, t instanceof Error ? t : void 0);
-							Ut(e.SwEvent.Error, {
+							xe.error("Peer init failed, aborting call", t), this._creatingPeer = !1;
+							const i = t instanceof Ce ? t : Te(P, t instanceof Error ? t : void 0);
+							Ft(e.SwEvent.Error, {
 								error: i,
 								callId: this.id,
 								sessionId: this.session.sessionid,
@@ -5254,17 +5418,17 @@ var TelnyxWebRTC = (function() {
 					var n, s, o, r, a, c, d, l;
 					return i(this, void 0, void 0, (function* () {
 						const i = (null !== (o = null === (s = (n = this.session).getActiveCalls) || void 0 === s ? void 0 : s.call(n)) && void 0 !== o ? o : []).filter(((e) => e.id !== this.id));
-						if (i.length > 0 && Ue.debug(`[${this.id}] answer(): answering inbound call while ${i.length} other active call(s) exist in session ${this.session.sessionid}`), this._creatingPeer || (null === (r = this.peer) || void 0 === r ? void 0 : r.instance) && "closed" !== this.peer.instance.signalingState) {
-							const t = Ce(X);
-							Ut(e.SwEvent.Warning, {
+						if (i.length > 0 && xe.debug(`[${this.id}] answer(): answering inbound call while ${i.length} other active call(s) exist in session ${this.session.sessionid}`), this._creatingPeer || (null === (r = this.peer) || void 0 === r ? void 0 : r.instance) && "closed" !== this.peer.instance.signalingState) {
+							const t = we(X);
+							Ft(e.SwEvent.Warning, {
 								warning: t,
 								callId: this.id,
 								sessionId: this.session.sessionid
-							}, this.session.uuid), Ue.warn(`[${this.id}] answer() ignored: peer connection already exists or is being created (signalingState: ${null !== (d = null === (c = null === (a = this.peer) || void 0 === a ? void 0 : a.instance) || void 0 === c ? void 0 : c.signalingState) && void 0 !== d ? d : "creating"})`);
+							}, this.session.uuid), xe.warn(`[${this.id}] answer() ignored: peer connection already exists or is being created (signalingState: ${null !== (d = null === (c = null === (a = this.peer) || void 0 === a ? void 0 : a.instance) || void 0 === c ? void 0 : c.signalingState) && void 0 !== d ? d : "creating"})`);
 							return;
 						}
 						if (!this._registerInboundAnswerAttempt()) return;
-						performance.mark(rn(this.id, "answer-called")), this._creatingPeer = !0, this.stopRingtone(), this.direction = _t.Inbound, (null === (l = null == t ? void 0 : t.customHeaders) || void 0 === l ? void 0 : l.length) > 0 && (this.options = Object.assign(Object.assign({}, this.options), { customHeaders: t.customHeaders }));
+						performance.mark(Fn(this.id, "answer-called")), this._creatingPeer = !0, this.stopRingtone(), this.direction = yt.Inbound, (null === (l = null == t ? void 0 : t.customHeaders) || void 0 === l ? void 0 : l.length) > 0 && (this.options = Object.assign(Object.assign({}, this.options), { customHeaders: t.customHeaders }));
 						for (const e of [
 							"micId",
 							"micLabel",
@@ -5276,13 +5440,13 @@ var TelnyxWebRTC = (function() {
 							"remoteElement",
 							"localElement"
 						]) void 0 !== t[e] && (this.options = Object.assign(Object.assign({}, this.options), { [e]: t[e] }));
-						this.options.trickleIce && this._resetTrickleIceCandidateState(), performance.mark(rn(this.id, "new-peer")), this.peer = new ln(ft.Answer, this.options, this.session, this._onTrickleIceSdp, this._registerPeerEvents);
+						this.options.trickleIce && this._resetTrickleIceCandidateState(), performance.mark(Fn(this.id, "new-peer")), this.peer = new Wn(_t.Answer, this.options, this.session, this._onTrickleIceSdp, this._registerPeerEvents);
 						try {
 							yield this.peer.init();
 						} catch (t) {
-							Ue.error("Peer init failed, aborting call", t), this._creatingPeer = !1;
-							const i = t instanceof we ? t : Te(P, t instanceof Error ? t : void 0);
-							Ut(e.SwEvent.Error, {
+							xe.error("Peer init failed, aborting call", t), this._creatingPeer = !1;
+							const i = t instanceof Ce ? t : Te(P, t instanceof Error ? t : void 0);
+							Ft(e.SwEvent.Error, {
 								error: i,
 								callId: this.id,
 								sessionId: this.session.sessionid,
@@ -5294,16 +5458,16 @@ var TelnyxWebRTC = (function() {
 					}));
 				}
 				playRingtone() {
-					Ui(this._ringtone);
-				}
-				stopRingtone() {
 					Fi(this._ringtone);
 				}
+				stopRingtone() {
+					ji(this._ringtone);
+				}
 				playRingback() {
-					Ui(this._ringback);
+					Fi(this._ringback);
 				}
 				stopRingback() {
-					Fi(this._ringback);
+					ji(this._ringback);
 				}
 				hangup(t, n) {
 					var s, o, r, a, c, d;
@@ -5315,7 +5479,7 @@ var TelnyxWebRTC = (function() {
 							cause: "NORMAL_CLEARING",
 							causeCode: 16
 						};
-						if (this.cause = i.cause || v.cause, this.causeCode = i.causeCode || v.causeCode, this.sipCode = i.sipCode || null, this.sipReason = i.sipReason || null, this.sipCallId = i.sip_call_id || null, this.options.customHeaders = [...null !== (s = this.options.customHeaders) && void 0 !== s ? s : [], ...null !== (r = null === (o = null == i ? void 0 : i.dialogParams) || void 0 === o ? void 0 : o.customHeaders) && void 0 !== r ? r : []], Ue.debug(`[${this.id}] hangup() invoked`, {
+						if (this.cause = i.cause || v.cause, this.causeCode = i.causeCode || v.causeCode, this.sipCode = i.sipCode || null, this.sipReason = i.sipReason || null, this.sipCallId = i.sip_call_id || null, this.options.customHeaders = [...null !== (s = this.options.customHeaders) && void 0 !== s ? s : [], ...null !== (r = null === (o = null == i ? void 0 : i.dialogParams) || void 0 === o ? void 0 : o.customHeaders) && void 0 !== r ? r : []], xe.debug(`[${this.id}] hangup() invoked`, {
 							callId: this.id,
 							execute: l,
 							state: u,
@@ -5331,7 +5495,7 @@ var TelnyxWebRTC = (function() {
 							callerStack: p
 						}), i.isRecovering) return this._isRecovering = !0, this.setState(Ct.Recovering), void this._finalize();
 						if (this.setState(Ct.Hangup), this.stopRingtone(), this.stopRingback(), l) {
-							const t = new oi({
+							const t = new ri({
 								sipCode: this.sipCode,
 								sip_call_id: this.sipCallId,
 								sessid: this.session.sessionid,
@@ -5343,13 +5507,13 @@ var TelnyxWebRTC = (function() {
 							try {
 								yield Promise.race([this._execute(t), new Promise(((e) => {
 									i = setTimeout((() => {
-										Ue.warn(`[${this.id}] BYE execution timed out after 5000ms — proceeding to destroy.`), e();
+										xe.warn(`[${this.id}] BYE execution timed out after 5000ms — proceeding to destroy.`), e();
 									}), 5e3);
 								}))]);
 							} catch (t) {
-								Ue.error("telnyx_rtc.bye failed!", t);
-								const i = Te(I, t);
-								Ut(e.SwEvent.Error, {
+								xe.error("telnyx_rtc.bye failed!", t);
+								const i = Te(E, t);
+								Ft(e.SwEvent.Error, {
 									error: i,
 									callId: this.id,
 									sessionId: this.session.sessionid
@@ -5358,35 +5522,35 @@ var TelnyxWebRTC = (function() {
 								i && clearTimeout(i);
 							}
 						}
-						Ue.debug(`[${this.id}] Closing peer from hangup`), null === (d = this.peer) || void 0 === d || d.close(), this.setState(Ct.Destroy);
+						xe.debug(`[${this.id}] Closing peer from hangup`), null === (d = this.peer) || void 0 === d || d.close(), this.setState(Ct.Destroy);
 					}));
 				}
 				hold() {
-					const e = new ci({
+					const e = new di({
 						sessid: this.session.sessionid,
-						action: At.Hold,
+						action: Ot.Hold,
 						dialogParams: this.options
 					});
 					return this._execute(e).then(this._handleChangeHoldStateSuccess.bind(this)).catch(this._handleChangeHoldStateError.bind(this));
 				}
 				unhold() {
-					const e = new ci({
+					const e = new di({
 						sessid: this.session.sessionid,
-						action: At.Unhold,
+						action: Ot.Unhold,
 						dialogParams: this.options
 					});
 					return this._execute(e).then(this._handleChangeHoldStateSuccess.bind(this)).catch(this._handleChangeHoldStateError.bind(this));
 				}
 				toggleHold() {
-					const e = new ci({
+					const e = new di({
 						sessid: this.session.sessionid,
-						action: At.ToggleHold,
+						action: Ot.ToggleHold,
 						dialogParams: this.options
 					});
 					return this._execute(e).then(this._handleChangeHoldStateSuccess.bind(this)).catch(this._handleChangeHoldStateError.bind(this));
 				}
 				dtmf(e) {
-					const t = new di({
+					const t = new li({
 						sessid: this.session.sessionid,
 						dtmf: e,
 						dialogParams: this.options
@@ -5398,7 +5562,7 @@ var TelnyxWebRTC = (function() {
 						from: this.session.options.login,
 						to: e,
 						body: t
-					}, n = new di({
+					}, n = new li({
 						sessid: this.session.sessionid,
 						msg: i,
 						dialogParams: this.options
@@ -5406,28 +5570,28 @@ var TelnyxWebRTC = (function() {
 					this._execute(n);
 				}
 				muteAudio() {
-					Ue.debug("muteAudio called", {
+					xe.debug("muteAudio called", {
 						callId: this.id,
 						previousAudioState: this._desiredAudioMuted,
 						audioTrackId: this._getLocalAudioTrackId()
-					}), this._desiredAudioMuted = !0, Mi(this.options.localStream);
+					}), this._desiredAudioMuted = !0, Li(this.options.localStream);
 				}
 				unmuteAudio() {
-					Ue.debug("unmuteAudio called", {
+					xe.debug("unmuteAudio called", {
 						callId: this.id,
 						previousAudioState: this._desiredAudioMuted,
 						audioTrackId: this._getLocalAudioTrackId()
-					}), this._desiredAudioMuted = !1, Ni(this.options.localStream);
+					}), this._desiredAudioMuted = !1, Mi(this.options.localStream);
 				}
 				_applyDesiredAudioMuteState() {
-					Ue.debug("applyDesiredAudioMuteState called", {
+					xe.debug("applyDesiredAudioMuteState called", {
 						callId: this.id,
 						previousAudioState: this._desiredAudioMuted,
 						audioTrackId: this._getLocalAudioTrackId()
-					}), this._desiredAudioMuted ? Mi(this.options.localStream) : Ni(this.options.localStream);
+					}), this._desiredAudioMuted ? Li(this.options.localStream) : Mi(this.options.localStream);
 				}
 				toggleAudioMute() {
-					Ue.debug("toggleAudioMute called", {
+					xe.debug("toggleAudioMute called", {
 						callId: this.id,
 						previousAudioState: this._desiredAudioMuted,
 						audioTrackId: this._getLocalAudioTrackId()
@@ -5446,33 +5610,33 @@ var TelnyxWebRTC = (function() {
 							var e;
 							return this._isTerminatingOrTerminated() || u !== this._mediaDeviceGeneration || (null === (e = this.peer) || void 0 === e ? void 0 : e.instance) !== h;
 						}, g = h.getSenders().find((({ track: e }) => "audio" === (null == e ? void 0 : e.kind)));
-						if (!g) return Ue.warn("Skipping audio input device change: no audio sender found", {
+						if (!g) return xe.warn("Skipping audio input device change: no audio sender found", {
 							callId: this.id,
 							deviceId: t,
 							audioMuted: this._desiredAudioMuted,
 							audioTrackId: this._getLocalAudioTrackId()
-						}), void Ut(e.SwEvent.Warning, {
-							warning: Ce(Z),
+						}), void Ft(e.SwEvent.Warning, {
+							warning: we(Z),
 							callId: this.id,
 							deviceId: t,
 							sessionId: this.session.sessionid
 						}, (null === (r = this.options) || void 0 === r ? void 0 : r.id) || this.id);
 						let v;
-						Ue.debug("Starting audio input device change", {
+						xe.debug("Starting audio input device change", {
 							callId: this.id,
 							state: this.state,
 							deviceId: t,
 							previousDesiredAudioMuted: this._desiredAudioMuted,
 							newDesiredMuted: i,
-							currentSenderTrack: Ti(g.track),
-							localTracks: Ri(this.options.localStream)
+							currentSenderTrack: Ri(g.track),
+							localTracks: Ai(this.options.localStream)
 						});
 						try {
 							v = yield Ii({ audio: { deviceId: { exact: t } } });
 						} catch (t) {
 							if (p()) return;
 							const i = Te(ke(t), t);
-							s && this._audioDeviceRecoveryErrors.add(i), Ut(e.SwEvent.MediaError, i, (null === (a = this.options) || void 0 === a ? void 0 : a.id) || this.id);
+							s && this._audioDeviceRecoveryErrors.add(i), Ft(e.SwEvent.MediaError, i, (null === (a = this.options) || void 0 === a ? void 0 : a.id) || this.id);
 							return;
 						}
 						if (p()) return void v.getTracks().forEach(((e) => e.stop()));
@@ -5483,7 +5647,7 @@ var TelnyxWebRTC = (function() {
 						} catch (t) {
 							if (v.getTracks().forEach(((e) => e.stop())), p()) return;
 							const i = Te(ke(t), t);
-							s && this._audioDeviceRecoveryErrors.add(i), Ut(e.SwEvent.MediaError, i, (null === (c = this.options) || void 0 === c ? void 0 : c.id) || this.id);
+							s && this._audioDeviceRecoveryErrors.add(i), Ft(e.SwEvent.MediaError, i, (null === (c = this.options) || void 0 === c ? void 0 : c.id) || this.id);
 							return;
 						}
 						if (p()) return void v.getTracks().forEach(((e) => e.stop()));
@@ -5493,33 +5657,33 @@ var TelnyxWebRTC = (function() {
 						} catch (e) {
 							this.options.micId = "default";
 							const t = Te(y, e);
-							Ue.warn("Unable to read audio input settings after device change", {
+							xe.warn("Unable to read audio input settings after device change", {
 								callId: this.id,
 								error: t
 							});
 						}
 						const { localStream: f } = this.options;
-						f.getAudioTracks().forEach(((e) => e.stop())), f.getVideoTracks().forEach(((e) => v.addTrack(e))), this.options.localStream = v, Ue.debug("Finished audio input device change", {
+						f.getAudioTracks().forEach(((e) => e.stop())), f.getVideoTracks().forEach(((e) => v.addTrack(e))), this.options.localStream = v, xe.debug("Finished audio input device change", {
 							callId: this.id,
 							state: this.state,
 							deviceId: t,
 							desiredAudioMuted: this._desiredAudioMuted,
-							senderTrack: Ti(g.track),
-							localTracks: Ri(this.options.localStream)
+							senderTrack: Ri(g.track),
+							localTracks: Ai(this.options.localStream)
 						});
 					}));
 				}
 				muteVideo() {
 					var e = this.options.localStream;
-					Di(e, "video", !1);
+					Ni(e, "video", !1);
 				}
 				unmuteVideo() {
 					var e = this.options.localStream;
-					Di(e, "video", !0);
+					Ni(e, "video", !0);
 				}
 				toggleVideoMute() {
 					var e = this.options.localStream;
-					Di(e, "video", null);
+					Ni(e, "video", null);
 				}
 				setVideoDevice(e) {
 					return i(this, void 0, void 0, (function* () {
@@ -5528,32 +5692,32 @@ var TelnyxWebRTC = (function() {
 							const t = yield Ii({ video: { deviceId: { exact: e } } }), n = t.getVideoTracks()[0];
 							i.replaceTrack(n);
 							const { localElement: s, localStream: o } = this.options;
-							fi(s, t), this.options.camId = e, o.getAudioTracks().forEach(((e) => t.addTrack(e))), o.getVideoTracks().forEach(((e) => e.stop())), this.options.localStream = t, this._applyDesiredAudioMuteState();
+							_i(s, t), this.options.camId = e, o.getAudioTracks().forEach(((e) => t.addTrack(e))), o.getVideoTracks().forEach(((e) => e.stop())), this.options.localStream = t, this._applyDesiredAudioMuteState();
 						}
 					}));
 				}
 				deaf() {
-					Mi(this.options.remoteStream);
+					Li(this.options.remoteStream);
 				}
 				undeaf() {
-					Ni(this.options.remoteStream);
+					Mi(this.options.remoteStream);
 				}
 				toggleDeaf() {
 					var e = this.options.remoteStream;
-					Di(e, "audio", null);
+					Ni(e, "audio", null);
 				}
 				setBandwidthEncodingsMaxBps(e, t) {
 					return i(this, void 0, void 0, (function* () {
-						if (!this || !this.peer) return void Ue.error("Could not set bandwidth (reason: no peer connection). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
+						if (!this || !this.peer) return void xe.error("Could not set bandwidth (reason: no peer connection). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
 						const { instance: i } = this.peer, n = i.getSenders();
-						if (!n) return void Ue.error("Could not set bandwidth (reason: no senders). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
+						if (!n) return void xe.error("Could not set bandwidth (reason: no senders). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
 						const s = n.find((({ track: { kind: e } }) => e === t));
 						if (s) {
 							const i = s.getParameters();
-							i.encodings || (i.encodings = [{ rid: "h" }]), Ue.info("Parameters: ", i), Ue.info("Setting max ", "audio" === t ? "audio" : "video", " bandwidth to: ", e, " [bps]"), i.encodings[0].maxBitrate = e, yield s.setParameters(i).then((() => {
-								Ue.info("audio" === t ? "New audio" : "New video", " bandwidth settings in use: ", s.getParameters());
-							})).catch(((e) => Ue.error(e)));
-						} else Ue.error("Could not set bandwidth (reason: no " + t + " sender). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
+							i.encodings || (i.encodings = [{ rid: "h" }]), xe.info("Parameters: ", i), xe.info("Setting max ", "audio" === t ? "audio" : "video", " bandwidth to: ", e, " [bps]"), i.encodings[0].maxBitrate = e, yield s.setParameters(i).then((() => {
+								xe.info("audio" === t ? "New audio" : "New video", " bandwidth settings in use: ", s.getParameters());
+							})).catch(((e) => xe.error(e)));
+						} else xe.error("Could not set bandwidth (reason: no " + t + " sender). Dynamic bandwidth can only be set when there is a call running - is there any call running?)");
 					}));
 				}
 				setAudioBandwidthEncodingsMaxBps(e) {
@@ -5579,24 +5743,24 @@ var TelnyxWebRTC = (function() {
 				}
 				setState(e) {
 					var t, i, n, s, o, r, a;
-					switch (this._prevState = this._state, this._state = e, this.state = Ct[this._state].toLowerCase(), this.prevState = Ct[this._prevState].toLowerCase(), Ue.debug(`Call ${this.id} state change from ${this.prevState} to ${this.state}`), this._dispatchNotification({
-						type: bt.callUpdate,
+					switch (this._prevState = this._state, this._state = e, this.state = Ct[this._state].toLowerCase(), this.prevState = Ct[this._prevState].toLowerCase(), xe.debug(`Call ${this.id} state change from ${this.prevState} to ${this.state}`), this._dispatchNotification({
+						type: St.callUpdate,
 						call: this
 					}), e) {
 						case Ct.Purge:
-							Ue.info(`[${this.id}] Entering Purge state.`);
+							xe.info(`[${this.id}] Entering Purge state.`);
 							break;
 						case Ct.Active:
-							if (performance.mark(rn(this.id, "call-active")), null === (t = this.peer) || void 0 === t || t.tryCollectTimings(), this._isRecovering && (this._isRecovering = !1, Ue.debug(`[${this.id}] Recovery complete, call is active`)), this._wasHeldBeforeRecovery && (Ue.debug(`[${this.id}] Cleared held-before-recovery intent on transition to Active`), this._wasHeldBeforeRecovery = !1), null === (i = this._callReportCollector) || void 0 === i || i.setHeld(!1), this.session.startSignalingHealthMonitor(), setTimeout((() => {
+							if (performance.mark(Fn(this.id, "call-active")), null === (t = this.peer) || void 0 === t || t.tryCollectTimings(), this._isRecovering && (this._isRecovering = !1, xe.debug(`[${this.id}] Recovery complete, call is active`)), this._wasHeldBeforeRecovery && (xe.debug(`[${this.id}] Cleared held-before-recovery intent on transition to Active`), this._wasHeldBeforeRecovery = !1), null === (i = this._callReportCollector) || void 0 === i || i.setHeld(!1), this.session.startSignalingHealthMonitor(), setTimeout((() => {
 								const { remoteElement: e, speakerId: t } = this.options;
-								e && t && yi(e, t);
+								e && t && bi(e, t);
 							}), 0), this._callReportCollector && null !== (n = this.peer) && void 0 !== n && n.instance && this.session.callReportId && this._callReportCollector.start(this.peer.instance), this._callRecorder) {
 								const e = null === (s = this.session.connection) || void 0 === s ? void 0 : s.host;
 								e && this._callRecorder._setHost(e), this.session.callReportId && this._callRecorder._setCallReportId(this.session.callReportId);
 								const t = null === (o = this.options.localStream) || void 0 === o ? void 0 : o.getAudioTracks()[0], i = null === (r = this.options.remoteStream) || void 0 === r ? void 0 : r.getAudioTracks()[0];
 								this._callRecorder.start(t, i);
 							}
-							this._mediaDeviceCollector || (this._mediaDeviceCollector = new Vi(this, (() => this._setAudioInDevice("default", void 0, !0))), this._mediaDeviceCollector.logDevicesAtStart());
+							this._mediaDeviceCollector || (this._mediaDeviceCollector = new qi(this, (() => this._setAudioInDevice("default", void 0, !0))), this._mediaDeviceCollector.logDevicesAtStart());
 							break;
 						case Ct.Held:
 							null === (a = this._callReportCollector) || void 0 === a || a.setHeld(!0);
@@ -5607,57 +5771,57 @@ var TelnyxWebRTC = (function() {
 				handleMessage(t) {
 					const { method: i, params: n } = t;
 					switch (i) {
-						case yt.Answer:
-							if (performance.mark(rn(this.id, "telnyx-rtc-answer")), this.gotAnswer = !0, n.telnyx_call_control_id && (this.options.telnyxCallControlId = n.telnyx_call_control_id), n.telnyx_session_id && (this.options.telnyxSessionId = n.telnyx_session_id), n.telnyx_leg_id && (this.options.telnyxLegId = n.telnyx_leg_id), this._state >= Ct.Active) return;
+						case bt.Answer:
+							if (performance.mark(Fn(this.id, "telnyx-rtc-answer")), this.gotAnswer = !0, n.telnyx_call_control_id && (this.options.telnyxCallControlId = n.telnyx_call_control_id), n.telnyx_session_id && (this.options.telnyxSessionId = n.telnyx_session_id), n.telnyx_leg_id && (this.options.telnyxLegId = n.telnyx_leg_id), this._state >= Ct.Active) return;
 							this._state >= Ct.Early && this.setState(Ct.Active), this.gotEarly || this._onRemoteSdp(n.sdp), this.stopRingback(), this.stopRingtone();
 							break;
-						case yt.Media:
-							if (performance.mark(rn(this.id, "telnyx-rtc-media")), this._state >= Ct.Early) return;
+						case bt.Media:
+							if (performance.mark(Fn(this.id, "telnyx-rtc-media")), this._state >= Ct.Early) return;
 							this.gotEarly = !0, this._onRemoteSdp(n.sdp);
 							break;
-						case yt.Display: {
+						case bt.Display: {
 							const { display_name: t, display_number: s, display_direction: o } = n;
 							this.extension = s;
-							const r = o === _t.Inbound ? _t.Outbound : _t.Inbound, a = {
-								type: bt[i],
+							const r = o === yt.Inbound ? yt.Outbound : yt.Inbound, a = {
+								type: St[i],
 								call: this,
 								displayName: t,
 								displayNumber: s,
 								displayDirection: r
 							};
-							Ut(e.SwEvent.Notification, a, this.id) || Ut(e.SwEvent.Notification, a, this.session.uuid);
+							Ft(e.SwEvent.Notification, a, this.id) || Ft(e.SwEvent.Notification, a, this.session.uuid);
 							break;
 						}
-						case yt.Candidate:
+						case bt.Candidate:
 							this._addIceCandidate(n);
 							break;
-						case yt.Info:
-						case yt.Event: {
+						case bt.Info:
+						case bt.Event: {
 							const t = Object.assign(Object.assign({}, n), {
-								type: bt.generic,
+								type: St.generic,
 								call: this
 							});
-							Ut(e.SwEvent.Notification, t, this.id) || Ut(e.SwEvent.Notification, t, this.session.uuid);
+							Ft(e.SwEvent.Notification, t, this.id) || Ft(e.SwEvent.Notification, t, this.session.uuid);
 							break;
 						}
-						case yt.Ringing:
-							performance.mark(rn(this.id, "ringing")), this.playRingback(), n.telnyx_call_control_id && (this.options.telnyxCallControlId = n.telnyx_call_control_id), n.telnyx_session_id && (this.options.telnyxSessionId = n.telnyx_session_id), n.telnyx_leg_id && (this.options.telnyxLegId = n.telnyx_leg_id);
+						case bt.Ringing:
+							performance.mark(Fn(this.id, "ringing")), this.playRingback(), n.telnyx_call_control_id && (this.options.telnyxCallControlId = n.telnyx_call_control_id), n.telnyx_session_id && (this.options.telnyxSessionId = n.telnyx_session_id), n.telnyx_leg_id && (this.options.telnyxLegId = n.telnyx_leg_id);
 							break;
-						case yt.Bye:
+						case bt.Bye:
 							const t = n.client_state || n.clientState;
 							t && (this.options.clientState = t), this.stopRingback(), this.stopRingtone(), this.hangup(Object.assign(Object.assign({}, n), { initiator: "remote:telnyx_rtc.bye" }), !1);
 					}
 				}
 				handleConferenceUpdate(e, t) {
 					return i(this, void 0, void 0, (function* () {
-						if (!this._checkConferenceSerno(e.wireSerno) && e.name !== t.laName) return Ue.error("ConferenceUpdate invalid wireSerno or packet name:", e), "INVALID_PACKET";
+						if (!this._checkConferenceSerno(e.wireSerno) && e.name !== t.laName) return xe.error("ConferenceUpdate invalid wireSerno or packet name:", e), "INVALID_PACKET";
 						const { action: i, data: n, hashKey: s = String(this._lastSerno), arrIndex: o } = e;
 						switch (i) {
 							case "bootObj": {
 								this._lastSerno = 0;
 								const { chatChannel: e, infoChannel: i, modChannel: s, laName: o, conferenceMemberID: r, role: a } = t;
 								this._dispatchConferenceUpdate({
-									action: kt.Join,
+									action: Tt.Join,
 									conferenceName: o,
 									participantId: Number(r),
 									role: a
@@ -5666,36 +5830,36 @@ var TelnyxWebRTC = (function() {
 								for (const e in n) c.push(Object.assign({
 									callId: n[e][0],
 									index: Number(e)
-								}, He(n[e][1])));
+								}, Be(n[e][1])));
 								this._dispatchConferenceUpdate({
-									action: kt.Bootstrap,
+									action: Tt.Bootstrap,
 									participants: c
 								});
 								break;
 							}
 							case "add":
 								this._dispatchConferenceUpdate(Object.assign({
-									action: kt.Add,
+									action: Tt.Add,
 									callId: s,
 									index: o
-								}, He(n)));
+								}, Be(n)));
 								break;
 							case "modify":
 								this._dispatchConferenceUpdate(Object.assign({
-									action: kt.Modify,
+									action: Tt.Modify,
 									callId: s,
 									index: o
-								}, He(n)));
+								}, Be(n)));
 								break;
 							case "del":
 								this._dispatchConferenceUpdate(Object.assign({
-									action: kt.Delete,
+									action: Tt.Delete,
 									callId: s,
 									index: o
-								}, He(n)));
+								}, Be(n)));
 								break;
 							case "clear":
-								this._dispatchConferenceUpdate({ action: kt.Clear });
+								this._dispatchConferenceUpdate({ action: Tt.Clear });
 								break;
 							default: this._dispatchConferenceUpdate({
 								action: i,
@@ -5719,7 +5883,7 @@ var TelnyxWebRTC = (function() {
 							handler: (e) => {
 								const { direction: t, from: i, fromDisplay: n, message: s, type: o } = e.data;
 								this._dispatchConferenceUpdate({
-									action: kt.ChatMessage,
+									action: Tt.ChatMessage,
 									direction: t,
 									participantNumber: i,
 									participantName: n,
@@ -5729,9 +5893,9 @@ var TelnyxWebRTC = (function() {
 								});
 							}
 						}, i = yield this.session.vertoSubscribe(t).catch(((e) => {
-							Ue.error("ConfChat subscription error:", e);
+							xe.error("ConfChat subscription error:", e);
 						}));
-						Ai(i, e) && (this._addChannel(e), Object.defineProperties(this, { sendChatMessage: {
+						Oi(i, e) && (this._addChannel(e), Object.defineProperties(this, { sendChatMessage: {
 							configurable: !0,
 							value: (t, i) => {
 								this.session.vertoBroadcast({
@@ -5754,13 +5918,13 @@ var TelnyxWebRTC = (function() {
 							channels: [e],
 							handler: (e) => {
 								const { eventData: t } = e;
-								if ("layout-info" === t.contentType) t.callID = this.id, tn(this.session, t);
-								else Ue.error("Conference-Info unknown contentType", e);
+								if ("layout-info" === t.contentType) t.callID = this.id, Ln(this.session, t);
+								else xe.error("Conference-Info unknown contentType", e);
 							}
 						}, i = yield this.session.vertoSubscribe(t).catch(((e) => {
-							Ue.error("ConfInfo subscription error:", e);
+							xe.error("ConfInfo subscription error:", e);
 						}));
-						Ai(i, e) && this._addChannel(e);
+						Oi(i, e) && this._addChannel(e);
 					}));
 				}
 				_confControl(e, t = {}) {
@@ -5779,33 +5943,33 @@ var TelnyxWebRTC = (function() {
 					return "active" === e.holdState ? this.setState(Ct.Active) : this.setState(Ct.Held), !0;
 				}
 				_handleChangeHoldStateError(t) {
-					Ue.error(`Failed to ${t.action} on call ${this.id}`);
+					xe.error(`Failed to ${t.action} on call ${this.id}`);
 					const i = Te(b, t);
-					return Ut(e.SwEvent.Error, {
+					return Ft(e.SwEvent.Error, {
 						error: i,
 						callId: this.id,
 						sessionId: this.session.sessionid
 					}, this.session.uuid), !1;
 				}
 				_sendIceRestartModify(e, t = {}) {
-					const n = new ci(Object.assign(Object.assign({
+					const n = new di(Object.assign(Object.assign({
 						sessid: this.session.sessionid,
-						action: At.UpdateMedia,
+						action: Ot.UpdateMedia,
 						callID: this.options.id,
 						sdp: e
 					}, t.trickle ? { trickle: !0 } : {}), { dialogParams: this.options }));
-					Ue.info(`ICE restart: sending ${t.trickle ? "trickle " : ""}Modify with new offer SDP`), this._execute(n).then(((e) => i(this, void 0, void 0, (function* () {
+					xe.info(`ICE restart: sending ${t.trickle ? "trickle " : ""}Modify with new offer SDP`), this._execute(n).then(((e) => i(this, void 0, void 0, (function* () {
 						var t;
-						(null == e ? void 0 : e.sdp) ? (Ue.info("ICE restart Modify response received"), null === (t = this.peer) || void 0 === t || t.finishIceRestart(), yield this._onRemoteSdp(e.sdp)) : this._onIceRestartFailed("ICE restart Modify response missing SDP");
+						(null == e ? void 0 : e.sdp) ? (xe.info("ICE restart Modify response received"), null === (t = this.peer) || void 0 === t || t.finishIceRestart(), yield this._onRemoteSdp(e.sdp)) : this._onIceRestartFailed("ICE restart Modify response missing SDP");
 					})))).catch(((e) => {
 						this._onIceRestartFailed("ICE restart Modify failed", e);
 					}));
 				}
 				_onIceRestartFailed(t, i) {
 					var n, s, o;
-					Ue.error(t, i), null === (n = this.peer) || void 0 === n || n.finishIceRestart();
+					xe.error(t, i), null === (n = this.peer) || void 0 === n || n.finishIceRestart();
 					const r = Te(N, i);
-					Ut(e.SwEvent.Error, {
+					Ft(e.SwEvent.Error, {
 						error: r,
 						callId: this.id,
 						sessionId: this.session.sessionid
@@ -5815,14 +5979,14 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						const n = new RTCSessionDescription({
 							sdp: t,
-							type: ft.Answer
+							type: _t.Answer
 						});
 						yield this.peer.instance.setRemoteDescription(n).then((() => {
-							performance.mark(rn(this.id, "set-remote-description")), this.options.trickleIce && (this._isRemoteDescriptionSet = !0, this._flushPendingTrickleIceCandidates()), this.gotEarly && this.setState(Ct.Early), this.gotAnswer && this._state !== Ct.Held && this.setState(Ct.Active);
+							performance.mark(Fn(this.id, "set-remote-description")), this.options.trickleIce && (this._isRemoteDescriptionSet = !0, this._flushPendingTrickleIceCandidates()), this.gotEarly && this.setState(Ct.Early), this.gotAnswer && this._state !== Ct.Held && this.setState(Ct.Active);
 						})).catch(((t) => i(this, void 0, void 0, (function* () {
-							Ue.error("Call setRemoteDescription Error: ", t);
+							xe.error("Call setRemoteDescription Error: ", t);
 							const i = Te(g, t);
-							Ut(e.SwEvent.Error, {
+							Ft(e.SwEvent.Error, {
 								error: i,
 								callId: this.id,
 								sessionId: this.session.sessionid
@@ -5834,7 +5998,7 @@ var TelnyxWebRTC = (function() {
 									initiator: "sdk:set-remote-description-failure"
 								}, !0);
 							} catch (e) {
-								Ue.error("Error during hangup after setRemoteDescription failure:", e);
+								xe.error("Error during hangup after setRemoteDescription failure:", e);
 							}
 						}))));
 					}));
@@ -5845,8 +6009,8 @@ var TelnyxWebRTC = (function() {
 						const t = e.split(/\r?\n/).filter(((e) => /^a=candidate:/i.test(e)));
 						return t.length > 0 && t.every(((e) => /\styp\s+host(?:\s|$)/i.test(e)));
 					})(t)) return;
-					const i = Ce(z);
-					Ue.warn(`[${this.id}] Warning ${i.code}: ${i.message}`), Ut(e.SwEvent.Warning, {
+					const i = we(z);
+					xe.warn(`[${this.id}] Warning ${i.code}: ${i.message}`), Ft(e.SwEvent.Warning, {
 						warning: i,
 						callId: this.id,
 						sessionId: this.session.sessionid
@@ -5855,38 +6019,38 @@ var TelnyxWebRTC = (function() {
 				_onIceSdp(t) {
 					var n, s, o;
 					if (this._iceTimeout && clearTimeout(this._iceTimeout), this._iceTimeout = null, this._isTerminatingOrTerminated()) return;
-					if (this.peer && (this.peer.iceDone = !0), !t) return void Ue.warn("localDescription is null — PeerConnection may have been closed during ICE gathering");
+					if (this.peer && (this.peer.iceDone = !0), !t) return void xe.warn("localDescription is null — PeerConnection may have been closed during ICE gathering");
 					const { sdp: r, type: a } = t;
-					null === (s = null === (n = this.peer) || void 0 === n ? void 0 : n.instance) || void 0 === s || s.removeEventListener("icecandidate", this._onIce), this._warnIfOnlyHostIceCandidates(r), performance.mark(rn(this.id, "ice-gathering-end"));
+					null === (s = null === (n = this.peer) || void 0 === n ? void 0 : n.instance) || void 0 === s || s.removeEventListener("icecandidate", this._onIce), this._warnIfOnlyHostIceCandidates(r), performance.mark(Fn(this.id, "ice-gathering-end"));
 					let c = null;
 					const d = {
 						sessid: this.session.sessionid,
 						sdp: r,
 						dialogParams: this.options,
-						"User-Agent": `Web-${un}`,
+						"User-Agent": `Web-${Hn}`,
 						call_reports_enabled: !1 !== this.session.options.enableCallReports
 					};
 					if (null === (o = this.peer) || void 0 === o ? void 0 : o.isIceRestarting) this._sendIceRestartModify(r);
 					else {
 						switch (a) {
-							case ft.Offer:
-								this.setState(Ct.Requesting), c = new ii(d);
+							case _t.Offer:
+								this.setState(Ct.Requesting), c = new ni(d);
 								break;
-							case ft.Answer:
-								this._isRecovering || this.setState(Ct.Answering), c = !0 === this.options.attach ? new si(d) : new ni(d);
+							case _t.Answer:
+								this._isRecovering || this.setState(Ct.Answering), c = !0 === this.options.attach ? new oi(d) : new si(d);
 								break;
 							default:
-								Ue.error(`${this.id} - Unknown local SDP type:`, t), this.hangup({ initiator: "sdk:unknown-local-sdp-type" }, !1);
+								xe.error(`${this.id} - Unknown local SDP type:`, t), this.hangup({ initiator: "sdk:unknown-local-sdp-type" }, !1);
 								return;
 						}
-						performance.mark(rn(this.id, "send-sdp")), this._execute(c).then(((e) => {
-							if (this._isTerminatingOrTerminated()) return void Ue.debug(`[${this.id}] Ignoring ${a} response because call is ${this.state}`);
+						performance.mark(Fn(this.id, "send-sdp")), this._execute(c).then(((e) => {
+							if (this._isTerminatingOrTerminated()) return void xe.debug(`[${this.id}] Ignoring ${a} response because call is ${this.state}`);
 							const { node_id: t = null } = e;
-							this._targetNodeId = t, a === ft.Offer ? this.setState(Ct.Trying) : this._wasHeldBeforeRecovery && this._isRecovering ? this.setState(Ct.Held) : this.setState(Ct.Active);
+							this._targetNodeId = t, a === _t.Offer ? this._state === Ct.Requesting ? this.setState(Ct.Trying) : xe.debug(`[${this.id}] Invite response arrived in ${this.state} state, not moving to trying`) : this._wasHeldBeforeRecovery && this._isRecovering ? this.setState(Ct.Held) : this.setState(Ct.Active);
 						})).catch(((t) => i(this, void 0, void 0, (function* () {
-							Ue.error(`${this.id} - Sending ${a} error:`, t);
+							xe.error(`${this.id} - Sending ${a} error:`, t);
 							const i = Te(v, t);
-							Ut(e.SwEvent.Error, {
+							Ft(e.SwEvent.Error, {
 								error: i,
 								callId: this.id,
 								sessionId: this.session.sessionid
@@ -5898,7 +6062,7 @@ var TelnyxWebRTC = (function() {
 									initiator: "sdk:sdp-send-failure"
 								}, !0);
 							} catch (e) {
-								Ue.error("Error during hangup after SDP send failure:", e);
+								xe.error("Error during hangup after SDP send failure:", e);
 							}
 						}))));
 					}
@@ -5906,7 +6070,7 @@ var TelnyxWebRTC = (function() {
 				_onTrickleIceSdp(t) {
 					var n;
 					if (this._isTerminatingOrTerminated()) return;
-					if (!t) return Ue.error("No SDP data provided"), void this.hangup({ initiator: "sdk:missing-local-sdp" }, !1);
+					if (!t) return xe.error("No SDP data provided"), void this.hangup({ initiator: "sdk:missing-local-sdp" }, !1);
 					const { sdp: s, type: o } = t;
 					let r = null;
 					const a = {
@@ -5914,30 +6078,30 @@ var TelnyxWebRTC = (function() {
 						sdp: s,
 						dialogParams: this.options,
 						trickle: !0,
-						"User-Agent": `Web-${un}`,
+						"User-Agent": `Web-${Hn}`,
 						call_reports_enabled: !1 !== this.session.options.enableCallReports
 					};
 					if (null === (n = this.peer) || void 0 === n ? void 0 : n.isIceRestarting) this._sendIceRestartModify(s, { trickle: !0 });
 					else {
 						switch (o) {
-							case ft.Offer:
-								this.setState(Ct.Requesting), r = new ii(a);
+							case _t.Offer:
+								this.setState(Ct.Requesting), r = new ni(a);
 								break;
-							case ft.Answer:
-								this._isRecovering || this.setState(Ct.Answering), r = !0 === this.options.attach ? new si(a) : new ni(a);
+							case _t.Answer:
+								this._isRecovering || this.setState(Ct.Answering), r = !0 === this.options.attach ? new oi(a) : new si(a);
 								break;
 							default:
-								Ue.error(`${this.id} - Unknown local SDP type:`, t), this.hangup({ initiator: "sdk:unknown-local-sdp-type" }, !1);
+								xe.error(`${this.id} - Unknown local SDP type:`, t), this.hangup({ initiator: "sdk:unknown-local-sdp-type" }, !1);
 								return;
 						}
-						performance.mark(rn(this.id, "send-sdp")), this._execute(r).then(((e) => {
-							if (this._isTerminatingOrTerminated()) return void Ue.debug(`[${this.id}] Ignoring ${o} response because call is ${this.state}`);
+						performance.mark(Fn(this.id, "send-sdp")), this._execute(r).then(((e) => {
+							if (this._isTerminatingOrTerminated()) return void xe.debug(`[${this.id}] Ignoring ${o} response because call is ${this.state}`);
 							const { node_id: t = null } = e;
-							this._targetNodeId = t, o === ft.Offer ? this.setState(Ct.Trying) : this._wasHeldBeforeRecovery && this._isRecovering ? this.setState(Ct.Held) : this.setState(Ct.Active);
+							this._targetNodeId = t, o === _t.Offer ? this._state === Ct.Requesting ? this.setState(Ct.Trying) : xe.debug(`[${this.id}] Invite response arrived in ${this.state} state, not moving to trying`) : this._wasHeldBeforeRecovery && this._isRecovering ? this.setState(Ct.Held) : this.setState(Ct.Active);
 						})).catch(((t) => i(this, void 0, void 0, (function* () {
-							Ue.error(`${this.id} - Sending ${o} error:`, t);
+							xe.error(`${this.id} - Sending ${o} error:`, t);
 							const i = Te(v, t);
-							Ut(e.SwEvent.Error, {
+							Ft(e.SwEvent.Error, {
 								error: i,
 								callId: this.id,
 								sessionId: this.session.sessionid
@@ -5949,7 +6113,7 @@ var TelnyxWebRTC = (function() {
 									initiator: "sdk:sdp-send-failure"
 								}, !0);
 							} catch (e) {
-								Ue.error("Error during hangup after SDP send failure:", e);
+								xe.error("Error during hangup after SDP send failure:", e);
 							}
 						}))));
 					}
@@ -5962,14 +6126,14 @@ var TelnyxWebRTC = (function() {
 						const e = this.options.attach ? 5e3 : 1e3;
 						this._iceTimeout = setTimeout((() => this._onIceSdp(i.localDescription)), e);
 					}
-					e.candidate ? (Ue.debug("RTCPeer Candidate:", e.candidate), null === (t = this.peer) || void 0 === t || t.incrementGatheredCandidates(), this._trackCandidateMarks(e.candidate)) : this._onIceSdp(i.localDescription);
+					e.candidate ? (xe.debug("RTCPeer Candidate:", e.candidate), null === (t = this.peer) || void 0 === t || t.incrementGatheredCandidates(), this._trackCandidateMarks(e.candidate)) : this._onIceSdp(i.localDescription);
 				}
 				_onTrickleIce(e) {
 					var t, i, n, s;
-					this._isTerminatingOrTerminated() || (e.candidate && e.candidate.candidate ? (Ue.debug("RTCPeer Candidate:", e.candidate), null === (t = this.peer) || void 0 === t || t.incrementGatheredCandidates(), this._trackCandidateMarks(e.candidate), this._sendIceCandidate(e.candidate)) : (null === e.candidate && this._warnIfOnlyHostIceCandidates(null === (s = null === (n = null === (i = this.peer) || void 0 === i ? void 0 : i.instance) || void 0 === n ? void 0 : n.localDescription) || void 0 === s ? void 0 : s.sdp), this._sendEndOfCandidates()));
+					this._isTerminatingOrTerminated() || (e.candidate && e.candidate.candidate ? (xe.debug("RTCPeer Candidate:", e.candidate), null === (t = this.peer) || void 0 === t || t.incrementGatheredCandidates(), this._trackCandidateMarks(e.candidate), this._sendIceCandidate(e.candidate)) : (null === e.candidate && this._warnIfOnlyHostIceCandidates(null === (s = null === (n = null === (i = this.peer) || void 0 === i ? void 0 : i.instance) || void 0 === n ? void 0 : n.localDescription) || void 0 === s ? void 0 : s.sdp), this._sendEndOfCandidates()));
 				}
 				_sendIceCandidate(e) {
-					const t = new ri({
+					const t = new ai({
 						sessid: this.session.sessionid,
 						candidate: e.candidate,
 						sdpMLineIndex: e.sdpMLineIndex,
@@ -5979,19 +6143,19 @@ var TelnyxWebRTC = (function() {
 					this._execute(t);
 				}
 				_addIceCandidate(e) {
-					if (!this._isRemoteDescriptionSet) return Ue.debug("Remote description not set. Queued ICE candidate.", e), void this._pendingIceCandidates.push(e);
+					if (!this._isRemoteDescriptionSet) return xe.debug("Remote description not set. Queued ICE candidate.", e), void this._pendingIceCandidates.push(e);
 					this._addIceCandidateToPeer(e);
 				}
 				_addIceCandidateToPeer(e) {
 					const t = this.peer.instance.addIceCandidate(e);
 					Promise.resolve(t).then((() => {
-						Ue.debug("Successfully added ICE candidate:", e);
+						xe.debug("Successfully added ICE candidate:", e);
 					})).catch(((t) => {
-						Ue.error("Failed to add ICE candidate:", t, e);
+						xe.error("Failed to add ICE candidate:", t, e);
 					}));
 				}
 				_sendEndOfCandidates() {
-					const e = new ai({
+					const e = new ci({
 						sessid: this.session.sessionid,
 						endOfCandidates: !0,
 						dialogParams: this.options
@@ -6000,9 +6164,9 @@ var TelnyxWebRTC = (function() {
 				}
 				_trackCandidateMarks(e) {
 					var t;
-					if (this._firstCandidateSent || (performance.mark(rn(this.id, "first-candidate")), this._firstCandidateSent = !0), !this._firstNonHostCandidateSent) {
+					if (this._firstCandidateSent || (performance.mark(Fn(this.id, "first-candidate")), this._firstCandidateSent = !0), !this._firstNonHostCandidateSent) {
 						const i = null === (t = e.candidate.match(/typ (\w+)/)) || void 0 === t ? void 0 : t[1];
-						i && "host" !== i && (performance.mark(rn(this.id, "first-non-host-candidate")), this._firstNonHostCandidateSent = !0);
+						i && "host" !== i && (performance.mark(Fn(this.id, "first-non-host-candidate")), this._firstNonHostCandidateSent = !0);
 					}
 				}
 				_resetTrickleIceCandidateState() {
@@ -6020,10 +6184,10 @@ var TelnyxWebRTC = (function() {
 						var t;
 						this.options.trickleIce ? this._onTrickleIce(e) : null !== (t = this.peer) && void 0 !== t && t.iceDone || this._onIce(e);
 					}, e.onicegatheringstatechange = (t) => {
-						Ue.debug("ICE gathering state changed:", e.iceGatheringState, t), "complete" === e.iceGatheringState && (Ue.debug("Finished gathering candidates"), performance.mark(rn(this.id, "ice-gathering-completed")));
+						xe.debug("ICE gathering state changed:", e.iceGatheringState, t), "complete" === e.iceGatheringState && (xe.debug("Finished gathering candidates"), performance.mark(Fn(this.id, "ice-gathering-completed")));
 					}, e.onicecandidateerror = (t) => {
 						var i;
-						if (Ue.debug("ICE candidate error:", t), null === (i = this.peer) || void 0 === i ? void 0 : i.statsReporter) {
+						if (xe.debug("ICE candidate error:", t), null === (i = this.peer) || void 0 === i ? void 0 : i.statsReporter) {
 							const i = function(e, t) {
 								var i, n;
 								return {
@@ -6049,12 +6213,12 @@ var TelnyxWebRTC = (function() {
 				_onMediaError(t) {
 					const i = (null == t ? void 0 : t.name) || "UnknownError", n = (null == t ? void 0 : t.message) || "Unknown media error", s = (null == t ? void 0 : t.originalError) || t;
 					this._dispatchNotification({
-						type: bt.userMediaError,
+						type: St.userMediaError,
 						error: s,
 						call: this,
 						errorName: i,
 						errorMessage: n
-					}), Ue.error(`Media error (${i}): ${n}`, t), Ut(e.SwEvent.Error, {
+					}), xe.error(`Media error (${i}): ${n}`, t), Ft(e.SwEvent.Error, {
 						error: t,
 						callId: this.id,
 						sessionId: this.session.sessionid
@@ -6062,25 +6226,25 @@ var TelnyxWebRTC = (function() {
 				}
 				_onPeerConnectionFailureError(t) {
 					this._dispatchNotification({
-						type: bt.peerConnectionFailureError,
+						type: St.peerConnectionFailureError,
 						error: t.error
-					}), Ue.error("Peer connection failure error"), t.warning && Ut(e.SwEvent.Warning, {
+					}), xe.error("Peer connection failure error"), t.warning && Ft(e.SwEvent.Warning, {
 						warning: t.warning,
 						callId: this.id,
 						sessionId: this.session.sessionid
 					}, this.session.uuid);
 				}
 				_onPeerConnectionSignalingStateClosed(e) {
-					this._signalingStateClosed = !0, this._dispatchNotification(Object.assign({ type: bt.signalingStateClosed }, e)), Ue.debug("Peer connection signaling state closed, call is not recoverable");
+					this._signalingStateClosed = !0, this._dispatchNotification(Object.assign({ type: St.signalingStateClosed }, e)), xe.debug("Peer connection signaling state closed, call is not recoverable");
 				}
 				_dispatchConferenceUpdate(e) {
 					this._dispatchNotification(Object.assign({
-						type: bt.conferenceUpdate,
+						type: St.conferenceUpdate,
 						call: this
 					}, e));
 				}
 				_dispatchNotification(t) {
-					!0 !== this.options.screenShare && (Ut(e.SwEvent.Notification, t, this.id, !1) || Ut(e.SwEvent.Notification, t, this.session.uuid));
+					!0 !== this.options.screenShare && (Ft(e.SwEvent.Notification, t, this.id, !1) || Ft(e.SwEvent.Notification, t, this.session.uuid));
 				}
 				_execute(e) {
 					return this.nodeId && (e.targetNodeId = this.nodeId), this.session.execute(e);
@@ -6090,13 +6254,13 @@ var TelnyxWebRTC = (function() {
 					if (this.options.attach || this._isRecovering) return !0;
 					const i = null === (t = this.session.calls) || void 0 === t ? void 0 : t[this.id];
 					if (i && i !== this) {
-						const t = Ce(te);
-						return Ut(e.SwEvent.Warning, {
+						const t = we(te);
+						return Ft(e.SwEvent.Warning, {
 							warning: t,
 							callId: this.id,
 							activeCallId: i.id,
 							sessionId: this.session.sessionid
-						}, this.session.uuid), Ue.warn(`[${this.id}] answer() ignored: callID ${this.id} already has an active call (${i.id})`), !1;
+						}, this.session.uuid), xe.warn(`[${this.id}] answer() ignored: callID ${this.id} already has an active call (${i.id})`), !1;
 					}
 					return !0;
 				}
@@ -6104,16 +6268,16 @@ var TelnyxWebRTC = (function() {
 					var t, i, n, s, o, r, a, d, l, u;
 					const { id: h, userVariables: p, remoteCallerNumber: g, onNotification: v, recoveredCallId: m, wasHeldBeforeRecovery: f } = this.options;
 					var _;
-					this.options.id = h ? h.toString() : c(), this.id = this.options.id, m && (this.recoveredCallId = m, this._isRecovering = !0, this._wasHeldBeforeRecovery = Boolean(f)), p && (_ = p, 0 !== Object.keys(_).length) || (this.options.userVariables = this.session.options.userVariables || {}), g || (this.options.remoteCallerNumber = this.options.destinationNumber), this.session.calls[this.id] = this, Lt(e.SwEvent.MediaError, this._onMediaError, this.id), Lt(e.SwEvent.PeerConnectionFailureError, this._onPeerConnectionFailureError, this.id), Lt(e.SwEvent.PeerConnectionSignalingStateClosed, this._onPeerConnectionSignalingStateClosed, this.id), Ge(v) && Lt(e.SwEvent.Notification, v.bind(this), this.id);
-					const y = !1 !== this.session.options.enableCallReports, b = this.session.options.callReportInterval || 5e3, S = null !== (t = this.session.options.callReportFlushInterval) && void 0 !== t ? t : 18e4, I = this.session.options.debugLogLevel || "debug", E = this.session.options.debugLogMaxEntries || 1e3;
+					this.options.id = h ? h.toString() : c(), this.id = this.options.id, m && (this.recoveredCallId = m, this._isRecovering = !0, this._wasHeldBeforeRecovery = Boolean(f)), p && (_ = p, 0 !== Object.keys(_).length) || (this.options.userVariables = this.session.options.userVariables || {}), g || (this.options.remoteCallerNumber = this.options.destinationNumber), this.session.calls[this.id] = this, Pt(e.SwEvent.MediaError, this._onMediaError, this.id), Pt(e.SwEvent.PeerConnectionFailureError, this._onPeerConnectionFailureError, this.id), Pt(e.SwEvent.PeerConnectionSignalingStateClosed, this._onPeerConnectionSignalingStateClosed, this.id), He(v) && Pt(e.SwEvent.Notification, v.bind(this), this.id);
+					const y = !1 !== this.session.options.enableCallReports, b = this.session.options.callReportInterval || 5e3, S = null !== (t = this.session.options.callReportFlushInterval) && void 0 !== t ? t : 18e4, E = this.session.options.debugLogLevel || "debug", I = this.session.options.debugLogMaxEntries || 1e3;
 					y && (this._callReportCollector = new Hi({
 						enabled: !0,
 						interval: b,
 						intermediateReportInterval: S
 					}, {
 						enabled: !0,
-						level: I,
-						maxEntries: E
+						level: E,
+						maxEntries: I
 					}, (() => {
 						var e;
 						return null === (e = this.session._registrationTimings) || void 0 === e ? void 0 : e.getLogEntry();
@@ -6121,11 +6285,11 @@ var TelnyxWebRTC = (function() {
 						this._flushIntermediateReport();
 					}, this._callReportCollector.onWarning = (t) => {
 						var i, n, s, o;
-						Ut(e.SwEvent.Warning, {
+						Ft(e.SwEvent.Warning, {
 							warning: t,
 							callId: this.id,
 							sessionId: this.session.sessionid
-						}, this.session.uuid), t.code === H && this._state !== Ct.Held ? null === (n = (i = this.session).reportNoRtp) || void 0 === n || n.call(i, this.id, "inbound") : t.code === W && this._state !== Ct.Held && this._hasActiveUnmutedLocalAudioTrack() && (null === (o = (s = this.session).reportNoRtp) || void 0 === o || o.call(s, this.id, "outbound"));
+						}, this.session.uuid), t.code === W && this._state !== Ct.Held ? null === (n = (i = this.session).reportNoRtp) || void 0 === n || n.call(i, this.id, "inbound") : t.code === H && this._state !== Ct.Held && this._hasActiveUnmutedLocalAudioTrack() && (null === (o = (s = this.session).reportNoRtp) || void 0 === o || o.call(s, this.id, "outbound"));
 					});
 					if (!0 === this.session.options.enableCallRecording) {
 						const t = {
@@ -6140,32 +6304,32 @@ var TelnyxWebRTC = (function() {
 							callReportId: null !== (a = this.session.callReportId) && void 0 !== a ? a : "",
 							voiceSdkId: this._getCallReportVoiceSdkId()
 						};
-						this._callRecorder = new Wi(t, c);
+						this._callRecorder = new Gi(t, c);
 						const l = null === (d = this.session.connection) || void 0 === d ? void 0 : d.host;
 						l && this._callRecorder._setHost(l), this._callRecorder.onWarning = (t) => {
-							Ut(e.SwEvent.Warning, {
+							Ft(e.SwEvent.Warning, {
 								warning: t,
 								callId: this.id,
 								sessionId: this.session.sessionid
 							}, this.session.uuid);
 						};
 					}
-					this._isRecovering ? this.setState(Ct.Recovering) : this.setState(Ct.New), Ue.info(`New Call — region: ${null !== (l = this.session.region) && void 0 !== l ? l : "unknown"}, dc: ${null !== (u = this.session.dc) && void 0 !== u ? u : "unknown"}`, this.options);
+					this._isRecovering ? this.setState(Ct.Recovering) : this.setState(Ct.New), xe.info(`New Call — region: ${null !== (l = this.session.region) && void 0 !== l ? l : "unknown"}, dc: ${null !== (u = this.session.dc) && void 0 !== u ? u : "unknown"}`, this.options);
 				}
 				getEstablishmentTimings() {
 					var e, t, i;
 					const n = null === (e = this.peer) || void 0 === e ? void 0 : e.callEstablishmentTimings;
 					if (n) return n;
 					const s = (null === (t = this.options) || void 0 === t ? void 0 : t.trickleIce) && !(null === (i = this.peer) || void 0 === i ? void 0 : i.isIceRestarting) ? "trickle" : "non-trickle";
-					return cn(this.id, s, this.direction);
+					return $n(this.id, s, this.direction);
 				}
 				_finalize() {
 					var t, i, n;
-					this._mediaDeviceGeneration++, this._stopStats(), null === (t = this._mediaDeviceCollector) || void 0 === t || t.stop(), this._mediaDeviceCollector = null, null === (i = this._callRecorder) || void 0 === i || i.stop(), dn(this.id), Ue.debug(`[${this.id}] Closing peer from _finalize`), null === (n = this.peer) || void 0 === n || n.close();
+					this._mediaDeviceGeneration++, this._stopStats(), null === (t = this._mediaDeviceCollector) || void 0 === t || t.stop(), this._mediaDeviceCollector = null, null === (i = this._callRecorder) || void 0 === i || i.stop(), Bn(this.id), xe.debug(`[${this.id}] Closing peer from _finalize`), null === (n = this.peer) || void 0 === n || n.close();
 					const { remoteStream: s, localStream: o, remoteElement: r, localElement: a } = this.options;
-					Si(s), Si(o), _i(r, s), _i(a, o), xt(e.SwEvent.MediaError, null, this.id), xt(e.SwEvent.PeerConnectionFailureError, null, this.id), xt(e.SwEvent.PeerConnectionSignalingStateClosed, null, this.id), this.session.calls[this.id] = null, delete this.session.calls[this.id];
+					Ei(s), Ei(o), yi(r, s), yi(a, o), Ut(e.SwEvent.MediaError, null, this.id), Ut(e.SwEvent.PeerConnectionFailureError, null, this.id), Ut(e.SwEvent.PeerConnectionSignalingStateClosed, null, this.id), this.session.calls[this.id] = null, delete this.session.calls[this.id];
 					const c = this._postCallReport().catch(((e) => {
-						Ue.error("Unexpected error in _postCallReport", { error: e });
+						xe.error("Unexpected error in _postCallReport", { error: e });
 					}));
 					this.session.trackCallReportUpload(c);
 				}
@@ -6253,41 +6417,41 @@ var TelnyxWebRTC = (function() {
 					var t;
 					if (!this._callReportCollector) return;
 					const i = this.session.callReportId;
-					if (!i) return void Ue.debug("Cannot flush intermediate report: call_report_id not available");
+					if (!i) return void xe.debug("Cannot flush intermediate report: call_report_id not available");
 					const n = null === (t = this.session.connection) || void 0 === t ? void 0 : t.host;
-					if (!n) return void Ue.debug("Cannot flush intermediate report: connection host not available");
+					if (!n) return void xe.debug("Cannot flush intermediate report: connection host not available");
 					const s = {
 						callId: this.id,
 						destinationNumber: this.options.destinationNumber,
 						callerNumber: this.options.callerNumber,
-						direction: this.direction === _t.Inbound ? "inbound" : "outbound",
+						direction: this.direction === yt.Inbound ? "inbound" : "outbound",
 						state: this.state,
 						telnyxSessionId: this.options.telnyxSessionId,
 						telnyxLegId: this.options.telnyxLegId,
-						sdkVersion: un,
+						sdkVersion: Hn,
 						clientSummary: this._getClientSummary()
 					}, o = this._callReportCollector.flush(s, e);
 					if (!o) return;
-					Ue.info("Flushing intermediate call report", {
+					xe.info("Flushing intermediate call report", {
 						callId: this.id,
 						flushReason: e,
 						segment: o.segment
 					});
 					const r = this._getCallReportVoiceSdkId(), a = "page-unload" === e.type, c = this._callReportCollector.sendPayload(o, i, n, r, a).catch(((e) => {
-						Ue.error("Failed to post intermediate call report segment", { error: e });
+						xe.error("Failed to post intermediate call report segment", { error: e });
 					}));
 					this.session.trackCallReportUpload(c);
 				}
 				_postCallReport() {
 					var e, t, n, s;
 					return i(this, void 0, void 0, (function* () {
-						if (!this._callReportCollector) return void Ue.warn("Call report collector not initialized");
+						if (!this._callReportCollector) return void xe.warn("Call report collector not initialized");
 						if (yield this._callReportCollector.stop(), this._callRecorder) {
 							this._callRecorder.stop();
 							const t = null === (e = this.session.connection) || void 0 === e ? void 0 : e.host;
 							t && this._callRecorder._setHost(t), this.session.callReportId && this._callRecorder._setCallReportId(this.session.callReportId);
 							const i = this._callRecorder.postFinalReport().catch(((e) => {
-								Ue.error("Failed to post final call recording", { error: e });
+								xe.error("Failed to post final call recording", { error: e });
 							})).finally((() => {
 								var e;
 								null === (e = this._callRecorder) || void 0 === e || e.cleanup();
@@ -6295,37 +6459,37 @@ var TelnyxWebRTC = (function() {
 							this.session.trackCallReportUpload(i);
 						}
 						const i = this.session.callReportId;
-						if (!i) return Ue.debug("Cannot post call report: call_report_id not available"), void this._callReportCollector.cleanup();
+						if (!i) return xe.debug("Cannot post call report: call_report_id not available"), void this._callReportCollector.cleanup();
 						const o = {
 							callId: this.id,
 							destinationNumber: this.options.destinationNumber,
 							callerNumber: this.options.callerNumber,
-							direction: this.direction === _t.Inbound ? "inbound" : "outbound",
+							direction: this.direction === yt.Inbound ? "inbound" : "outbound",
 							state: this.state,
 							telnyxSessionId: this.options.telnyxSessionId,
 							telnyxLegId: this.options.telnyxLegId,
-							sdkVersion: un,
+							sdkVersion: Hn,
 							clientSummary: this._getClientSummary()
 						}, r = null === (t = this.session.connection) || void 0 === t ? void 0 : t.host;
-						if (!r) return void Ue.error("Cannot post call report: connection host not available");
+						if (!r) return void xe.error("Cannot post call report: connection host not available");
 						const a = this._getCallReportVoiceSdkId();
 						try {
 							yield this._callReportCollector.postReport(o, i, r, a);
 						} catch (e) {
-							throw Ue.error("Failed to post call report", { error: e }), e;
+							throw xe.error("Failed to post call report", { error: e }), e;
 						} finally {
 							null === (n = this._callReportCollector) || void 0 === n || n.cleanup(), null === (s = this._callRecorder) || void 0 === s || s.cleanup();
 						}
 					}));
 				}
 				_startStats(e) {
-					this._statsIntervalId = setInterval(this._doStats, e), Ue.info("Stats started");
+					this._statsIntervalId = setInterval(this._doStats, e), xe.info("Stats started");
 				}
 				_stopStats() {
-					this._statsIntervalId && (clearInterval(this._statsIntervalId), this._statsIntervalId = null), Ue.debug("Stats stopped");
+					this._statsIntervalId && (clearInterval(this._statsIntervalId), this._statsIntervalId = null), xe.debug("Stats stopped");
 				}
 			}
-			hn.setStateTelnyx = (e) => {
+			Gn.setStateTelnyx = (e) => {
 				if (e) {
 					switch (e._state) {
 						case Ct.Recovering:
@@ -6354,18 +6518,18 @@ var TelnyxWebRTC = (function() {
 					return e;
 				}
 			};
-			class pn extends hn {
+			class Vn extends Gn {
 				constructor() {
-					super(...arguments), this._statsInterval = null, this.sendConversationMessage = (e, t) => this.session.execute(new ji(e, t)), this.sendAIConversationMessage = (e) => {
+					super(...arguments), this._statsInterval = null, this.sendConversationMessage = (e, t) => this.session.execute(new Bi(e, t)), this.sendAIConversationMessage = (e) => {
 						if (!this.session.connected) throw new Error("Cannot send AI conversation message: session is not connected. sendAIConversationMessage requires an active WebSocket connection.");
-						const t = new Bi(e);
+						const t = new Wi(e);
 						this.session.connection.sendRawText(JSON.stringify(t.request));
 					};
 				}
 				hangup(e = {}, t = !0) {
 					const n = Object.create(null, { hangup: { get: () => super.hangup } });
 					return i(this, void 0, void 0, (function* () {
-						this.screenShare instanceof pn && (yield this.screenShare.hangup(e, t)), yield n.hangup.call(this, e, t);
+						this.screenShare instanceof Vn && (yield this.screenShare.hangup(e, t)), yield n.hangup.call(this, e, t);
 					}));
 				}
 				startScreenShare(e) {
@@ -6386,12 +6550,12 @@ var TelnyxWebRTC = (function() {
 							callerName: `${r} (Screen)`,
 							callerNumber: `${a} (Screen)`
 						}, e);
-						return this.screenShare = new pn(this.session, c), this.screenShare.invite(), this.screenShare;
+						return this.screenShare = new Vn(this.session, c), this.screenShare.invite(), this.screenShare;
 					}));
 				}
 				stopScreenShare() {
 					return i(this, void 0, void 0, (function* () {
-						this.screenShare instanceof pn && (yield this.screenShare.hangup({ initiator: "app:stopScreenShare" }));
+						this.screenShare instanceof Vn && (yield this.screenShare.hangup({ initiator: "app:stopScreenShare" }));
 					}));
 				}
 				setAudioOutDevice(e) {
@@ -6399,7 +6563,7 @@ var TelnyxWebRTC = (function() {
 						if (this._isTerminatingOrTerminated()) return !1;
 						const { remoteElement: t } = this.options, i = this._mediaDeviceGeneration;
 						if (t && e) {
-							const n = yield yi(t, e);
+							const n = yield bi(t, e);
 							return !this._isTerminatingOrTerminated() && i === this._mediaDeviceGeneration && this.options.remoteElement === t && (n && (this.options.speakerId = e), n);
 						}
 						return !1;
@@ -6429,11 +6593,11 @@ var TelnyxWebRTC = (function() {
 							i.includes(e.type) || (t += `\n${e.type}\n`, Object.keys(e).forEach(((i) => {
 								n.includes(i) || (t += `\t${i}: ${e[i]}\n`);
 							})));
-						})), Ue.info(t);
+						})), xe.info(t);
 					}))), 2e3);
 				}
 			}
-			class gn extends gi {
+			class qn extends vi {
 				constructor(e) {
 					super(e), this.calls = {}, this._missingRemoteAudioElementWarnedCallIds = /* @__PURE__ */ new Set(), this.autoRecoverCalls = !0, this._iceServers = [], this._localElement = null, this._localElementId = null, this._remoteElement = null, this._remoteElementId = null, this._jwtAuth = !0, this._audioConstraints = !0, this._previousAudioConstraints = !0, this._videoConstraints = !1, this._speaker = null, this._videoConstraints = e.video || !1, this.iceServers = e.iceServers, this.ringtoneFile = e.ringtoneFile, this.ringbackFile = e.ringbackFile;
 				}
@@ -6441,7 +6605,7 @@ var TelnyxWebRTC = (function() {
 					return !!this._missingRemoteAudioElementWarnedCallIds.has(e) || (this._missingRemoteAudioElementWarnedCallIds.add(e), !1);
 				}
 				getActiveCalls() {
-					return Object.values(this.calls).filter(((e) => gn.ACTIVE_CALL_STATE_NAMES.has(e.state)));
+					return Object.values(this.calls).filter(((e) => qn.ACTIVE_CALL_STATE_NAMES.has(e.state)));
 				}
 				_extractSafeCallIdentifiers(e) {
 					var t, i;
@@ -6457,14 +6621,14 @@ var TelnyxWebRTC = (function() {
 				emitMultipleActiveCallsWarning(t) {
 					const i = this.getActiveCalls().filter(((e) => e.id !== t));
 					if (0 === i.length) return;
-					const n = Ce(ee), s = this.calls[t], o = s ? this._extractSafeCallIdentifiers(s) : { callId: t };
-					Ut(e.SwEvent.Warning, {
+					const n = we(ee), s = this.calls[t], o = s ? this._extractSafeCallIdentifiers(s) : { callId: t };
+					Ft(e.SwEvent.Warning, {
 						warning: n,
 						callId: t,
 						sessionId: this.sessionid,
 						newCall: o,
 						activeCalls: i.map(((e) => this._extractSafeCallIdentifiers(e)))
-					}, this.uuid), Ue.warn(`MULTIPLE_ACTIVE_CALLS_DETECTED: new call ${t} created while ${i.length} other call(s) are active in session ${this.sessionid}`);
+					}, this.uuid), xe.warn(`MULTIPLE_ACTIVE_CALLS_DETECTED: new call ${t} created while ${i.length} other call(s) are active in session ${this.sessionid}`);
 				}
 				getIsRegistered() {
 					const e = Object.create(null, { getIsRegistered: { get: () => super.getIsRegistered } });
@@ -6475,7 +6639,7 @@ var TelnyxWebRTC = (function() {
 				connect() {
 					const e = Object.create(null, { connect: { get: () => super.connect } });
 					return i(this, void 0, void 0, (function* () {
-						Ue.debug("BrowserSession.connect() called"), e.connect.call(this);
+						xe.debug("BrowserSession.connect() called"), e.connect.call(this);
 					}));
 				}
 				checkPermissions(e = !0, t = !0) {
@@ -6485,7 +6649,7 @@ var TelnyxWebRTC = (function() {
 								audio: e,
 								video: t
 							});
-							return Si(i), !0;
+							return Ei(i), !0;
 						} catch (e) {
 							return !1;
 						}
@@ -6497,10 +6661,10 @@ var TelnyxWebRTC = (function() {
 				disconnect() {
 					const e = Object.create(null, { disconnect: { get: () => super.disconnect } });
 					return i(this, void 0, void 0, (function* () {
-						Ue.info("[disconnect] Client-initiated disconnect — setting Purge with BYE on all active calls.");
+						xe.info("[disconnect] Client-initiated disconnect — setting Purge with BYE on all active calls.");
 						for (const e in this.calls) {
 							const t = this.calls[e];
-							t.setState(Ct.Purge), Ue.info("Start hangup for ", t), yield t.hangup({ initiator: "app:client.disconnect" }, !0);
+							t.setState(Ct.Purge), xe.info("Start hangup for ", t), yield t.hangup({ initiator: "app:client.disconnect" }, !0);
 						}
 						this.calls = {}, this._missingRemoteAudioElementWarnedCallIds.clear(), yield e.disconnect.call(this);
 					}));
@@ -6508,7 +6672,7 @@ var TelnyxWebRTC = (function() {
 				serverDisconnect() {
 					const e = Object.create(null, { disconnect: { get: () => super.disconnect } });
 					return i(this, void 0, void 0, (function* () {
-						Ue.info("[serverDisconnect] Server-initiated disconnect — setting Purge without BYE on all active calls.");
+						xe.info("[serverDisconnect] Server-initiated disconnect — setting Purge without BYE on all active calls.");
 						for (const e in this.calls) {
 							const t = this.calls[e];
 							t.setState(Ct.Purge), t.hangup({ initiator: "sdk:server-disconnect" }, !1);
@@ -6524,7 +6688,7 @@ var TelnyxWebRTC = (function() {
 				}
 				speedTest(t) {
 					return new Promise(((i, n) => {
-						if (Pt(e.SwEvent.SpeedTest, ((e) => {
+						if (xt(e.SwEvent.SpeedTest, ((e) => {
 							const { upDur: n, downDur: s } = e, o = s ? 8 * t / (s / 1e3) / 1024 : 0;
 							i({
 								upDur: n,
@@ -6542,25 +6706,25 @@ var TelnyxWebRTC = (function() {
 					}));
 				}
 				getDevices() {
-					return Ei().catch(((t) => {
+					return wi().catch(((t) => {
 						const i = Te(ke(t), t);
-						return Ut(e.SwEvent.MediaError, i, this.uuid), [];
+						return Ft(e.SwEvent.MediaError, i, this.uuid), [];
 					}));
 				}
 				getVideoDevices() {
-					return Ei(Tt.Video).catch(((t) => (Ut(e.SwEvent.MediaError, t, this.uuid), [])));
+					return wi(Rt.Video).catch(((t) => (Ft(e.SwEvent.MediaError, t, this.uuid), [])));
 				}
 				getAudioInDevices() {
-					return Ei(Tt.AudioIn).catch(((t) => {
+					return wi(Rt.AudioIn).catch(((t) => {
 						const i = Te(ke(t), t);
-						return Ut(e.SwEvent.MediaError, i, this.uuid), [];
+						return Ft(e.SwEvent.MediaError, i, this.uuid), [];
 					}));
 				}
 				getAudioOutDevices() {
-					return Ei(Tt.AudioOut).catch(((t) => (Ue.error("getAudioOutDevices", t), Ut(e.SwEvent.MediaError, t, this.uuid), [])));
+					return wi(Rt.AudioOut).catch(((t) => (xe.error("getAudioOutDevices", t), Ft(e.SwEvent.MediaError, t, this.uuid), [])));
 				}
 				validateDeviceId(e, t, i) {
-					return wi(e, t, i);
+					return ki(e, t, i);
 				}
 				getDeviceResolutions(e) {
 					return i(this, void 0, void 0, (function* () {
@@ -6578,7 +6742,7 @@ var TelnyxWebRTC = (function() {
 										height: s
 									});
 								}
-								return Si(i), t;
+								return Ei(i), t;
 							})))(e);
 						} catch (e) {
 							throw e;
@@ -6595,10 +6759,10 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						if (!e) throw new Error("You need to provide the settings object");
 						const { micId: n, micLabel: s } = e, o = t(e, ["micId", "micLabel"]);
-						return ki(o), this._audioConstraints = yield ((e, t, n, s) => i(void 0, void 0, void 0, (function* () {
+						return Ti(o), this._audioConstraints = yield ((e, t, n, s) => i(void 0, void 0, void 0, (function* () {
 							const { deviceId: i } = s;
 							if (void 0 === i && (e || t)) {
-								const i = yield wi(e, t, n).catch((() => null));
+								const i = yield ki(e, t, n).catch((() => null));
 								i && (s.deviceId = { exact: i });
 							}
 							return s;
@@ -6627,7 +6791,7 @@ var TelnyxWebRTC = (function() {
 					return this._speaker;
 				}
 				set localElement(e) {
-					this._localElementId = "string" == typeof e ? e : null, this._localElement = Ye(e);
+					this._localElementId = "string" == typeof e ? e : null, this._localElement = qe(e);
 				}
 				get localElement() {
 					return this._localElement;
@@ -6636,7 +6800,7 @@ var TelnyxWebRTC = (function() {
 					return this._localElementId;
 				}
 				set remoteElement(e) {
-					this._remoteElementId = "string" == typeof e ? e : null, this._remoteElement = Ye(e);
+					this._remoteElementId = "string" == typeof e ? e : null, this._remoteElement = qe(e);
 				}
 				get remoteElement() {
 					return this._remoteElement;
@@ -6646,7 +6810,7 @@ var TelnyxWebRTC = (function() {
 				}
 				vertoBroadcast({ nodeId: e, channel: t = "", data: i }) {
 					if (!t) throw new Error(`Invalid channel for broadcast: ${t}`);
-					const n = new li({
+					const n = new ui({
 						sessid: this.sessionid,
 						eventChannel: t,
 						data: i
@@ -6656,32 +6820,32 @@ var TelnyxWebRTC = (function() {
 				vertoSubscribe({ nodeId: e, channels: t = [], handler: n }) {
 					return i(this, void 0, void 0, (function* () {
 						if (!(t = t.filter(((e) => e && !this._existsSubscription(this.relayProtocol, e)))).length) return {};
-						const i = new ui({
+						const i = new hi({
 							sessid: this.sessionid,
 							eventChannel: t
 						});
 						e && (i.targetNodeId = e);
-						const s = yield this.execute(i), { unauthorized: o = [], subscribed: r = [] } = Oi(s);
+						const s = yield this.execute(i), { unauthorized: o = [], subscribed: r = [] } = Di(s);
 						return o.length && o.forEach(((e) => this._removeSubscription(this.relayProtocol, e))), r.forEach(((e) => this._addSubscription(this.relayProtocol, n, e))), s;
 					}));
 				}
 				vertoUnsubscribe({ nodeId: e, channels: t = [] }) {
 					return i(this, void 0, void 0, (function* () {
 						if (!(t = t.filter(((e) => e && this._existsSubscription(this.relayProtocol, e)))).length) return {};
-						const i = new hi({
+						const i = new pi({
 							sessid: this.sessionid,
 							eventChannel: t
 						});
 						e && (i.targetNodeId = e);
-						const n = yield this.execute(i), { unsubscribed: s = [], notSubscribed: o = [] } = Oi(n);
+						const n = yield this.execute(i), { unsubscribed: s = [], notSubscribed: o = [] } = Di(n);
 						return s.forEach(((e) => this._removeSubscription(this.relayProtocol, e))), o.forEach(((e) => this._removeSubscription(this.relayProtocol, e))), n;
 					}));
 				}
 				static telnyxStateCall(e) {
-					return pn.setStateTelnyx(e);
+					return Vn.setStateTelnyx(e);
 				}
 			}
-			gn.ACTIVE_CALL_STATE_NAMES = /* @__PURE__ */ new Set([
+			qn.ACTIVE_CALL_STATE_NAMES = /* @__PURE__ */ new Set([
 				"new",
 				"requesting",
 				"trying",
@@ -6692,17 +6856,17 @@ var TelnyxWebRTC = (function() {
 				"active",
 				"held"
 			]);
-			class vn {
+			class Yn {
 				constructor(e, t) {
 					this.code = t, this.message = e;
 				}
 			}
-			class mn {
+			class Kn {
 				constructor(e) {
 					this.session = e, this.retriedConnect = 0, this.retriedRegister = 0;
 				}
 				_ack(e, t) {
-					const i = new ti(e, t);
+					const i = new ii(e, t);
 					this.nodeId && (i.targetNodeId = this.nodeId), this.session.execute(i);
 				}
 				reconnectDelay() {
@@ -6713,15 +6877,15 @@ var TelnyxWebRTC = (function() {
 					var i, n, s, o, r, a, c, d, l, u, h, p;
 					const { session: g } = this;
 					g.setPingReceived();
-					const { id: v, method: m, params: f = {}, voice_sdk_id: _ } = t, y = null == f ? void 0 : f.callID, b = null == f ? void 0 : f.eventChannel, S = null == f ? void 0 : f.eventType, I = g.calls[y], E = null === (i = null == I ? void 0 : I.peer) || void 0 === i ? void 0 : i.isConnectionHealthy(), C = new Set(Object.keys(g.calls));
-					if (Array.isArray(null == f ? void 0 : f.reattached_sessions) && C.size) {
-						Ue.debug(`Reattach: active call IDs before cleanup check: [${Array.from(C).join(", ")}].`);
-						const t = 0 === f.reattached_sessions.length, i = f.reattached_sessions.some(((e) => C.has(e)));
+					const { id: v, method: m, params: f = {}, voice_sdk_id: _ } = t, y = null == f ? void 0 : f.callID, b = null == f ? void 0 : f.eventChannel, S = null == f ? void 0 : f.eventType, E = g.calls[y], I = null === (i = null == E ? void 0 : E.peer) || void 0 === i ? void 0 : i.isConnectionHealthy(), w = new Set(Object.keys(g.calls));
+					if (Array.isArray(null == f ? void 0 : f.reattached_sessions) && w.size) {
+						xe.debug(`Reattach: active call IDs before cleanup check: [${Array.from(w).join(", ")}].`);
+						const t = 0 === f.reattached_sessions.length, i = f.reattached_sessions.some(((e) => w.has(e)));
 						if (t || !i) for (const t of Object.keys(g.calls)) {
 							const i = g.calls[t];
-							Ue.debug(`Session not reattached — terminating active call ${t} `);
+							xe.debug(`Session not reattached — terminating active call ${t} `);
 							const n = Te(L);
-							Ut(e.SwEvent.Error, {
+							Ft(e.SwEvent.Error, {
 								error: n,
 								callId: t,
 								sessionId: g.sessionid
@@ -6729,31 +6893,31 @@ var TelnyxWebRTC = (function() {
 						}
 					}
 					if (Array.isArray(null == f ? void 0 : f.reattached_sessions) && g.sessionid) {
-						const t = vt();
-						if (t && t.calls.length > 0) if (t.sessionId !== g.sessionid) Ue.debug(`Recovery markers were saved for a different sessid (saved=${t.sessionId}, current=${g.sessionid}) — ignoring all.`), gt();
+						const t = mt();
+						if (t && t.calls.length > 0) if (t.sessionId !== g.sessionid) xe.debug(`Recovery markers were saved for a different sessid (saved=${t.sessionId}, current=${g.sessionid}) — ignoring all.`), vt();
 						else {
 							const i = new Set(f.reattached_sessions), n = [];
 							for (const s of t.calls) try {
 								if (i.has(s.id)) {
-									Ue.debug(`Recovery marker for call ${s.id} was reattached — keeping for Attach element restore.`), n.push(s);
+									xe.debug(`Recovery marker for call ${s.id} was reattached — keeping for Attach element restore.`), n.push(s);
 									continue;
 								}
-								Ue.info(`Recovery marker for call ${s.id} (sessid=${g.sessionid}) was not reattached — emitting SESSION_NOT_REATTACHED.`);
+								xe.info(`Recovery marker for call ${s.id} (sessid=${g.sessionid}) was not reattached — emitting SESSION_NOT_REATTACHED.`);
 								const t = Te(L);
-								Ut(e.SwEvent.Error, {
+								Ft(e.SwEvent.Error, {
 									error: t,
 									callId: s.id,
 									sessionId: g.sessionid,
 									customHeaders: s.customHeaders
 								}, g.uuid);
 							} catch (e) {
-								Ue.debug(`Recovery marker for a saved call failed to process (callId=${null == s ? void 0 : s.id}) — skipping: ${e instanceof Error ? e.message : String(e)}`), n.push(s);
+								xe.debug(`Recovery marker for a saved call failed to process (callId=${null == s ? void 0 : s.id}) — skipping: ${e instanceof Error ? e.message : String(e)}`), n.push(s);
 							}
-							mt(n, t.sessionId, t.storedAt);
+							ft(n, t.sessionId, t.storedAt);
 						}
 					}
 					if ("channelPvtData" === S) return this._handlePvtEvent(f.pvtData);
-					const w = ({ recoveredCallId: e, forceRelayCandidateForRecovery: t, mutedMicOnStart: i, remoteElement: n, localElement: s, wasHeldBeforeRecovery: o } = {}) => {
+					const C = ({ recoveredCallId: e, forceRelayCandidateForRecovery: t, mutedMicOnStart: i, remoteElement: n, localElement: s, wasHeldBeforeRecovery: o } = {}) => {
 						var r, a, c, d, l, u;
 						const h = {
 							audio: !0,
@@ -6764,7 +6928,7 @@ var TelnyxWebRTC = (function() {
 							remoteCallerNumber: f.caller_id_number,
 							callerName: f.callee_id_name,
 							callerNumber: f.callee_id_number,
-							attach: m === yt.Attach,
+							attach: m === bt.Attach,
 							mediaSettings: f.mediaSettings,
 							debug: null !== (r = g.options.debug) && void 0 !== r && r,
 							debugOutput: null !== (a = g.options.debugOutput) && void 0 !== a ? a : "socket",
@@ -6774,45 +6938,45 @@ var TelnyxWebRTC = (function() {
 							keepConnectionAliveOnSocketClose: null !== (u = g.options.keepConnectionAliveOnSocketClose) && void 0 !== u && u,
 							mutedMicOnStart: null != i ? i : g.options.mutedMicOnStart
 						};
-						y && (h.id = y), f.telnyx_call_control_id && (h.telnyxCallControlId = f.telnyx_call_control_id), f.telnyx_session_id && (h.telnyxSessionId = f.telnyx_session_id), f.telnyx_leg_id && (h.telnyxLegId = f.telnyx_leg_id), f.client_state && (h.clientState = f.client_state), f.dialogParams && f.dialogParams.custom_headers && f.dialogParams.custom_headers.length && (h.customHeaders = f.dialogParams.custom_headers), e && (h.recoveredCallId = e), o && (h.wasHeldBeforeRecovery = o), void 0 !== n && (h.remoteElement = n), void 0 !== s && (h.localElement = s), performance.mark(rn(h.id, "new-call-start"));
-						const p = new pn(g, h);
+						y && (h.id = y), f.telnyx_call_control_id && (h.telnyxCallControlId = f.telnyx_call_control_id), f.telnyx_session_id && (h.telnyxSessionId = f.telnyx_session_id), f.telnyx_leg_id && (h.telnyxLegId = f.telnyx_leg_id), f.client_state && (h.clientState = f.client_state), f.dialogParams && f.dialogParams.custom_headers && f.dialogParams.custom_headers.length && (h.customHeaders = f.dialogParams.custom_headers), e && (h.recoveredCallId = e), o && (h.wasHeldBeforeRecovery = o), void 0 !== n && (h.remoteElement = n), void 0 !== s && (h.localElement = s), performance.mark(Fn(h.id, "new-call-start"));
+						const p = new Vn(g, h);
 						return p.nodeId = this.nodeId, p;
-					}, k = new Kt(_), O = new zt(_);
+					}, k = new Jt(_), O = new Xt(_);
 					switch (m) {
-						case yt.Answer:
-						case yt.Display:
-						case yt.Candidate:
-						case yt.Ringing:
-						case yt.Bye:
-						case yt.Media:
-							if (!y || !I) return void Ue.error(`Received ${m} for non existing call:`, f);
-							I.handleMessage(t), this._ack(v, m);
+						case bt.Answer:
+						case bt.Display:
+						case bt.Candidate:
+						case bt.Ringing:
+						case bt.Bye:
+						case bt.Media:
+							if (!y || !E) return void xe.error(`Received ${m} for non existing call:`, f);
+							E.handleMessage(t), this._ack(v, m);
 							break;
-						case yt.Ping:
+						case bt.Ping:
 							this.session.setPingReceived(), this.session.execute(O).catch(((e) => {
-								Ue.debug("Ping reply was not acknowledged", e);
+								xe.debug("Ping reply was not acknowledged", e);
 							}));
 							break;
-						case yt.Punt:
-							g.options.keepConnectionAliveOnSocketClose && E ? (Ue.info("[punt] Received PUNT from server. keepConnectionAliveOnSocketClose=true — disconnecting socket only, keeping calls alive."), g.socketDisconnect(), this._ack(v, m)) : (Ue.info("[punt] Received PUNT from server — calling serverDisconnect() to purge all calls without BYE."), g.serverDisconnect());
+						case bt.Punt:
+							g.options.keepConnectionAliveOnSocketClose && I ? (xe.info("[punt] Received PUNT from server. keepConnectionAliveOnSocketClose=true — disconnecting socket only, keeping calls alive."), g.socketDisconnect(), this._ack(v, m)) : (xe.info("[punt] Received PUNT from server — calling serverDisconnect() to purge all calls without BYE."), g.serverDisconnect());
 							break;
-						case yt.Invite: {
-							const e = w();
-							e.direction = _t.Inbound, e.playRingtone(), e.setState(Ct.Ringing), this.session.emitMultipleActiveCallsWarning(e.id), this._ack(v, m);
+						case bt.Invite: {
+							const e = C();
+							e.direction = yt.Inbound, e.playRingtone(), e.setState(Ct.Ringing), this.session.emitMultipleActiveCallsWarning(e.id), this._ack(v, m);
 							break;
 						}
-						case yt.Attach: {
-							const t = I || null;
+						case bt.Attach: {
+							const t = E || null;
 							if (0 === Object.keys(g.calls).length) {
 								let e, t;
-								Ue.warn(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: SDK doens't have any active call therefore we recover first arrived attach session ${y}`);
+								xe.warn(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: SDK doens't have any active call therefore we recover first arrived attach session ${y}`);
 								let i = !1, n = !1;
-								const s = vt();
+								const s = mt();
 								if (s && s.sessionId === g.sessionid) {
 									const o = s.calls.find(((e) => null !== e && "object" == typeof e && e.id === y));
-									o && (e = o.remoteElement, t = o.localElement, i = !0 === o.wasHeld, "boolean" == typeof o.forceRelayCandidate && (n = o.forceRelayCandidate), (e || t) && Ue.info(`[${y}] Attach: restoring per-call media elements from recovery marker (remoteElement=${null != e ? e : "<none>"}, localElement=${null != t ? t : "<none>"}).`), "boolean" == typeof o.forceRelayCandidate && Ue.info(`[${y}] Attach: restoring forceRelayCandidate=${o.forceRelayCandidate} from recovery marker.`));
+									o && (e = o.remoteElement, t = o.localElement, i = !0 === o.wasHeld, "boolean" == typeof o.forceRelayCandidate && (n = o.forceRelayCandidate), (e || t) && xe.info(`[${y}] Attach: restoring per-call media elements from recovery marker (remoteElement=${null != e ? e : "<none>"}, localElement=${null != t ? t : "<none>"}).`), "boolean" == typeof o.forceRelayCandidate && xe.info(`[${y}] Attach: restoring forceRelayCandidate=${o.forceRelayCandidate} from recovery marker.`));
 								}
-								const o = w({
+								const o = C({
 									recoveredCallId: y,
 									forceRelayCandidateForRecovery: n,
 									remoteElement: e,
@@ -6824,11 +6988,11 @@ var TelnyxWebRTC = (function() {
 							}
 							if (t) {
 								const e = t.id, i = "held" === t.state, n = t.shouldForceRelayCandidateForRecovery();
-								n && Ue.warn(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: forcing relay candidate for recovery`), Ue.info(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: recovering active call ${e}.`), t.hangup({
+								n && xe.warn(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: forcing relay candidate for recovery`), xe.info(`[${(/* @__PURE__ */ new Date()).toISOString()}][${y}] Attach: recovering active call ${e}.`), t.hangup({
 									isRecovering: !0,
 									initiator: "sdk:attach-recovery"
 								}, !1);
-								const s = w({
+								const s = C({
 									recoveredCallId: e,
 									forceRelayCandidateForRecovery: n,
 									mutedMicOnStart: t.isAudioMuted,
@@ -6839,55 +7003,55 @@ var TelnyxWebRTC = (function() {
 								s.answer(), this.session.emitMultipleActiveCallsWarning(s.id), this._ack(v, m);
 								break;
 							}
-							Ue.warn(`Attach: callID ${y} does not match any active calls. `), Ut(e.SwEvent.Warning, {
-								warning: Ce(oe),
+							xe.warn(`Attach: callID ${y} does not match any active calls. `), Ft(e.SwEvent.Warning, {
+								warning: we(oe),
 								callId: y,
 								params: f,
 								sessionId: g.sessionid
 							}, g.uuid), this._ack(v, m);
 							break;
 						}
-						case yt.Event:
+						case bt.Event:
 						case "webrtc.event":
-							if (!b) return void Ue.error("Verto received an unknown event:", f);
+							if (!b) return void xe.error("Verto received an unknown event:", f);
 							const i = g.relayProtocol, S = b.split(".")[0];
-							g._existsSubscription(i, b) ? Ut(i, f, b) : b === g.sessionid ? this._handleSessionEvent(f.eventData) : g._existsSubscription(i, S) ? Ut(i, f, S) : g.calls.hasOwnProperty(b) ? g.calls[b].handleMessage(t) : Ut(e.SwEvent.Notification, f, g.uuid);
+							g._existsSubscription(i, b) ? Ft(i, f, b) : b === g.sessionid ? this._handleSessionEvent(f.eventData) : g._existsSubscription(i, S) ? Ft(i, f, S) : g.calls.hasOwnProperty(b) ? g.calls[b].handleMessage(t) : Ft(e.SwEvent.Notification, f, g.uuid);
 							break;
-						case yt.Info:
-							f.type = bt.generic, Ut(e.SwEvent.Notification, f, g.uuid);
+						case bt.Info:
+							f.type = St.generic, Ft(e.SwEvent.Notification, f, g.uuid);
 							break;
-						case yt.ClientReady:
+						case bt.ClientReady:
 							this.session.execute(k);
 							break;
 						case "ai_conversation":
-							Ut(e.SwEvent.AIConversationMessage, {
+							Ft(e.SwEvent.AIConversationMessage, {
 								method: "ai_conversation",
 								params: f,
 								voice_sdk_id: _
 							}, g.uuid);
 							break;
 						default: {
-							const i = Ze(t);
+							const i = Qe(t);
 							if (i) {
 								switch (i) {
-									case Rt.REGISTER:
-									case Rt.REGED:
-										if (!this.isDuplicateGatewayState(i, [Rt.REGED, Rt.REGISTER])) {
-											this.session._triggerKeepAliveTimeoutCheck(), this.retriedRegister = 0, i === Rt.REGED && this.session.resetReconnectAttempts();
+									case At.REGISTER:
+									case At.REGED:
+										if (!this.isDuplicateGatewayState(i, [At.REGED, At.REGISTER])) {
+											this.session._triggerKeepAliveTimeoutCheck(), this.retriedRegister = 0, i === At.REGED && this.session.resetReconnectAttempts();
 											const h = null === (s = null === (n = null == t ? void 0 : t.result) || void 0 === n ? void 0 : n.params) || void 0 === s ? void 0 : s.call_report_id;
-											h && (g.callReportId = h, Ue.debug("Captured call_report_id from REGED:", h));
+											h && (g.callReportId = h, xe.debug("Captured call_report_id from REGED:", h));
 											const p = null === (r = null === (o = null == t ? void 0 : t.result) || void 0 === o ? void 0 : o.params) || void 0 === r ? void 0 : r.dc;
 											p && (g.dc = p);
 											const v = null === (c = null === (a = null == t ? void 0 : t.result) || void 0 === a ? void 0 : a.params) || void 0 === c ? void 0 : c.region;
-											v && (g.region = v), Ue.info(`Connected to Telnyx — region: ${null !== (d = g.region) && void 0 !== d ? d : "unknown"}, dc: ${null !== (l = g.dc) && void 0 !== l ? l : "unknown"}`), f.type = bt.vertoClientReady, null === (u = g._registrationTimings) || void 0 === u || u.finish(g.sessionid), Ut(e.SwEvent.Ready, f, g.uuid);
+											v && (g.region = v), xe.info(`Connected to Telnyx — region: ${null !== (d = g.region) && void 0 !== d ? d : "unknown"}, dc: ${null !== (l = g.dc) && void 0 !== l ? l : "unknown"}`), f.type = St.vertoClientReady, null === (u = g._registrationTimings) || void 0 === u || u.finish(g.sessionid), Ft(e.SwEvent.Ready, f, g.uuid);
 										}
 										break;
-									case Rt.UNREGED:
-									case Rt.NOREG:
+									case At.UNREGED:
+									case At.NOREG:
 										if (this.retriedRegister += 1, 5 === this.retriedRegister) {
 											this.retriedRegister = 0;
-											const t = new vn("Fail to register the user, the server tried 5 times", "UNREGED|NOREG"), i = Te(A, t);
-											Ut(e.SwEvent.Error, {
+											const t = new Yn("Fail to register the user, the server tried 5 times", "UNREGED|NOREG"), i = Te(A, t);
+											Ft(e.SwEvent.Error, {
 												error: i,
 												sessionId: g.sessionid
 											}, g.uuid);
@@ -6905,24 +7069,24 @@ var TelnyxWebRTC = (function() {
 											}), e);
 											break;
 										}
-									case Rt.FAILED:
-									case Rt.FAIL_WAIT:
-									case Rt.TIMEOUT:
+									case At.FAILED:
+									case At.FAIL_WAIT:
+									case At.TIMEOUT:
 										if (!this.isDuplicateGatewayState(i, [
-											Rt.FAILED,
-											Rt.FAIL_WAIT,
-											Rt.TIMEOUT
+											At.FAILED,
+											At.FAIL_WAIT,
+											At.TIMEOUT
 										])) {
 											const t = Te(R, /* @__PURE__ */ new Error(`Gateway state: ${i}`));
-											if (Ut(e.SwEvent.Error, {
+											if (Ft(e.SwEvent.Error, {
 												error: t,
 												sessionId: g.sessionid
-											}, g.uuid), g.options.skipLastVoiceSdkId = !0, Ue.debug(`Set skipLastVoiceSdkId=true on session options to avoid sticky reconnect to same b2bua-rtc instance (sessionId=${g.sessionid})`), !this.session.hasAutoReconnect()) {
+											}, g.uuid), g.options.skipLastVoiceSdkId = !0, xe.debug(`Set skipLastVoiceSdkId=true on session options to avoid sticky reconnect to same b2bua-rtc instance (sessionId=${g.sessionid})`), !this.session.hasAutoReconnect()) {
 												this.retriedConnect = 0;
-												const t = new vn("Fail to connect the server, the server tried 5 times", "FAILED|FAIL_WAIT|TIMEOUT");
+												const t = new Yn("Fail to connect the server, the server tried 5 times", "FAILED|FAIL_WAIT|TIMEOUT");
 												this.session._terminateActiveCallsLocally("sdk:gateway-failed");
 												const i = Te(T, t);
-												Ut(e.SwEvent.Error, {
+												Ft(e.SwEvent.Error, {
 													error: i,
 													sessionId: g.sessionid
 												}, g.uuid);
@@ -6931,7 +7095,7 @@ var TelnyxWebRTC = (function() {
 											if (this.retriedConnect += 1, 5 === this.retriedConnect) {
 												this.retriedConnect = 0, this.session._terminateActiveCallsLocally("sdk:gateway-retry-exhausted");
 												const t = Te(T, /* @__PURE__ */ new Error("Connection Retry Failed"));
-												Ut(e.SwEvent.Error, {
+												Ft(e.SwEvent.Error, {
 													error: t,
 													sessionId: g.sessionid
 												}, g.uuid);
@@ -6945,12 +7109,12 @@ var TelnyxWebRTC = (function() {
 													delayMs: e
 												}), setTimeout((() => {
 													var e;
-													if (null === (e = g._registrationTimings) || void 0 === e || e.mark("gateway reconnect timer fired"), Ue.debug(`Reconnecting... Retry ${this.retriedConnect} of 5`), this.session.options.keepConnectionAliveOnSocketClose) {
+													if (null === (e = g._registrationTimings) || void 0 === e || e.mark("gateway reconnect timer fired"), xe.debug(`Reconnecting... Retry ${this.retriedConnect} of 5`), this.session.options.keepConnectionAliveOnSocketClose) {
 														if (Object.values(g.calls).some(((e) => {
 															var t;
 															return (null === (t = e.peer) || void 0 === t ? void 0 : t.instance) && !e.signalingStateClosed;
-														}))) return Ue.debug("Reconnecting by keeping the existing session due to keepConnectionAliveOnSocketClose option being set."), void this.session.socketDisconnect();
-														Ue.debug("keepConnectionAliveOnSocketClose is set but all peer connections have signalingState closed, doing full reconnect");
+														}))) return xe.debug("Reconnecting by keeping the existing session due to keepConnectionAliveOnSocketClose option being set."), void this.session.socketDisconnect();
+														xe.debug("keepConnectionAliveOnSocketClose is set but all peer connections have signalingState closed, doing full reconnect");
 													}
 													this.session.disconnect().then((() => {
 														this.session.clearConnection(), this.session.connect();
@@ -6959,18 +7123,18 @@ var TelnyxWebRTC = (function() {
 											}
 										}
 										break;
-									default: Ue.warn("GatewayState message unknown method:", t);
+									default: xe.warn("GatewayState message unknown method:", t);
 								}
 								break;
 							}
-							Ue.debug("Verto message unknown method:", t);
+							xe.debug("Verto message unknown method:", t);
 							break;
 						}
 					}
 				}
 				isDuplicateGatewayState(e, t) {
 					const { previousGatewayState: i } = this.session.connection, n = t.includes(i);
-					return n && Ue.debug(`Gateway state '${e}' received but previous state was '${i}' — guard condition met, skipping re-emission (sessionId=${this.session.sessionid})`), n;
+					return n && xe.debug(`Gateway state '${e}' received but previous state was '${i}' — guard condition met, skipping re-emission (sessionId=${this.session.sessionid})`), n;
 				}
 				_retrieveCallId(e, t) {
 					const i = Object.keys(this.session.calls);
@@ -7008,14 +7172,14 @@ var TelnyxWebRTC = (function() {
 										}
 									}
 								}, a = yield i.vertoSubscribe(s).catch(((t) => {
-									Ue.error("liveArray subscription error:", t);
-									const n = Te(E, t);
-									Ut(e.SwEvent.Error, {
+									xe.error("liveArray subscription error:", t);
+									const n = Te(I, t);
+									Ft(e.SwEvent.Error, {
 										error: n,
 										sessionId: i.sessionid
 									}, i.uuid);
 								}));
-								Ai(a, o) && n();
+								Oi(a, o) && n();
 								break;
 							}
 							case "conference-liveArray-part": {
@@ -7024,13 +7188,13 @@ var TelnyxWebRTC = (function() {
 									const { callId: s = null } = i.subscriptions[n][o];
 									if (t = i.calls[s] || null, null !== s) {
 										const n = {
-											type: bt.conferenceUpdate,
-											action: kt.Leave,
+											type: St.conferenceUpdate,
+											action: Tt.Leave,
 											conferenceName: r,
 											participantId: Number(l),
 											role: u
 										};
-										Ut(e.SwEvent.Notification, n, s, !1) || Ut(e.SwEvent.Notification, n, i.uuid), null === t && xt(e.SwEvent.Notification, null, s);
+										Ft(e.SwEvent.Notification, n, s, !1) || Ft(e.SwEvent.Notification, n, i.uuid), null === t && Ut(e.SwEvent.Notification, null, s);
 									}
 								}
 								const s = [
@@ -7045,7 +7209,7 @@ var TelnyxWebRTC = (function() {
 								}).then((({ unsubscribedChannels: e = [] }) => {
 									t && (t.channels = t.channels.filter(((t) => !e.includes(t))));
 								})).catch(((e) => {
-									Ue.error("liveArray unsubscribe error:", e);
+									xe.error("liveArray unsubscribe error:", e);
 								}));
 								break;
 							}
@@ -7056,21 +7220,21 @@ var TelnyxWebRTC = (function() {
 					switch (t.contentType) {
 						case "layout-info":
 						case "layer-info":
-							tn(this.session, t);
+							Ln(this.session, t);
 							break;
 						case "logo-info": {
 							const i = {
-								type: bt.conferenceUpdate,
-								action: kt.LogoInfo,
+								type: St.conferenceUpdate,
+								action: Tt.LogoInfo,
 								logo: t.logoURL
 							};
-							Ut(e.SwEvent.Notification, i, this.session.uuid);
+							Ft(e.SwEvent.Notification, i, this.session.uuid);
 							break;
 						}
 					}
 				}
 			}
-			class fn extends gn {
+			class Jn extends qn {
 				constructor(e) {
 					super(e), this.relayProtocol = "verto-protocol", this.timeoutErrorCode = -329990, this.handleLoginOnSocketOpen = () => i(this, void 0, void 0, (function* () {
 						this._idle = !1;
@@ -7080,9 +7244,9 @@ var TelnyxWebRTC = (function() {
 						} });
 					})), this.handleAnonymousLoginOnSocketOpen = () => i(this, void 0, void 0, (function* () {
 						this._idle = !1, yield this.login();
-					})), this._vertoHandler = new mn(this), window.addEventListener("beforeunload", ((t) => {
-						if (Ue.debug("Window beforeunload triggered."), !1 !== e.hangupOnBeforeUnload) return ht(), void (this.calls && Object.keys(this.calls).forEach(((e) => {
-							this.calls[e] && (Ue.info(`Hanging up call due to window unload: ${e}`), this.calls[e].hangup({ initiator: "sdk:beforeunload" }, !0));
+					})), this._vertoHandler = new Kn(this), window.addEventListener("beforeunload", ((t) => {
+						if (xe.debug("Window beforeunload triggered."), !1 !== e.hangupOnBeforeUnload) return pt(), void (this.calls && Object.keys(this.calls).forEach(((e) => {
+							this.calls[e] && (xe.info(`Hanging up call due to window unload: ${e}`), this.calls[e].hangup({ initiator: "sdk:beforeunload" }, !0));
 						})));
 						try {
 							const e = this.getActiveCalls().map(((e) => {
@@ -7095,27 +7259,27 @@ var TelnyxWebRTC = (function() {
 							}));
 							if (this.getActiveCalls().forEach(((e) => {
 								if (e.flushIntermediateCallReport) try {
-									Ue.debug(`beforeunload: flushing call report for ${e.id}.`), e.flushIntermediateCallReport({ type: "page-unload" });
+									xe.debug(`beforeunload: flushing call report for ${e.id}.`), e.flushIntermediateCallReport({ type: "page-unload" });
 								} catch (t) {
-									Ue.debug(`beforeunload: failed to flush call report for ${e.id}: ${t instanceof Error ? t.message : String(t)}`);
+									xe.debug(`beforeunload: failed to flush call report for ${e.id}: ${t instanceof Error ? t.message : String(t)}`);
 								}
-							})), !this.sessionid || 0 === e.length) return Ue.debug(`No sessionID ${this.sessionid} or activeCalls ${e.length} during saving calls recover marker!`), void gt();
-							Ue.info(`Saving recovery marker for ${e.length} active call(s) before unload (sessid=${this.sessionid}): [${e.map(((e) => e.id)).join(", ")}].`), mt(e, this.sessionid);
+							})), !this.sessionid || 0 === e.length) return xe.debug(`No sessionID ${this.sessionid} or activeCalls ${e.length} during saving calls recover marker!`), void vt();
+							xe.info(`Saving recovery marker for ${e.length} active call(s) before unload (sessid=${this.sessionid}): [${e.map(((e) => e.id)).join(", ")}].`), ft(e, this.sessionid);
 						} catch (e) {
 							const t = this.calls ? Object.keys(this.calls) : [];
-							Ue.debug(`Failed to save active-calls recovery marker before unload (active call ids: [${t.join(", ")}]): ${e instanceof Error ? e.message : String(e)}`);
+							xe.debug(`Failed to save active-calls recovery marker before unload (active call ids: [${t.join(", ")}]): ${e instanceof Error ? e.message : String(e)}`);
 						}
 					})), document.addEventListener("visibilitychange", (() => {
-						"hidden" === document.visibilityState && !1 === e.hangupOnBeforeUnload && this.sessionid && this.hasActiveCall() && (Ue.debug("visibilitychange → hidden: re-stamping reconnect session-id freshness."), ut(this.sessionid));
+						"hidden" === document.visibilityState && !1 === e.hangupOnBeforeUnload && this.sessionid && this.hasActiveCall() && (xe.debug("visibilitychange → hidden: re-stamping reconnect session-id freshness."), ht(this.sessionid));
 					}));
 				}
 				validateOptions() {
-					return Xe(this.options) || Qe(this.options);
+					return ze(this.options) || Xe(this.options);
 				}
 				newCall(e) {
 					if (!this.validateCallOptions(e)) throw Te(S, void 0, "Error: destinationNumber is required");
-					const t = new pn(this, e);
-					return e.id || Ue.debug(`newCall: callId was not provided in options, SDK-generated ID: ${t.id}`), this.emitMultipleActiveCallsWarning(t.id), performance.mark(rn(t.id, "new-call-start")), t.invite(), t;
+					const t = new Vn(this, e);
+					return e.id || xe.debug(`newCall: callId was not provided in options, SDK-generated ID: ${t.id}`), this.emitMultipleActiveCallsWarning(t.id), performance.mark(Fn(t.id, "new-call-start")), t.invite(), t;
 				}
 				broadcast(e) {
 					return this.vertoBroadcast(e);
@@ -7127,20 +7291,20 @@ var TelnyxWebRTC = (function() {
 					return this.vertoUnsubscribe(e);
 				}
 				validateCallOptions(e) {
-					return !!Qe(this.options) || Boolean(e.destinationNumber);
+					return !!Xe(this.options) || Boolean(e.destinationNumber);
 				}
 				_onSocketOpen() {
 					const e = Object.create(null, { _onSocketOpen: { get: () => super._onSocketOpen } });
 					return i(this, void 0, void 0, (function* () {
-						return e._onSocketOpen.call(this), Xe(this.options) ? this.handleLoginOnSocketOpen() : Qe(this.options) ? this.handleAnonymousLoginOnSocketOpen() : void 0;
+						return e._onSocketOpen.call(this), ze(this.options) ? this.handleLoginOnSocketOpen() : Xe(this.options) ? this.handleAnonymousLoginOnSocketOpen() : void 0;
 					}));
 				}
 				_onSocketMessage(e) {
 					this._vertoHandler.handleMessage(e);
 				}
 			}
-			const _n = (e) => Number(e.toFixed(2)), yn = (e = {}) => Object.entries(e).filter((([, e]) => void 0 !== e)).map((([e, t]) => `${e}=${t}${e.endsWith("Ms") ? " ms" : ""}`)).join(", ");
-			class bn {
+			const zn = (e) => Number(e.toFixed(2)), Xn = (e = {}) => Object.entries(e).filter((([, e]) => void 0 !== e)).map((([e, t]) => `${e}=${t}${e.endsWith("Ms") ? " ms" : ""}`)).join(", ");
+			class Qn {
 				constructor(e) {
 					this.sdkVersion = e, this.clientId = "", this.startedAtUtc = (/* @__PURE__ */ new Date()).toISOString(), this.previousStep = "new TelnyxRTC()", this.clockAdjusted = !1, this.finished = !1, this.socketAttempts = 0, this.droppedSteps = 0, this.droppedRequests = 0, this.entries = [{
 						timestamp: this.startedAtUtc,
@@ -7165,7 +7329,7 @@ var TelnyxWebRTC = (function() {
 					return this.clockAdjusted = !0, this.previousAt;
 				}
 				record(e, t, i = this.now(), n = !0) {
-					const s = _n(i - this.previousAt);
+					const s = zn(i - this.previousAt);
 					(!this.longestInterval || s > this.longestInterval.durationMs) && (this.longestInterval = {
 						from: this.previousStep,
 						to: e,
@@ -7175,14 +7339,14 @@ var TelnyxWebRTC = (function() {
 						timestamp: (/* @__PURE__ */ new Date()).toISOString(),
 						step: e,
 						deltaMs: s,
-						elapsedMs: _n(i - this.startedAt)
+						elapsedMs: zn(i - this.startedAt)
 					}, t ? { details: t } : {});
-					return this.entries.length === bn.MAX_STEPS && (this.entries.shift(), this.droppedSteps += 1), this.entries.push(o), n && this.logStep(o), o;
+					return this.entries.length === Qn.MAX_STEPS && (this.entries.shift(), this.droppedSteps += 1), this.entries.push(o), n && this.logStep(o), o;
 				}
 				logStep(e) {
 					try {
-						const t = yn(e.details);
-						Ue.info(`[TelnyxRTC registration ${this.clientId}] ${e.timestamp} +${e.deltaMs} ms / ${e.elapsedMs} ms total: ${e.step}` + (t ? ` (${t})` : ""));
+						const t = Xn(e.details);
+						xe.info(`[TelnyxRTC registration ${this.clientId}] ${e.timestamp} +${e.deltaMs} ms / ${e.elapsedMs} ms total: ${e.step}` + (t ? ` (${t})` : ""));
 					} catch (e) {}
 				}
 				mark(e, t) {
@@ -7191,9 +7355,9 @@ var TelnyxWebRTC = (function() {
 					"TelnyxRTC constructor complete" === e && (this.constructorFinishedAt = i), "client.connect() called" === e && void 0 === this.connectStartedAt && (this.connectStartedAt = i), "create WebSocket" === e && (this.socketAttempts += 1, this.requests.clear()), "WebSocket closed" !== e && "WebSocket error" !== e || this.requests.clear(), this.record(e, t, i);
 				}
 				requestSent(e, t) {
-					if (this.finished || !((e) => "login" === e || "anonymous_login" === e || e === yt.GatewayState)(t) || "string" != typeof e || e.length > 128) return;
+					if (this.finished || !((e) => "login" === e || "anonymous_login" === e || e === bt.GatewayState)(t) || "string" != typeof e || e.length > 128) return;
 					const i = this.now();
-					this.requests.has(e) || this.requests.size !== bn.MAX_REQUESTS || (this.requests.delete(this.requests.keys().next().value), this.droppedRequests += 1), this.requests.set(e, {
+					this.requests.has(e) || this.requests.size !== Qn.MAX_REQUESTS || (this.requests.delete(this.requests.keys().next().value), this.droppedRequests += 1), this.requests.set(e, {
 						method: t,
 						startedAt: i
 					}), this.record(`send ${t}`, { requestId: e }, i);
@@ -7202,9 +7366,9 @@ var TelnyxWebRTC = (function() {
 					var t, i, n;
 					if (this.finished || !e) return;
 					const s = this.now(), o = "string" == typeof e.id ? e.id : void 0, r = this.requests.get(o), a = {};
-					r && (a.requestId = o, a.requestMs = _n(s - r.startedAt), this.requests.delete(o));
+					r && (a.requestId = o, a.requestMs = zn(s - r.startedAt), this.requests.delete(o));
 					const c = (null === (i = null === (t = e.result) || void 0 === t ? void 0 : t.params) || void 0 === i ? void 0 : i.state) || (null === (n = e.params) || void 0 === n ? void 0 : n.state);
-					Object.values(Rt).includes(c) && (a.state = c), e.method === yt.ClientReady ? this.record("receive server clientReady", a, s) : r ? this.record(`receive ${r.method}${e.error ? " error" : ""}`, a, s) : a.state && this.record("receive gateway state", a, s);
+					Object.values(At).includes(c) && (a.state = c), e.method === bt.ClientReady ? this.record("receive server clientReady", a, s) : r ? this.record(`receive ${r.method}${e.error ? " error" : ""}`, a, s) : a.state && this.record("receive gateway state", a, s);
 				}
 				finish(e) {
 					if (this.finished) return;
@@ -7220,8 +7384,8 @@ var TelnyxWebRTC = (function() {
 						timestamp: this.completedAtUtc,
 						clock: this.clock,
 						clockAdjusted: this.clockAdjusted,
-						totalMs: _n(t - this.startedAt)
-					}, void 0 !== this.constructorFinishedAt ? { constructorMs: _n(this.constructorFinishedAt - this.startedAt) } : {}), void 0 !== this.connectStartedAt ? Object.assign({ connectToReadyMs: _n(t - this.connectStartedAt) }, void 0 !== this.constructorFinishedAt ? { appWaitBeforeConnectMs: _n(this.connectStartedAt - this.constructorFinishedAt) } : {}) : {}), {
+						totalMs: zn(t - this.startedAt)
+					}, void 0 !== this.constructorFinishedAt ? { constructorMs: zn(this.constructorFinishedAt - this.startedAt) } : {}), void 0 !== this.connectStartedAt ? Object.assign({ connectToReadyMs: zn(t - this.connectStartedAt) }, void 0 !== this.constructorFinishedAt ? { appWaitBeforeConnectMs: zn(this.connectStartedAt - this.constructorFinishedAt) } : {}) : {}), {
 						socketAttempts: this.socketAttempts,
 						droppedSteps: this.droppedSteps,
 						droppedRequests: this.droppedRequests,
@@ -7233,13 +7397,13 @@ var TelnyxWebRTC = (function() {
 							const e = this.summary, t = [`${e.totalMs} ms total`];
 							void 0 !== e.constructorMs && t.push(`constructor=${e.constructorMs} ms`), void 0 !== e.appWaitBeforeConnectMs && t.push(`app wait=${e.appWaitBeforeConnectMs} ms`), void 0 !== e.connectToReadyMs && t.push(`connect-to-ready=${e.connectToReadyMs} ms`);
 							const i = e.longestInterval;
-							Ue.info(`[TelnyxRTC registration ${this.clientId}] ${e.timestamp} COMPLETE: ${t.join("; ")}; longest interval: ${i.from} → ${i.to} (${i.durationMs} ms); socket attempts=${e.socketAttempts}; dropped steps=${e.droppedSteps}`);
+							xe.info(`[TelnyxRTC registration ${this.clientId}] ${e.timestamp} COMPLETE: ${t.join("; ")}; longest interval: ${i.from} → ${i.to} (${i.durationMs} ms); socket attempts=${e.socketAttempts}; dropped steps=${e.droppedSteps}`);
 						} catch (e) {}
 						try {
 							(function(e) {
-								const t = Fe[e];
-								return t >= $e && t >= Ue.getLevel();
-							})("info") && "undefined" != typeof console && "function" == typeof console.table && console.table(this.summary.steps.map(((e) => Object.assign(Object.assign({}, e), { details: yn(e.details) }))));
+								const t = Ue[e];
+								return t >= Fe && t >= xe.getLevel();
+							})("info") && "undefined" != typeof console && "function" == typeof console.table && console.table(this.summary.steps.map(((e) => Object.assign(Object.assign({}, e), { details: Xn(e.details) }))));
 						} catch (e) {}
 					}));
 				}
@@ -7252,11 +7416,11 @@ var TelnyxWebRTC = (function() {
 					};
 				}
 			}
-			function Sn(e = {}) {
+			function Zn(e = {}) {
 				return i(this, void 0, void 0, (function* () {
 					if ("function" != typeof fetch) return !1;
 					const t = function(e = {}) {
-						return Je(e).replace(/^ws(s?):\/\//i, "http$1://");
+						return Ke(e).replace(/^ws(s?):\/\//i, "http$1://");
 					}(e);
 					try {
 						return yield fetch(t, {
@@ -7264,30 +7428,30 @@ var TelnyxWebRTC = (function() {
 							mode: "no-cors",
 							cache: "no-store",
 							credentials: "omit"
-						}), Ue.debug(`prepareConnection: warmed up ${t}`), !0;
+						}), xe.debug(`prepareConnection: warmed up ${t}`), !0;
 					} catch (e) {
-						return Ue.debug(`prepareConnection: could not reach ${t}`, e), !1;
+						return xe.debug(`prepareConnection: could not reach ${t}`, e), !1;
 					}
 				}));
 			}
-			bn.MAX_STEPS = 128, bn.MAX_REQUESTS = 32;
-			const In = 5e4;
-			function En(e = {}) {
-				const { intervalMs: i = In } = e, n = t(e, ["intervalMs"]);
+			Qn.MAX_STEPS = 128, Qn.MAX_REQUESTS = 32;
+			const es = 5e4;
+			function ts(e = {}) {
+				const { intervalMs: i = es } = e, n = t(e, ["intervalMs"]);
 				if ("function" != typeof fetch || "function" != typeof setInterval) return () => {};
-				Sn(n);
+				Zn(n);
 				const s = setInterval((() => {
-					Sn(n);
+					Zn(n);
 				}), Math.max(1e3, i));
 				return () => clearInterval(s);
 			}
-			function Cn(e) {
+			function is(e) {
 				return {
 					options: e,
 					statsSamples: []
 				};
 			}
-			function wn(e) {
+			function ns(e) {
 				var t, i;
 				const n = null === (i = null === (t = e.call) || void 0 === t ? void 0 : t.peer) || void 0 === i ? void 0 : i.instance, s = e.statsSamples[e.statsSamples.length - 1];
 				if (!n || !s) return;
@@ -7362,7 +7526,7 @@ var TelnyxWebRTC = (function() {
 					if (!e || 0 === e.length) return;
 					const s = [];
 					for (const o of e) {
-						const e = Array.isArray(o.urls) ? o.urls : [o.urls], r = t.filter(((t) => e.some(((e) => An(t.url, e, t.protocol))))), a = null !== (n = null === (i = r[0]) || void 0 === i ? void 0 : i.candidateType) && void 0 !== n ? n : null, c = r.length > 0;
+						const e = Array.isArray(o.urls) ? o.urls : [o.urls], r = t.filter(((t) => e.some(((e) => as(t.url, e, t.protocol))))), a = null !== (n = null === (i = r[0]) || void 0 === i ? void 0 : i.candidateType) && void 0 !== n ? n : null, c = r.length > 0;
 						s.push({
 							urls: o.urls,
 							hasCandidates: c,
@@ -7374,10 +7538,10 @@ var TelnyxWebRTC = (function() {
 					return s;
 				}(r, o.candidates)), o;
 			}
-			function kn(e) {
+			function ss(e) {
 				return (Array.isArray(e.urls) ? e.urls : [e.urls]).some(((e) => /^turns?:/i.test(e)));
 			}
-			function Tn(e) {
+			function os(e) {
 				var t;
 				let i = e;
 				const n = i.match(/^([a-z]+:)(\/\/)?([^@]*@)(.+)$/i);
@@ -7385,23 +7549,23 @@ var TelnyxWebRTC = (function() {
 				const s = i.indexOf("?transport=");
 				return -1 !== s && (i = i.substring(0, s)), i;
 			}
-			function Rn(e) {
+			function rs(e) {
 				const t = e.indexOf("?transport=");
 				if (-1 === t) return;
 				const i = e.substring(t + 11).toLowerCase(), n = i.indexOf("&");
 				return -1 === n ? i : i.substring(0, n);
 			}
-			function An(e, t, i) {
+			function as(e, t, i) {
 				var n;
 				if (!e || !t) return !1;
-				if (Tn(e) !== Tn(t)) return !1;
-				const s = Rn(t);
+				if (os(e) !== os(t)) return !1;
+				const s = rs(t);
 				if (void 0 === s) return !0;
-				const o = null !== (n = Rn(e)) && void 0 !== n ? n : null == i ? void 0 : i.toLowerCase();
+				const o = null !== (n = rs(e)) && void 0 !== n ? n : null == i ? void 0 : i.toLowerCase();
 				return void 0 === o || o === s;
 			}
-			const On = 2e3, Dn = 100, Nn = .01, Mn = "To check your microphone, we will be recorded your voice for a few seconds and played back to you so you can hear how it sounds.";
-			function Ln() {
+			const cs = 2e3, ds = 100, ls = .01, us = "To check your microphone, we will be recorded your voice for a few seconds and played back to you so you can hear how it sounds.";
+			function hs() {
 				var e;
 				return i(this, void 0, void 0, (function* () {
 					if ("undefined" == typeof navigator || "function" != typeof (null === (e = navigator.mediaDevices) || void 0 === e ? void 0 : e.getUserMedia)) return {
@@ -7449,7 +7613,7 @@ var TelnyxWebRTC = (function() {
 					}
 				}));
 			}
-			function Pn(e, t, n) {
+			function ps(e, t, n) {
 				return i(this, void 0, void 0, (function* () {
 					if ("undefined" == typeof AudioContext) return null;
 					let i, s, o;
@@ -7464,7 +7628,7 @@ var TelnyxWebRTC = (function() {
 							const t = Math.sqrt(e / r.length);
 							c = Math.max(c, t), d += t, l += 1;
 							const i = a - Date.now();
-							i > 0 && (yield new Promise(((e) => setTimeout(e, Math.min(Dn, i)))));
+							i > 0 && (yield new Promise(((e) => setTimeout(e, Math.min(ds, i)))));
 						}
 						return {
 							audioLevel: c,
@@ -7484,7 +7648,7 @@ var TelnyxWebRTC = (function() {
 					}
 				}));
 			}
-			function xn(e, t) {
+			function gs(e, t) {
 				return i(this, void 0, void 0, (function* () {
 					if ("undefined" != typeof MediaRecorder) try {
 						const n = ["audio/webm;codecs=opus", "audio/webm"].find(((e) => "function" != typeof MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(e))), s = n ? new MediaRecorder(e, { mimeType: n }) : new MediaRecorder(e), o = [], r = Date.now();
@@ -7525,15 +7689,15 @@ var TelnyxWebRTC = (function() {
 					}
 				}));
 			}
-			function Un(e) {
+			function vs(e) {
 				var t, n;
 				return i(this, void 0, void 0, (function* () {
 					const s = function(e) {
 						var t, i;
 						const n = e && "object" == typeof e ? e : void 0;
 						return {
-							sampleDurationMs: Math.max(0, null !== (t = null == n ? void 0 : n.sampleDurationMs) && void 0 !== t ? t : On),
-							silenceThreshold: Math.min(1, Math.max(0, null !== (i = null == n ? void 0 : n.silenceThreshold) && void 0 !== i ? i : Nn)),
+							sampleDurationMs: Math.max(0, null !== (t = null == n ? void 0 : n.sampleDurationMs) && void 0 !== t ? t : cs),
+							silenceThreshold: Math.min(1, Math.max(0, null !== (i = null == n ? void 0 : n.silenceThreshold) && void 0 !== i ? i : ls)),
 							record: !0 === (null == n ? void 0 : n.record),
 							warnOnRecording: null == n ? void 0 : n.warnOnRecording
 						};
@@ -7547,7 +7711,7 @@ var TelnyxWebRTC = (function() {
 								return "unknown";
 							}
 						}));
-					}(), { report: r, stream: a } = yield Ln(), c = yield function() {
+					}(), { report: r, stream: a } = yield hs(), c = yield function() {
 						var e;
 						return i(this, void 0, void 0, (function* () {
 							if ("undefined" != typeof navigator && "function" == typeof (null === (e = navigator.mediaDevices) || void 0 === e ? void 0 : e.enumerateDevices)) try {
@@ -7582,8 +7746,8 @@ var TelnyxWebRTC = (function() {
 						const e = yield function(e, t, n) {
 							var s, o, r;
 							return i(this, void 0, void 0, (function* () {
-								e.activeCapturePerformed = !0, e.recordingPerformed = n.record, n.record && n.warnOnRecording && n.warnOnRecording(Mn);
-								const [i, a] = yield Promise.all([Pn(t, null !== (s = n.sampleDurationMs) && void 0 !== s ? s : On, null !== (o = n.silenceThreshold) && void 0 !== o ? o : Nn), n.record ? xn(t, null !== (r = n.sampleDurationMs) && void 0 !== r ? r : On) : Promise.resolve(void 0)]);
+								e.activeCapturePerformed = !0, e.recordingPerformed = n.record, n.record && n.warnOnRecording && n.warnOnRecording(us);
+								const [i, a] = yield Promise.all([ps(t, null !== (s = n.sampleDurationMs) && void 0 !== s ? s : cs, null !== (o = n.silenceThreshold) && void 0 !== o ? o : ls), n.record ? gs(t, null !== (r = n.sampleDurationMs) && void 0 !== r ? r : cs) : Promise.resolve(void 0)]);
 								return i && (e.audioLevel = i.audioLevel, e.audioDetected = i.audioDetected, e.audioLevelStats = i.audioLevelStats), a && (e.recordingDataUrl = a.recordingDataUrl, e.recordingMimeType = a.recordingMimeType, e.recordingDurationMs = a.recordingDurationMs, e.recordingPerformed = !0), a;
 							}));
 						}(l, a, s);
@@ -7622,12 +7786,12 @@ var TelnyxWebRTC = (function() {
 					return p.length > 0 && (l.reasons = p), Object.keys(l).length > 0 ? l : void 0;
 				}));
 			}
-			const Fn = 300, $n = 500, jn = 30, Bn = 100, Hn = .02, Wn = .05, Gn = 8e3;
-			function Vn(e) {
+			const ms = 300, fs = 500, _s = 30, ys = 100, bs = .02, Ss = .05, Es = 8e3;
+			function Is(e) {
 				if ("number" == typeof e && !Number.isNaN(e) && Number.isFinite(e)) return e;
 			}
-			function qn(e) {
-				const t = e.filter(((e) => void 0 !== Vn(e)));
+			function ws(e) {
+				const t = e.filter(((e) => void 0 !== Is(e)));
 				if (0 === t.length) return;
 				let i = 1 / 0, n = -1 / 0, s = 0;
 				for (const e of t) e < i && (i = e), e > n && (n = e), s += e;
@@ -7637,7 +7801,7 @@ var TelnyxWebRTC = (function() {
 					average: s / t.length
 				};
 			}
-			function Yn(e) {
+			function Cs(e) {
 				var t, i;
 				const n = [], s = /* @__PURE__ */ new Set();
 				e.forEach(((e) => {
@@ -7647,15 +7811,15 @@ var TelnyxWebRTC = (function() {
 				const o = n.filter(((e) => "candidate-pair" === e.type));
 				return null !== (i = null !== (t = o.find(((e) => s.has(e.id)))) && void 0 !== t ? t : o.find(((e) => !0 === e.selected || !0 === e.nominated && "succeeded" === e.state))) && void 0 !== i ? i : o.find(((e) => "succeeded" === e.state));
 			}
-			function Kn(e, t) {
+			function ks(e, t) {
 				let i = 0, n = !1;
 				for (const s of e) {
-					const e = Vn(s[t]);
+					const e = Is(s[t]);
 					void 0 !== e && (i += e, n = !0);
 				}
 				return n ? i : void 0;
 			}
-			function Jn(e, t, i = !1) {
+			function Ts(e, t, i = !1) {
 				const n = [];
 				return e.forEach(((e) => {
 					const s = e;
@@ -7666,32 +7830,32 @@ var TelnyxWebRTC = (function() {
 					}(s) || n.push(s);
 				})), n;
 			}
-			function zn(e, t) {
+			function Rs(e, t) {
 				const i = void 0 === e.packets ? void 0 !== t.packets : void 0 !== t.packets && t.packets > e.packets, n = void 0 === e.bytes ? void 0 !== t.bytes : void 0 !== t.bytes && t.bytes > e.bytes;
 				return i || n;
 			}
-			function Xn(e, t) {
-				if (void 0 !== e && void 0 !== t) return Vn(t - e);
+			function As(e, t) {
+				if (void 0 !== e && void 0 !== t) return Is(t - e);
 			}
-			function Qn(e, t) {
+			function Os(e, t) {
 				var i, n;
-				if (!e.some(((e) => Jn(e, `${t}-rtp`, !0).length > 0))) return;
+				if (!e.some(((e) => Ts(e, `${t}-rtp`, !0).length > 0))) return;
 				const s = e.map(((e) => function(e, t) {
-					const i = Jn(e, `${t}-rtp`, !0);
+					const i = Ts(e, `${t}-rtp`, !0);
 					return "outbound" === t ? {
-						packets: Kn(i, "packetsSent"),
-						bytes: Kn(i, "bytesSent")
+						packets: ks(i, "packetsSent"),
+						bytes: ks(i, "bytesSent")
 					} : {
-						packets: Kn(i, "packetsReceived"),
-						bytes: Kn(i, "bytesReceived")
+						packets: ks(i, "packetsReceived"),
+						bytes: ks(i, "bytesReceived")
 					};
-				}(e, t))).filter((({ packets: e, bytes: t }) => void 0 !== e || void 0 !== t)), o = null !== (i = s[0]) && void 0 !== i ? i : {}, r = null !== (n = s[s.length - 1]) && void 0 !== n ? n : {}, a = Xn(o.packets, r.packets), c = Xn(o.bytes, r.bytes);
-				return Object.assign(Object.assign(Object.assign(Object.assign({ flowing: s.length > 1 && zn(o, r) }, void 0 !== r.packets ? { packets: r.packets } : {}), void 0 !== r.bytes ? { bytes: r.bytes } : {}), void 0 !== a ? { packetsDelta: a } : {}), void 0 !== c ? { bytesDelta: c } : {});
+				}(e, t))).filter((({ packets: e, bytes: t }) => void 0 !== e || void 0 !== t)), o = null !== (i = s[0]) && void 0 !== i ? i : {}, r = null !== (n = s[s.length - 1]) && void 0 !== n ? n : {}, a = As(o.packets, r.packets), c = As(o.bytes, r.bytes);
+				return Object.assign(Object.assign(Object.assign(Object.assign({ flowing: s.length > 1 && Rs(o, r) }, void 0 !== r.packets ? { packets: r.packets } : {}), void 0 !== r.bytes ? { bytes: r.bytes } : {}), void 0 !== a ? { packetsDelta: a } : {}), void 0 !== c ? { bytesDelta: c } : {});
 			}
-			function Zn(e, t) {
+			function Ds(e, t) {
 				const i = [];
-				for (const n of e) for (const e of Jn(n, t, !0)) {
-					const t = Vn(e.jitter);
+				for (const n of e) for (const e of Ts(n, t, !0)) {
+					const t = Is(e.jitter);
 					if (void 0 !== t) {
 						const e = 1e3 * t;
 						e >= 0 && i.push(e);
@@ -7699,40 +7863,40 @@ var TelnyxWebRTC = (function() {
 				}
 				return i;
 			}
-			function es(e) {
-				const t = Kn(e, "packetsReceived"), i = Kn(e, "packetsLost"), n = e.map(((e) => Vn(e.fractionLost))).filter(((e) => void 0 !== e && e >= 0 && e <= 1)), s = n.length > 0 ? Math.max(...n) : void 0, o = void 0 !== t && void 0 !== i ? t + i : void 0;
+			function Ns(e) {
+				const t = ks(e, "packetsReceived"), i = ks(e, "packetsLost"), n = e.map(((e) => Is(e.fractionLost))).filter(((e) => void 0 !== e && e >= 0 && e <= 1)), s = n.length > 0 ? Math.max(...n) : void 0, o = void 0 !== t && void 0 !== i ? t + i : void 0;
 				return {
 					packetsReceived: t,
 					packetsLost: i,
 					packetLossFraction: null != s ? s : void 0 !== i && void 0 !== o && o > 0 ? i / o : void 0
 				};
 			}
-			function ts(e) {
+			function Ms(e) {
 				let t;
 				return e.forEach(((e) => {
-					void 0 === t && (t = Vn(e.timestamp));
+					void 0 === t && (t = Is(e.timestamp));
 				})), t;
 			}
-			function is(e) {
+			function Ls(e) {
 				if (0 === e.statsSamples.length) return {
 					quality: "unknown",
 					reasons: []
 				};
-				const t = e.statsSamples, i = Qn(t, "inbound"), n = Qn(t, "outbound"), s = qn(function(e) {
+				const t = e.statsSamples, i = Os(t, "inbound"), n = Os(t, "outbound"), s = ws(function(e) {
 					var t;
 					const i = [];
 					for (const n of e) {
 						let e = !1;
-						const s = Jn(n, "remote-inbound-rtp", !0);
+						const s = Ts(n, "remote-inbound-rtp", !0);
 						for (const t of s) {
-							const n = Vn(t.roundTripTime);
+							const n = Is(t.roundTripTime);
 							if (void 0 !== n) {
 								const t = 1e3 * n;
 								t >= 0 && (i.push(t), e = !0);
 							}
 						}
 						if (!e) {
-							const e = Vn(null === (t = Yn(n)) || void 0 === t ? void 0 : t.currentRoundTripTime);
+							const e = Is(null === (t = Cs(n)) || void 0 === t ? void 0 : t.currentRoundTripTime);
 							if (void 0 !== e) {
 								const t = 1e3 * e;
 								t >= 0 && i.push(t);
@@ -7740,17 +7904,17 @@ var TelnyxWebRTC = (function() {
 						}
 					}
 					return i;
-				}(t)), o = (r = qn(Zn(t, "inbound-rtp")), a = qn(Zn(t, "remote-inbound-rtp")), void 0 === (null == r ? void 0 : r.average) ? a : void 0 === (null == a ? void 0 : a.average) ? r : a.average > r.average ? a : r);
+				}(t)), o = (r = ws(Ds(t, "inbound-rtp")), a = ws(Ds(t, "remote-inbound-rtp")), void 0 === (null == r ? void 0 : r.average) ? a : void 0 === (null == a ? void 0 : a.average) ? r : a.average > r.average ? a : r);
 				var r, a;
 				const c = function(e, t, i) {
 					var n;
 					if (0 === e.length) return;
-					const s = e[e.length - 1], o = Jn(s, "inbound-rtp", !0), r = Jn(s, "remote-inbound-rtp", !0), a = function(e, t) {
+					const s = e[e.length - 1], o = Ts(s, "inbound-rtp", !0), r = Ts(s, "remote-inbound-rtp", !0), a = function(e, t) {
 						return void 0 === e.packetLossFraction ? t : void 0 === t.packetLossFraction ? e : t.packetLossFraction > e.packetLossFraction ? t : e;
-					}(es(o), es(r));
+					}(Ns(o), Ns(r));
 					let c = null == i ? void 0 : i.packets, d = null !== (n = a.packetsReceived) && void 0 !== n ? n : null == t ? void 0 : t.packets;
-					const l = a.packetsLost, u = a.packetLossFraction, h = Yn(s);
-					return void 0 === c && (c = Vn(null == h ? void 0 : h.packetsSent)), void 0 === d && (d = Vn(null == h ? void 0 : h.packetsReceived)), void 0 !== c || void 0 !== d || void 0 !== l ? {
+					const l = a.packetsLost, u = a.packetLossFraction, h = Cs(s);
+					return void 0 === c && (c = Is(null == h ? void 0 : h.packetsSent)), void 0 === d && (d = Is(null == h ? void 0 : h.packetsReceived)), void 0 !== c || void 0 !== d || void 0 !== l ? {
 						packetsSent: c,
 						packetsReceived: d,
 						packetsLost: l,
@@ -7760,14 +7924,14 @@ var TelnyxWebRTC = (function() {
 					if (0 === e.length) return;
 					const n = e[e.length - 1];
 					let s = null == i ? void 0 : i.bytes, o = null == t ? void 0 : t.bytes;
-					const r = Yn(n);
-					return void 0 === s && (s = Vn(null == r ? void 0 : r.bytesSent)), void 0 === o && (o = Vn(null == r ? void 0 : r.bytesReceived)), void 0 !== s || void 0 !== o ? {
+					const r = Cs(n);
+					return void 0 === s && (s = Is(null == r ? void 0 : r.bytesSent)), void 0 === o && (o = Is(null == r ? void 0 : r.bytesReceived)), void 0 !== s || void 0 !== o ? {
 						bytesSent: s,
 						bytesReceived: o
 					} : void 0;
 				}(t, i, n), l = function(e, t, i) {
 					if (e.length < 2) return;
-					const n = e[0], s = e[e.length - 1], o = ts(n), r = ts(s);
+					const n = e[0], s = e[e.length - 1], o = Ms(n), r = Ms(s);
 					if (void 0 === o || void 0 === r) return;
 					const a = (r - o) / 1e3;
 					if (a <= 0) return;
@@ -7778,40 +7942,40 @@ var TelnyxWebRTC = (function() {
 					} : void 0;
 				}(t, i, n), u = function(e, t, i) {
 					let n = !1, s = "good";
-					return void 0 !== (null == e ? void 0 : e.average) && (n = !0, e.average >= $n ? s = "poor" : e.average >= Fn && "good" === s && (s = "fair")), void 0 !== (null == t ? void 0 : t.average) && (n = !0, t.average >= Bn ? s = "poor" : t.average >= jn && "good" === s && (s = "fair")), void 0 !== (null == i ? void 0 : i.packetLossFraction) && (n = !0, i.packetLossFraction >= Wn ? s = "poor" : i.packetLossFraction >= Hn && "good" === s && (s = "fair")), n ? s : "unknown";
+					return void 0 !== (null == e ? void 0 : e.average) && (n = !0, e.average >= fs ? s = "poor" : e.average >= ms && "good" === s && (s = "fair")), void 0 !== (null == t ? void 0 : t.average) && (n = !0, t.average >= ys ? s = "poor" : t.average >= _s && "good" === s && (s = "fair")), void 0 !== (null == i ? void 0 : i.packetLossFraction) && (n = !0, i.packetLossFraction >= Ss ? s = "poor" : i.packetLossFraction >= bs && "good" === s && (s = "fair")), n ? s : "unknown";
 				}(s, o, c), h = function(e, t, i, n) {
 					const s = [];
-					return void 0 !== (null == e ? void 0 : e.average) && (e.average >= $n ? s.push({
+					return void 0 !== (null == e ? void 0 : e.average) && (e.average >= fs ? s.push({
 						code: "network_high_rtt",
-						message: `Average RTT is ${Math.round(e.average)}ms (poor: ≥${$n}ms threshold)`,
+						message: `Average RTT is ${Math.round(e.average)}ms (poor: ≥${fs}ms threshold)`,
 						source: "network"
-					}) : e.average >= Fn && s.push({
+					}) : e.average >= ms && s.push({
 						code: "network_high_rtt",
-						message: `Average RTT is ${Math.round(e.average)}ms (degraded: ≥${Fn}ms threshold)`,
+						message: `Average RTT is ${Math.round(e.average)}ms (degraded: ≥${ms}ms threshold)`,
 						source: "network"
-					})), void 0 !== (null == t ? void 0 : t.average) && (t.average >= Bn ? s.push({
+					})), void 0 !== (null == t ? void 0 : t.average) && (t.average >= ys ? s.push({
 						code: "network_high_jitter",
-						message: `Average jitter is ${Math.round(t.average)}ms (poor: ≥${Bn}ms threshold)`,
+						message: `Average jitter is ${Math.round(t.average)}ms (poor: ≥${ys}ms threshold)`,
 						source: "network"
-					}) : t.average >= jn && s.push({
+					}) : t.average >= _s && s.push({
 						code: "network_high_jitter",
-						message: `Average jitter is ${Math.round(t.average)}ms (degraded: ≥${jn}ms threshold)`,
+						message: `Average jitter is ${Math.round(t.average)}ms (degraded: ≥${_s}ms threshold)`,
 						source: "network"
-					})), void 0 !== (null == i ? void 0 : i.packetLossFraction) && (i.packetLossFraction >= Wn ? s.push({
+					})), void 0 !== (null == i ? void 0 : i.packetLossFraction) && (i.packetLossFraction >= Ss ? s.push({
 						code: "network_packet_loss",
-						message: `Packet loss is ${(100 * i.packetLossFraction).toFixed(1)}% (poor: ≥${100 * Wn}% threshold)`,
+						message: `Packet loss is ${(100 * i.packetLossFraction).toFixed(1)}% (poor: ≥${100 * Ss}% threshold)`,
 						source: "network"
-					}) : i.packetLossFraction >= Hn && s.push({
+					}) : i.packetLossFraction >= bs && s.push({
 						code: "network_packet_loss",
-						message: `Packet loss is ${(100 * i.packetLossFraction).toFixed(1)}% (degraded: ≥${100 * Hn}% threshold)`,
+						message: `Packet loss is ${(100 * i.packetLossFraction).toFixed(1)}% (degraded: ≥${100 * bs}% threshold)`,
 						source: "network"
-					})), n && (void 0 !== n.outbound && n.outbound < Gn && s.push({
+					})), n && (void 0 !== n.outbound && n.outbound < Es && s.push({
 						code: "network_low_bitrate",
-						message: `Outbound audio bitrate is ${Math.round(n.outbound)} bps (<${Gn} bps threshold)`,
+						message: `Outbound audio bitrate is ${Math.round(n.outbound)} bps (<${Es} bps threshold)`,
 						source: "network"
-					}), void 0 !== n.inbound && n.inbound < Gn && s.push({
+					}), void 0 !== n.inbound && n.inbound < Es && s.push({
 						code: "network_low_bitrate",
-						message: `Inbound audio bitrate is ${Math.round(n.inbound)} bps (<${Gn} bps threshold)`,
+						message: `Inbound audio bitrate is ${Math.round(n.inbound)} bps (<${Es} bps threshold)`,
 						source: "network"
 					})), s;
 				}(s, o, c, "network-only" === e.options.mode ? void 0 : l);
@@ -7827,15 +7991,15 @@ var TelnyxWebRTC = (function() {
 					reasons: h.length > 0 ? h : void 0
 				};
 			}
-			function ns(e) {
+			function Ps(e) {
 				return "number" == typeof e && Number.isFinite(e) && e >= 0 ? e : void 0;
 			}
-			function ss(e, t) {
+			function xs(e, t) {
 				return e.find(((e) => e.label === t));
 			}
-			class os {
+			class Us {
 				constructor() {
-					this.startedAtMonoMs = rs();
+					this.startedAtMonoMs = Fs();
 				}
 				build(e = {}) {
 					var t, i;
@@ -7848,29 +8012,29 @@ var TelnyxWebRTC = (function() {
 								direction: s.direction,
 								steps: s.steps.map(((e) => Object.assign({}, e)))
 							};
-							const e = ss(s.steps, "ICE candidate gathering started"), t = ss(s.steps, "All ICE candidates gathered"), i = ns(e && t ? t.fromStart - e.fromStart : void 0);
+							const e = xs(s.steps, "ICE candidate gathering started"), t = xs(s.steps, "All ICE candidates gathered"), i = Ps(e && t ? t.fromStart - e.fromStart : void 0);
 							void 0 !== i && (n.iceGatheringMs = i);
-							const o = ss(s.steps, "First server-reflexive/relay candidate found"), r = ns(e && o ? o.fromStart - e.fromStart : void 0);
+							const o = xs(s.steps, "First server-reflexive/relay candidate found"), r = Ps(e && o ? o.fromStart - e.fromStart : void 0);
 							void 0 !== r && (n.firstNonHostCandidateMs = r);
 						}
 					} catch (e) {}
 					return n;
 				}
 				complete(e) {
-					const t = rs() - this.startedAtMonoMs;
+					const t = Fs() - this.startedAtMonoMs;
 					Number.isFinite(t) && t >= 0 && (e.totalMs = t);
 				}
 			}
-			function rs() {
+			function Fs() {
 				try {
 					if ("undefined" != typeof performance && "function" == typeof performance.now) return performance.now();
 				} catch (e) {}
 				return Date.now();
 			}
-			function as() {
-				return new os();
+			function js() {
+				return new Us();
 			}
-			const cs = {
+			const $s = {
 				NoCandidates: "ice_no_candidates",
 				OnlyHostCandidates: "ice_only_host_candidates",
 				GatheringTimeout: "ice_gathering_timeout",
@@ -7881,7 +8045,7 @@ var TelnyxWebRTC = (function() {
 				StrictNetwork: "ice_strict_network",
 				MultipleInterfaces: "ice_multiple_interfaces",
 				VpnDetected: "ice_vpn_detected"
-			}, ds = {
+			}, Bs = {
 				HighJitter: "network_high_jitter",
 				HighRtt: "network_high_rtt",
 				PacketLoss: "network_packet_loss",
@@ -7891,7 +8055,7 @@ var TelnyxWebRTC = (function() {
 				FairQuality: "network_fair_quality",
 				NoAudioFlow: "network_no_audio_flow",
 				OneWayAudio: "network_one_way_audio"
-			}, ls = {
+			}, Ws = {
 				PermissionDenied: "microphone_permission_denied",
 				NoDevice: "microphone_no_device",
 				CapturePermissionDenied: "microphone_capture_permission_denied",
@@ -7900,81 +8064,81 @@ var TelnyxWebRTC = (function() {
 				CaptureFailed: "microphone_capture_failed",
 				Silent: "microphone_silent",
 				SilenceDetected: "microphone_silence_detected"
-			}, us = () => ({
+			}, Hs = () => ({
 				reasons: [],
 				warnings: []
-			}), hs = {
+			}), Gs = {
 				inconclusive: 0,
 				ready: 1,
 				degraded: 2,
 				blocked: 3,
 				permission_denied: 4
 			};
-			function ps(e, t) {
-				return e ? t ? hs[e] >= hs[t] ? e : t : e : t;
+			function Vs(e, t) {
+				return e ? t ? Gs[e] >= Gs[t] ? e : t : e : t;
 			}
-			function gs(e, t, i) {
+			function qs(e, t, i) {
 				return {
 					code: e,
 					message: t,
 					source: i
 				};
 			}
-			function vs(e, t, i) {
+			function Ys(e, t, i) {
 				return {
 					code: e,
 					message: t,
 					source: i
 				};
 			}
-			function ms(e, t = !1) {
+			function Ks(e, t = !1) {
 				var i;
-				if (!e) return us();
-				const n = us(), { reasons: s, warnings: o } = n, r = e.candidates.length > 0;
-				r || (s.push(gs(cs.NoCandidates, "No ICE candidates were gathered.", "ice")), n.verdict = "inconclusive"), r && e.onlyHostCandidates && (e.hasSelectedPair ? o.push(vs(cs.OnlyHostCandidates, "Only host ICE candidates were found. Connectivity succeeded, but NAT traversal may not be possible.", "ice")) : (s.push(gs(cs.OnlyHostCandidates, "Only host ICE candidates were found. NAT traversal may not be possible.", "ice")), n.verdict = ps(n.verdict, "degraded"))), e.isTurnRequired && !t && (s.push(gs(cs.TurnRequired, "The selected ICE candidate pair requires a TURN relay.", "ice")), n.verdict = ps(n.verdict, "degraded"));
+				if (!e) return Hs();
+				const n = Hs(), { reasons: s, warnings: o } = n, r = e.candidates.length > 0;
+				r || (s.push(qs($s.NoCandidates, "No ICE candidates were gathered.", "ice")), n.verdict = "inconclusive"), r && e.onlyHostCandidates && (e.hasSelectedPair ? o.push(Ys($s.OnlyHostCandidates, "Only host ICE candidates were found. Connectivity succeeded, but NAT traversal may not be possible.", "ice")) : (s.push(qs($s.OnlyHostCandidates, "Only host ICE candidates were found. NAT traversal may not be possible.", "ice")), n.verdict = Vs(n.verdict, "degraded"))), e.isTurnRequired && !t && (s.push(qs($s.TurnRequired, "The selected ICE candidate pair requires a TURN relay.", "ice")), n.verdict = Vs(n.verdict, "degraded"));
 				const a = void 0 !== e.iceConnectionState && "new" !== e.iceConnectionState;
-				r && !e.hasSelectedPair && a && (s.push(gs(cs.NoSelectedPair, "No ICE candidate pair was selected. Connectivity failed.", "ice")), n.verdict = ps(n.verdict, "blocked")), !1 === e.candidateGatheringCompleted && (s.push(gs(cs.GatheringTimeout, "ICE gathering did not complete within the timeout.", "ice")), n.verdict = ps(n.verdict, "degraded"));
+				r && !e.hasSelectedPair && a && (s.push(qs($s.NoSelectedPair, "No ICE candidate pair was selected. Connectivity failed.", "ice")), n.verdict = Vs(n.verdict, "blocked")), !1 === e.candidateGatheringCompleted && (s.push(qs($s.GatheringTimeout, "ICE gathering did not complete within the timeout.", "ice")), n.verdict = Vs(n.verdict, "degraded"));
 				const c = (null !== (i = e.serverCandidateComparison) && void 0 !== i ? i : []).filter((({ hasCandidates: e }) => !e));
-				return c.length > 0 && o.push(vs(cs.ServerNoCandidates, `${c.length} configured ICE server${1 === c.length ? "" : "s"} produced no candidates.`, "ice")), e.hasMultipleNetworkInterfaces && o.push(vs(cs.MultipleInterfaces, "Multiple network interfaces were detected on the host.", "ice")), e.vpnDetected && o.push(vs(cs.VpnDetected, "A VPN appears to be active and may affect media routing.", "ice")), !n.verdict && r && (n.verdict = "ready"), n;
+				return c.length > 0 && o.push(Ys($s.ServerNoCandidates, `${c.length} configured ICE server${1 === c.length ? "" : "s"} produced no candidates.`, "ice")), e.hasMultipleNetworkInterfaces && o.push(Ys($s.MultipleInterfaces, "Multiple network interfaces were detected on the host.", "ice")), e.vpnDetected && o.push(Ys($s.VpnDetected, "A VPN appears to be active and may affect media routing.", "ice")), !n.verdict && r && (n.verdict = "ready"), n;
 			}
-			function fs(e) {
-				if (e.established && !e.error) return us();
+			function Js(e) {
+				if (e.established && !e.error) return Hs();
 				const t = Array.isArray(e.server.urls) ? e.server.urls.join(", ") : e.server.urls;
 				return {
 					verdict: "degraded",
-					reasons: [gs("ice_server_failed", e.error ? `ICE server [${t}] failed: ${e.error}` : `ICE server [${t}] did not establish a diagnostic call.`, "ice")],
+					reasons: [qs("ice_server_failed", e.error ? `ICE server [${t}] failed: ${e.error}` : `ICE server [${t}] did not establish a diagnostic call.`, "ice")],
 					warnings: []
 				};
 			}
-			function _s(e, t = !0) {
+			function zs(e, t = !0) {
 				var i;
-				if (!e) return us();
-				const n = us(), { reasons: s, warnings: o } = n, r = t ? e.reasons : null === (i = e.reasons) || void 0 === i ? void 0 : i.filter((({ code: e }) => e !== ds.LowBitrate));
+				if (!e) return Hs();
+				const n = Hs(), { reasons: s, warnings: o } = n, r = t ? e.reasons : null === (i = e.reasons) || void 0 === i ? void 0 : i.filter((({ code: e }) => e !== Bs.LowBitrate));
 				switch (null != r && r.length && (s.push(...r), n.verdict = "degraded"), e.quality) {
 					case "poor":
-						s.push(gs(ds.PoorQuality, "Network quality is poor.", "network")), n.verdict = ps(n.verdict, "blocked");
+						s.push(qs(Bs.PoorQuality, "Network quality is poor.", "network")), n.verdict = Vs(n.verdict, "blocked");
 						break;
 					case "fair":
-						o.push(vs(ds.FairQuality, "Network quality is fair.", "network")), n.verdict = ps(n.verdict, "degraded");
+						o.push(Ys(Bs.FairQuality, "Network quality is fair.", "network")), n.verdict = Vs(n.verdict, "degraded");
 						break;
-					case "good": n.verdict = ps(n.verdict, "ready");
+					case "good": n.verdict = Vs(n.verdict, "ready");
 				}
 				const a = [e.inbound, e.outbound].filter(((e) => !!e));
 				if (t && a.length > 0) {
 					const e = a.filter((({ flowing: e }) => e)).length;
-					2 === a.length && 2 === e ? n.verdict = ps(n.verdict, "ready") : e > 0 ? (s.push(gs(ds.OneWayAudio, "Audio RTP is flowing in only one direction.", "network")), n.verdict = ps(n.verdict, "blocked")) : (s.push(gs(ds.NoAudioFlow, "No inbound or outbound audio RTP is flowing.", "network")), n.verdict = ps(n.verdict, "blocked"));
+					2 === a.length && 2 === e ? n.verdict = Vs(n.verdict, "ready") : e > 0 ? (s.push(qs(Bs.OneWayAudio, "Audio RTP is flowing in only one direction.", "network")), n.verdict = Vs(n.verdict, "blocked")) : (s.push(qs(Bs.NoAudioFlow, "No inbound or outbound audio RTP is flowing.", "network")), n.verdict = Vs(n.verdict, "blocked"));
 				}
 				return n;
 			}
-			function ys(e) {
+			function Xs(e) {
 				var t;
-				if (!e) return us();
-				const i = us();
+				if (!e) return Hs();
+				const i = Hs();
 				null !== (t = e.reasons) && void 0 !== t && t.length && i.reasons.push(...e.reasons);
 				const n = "denied" === e.currentPermissionState || !1 === e.isPermissionGrantedCurrently || "permission_denied" === e.captureError, s = !1 === e.deviceAvailable || void 0 !== e.captureError, o = !0 === e.activeCapturePerformed && !1 === e.audioDetected;
 				return n ? i.verdict = "permission_denied" : s ? i.verdict = "blocked" : o ? i.verdict = "degraded" : (!0 === e.activeCapturePerformed && !0 === e.audioDetected || !0 !== e.activeCapturePerformed && !0 === e.isPermissionGrantedCurrently && !1 !== e.deviceAvailable) && (i.verdict = "ready"), i;
 			}
-			class bs {
+			class Qs {
 				constructor(e) {
 					this.options = e;
 				}
@@ -7982,7 +8146,7 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						switch (this.options.mode) {
 							case "network-only": return this.runNetworkOnly();
-							case "microphone-only": return this.runMicrophoneOnly(Cn(this.options));
+							case "microphone-only": return this.runMicrophoneOnly(is(this.options));
 							default: return this.runFull();
 						}
 					}));
@@ -7998,7 +8162,7 @@ var TelnyxWebRTC = (function() {
 							},
 							autoHangup: !1 !== this.options.autoHangup
 						});
-						return e.setupFailed ? e.error ? Ss({
+						return e.setupFailed ? e.error ? Zs({
 							callId: e.callId,
 							timings: e.timings
 						}, e.error) : {
@@ -8011,7 +8175,7 @@ var TelnyxWebRTC = (function() {
 							}],
 							callId: e.callId,
 							timings: e.timings
-						} : Ss({
+						} : Zs({
 							ice: e.ice,
 							network: e.network,
 							microphone: e.microphone,
@@ -8032,7 +8196,7 @@ var TelnyxWebRTC = (function() {
 							return t;
 						}(null !== (n = null !== (t = null === (e = this.options.rtcConfig) || void 0 === e ? void 0 : e.iceServers) && void 0 !== t ? t : s) && void 0 !== n ? n : []);
 						let r = [];
-						const a = as();
+						const a = js();
 						let c;
 						try {
 							return r = yield Promise.all(o.map(((e) => i(this, void 0, void 0, (function* () {
@@ -8043,7 +8207,7 @@ var TelnyxWebRTC = (function() {
 										rtcConfig: Object.assign(Object.assign({}, this.options.rtcConfig), { iceServers: [e] })
 									}),
 									iceServers: [e],
-									forceRelayCandidate: kn(e),
+									forceRelayCandidate: ss(e),
 									modules: {
 										ice: !0,
 										network: !!this.options.network,
@@ -8066,12 +8230,12 @@ var TelnyxWebRTC = (function() {
 									timings: t.timings,
 									error: i
 								};
-							}))))), c = Ss({
+							}))))), c = Zs({
 								serverTests: r,
 								timings: a.build()
 							}, void 0, { networkOnly: !0 }), c;
 						} catch (e) {
-							return c = Ss({ timings: a.build() }, Is(e), { networkOnly: !0 }), c;
+							return c = Zs({ timings: a.build() }, eo(e), { networkOnly: !0 }), c;
 						} finally {
 							null != c && c.timings && a.complete(c.timings);
 						}
@@ -8079,10 +8243,10 @@ var TelnyxWebRTC = (function() {
 				}
 				runTest(e) {
 					return i(this, void 0, void 0, (function* () {
-						const t = Cn(e.diagnosticOptions), i = as();
+						const t = is(e.diagnosticOptions), i = js();
 						let n, s, o, r = !1;
 						const a = (e) => {
-							e.callId === (null == n ? void 0 : n.id) && (s = Is(e.error));
+							e.callId === (null == n ? void 0 : n.id) && (s = eo(e.error));
 						};
 						e.diagnosticOptions.client.on("telnyx.error", a);
 						try {
@@ -8094,7 +8258,7 @@ var TelnyxWebRTC = (function() {
 								error: s
 							}, o;
 							yield this.collectSamples(n, t);
-							const a = e.modules.ice ? wn(t) : void 0, c = e.modules.network ? is(t) : void 0, d = e.modules.microphone ? yield Un(t) : void 0;
+							const a = e.modules.ice ? ns(t) : void 0, c = e.modules.network ? Ls(t) : void 0, d = e.modules.microphone ? yield vs(t) : void 0;
 							return o = {
 								established: !0,
 								setupFailed: !1,
@@ -8106,7 +8270,7 @@ var TelnyxWebRTC = (function() {
 								raw: { samples: t.statsSamples.length ? t.statsSamples : void 0 }
 							}, o;
 						} catch (e) {
-							return t.error = Is(e), o = {
+							return t.error = eo(e), o = {
 								established: r,
 								setupFailed: !1,
 								callId: null == n ? void 0 : n.id,
@@ -8123,15 +8287,15 @@ var TelnyxWebRTC = (function() {
 				}
 				runMicrophoneOnly(e) {
 					return i(this, void 0, void 0, (function* () {
-						const t = as();
+						const t = js();
 						let i;
 						try {
-							return i = Ss({
-								microphone: this.options.microphone ? yield Un(e) : void 0,
+							return i = Zs({
+								microphone: this.options.microphone ? yield vs(e) : void 0,
 								timings: t.build()
 							}, e.error), i;
 						} catch (n) {
-							return e.error = Is(n), i = Ss({ timings: t.build() }, e.error), i;
+							return e.error = eo(n), i = Zs({ timings: t.build() }, e.error), i;
 						} finally {
 							null != i && i.timings && t.complete(i.timings);
 						}
@@ -8150,7 +8314,7 @@ var TelnyxWebRTC = (function() {
 								"hangup",
 								"destroy"
 							].includes(e.state)) return !1;
-							yield Es(500);
+							yield to(500);
 						}
 						return i();
 					}));
@@ -8176,40 +8340,40 @@ var TelnyxWebRTC = (function() {
 								const i = yield null === (o = e.peer.instance) || void 0 === o ? void 0 : o.getStats();
 								i && t.statsSamples.push(i);
 							} catch (e) {}
-							yield Es(Math.min(r, Math.max(0, a - Date.now())));
+							yield to(Math.min(r, Math.max(0, a - Date.now())));
 						}
 					}));
 				}
 			}
-			function Ss(e, t, i) {
+			function Zs(e, t, i) {
 				const { verdict: n, reasons: s, warnings: o } = function(e, t, i = {}) {
 					var n, s;
 					const o = [
-						ms(e.ice),
-						_s(e.network),
-						ys(e.microphone),
+						Ks(e.ice),
+						zs(e.network),
+						Xs(e.microphone),
 						...(null !== (n = e.serverTests) && void 0 !== n ? n : []).flatMap(((e) => [
-							ms(e.ice, i.networkOnly && kn(e.server)),
-							_s(e.network, !i.networkOnly),
-							fs(e)
+							Ks(e.ice, i.networkOnly && ss(e.server)),
+							zs(e.network, !i.networkOnly),
+							Js(e)
 						]))
 					], r = o.flatMap(((e) => e.reasons)), a = o.flatMap(((e) => e.warnings));
-					let c = o.reduce(((e, t) => ps(e, t.verdict)), void 0);
+					let c = o.reduce(((e, t) => Vs(e, t.verdict)), void 0);
 					if (i.networkOnly && (null === (s = e.serverTests) || void 0 === s ? void 0 : s.length)) {
 						const t = e.serverTests.filter(((e) => e.established && !e.error)).length;
 						0 === t ? c = "blocked" : t < e.serverTests.length && (c = "degraded");
 					}
 					if (t) switch (t.code) {
 						case m:
-							r.push(gs(ls.CapturePermissionDenied, "Microphone access was denied while establishing the diagnostic call.", "microphone")), c = ps(c, "permission_denied");
+							r.push(qs(Ws.CapturePermissionDenied, "Microphone access was denied while establishing the diagnostic call.", "microphone")), c = Vs(c, "permission_denied");
 							break;
 						case f:
-							r.push(gs(ls.CaptureNoDevice, "No microphone device was available while establishing the diagnostic call.", "microphone")), c = ps(c, "blocked");
+							r.push(qs(Ws.CaptureNoDevice, "No microphone device was available while establishing the diagnostic call.", "microphone")), c = Vs(c, "blocked");
 							break;
 						case _:
-							r.push(gs(ls.CaptureFailed, "Microphone capture failed while establishing the diagnostic call.", "microphone")), c = ps(c, "blocked");
+							r.push(qs(Ws.CaptureFailed, "Microphone capture failed while establishing the diagnostic call.", "microphone")), c = Vs(c, "blocked");
 							break;
-						default: r.push(gs("diagnostic_run_error", `Diagnostic run encountered an error: ${t.message}`, "diagnostic")), c = ps(c, "blocked");
+						default: r.push(qs("diagnostic_run_error", `Diagnostic run encountered an error: ${t.message}`, "diagnostic")), c = Vs(c, "blocked");
 					}
 					return {
 						verdict: null != c ? c : "inconclusive",
@@ -8224,17 +8388,17 @@ var TelnyxWebRTC = (function() {
 					warnings: o.length ? o : void 0
 				});
 			}
-			function Is(e) {
+			function eo(e) {
 				return e instanceof Error ? e : new Error(String(e));
 			}
-			function Es(e) {
+			function to(e) {
 				return new Promise(((t) => setTimeout(t, e)));
 			}
-			const Cs = "+1-872-231-5806";
-			class ws extends fn {
+			const io = "+1-872-231-5806";
+			class no extends Jn {
 				constructor(e) {
-					const t = new bn(Qt);
-					super(e), this._registrationTimings = t, t.clientId = this.uuid, Ue.info(`SDK version: ${Qt}`), t.mark("TelnyxRTC constructor complete");
+					const t = new Qn(Zt);
+					super(e), this._registrationTimings = t, t.clientId = this.uuid, xe.info(`SDK version: ${Zt}`), t.mark("TelnyxRTC constructor complete");
 				}
 				newCall(e) {
 					return super.newCall(e);
@@ -8244,7 +8408,7 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						const i = {
 							client: this,
-							destinationNumber: null !== (t = e.destinationNumber) && void 0 !== t ? t : Cs,
+							destinationNumber: null !== (t = e.destinationNumber) && void 0 !== t ? t : io,
 							durationMs: e.durationMs,
 							ice: !0,
 							network: !0,
@@ -8252,7 +8416,7 @@ var TelnyxWebRTC = (function() {
 							mode: "full",
 							rtcConfig: { iceServers: null !== (n = e.iceServers) && void 0 !== n ? n : this.iceServers }
 						};
-						return new bs(i).run();
+						return new Qs(i).run();
 					}));
 				}
 				runNetworkCheck(e = {}) {
@@ -8260,14 +8424,14 @@ var TelnyxWebRTC = (function() {
 					return i(this, void 0, void 0, (function* () {
 						const i = {
 							client: this,
-							destinationNumber: Cs,
+							destinationNumber: io,
 							ice: !0,
 							network: !0,
 							microphone: !1,
 							mode: "network-only",
 							rtcConfig: { iceServers: null !== (t = e.iceServers) && void 0 !== t ? t : this.iceServers }
 						};
-						return new bs(i).run();
+						return new Qs(i).run();
 					}));
 				}
 				runMicrophoneCheck(e = {}) {
@@ -8285,17 +8449,17 @@ var TelnyxWebRTC = (function() {
 							},
 							mode: "microphone-only"
 						};
-						return new bs(i).run();
+						return new Qs(i).run();
 					}));
 				}
 				static prepareConnection(e = {}) {
-					return Sn(e);
+					return Zn(e);
 				}
 				static keepConnectionWarm(e = {}) {
-					return En(e);
+					return ts(e);
 				}
 				static webRTCInfo() {
-					return Li();
+					return Pi();
 				}
 				static webRTCSupportedBrowserList() {
 					return [
@@ -8305,20 +8469,20 @@ var TelnyxWebRTC = (function() {
 								{
 									browserName: "Chrome",
 									features: ["audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Firefox",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								},
 								{
 									browserName: "Safari",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								},
 								{
 									browserName: "Edge",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								}
 							]
 						},
@@ -8327,20 +8491,20 @@ var TelnyxWebRTC = (function() {
 							supported: [
 								{
 									browserName: "Chrome",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								},
 								{
 									browserName: "Firefox",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								},
 								{
 									browserName: "Safari",
 									features: ["video", "audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Edge",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								}
 							]
 						},
@@ -8350,20 +8514,20 @@ var TelnyxWebRTC = (function() {
 								{
 									browserName: "Chrome",
 									features: ["video", "audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Firefox",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								},
 								{
 									browserName: "Safari",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								},
 								{
 									browserName: "Edge",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								}
 							]
 						},
@@ -8373,22 +8537,22 @@ var TelnyxWebRTC = (function() {
 								{
 									browserName: "Chrome",
 									features: ["video", "audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Firefox",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								},
 								{
 									browserName: "Safari",
 									features: ["video", "audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Edge",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								}
 							]
 						},
@@ -8398,35 +8562,35 @@ var TelnyxWebRTC = (function() {
 								{
 									browserName: "Chrome",
 									features: ["video", "audio"],
-									supported: Pi.full
+									supported: xi.full
 								},
 								{
 									browserName: "Firefox",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								},
 								{
 									browserName: "Safari",
-									supported: Pi.not_supported
+									supported: xi.not_supported
 								},
 								{
 									browserName: "Edge",
 									features: ["audio"],
-									supported: Pi.partial
+									supported: xi.partial
 								}
 							]
 						}
 					];
 				}
 			}
-			class ks {
+			class so {
 				static run(t) {
 					return i(this, void 0, void 0, (function* () {
-						const i = et({}), n = et({}), s = new ws(t.credentials);
+						const i = Ze({}), n = Ze({}), s = new no(t.credentials);
 						yield s.connect(), s.on(e.SwEvent.Ready, i.resolve), s.on(e.SwEvent.Error, i.reject), s.on(e.SwEvent.MediaError, i.reject), s.on(e.SwEvent.MediaError, i.reject), s.on(e.SwEvent.Notification, ((e) => {
 							e.call && e.call.sipCode >= 400 && n.reject(new Error(e.call.sipReason));
-						})), Lt(e.SwEvent.StatsReport, ((e) => {
-							n.resolve(ks.mapReport(e));
+						})), Pt(e.SwEvent.StatsReport, ((e) => {
+							n.resolve(so.mapReport(e));
 						})), yield i.promise, yield s.newCall({
 							destinationNumber: t.texMLApplicationNumber,
 							debug: !0
@@ -8444,42 +8608,42 @@ var TelnyxWebRTC = (function() {
 							break;
 						case "stats": v.push(t.data);
 					}
-					let m = 0, f = 1 / 0, _ = -1 / 0, y = 0, b = 1 / 0, S = -1 / 0, I = 0;
+					let m = 0, f = 1 / 0, _ = -1 / 0, y = 0, b = 1 / 0, S = -1 / 0, E = 0;
 					v.forEach(((e) => {
 						var t, i, n;
 						if (!(null === (t = e.remote.audio.inbound) || void 0 === t ? void 0 : t[0])) return;
 						m += 1;
 						const s = null !== (i = e.remote.audio.inbound[0].jitter) && void 0 !== i ? i : 0, o = null !== (n = e.remote.audio.inbound[0].roundTripTime) && void 0 !== n ? n : 0;
-						y += s, I += o, _ = Math.max(_, s), f = Math.min(f, s), S = Math.max(S, o), b = Math.min(b, o);
+						y += s, E += o, _ = Math.max(_, s), f = Math.min(f, s), S = Math.max(S, o), b = Math.min(b, o);
 					}));
-					const E = I / m, C = y / m, w = v[v.length - 1], k = Ji({
-						jitter: 1e3 * C,
-						rtt: 1e3 * E,
-						packetsReceived: null !== (n = null === (i = null === (t = w.audio.inbound) || void 0 === t ? void 0 : t[0]) || void 0 === i ? void 0 : i.packetsReceived) && void 0 !== n ? n : 0,
-						packetsLost: null !== (r = null === (o = null === (s = w.audio.inbound) || void 0 === s ? void 0 : s[0]) || void 0 === o ? void 0 : o.packetsLost) && void 0 !== r ? r : 0
+					const I = E / m, w = y / m, C = v[v.length - 1], k = Rn({
+						jitter: 1e3 * w,
+						rtt: 1e3 * I,
+						packetsReceived: null !== (n = null === (i = null === (t = C.audio.inbound) || void 0 === t ? void 0 : t[0]) || void 0 === i ? void 0 : i.packetsReceived) && void 0 !== n ? n : 0,
+						packetsLost: null !== (r = null === (o = null === (s = C.audio.inbound) || void 0 === s ? void 0 : s[0]) || void 0 === o ? void 0 : o.packetsLost) && void 0 !== r ? r : 0
 					});
 					return {
 						iceCandidatePairStats: v[v.length - 1].connection,
 						summaryStats: {
 							mos: k,
 							jitter: {
-								average: C,
+								average: w,
 								max: _,
 								min: f
 							},
 							rtt: {
-								average: E,
+								average: I,
 								max: S,
 								min: b
 							},
-							quality: zi(k)
+							quality: An(k)
 						},
 						sessionStats: {
-							packetsSent: null !== (a = w.connection.packetsSent) && void 0 !== a ? a : 0,
-							bytesSent: null !== (c = w.connection.bytesSent) && void 0 !== c ? c : 0,
-							bytesReceived: null !== (d = w.connection.bytesReceived) && void 0 !== d ? d : 0,
-							packetsLost: null !== (h = null === (u = null === (l = w.remote.audio.inbound) || void 0 === l ? void 0 : l[0]) || void 0 === u ? void 0 : u.packetsLost) && void 0 !== h ? h : 0,
-							packetsReceived: null !== (p = w.connection.packetsReceived) && void 0 !== p ? p : 0
+							packetsSent: null !== (a = C.connection.packetsSent) && void 0 !== a ? a : 0,
+							bytesSent: null !== (c = C.connection.bytesSent) && void 0 !== c ? c : 0,
+							bytesReceived: null !== (d = C.connection.bytesReceived) && void 0 !== d ? d : 0,
+							packetsLost: null !== (h = null === (u = null === (l = C.remote.audio.inbound) || void 0 === l ? void 0 : l[0]) || void 0 === u ? void 0 : u.packetsLost) && void 0 !== h ? h : 0,
+							packetsReceived: null !== (p = C.connection.packetsReceived) && void 0 !== p ? p : 0
 						},
 						iceCandidateStats: g
 					};
@@ -8492,11 +8656,12 @@ var TelnyxWebRTC = (function() {
 					};
 				}
 			}
-			e.Call = pn, e.DEFAULT_KEEP_WARM_INTERVAL_MS = In, e.ERROR_TYPE = St, e.IceReasonCode = cs, e.MICROPHONE_RECORDING_NOTICE = Mn, e.MicrophoneReasonCode = ls, e.NOTIFICATION_TYPE = bt, e.NetworkReasonCode = ds, e.PreCallDiagnosis = ks, e.PreCallDiagnostic = bs, e.Region = {
+			e.Call = Vn, e.DEFAULT_KEEP_WARM_INTERVAL_MS = es, e.ERROR_TYPE = Et, e.IceReasonCode = $s, e.MICROPHONE_RECORDING_NOTICE = us, e.MicrophoneReasonCode = Ws, e.NOTIFICATION_TYPE = St, e.NetworkReasonCode = Bs, e.PreCallDiagnosis = so, e.PreCallDiagnostic = Qs, e.Region = {
 				EU: "eu",
 				US_CENTRAL: "us-central",
 				US_EAST: "us-east",
 				US_WEST: "us-west",
+				SV: "sv",
 				CA_CENTRAL: "ca-central",
 				APAC: "apac",
 				ASIA: "asia",
@@ -8505,7 +8670,7 @@ var TelnyxWebRTC = (function() {
 				AU: "au",
 				SY: "sy",
 				ME: "me"
-			}, e.SDK_ERRORS = Ie, e.SDK_WARNINGS = Ee, e.TELNYX_ERROR_CODES = d, e.TELNYX_ICE_SERVERS = be, e.TELNYX_WARNING_CODES = l, e.TelnyxError = we, e.TelnyxRTC = ws, e.TimingsCollector = os, e.createTimingsCollector = as, e.isFunctionCallOutputParams = function(e) {
+			}, e.SDK_ERRORS = Ee, e.SDK_WARNINGS = Ie, e.TELNYX_ERROR_CODES = d, e.TELNYX_ICE_SERVERS = be, e.TELNYX_WARNING_CODES = l, e.TelnyxError = Ce, e.TelnyxRTC = no, e.TimingsCollector = Us, e.createTimingsCollector = js, e.isFunctionCallOutputParams = function(e) {
 				if (!e || "object" != typeof e) return !1;
 				if ("conversation.item.create" !== e.type) return !1;
 				const t = e.item;
@@ -8521,7 +8686,7 @@ var TelnyxWebRTC = (function() {
 				return "function_call" === i.type && "string" == typeof i.call_id && "string" == typeof i.name && "string" == typeof i.arguments;
 			}, e.isMediaRecoveryErrorEvent = function(e) {
 				return !0 === e.recoverable;
-			}, e.keepConnectionWarm = En, e.prepareConnection = Sn, Object.defineProperty(e, "__esModule", { value: !0 });
+			}, e.keepConnectionWarm = ts, e.prepareConnection = Zn, Object.defineProperty(e, "__esModule", { value: !0 });
 		}));
 	})))());
 })();

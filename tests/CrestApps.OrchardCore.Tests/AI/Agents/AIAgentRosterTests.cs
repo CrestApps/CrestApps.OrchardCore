@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.Core.AI.Agents;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Records;
@@ -24,6 +25,11 @@ public sealed partial class AIAgentRosterTests
     /// Gets every AI tool the features of the solution register.
     /// </summary>
     internal static AIToolDefinitionOptions RegisteredTools => _roster.Value.Tools;
+
+    /// <summary>
+    /// Gets which tools the features make ask, or not ask, the person in a chat first.
+    /// </summary>
+    internal static AIToolApprovalOptions RegisteredApprovals => _roster.Value.Approvals;
 
     [Fact]
     public void TheFeatures_AddEveryAgentOfTheRoster()
@@ -187,6 +193,7 @@ public sealed partial class AIAgentRosterTests
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
         var extensions = new List<(AIAgentDefinition Definition, Type Startup)>();
         var toolStartups = new List<Type>();
+        var approvals = new AIToolApprovalOptions();
 
         foreach (var startupType in GetStartupTypes())
         {
@@ -211,6 +218,14 @@ public sealed partial class AIAgentRosterTests
             {
                 configure.Configure(tools);
                 configure.Configure(startupTools);
+            }
+
+            foreach (var configure in services
+                .Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIToolApprovalOptions>))
+                .Select(descriptor => descriptor.ImplementationInstance)
+                .OfType<IConfigureOptions<AIToolApprovalOptions>>())
+            {
+                configure.Configure(approvals);
             }
 
             // A record kind only serves the record tools, so it needs AI Agent as the tools do.
@@ -259,7 +274,7 @@ public sealed partial class AIAgentRosterTests
             owner.Definition.AddTools([.. extension.ToolNames]);
         }
 
-        return new Roster(tools, agents, toolStartups);
+        return new Roster(tools, agents, toolStartups, approvals);
     }
 
     private static StartupBase CreateStartup(Type startupType)
@@ -319,5 +334,5 @@ public sealed partial class AIAgentRosterTests
         }
     }
 
-    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups);
+    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups, AIToolApprovalOptions Approvals);
 }

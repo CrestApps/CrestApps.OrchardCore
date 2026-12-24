@@ -1,4 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
@@ -10,6 +13,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -52,13 +56,15 @@ public sealed class AgreementTypeManager : CatalogManager<AgreementType>, IAgree
 internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementType>
 {
     private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly AgreementBillingOptions _billing;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementTypeHandler(IEnumerable<IAgreementKind> kinds, IClock clock, IStringLocalizer<AgreementTypeHandler> stringLocalizer)
+    public AgreementTypeHandler(IEnumerable<IAgreementKind> kinds, IOptions<AgreementBillingOptions> billing, IClock clock, IStringLocalizer<AgreementTypeHandler> stringLocalizer)
     {
         _kinds = kinds;
+        _billing = billing.Value;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -104,6 +110,15 @@ internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementTy
         {
             context.Result.Fail(new ValidationResult(S["Choose a kind of agreement."], [nameof(AgreementType.Kind)]));
         }
+        else if (!AgreementBillingRules.Offers(_billing, type.Kind))
+        {
+            context.Result.Fail(new ValidationResult(S["This kind of agreement needs a feature that bills it, and none is on."], [nameof(AgreementType.Kind)]));
+        }
+
+        foreach (var error in AgreementBillingRules.Validate(type.Entitlements, null, null, null, _billing, S, nameof(AgreementType.Entitlements), null))
+        {
+            context.Result.Fail(error);
+        }
 
         if (!AgreementsConstants.RoundingMinutes.Contains(type.RoundingMinutes))
         {
@@ -113,6 +128,21 @@ internal sealed class AgreementTypeHandler : CatalogEntryHandlerBase<AgreementTy
         if (type.TermMonths is < 1 or > 120)
         {
             context.Result.Fail(new ValidationResult(S["An agreement runs between 1 and 120 months, or until cancelled."], [nameof(AgreementType.TermMonths)]));
+        }
+
+        if (type.RenewalPolicy?.TermMonths is < 1 or > AgreementsConstants.MaxRenewalMonths)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal term is between 1 and {0} months.", AgreementsConstants.MaxRenewalMonths], [nameof(AgreementType.RenewalPolicy)]));
+        }
+
+        if (type.RenewalPolicy is { } policy && Math.Abs(policy.UpliftPercent) > AgreementsConstants.MaxUpliftPercent)
+        {
+            context.Result.Fail(new ValidationResult(S["The renewal uplift is between -{0}% and {0}%.", AgreementsConstants.MaxUpliftPercent], [nameof(AgreementType.RenewalPolicy)]));
+        }
+
+        if (type.RenewalPolicy is { AutoRenew: true, ByProposal: true })
+        {
+            context.Result.Fail(new ValidationResult(S["The agreement renews on its own or by a proposal, not both."], [nameof(AgreementType.RenewalPolicy)]));
         }
 
         foreach (var entitlement in type.Entitlements ?? [])
@@ -183,7 +213,7 @@ public sealed class AgreementTypeService : IAgreementTypeService
     }
 
     /// <summary>
-    /// Copies a type's template onto an agreement: its kind, term, rounding, currency and a copy of its entitlements with
+    /// Copies a type's template onto an agreement: its kind, term, renewal, rounding, currency and a copy of its entitlements with
     /// new ids. The agreement keeps no link to change with the type except <see cref="Agreement.TypeId"/>.
     /// </summary>
     /// <param name="type">The type.</param>
@@ -206,10 +236,20 @@ public sealed class AgreementTypeService : IAgreementTypeService
             agreement.EndDate = agreement.StartDate.AddMonths(months).AddDays(-1);
         }
 
-        agreement.Entitlements = [.. (type.Entitlements ?? []).Select(entitlement =>
+        agreement.RenewalPolicy = new AgreementRenewalPolicy
+        {
+            AutoRenew = type.RenewalPolicy?.AutoRenew ?? false,
+            ByProposal = type.RenewalPolicy?.ByProposal ?? false,
+            UpliftPercent = type.RenewalPolicy?.UpliftPercent ?? 0,
+            TermMonths = type.RenewalPolicy?.TermMonths,
+        };
+
+        // The ids are the agreement's own, and the same each time the type is applied: the form is filled from the type when
+        // it opens and again when it is posted, and finds its entitlements by them.
+        agreement.Entitlements = [.. (type.Entitlements ?? []).Select((entitlement, position) =>
         {
             var copy = JsonSerializer.Deserialize<AgreementEntitlement>(JsonSerializer.Serialize(entitlement, _copyOptions), _copyOptions);
-            copy.Id = Guid.NewGuid().ToString("n")[..12];
+            copy.Id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{type.ItemId}:{entitlement.Id ?? position.ToString(CultureInfo.InvariantCulture)}")))[..12];
             copy.Purchases = [];
 
             return copy;

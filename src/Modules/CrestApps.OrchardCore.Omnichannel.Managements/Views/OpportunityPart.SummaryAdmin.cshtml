@@ -33,17 +33,3 @@
 {
     <span class="badge ta-badge fw-normal" title="@T["Forecast category"]">@(Model.ForecastCategory == CrestApps.OrchardCore.Omnichannel.Core.Models.OpportunityForecastCategory.Commit ? T["Commit"] : T["Best case"])</span>
 }
-
-@if (Model.RecurringAmount is > 0m)
-{
-    <span class="badge ta-badge fw-normal" title="@T["Recurring each month, from the primary quote"]">
-        <i class="fa-solid fa-rotate text-secondary me-1" aria-hidden="true"></i>@Model.RecurringAmount.Value.ToString("N2", CultureInfo.CurrentCulture)
-    </span>
-}
-
-@if (Model.OneTimeAmount is > 0m)
-{
-    <span class="badge ta-badge fw-normal" title="@T["One-time total, from the primary quote"]">
-        <i class="fa-solid fa-file-invoice-dollar text-secondary me-1" aria-hidden="true"></i>@Model.OneTimeAmount.Value.ToString("N2", CultureInfo.CurrentCulture)
-    </span>
-}

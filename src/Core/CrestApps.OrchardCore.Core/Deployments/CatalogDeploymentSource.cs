@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Core.Deployments;
 /// <typeparam name="TStep">The deployment step type.</typeparam>
 /// <typeparam name="TEntry">The catalog entry type.</typeparam>
 public abstract class CatalogDeploymentSource<TStep, TEntry> : CatalogDeploymentSourceBase<TStep, TEntry>
-    where TStep : DeploymentStep
+    where TStep : DeploymentStep, IDeploymentStepDescriptor
     where TEntry : CatalogItem
 {
     private readonly IReadCatalogManager<TEntry> _manager;

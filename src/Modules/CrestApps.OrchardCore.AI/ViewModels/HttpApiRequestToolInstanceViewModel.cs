@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Tooling.Instances;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.ViewModels;
 
@@ -57,12 +58,12 @@ public class HttpApiRequestToolInstanceViewModel
     /// <summary>
     /// Gets or sets the API key value.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the bearer token value.
     /// </summary>
-    public string BearerToken { get; set; }
+    public SecretInputViewModel BearerToken { get; set; }
 
     /// <summary>
     /// Gets or sets the user name used for basic or OAuth 2.0 password grant authentication.
@@ -72,7 +73,7 @@ public class HttpApiRequestToolInstanceViewModel
     /// <summary>
     /// Gets or sets the password used for basic or OAuth 2.0 password grant authentication.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets the OAuth 2.0 token endpoint.
@@ -87,7 +88,7 @@ public class HttpApiRequestToolInstanceViewModel
     /// <summary>
     /// Gets or sets the OAuth 2.0 client secret.
     /// </summary>
-    public string ClientSecret { get; set; }
+    public SecretInputViewModel ClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the optional OAuth 2.0 scope.
@@ -110,9 +111,19 @@ public class HttpApiRequestToolInstanceViewModel
     public bool HasPassword { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a client secret has already been stored.
     /// </summary>
     public bool HasClientSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored client secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the selectable HTTP methods.

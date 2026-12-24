@@ -1,4 +1,4 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @using OrchardCore.Modules
 @inject ILocalClock LocalClock
 @model ShapeViewModel<DisbursementBatch>
@@ -14,14 +14,14 @@
 }
 
 <div class="admin-list-secondary">
-    @CurrencyScale.FormatForDisplay(batch.TotalAmount, batch.Currency) @batch.Currency · @T["arrives {0}", batch.EffectiveDate.ToString("d")]
+    @AccountCheckAmounts.Display(batch.SourceKind, batch.TotalAmount, batch.Currency) @batch.Currency · @T["arrives {0}", batch.EffectiveDate.ToString("d")]
     @if (released is not null)
     {
-        <span> · @T["released {0} by {1}", released, batch.ReleasedBy]</span>
+        <span> · @(string.IsNullOrEmpty(batch.ReleasedBy) ? T["released {0}", released] : T["released {0} by {1}", released, batch.ReleasedBy])</span>
     }
     @if (delivered is not null)
     {
-        <span> · @T["file delivered {0} by {1}", delivered, batch.DeliveredBy]</span>
+        <span> · @(string.IsNullOrEmpty(batch.DeliveredBy) ? T["file delivered {0}", delivered] : T["file delivered {0} by {1}", delivered, batch.DeliveredBy])</span>
     }
     @if (!string.IsNullOrEmpty(batch.EntryDescription))
     {

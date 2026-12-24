@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
@@ -173,6 +174,17 @@ public sealed class AIProfileVersionsController : Controller
             return NotFound();
         }
 
+        // A version can bring back tools, tool instances, agents, connections and a post-session role, so it is checked
+        // like any other change of them, as the profiles API checks its restore.
+        var refusal = await CheckRestoreAsync(HttpContext.RequestServices, profile, version.Snapshot, User, HttpContext.RequestAborted);
+
+        if (refusal is not null)
+        {
+            await _notifier.ErrorAsync(H["Version {0} was not restored. {1}", version.Version, refusal]);
+
+            return RedirectToAction(nameof(Index), new { profileId = profile.ItemId });
+        }
+
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
 
         var metadata = profile.GetOrCreate<AIProfileVersionMetadata>();
@@ -184,6 +196,25 @@ public sealed class AIProfileVersionsController : Controller
         await _notifier.SuccessAsync(H["Version {0} was restored as version {1}.", version.Version, CurrentVersion(profile)]);
 
         return RedirectToAction(nameof(Index), new { profileId = profile.ItemId });
+    }
+
+    /// <summary>
+    /// Checks what restoring a version would change on a profile, for the user restoring it.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="profile">The profile.</param>
+    /// <param name="snapshot">The version's snapshot.</param>
+    /// <param name="user">The user restoring it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The refusal, or <see langword="null"/> when the restore is allowed.</returns>
+    internal static async Task<string> CheckRestoreAsync(IServiceProvider services, AIProfile profile, AIProfile snapshot, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var restored = profile.Clone();
+        AIProfileVersionRestorer.Restore(restored, snapshot);
+
+        var errors = await AIProfileCapabilityAccess.CheckAsync(services, profile, restored, user, cancellationToken);
+
+        return errors.Count > 0 ? AIProfileCapabilityAccess.ToRefusal(errors) : null;
     }
 
     private static int CurrentVersion(AIProfile profile)

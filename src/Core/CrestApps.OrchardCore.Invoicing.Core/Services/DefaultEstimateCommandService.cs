@@ -3,6 +3,10 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -22,16 +26,8 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 /// </summary>
 public sealed class DefaultEstimateCommandService : IEstimateCommandService
 {
-    /// <summary>
-    /// The prefix of the lock an estimate command takes.
-    /// </summary>
-    public const string LockPrefix = "Invoicing:Estimate:";
-
     private const int MaxNumberAttempts = 1000;
     private const int ExpiryBatch = 100;
-
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
     private readonly IEstimateStore _store;
     private readonly IEstimateManager _estimates;
@@ -89,7 +85,9 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> SendAsync(string estimateId, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, async (estimate, result) =>
+
+        // An offer can promise to deduct a prepayment. Looking which are free, and saving the promise, are one step.
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             if (estimate.Status == EstimateStatus.Sent)
             {
@@ -165,6 +163,20 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             estimate.IssuedUtc = now;
             estimate.SentUtc = now;
 
+            // Modules freeze what they add to the offer, or refuse it, before it is saved as sent.
+            foreach (var handler in _serviceProvider.GetServices<IEstimateLifecycleHandler>())
+            {
+                foreach (var error in await handler.SendingAsync(estimate, cancellationToken) ?? [])
+                {
+                    result.Fail(error);
+                }
+            }
+
+            if (!result.Succeeded)
+            {
+                return null;
+            }
+
             AddHistory(estimate, DocumentEventKinds.Sent, S["Sent as {0}, valid until {1:d}.", number, estimate.ExpiryDate.Value.ToDateTime(TimeOnly.MinValue)].Value);
 
             return observer => observer.SentAsync(estimate, cancellationToken);
@@ -195,11 +207,11 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     }
 
     private Task<EstimateCommandResult> AcceptCoreAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken)
-        => RunAsync(estimateId, async (estimate, result) =>
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.Acceptance is not null)
+            if (estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced && estimate.HasAcceptance())
             {
                 result.AlreadyDone = true;
 
@@ -213,14 +225,26 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            if (estimate.ExpiryDate is { } expiry && expiry < request.Today)
+            if (estimate.RequiresSignature && request.Evidence is null)
+            {
+                result.Fail(S["This estimate is accepted by signing it online."]);
+
+                return null;
+            }
+
+            // A signature counts from the day it was made, however long after it this runs.
+            var acceptedOn = request.Evidence is { } evidence
+                ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc)))).DateTime)
+                : request.Today;
+
+            if (estimate.ExpiryDate is { } expiry && expiry < acceptedOn)
             {
                 result.Fail(S["This estimate expired on {0:d}. Ask for a new one.", expiry.ToDateTime(TimeOnly.MinValue)]);
 
                 return null;
             }
 
-            var name = request.Name?.Trim();
+            var name = (request.Evidence?.SignerName ?? request.Name)?.Trim();
 
             if (string.IsNullOrEmpty(name))
             {
@@ -229,30 +253,52 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            // The customer signs the document as they chose it.
+            // The customer accepts the document as they chose it.
             if (request.SelectedOptionIds is not null)
             {
                 await ApplyChoicesAsync(estimate, request.SelectedOptionIds, cancellationToken);
             }
 
-            var now = _clock.UtcNow;
+            // What the customer accepts is the document their page shows, with what the template and other modules add to it.
+            var document = await _serviceProvider.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, cancellationToken);
+            var documentText = EstimateAcceptanceText.Write(estimate, document);
 
-            estimate.Acceptance = new EstimateAcceptance
+            if (!string.IsNullOrEmpty(request.DocumentShownSha256) && !AssentHashing.Matches(documentText, request.DocumentShownSha256))
             {
-                Name = name,
-                AcceptedUtc = now,
-                IpAddress = request.IpAddress,
-                TermsShown = estimate.Terms,
-                UserId = request.UserId,
-            };
-            estimate.Signature = new EstimateSignature
+                result.Fail(S["The estimate changed while you read it. Read it again, then accept it."]);
+
+                return null;
+            }
+
+            var now = _clock.UtcNow;
+            var recorded = !string.IsNullOrEmpty(request.RecordedByUserId);
+            var isCustomer = !string.IsNullOrEmpty(request.UserId) && estimate.BillTo?.Party == new PartyRef(PartyKinds.User, request.UserId);
+            var statement = recorded ? null : request.StatementShown?.Trim();
+
+            // The evidence is kept the way every signature and assent is. An acceptance staff record for the customer
+            // keeps neither the staff member's address nor their browser: they are not the customer's. The statement is the
+            // one the customer was shown, or none; the terms themselves are part of the text of the estimate either way.
+            // A signature a module collected brings its own.
+            estimate.AcceptanceEvidence = request.Evidence ?? await _serviceProvider.GetRequiredService<IAssentEvidenceFactory>().CreateAsync(new AssentCapture
             {
-                Name = name,
-                SignedUtc = now,
-                IpHash = EstimateDocumentHash.HashIpAddress(estimate.ItemId, request.IpAddress),
-                DocumentSha256 = EstimateDocumentHash.ComputeDocument(estimate),
-                UserId = request.UserId,
-            };
+                Method = recorded ? AssentMethod.Recorded : AssentMethod.Typed,
+                SignerName = name,
+                SignerUserId = !recorded && isCustomer ? request.UserId : null,
+                OtherSignedInUserId = recorded || isCustomer ? null : request.UserId,
+                RecordedByUserId = request.RecordedByUserId,
+                DocumentTitle = S["Estimate {0}", estimate.Number].Value,
+                DocumentVersion = estimate.Revision.ToString(CultureInfo.InvariantCulture),
+                DocumentText = documentText,
+                DocumentFormat = EstimateAcceptanceText.Format,
+                KeepDocumentText = true,
+                ConsentText = string.IsNullOrEmpty(statement) || string.IsNullOrWhiteSpace(estimate.Terms)
+                    ? statement ?? string.Empty
+                    : statement + "\n\n" + estimate.Terms.Trim(),
+                ConsentTextVersion = 0,
+                TypedName = recorded ? null : name,
+                RemoteAddress = recorded ? null : request.IpAddress,
+                UserAgent = recorded ? null : request.UserAgent,
+            }, cancellationToken);
             estimate.Status = EstimateStatus.Accepted;
             estimate.ClosedUtc = now;
 
@@ -260,7 +306,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             Invoice invoice = null;
 
-            if (estimate.OnAcceptance != EstimateConversion.None)
+            // An offer of recurring lines alone has nothing to invoice once.
+            if (estimate.OnAcceptance == EstimateConversion.Deposit || estimate.OnAcceptance == EstimateConversion.Full && HasOneTimeAmount(estimate))
             {
                 invoice = await ConvertCoreAsync(estimate, estimate.OnAcceptance, result, cancellationToken);
             }
@@ -341,7 +388,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             {
                 result.Fail(S["This estimate can no longer be declined."]);
 
-                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+                return null;
+            }
+
+            if (!await CanCloseAsync(estimate, EstimateStatus.Declined, result, cancellationToken))
+            {
+                return null;
             }
 
             estimate.Status = EstimateStatus.Declined;
@@ -350,25 +402,30 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             AddHistory(estimate, DocumentEventKinds.Declined, estimate.DeclineReason is null ? S["Declined by the customer."].Value : S["Declined by the customer: {0}", estimate.DeclineReason].Value);
 
-            return Task.FromResult<Func<IEstimateObserver, Task>>(observer => observer.DeclinedAsync(estimate, cancellationToken));
+            return observer => observer.DeclinedAsync(estimate, cancellationToken);
         }, cancellationToken);
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> CancelAsync(string estimateId, string reason, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, (estimate, result) =>
+        => RunAsync(estimateId, async (estimate, result) =>
         {
             if (estimate.Status == EstimateStatus.Canceled)
             {
                 result.AlreadyDone = true;
 
-                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+                return null;
             }
 
-            if (estimate.Status == EstimateStatus.Invoiced)
+            if (estimate.Status == EstimateStatus.Invoiced && await _invoices.HasInvoiceAsync(estimate, cancellationToken))
             {
                 result.Fail(S["An invoiced estimate can't be canceled. Void or credit its invoice instead."]);
 
-                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+                return null;
+            }
+
+            if (!await CanCloseAsync(estimate, EstimateStatus.Canceled, result, cancellationToken))
+            {
+                return null;
             }
 
             estimate.Status = EstimateStatus.Canceled;
@@ -376,7 +433,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             AddHistory(estimate, DocumentEventKinds.Canceled, string.IsNullOrWhiteSpace(reason) ? S["Canceled."].Value : S["Canceled: {0}", reason.Trim()].Value);
 
-            return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            return observer => observer.CanceledAsync(estimate, cancellationToken);
         }, cancellationToken);
 
     /// <inheritdoc/>
@@ -390,6 +447,11 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
+            if (!await CanCloseAsync(estimate, EstimateStatus.Canceled, result, cancellationToken))
+            {
+                return null;
+            }
+
             var revision = await _estimates.NewAsync();
 
             revision.Revision = estimate.Revision + 1;
@@ -399,7 +461,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             revision.Currency = estimate.Currency;
             revision.PricesIncludeTax = estimate.PricesIncludeTax;
             revision.Lines = [.. estimate.Lines.Select(line => CopyLine(line, keepId: true))];
-            revision.Charges = [.. estimate.Charges];
+            revision.Charges = [.. estimate.Charges.Select(CopyCharge)];
             revision.Notes = estimate.Notes;
             revision.Terms = estimate.Terms;
             revision.Footer = estimate.Footer;
@@ -414,6 +476,13 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             AddHistory(revision, DocumentEventKinds.Created, S["Revision {0} of {1}.", revision.Revision, revision.BaseNumber].Value);
 
+            foreach (var handler in _serviceProvider.GetServices<IEstimateLifecycleHandler>())
+            {
+                await handler.RevisingAsync(estimate, revision, cancellationToken);
+            }
+
+            // The draft shows what it comes to before anyone saves it again.
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, revision, await GetSettingsAsync(), issueDate: null, cancellationToken);
             await _estimates.CreateAsync(revision);
 
             estimate.Status = EstimateStatus.Canceled;
@@ -424,12 +493,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             result.Revision = revision;
 
-            return null;
+            return observer => observer.CanceledAsync(estimate, cancellationToken);
         }, cancellationToken);
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> ConvertAsync(string estimateId, EstimateConversion conversion, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, async (estimate, result) =>
+        => RunDeductingAsync(estimateId, async (estimate, result) =>
         {
             if (conversion == EstimateConversion.None)
             {
@@ -441,6 +510,18 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             if (estimate.Status is not (EstimateStatus.Sent or EstimateStatus.Accepted or EstimateStatus.Invoiced))
             {
                 result.Fail(S["Only a sent or accepted estimate can be invoiced."]);
+
+                return null;
+            }
+
+            if (NeedsSignature(estimate, result))
+            {
+                return null;
+            }
+
+            if (conversion == EstimateConversion.Full && !HasOneTimeAmount(estimate))
+            {
+                result.Fail(S["This estimate has only recurring lines, so there is nothing to invoice once."]);
 
                 return null;
             }
@@ -474,6 +555,11 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             {
                 result.Fail(S["Only a sent or accepted estimate that is not fully invoiced can be invoiced in part."]);
 
+                return null;
+            }
+
+            if (NeedsSignature(estimate, result))
+            {
                 return null;
             }
 
@@ -615,13 +701,19 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         foreach (var candidate in await _store.ListExpiringAsync(today, ExpiryBatch, cancellationToken))
         {
-            var result = await RunAsync(candidate.ItemId, (estimate, result) =>
+            var result = await RunAsync(candidate.ItemId, async (estimate, result) =>
             {
                 if (estimate.Status != EstimateStatus.Sent || estimate.ExpiryDate is not { } expiry || expiry >= today)
                 {
                     result.AlreadyDone = true;
 
-                    return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+                    return null;
+                }
+
+                // Signed in time, and waiting to be accepted: it doesn't expire.
+                if (!await CanCloseAsync(estimate, EstimateStatus.Expired, result, cancellationToken))
+                {
+                    return null;
                 }
 
                 estimate.Status = EstimateStatus.Expired;
@@ -629,7 +721,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
                 AddHistory(estimate, DocumentEventKinds.Expired, S["Expired unanswered after {0:d}.", expiry.ToDateTime(TimeOnly.MinValue)].Value);
 
-                return Task.FromResult<Func<IEstimateObserver, Task>>(observer => observer.ExpiredAsync(estimate, cancellationToken));
+                return observer => observer.ExpiredAsync(estimate, cancellationToken);
             }, cancellationToken);
 
             if (result.Succeeded && !result.AlreadyDone)
@@ -885,7 +977,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         else
         {
             invoice.Lines = [.. EstimateSections.OneTimeLines(estimate).Select(line => CopyLine(line, keepId: false))];
-            invoice.Charges = [.. estimate.Charges];
+            invoice.Charges = [.. estimate.Charges.Select(CopyCharge)];
             invoice.Notes = estimate.Notes;
             invoice.Terms = estimate.Terms;
             invoice.Footer = estimate.Footer;
@@ -896,12 +988,20 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         if (kind == InvoiceKind.Standard)
         {
             // The deposit paid on the estimate's prepayment invoices is deducted from the final invoice.
+            var prepayments = _serviceProvider.GetRequiredService<IInvoicePrepaymentService>();
             var deducted = false;
 
             foreach (var invoiceId in estimate.InvoiceIds)
             {
                 if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Prepayment, Status: InvoiceStatus.Open, AmountPaid: > 0m } prepayment)
                 {
+                    if (await prepayments.IsDeductedAsync(prepayment, cancellationToken))
+                    {
+                        AddHistory(estimate, DocumentEventKinds.Note, S["The deposit paid on invoice {0} was taken off another invoice already, so it isn't taken off this one.", prepayment.Number].Value);
+
+                        continue;
+                    }
+
                     deducted |= InvoicePrepayments.AddDeduction(invoice, prepayment, S);
                 }
             }
@@ -910,6 +1010,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             {
                 await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
             }
+
+            await DeductCreditsAsync(estimate, invoice, settings, cancellationToken);
         }
 
         var validation = await _invoices.ValidateAsync(invoice, cancellationToken);
@@ -938,6 +1040,64 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             : S["Put on a draft invoice."].Value);
 
         return invoice;
+    }
+
+    // Deducts the paid prepayments the offer promised, each at the amount the customer was shown. One that is no longer
+    // there to deduct (refunded, or used on another invoice since) is left out and said in the history, for staff to settle.
+    private async Task DeductCreditsAsync(Estimate estimate, Invoice invoice, InvoicingSettings settings, CancellationToken cancellationToken)
+    {
+        if (estimate.PrepaymentCredits is not { Count: > 0 } credits)
+        {
+            return;
+        }
+
+        var available = await _serviceProvider.GetRequiredService<IInvoicePrepaymentService>().ListAvailableAsync(estimate.BillTo?.Party ?? default, estimate.Currency, cancellationToken);
+
+        foreach (var credit in credits)
+        {
+            var prepayment = available.FirstOrDefault(candidate => string.Equals(candidate.ItemId, credit.InvoiceId, StringComparison.Ordinal));
+
+            if (prepayment is null ||
+                prepayment.AmountPaid < credit.Amount ||
+                !InvoicePrepayments.AddDeduction(invoice, prepayment, S, credit.Amount))
+            {
+                AddHistory(estimate, DocumentEventKinds.Note, S["The payment on invoice {0} could not be deducted from the new invoice as the offer says. Check it before you issue the invoice.", credit.InvoiceNumber].Value);
+
+                continue;
+            }
+
+            // Each deduction is at most what is left after the one before it.
+            await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
+        }
+    }
+
+    private static bool HasOneTimeAmount(Estimate estimate)
+        => EstimateSections.OneTimeLines(estimate).Any(line => line.HasAmount);
+
+    private bool NeedsSignature(Estimate estimate, EstimateCommandResult result)
+    {
+        if (!estimate.RequiresSignature || estimate.HasAcceptance())
+        {
+            return false;
+        }
+
+        result.Fail(S["The customer hasn't signed this estimate yet, so it can't be invoiced."]);
+
+        return true;
+    }
+
+    // Asks the modules that take part whether the estimate can stop being open. One the customer signed can't.
+    private async Task<bool> CanCloseAsync(Estimate estimate, EstimateStatus status, EstimateCommandResult result, CancellationToken cancellationToken)
+    {
+        foreach (var handler in _serviceProvider.GetServices<IEstimateLifecycleHandler>())
+        {
+            foreach (var error in await handler.ClosingAsync(estimate, status, cancellationToken) ?? [])
+            {
+                result.Fail(error);
+            }
+        }
+
+        return result.Succeeded;
     }
 
     // Whether the whole estimate was put on an invoice that is not void (converting again returns it).
@@ -980,6 +1140,25 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         return null;
     }
 
+    // Runs a command that may take prepayments off an invoice. No other invoice can take the same ones off until it is saved.
+    private async Task<EstimateCommandResult> RunDeductingAsync(
+        string estimateId,
+        Func<Estimate, EstimateCommandResult, Task<Func<IEstimateObserver, Task>>> command,
+        CancellationToken cancellationToken)
+    {
+        var (locker, locked) = await InvoicePrepayments.TryAcquireLockAsync(_distributedLock);
+
+        if (!locked)
+        {
+            return new EstimateCommandResult { IsBusy = true }.Fail(S["Another estimate or invoice is being saved right now. Try again in a moment."]);
+        }
+
+        await using (locker)
+        {
+            return await RunAsync(estimateId, command, cancellationToken);
+        }
+    }
+
     // Runs one command under the estimate's lock, saves what it changed with the rest of the unit of work, and tells the
     // observers after the save.
     private async Task<EstimateCommandResult> RunAsync(
@@ -994,10 +1173,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             return result.Fail(S["The estimate could not be found."]);
         }
 
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockPrefix + estimateId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await EstimateLocks.TryAcquireAsync(_distributedLock, estimateId);
 
         if (!locked)
         {
+            result.IsBusy = true;
+
             return result.Fail(S["This estimate is being changed by someone else. Try again in a moment."]);
         }
 
@@ -1094,6 +1275,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         {
             Party = party.Party,
             Contact = party.Contact,
+            ContactOnlyReceives = party.ContactOnlyReceives,
             ShippingAddress = party.ShippingAddress,
             TaxId = party.TaxId,
             TaxTreatment = party.TaxTreatment,
@@ -1128,12 +1310,29 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             EstimateOptions = keepId ? CopyOptions(line.EstimateOptions) : null,
         };
 
+    // The calculator writes on the charges it is given, so an invoice and its estimate never share one.
+    private static DocumentCharge CopyCharge(DocumentCharge charge)
+        => charge is null ? null : new()
+        {
+            Id = charge.Id,
+            Kind = charge.Kind,
+            Name = charge.Name,
+            Percent = charge.Percent,
+            Amount = charge.Amount,
+            TaxCategoryCode = charge.TaxCategoryCode,
+            Taxes = [.. charge.Taxes ?? []],
+            TaxTreatment = charge.TaxTreatment,
+            TaxTreatmentReason = charge.TaxTreatmentReason,
+            Net = charge.Net,
+            TaxAmount = charge.TaxAmount,
+        };
+
     private static EstimateLineOptions CopyOptions(EstimateLineOptions options)
         => options is null ? null : new EstimateLineOptions
         {
             Optional = options.Optional,
             Selected = options.Selected,
-            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths },
+            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths, IsCounted = options.Recurrence.IsCounted },
             WorkRoleId = options.WorkRoleId,
             TimeStageId = options.TimeStageId,
             RatedUnitPrice = options.RatedUnitPrice,

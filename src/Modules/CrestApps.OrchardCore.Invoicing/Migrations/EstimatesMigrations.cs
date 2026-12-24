@@ -55,7 +55,7 @@ public sealed class EstimatesMigrations : DataMigration
 
     // PSA lane wp07
     /// <summary>
-    /// Adds what the recurring lines of an estimate come to each month (plan M10).
+    /// Adds what the recurring lines of an estimate come to each month.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom1Async()
@@ -69,7 +69,7 @@ public sealed class EstimatesMigrations : DataMigration
 
     // PSA lane wp07
     /// <summary>
-    /// Adds the opportunity an estimate quotes, so an opportunity lists its quotes (plan M04).
+    /// Adds the opportunity an estimate quotes, so an opportunity lists its quotes.
     /// </summary>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom2Async()

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.PersonalData;
 
@@ -20,6 +21,7 @@ public sealed class PersonalDataSubject
     private readonly List<string> _emails = [];
     private readonly List<string> _phoneNumbers = [];
     private readonly List<string> _names = [];
+    private readonly List<PartyRef> _parties = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PersonalDataSubject"/> class.
@@ -83,6 +85,14 @@ public sealed class PersonalDataSubject
     /// </summary>
     public IReadOnlyList<string> Names
         => _names;
+
+    /// <summary>
+    /// Gets the records that are the person, such as their customer record or CRM contact. None unless the request started
+    /// from one or a contributor added one. It finds what is kept for the record when the person has no account and no
+    /// email.
+    /// </summary>
+    public IReadOnlyList<PartyRef> Parties
+        => _parties;
 
     /// <summary>
     /// Gets a number that grows each time something new is learned about the person.
@@ -166,6 +176,23 @@ public sealed class PersonalDataSubject
     }
 
     /// <summary>
+    /// Adds a record that is the person. Never add one that others belong to, such as a business account.
+    /// </summary>
+    /// <param name="party">The record.</param>
+    /// <returns><see langword="true"/> when the record was new.</returns>
+    public bool AddParty(PartyRef party)
+    {
+        if (party.IsEmpty || IsParty(party))
+        {
+            return false;
+        }
+
+        _parties.Add(party);
+
+        return Changed();
+    }
+
+    /// <summary>
     /// Returns whether a user ID is the person's.
     /// </summary>
     /// <param name="userId">The user ID.</param>
@@ -182,6 +209,14 @@ public sealed class PersonalDataSubject
         => !string.IsNullOrWhiteSpace(email) && _emails.Contains(email.Trim(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Returns whether a record is the person, ignoring the case of its kind.
+    /// </summary>
+    /// <param name="party">The record.</param>
+    /// <returns><see langword="true"/> when it is one of <see cref="Parties"/>.</returns>
+    public bool IsParty(PartyRef party)
+        => !party.IsEmpty && _parties.Any(known => string.Equals(known.Kind, party.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(known.Id, party.Id, StringComparison.Ordinal));
+
+    /// <summary>
     /// Returns whether a phone number is the person's, comparing digits only, so <c>+1 (702) 555-0100</c> matches
     /// <c>+17025550100</c>.
     /// </summary>
@@ -195,7 +230,8 @@ public sealed class PersonalDataSubject
     }
 
     /// <summary>
-    /// Returns whether free text mentions one of the person's emails, phone numbers or names, each as a whole word.
+    /// Returns whether free text mentions one of the person's emails, phone numbers or names, each as a whole word. A phone
+    /// number of fewer than seven digits isn't looked for in text.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when the text mentions the person.</returns>
@@ -211,7 +247,8 @@ public sealed class PersonalDataSubject
 
     /// <summary>
     /// Replaces the person's emails, phone numbers and names in free text. Each is replaced only as a whole word, so the
-    /// name <c>Lee</c> leaves <c>Leeann</c> and an id that happens to contain it alone.
+    /// name <c>Lee</c> leaves <c>Leeann</c> and an id that happens to contain it alone. A phone number of fewer than seven
+    /// digits stays, because replacing it would damage unrelated text.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="replacement">What they are replaced with, or <see langword="null"/> to remove them.</param>
@@ -324,8 +361,9 @@ public sealed class PersonalDataSubject
         return child is not null && ScrubJson(child, replacement);
     }
 
+    // A phone number of a few digits, such as "1" typed to fill in a field, is found in text that has nothing to do with it.
     private IEnumerable<string> Terms()
-        => _emails.Concat(_phoneNumbers).Concat(_names);
+        => _emails.Concat(_phoneNumbers.Where(phoneNumber => DigitsOf(phoneNumber).Length >= MinimumPhoneDigits)).Concat(_names);
 
     // A term matches only where it is not part of a longer word: no letter, digit or underscore right before or after.
     private static Regex WholeWord(string term)

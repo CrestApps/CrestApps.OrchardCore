@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.TenantHierarchy;
 using CrestApps.OrchardCore.Tickets.Controllers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -296,6 +298,30 @@ public sealed class TicketsControllerTests
         Assert.Equal("S3cret!", Assert.Single(shown.ProtectedValues).Value);
         Assert.Null(hidden.ProtectedValues);
         Assert.False(await reveals.IsGrantedAsync("ben", "t2", TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("Contract:seen", true)]
+    [InlineData("contract:seen", true)]
+    [InlineData("Contract:hidden", false)]
+    [InlineData("Boat:b1", false)]
+    [InlineData("ticket:t2", false)]
+    public async Task ALink_IsMadeOnlyToARecordTheUserMaySee(string record, bool isLinked)
+    {
+        // Arrange
+        var records = new TestRecordSource("Contract", ("seen", "Contract one"), ("hidden", "Contract two"));
+        records.Hidden.Add("hidden");
+        var kit = new ControllerKit(null, null, services => services.AddSingleton<IRecordDirectory>(new RecordDirectory([records])), TicketOperation.ViewAssigned, TicketOperation.Edit);
+        kit.Tickets.Setup(service => service.LinkAsync("t1", It.IsAny<RecordRef>(), TicketLinkKinds.Related, It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketResult { Ticket = kit.Ticket });
+
+        // Act
+        await kit.Controller.Link("t1", record, TicketLinkKinds.Related, null);
+
+        // Assert
+        kit.Tickets.Verify(
+            service => service.LinkAsync("t1", It.IsAny<RecordRef>(), It.IsAny<string>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()),
+            isLinked ? Times.Once() : Times.Never());
     }
 
     // A ticket with one protected item, and a password check that answers as asked.

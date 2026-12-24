@@ -1,7 +1,7 @@
 ---
 sidebar_label: Agentic Commerce
 title: Agentic Commerce
-description: Sell through AI agents with the Universal Commerce Protocol (UCP), the Agentic Commerce Protocol (ACP) and the AP2 mandates extension, on the store's own checkout, and publish the products in the feeds agent platforms read.
+description: "Sell through AI agents with UCP, ACP and AP2 on the store's own checkout, and publish product feeds that agent platforms read."
 user_manual:
   - user-manual/commerce/ai-agents
   - user-manual/commerce/product-listings
@@ -443,11 +443,11 @@ When the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`), P
 | `addToStoreCart` | Adds an item (`id`, `quantity` 1 by default) to the caller's own storefront cart, with the same rules as the store's add to cart button, and returns the cart. |
 | `getStoreCart` | Returns the caller's own storefront cart: each item with its item id, quantity, price and any problem, the subtotal, and `cart_url`, the cart page. |
 
-The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in user's checkout is theirs. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
+The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in caller's checkout is theirs. The caller is the one the AI tools see (`AIToolCallerPrincipal`): on a phone call or a text conversation the customer is a visitor, even when a staff member's request starts the turn, so the checkout is never the staff member's. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
 
-The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need a visitor's request, so they answer with a message when they run elsewhere, and they don't start a guest's cart over a chat connection, which can't set the cookie.
+The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need the caller's own request, so they answer with a message when they run elsewhere or when the request belongs to someone other than the caller (such as a staff member's request, or a provider's webhook, that runs a phone customer's turn; a visitor's request is the caller's only when it is the same request the turn came from). Over WebMCP the request comes from the page the shopper has open, so the tools use that shopper's cart, signed in or not. They don't start a guest's cart over a chat connection, which can't set the cookie.
 
-The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers, and give the **Anonymous** role **Access AI agent - Shop Agent** so visitors who are not signed in can use it. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
+The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers. The agent is open to anyone, so visitors who are not signed in can use it without a permission of its own. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
 
 All five tools declare that anyone may call them (`AnonymousSafe()`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 

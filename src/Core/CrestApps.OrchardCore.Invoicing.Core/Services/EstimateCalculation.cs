@@ -5,7 +5,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// Works out the amounts of an estimate (plan M10): the one-time totals of the one-time lines in the offer (with the
+/// Works out the amounts of an estimate: the one-time totals of the one-time lines in the offer (with the
 /// document's charges), the totals of its recurring lines per frequency, and the amount of each line the customer may
 /// still choose, so every line shows what it costs.
 /// </summary>

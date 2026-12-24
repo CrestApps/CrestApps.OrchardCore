@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.AspNetCore.Http;
@@ -101,12 +102,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -356,6 +352,17 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
             createdBy = entry.CreatedByName,
             removalDate = await ToLocalAsync(services, entry.RetainUntilUtc),
             error = entry.Status == ChildTenantStatus.Failed ? entry.Error : null,
+            suspension = info.Suspension is { } suspension
+                ? new
+                {
+                    suspendedBy = suspension.ByName,
+                    suspendedAt = await ToLocalAsync(services, suspension.SuspendedUtc),
+                    reason = suspension.Reason,
+                    keptSuspendedBy = suspension.HeldByName,
+                    keptSuspendedReason = suspension.HoldReason,
+                    canBeResumedByWorkflow = suspension.CanBeLiftedByAutomation,
+                }
+                : null,
         };
     }
 

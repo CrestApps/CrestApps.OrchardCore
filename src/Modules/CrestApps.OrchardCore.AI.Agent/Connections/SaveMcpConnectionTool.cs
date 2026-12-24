@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -164,13 +165,13 @@ public sealed class SaveMcpConnectionTool : AIFunction
                     : ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId));
             }
 
-            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, stored.Endpoint?.ToString(), endpoint.ToString()))
+            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, RemoteAuthFields.From(connection, stored).Secrets, stored.Endpoint?.ToString(), endpoint.ToString()))
             {
                 return $"Nothing was saved: the connection stores credentials, and moving it to another host would send them there. Change the address on the admin page, where the credentials are entered again: {ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId)}";
             }
         }
 
-        var fields = RemoteAuthFields.From(stored);
+        var fields = RemoteAuthFields.From(connection, stored);
         var auth = RemoteConnectionAuth.Apply(arguments, fields, isNew);
 
         if (auth.Error is not null)
@@ -214,7 +215,7 @@ public sealed class SaveMcpConnectionTool : AIFunction
         }
 
         var metadata = new SseMcpConnectionMetadata { Endpoint = endpoint };
-        fields.WriteTo(metadata);
+        fields.WriteTo(connection, metadata);
 
         if (hasTitle)
         {
@@ -222,6 +223,12 @@ public sealed class SaveMcpConnectionTool : AIFunction
         }
 
         connection.Put(metadata);
+
+        if (!isNew && !CredentialDestination.IsSameServer(stored.Endpoint?.ToString(), endpoint?.ToString()))
+        {
+            // The tools were accepted from the previous server; those of the new one have to be reviewed.
+            connection.Properties.Remove(nameof(McpConnectionToolPins));
+        }
 
         var validation = await manager.ValidateAsync(connection, cancellationToken);
 
@@ -249,7 +256,7 @@ public sealed class SaveMcpConnectionTool : AIFunction
             transport = connection.Source,
             endpoint = metadata.Endpoint?.ToString(),
             changed = isNew ? null : changes,
-            authentication = RemoteConnectionAuth.Describe(metadata),
+            authentication = RemoteConnectionAuth.Describe(connection, metadata),
             editPath = ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId),
             note = isNew
                 ? "The connection was created with anonymous access. If the server needs a key or other credential, a person enters it on the editPath page. Tick the connection on a profile's Capabilities tab to use its tools."

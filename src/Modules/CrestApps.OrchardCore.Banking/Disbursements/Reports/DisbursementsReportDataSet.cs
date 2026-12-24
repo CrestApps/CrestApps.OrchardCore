@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Indexes;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
@@ -50,7 +51,7 @@ public sealed class DisbursementsReportDataSet : IndexedReportDataSet<Disburseme
         AddField("ItemId", S["ID"], DataFieldType.Text, record => record.ItemId, group).Identifier();
         AddField("PayeeName", S["Payee"], DataFieldType.Text, record => record.PayeeName, group);
         AddField("IsBusinessPayee", S["Business payee"], DataFieldType.Boolean, record => record.IsBusinessPayee, group);
-        AddField("Amount", S["Amount"], DataFieldType.Decimal, record => record.Amount, group);
+        AddField("Amount", S["Amount"], DataFieldType.Decimal, record => AccountCheckAmounts.Visible(record.SourceKind, record.Amount), group);
         AddField("Currency", S["Currency"], DataFieldType.Text, record => record.Currency, group);
         AddField("Method", S["Method"], DataFieldType.Text, record => record.Method, group);
         AddField("Provider", S["Provider"], DataFieldType.Text, record => record.Provider, group);

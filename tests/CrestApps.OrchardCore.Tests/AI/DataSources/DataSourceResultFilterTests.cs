@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Infrastructure.Indexing.DataSources;
 using CrestApps.Core.Infrastructure.Indexing.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.DataSources;
 using CrestApps.OrchardCore.AI.DataSources;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.AI.DataSources;
@@ -107,6 +110,41 @@ public sealed class DataSourceResultFilterTests
     public void AIDataSources_RunsTheDecorationAfterTheProviderStartups()
     {
         Assert.True(new ResultFiltersStartup().Order > 0);
+    }
+
+    [Fact]
+    public async Task TheFilters_GetTheCallerTheAIWorksFor_NotTheStaffMemberOfTheRequest()
+    {
+        // Arrange
+        var staff = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "staff")], "Test"));
+        var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = staff } };
+        var userAccessor = new UserAccessor(httpContextAccessor);
+        var filter = new RecordingFilter();
+        var manager = new FilteringDataSourceContentManager(new RecordingContentManager(Results(2)), [filter], httpContextAccessor, new AIDataSourceResultFilterOptions(), userAccessor);
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // Act
+        await manager.SearchAsync(new IndexInfo(), [1f], "ds", 1, cancellationToken: TestContext.Current.CancellationToken);
+
+        using (userAccessor.BeginScope(visitor))
+        {
+            await manager.SearchAsync(new IndexInfo(), [1f], "ds", 1, cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        Assert.Equal([staff, visitor], filter.Users);
+    }
+
+    private sealed class RecordingFilter : IAIDataSourceResultFilter
+    {
+        public List<ClaimsPrincipal> Users { get; } = [];
+
+        public Task<IReadOnlyList<DataSourceSearchResult>> FilterAsync(AIDataSourceResultFilterContext context, IReadOnlyList<DataSourceSearchResult> results)
+        {
+            Users.Add(context.User);
+
+            return Task.FromResult(results);
+        }
     }
 
     private static List<DataSourceSearchResult> Results(int count)

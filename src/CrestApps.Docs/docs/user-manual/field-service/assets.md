@@ -1,7 +1,7 @@
 ---
 sidebar_label: Assets
 title: Assets
-description: "Keep the equipment, vehicles, tools and customer units you service or use, with their types, parts, warranty and meter readings, and book vehicles and equipment so they can't be double-booked."
+description: "Keep equipment, vehicles and customer units with types, parts, warranty and meters, and book them without double booking."
 technical_manual:
   - modules/assets
 ---

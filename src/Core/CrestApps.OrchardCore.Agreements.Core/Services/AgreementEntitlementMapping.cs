@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.Agreements.Models;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
@@ -60,6 +61,89 @@ public static class AgreementEntitlementMapping
             && entitlement.Period == expected.Period
             && (entitlement.Rollover?.Mode ?? RolloverMode.None) == RolloverMode.None
             && entitlement.TopUp is null
+            && entitlement.From is null
             && entitlement.Purchases is not { Count: > 0 };
     }
+
+    /// <summary>
+    /// Tells whether an agreement covers hours, whether by its earlier hours or by its entitlements.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool CoversHours(Agreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        return AgreementBalanceService.EntitlementsOf(agreement).Any(entitlement => entitlement.Kind == EntitlementKind.Hours);
+    }
+
+    /// <summary>
+    /// Keeps one source of an agreement's hours when it changes: a change of the earlier hours changes the entitlement
+    /// that is their copy, and an agreement whose entitlements say more than its hours, or that lost its last one, has no
+    /// earlier hours any more. Doing it twice changes nothing more.
+    /// </summary>
+    /// <param name="agreement">The agreement, changed.</param>
+    /// <param name="stored">The agreement as it is stored; <see langword="null"/> for a new one.</param>
+    /// <returns><see langword="false"/> when only the earlier hours were changed though the entitlements say what the
+    /// agreement covers, so the change would do nothing.</returns>
+    public static bool KeepOneSource(Agreement agreement, Agreement stored)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        agreement.Hours ??= new AgreementHours();
+        agreement.Entitlements ??= [];
+
+        var hoursChanged = stored is not null && !SameHours(agreement.Hours, stored.Hours);
+
+        if (agreement.Entitlements.Count == 0)
+        {
+            if (stored?.Entitlements is { Count: > 0 } && !hoursChanged)
+            {
+                ClearHours(agreement);
+            }
+
+            return true;
+        }
+
+        if (agreement.Hours.Kind == AgreementHoursKind.None && !hoursChanged || IsHoursCopy(agreement))
+        {
+            return true;
+        }
+
+        var entitlementsChanged = stored is null || !SameLines(agreement.Entitlements, stored.Entitlements);
+
+        if (hoursChanged && !entitlementsChanged)
+        {
+            if (!IsHoursCopy(stored))
+            {
+                return agreement.Hours.Kind == AgreementHoursKind.None;
+            }
+
+            if (FromHours(agreement.Hours, agreement.Entitlements[0].Id) is not { } copy)
+            {
+                agreement.Entitlements = [];
+
+                return true;
+            }
+
+            agreement.Entitlements[0].Amount = copy.Amount;
+            agreement.Entitlements[0].Period = copy.Period;
+
+            return true;
+        }
+
+        ClearHours(agreement);
+
+        return true;
+    }
+
+    private static void ClearHours(Agreement agreement)
+        => agreement.Hours = new AgreementHours { RoundingMinutes = agreement.Hours.RoundingMinutes };
+
+    private static bool SameHours(AgreementHours first, AgreementHours second)
+        => (first?.Kind ?? AgreementHoursKind.None) == (second?.Kind ?? AgreementHoursKind.None)
+            && (first is null || first.Kind == AgreementHoursKind.None || first.Hours == second.Hours);
+
+    private static bool SameLines(List<AgreementEntitlement> first, List<AgreementEntitlement> second)
+        => string.Equals(JsonSerializer.Serialize(first), JsonSerializer.Serialize(second ?? []), StringComparison.Ordinal);
 }

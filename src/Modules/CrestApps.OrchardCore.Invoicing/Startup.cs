@@ -45,6 +45,7 @@ using OrchardCore.Recipes;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Workflows.Helpers;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 
@@ -65,7 +66,7 @@ public sealed class Startup : StartupBase
         // The Taxation module, which Invoicing depends on, sets the taxes of a document's lines from its rules.
         services.AddDocumentTaxProvider<TaxationDocumentTaxProvider>();
         services.AddScoped<DocumentLinesEditorContext>();
-        services.AddScoped<EstimateConversionTargetNames>();
+        services.AddScoped<InvoicePaymentStates>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
         services
@@ -75,6 +76,7 @@ public sealed class Startup : StartupBase
             .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, InvoicingPersonalDataContributor>()
             .AddIndexProvider<InvoiceIndexProvider>()
             .AddIndexProvider<CreditNoteIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
             .AddScoped<IInvoiceAccessService, InvoiceAccessService>()
@@ -92,7 +94,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICheckoutReferenceDescriber, InvoiceCheckoutReferenceDescriber>();
 
         // Each document kind has its own template, and each e-mail kind its own message a site can change. The sender is
-        // registered here too: without a storefront feature nothing else adds it, and the invoice sender needs it.
+        // registered here too: the pages of invoices and estimates need it, and on a site without a store nothing else adds it.
         services
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Invoice, _invoiceKindTitle)
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.CreditNote, _creditNoteKindTitle)
@@ -285,6 +287,9 @@ public sealed class DeploymentStartup : StartupBase
         services.AddDeployment<InvoicesDeploymentSource, InvoicesDeploymentStep>();
         services.AddDisplayDriver<DeploymentStep, InvoicesDeploymentStepDisplayDriver>();
         services.AddDeployment<CreditNotesDeploymentSource, CreditNotesDeploymentStep, SummaryDeploymentStepDisplayDriver<CreditNotesDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<InvoicingSettings, DeploymentStartup>(
+            S => S["Invoicing settings"],
+            S => S["What a new invoice starts with: its payment term, currency, texts and whether customers may pay part of it."]);
     }
 }
 

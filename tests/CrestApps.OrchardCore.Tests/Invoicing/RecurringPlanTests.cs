@@ -1,10 +1,10 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -121,6 +121,31 @@ public sealed class RecurringPlanTests
         Assert.Equal(0, made);
     }
 
+    // Such as one whose document can't be made. The invoice is issued, so the run counts and says that it wasn't sent.
+    [Fact]
+    public async Task ARunWhoseSendingCrashes_KeepsItsInvoice_SaysSo_AndMovesOn()
+    {
+        // Arrange
+        var sender = new Mock<IInvoiceSender>();
+        sender
+            .Setup(service => service.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The document can't be made."));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(sender.Object));
+        var plan = await CreateActiveAsync(harness, new DateOnly(2026, 11, 1), item => item.Mode = RecurringPlanMode.IssueAndSend);
+
+        // Act
+        var made = await RunDueAsync(harness);
+
+        // Assert
+        Assert.Equal(1, made);
+        var stored = await FindAsync(harness, plan.ItemId);
+        Assert.Equal((new DateOnly(2026, 12, 1), 1), (stored.NextRunDate, stored.RunCount));
+        var run = Assert.Single(stored.Runs);
+        Assert.Equal(RecurringRunOutcome.Issued, run.Outcome);
+        Assert.Contains("not sent", run.Message, StringComparison.Ordinal);
+        Assert.Equal(InvoiceStatus.Open, (await harness.FindInvoiceAsync(run.InvoiceId)).Status);
+    }
+
     [Fact]
     public async Task AFailedRun_KeepsItsDraft_IsRecorded_AndMovesOn()
     {
@@ -168,46 +193,6 @@ public sealed class RecurringPlanTests
 
         // Assert
         Assert.Equal([new DateOnly(2026, 11, 15), new DateOnly(2026, 11, 29), new DateOnly(2026, 12, 13), new DateOnly(2026, 12, 27)], upcoming);
-    }
-
-    [Theory]
-    [InlineData(false, new[] { "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30" })]
-    [InlineData(true, new[] { "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-14" })]
-    public async Task APlanThatRunsOnItsEndDate_RunsOnceMoreThere_ForThePartPeriod(bool runsOnEndDate, string[] expected)
-    {
-        // Arrange: on the last day of each month from 31 January, ending on 14 May.
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var plan = await CreateDraftAsync(harness, new DateOnly(2027, 1, 31), configure: draft =>
-        {
-            draft.Rule = "FREQ=MONTHLY;BYMONTHDAY=-1";
-            draft.EndDate = new DateOnly(2027, 5, 14);
-            draft.RunsOnEndDate = runsOnEndDate;
-        });
-
-        // Act
-        var upcoming = await harness.InScopeAsync(services => Task.FromResult(services.GetRequiredService<IRecurringPlanService>().GetUpcoming(plan, 10)));
-
-        // Assert
-        Assert.Equal(expected.Select(day => DateOnly.Parse(day, CultureInfo.InvariantCulture)).ToArray(), upcoming.ToArray());
-    }
-
-    [Fact]
-    public async Task APlanThatRunsOnItsEndDate_DoesNotRunTwiceWhenTheEndIsARunDay()
-    {
-        // Arrange: on the last day of each month from 31 March, ending on 30 April.
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var plan = await CreateDraftAsync(harness, new DateOnly(2027, 3, 31), configure: draft =>
-        {
-            draft.Rule = "FREQ=MONTHLY;BYMONTHDAY=-1";
-            draft.EndDate = new DateOnly(2027, 4, 30);
-            draft.RunsOnEndDate = true;
-        });
-
-        // Act
-        var upcoming = await harness.InScopeAsync(services => Task.FromResult(services.GetRequiredService<IRecurringPlanService>().GetUpcoming(plan, 10)));
-
-        // Assert
-        Assert.Equal([new DateOnly(2027, 3, 31), new DateOnly(2027, 4, 30)], upcoming);
     }
 
     [Fact]

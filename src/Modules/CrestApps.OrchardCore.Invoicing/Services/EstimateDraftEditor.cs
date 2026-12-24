@@ -35,7 +35,6 @@ internal static class EstimateDraftEditor
         model.Terms = estimate.Terms;
         model.Footer = estimate.Footer;
         model.InternalNote = estimate.InternalNote;
-        model.OpportunityId = estimate.OpportunityId;
         model.Totals = estimate.Totals;
         model.Taxes = estimate.Taxes ?? [];
 
@@ -59,6 +58,7 @@ internal static class EstimateDraftEditor
             row.WorkRoleId = options.WorkRoleId;
             row.TimeStageId = options.TimeStageId;
             row.UnitCost = options.UnitCost;
+            row.IsCounted = options.Recurrence?.IsCounted ?? false;
             row.ConversionTarget = options.ConversionTarget;
         }
     }
@@ -74,6 +74,12 @@ internal static class EstimateDraftEditor
 
         estimate.BillTo ??= new DocumentParty();
         estimate.BillTo.Party = PartyRef.TryParse(model.BillTo?.Trim(), out var party) ? party : default;
+        if (!string.Equals(estimate.BillTo.Contact?.Email, Clean(model.ContactEmail), StringComparison.OrdinalIgnoreCase))
+        {
+            // Someone else, whom the store chose to bill.
+            estimate.BillTo.ContactOnlyReceives = false;
+        }
+
         estimate.BillTo.Contact = (estimate.BillTo.Contact ?? new ContactInfo()) with
         {
             Name = Clean(model.ContactName),
@@ -93,7 +99,6 @@ internal static class EstimateDraftEditor
         estimate.Terms = Clean(model.Terms);
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
-        estimate.OpportunityId = Clean(model.OpportunityId);
 
         InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) => ApplyOptions(row, line, canSeeCost));
     }
@@ -108,7 +113,12 @@ internal static class EstimateDraftEditor
         options.Selected = !row.Optional || row.Selected;
         options.UnitCost = line.HasAmount ? cost : null;
         options.Recurrence = line.Kind == DocumentLineKind.Recurring
-            ? new EstimateRecurrence { Frequency = row.Frequency ?? EstimateRecurringFrequency.Month, TermMonths = row.TermMonths is > 0 ? row.TermMonths : null }
+            ? new EstimateRecurrence
+            {
+                Frequency = row.Frequency ?? EstimateRecurringFrequency.Month,
+                TermMonths = row.TermMonths is > 0 ? row.TermMonths : null,
+                IsCounted = line.EstimateOptions?.Recurrence?.IsCounted ?? false,
+            }
             : null;
         options.WorkRoleId = line.Kind == DocumentLineKind.Labor ? Clean(row.WorkRoleId) : null;
         options.TimeStageId = line.Kind == DocumentLineKind.Labor ? Clean(row.TimeStageId) : null;
