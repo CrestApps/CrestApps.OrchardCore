@@ -1,9 +1,14 @@
 /*
  * The line items editor: compact, aligned columns when the editor is wide, and one stacked card per line when it is
  * narrow (decided by the editor's own width, so it works beside the admin menu and on a phone alike).
+ *
+ * The script measures the width and sets .document-lines-narrow. It is not a container query on purpose: the card the
+ * editor is in is a <fieldset>, and Chromium does not draw the content of a size container (container-type) inside a
+ * fieldset when the page arrives in parts, so the lines would be missing on a slow connection or server.
  */
 .document-lines-card {
-  container-type: inline-size;
+  /* The lines never widen the card, or it would never be narrow. */
+  contain: inline-size;
 }
 
 .document-lines {
@@ -102,74 +107,72 @@
 }
 
 /* Narrow: one card per line, its fields labelled. */
-@container (max-width: 52rem) {
-  .document-lines colgroup,
-  .document-lines thead {
-    display: none;
-  }
+.document-lines-narrow .document-lines colgroup,
+.document-lines-narrow .document-lines thead {
+  display: none;
+}
 
-  .document-lines,
-  .document-lines tbody,
-  .document-lines tfoot {
-    display: block;
-  }
+.document-lines-narrow .document-lines,
+.document-lines-narrow .document-lines tbody,
+.document-lines-narrow .document-lines tfoot {
+  display: block;
+}
 
-  .document-lines tbody tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    gap: 0.25rem 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border-bottom: var(--bs-border-width) solid var(--bs-border-color);
-  }
+.document-lines-narrow .document-lines tbody tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+}
 
-  .document-lines tbody td {
-    display: block;
-    border: 0;
-    padding: 0;
-  }
+.document-lines-narrow .document-lines tbody td {
+  display: block;
+  border: 0;
+  padding: 0;
+}
 
-  .document-lines tbody td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 0.75em;
-    color: var(--bs-secondary-color);
-  }
+.document-lines-narrow .document-lines tbody td[data-label]::before {
+  content: attr(data-label);
+  display: block;
+  font-size: 0.75em;
+  color: var(--bs-secondary-color);
+}
 
-  .document-lines tbody td.document-line-description {
-    grid-column: 1 / 4;
-    grid-row: 1;
-  }
+.document-lines-narrow .document-lines tbody td.document-line-description {
+  grid-column: 1 / 4;
+  grid-row: 1;
+}
 
-  .document-lines tbody td.document-line-move {
-    grid-column: 4;
-    grid-row: 1 / 3;
-  }
+.document-lines-narrow .document-lines tbody td.document-line-move {
+  grid-column: 4;
+  grid-row: 1 / 3;
+}
 
-  .document-lines tbody td.document-line-remove {
-    grid-column: 4;
-    grid-row: 3;
-    text-align: center;
-  }
+.document-lines-narrow .document-lines tbody td.document-line-remove {
+  grid-column: 4;
+  grid-row: 3;
+  text-align: center;
+}
 
-  .document-lines tbody td.document-line-amount {
-    padding-top: 0;
-  }
+.document-lines-narrow .document-lines tbody td.document-line-amount {
+  padding-top: 0;
+}
 
-  .document-lines tfoot tr {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.25rem 0.75rem;
-  }
+.document-lines-narrow .document-lines tfoot tr {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0.75rem;
+}
 
-  .document-lines tfoot th,
-  .document-lines tfoot td {
-    border: 0;
-    padding: 0;
-  }
+.document-lines-narrow .document-lines tfoot th,
+.document-lines-narrow .document-lines tfoot td {
+  border: 0;
+  padding: 0;
+}
 
-  .document-lines tfoot td:empty {
-    display: none;
-  }
+.document-lines-narrow .document-lines tfoot td:empty {
+  display: none;
 }
 
 /* A recurring line of an estimate has a total of its own, so its amount is set apart from the one-time ones. */

@@ -118,6 +118,12 @@
     return hasAmount(kind) && kind !== 'Recurring';
   }
 
+  // Whether the editor is too narrow for a row of columns, so each line is stacked: 52 times the page's font size, or less.
+  // An editor without a width yet, as in a closed tab, is not narrow.
+  function isNarrow(width, fontSize) {
+    return width > 0 && width <= 52 * fontSize;
+  }
+
   globalThis.CrestAppsDocumentLines = {
     parseAmount: parseAmount,
     lineAmount: lineAmount,
@@ -127,10 +133,27 @@
     move: move,
     hasAmount: hasAmount,
     isOneTime: isOneTime,
+    isNarrow: isNarrow,
   };
 
   if (typeof document === 'undefined' || !document.querySelectorAll) {
     return;
+  }
+
+  // Stacks the lines while the editor is narrow. The style sheet says why this is not a container query.
+  function fitToWidth(editor) {
+    function fit() {
+      var width = editor.clientWidth;
+
+      if (width > 0) {
+        editor.classList.toggle('document-lines-narrow', isNarrow(width, parseFloat(getComputedStyle(document.documentElement).fontSize)));
+      }
+    }
+
+    fit();
+
+    // The next frame, because stacking the lines resizes the editor again.
+    new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(editor);
   }
 
   function setUp(editor) {
@@ -463,6 +486,7 @@
       }
     });
 
+    fitToWidth(editor);
     rows().forEach(showKind);
     update();
   }

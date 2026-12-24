@@ -111,3 +111,15 @@ describe('isOneTime', () => {
         expect(['Item', 'Time', 'Fee', 'Recurring', 'Section', 'Text'].map(kind => lines.isOneTime(kind))).toEqual([true, true, true, false, false, false]);
     });
 });
+
+describe('isNarrow', () => {
+    it('stacks the lines up to 52 times the font size of the page', () => {
+        expect(lines.isNarrow(832, 16)).toBe(true);
+        expect(lines.isNarrow(833, 16)).toBe(false);
+        expect(lines.isNarrow(833, 20)).toBe(true);
+    });
+
+    it('says nothing of an editor without a width yet', () => {
+        expect(lines.isNarrow(0, 16)).toBe(false);
+    });
+});
