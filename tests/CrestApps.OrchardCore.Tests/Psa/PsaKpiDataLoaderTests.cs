@@ -78,7 +78,8 @@ public sealed class PsaKpiDataLoaderTests
     [Fact]
     public async Task LoadAsync_ALineAgreementBillingInvoiced_BelongsToItsAgreementAndProject()
     {
-        // Arrange: an invoice of a monthly line and of the milestone due on a task of the agreement's project, with tax.
+        // Arrange: an invoice of a monthly line, of the milestone due on a task of the agreement's project and of a line
+        // that isn't an agreement's.
         var dataSource = new CountingDataSource();
         dataSource.Tables["Invoices"] = (["ItemId", "Status", "Currency", "IssueDate", "Total", "AmountDue"], [["inv-1", "Open", "USD", new DateTime(2026, 11, 5), 660m, 660m]]);
         dataSource.Tables["InvoiceLines"] = (
@@ -86,6 +87,7 @@ public sealed class PsaKpiDataLoaderTests
             [
                 ["inv-1", "Agreement", "agr-1|line:l1:2026-11-01", 100m, 0m],
                 ["inv-1", "Agreement", "agr-1|milestone:m-1", 550m, 50m],
+                ["inv-1", "charges:TimeEntry", "agr-1|other", 40m, 0m],
             ]);
         dataSource.Tables["Projects"] = (["ProjectId", "AgreementId"], [["p-0", "agr-0"], ["p-1", "agr-1"]]);
         dataSource.Tables["ProjectTasks"] = (["TaskId", "ProjectId", "Number"], [["t-0", "p-0", "T-1"], ["t-1", "p-1", "T-1"]]);
@@ -102,7 +104,7 @@ public sealed class PsaKpiDataLoaderTests
         // Act
         var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
 
-        // Assert: the rest of the total, the tax, is a line of its own.
+        // Assert: the rest of the total is a line of its own.
         Assert.Equal(
             [
                 new KpiInvoiceLine("Agreement:agr-1|line:l1:2026-11-01", "agr-1", null, 100m),

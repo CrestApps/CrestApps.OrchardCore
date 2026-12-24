@@ -14,6 +14,8 @@ using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
@@ -107,7 +109,19 @@ public sealed class ProjectsWorkflowTests
 
         Assert.Equal((2500m, "acc-ms"), (line.Quantity * line.UnitPrice, invoice.BillTo.Party.Id));
         Assert.Equal((MilestoneStatus.Billed, invoice.ItemId), (agreement.Milestones[0].Status, agreement.Milestones[0].BillableItemId));
-        Assert.NotNull(projectId);
+
+        // The KPIs count the line as revenue of the agreement and as billed on the project.
+        var kpiLine = await _host.InTenantAsync(tenant, async services =>
+        {
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var admin = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
+            var today = DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow);
+            var data = await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(admin, new KpiPeriod(today.AddDays(-1), today.AddDays(1)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+
+            return Assert.Single(data.Invoices.SelectMany(loaded => loaded.Lines), loaded => loaded.Agreement == agreementId);
+        });
+
+        Assert.Equal((projectId, 2500m), (kpiLine.Project, kpiLine.Amount));
     }
 
     [Fact]

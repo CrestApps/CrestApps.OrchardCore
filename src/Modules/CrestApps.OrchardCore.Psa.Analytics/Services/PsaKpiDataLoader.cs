@@ -384,16 +384,15 @@ public sealed class PsaKpiDataLoader
     // and its charge (agreement|charge). A milestone's charge belongs to the project of the task the milestone is due on.
     private async Task<ILookup<string, AgreementLine>> ReadAgreementLinesAsync(PsaKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> projects, IReadOnlyList<KpiRow> projectTasks, CancellationToken cancellationToken)
     {
-        var condition = new DataCondition
-        {
-            Field = "SourceType",
-            Operator = DataFilterOperator.Equals,
-            Values = [AgreementsConstants.RecordKind],
-        };
         var lines = new List<AgreementLine>();
 
-        foreach (var row in await ReadAsync(data, "Invoicing", "InvoiceLines", user, [condition], cancellationToken))
+        foreach (var row in await ReadAsync(data, "Invoicing", "InvoiceLines", user, [], cancellationToken))
         {
+            if (!string.Equals(row.Text("SourceType"), AgreementsConstants.RecordKind, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             var source = row.Text("SourceId") ?? string.Empty;
             var separator = source.IndexOf('|', StringComparison.Ordinal);
 
