@@ -8,7 +8,7 @@ public static class WebMcpCdn
     /// <summary>
     /// The version of <c>@crestapps/webmcp</c> the resource manifests use. It must match the module's package.json.
     /// </summary>
-    public const string Version = "2.0.0-preview.298";
+    public const string Version = "2.0.0-preview.303";
 
     /// <summary>
     /// The URL of the package's <c>dist</c> folder, ending with a slash.

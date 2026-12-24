@@ -15,7 +15,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
@@ -53,15 +52,10 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     protected override async Task<bool> AuthorizeAsync(IServiceProvider services, ChatInteraction interaction)
     {
         var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var httpContext = Context.GetHttpContext();
 
-        return await authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.EditChatInteractions, interaction);
-    }
-
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        return await authorizationService.AuthorizeAsync(Context.User, AIPermissions.EditChatInteractions, interaction);
     }
 
     protected override string GenerateId()

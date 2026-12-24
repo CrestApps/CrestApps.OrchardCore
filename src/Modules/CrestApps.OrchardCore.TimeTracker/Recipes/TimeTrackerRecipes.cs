@@ -232,21 +232,19 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 /// <summary>
 /// Exports the categories and stages, and the entries of the last days when asked.
 /// </summary>
-public sealed class TimeTrackerDeploymentStep : DeploymentStep
+public sealed class TimeTrackerDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time stages, categories and entries");
 
     /// <inheritdoc/>
-    public override string Name => TimeTrackerConstants.RecipeStepName;
+    public static string Name => TimeTrackerConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether the entries are exported too.
@@ -282,7 +280,7 @@ internal sealed class TimeTrackerDeploymentSource : DeploymentSourceBase<TimeTra
         var stageNames = stages.ToDictionary(item => item.ItemId, item => item.Name, StringComparer.Ordinal);
         var node = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TimeTrackerDeploymentStep.Name,
             ["Categories"] = new JsonArray([.. categories.Select(item => new JsonObject
             {
                 ["ItemId"] = item.ItemId,

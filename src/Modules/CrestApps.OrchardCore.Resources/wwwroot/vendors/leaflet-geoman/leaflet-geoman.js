@@ -1605,6 +1605,18 @@
     }
   });
 
+  // node_modules/.pnpm/lodash@4.18.1/node_modules/lodash/mergeWith.js
+  var require_mergeWith = __commonJS({
+    "node_modules/.pnpm/lodash@4.18.1/node_modules/lodash/mergeWith.js"(exports, module) {
+      var baseMerge = require_baseMerge();
+      var createAssigner = require_createAssigner();
+      var mergeWith2 = createAssigner(function(object, source, srcIndex, customizer) {
+        baseMerge(object, source, srcIndex, customizer);
+      });
+      module.exports = mergeWith2;
+    }
+  });
+
   // node_modules/.pnpm/lodash@4.18.1/node_modules/lodash/isSymbol.js
   var require_isSymbol = __commonJS({
     "node_modules/.pnpm/lodash@4.18.1/node_modules/lodash/isSymbol.js"(exports, module) {
@@ -2133,7 +2145,7 @@
   // package.json
   var package_default = {
     name: "@geoman-io/leaflet-geoman-free",
-    version: "2.20.8",
+    version: "2.20.9",
     description: "A Leaflet Plugin For Editing Geometry Layers in Leaflet 1.0",
     keywords: [
       "leaflet",
@@ -2240,6 +2252,7 @@
 
   // src/js/L.PM.Map.ts
   var import_merge2 = __toESM(require_merge());
+  var import_mergeWith = __toESM(require_mergeWith());
 
   // src/assets/translations/en.json
   var en_default = {
@@ -4749,7 +4762,7 @@
       lang = resolveLanguageCode(lang, translations_default);
       const oldLang = L.PM.activeLang;
       if (override) {
-        translations_default[lang] = (0, import_merge2.default)(translations_default[fallback], override);
+        translations_default[lang] = (0, import_merge2.default)({}, translations_default[fallback], override);
       }
       L.PM.activeLang = lang;
       this.map.pm.Toolbar.reinit();
@@ -4808,7 +4821,11 @@
       return this.globalOptions;
     },
     setGlobalOptions(o) {
-      const options = (0, import_merge2.default)(this.globalOptions, o);
+      const options = (0, import_mergeWith.default)(
+        this.globalOptions,
+        o,
+        (_old, value) => Array.isArray(value) ? [...value] : void 0
+      );
       if (options.editable) {
         options.resizeableCircleMarker = options.editable;
         delete options.editable;
@@ -5158,27 +5175,28 @@
         L.DomEvent.disableClickPropagation(actionNode);
         L.DomEvent.on(actionNode, "click", L.DomEvent.stop);
         action._node = actionNode;
-        if (!button.disabled) {
-          if (action.onClick) {
-            const actionClick = (e) => {
-              e.preventDefault();
-              let btnName = "";
-              const { buttons } = this._map.pm.Toolbar;
-              for (const btn in buttons) {
-                if (buttons[btn]._button === button) {
-                  btnName = btn;
-                  break;
-                }
+        if (action.onClick) {
+          const fireActionClick = () => {
+            let btnName = "";
+            const { buttons } = this._map.pm.Toolbar;
+            for (const btn in buttons) {
+              if (buttons[btn]._button === button) {
+                btnName = btn;
+                break;
               }
-              this._fireActionClick(action, btnName, button);
-            };
-            L.DomEvent.addListener(actionNode, "click", actionClick, this);
-            L.DomEvent.addListener(actionNode, "click", action.onClick, this);
-            L.DomEvent.addListener(
-              actionNode,
-              "click",
-              () => this._updateActiveAction(button)
-            );
+            }
+            this._fireActionClick(action, btnName, button);
+          };
+          for (const listener of [
+            fireActionClick,
+            action.onClick,
+            () => this._updateActiveAction(button)
+          ]) {
+            L.DomEvent.on(actionNode, "click", (e) => {
+              if (!button.disabled || button.toggleStatus) {
+                listener.call(this, e);
+              }
+            });
           }
         }
         return action;
@@ -5196,10 +5214,8 @@
       }
       L.DomEvent.disableClickPropagation(newButton);
       L.DomEvent.on(newButton, "click", L.DomEvent.stop);
-      if (!button.disabled) {
-        L.DomEvent.addListener(newButton, "click", this._onBtnClick, this);
-        L.DomEvent.addListener(newButton, "click", this._triggerClick, this);
-      }
+      L.DomEvent.on(newButton, "click", this._onBtnClick, this);
+      L.DomEvent.on(newButton, "click", this._triggerClick, this);
       if (button.disabled) {
         L.DomUtil.addClass(newButton, "pm-disabled");
         newButton.setAttribute("aria-disabled", "true");
@@ -6222,7 +6238,7 @@
     },
     _getClosestLayerByPriority(layers, amount = 1) {
       layers = layers.sort(
-        (a, b) => a._leaflet_id - b._leaflet_id
+        (a, b) => L.Util.stamp(a.layer) - L.Util.stamp(b.layer)
       );
       const shapes = [
         "Marker",
@@ -14413,10 +14429,12 @@
       this._layers = this.getLayers();
       this._getMap();
       this._layers.forEach((layer) => this._initLayer(layer));
-      const addThrottle = (e) => {
-        if (e.layer._pmTempLayer) {
-          return;
+      const skipTempLayers = (handler) => (e) => {
+        if (!e.layer._pmTempLayer) {
+          handler(e);
         }
+      };
+      const addThrottle = () => {
         this._layers = this.getLayers();
         const _initLayers = this._layers.filter(
           (layer) => !layer.pm._parentLayerGroup || !(this._layerGroup._leaflet_id in layer.pm._parentLayerGroup)
@@ -14432,7 +14450,7 @@
       };
       this._layerGroup.on(
         "layeradd",
-        L.Util.throttle(addThrottle, 100, this),
+        skipTempLayers(L.Util.throttle(addThrottle, 100, this)),
         this
       );
       this._layerGroup.on(
@@ -14442,15 +14460,12 @@
         },
         this
       );
-      const removeThrottle = (e) => {
-        if (e.layer._pmTempLayer) {
-          return;
-        }
+      const removeThrottle = () => {
         this._layers = this.getLayers();
       };
       this._layerGroup.on(
         "layerremove",
-        L.Util.throttle(removeThrottle, 100, this),
+        skipTempLayers(L.Util.throttle(removeThrottle, 100, this)),
         this
       );
     },
@@ -16570,21 +16585,10 @@
           }
         }
       };
-      if (!layer._pmLastGroupFetch || !layer._pmLastGroupFetch.time || (/* @__PURE__ */ new Date()).getTime() - layer._pmLastGroupFetch.time > 1e3) {
-        loopThroughParents(layer);
-        layer._pmLastGroupFetch = {
-          time: (/* @__PURE__ */ new Date()).getTime(),
-          groups,
-          groupIds
-        };
-        return {
-          groupIds,
-          groups
-        };
-      }
+      loopThroughParents(layer);
       return {
-        groups: layer._pmLastGroupFetch.groups,
-        groupIds: layer._pmLastGroupFetch.groupIds
+        groupIds,
+        groups
       };
     },
     createGeodesicPolygon,

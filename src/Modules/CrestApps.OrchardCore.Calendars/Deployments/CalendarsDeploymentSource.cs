@@ -67,7 +67,7 @@ internal sealed class CalendarsDeploymentSource : DeploymentSourceBase<Calendars
 
         var stepNode = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = CalendarsDeploymentStep.Name,
             ["Calendars"] = calendars,
         };
 
