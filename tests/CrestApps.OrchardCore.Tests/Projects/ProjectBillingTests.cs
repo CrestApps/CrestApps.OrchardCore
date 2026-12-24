@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
@@ -9,13 +8,14 @@ using CrestApps.OrchardCore.Projects.TimeTracking;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Projects;
 
 /// <summary>
 /// Project billing and close blockers (WP09-T06): a project with time not approved yet doesn't close without a reason,
-/// and a milestone's billable item has one id whatever posts it.
+/// and neither does one whose billable milestones are not on an invoice.
 /// </summary>
 public sealed class ProjectBillingTests
 {
@@ -84,7 +84,6 @@ public sealed class ProjectBillingTests
 
         await using var kit = await ProjectsKit.CreateAsync(services => services
             .AddSingleton(agreements.Object)
-            .AddSingleton(Mock.Of<IBillableItemManager>())
             .AddProjectCloseCheck<ProjectUnbilledCloseCheck>());
         var project = await kit.AddProjectAsync(item =>
         {
@@ -109,17 +108,28 @@ public sealed class ProjectBillingTests
         Assert.False(refused.Succeeded);
     }
 
-    [Fact]
-    public void MilestoneItemId_SameForTheSameMilestone()
+    [Theory]
+    [InlineData(MilestoneStatus.Billable, 5000, 1)]
+    [InlineData(MilestoneStatus.Billable, 0, 0)]
+    [InlineData(MilestoneStatus.Billed, 5000, 0)]
+    public async Task Close_WaitsForABillableMilestoneToBeOnAnInvoice(MilestoneStatus status, int amount, int blocking)
     {
+        // Arrange
+        var milestone = new ProjectTask { ItemId = "task-1", DurationMinutes = 0, BillingTrigger = true, AchievedUtc = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc) };
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Agreement
+        {
+            ItemId = "agr-1",
+            Milestones = [new AgreementMilestone { Id = "am-1", Name = "Design", Amount = amount, Status = status, DueOn = ProjectTime.SourceRefOf(milestone.ItemId) }],
+        });
+        var localizer = new Mock<IStringLocalizer<ProjectUnbilledCloseCheck>>();
+        localizer.Setup(value => value[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] _) => new LocalizedString(name, name));
+        var check = new ProjectUnbilledCloseCheck(agreements.Object, localizer.Object);
+
         // Act
-        var first = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-1");
-        var again = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-1");
-        var other = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-2");
+        var blockers = await check.GetBlockersAsync(new Project { AgreementId = "agr-1", BillingMethod = ProjectBillingMethod.FixedPrice }, [milestone], TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(26, first.Length);
-        Assert.Equal(first, again);
-        Assert.NotEqual(first, other);
+        Assert.Equal(blocking, blockers.Sum(blocker => blocker.Count));
     }
 }

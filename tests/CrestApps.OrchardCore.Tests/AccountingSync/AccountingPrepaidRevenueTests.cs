@@ -2,7 +2,7 @@ using CrestApps.OrchardCore.AccountingSync;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.WorkQueues;

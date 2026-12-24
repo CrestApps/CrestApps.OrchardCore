@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -44,7 +44,7 @@ public sealed class QuoteToAgreementTests
             [
                 new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000m, EstimateOptions = new EstimateLineOptions { UnitCost = 37.13m } },
                 new DocumentLine { Id = "ups", Kind = DocumentLineKind.Item, Name = "Battery backup", Quantity = 1m, UnitPrice = 200m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false } },
-                new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services", Quantity = 0m, EstimateOptions = new EstimateLineOptions { ConversionTarget = AgreementsConstants.RecordKind } },
+                new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services", Quantity = 0m, EstimateOptions = new EstimateLineOptions { ConversionTarget = AgreementInvoicingConstants.DraftAgreementTarget } },
                 new DocumentLine { Id = "ws", Kind = DocumentLineKind.Recurring, Name = "Workstation support", Quantity = 10m, UnitPrice = 75m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence { TermMonths = 12 } } },
             ];
 
@@ -92,8 +92,8 @@ public sealed class QuoteToAgreementTests
         Assert.Contains("Battery backup", publicText, StringComparison.Ordinal);
         Assert.DoesNotContain("37.13", publicText, StringComparison.Ordinal);
         Assert.Contains("Accepted and signed by Pat Doe", signedText, StringComparison.Ordinal);
-        Assert.Contains("The estimate still says what was signed", detail, StringComparison.Ordinal);
-        Assert.Contains("Turned into Agreement", detail, StringComparison.Ordinal);
+        Assert.Contains("By Pat Doe", detail, StringComparison.Ordinal);
+        Assert.Contains("Turned into Draft Agreement", detail, StringComparison.Ordinal);
     }
 
     private async Task SignInAsync(IPage page)

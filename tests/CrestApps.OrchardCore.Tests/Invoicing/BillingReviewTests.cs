@@ -148,7 +148,7 @@ public sealed class BillingReviewTests
     [Fact]
     public async Task Overage_PerEntryAndPeriodTotal_OneHourBilledOnce()
     {
-        // Arrange: an agreement's November overage of 2 hours posted as a total (Agreements Billing), and the same two
+        // Arrange: an agreement's November overage of 2 hours posted as a total, and the same two
         // hours posted one entry at a time by time approval.
         await using var harness = await InvoicingTestHarness.CreateAsync();
         var total = await AddItemAsync(harness, "Overage November", 2m, 150m, new DateOnly(2026, 11, 30), item =>

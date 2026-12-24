@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing;
@@ -13,7 +14,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
 /// The conversion of an accepted estimate's recurring section into an agreement on a real tenant (WP07-T04): Invoicing
-/// calls the Agreements Billing target, and converting the same section twice, one after the other or at the same time,
+/// calls the Agreement Billing target, and converting the same section twice, one after the other or at the same time,
 /// makes one agreement.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -30,14 +31,14 @@ public sealed class EstimateConversionTests
     public async Task Convert_Twice_Once()
     {
         // Arrange: an accepted estimate whose recurring section names no target, so accepting converts nothing.
-        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, AgreementsConstants.Features.Billing);
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, AgreementInvoicingConstants.Features.Area);
         var estimateId = await AcceptedQuoteAsync(_host, tenant, conversionTarget: null);
 
         // Act: twice at the same time, then once more.
         var parallel = await Task.WhenAll(
-            _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementsConstants.RecordKind, TestContext.Current.CancellationToken)),
-            _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementsConstants.RecordKind, TestContext.Current.CancellationToken)));
-        var again = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementsConstants.RecordKind, TestContext.Current.CancellationToken));
+            _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementInvoicingConstants.DraftAgreementTarget, TestContext.Current.CancellationToken)),
+            _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementInvoicingConstants.DraftAgreementTarget, TestContext.Current.CancellationToken)));
+        var again = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementInvoicingConstants.DraftAgreementTarget, TestContext.Current.CancellationToken));
         var agreements = await AgreementsOfAsync(_host, tenant);
 
         // Assert
@@ -54,7 +55,7 @@ public sealed class EstimateConversionTests
     public async Task Convert_KeepsTheQuotesDiscounts()
     {
         // Arrange: workstation support at 10% off the line, and 5% off the whole quote.
-        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, AgreementsConstants.Features.Billing);
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, AgreementInvoicingConstants.Features.Area);
         var estimateId = await AcceptedQuoteAsync(_host, tenant, conversionTarget: null, estimate =>
         {
             estimate.Lines.Single(line => line.Id == "ws").DiscountPercent = 10m;
@@ -62,7 +63,7 @@ public sealed class EstimateConversionTests
         });
 
         // Act
-        var converted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementsConstants.RecordKind, TestContext.Current.CancellationToken));
+        var converted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementInvoicingConstants.DraftAgreementTarget, TestContext.Current.CancellationToken));
         var agreement = Assert.Single(await AgreementsOfAsync(_host, tenant));
 
         // Assert: 75.00 less 10% is 67.50 a workstation, as the quote's monthly total showed it; the quote's discount

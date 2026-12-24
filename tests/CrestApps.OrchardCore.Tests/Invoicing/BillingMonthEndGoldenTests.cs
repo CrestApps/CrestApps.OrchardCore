@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -29,7 +29,7 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 /// December month-end of 3 accounts, 5 agreements, 400 time entries and 20 expenses. The billable items are made from
 /// the input by the fixture's rules 1 to 3 (time through time approval's agreement cover, which reads each agreement's
 /// kind and its balances from the real balance service, and its posting calculator), all approved; billing
-/// review then posts them with the cut-off day of 28 December, grouped by each account's policy (Agreements Billing's
+/// review then posts them with the cut-off day of 28 December, grouped by each account's policy (Agreement Billing's
 /// per agreement, Projects Billing's per project, or the combined default). The drafts must be the fixture's 7 expected
 /// invoices, line for line, with no item posted twice and the 47 later items left waiting.
 /// </summary>
@@ -168,7 +168,7 @@ public sealed class BillingMonthEndGoldenTests
             [new FixtureUsage(agreements, timeEntries.Where(pair => pair.Billable).Select(pair => pair.Entry).ToList())],
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2027, 1, 2, 12, 0, 0, DateTimeKind.Utc)),
             NullLogger<AgreementBalanceService>.Instance);
-        var provider = new AgreementTimeCoverageProvider(manager.Object, balances);
+        var provider = new AgreementTimeCoverageProvider(manager.Object, balances, []);
         var coverage = new Dictionary<string, TimeChargeCoverage>(StringComparer.Ordinal);
 
         // As posting does: the billable entries charged to each agreement.

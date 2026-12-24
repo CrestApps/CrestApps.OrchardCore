@@ -76,7 +76,7 @@ internal static class PsaDataSetProbes
             new AgreementRecurringLinesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), [], services.GetRequiredService<IClock>(), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
 
         yield return new DataSetProbe("Agreements: amendments data set", AgreementAmendmentsDataSet.DataSetName, "AmendmentId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
-            new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
+            new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), Mock.Of<IAgreementAmendmentService>(), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
 
         yield return new DataSetProbe("Agreements: balances data set", AgreementBalancesDataSet.DataSetName, "EntitlementId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
             new AgreementBalancesDataSet(Session(services), Authorization(services), Balances(), services.GetRequiredService<IClock>(), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementBalancesDataSet>()));

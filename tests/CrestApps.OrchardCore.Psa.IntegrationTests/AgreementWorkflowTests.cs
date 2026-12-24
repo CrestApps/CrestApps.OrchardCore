@@ -1,8 +1,10 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
+using CrestApps.OrchardCore.Agreements.Invoicing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -73,7 +75,7 @@ public sealed class AgreementWorkflowTests
 
             return (onTicket, onProject, forNew);
         });
-        var topUp = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(managed.ItemId, (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(managed.ItemId, TestContext.Current.CancellationToken)).Entitlements[0].Id, cancellationToken: TestContext.Current.CancellationToken));
+        var topUp = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(managed.ItemId, (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(managed.ItemId, TestContext.Current.CancellationToken)).Entitlements[0].Id, "top-up-1", cancellationToken: TestContext.Current.CancellationToken));
         var renewed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(managed.ItemId, cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -85,7 +87,7 @@ public sealed class AgreementWorkflowTests
         Assert.True(topUp.Succeeded, string.Join(" ", topUp.Errors));
         Assert.Single(topUp.Agreement.Entitlements[0].Purchases);
         Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
-        Assert.Equal((2, AgreementStatus.Active, 78.75m), (renewed.Created.Version, renewed.Created.Status, renewed.Created.Additions[0].UnitPrice));
+        Assert.Equal((2, AgreementStatus.Active, 78.75m), (renewed.Created.VersionNumber, renewed.Created.Status, renewed.Created.Additions[0].UnitPrice));
         // Renewed before its end, it stays in force until then; the renewal starts the day after.
         Assert.Equal((AgreementStatus.Active, renewed.Created.ItemId), (renewed.Agreement.Status, renewed.Agreement.RenewedById));
         Assert.Equal(managed.EndDate.Value.AddDays(1), renewed.Created.StartDate);
@@ -136,10 +138,9 @@ public sealed class AgreementWorkflowTests
     [Fact]
     public async Task Activate_WithBilling_StoresTheAgreementOnceWithItsPlan()
     {
-        // Arrange: Billing syncs the recurring plan when an agreement turns active. Syncing inside the lifecycle's own
-        // unit of work once detached the agreement it saved next, which then stored a second copy of it.
-        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
-        var agreement = await AgreementBillingTests.CreateDraftAsync(_host, tenant);
+        // Arrange: Agreement Billing starts when an agreement turns active.
+        var tenant = await _host.CreateTenantAsync(AgreementInvoicingConstants.Features.Area);
+        var agreement = await CreateDraftAsync(tenant);
 
         // Act
         var activated = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate, TestContext.Current.CancellationToken));
@@ -154,27 +155,52 @@ public sealed class AgreementWorkflowTests
         Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
         Assert.Equal(1, copies);
         Assert.Equal(AgreementStatus.Active, stored.Status);
-        Assert.True(stored.TryGet<AgreementBillingState>(out var state) && state.RecurringPlans.Count == 1);
+        Assert.Single((await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().FindAsync(agreement.ItemId, TestContext.Current.CancellationToken))).Plans);
     }
 
     [Fact]
     public async Task W8_RecurringAgreementToInvoiceOncePerPeriod()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
-        var agreement = await AgreementBillingTests.CreateDraftAsync(_host, tenant);
+        var tenant = await _host.CreateTenantAsync(AgreementInvoicingConstants.Features.Area);
+        var agreement = await CreateDraftAsync(tenant);
 
         // Act
         await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate, TestContext.Current.CancellationToken));
-        var runDate = DateOnly.FromDateTime(await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow)));
-        var plan = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<AgreementBillingService>().SyncAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)).Single());
-        var first = await _host.InTenantAsync(tenant, services => services.GetRequiredService<AgreementBillingService>().RunAsync(agreement.ItemId, plan.NextRunDate ?? runDate, TestContext.Current.CancellationToken));
-        var second = await _host.InTenantAsync(tenant, services => services.GetRequiredService<AgreementBillingService>().RunAsync(agreement.ItemId, plan.NextRunDate ?? runDate, TestContext.Current.CancellationToken));
+        var first = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreement.ItemId, TestContext.Current.CancellationToken));
+        var second = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreement.ItemId, TestContext.Current.CancellationToken));
+        var invoices = await _host.InTenantAsync(tenant, async services =>
+        {
+            var record = await services.GetRequiredService<IAgreementBillingService>().FindAsync(agreement.ItemId, TestContext.Current.CancellationToken);
+            var manager = services.GetRequiredService<IInvoiceManager>();
+
+            return await Task.WhenAll(record.Invoices.Select(async invoice => await manager.FindByIdAsync(invoice.InvoiceId, TestContext.Current.CancellationToken)));
+        });
 
         // Assert
-        Assert.NotNull(plan);
-        Assert.Equal(1, first.Invoices.Count + second.Invoices.Count);
-        var invoice = first.Invoices.Concat(second.Invoices).Single();
-        Assert.Equal(1200.00m, invoice.Lines.Sum(line => line.Quantity * line.UnitPrice));
+        Assert.True(first.Succeeded && second.Succeeded, string.Join(" ", first.Errors.Concat(second.Errors)));
+        Assert.Equal(1200.00m, Assert.Single(invoices).Lines.Sum(line => line.Quantity * line.UnitPrice));
     }
+
+    private Task<Agreement> CreateDraftAsync(PsaTenant tenant)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var today = DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow);
+            var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            agreement.Name = "Managed services";
+            agreement.AccountId = "acc-msp";
+            agreement.Kind = AgreementKinds.RecurringService;
+            agreement.Currency = "USD";
+            agreement.TimeZoneId = "UTC";
+            agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
+            agreement.Additions =
+            [
+                new AgreementAddition { Id = "ws", Description = "Workstations", Quantity = 10, UnitPrice = 75m },
+                new AgreementAddition { Id = "srv", Description = "Servers", Quantity = 2, UnitPrice = 225m },
+            ];
+            await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
+
+            return agreement;
+        });
 }

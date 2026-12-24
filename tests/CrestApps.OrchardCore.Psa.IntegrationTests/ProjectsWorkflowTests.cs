@@ -30,8 +30,8 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// Projects on a real tenant set up from the Psa recipe (WP09-T03, T06, T07; workflow W5): an accepted quote's labor
 /// section becomes one project however often it is converted; a fixed-price milestone is billed once however often it
 /// is posted; a project made from the recipe's template is staffed, its time is charged to its agreement, approved by
-/// its manager and counted at cost, its billing milestone becomes billable, and it closes only with a reason while that
-/// item is not invoiced; and a 2,000-task project is recalculated on the database. These tests run in the tenant's
+/// its manager and counted at cost, its billing milestone goes on an invoice of the agreement, and it closes only with a
+/// reason while time on it is not approved; and a 2,000-task project is recalculated on the database. These tests run in the tenant's
 /// scope and sign no one in, so the Session Policy feature the recipe turns on doesn't apply.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -102,12 +102,11 @@ public sealed class ProjectsWorkflowTests
             _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(milestoneId, TestContext.Current.CancellationToken))));
 
         // Assert
-        var items = await MilestoneItemsAsync(tenant, agreementId);
         var agreement = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken).AsTask());
-        var item = Assert.Single(items);
+        var (invoice, line) = Assert.Single(await MilestoneLinesAsync(tenant, agreementId));
 
-        Assert.Equal((ProjectMilestoneBillingService.ItemIdOf(agreementId, "ms-golive"), 2500m, "acc-ms"), (item.ItemId, item.UnitCost, item.Party.Id));
-        Assert.Equal((MilestoneStatus.Billable, item.ItemId), (agreement.Milestones[0].Status, agreement.Milestones[0].BillableItemId));
+        Assert.Equal((2500m, "acc-ms"), (line.Quantity * line.UnitPrice, invoice.BillTo.Party.Id));
+        Assert.Equal((MilestoneStatus.Billed, invoice.ItemId), (agreement.Milestones[0].Status, agreement.Milestones[0].BillableItemId));
         Assert.NotNull(projectId);
     }
 
@@ -185,6 +184,24 @@ public sealed class ProjectsWorkflowTests
         var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.Approval.ItemId, manager.UserName, "Fine.", TestContext.Current.CancellationToken));
         var budget = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IProjectBudgetService>().GetSummaryAsync(await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
 
+        // The manager's hour is never submitted.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var added = await services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
+            {
+                UserId = manager.UserId,
+                UserName = manager.UserName,
+                StageId = RemoteSupport,
+                WorkRoleId = Technician,
+                StartUtc = DateTime.SpecifyKind(day.AddHours(16), DateTimeKind.Utc),
+                EndUtc = DateTime.SpecifyKind(day.AddHours(17), DateTimeKind.Utc),
+                Source = ProjectsConstants.TimeSource,
+                SourceRef = ProjectTime.SourceRefOf(audit.ItemId),
+            }, "pm-w5", "Audit review.", TestContext.Current.CancellationToken);
+
+            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+        });
+
         // Act 3: the work is done and the go-live milestone achieved; the project completes and is closed.
         foreach (var task in tasks.Where(task => !task.IsMilestone))
         {
@@ -200,9 +217,9 @@ public sealed class ProjectsWorkflowTests
         await ChangeStatusAsync(tenant, project.ItemId, ProjectStatus.Completed);
 
         var refused = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, null, "pm-w5", TestContext.Current.CancellationToken));
-        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The go-live invoice goes out with the month-end run.", "pm-w5", TestContext.Current.CancellationToken));
+        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The review hour is left out.", "pm-w5", TestContext.Current.CancellationToken));
         var stored = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeTrackerService>().FindAsync(entry.ItemId, TestContext.Current.CancellationToken));
-        var items = await MilestoneItemsAsync(tenant, agreementId);
+        var lines = await MilestoneLinesAsync(tenant, agreementId);
 
         // Assert
         Assert.Equal(6, tasks.Count);
@@ -214,12 +231,12 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(120, budget.ActualMinutes);
         Assert.True(budget.PlannedHours == 44m, $"Planned {budget.PlannedHours} hours.");
         Assert.Equal(budget.Costs.Sum(cost => cost.Amount), budget.ActualAmount);
-        Assert.Equal(4000m, Assert.Single(items).UnitCost);
+        Assert.Equal(4000m, Assert.Single(lines).Line.UnitPrice);
         Assert.False(refused.Succeeded);
-        Assert.Contains(refused.Errors, error => error.Contains("invoice", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(refused.Errors, error => error.Contains("time entries", StringComparison.OrdinalIgnoreCase));
         Assert.True(closed.Succeeded, string.Join(" ", closed.Errors));
-        Assert.Equal((ProjectStatus.Closed, "The go-live invoice goes out with the month-end run."), (closed.Value.Status, closed.Value.CloseOverrideReason));
-        Assert.Contains(ProjectsConstants.CloseBlockers.UnbilledItems, closed.Value.OverriddenBlockers);
+        Assert.Equal((ProjectStatus.Closed, "The review hour is left out."), (closed.Value.Status, closed.Value.CloseOverrideReason));
+        Assert.Contains(ProjectsConstants.CloseBlockers.UnapprovedTime, closed.Value.OverriddenBlockers);
     }
 
     [Fact]
@@ -435,9 +452,11 @@ public sealed class ProjectsWorkflowTests
         return (projectId, milestoneId, agreementId);
     }
 
-    private Task<List<BillableItem>> MilestoneItemsAsync(PsaTenant tenant, string agreementId)
-        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken))
-            .Where(item => item.SourceType == ProjectMilestoneBillingService.SourceType && item.SourceId == agreementId)
+    // The invoice lines Agreement Billing made for the agreement's milestones.
+    private Task<List<(Invoice Invoice, DocumentLine Line)>> MilestoneLinesAsync(PsaTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken))
+            .SelectMany(invoice => invoice.Lines.Select(line => (Invoice: invoice, Line: line)))
+            .Where(row => row.Line.SourceType == AgreementsConstants.RecordKind && (row.Line.SourceId?.StartsWith(agreementId + "|milestone:", StringComparison.Ordinal) ?? false))
             .ToList());
 
     // An accepted quote for acc-quote with hardware and a labor section "labor": 12 h of design and 20 h of migration

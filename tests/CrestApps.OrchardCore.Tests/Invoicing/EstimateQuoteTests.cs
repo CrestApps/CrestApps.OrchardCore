@@ -27,7 +27,7 @@ public sealed class EstimateQuoteTests
         // Act
         await harness.InScopeAsync(async services =>
         {
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, new InvoicingSettings(), null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], estimate, new InvoicingSettings(), null, TestContext.Current.CancellationToken);
 
             return true;
         });

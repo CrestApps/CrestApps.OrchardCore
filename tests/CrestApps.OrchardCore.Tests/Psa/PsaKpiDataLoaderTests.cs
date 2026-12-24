@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -73,6 +75,43 @@ public sealed class PsaKpiDataLoaderTests
         Assert.All(ranges.Skip(1).Zip(ranges), pair => Assert.Equal(pair.Second.To.AddDays(1), pair.First.From));
     }
 
+    [Fact]
+    public async Task LoadAsync_ALineAgreementBillingInvoiced_BelongsToItsAgreementAndProject()
+    {
+        // Arrange: an invoice of a monthly line and of the milestone due on a task of the agreement's project, with tax.
+        var dataSource = new CountingDataSource();
+        dataSource.Tables["Invoices"] = (["ItemId", "Status", "Currency", "IssueDate", "Total", "AmountDue"], [["inv-1", "Open", "USD", new DateTime(2026, 11, 5), 660m, 660m]]);
+        dataSource.Tables["InvoiceLines"] = (
+            ["InvoiceId", "SourceType", "SourceId", "Net", "DocumentDiscount"],
+            [
+                ["inv-1", "Agreement", "agr-1|line:l1:2026-11-01", 100m, 0m],
+                ["inv-1", "Agreement", "agr-1|milestone:m-1", 550m, 50m],
+            ]);
+        dataSource.Tables["Projects"] = (["ProjectId", "AgreementId"], [["p-0", "agr-0"], ["p-1", "agr-1"]]);
+        dataSource.Tables["ProjectTasks"] = (["TaskId", "ProjectId", "Number"], [["t-0", "p-0", "T-1"], ["t-1", "p-1", "T-1"]]);
+
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Agreement
+        {
+            ItemId = "agr-1",
+            Milestones = [new AgreementMilestone { Id = "m-1", DueOn = "ProjectTask:T-1" }],
+        });
+        var services = new ServiceCollection().AddSingleton(agreements.Object).BuildServiceProvider();
+        var loader = new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<PsaKpiDataLoader>.Instance);
+
+        // Act
+        var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+
+        // Assert: the rest of the total, the tax, is a line of its own.
+        Assert.Equal(
+            [
+                new KpiInvoiceLine("Agreement:agr-1|line:l1:2026-11-01", "agr-1", null, 100m),
+                new KpiInvoiceLine("Agreement:agr-1|milestone:m-1", "agr-1", "p-1", 500m),
+                new KpiInvoiceLine(null, null, null, 60m),
+            ],
+            Assert.Single(data.Invoices).Lines);
+    }
+
     private sealed class CountingDataSource : IDataSource
     {
         public static string Name => "Counting";
@@ -88,6 +127,8 @@ public sealed class PsaKpiDataLoaderTests
         public HashSet<string> Failing { get; } = [];
 
         public HashSet<string> Huge { get; } = [];
+
+        public Dictionary<string, (string[] Fields, object[][] Rows)> Tables { get; } = [];
 
         public Task<IReadOnlyList<DataSetDescriptor>> GetDataSetsAsync(DataSourceContext context, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<DataSetDescriptor>>([]);
@@ -105,7 +146,19 @@ public sealed class PsaKpiDataLoaderTests
                 throw new InvalidOperationException("The store is down.");
             }
 
+            if (Tables.TryGetValue(query.DataSet, out var table))
+            {
+                return Table(table.Fields, table.Rows);
+            }
+
             return Huge.Contains(query.DataSet) ? Many(query.MaxRows) : Empty();
+        }
+
+        private static async IAsyncEnumerable<DataBatch> Table(string[] fields, object[][] rows)
+        {
+            await Task.CompletedTask;
+
+            yield return new DataBatch([.. fields.Select(field => new DataField(field, field, DataFieldType.Text))], rows);
         }
 
         private static async IAsyncEnumerable<DataBatch> Empty()

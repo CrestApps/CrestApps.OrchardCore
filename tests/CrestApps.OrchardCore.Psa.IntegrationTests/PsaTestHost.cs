@@ -330,7 +330,7 @@ public sealed class PsaTestHost : IAsyncLifetime
 
     /// <summary>
     /// Takes away Orchard Core's background service, which runs every tenant's background tasks on their schedules: a
-    /// task that fired in the middle of a test (Agreements Billing at 25 past each hour, Recurring Invoices every 30
+    /// task that fired in the middle of a test (Agreement Billing at 25 past each hour, Recurring Invoices every 30
     /// minutes...) would change the records the test asserts on. A test that needs a task runs it itself, in the
     /// tenant, with <c>new TheTask().DoWorkAsync(services, cancellationToken)</c> inside <see cref="InTenantAsync{T}"/>.
     /// </summary>

@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ExchangeRates.Models;
@@ -85,7 +84,7 @@ public sealed class PsaKpiLoaderTests
         Assert.Equal(2, unbilled.Items);
         Assert.Contains(calculator.Issues, issue => issue.Kind == KpiDataIssueKind.NoExchangeRate && issue.Currency == "GBP" && issue.DataSet == "BillingReviewItems");
 
-        // Renewing A5 makes Agreements Billing invoice what A5's plan had due within its term, and nothing before. Its plan
+        // Renewing A5 makes Agreement Billing invoice what A5's plan had due within its term, and nothing before. Its plan
         // began with the month A5 was activated in (this month); when that month began on or before A5's last day, A5
         // ended in it and was renewed before it billed it, so the renewal, in force for the rest of the month, bills it
         // whole and A5 nothing (lines billed whole are never billed by both). A5 bills nothing either way.
@@ -247,10 +246,10 @@ public sealed class PsaKpiLoaderTests
         return new Seeded(today, managed, technicianUserId, renewed, renewedEnd);
     }
 
-    // The invoices Agreements Billing made for an agreement's recurring lines.
+    // The invoices Agreement Billing made for an agreement's recurring lines.
     private Task<List<Invoice>> AgreementInvoicesAsync(PsaTenant tenant, string agreementId)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken))
-            .Where(invoice => invoice.Lines.Any(line => line.SourceType == AgreementBillingService.SourceType && (line.SourceId?.StartsWith(agreementId + ":", StringComparison.Ordinal) ?? false)))
+            .Where(invoice => invoice.Lines.Any(line => line.SourceType == AgreementsConstants.RecordKind && (line.SourceId?.StartsWith(agreementId + "|", StringComparison.Ordinal) ?? false)))
             .ToList());
 
     private Task<string> UserAsync(PsaTenant tenant, string userName)

@@ -57,12 +57,12 @@ public sealed class PsaAuditTrailEventsTests
     [Fact]
     public async Task Agreements_RecordAddChangeRemoveAndStatus_AsTheSignedInUser()
     {
-        var handler = new AgreementAuditTrailHandler(_manager, _signedIn);
+        var handler = new AgreementAuditTrailHandler(_manager, _signedIn, Mock.Of<IServiceProvider>());
         var agreement = new Agreement { ItemId = "ag-1", Number = "AG-1", Name = "Support", AccountId = "acc-1", Status = AgreementStatus.Active };
 
         await handler.CreatedAsync(new CreatedContext<Agreement>(agreement), Token);
         await handler.UpdatedAsync(new UpdatedContext<Agreement>(agreement), Token);
-        await handler.OnStatusChangedAsync(agreement, AgreementStatus.Draft, Token);
+        await handler.OnStatusChangedAsync(agreement, AgreementStatus.Draft, AgreementStatus.Active, Token);
         await handler.DeletedAsync(new DeletedContext<Agreement>(agreement), Token);
 
         Assert.Equal([AgreementsAuditTrailEvents.Created, AgreementsAuditTrailEvents.Updated, AgreementsAuditTrailEvents.StatusChanged, AgreementsAuditTrailEvents.Deleted], Names());

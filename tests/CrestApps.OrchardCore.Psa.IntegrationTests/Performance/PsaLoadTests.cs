@@ -395,7 +395,7 @@ public sealed class PsaLoadTests
             }
 
             var generator = PsaReferenceDataGenerator.Create(Scale);
-            var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing, TimeTrackerConstants.Features.Approvals, global::CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch);
+            var tenant = await _host.CreateTenantAsync(global::CrestApps.OrchardCore.Agreements.Invoicing.AgreementInvoicingConstants.Features.Area, TimeTrackerConstants.Features.Approvals, global::CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch);
             var watch = Stopwatch.StartNew();
 
             // The load run measures pages, not the session policy, so its idle and absolute limits are turned off.

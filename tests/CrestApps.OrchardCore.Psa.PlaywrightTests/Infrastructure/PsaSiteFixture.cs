@@ -57,7 +57,7 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP05: e-mail to tickets (brings the e-mail messaging channel along).
         CrestApps.OrchardCore.Tickets.Email.TicketsEmailConstants.Feature,
-        CrestApps.OrchardCore.Agreements.AgreementsConstants.Features.Billing,
+        CrestApps.OrchardCore.Agreements.Invoicing.AgreementInvoicingConstants.Features.Area,
 
         // WP04 service operations: templates, recurring tickets, the knowledge base lifecycle and the client portal.
         TicketsConstants.Features.Templates,
@@ -78,7 +78,7 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Assets.AssetsConstants.Features.Software,
         TicketsCmdbConstants.Features.Changes,
 
-        // WP07: quotes (Invoicing Estimates), turned into agreements through Agreements Billing.
+        // WP07: quotes (Invoicing Estimates), turned into agreements through Agreement Billing.
         CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Estimates,
 
         // WP09: projects, their templates and milestone billing.

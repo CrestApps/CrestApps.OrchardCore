@@ -1,8 +1,10 @@
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Records;
@@ -13,6 +15,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -23,7 +26,8 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// Time approval on a real tenant (WP08-T04 and T05; workflows W7 and W2 to the invoice): ticket time charged to an
 /// agreement is submitted, approved through Approvals by another administrator and posted, its overage becomes one
 /// billable item that goes on a draft invoice, and approving, recalling, re-approving and posting again, also at once,
-/// never make an item twice. The tenants turn Session Policy off before signing anyone in is needed; these tests sign no
+/// never make an item twice. With Agreement Billing on, which bills the overage when the agreement's period closes,
+/// posting makes no item for it. The tenants turn Session Policy off before signing anyone in is needed; these tests sign no
 /// one in (they run in the tenant's scope).
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -35,7 +39,8 @@ public sealed class TimeApprovalTests
     private static readonly string[] _features =
     [
         TimeTrackerConstants.Features.Approvals,
-        AgreementsConstants.Features.Billing,
+        AgreementsConstants.Features.Agreements,
+        InvoicingConstants.Features.Billing,
     ];
 
     private readonly PsaTestHost _host;
@@ -49,7 +54,7 @@ public sealed class TimeApprovalTests
     public async Task W2_TicketTimeOverTheBalance_PostedOnce_ToADraftInvoice()
     {
         // Arrange: an agreement with an hour left, and 45 + 30 minutes of ticket time charged to it yesterday.
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
 
         // Act
@@ -83,10 +88,25 @@ public sealed class TimeApprovalTests
     }
 
     [Fact]
+    public async Task WithAgreementBilling_TheOverageIsLeftToTheAgreement()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(agreementBilling: true);
+        var world = await WorldAsync(tenant);
+
+        // Act
+        var approval = await SubmitAndApproveAsync(tenant, world);
+
+        // Assert
+        Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
+        Assert.Empty(await ItemsAsync(tenant));
+    }
+
+    [Fact]
     public async Task Reapprove_NoDuplicates()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var approval = await SubmitAndApproveAsync(tenant, world);
 
@@ -108,7 +128,7 @@ public sealed class TimeApprovalTests
     public async Task ParallelApprovalsAndPostings_EachItemOnce()
     {
         // Arrange: two people's time on the same agreement, both submitted.
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var lead = await LeadAsync(tenant);
         var leadEntry = await AddEntryAsync(tenant, lead.UserId, "lead", world.Ticket, world.AgreementId, world.Day.AddHours(19), 50);
@@ -133,7 +153,7 @@ public sealed class TimeApprovalTests
     public async Task W7_SubmitThenApproveThroughApprovals_Posts()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var lead = await LeadAsync(tenant);
         var submitted = await SubmitAsync(tenant, world.AdminId, world.Day);
@@ -154,6 +174,24 @@ public sealed class TimeApprovalTests
         Assert.Equal(ApprovalStatus.Approved, decided.Request.Status);
         Assert.Equal((TimeApprovalStatus.Posted, TimeApprovalSources.Approvals, "Looks right."), (approval.Status, approval.ApprovedThrough, approval.DecisionNote));
         Assert.Single(await ItemsAsync(tenant));
+    }
+
+    // The Psa recipe turns Agreement Billing on.
+    private async Task<PsaTenant> CreateTenantAsync(bool agreementBilling)
+    {
+        var tenant = await _host.CreateTenantAsync(_features);
+
+        if (!agreementBilling)
+        {
+            await _host.InTenantAsync(tenant, async services =>
+            {
+                var features = services.GetRequiredService<IShellFeaturesManager>();
+
+                await features.DisableFeaturesAsync((await features.GetEnabledFeaturesAsync()).Where(feature => feature.Id == AgreementInvoicingConstants.Features.Area).ToList(), force: true);
+            });
+        }
+
+        return tenant;
     }
 
     private async Task<TimeApproval> SubmitAndApproveAsync(PsaTenant tenant, World world)

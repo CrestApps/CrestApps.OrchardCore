@@ -1,6 +1,5 @@
-using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -13,8 +12,8 @@ namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
 /// Workflow W8 in the browser (WP16-T10): recurring agreement → invoice creation → payment tracking. The administrator
-/// activates a managed-services agreement with two recurring lines, runs what is due on the recurring plan the agreement
-/// made, finds the issued invoice and records the customer's payment against it, which leaves nothing due.
+/// activates a managed-services agreement with two recurring lines, which makes its recurring plan and issues this
+/// month's invoice, finds the invoice and records the customer's payment against it, which leaves nothing due.
 /// </summary>
 public sealed class RecurringBillingW8Tests
 {
@@ -70,36 +69,30 @@ public sealed class RecurringBillingW8Tests
         var page = await context.NewPageAsync();
         await SignInAsync(page);
 
-        // Act 1: activate the agreement from its editor; the bridge makes its recurring plan.
+        // Act 1: activate the agreement from its editor; Agreement Billing makes its recurring plan and this month's invoice.
         await page.GotoAsync($"Admin/agreements/edit/{agreementId}");
         await page.Locator("a[href*='move=Activate']").ClickAsync();
         await ConfirmAsync(page);
 
-        var planId = await _site.InSiteAsync(async services =>
+        var (planId, invoice) = await _site.InSiteAsync(async services =>
         {
             var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken);
 
             Assert.True(agreement.Status == AgreementStatus.Active, $"The agreement is {agreement.Status}: {await page.Locator("body").InnerTextAsync()}");
 
-            return agreement.TryGet<AgreementBillingState>(out var state) ? state.RecurringPlans.Values.FirstOrDefault() : null;
+            var billing = await services.GetRequiredService<IAgreementBillingService>().FindAsync(agreementId, TestContext.Current.CancellationToken);
+            var invoiceId = billing?.Invoices.SingleOrDefault()?.InvoiceId;
+
+            return (billing?.Plans.Keys.FirstOrDefault(), invoiceId is null ? null : await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(invoiceId, TestContext.Current.CancellationToken));
         });
 
         Assert.False(string.IsNullOrEmpty(planId), "Activating the agreement made no recurring plan.");
 
-        // Act 2: run what is due on the plan: this month's invoice is made and issued.
-        await page.GotoAsync($"Admin/recurring-invoices/Detail/{planId}");
-        await page.Locator("button:has-text('Run what is due now')").ClickAsync();
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        var ran = await page.Locator("body").InnerTextAsync();
-
-        var invoice = await _site.InSiteAsync(async services => (await services.GetRequiredService<IInvoiceStore>().GetAllAsync(TestContext.Current.CancellationToken))
-            .SingleOrDefault(item => item.SourceType == global::CrestApps.OrchardCore.Invoicing.InvoicingConstants.RecurringPlanReferenceType && item.SourceId?.StartsWith(planId + ":", StringComparison.Ordinal) == true));
-
-        Assert.True(invoice is not null, $"Running the plan made no invoice: {ran}");
+        Assert.True(invoice is not null, "Activating the agreement made no invoice.");
         Assert.Equal(1200m, invoice.Totals.Total);
         Assert.False(string.IsNullOrEmpty(invoice.TransactionId), "The invoice was not issued.");
 
-        // Act 3: the invoice is in the list, and the customer's payment is recorded on what it posted.
+        // Act 2: the invoice is in the list, and the customer's payment is recorded on what it posted.
         await page.GotoAsync("Admin/invoices");
         var list = await page.Locator("body").InnerTextAsync();
         await page.GotoAsync($"Admin/transactions/Detail/{invoice.TransactionId}");

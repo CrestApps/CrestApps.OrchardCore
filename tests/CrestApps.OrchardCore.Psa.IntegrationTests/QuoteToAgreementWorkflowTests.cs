@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -7,6 +8,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
@@ -34,7 +36,7 @@ public sealed class QuoteToAgreementWorkflowTests
     public async Task W1_OpportunityToAgreement()
     {
         // Arrange: margins below 30% need approval; an opportunity in the account acc-w1.
-        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, OmnichannelConstants.Features.Crm, AgreementsConstants.Features.Billing);
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, OmnichannelConstants.Features.Crm, AgreementInvoicingConstants.Features.Area);
         await _host.InTenantAsync(tenant, async services =>
         {
             var siteService = services.GetRequiredService<ISiteService>();
@@ -55,7 +57,7 @@ public sealed class QuoteToAgreementWorkflowTests
             [
                 new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000m, EstimateOptions = new EstimateLineOptions { UnitCost = 900m } },
                 new DocumentLine { Id = "ups", Kind = DocumentLineKind.Item, Name = "Battery backup", Quantity = 1m, UnitPrice = 200m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false, UnitCost = 150m } },
-                new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services", Quantity = 0m, EstimateOptions = new EstimateLineOptions { ConversionTarget = AgreementsConstants.RecordKind } },
+                new DocumentLine { Id = "services", Kind = DocumentLineKind.Section, Name = "Managed services", Quantity = 0m, EstimateOptions = new EstimateLineOptions { ConversionTarget = AgreementInvoicingConstants.DraftAgreementTarget } },
                 new DocumentLine { Id = "ws", Kind = DocumentLineKind.Recurring, Name = "Workstation support", Quantity = 10m, UnitPrice = 75m, EstimateOptions = new EstimateLineOptions { UnitCost = 40m, Recurrence = new EstimateRecurrence { TermMonths = 12 } } },
             ];
 
@@ -94,7 +96,7 @@ public sealed class QuoteToAgreementWorkflowTests
         // Signature and totals: 1,000 + the chosen 200 once, 750 a month.
         Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
         Assert.Equal((EstimateStatus.Accepted, 1200m, 750m), (estimate.Status, estimate.Totals.Total, estimate.MonthlyRecurringTotal));
-        Assert.Equal(EstimateDocumentHash.ComputeDocument(estimate), estimate.Signature.DocumentSha256);
+        Assert.Equal(("Pat Doe", AssentHashing.Sha256(estimate.AcceptanceEvidence.DocumentText)), (estimate.AcceptanceEvidence.SignerName, estimate.AcceptanceEvidence.DocumentSha256));
 
         // One agreement, made once, from the recurring section.
         var agreement = Assert.Single(agreements);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
@@ -9,8 +10,10 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
 
@@ -134,5 +137,11 @@ internal sealed class EmailPushSourceKit
 
         public string Unprotect(string protectedSecret)
             => protectedSecret?.StartsWith("protected:", StringComparison.Ordinal) == true ? protectedSecret["protected:".Length..] : null;
+
+        public Task<string> ReadAsync(StoredSecret stored)
+            => Task.FromResult(Unprotect(stored.ProtectedValue));
+
+        public Task<StoredSecret> ApplyAsync(StoredSecret stored, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool remove)
+            => throw new NotSupportedException();
     }
 }

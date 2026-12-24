@@ -64,7 +64,7 @@ public sealed class OpportunityQuoteTests
                 new DocumentLine { Id = "ws", Kind = DocumentLineKind.Recurring, Name = "Workstation support", Quantity = 10m, UnitPrice = 75m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence() } },
             ];
 
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), null, TestContext.Current.CancellationToken);
             await manager.UpdateAsync(quote, cancellationToken: TestContext.Current.CancellationToken);
         });
 
@@ -210,7 +210,7 @@ public sealed class OpportunityQuoteTests
             quote.Currency = "USD";
             quote.Lines = [new DocumentLine { Id = "fw", Name = "Firewall", Quantity = 1m, UnitPrice = price }];
 
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], quote, await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(), null, TestContext.Current.CancellationToken);
             await manager.UpdateAsync(quote, cancellationToken: TestContext.Current.CancellationToken);
         });
 
