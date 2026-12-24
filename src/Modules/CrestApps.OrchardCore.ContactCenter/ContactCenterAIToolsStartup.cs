@@ -17,6 +17,7 @@ namespace CrestApps.OrchardCore.ContactCenter;
 /// which an administrator holds through the manage permission it is implied by.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.AITools)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ContactCenterAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

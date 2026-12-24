@@ -243,6 +243,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ContactCenterConstants.Feature.Queues,
-        AIFeatureIds.Area,
+        AIFeatureIds.Agent,
     ]
 )]

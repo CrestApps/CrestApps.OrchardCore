@@ -10,17 +10,19 @@ user_manual:
 | --- | --- |
 | **Feature Name** | Contact Center AI Tools |
 | **Feature ID** | `CrestApps.OrchardCore.ContactCenter.AITools` |
-| **Depends on** | Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and Artificial Intelligence (`CrestApps.OrchardCore.AI`) |
+| **Depends on** | Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and Orchard Core AI Agent (`CrestApps.OrchardCore.AI.Agent`) |
 
 The **Contact Center AI Tools** feature adds eight tools to the **Contact center** category of the AI tool picker. Give them to an AI profile and a manager can ask, in plain words, why an agent is not getting calls, what a queue or campaign holds, why a record was not dialed, who is signed in and what is stuck. Each answer comes from the same services the supervisor dashboard and the Contact Center reports read, so the assistant and the screens never disagree.
 
 Every tool only reads. Nothing in this feature changes a queue, a reservation, an activity, an agent or a setting.
 
+The feature also adds the **Contact center diagnostics agent**, which carries the eight tools, so a profile that uses that agent answers these questions without ticking the tools one by one.
+
 For the people who use the assistant, see [Ask the contact center assistant](../user-manual/contact-center-ai-assistant.md) in the User Manual.
 
 ## Enabling the feature
 
-Enable **Contact Center AI Tools** under **Tools > Features**. Orchard Core turns on **Contact Center Work Distribution** and **Artificial Intelligence** with it. The tools hold no configuration of their own, so there is no `appsettings.json` section, site setting, recipe step or deployment step for them.
+Enable **Contact Center AI Tools** under **Tools > Features**. Orchard Core turns on **Contact Center Work Distribution** and **Orchard Core AI Agent** with it. The tools hold no configuration of their own, so there is no `appsettings.json` section, site setting, recipe step or deployment step for them.
 
 To enable it from a recipe:
 
