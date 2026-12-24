@@ -45,7 +45,17 @@ public sealed class AIEndpointPolicy : IAIEndpointPolicy
             return false;
         }
 
-        var host = uri.IdnHost.Trim('[', ']');
+        string host;
+
+        try
+        {
+            host = uri.IdnHost.Trim('[', ']');
+        }
+        catch (UriFormatException)
+        {
+            // A Unicode host with no DNS form, such as an unassigned character: nothing answers it, so it can't be checked.
+            return true;
+        }
 
         // An address literal and localhost were judged by their text already.
         if (IPAddress.TryParse(host, out _) || uri.IsLoopback)
