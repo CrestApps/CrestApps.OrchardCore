@@ -25,7 +25,7 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
       "type": "object",
       "properties": {
         "appointmentId": { "type": "string" },
-        "proof": { "type": "string", "description": "The manage code from the booking, or the customer's email or phone number on the appointment." },
+        "proof": { "type": "string", "description": "The manage code the customer got when they booked. Staff who manage appointments may give the customer's email or phone number on the appointment instead." },
         "action": { "type": "string", "enum": ["cancel", "move"] },
         "newStartUtc": { "type": "string", "description": "For a move: the startUtc of an open time." }
       },
@@ -51,16 +51,20 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
         var service = arguments.Services.GetRequiredService<IAppointmentService>();
         var appointment = await service.FindByIdAsync(Read(arguments, "appointmentId"), cancellationToken);
         var proof = Read(arguments, "proof");
+        var managesAppointments = await ManagesAppointmentsAsync(arguments.Services);
 
-        // The proof ties the change to the appointment's own customer; it is not a permission check.
-        if (appointment is null || !Matches(appointment, proof))
+        // The proof ties the change to the appointment's own customer. A customer needs the manage code, as on the public
+        // manage page; an email or a phone number is not a secret.
+        if (appointment is null || !(managesAppointments ? Matches(appointment, proof) : AppointmentManageToken.Matches(appointment, proof)))
         {
             return "No appointment matches that id and proof.";
         }
 
+        // A customer's change keeps to the type's cancel and reschedule notice, as on the public manage page.
+        var selfService = !managesAppointments;
         var result = Read(arguments, "action") == "move" && DateTimeOffset.TryParse(Read(arguments, "newStartUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start)
-            ? await service.RescheduleAsync(appointment, start.UtcDateTime, actor: "AI", selfService: false, cancellationToken: cancellationToken)
-            : Read(arguments, "action") == "cancel" ? await service.CancelAsync(appointment, "Cancelled through the AI assistant.", "AI", selfService: false, cancellationToken: cancellationToken) : null;
+            ? await service.RescheduleAsync(appointment, start.UtcDateTime, actor: "AI", selfService: selfService, cancellationToken: cancellationToken)
+            : Read(arguments, "action") == "cancel" ? await service.CancelAsync(appointment, "Cancelled through the AI assistant.", "AI", selfService: selfService, cancellationToken: cancellationToken) : null;
 
         return result is null ? "Say cancel, or move with a newStartUtc." : result.Succeeded ? "Done." : "Not changed: " + string.Join(" ", result.Errors);
     }

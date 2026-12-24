@@ -27,6 +27,8 @@ A caller that wants a note on the next version sets `AIProfileVersionMetadata.Pe
 
 Versions are kept in the AI collection, indexed by `AIProfileVersionIndex` (`ProfileId`, `Version`, `CreatedUtc`) and read through `IAIProfileVersionStore`. `AIProfileVersionsController` lists, compares and restores them. A restore copies the version's settings, `Properties` and `Settings` onto the profile and keeps its `ItemId`, `Name`, `Type`, `OwnerId` and `CreatedUtc`.
 
+`AIProfileVersionCopies` copies an earlier version to a profile of its own when a workflow or a test case runs it. The copy takes who may use the profile and which tool calls wait for an approval from the profile as it is now, each time it is fetched. It takes the role post-session tasks run as only while its post-session tasks, tools and deployments are the same as the profile's: that role was chosen for the current tasks, so an earlier version's other tasks run without one, as they do for a profile with no role. The role is decided again when a conversation on the copy ends.
+
 ## Evaluations
 
 `IAIConversationEvaluator` scores a list of `AIConversationTurn`s against criteria with the utility deployment (falling back to the chat deployment), using structured output. `AIConversationEvaluator.ToEvaluation` normalizes the judge's answer:

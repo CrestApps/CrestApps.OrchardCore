@@ -2,8 +2,11 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Mcp;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +27,10 @@ public sealed class McpConnectionSignInHandlerTests
         var services = new ServiceCollection().AddLogging().AddLocalization().AddDataProtection().Services
             .AddSingleton(TimeProvider.System)
             .AddSingleton(Mock.Of<IHttpContextAccessor>())
-            .AddSingleton(Mock.Of<IClock>());
+            .AddSingleton(Mock.Of<IClock>())
+            .AddSingleton(Mock.Of<IAIToolAccessChangeSink>())
+            .AddSingleton(Mock.Of<IConnectionAuthHeaderBuilder>())
+            .AddScoped<AIToolAccessChangeRecorder>();
         new Startup(new PassThroughStringLocalizer<Startup>()).ConfigureServices(services);
 
         await using var provider = services.BuildServiceProvider();

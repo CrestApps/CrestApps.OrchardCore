@@ -41,7 +41,7 @@ public static class AIPermissions
     /// <summary>
     /// Gets the permission to manage the API keys that call the AI API.
     /// </summary>
-    public static readonly Permission ManageAIApiKeys = new("ManageAIApiKeys", LocalizationSource.Create("Manage AI API keys", typeof(AIPermissions)));
+    public static readonly Permission ManageAIApiKeys = new("ManageAIApiKeys", LocalizationSource.Create("Manage AI API keys", typeof(AIPermissions)), [], isSecurityCritical: true);
 
     /// <summary>
     /// Gets the permission to manage AI deployments.

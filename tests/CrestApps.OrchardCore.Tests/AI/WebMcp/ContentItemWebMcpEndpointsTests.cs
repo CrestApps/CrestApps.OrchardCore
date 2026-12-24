@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.WebMcp.Models;
 using CrestApps.Core.AI.WebMcp.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.WebMcp.Endpoints;
 using CrestApps.OrchardCore.AI.WebMcp.Models;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
@@ -166,6 +168,51 @@ public sealed class ContentItemWebMcpEndpointsTests
         Assert.IsType<NotFound>(result);
     }
 
+    /// <summary>
+    /// Verifies that a content item's WebMCP tools go through Orchard Core's gate for each user: a tool the item lists
+    /// that needs a permission the user lacks is neither listed nor run, whatever the item lists.
+    /// </summary>
+    [Theory]
+    [InlineData(false, new[] { "lookup" }, WebMcpToolInvocationStatus.NotFound)]
+    [InlineData(true, new[] { "lookup", "refund" }, WebMcpToolInvocationStatus.Succeeded)]
+    public async Task AContentItemsTools_AreListedAndRun_OnlyAsTheGateAllowsTheUser(bool holdsPermission, string[] listed, WebMcpToolInvocationStatus refundStatus)
+    {
+        // Arrange
+        var manageRefunds = new global::OrchardCore.Security.Permissions.Permission("ManageTestRefunds");
+        var services = CrestApps.OrchardCore.Tests.Agent.AgentToolTestContext.CreateServices(authorize: (permission, _) => holdsPermission && permission.Name == manageRefunds.Name);
+        services.AddCoreAITool<LookupTool>("lookup").AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<RefundTool>("refund").AsWrite().RequirePermission(manageRefunds).Selectable();
+        services.AddScoped<IAIToolAccessGate>(serviceProvider => new CrestApps.OrchardCore.AI.Core.Services.OrchardCoreAIToolAccessGate(serviceProvider, NullLogger<DefaultAIToolAccessGate>.Instance));
+        var provider = services.BuildServiceProvider();
+        var factory = new ContentItemWebMcpToolServiceFactory(provider, provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(), NullLogger<DefaultWebMcpToolService>.Instance);
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "Identity.Application"));
+        var service = factory.Create(["lookup", "refund"]);
+
+        // Act
+        var tools = await service.GetToolsAsync(user, TestContext.Current.CancellationToken);
+        var refund = await service.InvokeAsync(user, "refund", new Dictionary<string, object>(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(listed, tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(refundStatus, refund.Status);
+    }
+
+    private sealed class LookupTool : Microsoft.Extensions.AI.AIFunction
+    {
+        public override string Name => "lookup";
+
+        protected override ValueTask<object> InvokeCoreAsync(Microsoft.Extensions.AI.AIFunctionArguments arguments, CancellationToken cancellationToken)
+            => ValueTask.FromResult<object>("ran");
+    }
+
+    private sealed class RefundTool : Microsoft.Extensions.AI.AIFunction
+    {
+        public override string Name => "refund";
+
+        protected override ValueTask<object> InvokeCoreAsync(Microsoft.Extensions.AI.AIFunctionArguments arguments, CancellationToken cancellationToken)
+            => ValueTask.FromResult<object>("ran");
+    }
+
     private static ContentItem Item(params string[] tools)
     {
         var contentItem = new ContentItem
@@ -252,16 +299,9 @@ public sealed class ContentItemWebMcpEndpointsTests
                 .Setup(service => service.IsRequestValidAsync(It.IsAny<HttpContext>()))
                 .ReturnsAsync(AntiforgeryValid);
 
-            var toolAccessEvaluator = new Mock<IAIToolAccessEvaluator>();
-
-            toolAccessEvaluator
-                .Setup(evaluator => evaluator.IsAuthorizedAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>()))
-                .ReturnsAsync(true);
-
             var factory = new ContentItemWebMcpToolServiceFactory(
                 new ServiceCollection().BuildServiceProvider(),
                 Options.Create(new AIToolDefinitionOptions()),
-                toolAccessEvaluator.Object,
                 NullLogger<DefaultWebMcpToolService>.Instance);
 
             return (httpContext, accessEvaluator.Object, contentManager.Object, authorizationService.Object, antiforgery.Object, factory);

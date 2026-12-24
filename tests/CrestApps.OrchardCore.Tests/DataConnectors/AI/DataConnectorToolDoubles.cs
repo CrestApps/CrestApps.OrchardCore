@@ -191,3 +191,25 @@ internal sealed class FakeDataSourceManager : IDataSourceManager
     public IDataSource GetDataSource(string name)
         => name is DataConnectorConstants.LiveDataSourceName or DataConnectorConstants.ImportedDataSourceName ? Source : null;
 }
+
+/// <summary>
+/// Finds one connector under every name. The connector interface has static members, so a mock can't return it.
+/// </summary>
+internal sealed class SingleConnectorManager : IDataConnectorManager
+{
+    private readonly IDataConnector _connector;
+
+    public SingleConnectorManager(IDataConnector connector)
+    {
+        _connector = connector;
+    }
+
+    public IReadOnlyList<DataConnectorDescriptor> GetConnectors()
+        => [];
+
+    public DataConnectorDescriptor GetDescriptor(string name)
+        => null;
+
+    public IDataConnector GetConnector(string name)
+        => _connector;
+}

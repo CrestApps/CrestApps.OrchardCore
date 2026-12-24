@@ -22,8 +22,6 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using FtpFileSourceStartup = CrestApps.OrchardCore.AI.FileSources.Ftp.Startup;
-using SftpFileSourceStartup = CrestApps.OrchardCore.AI.FileSources.Sftp.Startup;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
 
@@ -180,7 +178,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
         // Assert
         Assert.Empty(errors);
         Assert.Equal("new.example.test", Metadata(stored, "FtpConnectionMetadata")["Host"].GetValue<string>());
-        Assert.False(Metadata(stored, "FtpConnectionMetadata").ContainsKey("Password"));
+        Assert.Null(Metadata(stored, "FtpConnectionMetadata")["Password"]);
         Assert.Equal("New.Password", stored.GetStoredSecret("Password", null).SecretName);
     }
 
@@ -189,7 +187,9 @@ public sealed class IngestionSourceRecipeRoundTripTests
     [InlineData("""{ "Host": "evil.example.test" }""", false, true)]
     [InlineData("""{ "Port": 2222 }""", false, true)]
     [InlineData("""{ "ProxyHost": "evil.example.test" }""", false, false)]
-    [InlineData("""{ "ProxyType": "None" }""", false, false)]
+    [InlineData("""{ "HostKeyFingerprint": "SHA256:other" }""", false, true)]
+    // Without the proxy the login goes straight to the server it was entered for.
+    [InlineData("""{ "ProxyType": "None" }""", true, true)]
     public async Task FileSources_AnSftpServerOrProxyThatChanges_LosesItsOwnCredentials(string settings, bool keepsLogin, bool keepsProxyPassword)
     {
         // Arrange
@@ -214,9 +214,9 @@ public sealed class IngestionSourceRecipeRoundTripTests
         // Assert
         var metadata = Metadata(stored, "SftpConnectionMetadata");
 
-        Assert.Equal(keepsLogin, metadata.ContainsKey("PrivateKey"));
-        Assert.Equal(keepsLogin, metadata.ContainsKey("Passphrase"));
-        Assert.Equal(keepsProxyPassword, metadata.ContainsKey("ProxyPassword"));
+        Assert.Equal(keepsLogin, metadata["PrivateKey"] is not null);
+        Assert.Equal(keepsLogin, metadata["Passphrase"] is not null);
+        Assert.Equal(keepsProxyPassword, metadata["ProxyPassword"] is not null);
     }
 
     // Both connectors look for the secret under the name of the credential, so the one of the FTP server would be sent to
@@ -237,24 +237,31 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
     }
 
-    // With its feature off, nothing says which settings are the address, so any change may be one.
+    // When no setting has the name of an address, any of them may be it.
     [Theory]
-    [InlineData("""{ "Address": "evil.example.test" }""", false)]
-    [InlineData("""{ "Address": "drop.example.test" }""", true)]
-    public async Task FileSources_SettingsNoFeatureDescribes_KeepTheirPasswordOnlyWhileTheyStayTheSame(string settings, bool kept)
+    [InlineData("""{ "Location": "evil.example.test" }""", false)]
+    [InlineData("""{ "Location": "drop.example.test" }""", true)]
+    public async Task FileSources_SettingsWithoutAnAddress_KeepTheirPasswordOnlyWhileTheyStayTheSame(string settings, bool kept)
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
+        var withSecret = new InMemorySourceManager<FileSource>();
         var stored = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
+        var referencing = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
 
-        stored.Properties["DropMetadata"] = new JsonObject { ["Address"] = "drop.example.test", ["Password"] = "stored" };
+        stored.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test", ["Password"] = "stored" };
+        referencing.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test" };
+        referencing.SetSecretName("Password", "Drop.Password");
         target.Entries.Add(stored);
+        withSecret.Entries.Add(referencing);
 
         // Act
         await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
+        await RecipeRoundTrip.RunAsync(CreateStep(withSecret), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
 
         // Assert
-        Assert.Equal(kept, Metadata(stored, "DropMetadata").ContainsKey("Password"));
+        Assert.Equal(kept, Metadata(stored, "DropMetadata")["Password"] is not null);
+        Assert.Equal(kept, referencing.GetStoredSecret("Password", null).SecretName is not null);
     }
 
     // The first recipe moves the password to a secret; the second one only changes another setting. The old password must not
@@ -351,7 +358,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var target = new InMemorySourceManager<WebCrawler>();
         var strategies = StrategyOptions();
-        var step = new WebCrawlersStep(target, strategies, SecretOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, strategies, NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
 
         // Act
         var exported = await RecipeRoundTrip.ExportAsync(new WebCrawlersDeploymentSource(source, strategies), new WebCrawlersDeploymentStep());
@@ -371,6 +378,35 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal("https://help.example.test/sitemap.xml", JsonSerializerNode(imported.Properties["SitemapWebCrawlerMetadata"])["SitemapUrl"].GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("https://help.example.test/news/sitemap.xml", "kept")]
+    [InlineData("https://other.example.net/sitemap.xml", null)]
+    public async Task WebCrawlers_AnUpdateWithoutTheSecret_KeepsItOnlyOnTheSameServer(string address, string expected)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<WebCrawler>();
+        var stored = new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" };
+
+        stored.Properties["SitemapWebCrawlerMetadata"] = new JsonObject { ["SitemapUrl"] = "https://help.example.test/sitemap.xml", ["AccessToken"] = "kept" };
+        target.Entries.Add(stored);
+
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var recipe = JsonNode.Parse($$"""
+            { "name": "WebCrawlers", "Crawlers": [ { "ItemId": "{{CrawlerId}}", "Properties": { "SitemapWebCrawlerMetadata": { "SitemapUrl": "{{address}}" } } } ] }
+            """).AsObject();
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(step, recipe);
+
+        // Assert
+        Assert.Empty(errors);
+
+        var metadata = JsonSerializerNode(Assert.Single(target.Entries).Properties["SitemapWebCrawlerMetadata"]);
+
+        Assert.Equal(address, metadata["SitemapUrl"].GetValue<string>());
+        Assert.Equal(expected, metadata["AccessToken"]?.GetValue<string>());
+    }
+
     [Fact]
     public async Task WebCrawlers_MatchACrawlerWithoutAnIdByNameAndStrategy()
     {
@@ -379,7 +415,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         target.Entries.Add(new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" });
 
-        var step = new WebCrawlersStep(target, StrategyOptions(), SecretOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
         var recipe = JsonNode.Parse($$"""
             { "name": "WebCrawlers", "Crawlers": [ { "Source": "{{WebCrawlerConstants.Strategies.Sitemap}}", "DisplayText": "help center", "ReindexIntervalMinutes": 30 } ] }
             """).AsObject();
@@ -408,7 +444,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
             """).AsObject();
 
     private static FileSourcesStep CreateStep(InMemorySourceManager<FileSource> target)
-        => new(target, ConnectorOptions(), SecretOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        => new(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
 
     private static FileSource AddFtp(InMemorySourceManager<FileSource> target, string password = "stored")
     {
@@ -434,17 +470,6 @@ public sealed class IngestionSourceRecipeRoundTripTests
         services.AddCoreFileSources().AddCoreFileSystemConnector();
 
         return Options.Create(services.BuildServiceProvider().GetRequiredService<IOptions<IngestionConnectorOptions>>().Value);
-    }
-
-    // As the FTP and SFTP features register them.
-    private static IOptions<IngestionSourceSecretOptions> SecretOptions()
-    {
-        var services = new ServiceCollection();
-
-        new FtpFileSourceStartup().ConfigureServices(services);
-        new SftpFileSourceStartup().ConfigureServices(services);
-
-        return services.BuildServiceProvider().GetRequiredService<IOptions<IngestionSourceSecretOptions>>();
     }
 
     private static IOptions<WebCrawlerStrategyOptions> StrategyOptions()

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -64,6 +65,7 @@ public sealed class ChatHubsAfterTheRequestEndedTests
         using var services = new ServiceCollection()
             .AddSingleton(authorizationService)
             .AddSingleton<AIChatProfileAccessEvaluator>()
+            .AddSingleton<IAIUserSignInCheck>(new SignInCheck(user))
             .BuildServiceProvider();
         using var hub = CreateAIChatHub(user);
 
@@ -85,6 +87,7 @@ public sealed class ChatHubsAfterTheRequestEndedTests
         var authorizationService = CreateAuthorizationService(user, interaction, isAllowed);
         using var services = new ServiceCollection()
             .AddSingleton(authorizationService)
+            .AddSingleton<IAIUserSignInCheck>(new SignInCheck(user))
             .BuildServiceProvider();
         using var hub = CreateChatInteractionHub(user);
 
@@ -151,6 +154,24 @@ public sealed class ChatHubsAfterTheRequestEndedTests
         => (TResult)hub.GetType()
             .GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)
             .Invoke(hub, arguments);
+
+    // Reads the account from the store, as the real one does, so a token canceled with the connection ends it.
+    private sealed class SignInCheck : IAIUserSignInCheck
+    {
+        private readonly ClaimsPrincipal _user;
+
+        public SignInCheck(ClaimsPrincipal user)
+        {
+            _user = user;
+        }
+
+        public ValueTask<bool> IsCurrentAsync(ClaimsPrincipal principal, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return ValueTask.FromResult(ReferenceEquals(principal, _user));
+        }
+    }
 
     private sealed class FixedTimeProvider : TimeProvider
     {

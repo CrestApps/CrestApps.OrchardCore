@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Agents;
+using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -35,6 +36,9 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Visitor help agent"];
+
+            // Built for visitors who are not signed in; each of its tools is still offered and checked for the caller.
+            agent.Callers = AIToolCallers.Anyone;
             agent.Description = S["Works with visitors who are not signed in, on the website, a call or a text: lists the kinds of appointments, finds open times, books an appointment and moves or cancels one, tells a customer when their technician is coming, and answers questions from the published help articles and the site's content. Hand it any job a visitor or caller asks about booking or changing an appointment, their technician's visit, or a question about the business or the site. Pass the visitor's question, the kind of appointment and the days or times they want, whether they agreed to an exact time, their name, phone number or e-mail, for a change the appointment ID and the manage code from the booking, and for a technician's visit the number the call or text came from (never a number the visitor types) or the token of their tracking link."];
             agent.Instructions = """
                 You work with visitors who are not signed in, on the website, a call or a text: their appointments, their technician's visit and their questions about the business.

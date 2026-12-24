@@ -29,14 +29,14 @@ Within Orchard Core, tools become useful through the modules that register or ex
 
 A tool does not check permissions in its own code. Every tool [declares who may call it](#who-may-call-a-tool) where it is registered, and that rule is checked right before every call, whichever profile, agent, MCP client or phone call makes it. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) names the rule of each tool. A tool that declares no rule is refused.
 
-Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb.
+Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP or A2A client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb, unless the site lets that work [run as a role](#running-ai-work-as-a-role).
 
 What a caller can reach also depends on the profile:
 
 - **Who can use the profile, agent or MCP server:** the profile's query permission (`QueryAnyAIProfile` or `QueryAIProfile_{profileName}`), the authentication and API keys of the MCP server, the browser API keys and widgets that name a profile.
 - **Which tools the admin ticks:** the tools of a profile, agent, chat interaction or MCP server. The tools editors still list only the tools the editing user may use (see [Tool permissions](#tool-permissions)).
 
-Tool instances, the tools of a remote MCP server and remote agents are not registered in code, so they have no such rule. Choose them for the least-privileged person who can reach the profile.
+Tool instances, the tools of a remote MCP server, remote A2A agents and agent profiles are configured as data, so their rule is set in their editors, on a **Who may use it** card: see [Who may use an instance](tool-instances.md#who-may-use-an-instance), [MCP connections](mcp/client.md#who-may-use-a-connections-tools), [A2A connections](a2a/client.md#who-may-use-a-connection) and [agents](agent.md#who-may-call-an-agent). Without one, each needs its own permission. That permission is only the fallback, so the **Roles** page lists it only while the item's rule falls back to it.
 
 Good to know:
 
@@ -46,11 +46,49 @@ Good to know:
 
 Where this page names a permission for a tool, the caller of the tool needs it. It is the permission of the matching admin page. For a tool without one here, see the list of rules.
 
+## Audit trail of tool calls
+
+CrestApps.Core writes to the log every call of a tool that changes data, deletes data, reaches outside the site or changes security settings (calls of tools that only read data are not audited), every refused call whatever the tool does, and the tools left out of what the AI was offered. With the **Audit Trail** feature on, they are recorded in the Audit Trail too, under the **AI tools** category:
+
+| Event | Recorded when | On by default |
+| --- | --- | --- |
+| AI tool called | A tool, a remote MCP tool, an A2A agent or an agent that changes data, deletes data, reaches outside the site or changes security settings ran. | Yes |
+| AI tool call failed | Such a tool ran and failed. | Yes |
+| AI tool call refused | A tool's rule refused the caller. | Yes |
+| AI tools not offered | Tools were left out of what the AI was offered because the caller may not use them. It is recorded on every turn that leaves tools out. | No |
+| AI tool access changed | Someone changed who may use a tool: the rule of a tool instance, an agent, an MCP or A2A connection, an MCP prompt or resource, the tools accepted on an MCP connection, an API key's kind, roles, scopes, origins or profiles, the role a post-session task, a workflow AI task or a settings key acts as, or what the MCP server, the A2A host or WebMCP exposes. A change that lets more callers in is marked as loosened. | Yes |
+
+Turn each event on or off in the Audit Trail settings. An event keeps the tool, what it does, the outcome and the reason, the caller and how they called (chat, MCP server, WebMCP, A2A, voice call, post-session task, or an agent, with the path the request came in by), who let the call run (no approval needed, a person, or a policy such as **Allow all**) and the trace id, the profile, interaction and session, and the names of the arguments. An access change keeps what changed, the value before and after, and who changed it. Secret arguments are always redacted. The Audit Trail shows the event times in your time zone.
+
+Without the **Audit Trail** feature these records are written to the site log only, so turn the feature on wherever you need to answer who called a tool or who opened one up.
+
+To keep the (redacted) argument values of each recorded call, set `LogArgumentValues` in the tenant's configuration, for example in `appsettings.json`:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "AI": {
+        "ToolAudit": {
+          "LogArgumentValues": true
+        }
+      }
+    }
+  }
+}
+```
+
+Argument values can hold personal data, so leave it off unless you need them.
+
 ## Orchard-specific AI function catalog
 
 Use this catalog to see which Orchard feature makes each AI function available and what it does. When the codebase adds, removes, renames, or re-describes an AI function, update this page together with the related feature docs so the catalog stays synchronized with the current registrations.
 
-A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
+A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking: only someone with the **Access any AI tool** permission can turn it on, through the API, an AI tool or a restored version. The profile's **Capabilities** tab then names the kinds that run without asking, and **Ask before each call again** turns it off. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
+
+A function marked **Asks a person for approval** writes something visitors can see at once, because it can publish: `createOrUpdateContentItem`, `publishContentItem`, `unpublishContentItem`, `saveNestedContentItem`, `scheduleContentItem`, `saveMenuItem`, `saveTaxonomyTerm`, `saveProductVariants` and `updateProductPricing`. It asks the person in the chat, because text the model reads, such as a comment or a web page, can tell it to call one. Work that [runs as a role](#running-ai-work-as-a-role) has nobody to ask, and runs it as its role allows. A module of yours makes its own tool ask with `services.Configure<AIToolApprovalOptions>(options => options.AskFirst("toolName"))`.
+
+A chat page can stay open for a long time. At each turn and before each tool runs, the site reads the signed-in user's account again: when the account was disabled or deleted, a role was taken away or the password changed since they signed in, the chat stops and asks them to sign in again. A call that waited for an approval is checked too.
 
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
@@ -89,7 +127,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `applySiteSettings` | Applies predefined system configurations and settings using AI assistance. Asks for approval. |
 | `getOrchardCoreRecipeJsonSchema` | Returns the Orchard Core recipe root JSON Schema with a `steps` array. It can limit the schema to one step definition while still exposing every valid recipe step name. Call it first before building recipe JSON. |
 | `listOrchardCoreRecipeStepsAndSchemas` | Lists all available Orchard Core recipe steps and returns their JSON schema definitions. |
-| `importOrchardCoreRecipe` | Imports and runs Orchard Core recipes within your site. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. |
+| `importOrchardCoreRecipe` | Queues an Orchard Core recipe that runs on your site right after the reply. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. |
 | `listNonStartupRecipes` | Retrieves all available Orchard Core recipes that are not executed during startup. |
 | `executeNonStartupRecipe` | Executes Orchard Core recipes that are not configured to run at application startup. |
 
@@ -102,14 +140,16 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | Function | Description |
 | --- | --- |
 | `listStartupRecipes` | Retrieves a list of Orchard Core recipes configured to run at application startup. |
-| `createTenant` | Creates a new tenant in the Orchard Core application. |
+| `createTenant` | Creates a new tenant, not set up yet, with the checks of the **Tenants** page. |
 | `getTenant` | Retrieves detailed information about a specific tenant. |
 | `listTenant` | Returns information about all tenants in the system. |
 | `enableTenant` | Enables a tenant that is currently disabled. |
 | `disableTenant` | Disables a tenant that is currently active. |
 | `removeTenant` | Removes an existing tenant that can be safely deleted. |
 | `reloadTenant` | Reloads the configuration and state of an existing tenant. |
-| `setupTenant` | Sets up new tenants. |
+| `setupTenant` | Sets up a tenant that was created, with the host, URL prefix and database given, or else those it was created with. |
+
+`createTenant` and `setupTenant` check what the **Tenants** page checks, and change nothing when a check fails: the name holds letters, digits and underscores, the URL prefix is one segment, no other tenant has the same host and prefix, the database provider is one of the site's, and the table prefix and schema are plain identifiers. `createTenant` also checks that the database can be reached and is not in use. A database set in the application's configuration is used as on that page. A site that makes table prefixes or schemas from a pattern (`TablePrefixPattern`, `SchemaPattern`) creates tenants on the page only. When a setup fails, the tenant keeps the settings it had.
 
 ### Content tools
 
@@ -119,24 +159,26 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 | Function | Description |
 | --- | --- |
-| `searchForContentItems` | Searches for content items. |
+| `searchForContentItems` | Searches the latest version of content items for a text, with the text search of the Content Items page, and returns each item found with whether it is published (`Published`). Named filters such as `status:` are searched as plain text; use `listContentItems` to filter. |
 | `getSampleContentItemForContentType` | Generates a structured sample content item for a specified content type. |
 | `getContentItemSchema` | Returns the current content-item JSON schema for one or more Orchard Core content types. Call it immediately before `createOrUpdateContentItem` whenever that tool is available. |
-| `publishContentItem` | Publishes a draft or previously unpublished content item. |
-| `unpublishContentItem` | Unpublishes a currently published content item. |
+| `publishContentItem` | Publishes a draft or previously unpublished content item. Asks a person for approval. |
+| `unpublishContentItem` | Unpublishes a currently published content item. Asks a person for approval. |
 | `getContentItemById` | Retrieves a specific content item by its ID or type. |
 | `deleteContentItem` | Deletes a content item from the system. |
 | `cloneContentItem` | Creates a duplicate of an existing content item. |
-| `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. |
+| `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. Asks a person for approval. |
 | `getLinkForContentItem` | Retrieves a link for a content item. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
 
+A recipe can enable features, which reloads the site, so `importOrchardCoreRecipe`, `applySiteSettings`, `applyContentTypeDefinitionFromRecipe` and `createOrUpdateWorkflow` check the recipe and queue it: it runs right after the reply. They refuse a recipe that is not valid JSON, has no step or does not match the schema, and name the steps no enabled feature describes, because a step that nothing runs is skipped without an error. Their result says that the recipe was queued, not that it was imported. A recipe that fails is written to the site's log (the *Deferred recipe import failed* event in [Observability](../observability.md)).
+
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
-`createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items. The items nested in the payload are checked too, changed or not: when the content type of a nested item is securable, the caller needs **Edit content** on it as it is stored, or on a new item of that type. A nested item that names, by its ID, a content item of its own always needs **Edit content** on that item, because the tool writes the payload into it. When one of them is missing, the call is refused and nothing is saved. A part of the top item that is left out of the payload keeps its nested items. A list that is sent replaces the stored one: a nested item missing from it, or sent without its `ContentItemId`, is removed, and so are the items nested in it. The caller needs **Delete content** on every removed item of a securable content type; moving an item to another list of the payload does not remove it. An item that gets another content type, or that is put in a part, list or zone its parent does not have, counts as removed. A nested item sent with its ID keeps that ID, and a stored item keeps its owner, whatever `Owner` the payload gives. To rename an item, send its title or its `DisplayText`; the other one follows.
+`createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items. The items nested in the payload are checked too, changed or not: when the content type of a nested item is securable, the caller needs **Edit content** on it as it is stored, or on a new item of that type. A nested item that names, by its ID, a content item of its own always needs **Edit content** on that item, because the tool writes the payload into it. When one of them is missing, the call is refused and nothing is saved. A part of the top item that is left out of the payload keeps its nested items. A list that is sent replaces the stored one: a nested item missing from it, or sent without its `ContentItemId`, is removed, and so are the items nested in it. The caller needs **Delete content** on every removed item of a securable content type; moving an item to another list of the payload does not remove it. An item that gets another content type, or that is put in a part, list or zone its parent does not have, counts as removed. A nested item sent with its ID keeps that ID, a stored item keeps its owner and its author, and a new one belongs to the caller, whatever `Owner` and `Author` the payload gives. To rename an item, send its title or its `DisplayText`; the other one follows.
 
-The tool checks the whole payload before it saves anything: every nested item needs a `ContentType` that exists, or the ID of a content item of its own, and the result has to pass the validation of its content type. When a check fails, the tool says why, and no draft is made. A draft stays only when saving the item itself makes it invalid, and the result says so.
+The tool checks the whole payload before it saves anything: every nested item needs a `ContentType` that exists, or the ID of a content item of its own, every part has to be one its content type has, and the result has to pass the validation of its content type. When a check fails, the tool says why, and no draft is made. When saving the item itself makes it invalid, the change is undone, and what earlier tool calls of the same message saved stays.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -202,9 +244,9 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 
 | Function | Description |
 | --- | --- |
-| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. |
+| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. Asks for approval. |
 | `removeContentTypePart` | Removes a part from a content type. Existing items keep the stored data but it is no longer edited or displayed. Asks for approval. |
-| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. |
+| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. Asks for approval. |
 | `removeContentPartField` | Removes a field from a content part or content type. Existing items keep the stored values but they are no longer edited or displayed. Asks for approval. |
 
 These tools call the content definition service the content type editor calls, so the events of that editor run and a part or field the system defines cannot be removed. Only the arguments given are changed. The `settings` argument is a JSON object keyed by settings class name, the shape a content definition recipe uses (for example `{"AutoroutePartSettings": {"AllowCustomPath": true}}`); it is merged into the stored settings and is not checked by the settings editor of the part or field.
@@ -225,7 +267,7 @@ To list the translations of a content item, call `getContentItem` with `include:
 
 | Function | Description |
 | --- | --- |
-| `saveNestedContentItem` | Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. `afterId` places it right after a sibling in the target list (an empty `afterId` puts it first); without it a new item goes at the end and a moved item keeps its place in the same list. |
+| `saveNestedContentItem` | Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. `afterId` places it right after a sibling in the target list (an empty `afterId` puts it first); without it a new item goes at the end and a moved item keeps its place in the same list. Asks a person for approval. |
 | `removeNestedContentItem` | Deletes one widget or contained item, and everything nested inside it, from a content item's Flow, Bag or widget-zone part. Asks for approval. |
 
 `createOrUpdateContentItem` replaces a nested list whole, so changing one widget means resending every widget of the page. These tools change one nested item and write only the list it is in. A new nested item must be of a content type the part's settings allow, and gets its own ID. The parent content item is saved as a draft unless `isDraft` is `false`; publish it to make the change live. To see the nested items with their IDs, call `getContentItem` with `include: ["nested"]`.
@@ -236,7 +278,7 @@ To list the translations of a content item, call `getContentItem` with `include:
 
 | Function | Description |
 | --- | --- |
-| `scheduleContentItem` | Schedules a content item to be published or archived (unpublished) at a date and time given in the site's or the user's time zone, or cancels the schedule. The content type must have the Publish Later or Archive Later part; publishing is scheduled on a draft, archiving on a published item. |
+| `scheduleContentItem` | Schedules a content item to be published or archived (unpublished) at a date and time given in the site's or the user's time zone, or cancels the schedule. The content type must have the Publish Later or Archive Later part; publishing is scheduled on a draft, archiving on a published item. Asks a person for approval. |
 
 The scheduled time is acted on by the Publish Later and Archive Later background tasks, which run every minute and must be enabled.
 
@@ -260,9 +302,11 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 | Function | Description |
 | --- | --- |
-| `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. |
-| `saveMenuItem` | Adds an item to a menu, updates an existing item, or moves it under another parent (`parentMenuItemId`) or after another item (`afterId`), leaving the other items untouched. Supports link, content and HTML menu items. |
+| `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. `version` says whether it is the `published` version or a `draft`. |
+| `saveMenuItem` | Adds an item to a menu, updates an existing item, or moves it under another parent (`parentMenuItemId`) or after another item (`afterId`), leaving the other items untouched. Supports link, content and HTML menu items. Asks a person for approval. |
 | `deleteMenuItem` | Deletes a menu item and all its child items from a menu. Asks for approval. |
+
+`getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
 
 `saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
 
@@ -272,8 +316,8 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 | Function | Description |
 | --- | --- |
-| `getTaxonomyTerms` | Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. The taxonomy is given by content item ID, alias or title; without one it lists the site's taxonomies. |
-| `saveTaxonomyTerm` | Adds a term to a taxonomy, updates an existing term, or moves it under another parent (`parentTermId`) or after another term (`afterId`), without touching the other terms. New terms use the taxonomy's term content type. |
+| `getTaxonomyTerms` | Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. The taxonomy is given by content item ID, alias or title; without one it lists the site's taxonomies. `version` says whether it is the `published` version or a `draft`. |
+| `saveTaxonomyTerm` | Adds a term to a taxonomy, updates an existing term, or moves it under another parent (`parentTermId`) or after another term (`afterId`), without touching the other terms. New terms use the taxonomy's term content type. Asks a person for approval. |
 | `deleteTaxonomyTerm` | Deletes a term and all its child terms from a taxonomy. Content items that reference the term keep the stale ID. Asks for approval. |
 
 Like the menu tools, `saveTaxonomyTerm` and `deleteTaxonomyTerm` save the change in a draft of the taxonomy unless `publish` is `true`. The other parts and fields of a term go in `content`, in the content item JSON shape, and are checked against the term content type. `afterId` places the term right after a term under the same parent (an empty `afterId` puts it first); without it a new term goes at the end and a moved term keeps its place.
@@ -308,13 +352,13 @@ Use it to read back the effect of a change to the robots settings.
 
 | Function | Description |
 | --- | --- |
-| `listMediaFiles` | Lists the sub-folders and files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging. Each file has its path, size, MIME type, date and public URL. |
+| `listMediaFiles` | Lists the sub-folders you may manage and the files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging. Each file has its path, size, MIME type, date and public URL. |
 | `getMediaFile` | Returns one media file's details and public URL and, when asked, its text content. |
 | `importMediaFromUrl` | Downloads a file from a public http or https URL and stores it in a media folder. Asks for approval. |
 | `moveMediaFiles` | Moves, renames or copies up to 50 media files: `action` (`move`, the default, or `copy`) and each file's current path and new path. |
 | `deleteMedia` | Permanently deletes up to 50 media files by path. Folders are not deleted: delete them in the Media Library. Asks for approval. |
 
-The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder.
+The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. A sub-folder you may not manage is left out of the list with everything in it, with or without `recursive`, as in the Media Library.
 
 A path is given from the root of the media library, for example `brand/logo.png`, as the media library stores it and not URL-encoded. A path with a drive or a `..` segment is refused, and so is a path that names another folder or file when it is URL-decoded. The tools move, copy and import only into a folder that exists, and none of them creates or deletes a folder: do that in the Media Library. A new file must have an extension the site allows or one of its restricted extensions (`.css`, `.js` and `.svg` by default). No tool replaces a file unless `overwrite` is set, and `moveMediaFiles` never replaces one. `moveMediaFiles` and `deleteMedia` check every file before they change the first one. Content that references a moved or deleted file is not updated, because media fields and HTML or Markdown bodies store the path as text.
 
@@ -414,9 +458,19 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | --- | --- | --- |
 | `sendNotification` | `OrchardCore.Notifications` | Sends a notification message to a user. |
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
-| `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
+| `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. Asks for approval, except when it can only text the customer of the conversation. |
 
-Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+Who may send, and to whom:
+
+| Function | With the permission | Without it |
+| --- | --- | --- |
+| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | Not offered. No conversation runs with an e-mail channel yet, so there is no customer address to write to. |
+| `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | Anyone, a visitor included, texts only the customer of the phone call or text conversation the call runs in. Elsewhere, such as in a web chat, it sends nothing. |
+| `sendNotification` | **Send notifications to users with AI tools**: any user of the site. | Not run. |
+
+The customer's number comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. That number is the caller ID the phone channel reports, and a caller ID can be spoofed: someone who fakes another person's number can make the site text that number. The rule is only as strong as the channel's caller identification.
+
+Post-session tasks, workflows and MCP and A2A clients that sign in with the settings key run without a conversation, so they can send with these tools only when they [run as a role](#running-ai-work-as-a-role) that holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients: prefer **Send notifications with AI tools** over the permissions to send to any address or number. `sendSmsMessage` lets anyone call it and checks whom it sends to itself; `sendEmail` and `sendNotification` need their permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. There is one exception: on a phone call or in a text conversation, `sendSmsMessage` doesn't ask when the caller may text only that conversation's customer, because nobody is there to click **Allow**. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 
@@ -427,7 +481,7 @@ Anyone may call these three tools, a visitor included, because a public chat or 
 | Function | Required feature | Description |
 | --- | --- | --- |
 | `getUserInfo` | `OrchardCore.Users` | Gets information about a user. |
-| `searchForUsers` | `OrchardCore.Users` | Searches the system for users. |
+| `searchForUsers` | `OrchardCore.Users` | Finds users whose user name contains a text or, when there are none, whose email does. Returns the ID, user name, email, roles and whether the user is enabled, as `listUsers` does, never the stored user. |
 | `getRoleInfo` | `OrchardCore.Roles` | Gets information about a role. |
 
 ### User account tools
@@ -618,7 +672,7 @@ The tools replay the settings page instead of writing the stored settings. `list
 
 `updateSiteSettings` merges the changed fields over the values the editor was built with and posts the whole page back through the drivers, with the same model binding and validation as the page. The drivers then protect credentials, run their side effects and ask for the tenant reload as on a save from the page. When a driver reports an error, nothing is saved, the tenant is not reloaded, and the errors are returned as the driver wrote them. A page that has an editor the tool cannot read (a list of objects, an editor without a view model) is not changed, and the result says why.
 
-Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key, or ends with `Credential`, is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **HTTPS** and **Reverse proxy** settings pages, and the sections of the admin chat widget, the MCP server, WebMCP and the Service Desk's AI profile (`TicketAISettings`) on any page: one wrong value there locks people out or lets the assistant rewire itself. A person changes them on the settings page.
+Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key, or ends with `Credential`, is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **Reset password**, **Change email**, **reCaptcha**, **Security headers**, **HTTPS** and **Reverse proxy** settings pages. On any page it also refuses the sections of the admin chat widget, the MCP server, the A2A host, WebMCP, how AI visitors are told apart and the Service Desk's AI profile (`TicketAISettings`), and every section whose name says that it protects the site or the assistant (it holds `Security`, `Password`, `TwoFactor`, `Captcha` or `RateLimit`), such as the prompt security options. It also refuses the roles a subscription gives (`SubscriptionRoleSettings`) and the site's base and CDN address. In a section that stores a secret, it refuses to change a host, port, domain, URL or endpoint, so the chat can't send a stored password, such as the SMTP one, to another server. One wrong value there locks people out, lets someone in or lets the assistant rewire itself. A person changes them on the settings page.
 
 ### Generic record tools
 
@@ -933,7 +987,7 @@ A link's URL holds a token that is only emailed to its recipients and never stor
 | Function | Description |
 | --- | --- |
 | `listAITools` | Lists what can be attached to a profile: registered tools by category (whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances and agent profiles. Every tool and tool instance is listed, also the ones the user may not tick in the profile editor. |
-| `saveAIProfile` | Creates a profile or agent, or changes one by ID: title, description, type, instructions, welcome message, initial prompt, deployments, model parameters, persona and SystemPrompt templates. With `templateId` it creates the profile from a Profile template, as the **New AI profile** wizard does (a title, a technical name and optionally a chat deployment; everything else comes from the template, and it names the features to enable when the template's scenario needs them). It never changes the profile's tools, agents or connections, its instruction lock or whether it can be deleted, and refuses new instructions on a profile whose instructions are locked. |
+| `saveAIProfile` | Creates a profile or agent, or changes one by ID: title, description, type, instructions, welcome message, initial prompt, deployments, model parameters, persona and SystemPrompt templates. With `templateId` it creates the profile from a Profile template, as the **New AI profile** wizard does (a title, a technical name and optionally a chat deployment; everything else comes from the template, and it names the features to enable when the template's scenario needs them). It never changes the profile's tools, agents or connections, its instruction lock or whether it can be deleted, and refuses new instructions on a profile whose instructions are locked. Asks for approval. |
 | `setAIProfileCapabilities` | Sets the tools, tool instances and agents a profile can use and, for an agent, whether it is always available and whether it runs its tools. MCP and A2A connections are set on the profile's Capabilities tab. Asks for approval. |
 | `deleteAIProfile` | Deletes one profile by ID; it cannot be restored. It refuses a profile marked not removable, the assistant that is running with its agents, a profile people or clients can still reach (a published chat widget, the admin chat widget, an enabled browser API key, the Anonymous role, or every profile as an always-available agent) and a profile another profile calls as an agent, and names those uses. Asks for approval. |
 | `diagnoseAIProfile` | Checks one profile (by ID or technical name) for what would stop it working: whether its chat and utility deployments exist (or the site defaults when it names none), whether the chat deployment supports tool calling when the profile has tools or agents, whether every tool it names is still registered (renamed, removed or its feature off), whether its tool instances and agents exist, and whether its persona and data source exist. Returns each check with what to fix. Reads only. |
@@ -943,10 +997,11 @@ A link's URL holds a token that is only emailed to its recipients and never stor
 
 Every change is saved as a profile version whose note says the AI assistant made it, and for whom.
 
-Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply two rules themselves:
+Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
+- **Only what the caller may pick.** `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` with a template add or remove only the tools, tool instances and agents the person chatting may pick or use, as in the profile editor and the AI profiles API. `setAIProfileCapabilities` replaces each list it is given, so a list that leaves out a tool someone with more access chose is refused, not saved without it.
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
-- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
+- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, the Authenticated role may query it on a site where anyone can sign up (the Users Registration feature is on; without it, accounts are given by the site's administrators, so the role is not counted), an enabled browser or server API key names it (a server key's system may pass on what its own users write), a published content item with an AI profile part shows it, an enabled contact center entry point, an omnichannel subject (inbound or outbound) or an outbound activity batch talks with it, it is an always-available agent, it is an agent the MCP server or the A2A host exposes without OpenID authentication, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. The admin pages warn instead of refusing: saving such a profile anywhere (the editor, the Profile Builder, the AI profiles API, a recipe or a deployment), publishing a chat widget that shows it, or saving a browser API key that names it shows a warning that lists the tools not marked safe, the tool instances and MCP and A2A connections, and those of the agents the profile calls. A module that opens profiles to visitors in a new way registers an `IAIProfileReachProvider`, so the warnings and the AI tools see it too.
 
 ### AI profile template tools
 
@@ -955,7 +1010,7 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 | Function | Description |
 | --- | --- |
 | `listAIProfileTemplates` | Lists templates with their source (Profile or SystemPrompt), category, title, whether a module ships them (read-only) and, for a Profile template, whether its scenario can be used and which features it still needs. With `id` it returns one template instead: its instructions and, for a Profile template, the profile settings, tool and agent names it gives a profile created from it. |
-| `saveAIProfileTemplate` | Creates or changes a stored template, including a speaking style (category `Speaking style`) or a guardrail topic (category `Guardrail topic`), which are created unlisted as their admin pages do. A Profile template's tools and agents are set on its admin page. Shipped templates cannot be changed. |
+| `saveAIProfileTemplate` | Creates or changes a stored template, including a speaking style (category `Speaking style`) or a guardrail topic (category `Guardrail topic`), which are created unlisted as their admin pages do. A Profile template's tools and agents are set on its admin page. Shipped templates cannot be changed. Asks for approval. |
 | `deleteAIProfileTemplate` | Deletes stored templates by ID; shipped templates are skipped. Asks for approval. |
 
 
@@ -967,7 +1022,7 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 | Function | Description |
 | --- | --- |
 | `listAIPersonas` | Lists the personas, saved and from files, with their assistant name, language, voice and the profiles that link to each. With `name` it returns that persona's instructions too. |
-| `saveAIPersona` | Creates a persona or changes one by ID. The technical name never changes, and saving a persona file saves a copy with the same name, which the linked profiles then use. |
+| `saveAIPersona` | Creates a persona or changes one by ID. The technical name never changes, and saving a persona file saves a copy with the same name, which the linked profiles then use. Asks for approval. |
 | `deleteAIPersona` | Deletes saved personas by ID and says how many profiles now run without a persona. Persona files are skipped. Asks for approval. |
 
 
@@ -1067,7 +1122,7 @@ No credential is returned or accepted: keys, passwords, client secrets, private 
 | Function | Description |
 | --- | --- |
 | `listMcpPrompts` | Lists the prompts the site's MCP server offers, with their arguments and messages. |
-| `saveMcpPrompt` | Creates or changes a prompt: name, title, description, arguments and the user and assistant messages. |
+| `saveMcpPrompt` | Creates or changes a prompt: name, title, description, arguments and the user and assistant messages. Asks for approval. |
 | `deleteMcpPrompt` | Deletes prompts by ID. Asks for approval. |
 | `listMcpResources` | Lists the resources the site's MCP server offers, with type, URI pattern and MIME type, and whether credentials are stored. `includeTypes` lists the resource types and the URI variables each supports. |
 | `saveMcpResource` | Creates or changes a resource of a type with a title, name, path, description and MIME type. Asks for approval. |
@@ -1167,7 +1222,7 @@ Each given base or sitemap URL must be an absolute `http` or `https` address tha
 | `previewConnectedDataSet` | Returns the first rows of a data set, at most 20 and about 40,000 characters. |
 | `deleteConnectedDataSet` | Deletes a data set with its imported rows and refresh history. Asks for approval. |
 
-The connection tools need **Manage data connections and their credentials**. `listDataConnectionResources` and the data set tools need **Manage connected data sets**; `previewConnectedDataSet` also needs the permission to read that data set, as its page does, and `refreshConnectedDataSet` needs **Refresh imported data sets**, which **Manage connected data sets** includes. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
+The connection tools need **Manage data connections and their credentials**. `listDataConnectionResources` and the data set tools need **Manage connected data sets**; `previewConnectedDataSet` also needs the permission to read that data set, as its page does, and `refreshConnectedDataSet` needs **Refresh imported data sets**, which **Manage connected data sets** includes. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A change that is refused leaves the stored connection or data set as it was. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
 
 ### Content transfer tools
 
@@ -1294,7 +1349,7 @@ The tools set up schema.org structured data. `getSchemaOrgOptions` needs **View 
 | Function | Description |
 | --- | --- |
 | `getSchemaOrgOptions` | Lists the content types with their schema.org type and the types the editor knows; for a content type, its settings, the values its items can give, a type's properties and the suggested mappings. |
-| `configureContentTypeSchemaOrg` | Adds the Schema.org part to a content type if needed, sets its schema.org type and maps its properties, adding the suggested mappings unless told not to. Returns the required properties still missing. |
+| `configureContentTypeSchemaOrg` | Adds the Schema.org part to a content type if needed, sets its schema.org type and maps its properties, adding the suggested mappings unless told not to. Returns the required properties still missing. Asks for approval. |
 | `configureSiteStructuredData` | Reads or changes the site's publisher, logo and profiles, and whether pages describe the web site and its search. |
 
 ### Calendar tools
@@ -1342,7 +1397,7 @@ The learner tools need **Access learning** and read only the signed-in person's 
 
 **Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools are meant for customer-facing assistants, so anyone may call them, visitors included. They offer every enabled appointment type. See [Scheduling](../modules/scheduling.md#ai-tools).
+These tools are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment. See [Scheduling](../modules/scheduling.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1463,7 +1518,7 @@ Approval policies are the read-only `approvalPolicy` kind of the [generic record
 
 **Available when:** `CrestApps.OrchardCore.AgenticCommerce` with `CrestApps.OrchardCore.AI`, `CrestApps.OrchardCore.Products.Listing` and `CrestApps.OrchardCore.Products.Feeds` on
 
-These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. A signed-in visitor's checkout is theirs. The cart tools only use the caller's own cart. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
+These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. A signed-in caller's checkout is theirs, and a staff member whose request runs a phone or text customer's turn is never taken for the buyer. The cart tools only use the caller's own cart, from the caller's own request. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1687,7 +1742,7 @@ A punchout key is a credential: no tool issues, returns or accepts one. The firs
 | `adjustCustomerStoreCredit` | Adds or removes store credit for a customer in a currency, with a reason. Asks for approval. |
 | `adjustCustomerLoyaltyPoints` | Adds or removes loyalty points for a customer, with a reason. Asks for approval. |
 
-`listCustomers` and `getCustomer` need **View customers**, and the other tools **Manage customers**. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
+`listCustomers` and `getCustomer` need **View customers**, and the other tools **Manage customers**. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. When `saveCustomer` changes the marketing choice of an existing customer, it records their consent as the form does, so a no also stops marketing to their email address and a yes lifts that stop. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
 
 `exportCustomerData` never puts the customer's data in the conversation: it returns the address of the customer page's Export action, which checks the permission again, builds the JSON file and records the export in the privacy log when it is opened. `eraseCustomerData` runs the same erasure as the customer page, through every module's personal-data contributor, and records it in the privacy log under the caller's name.
 
@@ -1764,8 +1819,8 @@ The steps come from the modules that are on, in the guide's order. `runStoreSetu
 | Function | Description |
 | --- | --- |
 | `listProducts` | Lists products with their content item id, type, SKU, price and currency, sale price and dates, variant count, published state and, when stock is counted, units available. Filters by text, exact SKU of a product or variant, content type, on sale and published or draft, with paging. |
-| `updateProductPricing` | Changes the price, compare-at price, sale price and sale dates of a product, or the prices of one of its variants, with the product editor's checks. Saves a draft unless asked to publish. |
-| `saveProductVariants` | Sets a product's option values (for example Size and Color) and its variants' SKU, prices, image and enabled flag. Variants are made from the options and keep their ids. Saves a draft unless asked to publish. |
+| `updateProductPricing` | Changes the price, compare-at price, sale price and sale dates of a product, or the prices of one of its variants, with the product editor's checks. Saves a draft unless asked to publish. Asks a person for approval. |
+| `saveProductVariants` | Sets a product's option values (for example Size and Color) and its variants' SKU, prices, image and enabled flag. Variants are made from the options and keep their ids. Saves a draft unless asked to publish. Asks a person for approval. |
 
 `listProducts` shows every product type, or the one in `contentType`, and needs **List content**, and **View content** for each product type it lists. The other two tools need **Edit content** on the product, and **Publish content** too when they publish the change of a published product. A product with unpublished changes is changed only in its draft, so publishing never publishes someone else's edits. They run the product editor's rules: a price when the product can be bought or shows its price, no negative amount, a sale price below the price, and a sale that ends after it starts. Variants come from the options the content type defines and keep their ids, so stock and past orders still point at them, and no SKU is used by two variants. Every amount must fit its currency's decimal places (whole yen, three decimals for a dinar). Sale dates are in the store's time zone; a variant uses the product's sale dates. Removed variants are listed in the result.
 
@@ -2877,7 +2932,7 @@ A tool declares one rule where it is registered:
 | --- | --- |
 | `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
 | `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
-| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.RequireSignedInUser()` | A person who signed in, for a tool that only works on their own data. An API key, an OpenID application that signed in without a user and an AI service identity are services, not people, so they are refused. |
 | `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
 
 ```csharp
@@ -2917,9 +2972,9 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 
 - The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
 - A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
-- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
-- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
-- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
+- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCallerPrincipal.Get(services)` to act in their name or to find their own records.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call, unless the profile or the workflow task [runs it as a role](#running-ai-work-as-a-role).
+- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do. The turn runs in a visitor scope, which wins over any caller around it (a service identity, or the staff member whose action started the reply), for every tool offered and every call.
 - See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
 
 #### Visitors and MCP clients
@@ -2931,7 +2986,7 @@ What an MCP client may call depends on how it signs in to the [MCP server](./mcp
 | Authentication | What the client may call |
 | --- | --- |
 | OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
-| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| The API key of the MCP server settings | The key acts as a visitor, unless **The settings key acts as** names a role: it then holds exactly that role's permissions. |
 | None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
 
 The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
@@ -2940,7 +2995,31 @@ The MCP server does not accept the [API keys of the AI API](./conversations-api.
 Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
 :::
 
-A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+### Running AI work as a role
+
+Some AI work has no person behind it: a post-session task, a workflow's AI task, and a client with the MCP server's or the A2A host's settings key. It runs as a visitor, with the permissions of the **Anonymous** role, unless a setting names a role for it:
+
+| Work | Setting |
+| --- | --- |
+| Post-session tasks of a profile, **Analyze again** and the conversation simulator | **Run post-session tasks as**, under **Data processing and metrics** → **Post-session processing** of the profile or the profile template |
+| The AI tasks of a workflow (**AI completion using a profile** and **AI completion using direct config**) | **Run AI tools as** on the task |
+| A client with the MCP server's settings key | **The settings key acts as** on the MCP server's **Authentication** card |
+| A client with the A2A host's settings key | **The settings key acts as** on the **A2A host** card |
+
+The work then holds exactly the permissions of that role, and what the **Anonymous** role grants every visitor, as if a person in that role had signed in, but not the **Authenticated** role's. A server API key of the AI API acts the same way as each of its roles, and a key with no usable role, or a browser key, acts as a visitor. A record's own permission works as it does for a person: a role that holds an agent's, a tool's or a profile's own permission (such as `AccessAIAgent_{name}`) may use that one record. Every other permission the role does not hold is refused, even where the site would give it to anyone signed in. That holds whatever the **Authenticated** role may do. A module with a permission over all records and one of each record's own adds the first, with what gives the second, to `AIServiceIdentityOptions.RecordPermissions`. It is still a service, not a person, so a tool that needs a signed-in user refuses it. Create a role with only what the work needs, such as **Send notifications with AI tools** for a post-session task that notifies a team, and pick it.
+
+- Only a signed-in user who holds every permission of a role may pick it, on every path that saves it: the admin editors, the AI profiles API, the Profile Builder and the AI tools that save profiles and workflows. Work that already runs as a role, and an API key or application, never picks one.
+- The **Administrator** role, any role that holds the site owner permission or another security-critical permission (such as managing users or roles), and any role with a permission that runs the site are never offered. Those are managing tenants, features, site, e-mail or SMS settings, HTTPS or the reverse proxy; the OpenID server's applications, scopes, server or validation settings, and the OpenID client; Google, Microsoft, GitHub, Twitter and Facebook sign-in; secrets; remote deployment clients or instances; exporting data; and AI API keys.
+- A profile made from a template keeps the template's role only when the person creating it may pick it; otherwise it starts on **Visitor**. A workflow copied with the AI tools works the same way.
+- A role chosen by someone with more access stays, shown locked. A user who can't pick it may switch it to **Visitor** or to a role they may pick, but can't change the work that runs as it while it stays: the post-session tasks of the profile or template and the deployments they run on, the prompt of the workflow task, or the MCP server's key and authentication type. The save is refused and says why.
+- A profile that a workflow's **AI completion using a profile** task runs as a role is locked for a user who can't pick that role: they can't change its tools, tool instances, agents, connections, instructions or deployments on any save path, including restoring a version, while the task keeps the role. The same goes for an agent that such a profile invokes, and for an always-available agent while any workflow AI task or post-session task runs as a role the user can't pick, because that work is offered it. A new agent is refused for the same reasons: one that is always available, or one that takes a name such a profile already invokes. Names and descriptions may still change.
+- The lock also covers the AI deployment, the provider connection and the tool instances the work uses. A user who can't pick the role can't change or rename them, create one under a name the work uses, delete the deployment, or change the site's default chat or utility deployment while the work falls back to it. For an agent, the description is locked as well, because the calling model reads it. The lock doesn't cover the MCP and A2A connections, data sources and personas the work uses, so give the permissions to manage those only to people you trust with the role.
+- A recipe or a deployment that names a role nobody may use, or a role that no longer exists, is not used: a profile save clears it with a warning in the log, and the work runs as a visitor. Whoever can run a recipe is trusted to pick any other role.
+- Work that runs as a role, an API key or an OpenID application without a user is never offered a **Security** tool (one that creates tenants, turns on features or changes roles, users or recipes), whatever permissions its roles hold.
+- **Analyze again** runs as the profile's role, never as the staff member who clicks. The conversation simulator runs as the role only for a user who may pick it, since that user types the customer's side; for anyone else it runs as a visitor.
+- Content that `createOrUpdateContentItem` creates for work that runs as a role or a visitor is not owned by the person of the request. The tool's owner parameters count only for a caller who may edit the item and its owner.
+- Every run with a role is written to the log with the kind of work, the profile or workflow and the role.
+
 
 #### Which tools declare a rule
 
@@ -2953,11 +3032,12 @@ A tool that declares no rule is refused, and the refusal is logged with the name
 | `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
 | `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
 | The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
-| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool instance, and for a tool that declares no rule, which is refused when it is called. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool that declares no rule, which is refused when it is called, and for a tool instance. An instance is picked by whoever its [Who may use it](tool-instances.md#who-may-use-an-instance) rule lets in; its own permission is only the fallback, listed on the **Roles** page while the rule is left on its default or names no permission. |
 
 The permission to pick is checked in two places:
 
-- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user may pick.
+- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions, post-session processing and the MCP server settings list only the tools the editing user may pick, and a save changes only those tools. A tool someone with more access ticked stays ticked: the editor shows it greyed out with **Chosen by someone with more access; you can't change it.**, and saving the form, or a tampered form, neither removes it nor adds a tool the user may not pick. The same goes for tool instances. The AI profiles API refuses a change to a tool or tool instance the caller may not pick with a validation error.
+- **Unavailable tools.** A saved tool that can't be picked at all, because its feature is off or the tool was removed, stays on the profile, template or post-session list and is shown with an **Unavailable** badge. It comes back when its feature is turned on again, and every call is still checked. Only a user with **Access any AI tool** sees it ticked and can untick it to remove it; a chat interaction always keeps it. A deleted tool instance is different: it is dropped on save, because a new instance may get its name. A tool saved under an old name, or in other casing, is ticked under its current name. The MCP Server and WebMCP lists hold tools and instances together, so they still drop a saved name they no longer know.
 - **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
 AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule, for everyone who may query the profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.

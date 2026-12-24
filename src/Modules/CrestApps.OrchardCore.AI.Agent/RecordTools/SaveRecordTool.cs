@@ -178,7 +178,7 @@ internal sealed class SaveRecordTool : AIFunction
                 });
             }
 
-            var problems = EditorReplay.ValidateChanges(editor, AIRecordEditor.NormalizeValues(editor, _values), out var normalized, "the schema in this result");
+            var problems = EditorReplay.ValidateChanges(editor, AIRecordEditor.NormalizeValues(editor, _values), out var normalized, "the schema in this result", hasStoredSecrets: !isNew);
 
             if (problems.Count > 0)
             {

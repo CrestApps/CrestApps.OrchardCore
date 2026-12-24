@@ -48,16 +48,33 @@ internal sealed class DeleteUserPolicy : AIToolRecordPolicy<User>
     /// <inheritdoc/>
     protected override async ValueTask<User> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
     {
-        return context.Arguments.TryGetFirstString("userId", out var userId)
+        return HasUserId(context, out var userId)
             ? await _userManager.FindByIdAsync(userId.Trim()) as User
             : null;
+    }
+
+    /// <summary>
+    /// Lets a call that names no user reach the tool, which deletes nothing and answers that the ID is missing. A refusal
+    /// here would tell someone who may delete users that they have no access: the check made before a person is asked to
+    /// approve a call answers every refusal with the same sentence.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <returns><see langword="true"/> when the call names no user and the caller may delete users.</returns>
+    protected override async Task<bool> CanRunWithoutRecordAsync(AIToolAccessContext context)
+    {
+        return !HasUserId(context, out _) && await CanOfferAsync(context.User);
     }
 
     /// <inheritdoc/>
     protected override string GetRefusal(AIToolAccessContext context)
     {
-        return context.Arguments.TryGetFirstString("userId", out var userId)
+        return HasUserId(context, out var userId)
             ? $"The current user may not delete a user with the ID '{userId}'. Use listUsers to find the right one."
-            : "The userId argument is required.";
+            : "The current user may not delete users.";
+    }
+
+    private static bool HasUserId(AIToolAccessContext context, out string userId)
+    {
+        return context.Arguments.TryGetFirstString("userId", out userId) && !string.IsNullOrWhiteSpace(userId);
     }
 }

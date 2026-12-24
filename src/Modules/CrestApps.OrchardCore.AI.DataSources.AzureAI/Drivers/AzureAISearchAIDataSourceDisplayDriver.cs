@@ -126,14 +126,25 @@ internal sealed class AzureAISearchAIDataSourceDisplayDriver : DisplayDriver<AID
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["Azure AI Search index name is required."]);
         }
 
-        var usesApiKey = string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase);
-        var apiKey = usesApiKey
-            ? await _serviceProvider.ApplySecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, dataSource.GetStoredSecret(nameof(existingMetadata.ApiKey), existingMetadata.ApiKey), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}")
-            : default;
+        var apiKey = default(StoredSecret);
 
-        if (usesApiKey && !apiKey.IsSet)
+        if (string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Azure AI Search API key is required."]);
+            // The editor never shows the stored key, so whoever changes the address may not know it. Moving the data
+            // source to another server must not hand the key to that server.
+            var moved = !string.IsNullOrWhiteSpace(model.Endpoint) && !CredentialDestination.IsSameServer(existingMetadata.Endpoint, model.Endpoint);
+
+            apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIDataSourceProtectionConstants.SourceSecretPurpose,
+                dataSource.GetStoredSecret(nameof(existingMetadata.ApiKey), existingMetadata.ApiKey),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["Azure AI Search API key is required."]);
         }
 
         dataSource.Put(new AzureAISearchSourceMetadata

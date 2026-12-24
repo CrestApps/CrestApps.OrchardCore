@@ -109,6 +109,140 @@ public static class SecretReferencesExtensions
                 !string.Equals(reference.Value.Trim(), stored?.GetStoredSecret(reference.Key, protectedValue: null).SecretName, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Stops a record from using the secrets it names, because a change moves it to another server: a credential is only sent
+    /// where it was entered for, and a secret is one. A secret the change names itself stays, since whoever made the change
+    /// chose it for the new server.
+    /// </summary>
+    /// <param name="entity">The record, with the change merged into it.</param>
+    /// <param name="data">The change, such as the entry of a recipe. An editor passes none, because it checks each secret itself.</param>
+    /// <param name="isMoved">Tells whether a credential moves, or <see langword="null"/> when every one does.</param>
+    /// <returns>The credentials left without a value, for a warning: the change neither names a secret for them nor brings one.</returns>
+    public static IReadOnlyList<string> RemoveMovedSecretNames(this ExtensibleEntity entity, JsonNode data, Func<string, bool> isMoved = null)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+
+        if (data is not JsonObject { Count: > 0 } json || !entity.TryGet<SecretReferences>(out var references))
+        {
+            return [];
+        }
+
+        var properties = Find(json, nameof(ExtensibleEntity.Properties)) as JsonObject;
+        var removed = new List<string>();
+
+        foreach (var (credential, secretName) in references.Names.ToArray())
+        {
+            if (NamesSecret(properties, credential, secretName) || isMoved?.Invoke(credential) == false)
+            {
+                continue;
+            }
+
+            entity.SetSecretName(credential, null);
+
+            if (!string.IsNullOrWhiteSpace(secretName) && !BringsCredential(json, credential) && !BringsCredential(properties, credential))
+            {
+                removed.Add(credential);
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Returns whether JSON holds a value for a credential, at the top or in a metadata object, as opposed to the name of a
+    /// secret that does.
+    /// </summary>
+    /// <param name="json">The properties of a record, or a change of them.</param>
+    /// <param name="credential">The name of the credential.</param>
+    public static bool BringsCredential(JsonObject json, string credential)
+        => json is not null &&
+            (HasText(json, credential) ||
+            json.Any(member => !string.Equals(member.Key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase) && HasText(member.Value as JsonObject, credential)));
+
+    /// <summary>
+    /// Stops the properties of a record, given as JSON, from using a secret for a credential. The name is set to
+    /// <see langword="null"/>, not left out, because leaving it out keeps the stored one when the change is merged.
+    /// </summary>
+    /// <param name="properties">The properties, changed in place.</param>
+    /// <param name="credential">The name of the credential.</param>
+    public static void ClearSecretName(JsonObject properties, string credential)
+    {
+        var names = GetNames(Find(properties, nameof(SecretReferences)));
+
+        foreach (var name in names?.Select(member => member.Key).Where(name => string.Equals(name, credential, StringComparison.OrdinalIgnoreCase)).ToArray() ?? [])
+        {
+            names[name] = null;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the secrets a stored record names in the properties that replace its own. A credential the properties name, or a
+    /// member set to <see langword="null"/>, stays as given.
+    /// </summary>
+    /// <param name="properties">The properties that replace the stored ones, changed in place.</param>
+    /// <param name="stored">The stored properties.</param>
+    public static void KeepSecretNames(JsonObject properties, JsonObject stored)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+
+        var storedNames = GetNames(Find(stored, nameof(SecretReferences)));
+
+        if (storedNames is null)
+        {
+            return;
+        }
+
+        var key = properties.Select(member => member.Key).FirstOrDefault(name => string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase));
+
+        if (key is null)
+        {
+            properties[nameof(SecretReferences)] = new JsonObject { [nameof(SecretReferences.Names)] = storedNames.DeepClone() };
+
+            return;
+        }
+
+        if (GetNames(properties[key]) is not { } names)
+        {
+            return;
+        }
+
+        foreach (var (credential, secretName) in storedNames)
+        {
+            if (!names.Any(member => string.Equals(member.Key, credential, StringComparison.OrdinalIgnoreCase)))
+            {
+                names[credential] = secretName?.DeepClone();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns whether the properties a change brings name the secret a record uses now for a credential. A handler may read
+    /// the names of the members more strictly than this class, so a name that was brought but not merged into the record
+    /// doesn't count: the record still uses the secret it had before.
+    /// </summary>
+    /// <param name="properties">The properties the change brings, as JSON.</param>
+    /// <param name="credential">The name of the credential.</param>
+    /// <param name="secretName">The name of the secret in the record, with the change merged into it.</param>
+    public static bool NamesSecret(JsonObject properties, string credential, string secretName)
+        => (GetNames(Find(properties, nameof(SecretReferences))) ?? [])
+            .Any(name => string.Equals(name.Key, credential, StringComparison.OrdinalIgnoreCase) &&
+                name.Value is JsonValue value && value.TryGetValue<string>(out var given) && !string.IsNullOrWhiteSpace(given) &&
+                string.Equals(given.Trim(), secretName?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Returns the name of the secret that the properties of a record, as JSON, give for a credential.
+    /// </summary>
+    /// <param name="properties">The properties, stored or brought by a recipe.</param>
+    /// <param name="credential">The name of the credential.</param>
+    /// <returns>The name, or <see langword="null"/>.</returns>
+    public static string GetSecretName(JsonObject properties, string credential)
+        => Find(GetNames(Find(properties, nameof(SecretReferences))), credential) is JsonValue value && value.TryGetValue<string>(out var secretName)
+            ? secretName
+            : null;
+
+    private static bool HasText(JsonObject json, string name)
+        => Find(json, name) is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text);
+
     private static JsonObject GetNames(JsonNode references)
         => Find(references as JsonObject, nameof(SecretReferences.Names)) as JsonObject;
 

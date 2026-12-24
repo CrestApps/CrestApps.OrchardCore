@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
 
@@ -42,14 +43,12 @@ public sealed class AIProfileAuthorizationHandler : AuthorizationHandler<Permiss
             return;
         }
 
-        var profileName = GetProfileName(context.Resource);
+        var permission = GetOwnPermission(context.Resource);
 
-        if (string.IsNullOrEmpty(profileName))
+        if (permission is null)
         {
             return;
         }
-
-        var permission = AIPermissions.CreateProfilePermission(profileName);
 
         _authorizationService ??= _serviceProvider.GetService<IAuthorizationService>();
 
@@ -57,6 +56,18 @@ public sealed class AIProfileAuthorizationHandler : AuthorizationHandler<Permiss
         {
             context.Succeed(requirement);
         }
+    }
+
+    /// <summary>
+    /// Gets the permission of a profile's own.
+    /// </summary>
+    /// <param name="resource">The profile, or its name.</param>
+    /// <returns>The permission, or <see langword="null"/> when the resource names none.</returns>
+    internal static Permission GetOwnPermission(object resource)
+    {
+        var name = GetProfileName(resource);
+
+        return string.IsNullOrEmpty(name) ? null : AIPermissions.CreateProfilePermission(name);
     }
 
     private static string GetProfileName(object resource)

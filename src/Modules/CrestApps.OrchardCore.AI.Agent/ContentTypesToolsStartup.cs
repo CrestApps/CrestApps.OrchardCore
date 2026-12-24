@@ -32,7 +32,7 @@ public sealed class ContentTypesToolsStartup : StartupBase
             .WithTitle(S["Save content type part"])
             .WithDescription(S["Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type. Use it to add or reconfigure a single part without resending the whole type definition."])
             .WithCategory(S["Content definitions"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 
@@ -48,7 +48,7 @@ public sealed class ContentTypesToolsStartup : StartupBase
             .WithTitle(S["Save content part field"])
             .WithDescription(S["Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation."])
             .WithCategory(S["Content definitions"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 

@@ -177,6 +177,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             null);
 
         var context = CreateContext("AIProviderConnections", new JsonObject
@@ -222,6 +223,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIDeploymentStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             null);
 
         var context = CreateContext("AIDeployment", new JsonObject
@@ -357,6 +359,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject
@@ -406,6 +409,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject

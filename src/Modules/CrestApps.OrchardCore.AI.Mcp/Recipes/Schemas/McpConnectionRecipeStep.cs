@@ -32,7 +32,15 @@ public sealed class McpConnectionRecipeStep : IRecipeStep
             .Properties(
                 ("SseMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSseMcpConnectionMetadataSchema()),
                 ("StdioMcpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildStdioMcpConnectionMetadataSchema()),
-                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)))
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)),
+                ("McpConnectionAccessMetadata", AIToolAccessRecipeSchemas.BuildConnectionAccessSchema("Who may call the connection's remote tools, what they do and whether each call needs an approval, with per-tool overrides. A connection without it needs its own permission (AccessMcpConnection_{id}) and is External.", withToolOverrides: true)),
+                ("McpConnectionToolPins", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .Description("The remote tools an administrator accepted: a hash of each tool's name, description and input schema. A tool that is new or changed is not offered until it is accepted.")
+                    .Properties(
+                        ("Tools", new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(RecipeStepSchemaBuilders.String()).Description("The accepted hash of each tool, keyed by the tool's name.")),
+                        ("AcceptedUtc", RecipeStepSchemaBuilders.String().Description("When tools were last accepted.")))
+                    .AdditionalProperties(true)))
             .AdditionalProperties(true);
 
         var connectionSchema = new JsonSchemaBuilder()

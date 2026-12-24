@@ -71,7 +71,7 @@ public static class IngestionSourceSecrets
                 foreach (var (name, value) in json)
                 {
                     // The names of Orchard Core secrets are kept under the names of the credentials, and are not secret.
-                    if (name != nameof(SecretReferences))
+                    if (!string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
                     {
                         Remove(value);
                     }
@@ -89,7 +89,57 @@ public static class IngestionSourceSecrets
     }
 
     /// <summary>
-    /// Copies into an incoming JSON tree the stored secrets it leaves out or leaves empty, at any depth, so updating a
+    /// Removes the secrets an incoming JSON tree gives as text that is already protected. Whoever has such text, such as
+    /// from an old export, may not know the secret, and could have it sent to a server of their own.
+    /// </summary>
+    /// <param name="node">The incoming JSON, changed in place.</param>
+    /// <returns>The paths of the removed secrets, such as <c>AzureAISearchSourceMetadata.ApiKey</c>.</returns>
+    public static IReadOnlyList<string> RemoveProtected(JsonNode node)
+    {
+        var removed = new List<string>();
+
+        RemoveProtected(node, path: string.Empty, removed);
+
+        return removed;
+    }
+
+    private static void RemoveProtected(JsonNode node, string path, List<string> removed)
+    {
+        switch (node)
+        {
+            case JsonObject json:
+                foreach (var (name, value) in json.ToArray())
+                {
+                    // The names of Orchard Core secrets are kept under the names of the credentials, and are not secret.
+                    if (string.Equals(name, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (IsSecretValue(name, value) && ProtectedSettingExtensions.IsProtectedSetting(value.GetValue<string>()))
+                    {
+                        json.Remove(name);
+                        removed.Add(path + name);
+
+                        continue;
+                    }
+
+                    RemoveProtected(value, $"{path}{name}.", removed);
+                }
+
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    RemoveProtected(item, path, removed);
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Copies into an incoming JSON tree the stored secrets it leaves out or leaves blank, at any depth, so updating a
     /// record from a recipe that carries no secret keeps the one it has.
     /// </summary>
     /// <remarks>
@@ -131,7 +181,7 @@ public static class IngestionSourceSecrets
                     continue;
                 }
 
-                if (incoming[name] is null || (incoming[name] is JsonValue text && text.TryGetValue<string>(out var current) && string.IsNullOrEmpty(current)))
+                if (incoming[name] is null || (incoming[name] is JsonValue text && text.TryGetValue<string>(out var current) && string.IsNullOrWhiteSpace(current)))
                 {
                     incoming[name] = value?.DeepClone();
                 }
@@ -146,7 +196,13 @@ public static class IngestionSourceSecrets
         }
     }
 
-    // A secret is text: a flag such as ValidateAnyCertificate ends like a secret but is a setting.
-    private static bool IsSecretValue(string name, JsonNode value)
+    /// <summary>
+    /// Determines whether a member holds a secret. A secret is text: a flag such as <c>ValidateAnyCertificate</c> ends like
+    /// a secret but is a setting.
+    /// </summary>
+    /// <param name="name">The member name.</param>
+    /// <param name="value">The member's value.</param>
+    /// <returns><see langword="true"/> when the member holds a secret.</returns>
+    public static bool IsSecretValue(string name, JsonNode value)
         => IsSecret(name) && value is JsonValue text && text.GetValueKind() == JsonValueKind.String;
 }

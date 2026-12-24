@@ -105,7 +105,7 @@ You only need to define “Bring your own key” once—after configuration, thi
 
 - **Provider Type** — which provider the API key targets
 - **Base URL** — provider endpoint
-- **API key** — stored encrypted (optional for local providers like Ollama)
+- **API key** — stored encrypted (optional for local providers like Ollama). A stored key is used only for the server it was entered for, so enter a key again when you change the base URL to another server. The `Settings` recipe step replaces the saved Copilot settings as a whole and doesn't check this: when you change the base URL in such a recipe, remove the old server's `ProtectedApiKey` from it, then enter the new server's key on the settings page
 - **Default Model** — model/deployment name used for sessions
 - **Wire API Format** — `completions` or `responses`
 - **Azure API Version** — required when Provider Type is Azure OpenAI
@@ -198,6 +198,8 @@ The module uses `IChatInteractionSettingsHandler` to decouple Copilot-specific s
 The orchestrator resolves GitHub credentials in this order:
 1. **Profile-level credentials** — Encrypted tokens stored on the AI Profile via `CopilotSessionMetadata`
 2. **User-level credentials** — The current HTTP user's stored GitHub OAuth tokens
+
+When neither is found, the run is refused; it never runs without a GitHub token. A run with no person behind it, such as a workflow or a background task, uses only the profile-level credentials, never a person's token.
 
 ## Security
 

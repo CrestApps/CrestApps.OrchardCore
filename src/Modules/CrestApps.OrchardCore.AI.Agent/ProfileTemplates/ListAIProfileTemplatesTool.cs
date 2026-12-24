@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
@@ -151,6 +152,32 @@ public sealed class ListAIProfileTemplatesTool : AIFunction
         });
     }
 
+    // The agents of a template the caller may pick, as its editor shows them, so the others are not named.
+    private static async Task<List<string>> GetPickableAgentNamesAsync(IServiceProvider services, string[] names, CancellationToken cancellationToken)
+    {
+        var pickable = new List<string>();
+
+        if (names is not { Length: > 0 })
+        {
+            return pickable;
+        }
+
+        var user = AIModuleTools.GetCaller(services);
+        var agents = await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent, cancellationToken) ?? [];
+
+        foreach (var name in names)
+        {
+            var agent = agents.FirstOrDefault(agent => string.Equals(agent.Name, name, StringComparison.OrdinalIgnoreCase));
+
+            if (await AIAgentPicking.MayPickAsync(services, user, agent, cancellationToken))
+            {
+                pickable.Add(name);
+            }
+        }
+
+        return pickable;
+    }
+
     private static async Task<string> GetOneAsync(IServiceProvider services, IAIProfileTemplateManager templateManager, string templateId, CancellationToken cancellationToken)
     {
         var template = await templateManager.FindByIdAsync(templateId, cancellationToken);
@@ -186,7 +213,7 @@ public sealed class ListAIProfileTemplatesTool : AIFunction
                 maxOutputTokens = metadata.MaxOutputTokens,
                 pastMessagesCount = metadata.PastMessagesCount,
                 toolNames = metadata.ToolNames ?? [],
-                agentNames = metadata.AgentNames ?? [],
+                agentNames = await GetPickableAgentNamesAsync(services, metadata.AgentNames, cancellationToken),
                 a2aConnectionCount = metadata.A2AConnectionIds?.Length ?? 0,
                 agentAvailability = metadata.AgentAvailability?.ToString(),
                 allowToolInvocation = metadata.AllowToolInvocation,

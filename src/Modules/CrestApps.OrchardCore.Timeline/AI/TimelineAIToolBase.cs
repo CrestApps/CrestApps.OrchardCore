@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.AI;
@@ -39,13 +40,7 @@ internal abstract class TimelineAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation.
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            user = null;
-        }
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }

@@ -29,6 +29,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 /// </summary>
 public sealed class FileTransferConnectionEditorTests
 {
+    private const string Fingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
+
     private readonly EphemeralDataProtectionProvider _dataProtectionProvider = new();
 
     [Fact]
@@ -50,6 +52,54 @@ public sealed class FileTransferConnectionEditorTests
         var connection = resource.GetOrCreate<FtpConnectionMetadata>();
         Assert.Equal("ftp.example.com", connection.Host);
         Assert.Equal(stored, connection.Password);
+    }
+
+    [Theory]
+    [InlineData("FTP.example.com", 21, "deploy", true, "stored")]
+    [InlineData("evil.example.net", 21, "deploy", false, "stored")]
+    [InlineData("ftp.example.com", 2121, "deploy", false, "stored")]
+    [InlineData("evil.example.net", 21, null, true, null)]
+    public async Task FtpResourceDriver_WhenTheServerChanges_ShouldNotSendTheStoredPasswordThere(string host, int port, string username, bool saves, string password)
+    {
+        // Arrange
+        var resource = new McpResource { Source = FtpResourceConstants.Type };
+        resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", Password = "stored" });
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = username });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        var connection = resource.GetOrCreate<FtpConnectionMetadata>();
+        Assert.Equal(password, connection.Password);
+
+        // The stored password is only ever beside the server it was entered for.
+        Assert.Equal(password is null, connection.Host == "evil.example.net");
+        Assert.NotEqual(2121, connection.Port);
+    }
+
+    [Theory]
+    [InlineData("sftp.example.com", true)]
+    [InlineData("evil.example.net", false)]
+    public async Task SftpResourceDriver_WhenTheServerChanges_ShouldAskForTheSecretsAgain(string host, bool saves)
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = Fingerprint, Username = "deploy", PrivateKey = "stored-key", Passphrase = "stored-passphrase" });
+        var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Username = "deploy", HostKeyFingerprint = Fingerprint });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        var connection = resource.GetOrCreate<SftpConnectionMetadata>();
+        Assert.Equal(saves, context.Updater.ModelState.IsValid);
+        Assert.Equal("sftp.example.com", connection.Host);
+        Assert.Equal("stored-key", connection.PrivateKey);
+        Assert.Equal("stored-passphrase", connection.Passphrase);
     }
 
     [Fact]
@@ -74,7 +124,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = " SHA256:abc ", Username = "deploy", Password = new SecretInputViewModel { Value = "  s3cret " } });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = $" {Fingerprint} ", Username = "deploy", Password = new SecretInputViewModel { Value = "  s3cret " } });
 
         // Act
         await driver.UpdateAsync(resource, context);
@@ -82,7 +132,7 @@ public sealed class FileTransferConnectionEditorTests
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
         var connection = resource.GetOrCreate<SftpConnectionMetadata>();
-        Assert.Equal("SHA256:abc", connection.HostKeyFingerprint);
+        Assert.Equal(Fingerprint, connection.HostKeyFingerprint);
         Assert.Equal("s3cret", _dataProtectionProvider.CreateProtector(SftpResourceConstants.DataProtectionPurpose).Unprotect(connection.Password));
     }
 
@@ -92,7 +142,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = " SHA256:abc ", Username = "deploy" });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = $" {Fingerprint} ", Username = "deploy" });
 
         // Act
         await driver.UpdateAsync(resource, context);
@@ -129,7 +179,7 @@ public sealed class FileTransferConnectionEditorTests
         var context = CreateContext(new SftpConnectionFieldsViewModel
         {
             Host = "sftp.example.com",
-            HostKeyFingerprint = "SHA256:abc",
+            HostKeyFingerprint = Fingerprint,
             Username = "deploy",
             Password = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Sftp.Password" },
         });
@@ -156,8 +206,8 @@ public sealed class FileTransferConnectionEditorTests
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Password = stored });
         fileSource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Password = stored });
 
-        var resourceContext = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Password = new SecretInputViewModel() });
-        var fileSourceContext = CreateContext(new FtpFileSourceViewModel { Host = host, Port = port, Password = new SecretInputViewModel() });
+        var resourceContext = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = "deploy", Password = new SecretInputViewModel() });
+        var fileSourceContext = CreateContext(new FtpFileSourceViewModel { Host = host, Port = port, Username = "deploy", Password = new SecretInputViewModel() });
 
         // Act
         await CreateFtpDriver().UpdateAsync(resource, resourceContext);
@@ -168,6 +218,43 @@ public sealed class FileTransferConnectionEditorTests
         Assert.Equal([nameof(FtpConnectionFieldsViewModel.Password)], ErrorKeys(fileSourceContext));
         Assert.Equal("ftp.example.com", resource.GetOrCreate<FtpConnectionMetadata>().Host);
         Assert.Equal("ftp.example.com", fileSource.GetOrCreate<FtpConnectionMetadata>().Host);
+    }
+
+    // Whoever weakens the connection, or accepts another host key, could read the password or answer in the server's place.
+    [Theory]
+    [InlineData("Explicit", false, true)]
+    [InlineData("None", false, false)]
+    [InlineData("Explicit", true, false)]
+    public async Task FtpResourceDriver_WhenTheConnectionIsLessProtected_ShouldAskForThePassword(string encryption, bool acceptsAnyCertificate, bool saved)
+    {
+        // Arrange
+        var resource = new McpResource { Source = FtpResourceConstants.Type };
+        resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", EncryptionMode = "Explicit", Password = Protect(FtpResourceConstants.DataProtectionPurpose, "secret") });
+        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Username = "deploy", EncryptionMode = encryption, ValidateAnyCertificate = acceptsAnyCertificate, Password = new SecretInputViewModel() });
+
+        // Act
+        await CreateFtpDriver().UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal(saved ? [] : [nameof(FtpConnectionFieldsViewModel.Password)], ErrorKeys(context));
+        Assert.Equal("Explicit", resource.GetOrCreate<FtpConnectionMetadata>().EncryptionMode);
+        Assert.False(resource.GetOrCreate<FtpConnectionMetadata>().ValidateAnyCertificate);
+    }
+
+    [Fact]
+    public async Task SftpResourceDriver_WhenAnotherHostKeyIsAccepted_ShouldAskForThePassword()
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        resource.Put(new SftpConnectionMetadata { Host = "sftp.example.com", HostKeyFingerprint = Fingerprint, Username = "deploy", Password = Protect(SftpResourceConstants.DataProtectionPurpose, "secret") });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = "SHA256:n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg", Username = "deploy", Password = new SecretInputViewModel() });
+
+        // Act
+        await new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>()).UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal([nameof(SftpConnectionFieldsViewModel.Password)], ErrorKeys(context));
+        Assert.Equal(Fingerprint, resource.GetOrCreate<SftpConnectionMetadata>().HostKeyFingerprint);
     }
 
     [Fact]
@@ -245,15 +332,15 @@ public sealed class FileTransferConnectionEditorTests
     // Another proxy can lead to another server.
     [InlineData("sftp.example.com", null, "evil.example.com", null, null, "Password,ProxyPassword")]
     [InlineData("sftp.example.com", null, "evil.example.com", "new-password", null, "ProxyPassword")]
-    // Without a proxy its password has no use.
-    [InlineData("sftp.example.com", null, null, "new-password", null, "")]
+    // Without a proxy the login goes straight to its server, and the password of the proxy has no use.
+    [InlineData("sftp.example.com", null, null, null, null, "")]
     public async Task SftpDrivers_WhenTheServerOrTheProxyChanges_ShouldAskForItsCredentials(string host, int? port, string proxyHost, string password, string privateKey, string expected)
     {
         // Arrange
         var connection = new SftpConnectionMetadata
         {
             Host = "sftp.example.com",
-            HostKeyFingerprint = "SHA256:abc",
+            HostKeyFingerprint = Fingerprint,
             Username = "deploy",
             Password = Protect(SftpResourceConstants.DataProtectionPurpose, "stored-password"),
             PrivateKey = Protect(SftpResourceConstants.DataProtectionPurpose, "stored-key"),
@@ -282,7 +369,7 @@ public sealed class FileTransferConnectionEditorTests
         foreach (var saved in new[] { resource.GetOrCreate<SftpConnectionMetadata>(), fileSource.GetOrCreate<SftpConnectionMetadata>() })
         {
             // A stored credential is only ever next to the server it was entered for.
-            var sameServer = saved.Host == "sftp.example.com" && saved.Port is null or 22 && saved.ProxyHost == "proxy.example.com";
+            var sameServer = saved.Host == "sftp.example.com" && (saved.Port is null or 22) && (saved.ProxyHost is null or "proxy.example.com");
             Assert.Equal(sameServer, saved.Passphrase == connection.Passphrase);
             Assert.Equal(sameServer, saved.PrivateKey == connection.PrivateKey);
             Assert.Equal(saved.ProxyHost == "proxy.example.com", saved.ProxyPassword == connection.ProxyPassword);
@@ -294,7 +381,7 @@ public sealed class FileTransferConnectionEditorTests
         {
             model.Host = host;
             model.Port = port;
-            model.HostKeyFingerprint = "SHA256:abc";
+            model.HostKeyFingerprint = Fingerprint;
             model.Username = "deploy";
             model.Password = new SecretInputViewModel { Value = password };
             model.PrivateKey = privateKey;

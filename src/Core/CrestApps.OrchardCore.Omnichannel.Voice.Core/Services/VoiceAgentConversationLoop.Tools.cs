@@ -28,7 +28,7 @@ public sealed partial class VoiceAgentConversationLoop
     // The call's own tools, offered alongside the profile's. The automated conversation calls the completion service
     // directly rather than through the orchestrator, so the tools are attached to the context for this turn only:
     // the profile's tools, tool instances, MCP connections and agents come from the same registry the orchestrator
-    // reads (see AIConversationTools), and the call's own tools are added after them. They are registered hidden: no
+    // reads (see AIConversationTools), held to what a visitor may call, and the call's own tools are added after them. They are registered hidden: no
     // profile can select them, and no other session is given them.
     private Task<IReadOnlyList<ToolRegistryEntry>> AttachCallToolsAsync(AICompletionContext context, bool offerTransfer, CancellationToken cancellationToken)
     {
@@ -37,14 +37,15 @@ public sealed partial class VoiceAgentConversationLoop
         // call it cannot end is one that ends when the customer works out that nobody is going to hang up.
         var systemTools = new List<ToolRegistryEntry>
         {
-            AIConversationTools.SystemTool(EndCallTool.ToolName, "Ends the phone call once the conversation has genuinely finished."),
-            AIConversationTools.SystemTool(PressKeysTool.ToolName, "Presses keys on the phone keypad to get through a phone menu."),
+            AIConversationTools.SystemTool(_toolDefinitions, EndCallTool.ToolName, "Ends the phone call once the conversation has genuinely finished."),
+            AIConversationTools.SystemTool(_toolDefinitions, PressKeysTool.ToolName, "Presses keys on the phone keypad to get through a phone menu."),
         };
 
         // Secure keypad entry, where secure data capture is on to take what the caller types.
         if (OffersSecureKeypad(ShellScope.Services))
         {
             systemTools.Add(AIConversationTools.SystemTool(
+                _toolDefinitions,
                 CollectSecureDigitsTool.ToolName,
                 "Makes the caller's keypad private before they type a card, account or identity number."));
         }
@@ -52,11 +53,13 @@ public sealed partial class VoiceAgentConversationLoop
         if (offerTransfer)
         {
             systemTools.Add(AIConversationTools.SystemTool(
+                _toolDefinitions,
                 OmnichannelHandoffHelper.TransferToAgentToolName,
                 "Transfers the current conversation to a live human agent."));
         }
 
-        return AIConversationTools.AttachAsync(_toolRegistry, context, systemTools, cancellationToken);
+        // Anyone can call the number, so the call is offered what a visitor may call, like a text conversation.
+        return AIConversationTools.AttachForVisitorAsync(_toolRegistry, _accessGate, context, systemTools, cancellationToken);
     }
 
     /// <summary>
