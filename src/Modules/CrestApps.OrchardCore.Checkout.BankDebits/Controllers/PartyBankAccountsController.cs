@@ -35,6 +35,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Checkout.BankDebits.Controllers;
 
@@ -214,6 +215,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="id">The ID of the party.</param>
     /// <param name="model">The posted form.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/add")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ActionName(nameof(Add))]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddPost([FromRoute] string kind, [FromRoute] string id, AddBankAccountViewModel model)
@@ -312,6 +314,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="id">The ID of the party.</param>
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/check")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Check([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
@@ -349,6 +352,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="first">The first amount, in cents.</param>
     /// <param name="second">The second amount, in cents.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/confirm")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId, int? first, int? second)
     {
@@ -394,6 +398,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="id">The ID of the party.</param>
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/use")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Use([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)
     {
@@ -467,6 +472,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="accountId">The ID of the bank account.</param>
     /// <param name="model">The posted form.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/authorize")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ActionName(nameof(Authorize))]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AuthorizePost([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId, AuthorizeBankPaymentsViewModel model)
@@ -623,6 +629,7 @@ public sealed class PartyBankAccountsController : Controller
     /// <param name="id">The ID of the party.</param>
     /// <param name="accountId">The ID of the bank account.</param>
     [HttpPost("account/billing/{kind}/{id}/bank-accounts/{accountId}/remove")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ActionName(nameof(Remove))]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemovePost([FromRoute] string kind, [FromRoute] string id, [FromRoute] string accountId)

@@ -127,10 +127,10 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 
 | Group | Routes | Default |
 | --- | --- | --- |
-| `checkout-payment` | Beginning a payment, in the browser and over the API | 30 per 5 minutes per network |
+| `checkout-payment` | Beginning a payment, in the browser and over the API, and adding a saved payment method for a customer or an account | 30 per 5 minutes per network |
 | `checkout-payment-status` | Payment status, completing a checkout | 60 a minute per client |
 | `checkout-start` | Starting a checkout from the cart, the API or a subscription sign-up | 30 per 10 minutes per network |
-| `checkout` | The checkout page and its steps, and the checkout API's reads and edits | 120 a minute per client |
+| `checkout` | The checkout page and its steps, the checkout API's reads and edits, and the changes to a customer's or an account's saved payment methods and bank accounts | 120 a minute per client |
 | `checkout-code` | Applying a discount code or a gift card, and the discount link | 20 per 5 minutes per client |
 | `checkout-quote` | Quoting shipping rates (Shipping) | 30 a minute per client |
 | `Cart` | The cart forms and API (Carts) | 120 a minute per client |
