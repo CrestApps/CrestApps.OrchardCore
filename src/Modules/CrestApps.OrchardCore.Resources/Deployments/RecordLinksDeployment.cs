@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Resources.Recipes;
@@ -19,21 +18,19 @@ namespace CrestApps.OrchardCore.Resources.Deployments;
 /// <summary>
 /// Exports every record link of the site.
 /// </summary>
-public sealed class RecordLinksDeploymentStep : DeploymentStep
+public sealed class RecordLinksDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<RecordLinksDeploymentStep>("Content");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RecordLinksDeploymentStep>("Record links");
 
     /// <inheritdoc />
-    public override string Name => RecordLinkConstants.RecipeStepName;
+    public static string Name => RecordLinkConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -95,7 +92,7 @@ internal sealed class RecordLinksDeploymentSource : DeploymentSourceBase<RecordL
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = RecordLinksDeploymentStep.Name,
             [RecordLinksRecipeStep.LinksProperty] = links,
         });
     }

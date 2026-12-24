@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -95,21 +94,19 @@ internal sealed class TicketTemplatesRecipeStepSchema : RecipeStepSchemaBase
 /// <summary>
 /// Exports every ticket template.
 /// </summary>
-public sealed class TicketTemplatesDeploymentStep : DeploymentStep
+public sealed class TicketTemplatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TicketTemplatesDeploymentStep>("Tickets");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TicketTemplatesDeploymentStep>("Ticket templates");
 
     /// <inheritdoc/>
-    public override string Name => TicketsConstants.RecipeSteps.Templates;
+    public static string Name => TicketsConstants.RecipeSteps.Templates;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

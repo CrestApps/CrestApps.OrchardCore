@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -74,21 +73,19 @@ internal sealed class BillingPostingRulesRecipeStepSchema : RecipeStepSchemaBase
 /// <summary>
 /// Exports every billing posting rule.
 /// </summary>
-public sealed class BillingPostingRulesDeploymentStep : DeploymentStep
+public sealed class BillingPostingRulesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<BillingPostingRulesDeploymentStep>("Invoicing");
     private static readonly LocalizationSource _title = LocalizationSource.Create<BillingPostingRulesDeploymentStep>("Billing posting rules");
 
     /// <inheritdoc/>
-    public override string Name => InvoicingConstants.BillingReview.PostingRulesStep;
+    public static string Name => InvoicingConstants.BillingReview.PostingRulesStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

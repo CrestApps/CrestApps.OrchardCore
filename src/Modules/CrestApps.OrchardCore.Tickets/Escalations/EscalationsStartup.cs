@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -292,21 +291,19 @@ internal sealed class TicketEscalationChainsRecipeStepSchema : RecipeStepSchemaB
 /// <summary>
 /// Exports every escalation chain.
 /// </summary>
-public sealed class TicketEscalationChainsDeploymentStep : DeploymentStep
+public sealed class TicketEscalationChainsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TicketEscalationChainsDeploymentStep>("Tickets");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TicketEscalationChainsDeploymentStep>("Ticket escalation chains");
 
     /// <inheritdoc/>
-    public override string Name => TicketsConstants.RecipeSteps.EscalationChains;
+    public static string Name => TicketsConstants.RecipeSteps.EscalationChains;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

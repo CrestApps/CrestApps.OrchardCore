@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -63,21 +62,19 @@ internal sealed class AISuggestionsRecipeStepSchema : RecipeStepSchemaBase
 }
 
 /// <summary>Exports every AI suggestion.</summary>
-public sealed class AISuggestionsDeploymentStep : DeploymentStep
+public sealed class AISuggestionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AISuggestionsDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AISuggestionsDeploymentStep>("AI suggestions");
 
     /// <inheritdoc/>
-    public override string Name => AISuggestionsConstants.RecipeStepName;
+    public static string Name => AISuggestionsConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AISuggestionsDeploymentSource : CatalogDeploymentSource<AISuggestionsDeploymentStep, AISuggestion>

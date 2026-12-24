@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Recipes;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.Rates.Deployments;
 /// <summary>
 /// Exports every work role.
 /// </summary>
-public sealed class WorkRolesDeploymentStep : DeploymentStep
+public sealed class WorkRolesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WorkRolesDeploymentStep>("Rates");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WorkRolesDeploymentStep>("Work roles");
 
     /// <inheritdoc/>
-    public override string Name => RatesConstants.RecipeSteps.WorkRoles;
+    public static string Name => RatesConstants.RecipeSteps.WorkRoles;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

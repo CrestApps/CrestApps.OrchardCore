@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Recipes;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.Rates.Deployments;
 /// <summary>
 /// Exports every rate card. Put the Work Roles step before it, so a target site has the roles its lines name.
 /// </summary>
-public sealed class RateCardsDeploymentStep : DeploymentStep
+public sealed class RateCardsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<RateCardsDeploymentStep>("Rates");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RateCardsDeploymentStep>("Rate cards");
 
     /// <inheritdoc/>
-    public override string Name => RatesConstants.RecipeSteps.RateCards;
+    public static string Name => RatesConstants.RecipeSteps.RateCards;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

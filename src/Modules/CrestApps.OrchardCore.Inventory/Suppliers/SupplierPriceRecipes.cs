@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -106,21 +105,19 @@ internal sealed class SupplierPricesDeploymentSource : CatalogDeploymentSource<S
 /// <summary>
 /// Exports every supplier price list.
 /// </summary>
-public sealed class SupplierPricesDeploymentStep : DeploymentStep
+public sealed class SupplierPricesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SupplierPricesDeploymentStep>("Inventory");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SupplierPricesDeploymentStep>("Supplier price lists");
 
     /// <inheritdoc/>
-    public override string Name => InventoryConstants.SupplierPricesRecipeStep;
+    public static string Name => InventoryConstants.SupplierPricesRecipeStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

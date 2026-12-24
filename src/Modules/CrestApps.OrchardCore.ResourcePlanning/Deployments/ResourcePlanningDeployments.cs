@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Deployments;
 /// <summary>
 /// Exports every capacity profile.
 /// </summary>
-public sealed class CapacityProfilesDeploymentStep : DeploymentStep
+public sealed class CapacityProfilesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CapacityProfilesDeploymentStep>("Resource planning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CapacityProfilesDeploymentStep>("Capacity profiles");
 
     /// <inheritdoc/>
-    public override string Name => ResourcePlanningConstants.RecipeSteps.CapacityProfiles;
+    public static string Name => ResourcePlanningConstants.RecipeSteps.CapacityProfiles;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -62,21 +59,19 @@ internal sealed class CapacityProfilesDeploymentStepSchema : DeploymentStepSchem
 /// <summary>
 /// Exports every allocation, released ones included.
 /// </summary>
-public sealed class AllocationsDeploymentStep : DeploymentStep
+public sealed class AllocationsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AllocationsDeploymentStep>("Resource planning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AllocationsDeploymentStep>("Allocations");
 
     /// <inheritdoc/>
-    public override string Name => ResourcePlanningConstants.RecipeSteps.Allocations;
+    public static string Name => ResourcePlanningConstants.RecipeSteps.Allocations;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

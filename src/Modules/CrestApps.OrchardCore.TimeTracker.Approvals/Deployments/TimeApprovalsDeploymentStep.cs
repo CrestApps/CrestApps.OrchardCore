@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Deployments;
 /// <summary>
 /// Exports every time approval.
 /// </summary>
-public sealed class TimeApprovalsDeploymentStep : DeploymentStep
+public sealed class TimeApprovalsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TimeApprovalsDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeApprovalsDeploymentStep>("Time approvals");
 
     /// <inheritdoc/>
-    public override string Name => TimeTrackerConstants.ApprovalsRecipeStepName;
+    public static string Name => TimeTrackerConstants.ApprovalsRecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -463,21 +462,19 @@ internal sealed class ProjectTemplatesRecipeStepSchema : RecipeStepSchemaBase
 /// <summary>
 /// Exports every project template.
 /// </summary>
-public sealed class ProjectTemplatesDeploymentStep : DeploymentStep
+public sealed class ProjectTemplatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ProjectTemplatesDeploymentStep>("Projects");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ProjectTemplatesDeploymentStep>("Project templates");
 
     /// <inheritdoc/>
-    public override string Name => ProjectsConstants.RecipeSteps.ProjectTemplates;
+    public static string Name => ProjectsConstants.RecipeSteps.ProjectTemplates;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

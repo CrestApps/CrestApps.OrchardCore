@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Recipes;
 using CrestApps.OrchardCore.AccountingSync.Services;
@@ -10,18 +9,16 @@ using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AccountingSync.Deployments;
 
-public sealed class AccountingMappingsDeploymentStep : DeploymentStep
+public sealed class AccountingMappingsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AccountingMappingsDeploymentStep>("Accounting");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AccountingMappingsDeploymentStep>("Accounting mappings");
 
-    public override string Name => AccountingSyncConstants.RecipeSteps.Mappings;
+    public static string Name => AccountingSyncConstants.RecipeSteps.Mappings;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AccountingMappingsDeploymentSource : CatalogDeploymentSource<AccountingMappingsDeploymentStep, AccountingMapping>

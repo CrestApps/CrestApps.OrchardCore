@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using CrestApps.OrchardCore.Tickets.Email.Models;
 using Json.Schema;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
@@ -77,21 +76,19 @@ internal sealed class TicketEmailAddressesDeploymentSource : CatalogDeploymentSo
 /// <summary>
 /// Exports every e-mail address mapping.
 /// </summary>
-public sealed class TicketEmailAddressesDeploymentStep : DeploymentStep
+public sealed class TicketEmailAddressesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TicketEmailAddressesDeploymentStep>("Tickets");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TicketEmailAddressesDeploymentStep>("Ticket e-mail addresses");
 
     /// <inheritdoc/>
-    public override string Name => TicketsEmailConstants.RecipeStep;
+    public static string Name => TicketsEmailConstants.RecipeStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

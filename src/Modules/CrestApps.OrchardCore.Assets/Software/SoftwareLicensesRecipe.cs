@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -82,21 +81,19 @@ internal sealed class SoftwareLicensesDeploymentSource : CatalogDeploymentSource
 /// <summary>
 /// Exports every software license.
 /// </summary>
-public sealed class SoftwareLicensesDeploymentStep : DeploymentStep
+public sealed class SoftwareLicensesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SoftwareLicensesDeploymentStep>("Asset");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SoftwareLicensesDeploymentStep>("Software licenses");
 
     /// <inheritdoc/>
-    public override string Name => AssetsConstants.SoftwareLicensesRecipeStep;
+    public static string Name => AssetsConstants.SoftwareLicensesRecipeStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

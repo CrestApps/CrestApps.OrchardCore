@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -193,75 +192,67 @@ internal sealed class ExpenseReportsRecipeStepSchema : RecipeStepSchemaBase
 }
 
 /// <summary>Exports every expense category.</summary>
-public sealed class ExpenseCategoriesDeploymentStep : DeploymentStep
+public sealed class ExpenseCategoriesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ExpenseCategoriesDeploymentStep>("Expenses");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ExpenseCategoriesDeploymentStep>("Expense categories");
 
     /// <inheritdoc/>
-    public override string Name => ExpensesConstants.RecipeSteps.Categories;
+    public static string Name => ExpensesConstants.RecipeSteps.Categories;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>Exports every expense policy.</summary>
-public sealed class ExpensePoliciesDeploymentStep : DeploymentStep
+public sealed class ExpensePoliciesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ExpensePoliciesDeploymentStep>("Expenses");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ExpensePoliciesDeploymentStep>("Expense policies");
 
     /// <inheritdoc/>
-    public override string Name => ExpensesConstants.RecipeSteps.Policies;
+    public static string Name => ExpensesConstants.RecipeSteps.Policies;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>Exports every mileage rate.</summary>
-public sealed class MileageRatesDeploymentStep : DeploymentStep
+public sealed class MileageRatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<MileageRatesDeploymentStep>("Expenses");
     private static readonly LocalizationSource _title = LocalizationSource.Create<MileageRatesDeploymentStep>("Mileage rates");
 
     /// <inheritdoc/>
-    public override string Name => ExpensesConstants.RecipeSteps.MileageRates;
+    public static string Name => ExpensesConstants.RecipeSteps.MileageRates;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>Exports every expense report with its items.</summary>
-public sealed class ExpenseReportsDeploymentStep : DeploymentStep
+public sealed class ExpenseReportsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ExpenseReportsDeploymentStep>("Expenses");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ExpenseReportsDeploymentStep>("Expense reports");
 
     /// <inheritdoc/>
-    public override string Name => ExpensesConstants.RecipeSteps.Reports;
+    public static string Name => ExpensesConstants.RecipeSteps.Reports;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class ExpenseCategoriesDeploymentSource : CatalogDeploymentSource<ExpenseCategoriesDeploymentStep, ExpenseCategory>
