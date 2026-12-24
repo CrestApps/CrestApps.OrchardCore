@@ -52,6 +52,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ExpenseCategoryIndexProvider>();
         services.AddIndexProvider<ExpensePolicyIndexProvider>();
         services.AddIndexProvider<MileageRateIndexProvider>();
+        services.AddIndexNumberReading();
         services.AddDataMigration<ExpensesMigrations>();
         services.AddDisplayDriver<ExpenseReport, ExpenseReportDisplayDriver>();
         services.AddDisplayDriver<ExpenseCategory, ExpenseCategoryDisplayDriver>();
