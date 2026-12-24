@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.AI;
@@ -48,9 +49,9 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
         var overseen = await ContactCenterLookups.OverseenAsync(services, user, names.Keys, cancellationToken);
         var calendars = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        if (services.GetService<IBusinessHoursCalendarManager>() is { } calendarManager)
+        if (services.GetService<INamedCatalogManager<BusinessHoursSchedule>>() is { } scheduleManager)
         {
-            foreach (var calendar in await calendarManager.GetAllAsync(cancellationToken) ?? [])
+            foreach (var calendar in await scheduleManager.GetAllAsync(cancellationToken) ?? [])
             {
                 calendars[calendar.ItemId] = calendar.Name;
             }

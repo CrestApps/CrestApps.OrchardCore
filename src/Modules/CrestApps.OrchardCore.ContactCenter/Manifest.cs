@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -244,6 +243,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ContactCenterConstants.Feature.Queues,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
