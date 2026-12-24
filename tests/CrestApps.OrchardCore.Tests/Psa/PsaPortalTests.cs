@@ -114,7 +114,7 @@ public sealed class PsaPortalTests
         // Act
         await menu.BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
 
-        // Assert: the portal itself, then its sections in portal order. Requests, Invoices and Account members come from
+        // Assert: the portal itself, then its sections in portal order. Requests, Invoices, Estimates and Account members come from
         // their own modules, and Request a Service and Your Account are not pages of the account.
         var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-HelpCenter" };
 
@@ -124,11 +124,6 @@ public sealed class PsaPortalTests
         }
 
         expected.AddRange(["account-portal-Agreements", "account-portal-Projects"]);
-
-        if (administrator)
-        {
-            expected.Add("account-portal-Quotes");
-        }
 
         var items = builder.Build();
         Assert.Equal(expected, items.Select(item => item.Id));
