@@ -484,8 +484,10 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                         .Where(x => !x.IsGeneratedPrompt)
                         .ToList();
 
-                    // The message this reply answers. An earlier attempt at the same reply may have left the tools it ran on it.
-                    var answeredPrompt = GetTrailingUserMessages(promptsForReply).LastOrDefault();
+                    // The messages this reply answers: every text since the last reply. An earlier attempt at the reply may
+                    // have left the tools it ran on one of them, also an attempt that a newer text stopped before it was sent.
+                    var owedPrompts = GetTrailingUserMessages(promptsForReply);
+                    var answeredPrompt = owedPrompts.LastOrDefault();
 
                     var transcript = promptsForReply
                         .Select(prompt => new ChatMessage(prompt.Role, prompt.Content))
@@ -569,7 +571,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                                     toolRuns.Enqueue(run);
                                 }
                             });
-                            AIConversationTools.Replay(context, SmsToolRuns.GetRuns(answeredPrompt));
+                            AIConversationTools.Replay(context, owedPrompts.SelectMany(SmsToolRuns.GetRuns));
 
                             // When a live agent is available, guide the model on when to escalate. Guidance is injected
                             // as a leading system message so it never leaks into the separate should-respond evaluation

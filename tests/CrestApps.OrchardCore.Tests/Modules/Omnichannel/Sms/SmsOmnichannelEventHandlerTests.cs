@@ -184,6 +184,31 @@ public sealed class SmsOmnichannelEventHandlerTests
         Assert.Equal(["It is $42.", "Still $42."], harness.Sent);
     }
 
+    /// <summary>
+    /// A text that arrives while the reply is still owed is answered together with the first one, so the tool that ran for
+    /// the first text must not run again for the pair: the customer who writes "hello?" would get a second callback.
+    /// </summary>
+    [Fact]
+    public async Task AReplyOwedForTwoTexts_DoesNotRunAgainTheToolThatRanForTheFirst()
+    {
+        // Arrange
+        var harness = new ReplyHarness(requestUser: null)
+        {
+            ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, FailsAfterTheTool = true },
+        };
+
+        // Act: the reply to the first text is never sent, and the customer writes again.
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+
+        harness.ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Answer = "It is $42." };
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken, "Hello?");
+
+        // Assert
+        Assert.Equal(1, harness.Lookup.Runs);
+        Assert.Equal(["It is $42."], harness.Sent);
+        Assert.Contains("$42", Assert.Single(harness.ToolCall.ToolResults), StringComparison.Ordinal);
+    }
+
     private static ReplyHarness Reply(string toolName, string remark, string answer)
         => new(requestUser: null)
         {
