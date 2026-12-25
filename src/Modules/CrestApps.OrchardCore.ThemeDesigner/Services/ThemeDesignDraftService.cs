@@ -405,13 +405,12 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
 
         var draft = await LoadOrCreateDraftAsync();
 
-        // Names are unique across the published resources and the resources the draft adds.
-        var others = published.Records.Values
-            .Where(other => draft.FindResource(other.Name) is not { Removed: true })
-            .Select(other => (other.ItemId, other.Name))
-            .Concat(draft.Resources
-                .Where(change => !change.Removed && change.Resource is not null)
-                .Select(change => (change.Resource.ItemId, change.Resource.Name)));
+        // Names are unique, and dependencies never loop, across the resources the draft adds or changes and the published
+        // ones it leaves alone. The draft's copy of a resource comes first, so its dependencies are the ones followed.
+        var others = draft.Resources
+            .Where(change => !change.Removed && change.Resource is not null)
+            .Select(change => change.Resource)
+            .Concat(published.Records.Values.Where(other => draft.FindResource(other.Name) is not { Removed: true }));
 
         var errors = _resourceValidator.Validate(candidate, others)
             .Select(error => error.ErrorMessage)
