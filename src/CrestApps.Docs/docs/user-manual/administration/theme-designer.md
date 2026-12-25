@@ -22,7 +22,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 1. Ask your administrator to give the assistant the admin widget uses the **Theme Designer Agent** on its **Capabilities** tab.
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change.
-3. The assistant writes the change to your draft and tells you what it did.
+3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your draft, then tells you what it did. Your own pages run what is in your draft, so read what it is about to save.
 4. Open the site in another tab. A small dark bar at the bottom left says you are previewing your draft.
 5. Ask for more changes until you like it, then publish the draft on **Design > Theme draft**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 

@@ -1344,7 +1344,7 @@ Its caller needs **Ask the site questions with NLWeb**, which visitors hold by d
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.ThemeDesigner`
 
-The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates**, admin templates need **Manage admin templates** (and the Admin Templates feature), and site stylesheets and scripts need **Manage site stylesheets and scripts**. `publishThemeDesign` and `discardThemeDesign` ask for approval. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
+The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates**, admin templates need **Manage admin templates** (and the Admin Templates feature), and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts in their draft. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1353,11 +1353,11 @@ The tools act as the signed-in user and change only that user's theme draft, whi
 | `getThemeShapeSource` | Returns the Liquid or Razor source the theme renders a shape with, so a template can keep its markup. |
 | `listShapeTemplates` | Lists the published front-end or admin templates merged with the draft's changes. |
 | `getShapeTemplate` | Returns a template's Liquid as published and as the draft has it. |
-| `saveShapeTemplate` | Adds or replaces a Liquid template in the draft after checking that it parses. A Layout must keep the resource tags and `render_body`, and must keep loading the stylesheets and scripts the theme's own Layout loads, unless it loads Bootstrap itself (a new theme) or names them in `dropThemeResources`. Warns about heavy inline styling. |
+| `saveShapeTemplate` | Adds or replaces a Liquid template in the draft after checking that it parses. A Layout must keep the resource tags and `render_body`, and must keep loading the stylesheets and scripts the theme's own Layout loads, unless it loads Bootstrap itself (a new theme) or names them in `dropThemeResources`. Warns about heavy inline styling. Requires approval. |
 | `removeShapeTemplate` | Removes a published template in the draft, or drops one the draft added. |
 | `listSiteResources` | Lists the published site stylesheets and scripts merged with the draft's changes. |
 | `getSiteResource` | Returns a site resource with its content as published and as the draft has it. |
-| `saveSiteResource` | Adds or changes a stylesheet or script in the draft, matched by name; only the given arguments change an existing one. It is validated and minified. |
+| `saveSiteResource` | Adds or changes a stylesheet or script in the draft, matched by name; only the given arguments change an existing one. It is validated and minified. Requires approval. |
 | `removeSiteResource` | Removes a published site resource in the draft, or drops one the draft added. |
 | `previewThemeDraftPage` | Renders a page of the site as the user, with their draft, and returns its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, the templates that rendered each part (with the name a replacement must take) and its body markup. |
 | `revertThemeDesignChange` | Drops one change from the draft. |

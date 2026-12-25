@@ -744,8 +744,8 @@
 | `saveRole` | AI.Agent | Security | Permission `ManageRoles` |
 | `saveServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
 | `saveServiceTerritory` | Geo | Write | Permission `ManageGeoTerritories` |
-| `saveShapeTemplate` | AI.Agent | Write | Policy `ManageThemeTemplatesPolicy` |
-| `saveSiteResource` | AI.Agent | Write | Permission `ManageSiteResources` |
+| `saveShapeTemplate` | AI.Agent | Security | Policy `ManageThemeTemplatesPolicy` |
+| `saveSiteResource` | AI.Agent | Security | Permission `ManageSiteResources` |
 | `saveSitemap` | AI.Agent | Write | Permission `ManageSitemaps` |
 | `saveSkill` | Skills | Write | Permission `ManageSkills` |
 | `saveSkillAssignment` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |

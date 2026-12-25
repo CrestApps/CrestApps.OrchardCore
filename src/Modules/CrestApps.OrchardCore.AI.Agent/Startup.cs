@@ -908,7 +908,9 @@ public sealed class ThemeDesignToolsStartup : StartupBase
             .WithTitle(S["Save shape template to draft"])
             .WithDescription(S["Adds or changes a Liquid template in the user's theme draft, after checking it parses."])
             .WithCategory(S["Theme design"])
-            .AsWrite()
+
+            // The designer's own pages render the draft, so a template is code that runs as them: a person approves it.
+            .AsSecurity()
             .RequirePolicy<ManageThemeTemplatesPolicy>()
             .Selectable();
 
@@ -940,7 +942,9 @@ public sealed class ThemeDesignToolsStartup : StartupBase
             .WithTitle(S["Save site resource to draft"])
             .WithDescription(S["Adds or changes a stylesheet or script in the user's theme draft, minified."])
             .WithCategory(S["Theme design"])
-            .AsWrite()
+
+            // A script in the draft runs in the designer's browser, on the admin too: a person approves it.
+            .AsSecurity()
             .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
             .Selectable();
 
