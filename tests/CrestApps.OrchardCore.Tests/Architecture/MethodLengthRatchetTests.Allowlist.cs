@@ -61,7 +61,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Tenants/SetupTenantTool.cs: InvokeCoreAsync"] = 210, // raised for main's #1590-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI.Documents/Drivers/AIProfileDocumentsDisplayDriver.cs: UpdateAsync"] = 154,
         ["src/Modules/CrestApps.OrchardCore.AI.Documents/Drivers/AIProfileTemplateDocumentsDisplayDriver.cs: UpdateAsync"] = 151,
-        ["src/Modules/CrestApps.OrchardCore.AI/Endpoints/Api/ApiAICompletionEndpoint.cs: HandleAsync"] = 216,
+        ["src/Modules/CrestApps.OrchardCore.AI/Endpoints/Api/ApiAICompletionEndpoint.cs: HandleAsync"] = 223, // raised for main's #1704 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIChatSessionPromptDataMigrations.cs: Create"] = 160,
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIDeploymentIndexMigrations.cs: ImportLegacyDeploymentsAsync"] = 168,
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIDeploymentV1DocumentMigrations.cs: ImportLegacyDeploymentsAsync"] = 155,
