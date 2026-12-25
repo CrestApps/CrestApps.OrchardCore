@@ -61,19 +61,28 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
 
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
         var campaignQueueId = string.IsNullOrEmpty(activity.CampaignId) ? null : ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId);
+        var queueItem = await services.GetRequiredService<IQueueItemManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
+        var held = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByActivityAsync(activity.ItemId, cancellationToken) ?? [])
+            .Where(reservation => !reservation.IsResolved)
+            .ToArray();
+        var interaction = await services.GetRequiredService<IInteractionManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
 
-        if (campaignQueueId is not null && (await ContactCenterLookups.OverseenAsync(services, user, [campaignQueueId], cancellationToken)).Count == 0)
+        // An activity outside a campaign, such as an inbound call, is in the queue of its queue item, reservations and call.
+        if (!await OverseesAsync(
+            services,
+            user,
+            [campaignQueueId, queueItem?.QueueId, interaction?.QueueId, .. held.Select(reservation => reservation.QueueId)],
+            [queueItem?.AgentId, interaction?.AgentId, .. held.Select(reservation => reservation.AgentId)],
+            activity.AssignedToId,
+            cancellationToken))
         {
-            return Error("This activity belongs to a campaign you don't oversee, so you can't see why it is or is not being dialed.");
+            return Error("You don't oversee a queue or campaign this activity is in, so you can't see why it is or is not being dialed or offered.");
         }
 
         var now = services.GetRequiredService<IClock>().UtcNow;
-        var queueItem = await services.GetRequiredService<IQueueItemManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
-        var reservations = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByActivityAsync(activity.ItemId, cancellationToken) ?? [])
-            .Where(reservation => !reservation.IsResolved)
+        var reservations = held
             .Select(reservation => new AgentReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc))
             .ToArray();
-        var interaction = await services.GetRequiredService<IInteractionManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
         var isPending = Core.Services.ActivityProgressTally.IsPending(activity.Status);
         var classifier = services.GetRequiredService<DialerRecordClassifier>();
         var profileId = queueItem?.DialerProfileId ?? activity.DialerProfileId;
@@ -199,6 +208,31 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             queueItem = facts.QueueItem,
             findings = analysis.Findings,
         };
+    }
+
+    // Decided as the live dashboard decides it. Only an activity in no queue at all is looked up by its agents, so the
+    // agents are read for that one alone.
+    private static async Task<bool> OverseesAsync(
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        string[] queueIds,
+        string[] agentIds,
+        string assignedUserId,
+        CancellationToken cancellationToken)
+    {
+        AgentProfile[] agents = [];
+
+        if (queueIds.All(string.IsNullOrWhiteSpace))
+        {
+            agents = [.. (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
+                .Where(agent => agent is not null &&
+                    ((!string.IsNullOrEmpty(agent.ItemId) && agentIds.Contains(agent.ItemId, StringComparer.Ordinal)) ||
+                    (!string.IsNullOrEmpty(assignedUserId) && string.Equals(agent.UserId, assignedUserId, StringComparison.Ordinal))))];
+        }
+
+        var oversightQueueIds = ContactCenterLookups.GetOversightQueueIds(queueIds, agents);
+
+        return (await ContactCenterLookups.OverseenAsync(services, user, oversightQueueIds, cancellationToken)).Count > 0;
     }
 
     private static string Last4(string number)

@@ -125,6 +125,67 @@ public sealed class QueueHealthToolsTests
         Assert.Equal(2, result.GetProperty("orphanedActivities").GetProperty("total").GetInt32());
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task StuckWork_WhenAnExpiredReservationIsInNoQueue_ListsItOnlyToWhoOverseesAQueueItsAgentIsSignedInTo(
+        bool agentIsKnown,
+        bool overseesTheAgentsQueue,
+        bool listed)
+    {
+        // Arrange: a call offered straight to an agent has no queue. The live dashboard shows such work, like an agent's
+        // own phone call, to whoever oversees a queue its agent is signed in to, and to nobody when it has no agent.
+        var reservation = new ActivityReservation
+        {
+            ItemId = "res-2",
+            ActivityItemId = "act-2",
+            AgentId = "agent-1",
+            CreatedUtc = ContactCenterToolHost.Now.AddMinutes(-30),
+            ExpiresUtc = ContactCenterToolHost.Now.AddMinutes(-20),
+        };
+        var agent = ContactCenterToolHost.Agent("agent-1", "maria", AgentPresenceStatus.Reserved, QueueId);
+        var host = StuckHost(expired: [reservation], itemStatus: null, orphans: [], agents: agentIsKnown ? [agent] : []);
+
+        if (!overseesTheAgentsQueue)
+        {
+            host.DoesNotOversee(QueueId);
+        }
+
+        // Act
+        var result = await host.RunAsync(new StuckWorkTool());
+
+        // Assert
+        Assert.Equal(listed ? 1 : 0, result.GetProperty("expiredReservations").GetProperty("total").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task StuckWork_WhenAnOrphanedActivityIsOutsideACampaign_ListsItOnlyToWhoOverseesItsQueue(
+        bool inAQueue,
+        bool overseesTheQueue,
+        bool listed)
+    {
+        // Arrange: an inbound call belongs to no campaign. Its queue is its queue item's, and without one it is in no queue.
+        var host = StuckHost(
+            expired: [],
+            itemStatus: inAQueue ? QueueItemStatus.Assigned : null,
+            orphans: [new OrphanedActivity("act-7", null, "InProgress", null, WouldRequeue: false)]);
+
+        if (!overseesTheQueue)
+        {
+            host.DoesNotOversee(QueueId);
+        }
+
+        // Act
+        var result = await host.RunAsync(new StuckWorkTool());
+
+        // Assert
+        Assert.Equal(listed ? 1 : 0, result.GetProperty("orphanedActivities").GetProperty("total").GetInt32());
+    }
+
     [Fact]
     public async Task StuckWork_WhenNothingIsStuck_SaysSo()
     {
@@ -252,12 +313,16 @@ public sealed class QueueHealthToolsTests
         return host;
     }
 
-    private static ContactCenterToolHost StuckHost(IReadOnlyList<ActivityReservation> expired, QueueItemStatus? itemStatus, IReadOnlyList<OrphanedActivity> orphans)
+    private static ContactCenterToolHost StuckHost(
+        IReadOnlyList<ActivityReservation> expired,
+        QueueItemStatus? itemStatus,
+        IReadOnlyList<OrphanedActivity> orphans,
+        IReadOnlyList<AgentProfile> agents = null)
     {
         var host = new ContactCenterToolHost()
             .WithQueues(new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true })
             .WithCampaigns((CampaignId, "Lead Generation"))
-            .WithAgents();
+            .WithAgents([.. agents ?? []]);
 
         var reservations = new Mock<IActivityReservationManager>();
         reservations

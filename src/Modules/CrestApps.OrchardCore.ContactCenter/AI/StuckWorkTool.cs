@@ -177,14 +177,18 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         var overseen = await ContactCenterLookups.OverseenAsync(services, user, names.Keys, cancellationToken);
         var queueItems = services.GetRequiredService<IQueueItemManager>();
         var reservations = services.GetRequiredService<IActivityReservationManager>();
+        var allAgents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? []).ToArray();
 
         var expired = new List<StuckReservation>();
         var page = await reservations.GetExpiredAsync(now - _expiredGrace, null, 0, MaxExamined, cancellationToken);
 
         foreach (var reservation in page.Reservations.Where(reservation => !reservation.IsResolved))
         {
-            // Only the queues the person oversees are shown.
-            if (!string.IsNullOrEmpty(reservation.QueueId) && !overseen.Contains(reservation.QueueId))
+            // Only the queues the person oversees are shown. A reservation in no queue is shown as the live dashboard
+            // shows an agent's own call: to whoever oversees a queue its agent is signed in to.
+            var reservedFor = allAgents.Where(agent => !string.IsNullOrEmpty(agent?.ItemId) && string.Equals(agent.ItemId, reservation.AgentId, StringComparison.Ordinal));
+
+            if (!ContactCenterLookups.GetOversightQueueIds([reservation.QueueId], reservedFor).Any(overseen.Contains))
             {
                 continue;
             }
@@ -194,11 +198,23 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
             expired.Add(new StuckReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.AgentId, reservation.ExpiresUtc, item?.Status.ToString()));
         }
 
-        var orphans = (await services.GetRequiredService<IOrphanedActivityRecoveryService>().FindAsync(_orphanGrace, MaxExamined, cancellationToken))
-            .Where(activity => string.IsNullOrEmpty(activity.CampaignId) || overseen.Contains(ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId)))
-            .ToArray();
+        var orphans = new List<OrphanedActivity>();
 
-        var agents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
+        foreach (var activity in await services.GetRequiredService<IOrphanedActivityRecoveryService>().FindAsync(_orphanGrace, MaxExamined, cancellationToken))
+        {
+            // An activity outside a campaign, such as an inbound call, is in the queue of its queue item. Nothing ties an
+            // orphan to an agent, so one in no queue at all is shown to nobody.
+            var queueId = string.IsNullOrEmpty(activity.CampaignId)
+                ? (await queueItems.FindByActivityIdAsync(activity.ActivityItemId, cancellationToken))?.QueueId
+                : ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId);
+
+            if (!string.IsNullOrEmpty(queueId) && overseen.Contains(queueId))
+            {
+                orphans.Add(activity);
+            }
+        }
+
+        var agents = allAgents
             .Where(agent => AgentAvailabilityDiagnosisScope(agent, overseen))
             .ToArray();
         var stale = new List<StaleAgent>();

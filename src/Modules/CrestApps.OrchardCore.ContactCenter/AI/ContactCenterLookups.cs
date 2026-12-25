@@ -134,6 +134,32 @@ internal static class ContactCenterLookups
     }
 
     /// <summary>
+    /// Gets the queues whose supervisors may see a piece of work, as the live dashboard decides it: the queues and campaign
+    /// queues the work is in or, for work in no queue at all, the queues its agent is signed in to, as with an agent's own
+    /// phone call. Work with no queue and no agent has none, so nobody is shown it.
+    /// </summary>
+    /// <param name="queueIds">The queues and campaign queues the work is in. An empty identifier is no queue.</param>
+    /// <param name="agents">The agents the work is reserved for, assigned to or handled by.</param>
+    /// <returns>The queue identifiers, each once. A person may see the work when they oversee one of them.</returns>
+    public static IReadOnlyList<string> GetOversightQueueIds(IEnumerable<string> queueIds, IEnumerable<AgentProfile> agents)
+    {
+        ArgumentNullException.ThrowIfNull(queueIds);
+        ArgumentNullException.ThrowIfNull(agents);
+
+        var queues = queueIds
+            .Where(queueId => !string.IsNullOrWhiteSpace(queueId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return queues.Length > 0
+            ? queues
+            : [.. agents
+                .Where(agent => agent is not null)
+                .SelectMany(AgentAvailabilityDiagnostics.GetSignedInQueueIds)
+                .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Reads the name of every stored queue and every campaign's virtual queue.
     /// </summary>
     /// <param name="services">The services of the request.</param>

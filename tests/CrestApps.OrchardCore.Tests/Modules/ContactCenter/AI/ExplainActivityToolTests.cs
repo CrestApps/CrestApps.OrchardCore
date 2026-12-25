@@ -19,6 +19,7 @@ public sealed class ExplainActivityToolTests
 {
     private const string CampaignId = "leadgen";
     private const string ProfileId = "profile-preview";
+    private const string SupportQueueId = "q-support";
 
     private static readonly string _campaignQueueId = ContactCenterConstants.CampaignQueue.CreateId(CampaignId);
 
@@ -129,6 +130,92 @@ public sealed class ExplainActivityToolTests
         Assert.Contains("don't oversee", result.GetProperty("error").GetString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InvokeAsync_WhenAnActivityOutsideACampaignIsInAQueueThatIsNotOverseen_RefusesToExplain(bool queueFromReservation)
+    {
+        // Arrange: an inbound call belongs to no campaign. Its queue is the one its queue item or its reservation names.
+        var activity = NewActivity();
+        activity.CampaignId = null;
+        var host = queueFromReservation
+            ? HostFor(activity, blocker: DispatchBlocker.AssignedToUser, reservations: [SupportReservation(activity)])
+            : HostFor(activity, queueItem: SupportQueueItem(activity));
+        host.DoesNotOversee(SupportQueueId);
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.Contains("don't oversee", result.GetProperty("error").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenAnActivityOutsideACampaignIsInAQueueThatIsOverseen_ExplainsIt()
+    {
+        // Arrange
+        var activity = NewActivity();
+        activity.CampaignId = null;
+        var host = HostFor(activity, queueItem: SupportQueueItem(activity));
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.False(result.TryGetProperty("error", out _));
+        Assert.Equal(SupportQueueId, result.GetProperty("queueItem").GetProperty("queueId").GetString());
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task InvokeAsync_WhenTheActivityIsInNoQueueAtAll_ExplainsItOnlyToWhoOverseesAQueueItsAgentIsSignedInTo(
+        bool assignedToTheAgent,
+        bool overseesTheAgentsQueue,
+        bool explained)
+    {
+        // Arrange: no campaign, no queue item, no reservation and no call. The live dashboard shows such work, like an
+        // agent's own phone call, to whoever oversees a queue its agent is signed in to, and to nobody when it has no agent.
+        var agent = ContactCenterToolHost.Agent("a1", "maria", AgentPresenceStatus.Available, SupportQueueId);
+        var activity = NewActivity();
+        activity.CampaignId = null;
+        activity.AssignedToId = assignedToTheAgent ? agent.UserId : null;
+        var host = HostFor(activity, blocker: DispatchBlocker.AssignedToUser, agents: [agent]);
+
+        if (!overseesTheAgentsQueue)
+        {
+            host.DoesNotOversee(SupportQueueId);
+        }
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.Equal(explained, result.TryGetProperty("verdict", out _));
+        Assert.Equal(!explained, result.TryGetProperty("error", out var error) && error.GetString().Contains("don't oversee", StringComparison.Ordinal));
+    }
+
+    private static QueueItem SupportQueueItem(OmnichannelActivity activity)
+        => new QueueItem
+        {
+            ItemId = "qi-2",
+            QueueId = SupportQueueId,
+            ActivityItemId = activity.ItemId,
+            EnqueuedUtc = ContactCenterToolHost.Now.AddMinutes(-5),
+        }.RestorePersistedStatus(QueueItemStatus.Waiting);
+
+    private static ActivityReservation SupportReservation(OmnichannelActivity activity)
+        => new()
+        {
+            ItemId = "res-2",
+            ActivityItemId = activity.ItemId,
+            QueueId = SupportQueueId,
+            AgentId = "a1",
+            CreatedUtc = ContactCenterToolHost.Now.AddSeconds(-10),
+            ExpiresUtc = ContactCenterToolHost.Now.AddSeconds(20),
+        };
+
     private static OmnichannelActivity NewActivity()
         => new()
         {
@@ -147,7 +234,9 @@ public sealed class ExplainActivityToolTests
         OmnichannelActivity activity,
         Func<DialerEligibilityContext, DialerEligibilityResult> eligibility = null,
         QueueItem queueItem = null,
-        DispatchBlocker blocker = DispatchBlocker.DialableNow)
+        DispatchBlocker blocker = DispatchBlocker.DialableNow,
+        ActivityReservation[] reservations = null,
+        AgentProfile[] agents = null)
     {
         queueItem ??= new QueueItem
         {
@@ -166,7 +255,7 @@ public sealed class ExplainActivityToolTests
         var host = new ContactCenterToolHost()
             .WithQueues()
             .WithCampaigns((CampaignId, "Lead Generation"))
-            .WithAgents()
+            .WithAgents(agents ?? [])
             .WithDecisionLog();
         var profile = new DialerProfile { ItemId = ProfileId, Name = "Preview dialing", Mode = DialerMode.Preview, Enabled = true };
 
@@ -183,10 +272,10 @@ public sealed class ExplainActivityToolTests
             .Setup(manager => manager.FindByActivityIdAsync(activity.ItemId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(queueItem);
 
-        var reservations = new Mock<IActivityReservationManager>();
-        reservations
+        var reservationManager = new Mock<IActivityReservationManager>();
+        reservationManager
             .Setup(manager => manager.GetActiveByActivityAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+            .ReturnsAsync(reservations ?? []);
 
         var interactions = new Mock<IInteractionManager>();
         interactions
@@ -195,7 +284,7 @@ public sealed class ExplainActivityToolTests
 
         host.Services.AddSingleton(activities.Object);
         host.Services.AddSingleton(items.Object);
-        host.Services.AddSingleton(reservations.Object);
+        host.Services.AddSingleton(reservationManager.Object);
         host.Services.AddSingleton(interactions.Object);
         host.Services.AddSingleton<DialerRecordClassifier>(new FakeClassifier(profile, blocker));
 

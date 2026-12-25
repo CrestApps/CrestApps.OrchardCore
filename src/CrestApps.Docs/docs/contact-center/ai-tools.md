@@ -54,6 +54,8 @@ Each tool declares the monitor permission as its [access rule](../ai/tools.md#wh
 
 The tools show only the queues and campaigns the person oversees, by the same rule as the [live dashboard](../user-manual/live-dashboard.md): the queues and campaigns on the supervisor's own agent entitlement record, with a campaign's own work queue following the campaign. Queues, campaigns, agents, activities and decisions outside that scope are left out of every list, and a tool that is asked about one of them answers with an error such as `You don't oversee any queue or campaign that matches`.
 
+An activity is in the queues of its campaign, its queue item, its reservations and its call, so an inbound call that belongs to no campaign is still placed by its queue. `contactCenterExplainActivity` explains an activity only to a person who oversees one of them, and `contactCenterStuckWork` lists a reservation or a stranded activity the same way. Work in no queue at all, such as a call offered straight to an agent, is shown to the people who oversee a queue its agent is signed in to, as the dashboard does for an agent's own phone call. Work with no queue and no agent is shown to nobody.
+
 A person with the Administrator role but no entitlement record therefore sees nothing, exactly as on the dashboard.
 
 ## The tools
