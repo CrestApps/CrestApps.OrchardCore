@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -85,6 +86,11 @@ internal sealed class GetShipmentLabelRatesTool : ShippingAIToolBase
             return $"Nothing was quoted: shipment {shipment.Number} has already left.";
         }
 
+        if (!string.IsNullOrEmpty(shipment.LabelUrl))
+        {
+            return $"Nothing was quoted: shipment {shipment.Number} already has its label. Print it from the shipment.";
+        }
+
         var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(shipment.OrderId, cancellationToken);
 
         if (order?.ShippingAddress is null)
@@ -143,10 +149,10 @@ internal sealed class GetShipmentLabelRatesTool : ShippingAIToolBase
             })
             .ToList();
 
-        var kept = await ShipmentLabelQuotes.KeepAsync(services, new QuotedLabel
+        var kept = await QuotedLabelCache.KeepAsync(services, new QuotedLabel
         {
             QuoteId = quote.QuoteId,
-            ShipmentId = shipment.ItemId,
+            Token = ShipmentLabelQuotes.Protect(services.GetRequiredService<SignedTokenService>(), shipment, carrier, quote, shipFrom, order.ShippingAddress),
             Rates = rates,
         }, cancellationToken);
 

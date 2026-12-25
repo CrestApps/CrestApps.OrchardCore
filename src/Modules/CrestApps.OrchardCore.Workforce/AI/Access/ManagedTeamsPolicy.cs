@@ -46,9 +46,27 @@ internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
 
         var scope = await ScopeService.GetManagedScopeAsync(context.User, cancellationToken);
 
-        return scope.All || await IsInScopeAsync(context, scope, cancellationToken)
-            ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse(GetRefusal(context));
+        if (!scope.All && !await IsInScopeAsync(context, scope, cancellationToken))
+        {
+            return AIToolAccessDecision.Refuse(GetRefusal(context));
+        }
+
+        return await GetRecordRefusalAsync(context, cancellationToken) is { } refusal
+            ? AIToolAccessDecision.Refuse(refusal)
+            : AIToolAccessDecision.Allow();
+    }
+
+    /// <summary>
+    /// Gets what the model is told when the record the call names, as it is now, needs a permission the caller doesn't hold,
+    /// such as a shift that has started. It runs for a caller who manages the whole workforce too, and only once the record
+    /// is known to be of a team the caller manages. The default refuses nothing.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sentence, or <see langword="null"/> when nothing is refused.</returns>
+    protected virtual ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return ValueTask.FromResult<string>(null);
     }
 
     /// <summary>

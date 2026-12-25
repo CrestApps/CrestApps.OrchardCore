@@ -128,13 +128,16 @@ internal static class B2BAccountSettingsRules
     /// <param name="part">The part.</param>
     /// <param name="enabled">Whether punchout is on.</param>
     /// <param name="userId">The punchout buyer's user id, or none.</param>
-    public static void ApplyPunchout(B2BAccountPart part, bool enabled, string userId)
+    /// <param name="allowLinkSignIn">Whether a link may sign the buyer in without a POST, or <see langword="null"/> to
+    /// keep what the part has. It is always off while punchout is off.</param>
+    public static void ApplyPunchout(B2BAccountPart part, bool enabled, string userId, bool? allowLinkSignIn = null)
     {
         ArgumentNullException.ThrowIfNull(part);
 
         part.Punchout ??= new AccountPunchout();
         part.Punchout.Enabled = enabled;
         part.Punchout.UserId = userId;
+        part.Punchout.AllowLinkSignIn = enabled && (allowLinkSignIn ?? part.Punchout.AllowLinkSignIn);
     }
 
     /// <summary>

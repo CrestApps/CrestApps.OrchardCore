@@ -44,7 +44,9 @@ public abstract class AgentCommerceToolBase : AIFunction
     /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
     /// caller isn't the request's user (such as a phone customer whose turn a staff member's request started), so a cart
     /// is never someone else's. A WebMCP call is made by the page the shopper has open, so its request is always theirs,
-    /// although the storefront tools run as a visitor.
+    /// although the storefront tools run as a visitor. A request with a key or of an application (a site's own server key,
+    /// the MCP server's key, a browser key, the A2A host's key) has no cart either: every caller of the key has the same
+    /// user id, so they would all share one.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     protected static HttpContext GetCallerRequest(IServiceProvider services)
@@ -52,6 +54,7 @@ public abstract class AgentCommerceToolBase : AIFunction
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
         return httpContext is not null &&
+            !AIToolCallerPrincipal.IsApplication(httpContext.User) &&
             (AIToolCallPath.Current == AIToolCallPath.WebMcp || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
             ? httpContext
             : null;

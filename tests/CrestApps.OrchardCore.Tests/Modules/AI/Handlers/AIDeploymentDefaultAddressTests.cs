@@ -89,7 +89,7 @@ public sealed class AIDeploymentDefaultAddressTests
             deployment.SetStoredApiKey(new StoredSecret("stored", null));
         }
 
-        var driver = new AzureSpeechDeploymentDisplayDriver(SecretServices.Create(_protection), new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
+        var driver = new AzureSpeechDeploymentDisplayDriver(SecretServices.Create(_protection), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new AzureSpeechDeploymentViewModel
         {
             Endpoint = OtherServer,

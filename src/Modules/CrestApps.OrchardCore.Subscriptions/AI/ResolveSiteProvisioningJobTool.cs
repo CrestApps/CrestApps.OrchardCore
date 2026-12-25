@@ -95,9 +95,14 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
                 return $"Nothing was done: the site '{job.TenantName}' is being created right now. Check again with listSiteProvisioningJobs in a minute.";
             }
 
+            if (job.Status == TenantProvisioningStatus.AwaitingPayment)
+            {
+                return $"Nothing was done: the site '{job.TenantName}' waits for its payment, and is created once that arrives. Don't create it by hand. If it was paid somewhere the site doesn't see, or won't be, use the job's actions on the Site provisioning page.";
+            }
+
             if (!TenantProvisioningJobActions.CanRetry(job))
             {
-                return $"Nothing was done: the job for '{job.TenantName}' no longer holds the administrator password, so the site can't be created automatically. Create the site by hand with the tenant tools, then use action markCreated with its URL.";
+                return $"Nothing was done: the job for '{job.TenantName}' no longer holds the administrator password, so the site can't be created automatically.{(string.IsNullOrEmpty(job.LastError) ? string.Empty : $" It stopped with: {job.LastError}")} If the customer paid for the site, create it by hand with the tenant tools, then use action markCreated with its URL.";
             }
 
             TenantProvisioningJobActions.PrepareRetry(job);
@@ -120,7 +125,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         if (!TenantProvisioningJobActions.CanMarkCreated(job))
         {
-            return $"Nothing was done: only an abandoned job can be marked as created, and the job for '{job.TenantName}' is {ToCamel(job.Status.ToString())}. Retry it instead.";
+            return $"Nothing was done: only an abandoned job can be marked as created, and the job for '{job.TenantName}' is {ToCamel(job.Status.ToString())}.{(TenantProvisioningJobActions.CanRetry(job) ? " Retry it instead." : string.Empty)}";
         }
 
         var siteUrl = ReadString(arguments, "siteUrl");

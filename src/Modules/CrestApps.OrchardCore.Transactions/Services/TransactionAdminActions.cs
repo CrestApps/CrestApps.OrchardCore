@@ -1,6 +1,9 @@
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Transactions.Services;
 
@@ -11,6 +14,20 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// </summary>
 internal static class TransactionAdminActions
 {
+    /// <summary>
+    /// Takes the lock a refund is settled under, without waiting: one resolution of a refund at a time, or a second one
+    /// would settle it, and tell its handlers, twice. Read the refund inside the lock, and commit before letting it go.
+    /// </summary>
+    /// <param name="distributedLock">The site's lock.</param>
+    /// <param name="refundId">The refund.</param>
+    /// <returns>The lock, and whether it was taken.</returns>
+    public static Task<(ILocker Locker, bool Locked)> TryLockRefundAsync(IDistributedLock distributedLock, string refundId)
+    {
+        ArgumentNullException.ThrowIfNull(distributedLock);
+
+        return distributedLock.TryAcquireLockWithoutWaitingAsync($"PAYMENT_REFUND_{refundId}", TimeSpan.FromMinutes(1));
+    }
+
     /// <summary>
     /// Adds an internal note to a transaction's timeline, as the transaction's page does. The caller saves it.
     /// </summary>

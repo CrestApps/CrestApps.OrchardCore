@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core;
@@ -32,6 +33,8 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
     /// The settings group of the page.
     /// </summary>
     public const string GroupId = "agent-feeds";
+
+    private const int DefaultSftpPort = 22;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -183,18 +186,30 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
 
         var sftp = settings.Sftp ??= new AgentFeedSftpSettings();
 
+        var host = Clean(model.SftpHost);
+        var port = model.SftpPort is > 0 and <= 65535 ? model.SftpPort : DefaultSftpPort;
+        var username = Clean(model.SftpUsername);
+        var fingerprint = Clean(model.SftpHostKeyFingerprint);
+
+        // The stored password and key were given for one account on the server the host key identifies; another host,
+        // port, user name or host key drops them, so a user who never saw them can't send them to a server of their own.
+        var sameAccount = sftp.Host is null == host is null &&
+            CredentialDestination.IsSameServer(sftp.Host, sftp.Port, host, port, DefaultSftpPort) &&
+            string.Equals(sftp.Username, username, StringComparison.Ordinal) &&
+            FileTransferDestination.IsSameHostKey(sftp.HostKeyFingerprint, fingerprint);
+
         sftp.Enabled = model.SftpEnabled;
-        sftp.Host = Clean(model.SftpHost);
-        sftp.Port = model.SftpPort is > 0 and <= 65535 ? model.SftpPort : 22;
-        sftp.Username = Clean(model.SftpUsername);
-        (sftp.Password, sftp.PasswordSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sftp.StoredPassword, model.SftpPassword, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPassword)}", model.RemoveSftpPassword);
-        sftp.PrivateKey = _dataProtectionProvider.ApplySecret(AgentFeedSettings.ProtectionPurpose, sftp.PrivateKey, model.SftpPrivateKey, model.RemoveSftpPrivateKey);
+        sftp.Host = host;
+        sftp.Port = port;
+        sftp.Username = username;
+        (sftp.Password, sftp.PasswordSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sameAccount ? sftp.StoredPassword : default, model.SftpPassword, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPassword)}", model.RemoveSftpPassword);
+        sftp.PrivateKey = _dataProtectionProvider.ApplySecret(AgentFeedSettings.ProtectionPurpose, sameAccount ? sftp.PrivateKey : null, model.SftpPrivateKey, model.RemoveSftpPrivateKey);
 
         // The passphrase opens the key, so it goes when the key does.
         var removePassphrase = model.RemoveSftpPrivateKey || model.RemoveSftpPrivateKeyPassphrase;
 
-        (sftp.PrivateKeyPassphrase, sftp.PrivateKeyPassphraseSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sftp.StoredPrivateKeyPassphrase, model.SftpPrivateKeyPassphrase, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPrivateKeyPassphrase)}", removePassphrase);
-        sftp.HostKeyFingerprint = Clean(model.SftpHostKeyFingerprint);
+        (sftp.PrivateKeyPassphrase, sftp.PrivateKeyPassphraseSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, sameAccount ? sftp.StoredPrivateKeyPassphrase : default, model.SftpPrivateKeyPassphrase, context.Updater.ModelState, $"{Prefix}.{nameof(model.SftpPrivateKeyPassphrase)}", removePassphrase);
+        sftp.HostKeyFingerprint = fingerprint;
         sftp.RemoteFolder = Clean(model.SftpRemoteFolder) ?? "/";
         sftp.Format = model.SftpFormat is OpenAIProductFeedFormats.CsvGzip ? OpenAIProductFeedFormats.CsvGzip : OpenAIProductFeedFormats.JsonLinesGzip;
         sftp.Currency = CurrencyCodeUtility.IsValid(model.SftpCurrency) ? CurrencyCodeUtility.Normalize(model.SftpCurrency) : null;
@@ -202,6 +217,17 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
         if (sftp.Enabled && (sftp.Host is null || sftp.Username is null || (!sftp.StoredPassword.IsSet && sftp.PrivateKey is null)))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.SftpHost), S["Enter the SFTP host, user name, and a password or private key to push the feed."]);
+        }
+
+        // The push never runs without the server's host key, so turning it on without one would save and do nothing.
+        if (sftp.Enabled && sftp.HostKeyFingerprint is null)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SftpHostKeyFingerprint), S["Enter the SFTP server's host key fingerprint to push the feed."]);
+        }
+        else if (sftp.HostKeyFingerprint is not null && !SftpHostKeyFingerprints.IsValid(sftp.HostKeyFingerprint))
+        {
+            // A fingerprint the push never matches would save and then fail on every push.
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SftpHostKeyFingerprint), S["Enter the server's host key fingerprint, as ssh-keygen -lf prints it (SHA256:... or MD5:...). Separate several with commas."]);
         }
 
         settings.FeedApiTargets = await UpdateTargetsAsync(settings.FeedApiTargets ?? [], model.FeedApiTargets ?? [], context);
@@ -234,9 +260,13 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
 
             var target = current ?? new AcpFeedTarget { Id = IdGenerator.GenerateId() };
 
+            // The stored token was given for the target's address; another scheme, host or port drops it, so a user who
+            // never saw it can't send it to a host of their own.
+            var storedToken = CredentialDestination.IsAnotherServer(target.BaseUrl, baseUrl) ? default : target.StoredBearerToken;
+
             target.Name = Clean(row.Name) ?? baseUrl;
             target.BaseUrl = baseUrl;
-            (target.BearerToken, target.BearerTokenSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, target.StoredBearerToken, row.BearerToken, context.Updater.ModelState, $"{Prefix}.{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BearerToken)}");
+            (target.BearerToken, target.BearerTokenSecretName) = await _serviceProvider.ApplySecretAsync(AgentFeedSettings.ProtectionPurpose, storedToken, row.BearerToken, context.Updater.ModelState, $"{Prefix}.{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BearerToken)}");
             target.FeedId = Clean(row.FeedId);
             target.TargetCountry = Clean(row.TargetCountry)?.ToUpperInvariant();
             target.Currency = CurrencyCodeUtility.IsValid(row.Currency) ? CurrencyCodeUtility.Normalize(row.Currency) : null;

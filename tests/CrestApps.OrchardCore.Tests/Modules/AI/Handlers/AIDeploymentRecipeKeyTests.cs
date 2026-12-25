@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -285,7 +286,7 @@ public sealed class AIDeploymentRecipeKeyTests
         entry["Name"] = "speech";
         entry["ClientName"] = "Cartesia";
 
-        await new AIDeploymentStep(manager.Object, Options.Create(options), logger, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(new RecipeExecutionContext
+        await new AIDeploymentStep(manager.Object, Options.Create(options), logger, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(new RecipeExecutionContext
         {
             Name = AIDeploymentStep.StepKey,
             Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entry) },

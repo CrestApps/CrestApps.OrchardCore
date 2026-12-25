@@ -321,6 +321,13 @@ public sealed class MessagingConversationStore : DocumentCatalog<MessagingConver
             results = results.Where(index => index.Channel == channel);
         }
 
+        if (!string.IsNullOrEmpty(query.CustomerKey))
+        {
+            var customerKey = query.CustomerKey;
+
+            results = results.Where(index => index.CustomerKey == customerKey);
+        }
+
         if (!string.IsNullOrEmpty(query.HolderAgentId))
         {
             // The same rule as MessagingConversation.GetHolderAgentId, so the filter lists exactly the threads the

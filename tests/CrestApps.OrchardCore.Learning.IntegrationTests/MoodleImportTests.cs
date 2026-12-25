@@ -374,8 +374,8 @@ public sealed class MoodleImportTests
             .Page(2, 3, "Read me", "<p>Text.</p>")
             .BuildZip();
 
-        // Act
-        var entry = await ImportAsync(backup, "instructor1");
+        // Act: as a draft, since the instructor doesn't teach the new course yet and so may not publish it.
+        var entry = await ImportAsync(backup, "instructor1", publish: false);
         var course = await FindCourseAsync(title);
 
         // Assert
@@ -458,7 +458,7 @@ public sealed class MoodleImportTests
             .Query<ContentItem, ContentItemIndex>(index => index.Latest && index.ContentType == LearningConstants.ContentTypes.Course && index.DisplayText == title)
             .FirstOrDefaultAsync());
 
-    private async Task<ContentTransferEntry> ImportAsync(byte[] backup, string ownerName = "admin")
+    private async Task<ContentTransferEntry> ImportAsync(byte[] backup, string ownerName = "admin", bool publish = true)
     {
         var entryId = await _fixture.InTenantAsync(async services =>
         {
@@ -481,7 +481,7 @@ public sealed class MoodleImportTests
 
             entry.Put(new ImportContentOptionsPart
             {
-                PublishImportedContent = true,
+                PublishImportedContent = publish,
                 RowContentTypes =
                 [
                     LearningConstants.ContentTypes.Course,

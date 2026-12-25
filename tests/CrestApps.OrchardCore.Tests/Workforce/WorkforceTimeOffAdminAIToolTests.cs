@@ -208,6 +208,32 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         Assert.Equal("The action must be Assign or Unassign.", invalid);
     }
 
+    [Fact]
+    public async Task AManager_CancelsTheirOwnRequest_ButDoesNotDecideIt_NorChangeTheirOwnBalanceOrPolicy()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var maya = await PlanningKit.AddMemberAsync(harness, "Maya", setup.East, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+        var manager = CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ApproveTimeOff.Name, WorkforcePermissions.AdjustTimeOffBalances.Name, WorkforcePermissions.ManageTimeOffPolicies.Name);
+
+        await TimeOffKit.OpenBalanceAsync(harness, maya, setup.Policy, 40);
+
+        var submitted = await TimeOffKit.SubmitAsync(harness, maya, setup.Vacation, _tuesday);
+        var approved = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Approve" });
+        var declined = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Decline" });
+        var adjusted = await InvokeAsync(harness, AdjustTimeOffBalanceTool.ToolName, manager, new() { ["workerId"] = maya.ItemId, ["policy"] = "Vacation", ["amount"] = 80, ["note"] = "Bonus" });
+        var assigned = await InvokeAsync(harness, AssignTimeOffPolicyTool.ToolName, manager, new() { ["workerId"] = maya.ItemId, ["policy"] = "Vacation", ["action"] = "Assign" });
+        var pending = (await TimeOffKit.FindAsync(harness, submitted.Value.ItemId)).Status;
+        var canceled = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Cancel" });
+
+        Assert.All(new[] { approved, declined }, result => Assert.Equal(WorkforceAdminTools.OwnRecord, Assert.Single(JsonElement.Parse(result).GetProperty("results").EnumerateArray()).GetProperty("error").GetString()));
+        Assert.Equal(WorkforceAdminTools.OwnRecord, adjusted);
+        Assert.Equal(WorkforceAdminTools.OwnRecord, assigned);
+        Assert.Equal(TimeOffRequestStatus.Pending, pending);
+        Assert.DoesNotContain((await PolicyAsync(harness, setup.Policy.ItemId)).Assignments, item => item.WorkerId == maya.ItemId);
+        Assert.Equal(1, JsonElement.Parse(canceled).GetProperty("decided").GetInt32());
+    }
+
     [Theory]
     [MemberData(nameof(ToolNames))]
     public void Tool_IsRegisteredWithItsTextsAndApproval(string toolName)

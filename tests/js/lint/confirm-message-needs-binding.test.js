@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 // data-title/data-message without it (or with UnsafeUrl alone) declares a question that is never asked: "Refund and
 // close", "Buy label" and "Lock to payroll" went through on the first click. An element with data-message needs one of:
 // - data-url-af="... RemoveUrl ..." (the admin theme's dialog), or
+// - data-confirm (the crestapps-browser helpers ask), or
 // - data-action (a bulk action of an admin list; the list script asks with its dialog).
 const modulesDirectory = join('src', 'Modules');
 
-// Views whose own script asks the question with the button's data-title/data-message.
-const ownScript = ['CrestApps.OrchardCore.Omnichannel.Managements/Views/ActivityBatches/_SaveAndLoadButton.cshtml'];
+// Views whose own script asks the question with the button's data-title/data-message. None left: the Save & Load
+// button, the last, now asks with data-confirm.
+const ownScript = [];
 
 // The opening tags of a view. A '>' inside a quoted attribute value (a lambda in a Razor expression) does not end one.
 function* tags(text) {
@@ -50,7 +52,7 @@ describe('a declared confirmation message', () => {
             .filter(({ name }) => !ownScript.includes(name))
             .flatMap(({ name, text }) => [...tags(text)]
                 .filter(({ tag }) => /\sdata-message=/.test(tag))
-                .filter(({ tag }) => !/\sdata-url-af="[^"]*\bRemoveUrl\b/.test(tag) && !/\sdata-action=/.test(tag))
+                .filter(({ tag }) => !/\sdata-url-af="[^"]*\bRemoveUrl\b/.test(tag) && !/\sdata-confirm=/.test(tag) && !/\sdata-action=/.test(tag))
                 .map(({ tag, index }) => `${name}:${text.slice(0, index).split('\n').length}: ${tag.replace(/\s+/g, ' ').slice(0, 120)}`));
 
         expect(unbound).toEqual([]);
@@ -66,5 +68,16 @@ describe('a declared confirmation message', () => {
             .map(({ tag, index }) => `${name}:${text.slice(0, index).split('\n').length}: ${tag.replace(/\s+/g, ' ').slice(0, 120)}`));
 
         expect(buttons).toEqual([]);
+    });
+
+    // A question written in data-confirm (and data-confirm-title) reaches the dialog of the admin theme through the
+    // crestapps-browser script. Without it the dialog asks its default question, which does not name the record.
+    it('in data-confirm is on a view that loads the script that hands it over', () => {
+        const withoutScript = all
+            .filter(({ text }) => [...tags(text)].some(({ tag }) => /\sdata-confirm=/.test(tag) && /\sdata-url-af="[^"]*\bRemoveUrl\b/.test(tag)))
+            .filter(({ text }) => !text.includes('asp-name="crestapps-browser"'))
+            .map(({ name }) => name);
+
+        expect(withoutScript).toEqual([]);
     });
 });

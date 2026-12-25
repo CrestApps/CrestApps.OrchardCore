@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.ViewModels;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
@@ -18,6 +19,7 @@ using CrestApps.OrchardCore.Tests.SigningKeys;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Secrets;
 
@@ -31,6 +33,9 @@ public sealed class FileTransferConnectionEditorTests
 {
     private const string Fingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
 
+    // The tests of the stored password connect without TLS or accept any certificate, which the host has to allow.
+    private static readonly IOptions<FileTransferHostOptions> _permissiveHost = Options.Create(new FileTransferHostOptions { AllowUnencryptedFtp = true, AllowAnyFtpCertificate = true });
+
     private readonly EphemeralDataProtectionProvider _dataProtectionProvider = new();
 
     [Fact]
@@ -41,7 +46,7 @@ public sealed class FileTransferConnectionEditorTests
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "FTP.example.com", Password = stored });
 
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = " ftp.example.com ", Port = 21 });
 
         // Act
@@ -64,7 +69,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", Password = "stored" });
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>(), _permissiveHost);
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = username });
 
         // Act
@@ -107,7 +112,7 @@ public sealed class FileTransferConnectionEditorTests
     {
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 70000 });
 
         // Act
@@ -149,6 +154,76 @@ public sealed class FileTransferConnectionEditorTests
 
         // Assert
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(SftpConnectionFieldsViewModel.Password)));
+    }
+
+    [Theory]
+    [InlineData("SHA256:not-a-fingerprint")]
+    [InlineData("MD5:16:27:ac:a5:76:28:2d:36:63:1b:56:4d:eb:df")]
+    [InlineData("SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, typo")]
+    public async Task SftpResourceDriver_WithAnInvalidHostKeyFingerprint_ShouldReportIt(string fingerprint)
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = fingerprint });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.ContainsKey(nameof(SftpConnectionFieldsViewModel.HostKeyFingerprint)));
+    }
+
+    /// <summary>
+    /// MD7 (fix verification, round 6): the field took only a SHA-256 fingerprint, while the client also trusts an MD5
+    /// fingerprint and several in one field. The editor refused <c>MD5:16:27:...</c>; it now stores every form the client
+    /// matches, as it was entered.
+    /// </summary>
+    [Theory]
+    [InlineData("SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU")]
+    [InlineData(" +DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU= ")]
+    [InlineData("MD5:16:27:ac:a5:76:28:2d:36:63:1b:56:4d:eb:df:a6:48")]
+    [InlineData("1627aca576282d36631b564debdfa648")]
+    [InlineData("SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8, SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU")]
+    public async Task SftpResourceDriver_StoresTheFingerprint_SoThePackagesClientTrustsThatServer(string posted)
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = posted });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert: CrestApps.Core's own check trusts the server that shows this key, and no other.
+        Assert.True(context.Updater.ModelState.IsValid);
+        var stored = resource.GetOrCreate<SftpConnectionMetadata>().HostKeyFingerprint;
+        Assert.Equal(posted.Trim(), stored);
+        Assert.True(SftpHostKeys.Matches(stored, "+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU", Convert.FromHexString("1627aca576282d36631b564debdfa648")));
+        Assert.False(SftpHostKeys.Matches(stored, "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU", Convert.FromHexString("00112233445566778899aabbccddeeff")));
+    }
+
+    /// <summary>
+    /// MD7 (fix verification): the FTP client refuses a connection that sends a user name without TLS unless the host
+    /// allows it, so the editor refuses it too instead of saving a connection that can never connect.
+    /// </summary>
+    [Theory]
+    [InlineData("None", false, true)]
+    [InlineData("Auto", false, true)]
+    [InlineData("Explicit", false, false)]
+    [InlineData("None", true, false)]
+    public async Task FtpResourceDriver_AUserNameWithoutTls_IsRefusedUnlessTheHostAllowsIt(string encryptionMode, bool allowUnencrypted, bool refused)
+    {
+        // Arrange
+        var resource = new McpResource { Source = FtpResourceConstants.Type };
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions { AllowUnencryptedFtp = allowUnencrypted }));
+        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 21, Username = "deploy", EncryptionMode = encryptionMode });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal(refused, context.Updater.ModelState.ContainsKey(nameof(FtpConnectionFieldsViewModel.EncryptionMode)));
     }
 
     // CrestApps.Core refuses an SFTP connection without one, so saving it would only postpone the error.
@@ -211,7 +286,7 @@ public sealed class FileTransferConnectionEditorTests
 
         // Act
         await CreateFtpDriver().UpdateAsync(resource, resourceContext);
-        await new FtpFileSourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpFileSourceDisplayDriver>()).UpdateAsync(fileSource, fileSourceContext);
+        await new FtpFileSourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpFileSourceDisplayDriver>(), _permissiveHost).UpdateAsync(fileSource, fileSourceContext);
 
         // Assert: refused on the password, and the record still points at the server the password is for.
         Assert.Equal([nameof(FtpConnectionFieldsViewModel.Password)], ErrorKeys(resourceContext));
@@ -305,7 +380,7 @@ public sealed class FileTransferConnectionEditorTests
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com" });
         resource.SetSecretName(nameof(FtpConnectionMetadata.Password), "Ftp.Password");
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets), new PassThroughLocalizer<FtpResourceDisplayDriver>(), _permissiveHost);
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Password = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Ftp.Password" } });
 
         // Act
@@ -395,7 +470,7 @@ public sealed class FileTransferConnectionEditorTests
     }
 
     private FtpResourceDisplayDriver CreateFtpDriver()
-        => new(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>());
+        => new(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<FtpResourceDisplayDriver>(), _permissiveHost);
 
     private string Protect(string purpose, string value)
         => _dataProtectionProvider.CreateProtector(purpose).Protect(value);

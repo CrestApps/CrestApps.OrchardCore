@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
@@ -25,5 +26,9 @@ public sealed class Startup : StartupBase
         // Encrypts the credentials that a recipe or an API call brings in clear text.
         services.Configure<ImportedSecretOptions<FileSource>>(options
             => options.DataProtectionPurposes[nameof(FtpConnectionMetadata)] = FtpResourceConstants.DataProtectionPurpose);
+        services.AddFileTransferHostOptions();
+
+        // The package builds its FTP client itself, so the server is checked here before every connection (review 11).
+        services.AddFtpIngestionEgressGuard();
     }
 }

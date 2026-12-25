@@ -233,6 +233,29 @@ public sealed class WorkforceOpenShiftAIToolTests
     }
 
     [Fact]
+    public async Task AManager_DoesNotGiveThemselvesAnOpenShift_NorDecideATradeTheyArePartOf()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var maya = await PlanningKit.AddMemberAsync(harness, "Mia", setup.Clinic, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+        var manager = CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ManageOpenShifts.Name, WorkforcePermissions.ApproveShiftTrades.Name);
+        var shift = await PostAsync(harness, setup.Clinic, _monday);
+        var anaShift = await PublishAnaShiftAsync(harness, setup);
+
+        var assigned = await InvokeAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Assign", ["workerId"] = maya.ItemId });
+        var declined = await InvokeAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Decline", ["workerId"] = maya.ItemId });
+        var offered = await InvokeAsync(harness, CreateShiftTradeTool.ToolName, manager, new() { ["workerId"] = setup.Ana.ItemId, ["shiftId"] = anaShift.ItemId, ["targetWorkerId"] = maya.ItemId });
+        var tradeId = JsonElement.Parse(offered).GetProperty("trade").GetProperty("id").GetString();
+        var approvedTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Approve" });
+        var declinedTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Decline" });
+        var canceledTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Cancel" });
+
+        Assert.All([assigned, declined, approvedTrade, declinedTrade], result => Assert.Equal(WorkforceAdminTools.OwnRecord, result));
+        Assert.Equal(OpenShiftStatus.Open, (await FindAsync(harness, shift.ItemId)).Status);
+        Assert.Equal("Canceled", JsonElement.Parse(canceledTrade).GetProperty("trade").GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task CreateShiftTrade_RefusesAShiftThatIsNotTheWorkers()
     {
         await using var harness = await CreateAsync();

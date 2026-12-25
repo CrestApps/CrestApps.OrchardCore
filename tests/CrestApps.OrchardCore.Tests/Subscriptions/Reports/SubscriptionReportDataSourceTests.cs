@@ -59,7 +59,7 @@ public sealed class SubscriptionReportDataSourceTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             Assert.Equal(2, await new SubscriptionRecordMigrations { SchemaBuilder = schemaBuilder }.CreateAsync());
-            Assert.Equal(2, await new InstallmentPlanMigrations { SchemaBuilder = schemaBuilder }.CreateAsync());
+            Assert.Equal(3, await new InstallmentPlanMigrations { SchemaBuilder = schemaBuilder }.CreateAsync());
 
             await transaction.CommitAsync(cancellationToken);
         }

@@ -53,6 +53,11 @@ internal sealed class DecidePunchCorrectionTool : WorkforceAdminToolBase
             return $"No waiting punch correction has the ID '{correctionId}'.";
         }
 
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [correction.WorkerId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var result = await attendance.DecideCorrectionAsync(correction.ItemId, approve, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)

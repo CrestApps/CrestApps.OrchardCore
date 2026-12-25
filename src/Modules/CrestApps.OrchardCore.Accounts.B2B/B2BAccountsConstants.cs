@@ -20,6 +20,12 @@ public static class B2BAccountsConstants
     /// </summary>
     public const string TransactionSource = "account-terms";
 
+    /// <summary>
+    /// The request group of Orchard Core's Rate Limits an OCI punchout start is tagged with: it signs a buyer in with the
+    /// account's punchout key, so key guessing is held to 10 a minute per network.
+    /// </summary>
+    public const string PunchoutRateLimitGroup = "b2b-punchout";
+
     public static class ContentParts
     {
         /// <summary>

@@ -36,6 +36,7 @@ public sealed class ContentToolCallerTests
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync(ItemId, It.IsAny<VersionOptions>())).ReturnsAsync(contentItem);
         contentManager.Setup(manager => manager.CloneAsync(contentItem)).ReturnsAsync(new ContentItem { ContentItemId = "clone-1" });
+        contentManager.Setup(manager => manager.PublishAsync(contentItem)).ReturnsAsync(true);
         using var services = CreateServices(contentManager.Object, signedIn: false, authorize: (_, _) => false);
 
         // Act
@@ -52,6 +53,7 @@ public sealed class ContentToolCallerTests
         // Arrange
         var draft = new ContentItem { ContentItemId = ItemId, Latest = true, Published = false };
         var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.PublishAsync(draft)).ReturnsAsync(true);
         contentManager.Setup(manager => manager.GetAsync(ItemId, It.IsAny<VersionOptions>())).ReturnsAsync(draft);
         using var services = CreateServices(contentManager.Object, authorize: (_, _) => false);
 

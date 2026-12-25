@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Stripe.Services;
 /// authoritative API rather than trusting a cached webhook so an obligation is never marked paid when the
 /// gateway actually failed.
 /// </summary>
-public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, ICheckoutPaymentRefundProvider, ICheckoutSavedPaymentMethodProvider
+public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, ICheckoutPaymentRefundProvider, ICheckoutSavedPaymentMethodProvider
 {
     // Tells a charge of a saved payment method, made without the payer, from a payment made in a browser.
     internal const string OffSessionMetadataKey = "off_session";
@@ -111,6 +111,9 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         SupportsRecurringPayments = true,
         SupportsHostedCheckout = false,
         SupportsEmbeddedElements = true,
+
+        // The buyer types a card into the page, so its declines count toward the card-testing protection.
+        IsCardNotPresent = true,
         SupportsCombinedOneTimeAndRecurring = true,
         CollectsTaxDynamically = false,
         SupportsRefunds = true,
@@ -488,15 +491,20 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
             return PaymentCancelResult.Success();
         }
 
-        if (IsSubscriptionReference(attempt.ProviderReference))
+        if (IsSubscriptionReference(attempt.ProviderReference) && !context.OnlyIfUnpaid)
         {
             return context.VoidOnly
-                ? await VoidSubscriptionAsync(attempt)
-                : await CancelSubscriptionAsync(attempt);
+                ? await VoidSubscriptionAsync(attempt, context.Reason)
+                : await CancelSubscriptionAsync(attempt, voidOpenInvoice: attempt.State != PaymentAttemptState.Succeeded, context.Reason);
         }
 
         try
         {
+            if (context.OnlyIfUnpaid)
+            {
+                return await CancelUnpaidAsync(attempt);
+            }
+
             var intent = await _paymentIntentService.RetrieveAsync(new RetrievePaymentIntentRequest
             {
                 PaymentIntentId = attempt.ProviderReference,
@@ -947,7 +955,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
 
     // Ends an agreement whose first payment was never made. Any other, such as an active one with an unpaid invoice, or one
     // Stripe can't be asked about, may have taken money or be about to, so it is left alone.
-    private async Task<PaymentCancelResult> VoidSubscriptionAsync(PaymentAttempt attempt)
+    private async Task<PaymentCancelResult> VoidSubscriptionAsync(PaymentAttempt attempt, string reason)
     {
         SubscriptionDetails subscription;
 
@@ -976,32 +984,7 @@ public sealed class StripeCheckoutPaymentProvider : ICheckoutPaymentProvider, IC
         // Stripe ended an expired one itself, and voided its invoice.
         return subscription.Status == "incomplete_expired"
             ? PaymentCancelResult.Success()
-            : await CancelSubscriptionAsync(attempt);
-    }
-
-    // Rolls back a recurring agreement. Unlike a single charge there is nothing to void, so the agreement is
-    // ended immediately: the checkout it belonged to is not completing, so the customer never gets what the
-    // future cycles would have paid for.
-    private async Task<PaymentCancelResult> CancelSubscriptionAsync(PaymentAttempt attempt)
-    {
-        try
-        {
-            await _subscriptionService.CancelAsync(new CancelSubscriptionRequest
-            {
-                SubscriptionId = attempt.ProviderReference,
-                AtPeriodEnd = false,
-                Reason = "The checkout this subscription belonged to was rolled back.",
-                IdempotencyKey = "cancel_" + attempt.ItemId,
-            });
-
-            return PaymentCancelResult.Success();
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Failed to cancel Stripe subscription '{SubscriptionId}' for checkout attempt '{AttemptId}'.", attempt.ProviderReference, attempt.ItemId);
-
-            return PaymentCancelResult.Failure(exception.Message);
-        }
+            : await CancelSubscriptionAsync(attempt, voidOpenInvoice: true, reason);
     }
 
     // Refunds a charge that already succeeded for an attempt the checkout is rolling back, and records that

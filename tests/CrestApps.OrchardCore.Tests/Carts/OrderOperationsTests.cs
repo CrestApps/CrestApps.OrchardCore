@@ -154,6 +154,65 @@ public sealed class OrderOperationsTests
     }
 
     [Fact]
+    public async Task TwoRefundsOfTheSameOrderAtOnce_GiveTheCreditOnce()
+    {
+        // Arrange: a double submit of "refund as store credit".
+        var order = PaidOrder();
+        var started = new TaskCompletionSource();
+        var finish = new TaskCompletionSource();
+        var credited = 0;
+        var refunder = new Mock<IOrderStoreCreditRefunder>();
+
+        refunder.Setup(value => value.CanRefundAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        refunder.Setup(value => value.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                if (Interlocked.Increment(ref credited) == 1)
+                {
+                    started.TrySetResult();
+                    await finish.Task;
+                }
+
+                return true;
+            });
+
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts
+            .Setup(value => value.GetBySessionAsync("session-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new PaymentAttempt { ItemId = "a1", SessionId = "session-1", State = PaymentAttemptState.Succeeded, TransactionId = "pi_1", ProviderKey = "test", ConfirmedAmount = 215m, ConfirmedTaxAmount = 21.50m, Currency = "USD", CreatedUtc = _now }]);
+
+        var refundStore = new Mock<IPaymentRefundStore>();
+        refundStore.Setup(value => value.GetByOriginalTransactionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var services = new ServiceCollection()
+            .AddSingleton(refunder.Object)
+            .AddSingleton(NoTenders())
+            .AddSingleton(attempts.Object)
+            .AddSingleton(refundStore.Object)
+            .BuildServiceProvider();
+        var operations = Operations(services);
+
+        // Act
+        var first = operations.RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken);
+
+        await Task.WhenAny(started.Task, first);
+        Assert.True(started.Task.IsCompleted, "The first refund didn't reach the store credit.");
+
+        // The first still holds the order's refund lock, so the second waits for it, reads the order again and finds too
+        // little left to give back.
+        var second = operations.RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken);
+
+        Assert.False(second.IsCompleted);
+
+        finish.SetResult();
+
+        // Assert
+        Assert.True((await first).Succeeded);
+        Assert.False((await second).Succeeded);
+        Assert.Equal(1, credited);
+    }
+
+    [Fact]
     public async Task ASplitRefund_GoesToTheCardFirst_AndTheRestToTheGiftCard()
     {
         // Arrange
@@ -625,9 +684,10 @@ public sealed class OrderOperationsTests
             services.GetService<ICheckoutEngine>() ?? Mock.Of<ICheckoutEngine>(),
             services.GetService<ICheckoutTenderLedger>() ?? NoTenders(),
             services.GetService<ICheckoutRefundService>() ?? Mock.Of<ICheckoutRefundService>(),
-            services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
-            services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
-            services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>(),
+            new OrderPayments(
+                services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
+                services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
+                services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>()),
             _locks,
             Mock.Of<ISession>(),
             Clock(),

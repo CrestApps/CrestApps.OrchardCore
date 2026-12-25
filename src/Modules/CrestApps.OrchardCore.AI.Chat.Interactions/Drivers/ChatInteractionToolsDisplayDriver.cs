@@ -102,6 +102,6 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
             _toolDefinitions,
             mayRemoveUnavailable: false)];
 
-        return Edit(interaction, context);
+        return await EditAsync(interaction, context);
     }
 }

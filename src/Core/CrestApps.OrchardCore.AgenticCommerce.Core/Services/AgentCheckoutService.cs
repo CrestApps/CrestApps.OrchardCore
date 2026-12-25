@@ -33,7 +33,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 /// and applied to a store checkout through the same services the storefront's pages use, so an agent sees the store's
 /// prices, tax, shipping, discounts and stock holds, and pays through the checkout engine.
 /// </summary>
-public sealed class AgentCheckoutService : IAgentCheckoutService
+public sealed partial class AgentCheckoutService : IAgentCheckoutService
 {
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
@@ -46,9 +46,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
     private readonly IOrderStore _orderStore;
     private readonly IEnumerable<IOrderLinkService> _orderLinks;
     private readonly IEnumerable<CheckoutCouponService> _coupons;
-    private readonly IEnumerable<ICheckoutContactStep> _contactSteps;
-    private readonly IEnumerable<ICheckoutFulfillmentStep> _fulfillmentSteps;
+    private readonly AgentCheckoutSteps _steps;
     private readonly IEnumerable<IAgentPaymentHandler> _paymentHandlers;
+    private readonly IEnumerable<IAgentCheckoutCompletionGate> _completionGates;
     private readonly ICheckoutPaymentProviderResolver _providers;
     private readonly IAgentItemResolver _items;
     private readonly ISiteService _siteService;
@@ -71,9 +71,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
     /// <param name="orderStore">The order store.</param>
     /// <param name="orderLinks">The order link service, when the Orders module offers one.</param>
     /// <param name="coupons">The discount code service, when the Checkout module offers one.</param>
-    /// <param name="contactSteps">The Contact step, when a module offers one.</param>
-    /// <param name="fulfillmentSteps">The Shipping step, when a module offers one.</param>
+    /// <param name="steps">The store checkout's Contact and Shipping steps, which the agent fills.</param>
     /// <param name="paymentHandlers">The payment handlers.</param>
+    /// <param name="completionGates">The gates every completion passes, such as AP2's mandate check.</param>
     /// <param name="providers">The checkout payment providers, for what they can do.</param>
     /// <param name="items">The item id resolver.</param>
     /// <param name="siteService">The site service.</param>
@@ -92,9 +92,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         IOrderStore orderStore,
         IEnumerable<IOrderLinkService> orderLinks,
         IEnumerable<CheckoutCouponService> coupons,
-        IEnumerable<ICheckoutContactStep> contactSteps,
-        IEnumerable<ICheckoutFulfillmentStep> fulfillmentSteps,
+        AgentCheckoutSteps steps,
         IEnumerable<IAgentPaymentHandler> paymentHandlers,
+        IEnumerable<IAgentCheckoutCompletionGate> completionGates,
         ICheckoutPaymentProviderResolver providers,
         IAgentItemResolver items,
         ISiteService siteService,
@@ -113,9 +113,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         _orderStore = orderStore;
         _orderLinks = orderLinks;
         _coupons = coupons;
-        _contactSteps = contactSteps;
-        _fulfillmentSteps = fulfillmentSteps;
+        _steps = steps;
         _paymentHandlers = paymentHandlers;
+        _completionGates = completionGates;
         _providers = providers;
         _items = items;
         _siteService = siteService;
@@ -142,7 +142,8 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
 
         var settings = await _siteService.GetSettingsAsync<AgenticCommerceSettings>();
 
-        if (await _store.CountOpenAsync(context.PlatformId, cancellationToken) >= Math.Max(1, settings.MaxOpenCheckoutsPerPlatform))
+        // Counted again, under the platform's lock, when the checkout is made: this spares the pricing when it's full.
+        if (await _store.IsFullAsync(context, settings, cancellationToken))
         {
             return AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, S["Too many checkouts are open. Complete or cancel some first."]);
         }
@@ -182,13 +183,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
 
         var view = await SyncAsync(checkout, context, cancellationToken);
 
-        await _store.CreateAsync(checkout, cancellationToken);
-
-        return new AgentCheckoutResult
-        {
-            Checkout = checkout,
-            View = view,
-        };
+        return await OpenWithinAllowanceAsync(checkout, view, context, settings, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -259,8 +254,21 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
                 return await ContinueAuthenticationAsync(checkout, context, payment, cancellationToken);
             }
 
+            var completion = new AgentCheckoutCompletionContext
+            {
+                Context = context,
+                Checkout = checkout,
+                Payment = payment,
+                Update = update,
+            };
+
             if (update is not null && !await IsBeingPaidAsync(checkout, cancellationToken))
             {
+                if (await AgentCheckoutCompletionGates.CheckChangesAsync(_completionGates, completion, cancellationToken) is { } changeRefusal)
+                {
+                    return await RefuseAsync(checkout, context, changeRefusal, cancellationToken);
+                }
+
                 Apply(checkout, update);
             }
 
@@ -280,6 +288,15 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
                 };
             }
 
+            // Checked here, after the request's changes and the final sync, so every transport (REST, MCP, A2A) passes
+            // the same gates on the checkout exactly as it will be paid.
+            completion.View = view;
+
+            if (await AgentCheckoutCompletionGates.CheckAsync(_completionGates, completion, cancellationToken) is { } refused)
+            {
+                return refused;
+            }
+
             await PayAsync(checkout, context, view, payment, cancellationToken);
 
             return new AgentCheckoutResult
@@ -289,8 +306,19 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             };
         }, cancellationToken);
 
+    // A completion a gate refused: nothing the request asked for is applied, and the reason is in the messages.
+    private async Task<AgentCheckoutResult> RefuseAsync(AgentCheckout checkout, AgentCheckoutContext context, AgentCheckoutMessage refusal, CancellationToken cancellationToken)
+    {
+        var view = await SyncAsync(checkout, context, cancellationToken);
+
+        view.Messages.Add(refusal);
+
+        return AgentCheckoutResult.Fail(AgentCheckoutFailure.Refused, error: null, checkout, view);
+    }
+
     // Finishes a payment the bank asked the buyer to approve, with the result of the 3-D Secure the agent ran. The same
-    // payment attempt is resumed, so the provider confirms the payment it began rather than making a second one.
+    // payment attempt is resumed, so the provider confirms the payment it began rather than making a second one. The
+    // gates check the checkout again as it will be paid, so an AP2 checkout is paid only with its mandate.
     private async Task<AgentCheckoutResult> ContinueAuthenticationAsync(AgentCheckout checkout, AgentCheckoutContext context, AgentPayment payment, CancellationToken cancellationToken)
     {
         var result = payment.Authentication;
@@ -338,7 +366,14 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
                 };
         }
 
-        await PayAsync(checkout, context, await SyncAsync(checkout, context, cancellationToken), payment, cancellationToken);
+        var current = await SyncAsync(checkout, context, cancellationToken);
+
+        if (await AgentCheckoutCompletionGates.CheckAsync(_completionGates, new AgentCheckoutCompletionContext { Context = context, Checkout = checkout, Payment = payment, View = current }, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        await PayAsync(checkout, context, current, payment, cancellationToken);
 
         return new AgentCheckoutResult
         {
@@ -476,8 +511,11 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         {
             var checkout = await _store.FindByIdAsync(id, cancellationToken);
 
-            // A platform only sees its own checkouts; the store's background work sees all of them.
-            if (checkout is null || (context is not null && !string.Equals(checkout.PlatformId, context.PlatformId, StringComparison.Ordinal)))
+            // A platform only sees its own checkouts; the store's background work sees all of them. A cart is not a
+            // checkout: taking its id here would make it a store checkout (with stock held) outside the platform's cap.
+            if (checkout is null ||
+                (context is not null && !string.Equals(checkout.PlatformId, context.PlatformId, StringComparison.Ordinal)) ||
+                (context is not null && string.Equals(checkout.GetProperty(AgentCheckout.KindProperty), AgentCheckout.CartKind, StringComparison.Ordinal)))
             {
                 return AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, S["There is no such checkout."]);
             }
@@ -696,7 +734,6 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         var delegable = DelegatedAuthentication.IsConfigured(settings) &&
             DelegatedAuthentication.AgentRunsThreeDSecure(checkout) &&
             provider?.Capabilities?.AcceptsExternalAuthentication == true;
-
         var providerData = new Dictionary<string, string>(preparation.ProviderData ?? new Dictionary<string, string>());
         var sendsResult = DelegatedAuthentication.SendsResult(payment.Authentication, pending, delegable);
 
@@ -714,6 +751,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             ProviderData = providerData,
             ReturnUrl = handoffUrl,
             CancelUrl = handoffUrl,
+            ClientNetworkKey = context?.GetClientKey(checkout.ItemId),
         }, cancellationToken);
 
         checkout.PaymentDisplay = string.Join(' ', new[] { payment.Brand, payment.LastDigits }.Where(value => !string.IsNullOrWhiteSpace(value)));
@@ -872,7 +910,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
                 return await BuildViewAsync(checkout, session: null, messages, fulfillment: null, pricing, cancellationToken);
             }
 
-            session = await StartAsync(checkout, session, pricing, messages, cancellationToken);
+            session = await StartAsync(checkout, session, pricing, context, messages, cancellationToken);
 
             if (session is null)
             {
@@ -884,9 +922,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
 
         var flow = new CheckoutFlow(session);
 
-        await ApplyContactAsync(checkout, flow, messages, cancellationToken);
+        await _steps.ApplyContactAsync(checkout, flow, messages, cancellationToken);
 
-        var fulfillment = await ApplyFulfillmentAsync(checkout, flow, messages, cancellationToken);
+        var fulfillment = await _steps.ApplyFulfillmentAsync(checkout, flow, messages, cancellationToken);
 
         await ApplyCodesAsync(checkout, flow, context, messages);
 
@@ -963,7 +1001,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         return pricing;
     }
 
-    private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
+    private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
         // one, as a buyer who changes their cart and checks out again does.
@@ -985,17 +1023,8 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        try
+        if (!await CommitStockHoldAsync(context, messages, cancellationToken))
         {
-            // Committed with the stock the order holds, so a buyer who just took the last units elsewhere makes this one
-            // fail cleanly instead of selling them twice.
-            await _session.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyException)
-        {
-            await _session.CancelAsync();
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.OutOfStock, null, S["Someone else is buying the same items right now. Try again."]));
-
             return null;
         }
 
@@ -1037,158 +1066,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         checkout.AppliedFulfillment = null;
     }
 
-    private async Task ApplyContactAsync(AgentCheckout checkout, CheckoutFlow flow, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
-    {
-        var step = _contactSteps.FirstOrDefault();
-
-        if (step is null || !HasStep(flow, step.StepKey) || string.IsNullOrWhiteSpace(checkout.Buyer?.Email))
-        {
-            return;
-        }
-
-        var shippingAddress = checkout.Fulfillment?.Address;
-        var details = new CheckoutContactDetails
-        {
-            Name = checkout.Buyer.GetFullName() ?? shippingAddress?.Name ?? checkout.BillingAddress?.Name ?? checkout.Buyer.Email,
-            Email = checkout.Buyer.Email,
-            Phone = checkout.Buyer.Phone ?? shippingAddress?.Phone,
-
-            // A buyer who gives no billing address is billed where the order ships.
-            BillingAddress = checkout.BillingAddress ?? shippingAddress,
-        };
-
-        var key = Fingerprint(details);
-
-        if (string.Equals(checkout.AppliedContact, key, StringComparison.Ordinal) && flow.Session.SavedSteps.ContainsKey(step.StepKey))
-        {
-            return;
-        }
-
-        var result = await step.SaveAsync(flow, details, cancellationToken);
-
-        if (result.Saved)
-        {
-            checkout.AppliedContact = key;
-
-            return;
-        }
-
-        checkout.AppliedContact = null;
-
-        foreach (var error in result.Errors)
-        {
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.Invalid, ToContactField(error.Field), error.Message, AgentMessageSeverity.RequiresBuyerInput));
-        }
-    }
-
-    private async Task<AgentFulfillmentView> ApplyFulfillmentAsync(AgentCheckout checkout, CheckoutFlow flow, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
-    {
-        var step = _fulfillmentSteps.FirstOrDefault();
-
-        if (step is null || !HasStep(flow, step.StepKey))
-        {
-            return new AgentFulfillmentView { Required = false };
-        }
-
-        var view = new AgentFulfillmentView
-        {
-            Required = true,
-            PickupLocations = (await step.GetPickupOptionsAsync(flow, cancellationToken))
-                .Select(location => new AgentPickupLocationView
-                {
-                    Id = location.Id,
-                    Name = location.Name,
-                    Address = location.Address,
-                    Fee = location.Fee,
-                })
-                .ToList(),
-        };
-
-        var fulfillment = checkout.Fulfillment;
-
-        if (!string.IsNullOrEmpty(fulfillment?.PickupLocationId))
-        {
-            view.SelectedPickupLocationId = fulfillment.PickupLocationId;
-
-            var pickupKey = "pickup:" + fulfillment.PickupLocationId;
-
-            if (!string.Equals(checkout.AppliedFulfillment, pickupKey, StringComparison.Ordinal) || !flow.Session.SavedSteps.ContainsKey(step.StepKey))
-            {
-                var saved = await step.SaveAsync(flow, new CheckoutFulfillmentChoice { PickupLocationId = fulfillment.PickupLocationId }, cancellationToken);
-
-                checkout.AppliedFulfillment = saved.Saved ? pickupKey : null;
-                AddErrors(messages, saved, AgentCheckoutFields.FulfillmentPickup);
-            }
-
-            return view;
-        }
-
-        if (fulfillment?.Address is null)
-        {
-            return view;
-        }
-
-        var address = Complete(fulfillment.Address, checkout.Buyer);
-        view.Address = address;
-
-        var quote = await step.QuoteAsync(flow, address, cancellationToken);
-
-        view.Options = quote.Options
-            .Select(option => new AgentFulfillmentOptionView
-            {
-                Id = option.Id,
-                Title = option.Title,
-                Description = option.Description,
-                Carrier = option.Carrier,
-                Amount = option.Amount,
-            })
-            .ToList();
-
-        if (view.Options.Count == 0)
-        {
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.AddressUndeliverable, AgentCheckoutFields.FulfillmentAddress, quote.Problem ?? S["The store doesn't ship to this address."]));
-            checkout.AppliedFulfillment = null;
-
-            return view;
-        }
-
-        // Without a choice, the cheapest way ships; the agent may pick another from the options.
-        var optionId = fulfillment.OptionId;
-
-        if (string.IsNullOrEmpty(optionId) || !view.Options.Any(option => option.Id == optionId))
-        {
-            if (!string.IsNullOrEmpty(optionId))
-            {
-                messages.Add(AgentCheckoutMessage.Warning(AgentMessageCodes.Invalid, AgentCheckoutFields.FulfillmentOption, S["That way to ship isn't offered for this address; the cheapest one is chosen instead."]));
-            }
-
-            optionId = view.Options.OrderBy(option => option.Amount).First().Id;
-        }
-
-        view.SelectedOptionId = optionId;
-
-        var key = Fingerprint(new { address, optionId });
-
-        if (!string.Equals(checkout.AppliedFulfillment, key, StringComparison.Ordinal) || !flow.Session.SavedSteps.ContainsKey(step.StepKey))
-        {
-            var saved = await step.SaveAsync(flow, new CheckoutFulfillmentChoice
-            {
-                Address = address,
-                OptionId = optionId,
-            }, cancellationToken);
-
-            checkout.AppliedFulfillment = saved.Saved ? key : null;
-            AddErrors(messages, saved, AgentCheckoutFields.FulfillmentAddress);
-        }
-
-        return view;
-    }
-
     private async Task ApplyCodesAsync(AgentCheckout checkout, CheckoutFlow flow, AgentCheckoutContext context, List<AgentCheckoutMessage> messages)
     {
-        var coupons = _coupons.FirstOrDefault();
-
-        if (coupons is null)
+        if (_coupons.FirstOrDefault() is not { } coupons)
         {
             return;
         }
@@ -1208,7 +1088,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
                 continue;
             }
 
-            if (await coupons.ApplyAsync(flow, desired[i], context?.ClientAddress ?? "agent") is { } error)
+            if (await coupons.ApplyAsync(flow, desired[i], context?.GetClientKey(checkout.ItemId)) is { } error)
             {
                 messages.Add(AgentCheckoutMessage.Warning(AgentMessageCodes.DiscountCodeInvalid, AgentCheckoutFields.DiscountCode(i), error));
             }
@@ -1406,14 +1286,14 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             return AgentCheckoutStatus.ReadyForComplete;
         }
 
-        if (_contactSteps.FirstOrDefault()?.StepKey == pending.Key)
+        if (_steps.ContactStepKey == pending.Key)
         {
             messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.Missing, AgentCheckoutFields.BuyerEmail, S["Give the buyer's e-mail address."], AgentMessageSeverity.RequiresBuyerInput));
 
             return AgentCheckoutStatus.Incomplete;
         }
 
-        if (_fulfillmentSteps.FirstOrDefault()?.StepKey == pending.Key)
+        if (_steps.FulfillmentStepKey == pending.Key)
         {
             messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.Missing, AgentCheckoutFields.FulfillmentAddress, S["Give the address to ship to, or a place to collect from."], AgentMessageSeverity.RequiresBuyerInput));
 
@@ -1506,73 +1386,6 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             Total = view?.Totals?.Total,
         };
 
-    private static bool HasStep(CheckoutFlow flow, string key)
-        => flow.Session.Steps?.Any(step => string.Equals(step.Key, key, StringComparison.Ordinal)) == true;
-
-    // An address an agent gives may leave the recipient out; it is the buyer.
-    private static Address Complete(Address address, AgentBuyer buyer)
-        => new()
-        {
-            Name = string.IsNullOrWhiteSpace(address.Name) ? buyer?.GetFullName() : address.Name,
-            Company = address.Company,
-            AddressLine1 = address.AddressLine1,
-            AddressLine2 = address.AddressLine2,
-            DependentLocality = address.DependentLocality,
-            City = address.City,
-            Region = address.Region,
-            PostalCode = address.PostalCode,
-            SortingCode = address.SortingCode,
-            Country = address.Country,
-            Phone = string.IsNullOrWhiteSpace(address.Phone) ? buyer?.Phone : address.Phone,
-        };
-
-    private static void AddErrors(List<AgentCheckoutMessage> messages, CheckoutStepSaveResult result, string field)
-    {
-        if (result.Saved)
-        {
-            return;
-        }
-
-        if (result.Errors.Count == 0)
-        {
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.Invalid, field, result.Choosing ? "Choose one of the options." : "This can't be saved as it is.", AgentMessageSeverity.RequiresBuyerInput));
-
-            return;
-        }
-
-        foreach (var error in result.Errors)
-        {
-            var errorField = error.Field?.Contains("Rate", StringComparison.OrdinalIgnoreCase) == true ? AgentCheckoutFields.FulfillmentOption : field;
-
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.Invalid, errorField, error.Message, AgentMessageSeverity.RequiresBuyerInput));
-        }
-    }
-
-    private static string ToContactField(string field)
-    {
-        if (string.IsNullOrEmpty(field))
-        {
-            return null;
-        }
-
-        if (field.StartsWith("Email", StringComparison.OrdinalIgnoreCase))
-        {
-            return AgentCheckoutFields.BuyerEmail;
-        }
-
-        if (field.StartsWith("Name", StringComparison.OrdinalIgnoreCase))
-        {
-            return AgentCheckoutFields.BuyerName;
-        }
-
-        if (field.StartsWith("Phone", StringComparison.OrdinalIgnoreCase))
-        {
-            return AgentCheckoutFields.BuyerPhone;
-        }
-
-        return field.StartsWith("Billing", StringComparison.OrdinalIgnoreCase) ? AgentCheckoutFields.BillingAddress : null;
-    }
-
     internal static List<AgentCheckoutLineInput> Normalize(IEnumerable<AgentCheckoutLineInput> lines)
         => (lines ?? [])
             .Where(line => line is not null && !string.IsNullOrWhiteSpace(line.ItemId) && line.Quantity > 0)
@@ -1590,6 +1403,6 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private static string Fingerprint(object value)
+    internal static string Fingerprint(object value)
         => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value, JsonSerializerOptions.Web))));
 }

@@ -76,7 +76,7 @@ public sealed class RemoteServerEditorTests
             AuthenticationType = HttpApiRequestAuthenticationType.ApiKey,
             ApiKey = "stored",
         });
-        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
         {
             BaseUrl = baseUrl,
@@ -105,7 +105,7 @@ public sealed class RemoteServerEditorTests
             Username = "reader",
             Password = "stored",
         });
-        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
         {
             BaseUrl = "https://api.example.com/v1",
@@ -156,7 +156,7 @@ public sealed class RemoteServerEditorTests
         });
 
         // Act: in the order the editors run.
-        await new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>()).UpdateAsync(instance, context);
+        await new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>()).UpdateAsync(instance, context);
         await new AIToolInstanceParametersDisplayDriver(
             Options.Create(options),
             [],
@@ -197,7 +197,7 @@ public sealed class RemoteServerEditorTests
             Username = "reader",
             Password = "stored",
         });
-        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
+        var driver = new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(_dataProtectionProvider), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<HttpApiRequestToolInstanceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new HttpApiRequestToolInstanceViewModel
         {
             BaseUrl = "https://api.example.com/v1",

@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
@@ -34,10 +35,12 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
     /// </summary>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="egressPolicy">Keeps the server and proxy off the site's own network.</param>
     public SftpFileSourceDisplayDriver(
         IServiceProvider serviceProvider,
-        IStringLocalizer<SftpFileSourceDisplayDriver> stringLocalizer)
-        : base(serviceProvider, stringLocalizer)
+        IStringLocalizer<SftpFileSourceDisplayDriver> stringLocalizer,
+        FileTransferEgressPolicy egressPolicy = null)
+        : base(serviceProvider, stringLocalizer, egressPolicy)
     {
     }
 

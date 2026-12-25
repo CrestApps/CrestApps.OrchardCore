@@ -186,7 +186,7 @@ The video below shows how to enroll cohorts in a course and how learners enroll 
 
 <YouTube video="learning-enrollment-by-cohort-and-self-enrollment" title="Video of enrollment by cohort and self enrollment" />
 
-With **Enrollment by Cohort** on, the editor of a course, and of a learning path when Learning Programs is on, has a **Cohorts** card for people with **Manage enrollments**. The cohorts chosen are kept on the item in a `LearningCohortsPart` (`CohortIds`), so recipes and deployments carry them with the course; the type does not need the part. The part also records who saved the cohorts (`LinkedBy`): every save made in a request writes the person saving, whatever the posted content said, and the Moodle import writes the person who queued it.
+With **Enrollment by Cohort** on, the editor of a course, and of a learning path when Learning Programs is on, has a **Cohorts** card for people with **Manage enrollments**. The cohorts chosen are kept on the item in a `LearningCohortsPart` (`CohortIds`), so recipes and deployments carry them with the course; the type does not need the part. The part also records who saved the cohorts (`LinkedBy`): every save a person makes, in a request or in a chat that goes on after its browser disconnects, writes the person saving, whatever the posted content said, and the Moodle import writes the person who queued it.
 
 When the item is published, a deferred task (after the request, in its own scope, because enrolling commits) compares the cohorts with the ones it applied before, kept in a `CohortLearningLink` document of the `Learning` collection with a `CohortLearningLinkIndex` row per cohort:
 

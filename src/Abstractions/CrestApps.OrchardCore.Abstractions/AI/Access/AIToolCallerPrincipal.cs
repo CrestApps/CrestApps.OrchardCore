@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 
 namespace CrestApps.OrchardCore.AI.Access;
 
@@ -23,6 +24,10 @@ public static class AIToolCallerPrincipal
 
     // The claim of the key an MCP server or an A2A host is configured with.
     private const string HostKeyClaimType = "crestapps_host_api_key";
+
+    // The claim that names the role whose permissions an AI service identity holds. A key that stands for no one in
+    // particular (a browser key, a key without roles) holds only the Anonymous role's.
+    private const string ServiceRoleClaimType = "crestapps:ai_service_role";
 
     // Orchard Core's OpenID Connect server marks the token of an application, as opposed to a user, with this claim.
     private const string OpenIdEntityTypeClaimType = "oc:entyp";
@@ -93,17 +98,40 @@ public static class AIToolCallerPrincipal
     }
 
     /// <summary>
-    /// Gets the caller when they are authenticated: a signed-in user, or a service such as an API key, an OpenID
-    /// application or an AI service identity. Use <see cref="IsSignedInUser(IServiceProvider)"/> where only a person counts.
+    /// Gets the caller a save is made for, in a handler or validator that a page, an API request and a tool call all run.
+    /// Such a class must not read the request alone: a chat run goes on for a while after its connection closes, with its
+    /// caller in the user accessor and no request left, so a check that trusts work with no user would let it through.
+    /// </summary>
+    /// <param name="userAccessors">The registered user accessors; none when the AI building blocks are off.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <returns>The caller, or <see langword="null"/> when there is none, such as at setup or in a background task.</returns>
+    public static ClaimsPrincipal Get(IEnumerable<IUserAccessor> userAccessors, IHttpContextAccessor httpContextAccessor)
+        => userAccessors?.LastOrDefault()?.User ?? httpContextAccessor?.HttpContext?.User;
+
+    /// <summary>
+    /// Gets the caller when they are signed in as someone: a signed-in user, or a service with rights of its own, such as a
+    /// server API key with roles, an OpenID application or an AI service identity. A key that stands for no one in
+    /// particular (<see cref="IsVisitorKey"/>) is a visitor here, as it is for the access gate, so its callers are never
+    /// taken for one shared signed-in user. Use <see cref="IsSignedInUser(IServiceProvider)"/> where only a person counts.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     /// <returns>The caller, or <see langword="null"/> for a visitor and for a call nobody makes.</returns>
     public static ClaimsPrincipal GetSignedIn(IServiceProvider services)
     {
-        return Get(services) is { Identity.IsAuthenticated: true } user
+        return Get(services) is { Identity.IsAuthenticated: true } user && !IsVisitorKey(user)
             ? user
             : null;
     }
+
+    /// <summary>
+    /// Gets the principal whose rights a tool open to visitors reads records with: the caller when they are signed in as
+    /// someone (<see cref="GetSignedIn"/>), otherwise an anonymous visitor. A record restricted to the Authenticated role
+    /// is refused to a key that stands for no one, although the key itself is authenticated.
+    /// </summary>
+    /// <param name="services">The services of the tool call.</param>
+    /// <returns>The caller, or a principal that is not authenticated.</returns>
+    public static ClaimsPrincipal GetRightsHolder(IServiceProvider services)
+        => GetSignedIn(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 
     /// <summary>
     /// Gets the caller of the tool call as CrestApps.Core's access gate sees it.
@@ -139,6 +167,30 @@ public static class AIToolCallerPrincipal
 
         // A key or an application is let in, but it is nobody: it is a service, whatever its own identity says.
         return AIToolCaller.FromPrincipal(AIServiceIdentity.EnsureServicePrincipal(principal, principal.Identity?.Name));
+    }
+
+    /// <summary>
+    /// Determines whether a principal is a key that stands for no one in particular: a browser API key, or an API key or
+    /// host key without a role. It is authenticated, but it holds only what a visitor may do, and every caller of the key
+    /// has the same user ID.
+    /// </summary>
+    /// <param name="principal">The principal.</param>
+    /// <returns><see langword="true"/> for a key that acts as a visitor.</returns>
+    public static bool IsVisitorKey(ClaimsPrincipal principal)
+    {
+        var actsAsVisitor = false;
+
+        foreach (var claim in principal?.FindAll(ServiceRoleClaimType) ?? [])
+        {
+            if (!string.Equals(claim.Value, OrchardCoreConstants.Roles.Anonymous, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            actsAsVisitor = true;
+        }
+
+        return actsAsVisitor;
     }
 
     /// <summary>

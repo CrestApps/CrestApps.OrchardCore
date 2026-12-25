@@ -152,7 +152,10 @@ public sealed class AutorouteToolsTests
         // Assert
         Assert.StartsWith("Nothing was changed", result, StringComparison.Ordinal);
         Assert.Contains("Your permalink is already in use.", result, StringComparison.Ordinal);
-        harness.Session.Verify(session => session.CancelAsync(), Times.Once);
+        harness.Session.Verify(session => session.ResetAsync(), Times.Once);
+
+        // A canceled session would save nothing of the rest of the chat message.
+        harness.Session.Verify(session => session.CancelAsync(), Times.Never);
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
     }
 

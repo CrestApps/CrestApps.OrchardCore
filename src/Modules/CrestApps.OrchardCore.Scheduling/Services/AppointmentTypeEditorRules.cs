@@ -48,6 +48,7 @@ internal static partial class AppointmentTypeEditorRules
             })
             .ToList();
         model.RequiresConfirmation = type.RequiresConfirmation;
+        model.RequireEmailConfirmation = type.RequireEmailConfirmation;
         model.HoldMinutes = type.HoldMinutes;
         model.AllowSelfService = type.AllowSelfService;
         model.Location = type.Location;
@@ -129,6 +130,7 @@ internal static partial class AppointmentTypeEditorRules
         }
 
         type.RequiresConfirmation = posted.RequiresConfirmation;
+        type.RequireEmailConfirmation = posted.RequireEmailConfirmation;
         type.HoldMinutes = Math.Clamp(posted.HoldMinutes, 1, 1440);
         type.AllowSelfService = posted.AllowSelfService;
         type.Location = posted.Location?.Trim();

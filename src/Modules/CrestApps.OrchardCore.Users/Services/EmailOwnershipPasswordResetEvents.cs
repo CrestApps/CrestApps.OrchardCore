@@ -1,0 +1,81 @@
+using CrestApps.OrchardCore.Users.Core.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Users.Events;
+using OrchardCore.Users.Models;
+
+namespace CrestApps.OrchardCore.Users.Services;
+
+/// <summary>
+/// Ends the hold on an account's unproved credentials (<see cref="UserCredentialsProof.AreUnprovedCredentialsHeld"/>)
+/// once its password is reset from a link Orchard Core e-mailed to its address: whoever followed the link controls the
+/// mailbox, as a right code shows. The reset is recorded as the proof of the address, keeping the new password and, as
+/// every first proof does (<see cref="EmailOwnershipProof"/>), removing the external logins and passkeys nobody proved
+/// are the owner's, so whoever registered with the address can't sign back in through them once the hold ends. This is
+/// how an account a code can no longer sign in to (one that gained a protected role, or on a site with local sign-in
+/// off) gets its owner back in (review 4, Medium 4).
+/// <para>
+/// Only a reset from that link counts. Orchard Core's admin <b>Edit Password</b> page raises
+/// <see cref="PasswordResetAsync"/> too, and a password an administrator typed proves nothing about who reads the
+/// address's mail: counting it would let whoever registered with the address ask support for a reset and come away with
+/// the address proved, the owner's sign-ins ended and the owner's guest orders merged into their account. Orchard Core
+/// raises <see cref="ResettingPasswordAsync"/> only from its anonymous reset page, before the token is checked, so that
+/// request is marked there and the proof is recorded only for a reset the marked request made. An administrator's reset
+/// leaves the hold in place.
+/// </para>
+/// </summary>
+public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEvents
+{
+    // The request Orchard Core's anonymous reset page (the e-mailed link) is handling, marked in ResettingPasswordAsync.
+    private static readonly object _resetFromEmailedLinkKey = new();
+
+    private readonly EmailOwnershipProof _proof;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ILogger _logger;
+
+    public EmailOwnershipPasswordResetEvents(
+        EmailOwnershipProof proof,
+        IHttpContextAccessor httpContextAccessor,
+        ILogger<EmailOwnershipPasswordResetEvents> logger)
+    {
+        _proof = proof;
+        _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
+    }
+
+    /// <inheritdoc/>
+    public override Task ResettingPasswordAsync(Action<string, string> reportError)
+    {
+        // Raised only by the reset page the e-mailed link opens, never by the admin's Edit Password page.
+        if (_httpContextAccessor.HttpContext is { } httpContext)
+        {
+            httpContext.Items[_resetFromEmailedLinkKey] = true;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override async Task PasswordResetAsync(PasswordRecoveryContext context)
+    {
+        if (context?.User is not User account || !UserCredentialsProof.AreUnprovedCredentialsHeld(account))
+        {
+            return;
+        }
+
+        // A reset that didn't come through the e-mailed link, such as an administrator's, proves nothing about the mailbox.
+        if (_httpContextAccessor.HttpContext?.Items.ContainsKey(_resetFromEmailedLinkKey) != true)
+        {
+            _logger.LogInformation("The password of an account whose credentials are held was reset other than from the e-mailed link, so the hold stays until the address's owner proves it.");
+
+            return;
+        }
+
+        var result = await _proof.RecordAsync(account, passwordShown: true, shownLogin: null, _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+
+        if (result == EmailProofResult.Failed)
+        {
+            _logger.LogWarning("The password of an account whose credentials were held was reset, but the proof of its email address could not be saved, so the hold stays.");
+        }
+    }
+}

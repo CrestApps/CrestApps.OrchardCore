@@ -22,14 +22,17 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
     private const string EndpointProperty = "Endpoint";
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
     public CartesiaDeploymentDisplayDriver(
         IServiceProvider serviceProvider,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<CartesiaDeploymentDisplayDriver> stringLocalizer)
     {
         _serviceProvider = serviceProvider;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -70,6 +73,10 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
         else if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out _))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Endpoint must be a valid address."]);
+        }
+        else if (!_endpointPolicy.IsAllowed(model.Endpoint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
         }
         else
         {

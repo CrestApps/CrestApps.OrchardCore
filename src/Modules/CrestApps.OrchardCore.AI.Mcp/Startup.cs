@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.AI.Mcp.Recipes;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -34,6 +35,8 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.AspNetCore;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -72,6 +75,7 @@ public sealed class Startup : StartupBase
             .AddCoreAIMcpClientStoresYesSql()
             .AddDataMigration<McpConnectionClientsMigrations>()
             .AddCoreAISseMcpClientTransport()
+            .AddAIEgressGuards()
             .AddDisplayDriver<AIProfile, AIProfileMcpConnectionsDisplayDriver>()
             .AddScoped<McpConnectionProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck>(serviceProvider => serviceProvider.GetRequiredService<McpConnectionProfileAccessCheck>())
@@ -97,22 +101,52 @@ public sealed class Startup : StartupBase
 [Feature(McpPermissions.Feature.Stdio)]
 public sealed class StdIoStartup : StartupBase
 {
+    private readonly ShellSettings _shellSettings;
+    private readonly IShellConfiguration _shellConfiguration;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StdIoStartup"/> class.
     /// </summary>
+    /// <param name="shellSettings">The settings of the current tenant.</param>
+    /// <param name="shellConfiguration">The tenant's configuration, which the host's operator controls.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public StdIoStartup(IStringLocalizer<StdIoStartup> stringLocalizer)
+    public StdIoStartup(
+        ShellSettings shellSettings,
+        IShellConfiguration shellConfiguration,
+        IStringLocalizer<StdIoStartup> stringLocalizer)
     {
+        _shellSettings = shellSettings;
+        _shellConfiguration = shellConfiguration;
         S = stringLocalizer;
     }
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        services
-            .AddCoreAIStdIoMcpClientTransport()
-            .AddDisplayDriver<McpConnection, StdioMcpConnectionDisplayDriver>();
+        // A local connection starts a process on the server, which only the host's operator may do. The feature is
+        // default-tenant-only; a child tenant that enabled it before that keeps it enabled but gets no transport, so
+        // it can neither create a local connection nor start one.
+        if (!_shellSettings.IsDefaultShell())
+        {
+            return;
+        }
+
+        services.Configure<McpStdioOptions>(_shellConfiguration.GetSection(McpStdioOptions.SectionName));
+
+        // The package's transport is replaced by one that checks the tenant and the host's allowed commands before it
+        // starts anything.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IMcpClientTransportProvider, GuardedStdioClientTransportProvider>());
+        services.Configure<McpClientAIOptions>(options =>
+        {
+            options.AddTransportType(McpConstants.TransportTypes.StdIo, entry =>
+            {
+                entry.DisplayName = S["Standard input/output"];
+                entry.Description = S["Uses standard input/output streams to communicate with a locally running model process. Ideal for local subprocess integration."];
+            });
+        });
+
+        services.AddDisplayDriver<McpConnection, StdioMcpConnectionDisplayDriver>();
     }
 }
 
@@ -150,14 +184,18 @@ public sealed class McpServerStartup : StartupBase
 {
     private const string McpServerPolicyName = "McpServerPolicy";
 
+    private readonly IShellConfiguration _shellConfiguration;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="McpServerStartup"/> class.
     /// </summary>
+    /// <param name="shellConfiguration">The tenant's configuration.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public McpServerStartup(IStringLocalizer<McpServerStartup> stringLocalizer)
+    public McpServerStartup(IShellConfiguration shellConfiguration, IStringLocalizer<McpServerStartup> stringLocalizer)
     {
+        _shellConfiguration = shellConfiguration;
         S = stringLocalizer;
     }
 
@@ -230,14 +268,15 @@ public sealed class McpServerStartup : StartupBase
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
             .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 
-        // Register the file provider resolver.
+        // File resources read only the tenant's own folder (App_Data/Sites/{tenant}/McpFiles), never the content root.
         services.AddScoped<IMcpFileProviderResolver, DefaultMcpFileProviderResolver>();
+        services.Configure<McpFileResourceOptions>(_shellConfiguration.GetSection(McpFileResourceOptions.SectionName));
 
         // Register built-in File resource type handler.
         services.AddCoreAIMcpResourceType<FileResourceTypeHandler>(FileResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["File"];
-            entry.Description = S["Reads content from file providers."];
+            entry.Description = S["Reads files from this tenant's MCP files folder (App_Data/Sites/{tenant}/McpFiles)."];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("providerName") { Description = S["The name of the file provider to use."] },
@@ -384,10 +423,11 @@ public sealed class McpContentResourceStartup : StartupBase
         services.AddCoreAIMcpResourceType<ContentByTypeResourceTypeHandler>(ContentByTypeResourceTypeHandler.TypeName, entry =>
         {
             entry.DisplayName = S["Content type"];
-            entry.Description = S["Lists the published content items of a given content type that the caller may view."];
+            entry.Description = S["Lists the published content items of a given content type that the caller may view, {0} at a time.", ContentByTypeResourceTypeHandler.PageSize];
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentType") { Description = S["The content type to query."] },
+                new McpResourceVariable("page") { Description = S["The page to list, starting at 1."] },
             ];
         });
     }
@@ -496,12 +536,9 @@ public sealed class McpServerRateLimitsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+        services.Configure<RateLimitsOptions>(options => options.AddClientGroupRateLimit(
             AIConstants.RateLimitGroups.McpServer,
-            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
-                policyName: AIConstants.RateLimitGroups.McpServer,
-                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
-                window: TimeSpan.FromMinutes(1),
-                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
+            AIConstants.RateLimitGroups.RequestsPerMinute,
+            TimeSpan.FromMinutes(1)));
     }
 }

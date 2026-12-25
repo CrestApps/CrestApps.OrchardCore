@@ -1,14 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Security.Permissions;
 
@@ -61,15 +64,15 @@ public static class AISourceCatalogApi
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithSummary($"Gets a {displayName}.");
 
-        group.MapPost(string.Empty, (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-            CreateAsync(body, path, displayName, permission, httpContext, authorizationService, manager))
+        group.MapPost(string.Empty, (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, [FromServices] AIDataSourceConnectionPicker connectionPicker = null) =>
+            CreateAsync(body, path, displayName, permission, httpContext, authorizationService, manager, connectionPicker))
             .WithName($"Create{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .WithSummary($"Creates a {displayName} from the JSON its recipe step takes, with its Source.");
 
-        group.MapPut("{id}", (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
-            UpdateAsync(id, body, permission, httpContext, authorizationService, manager))
+        group.MapPut("{id}", (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, [FromServices] AIDataSourceConnectionPicker connectionPicker = null) =>
+            UpdateAsync(id, body, permission, httpContext, authorizationService, manager, connectionPicker))
             .WithName($"Update{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -147,7 +150,8 @@ public static class AISourceCatalogApi
         Permission permission,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        ISourceCatalogManager<T> manager)
+        ISourceCatalogManager<T> manager,
+        AIDataSourceConnectionPicker connectionPicker = null)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
@@ -181,6 +185,11 @@ public static class AISourceCatalogApi
             return SecretForbidden();
         }
 
+        if (!await MayBindConnectionAsync(null, stored, connectionPicker))
+        {
+            return ConnectionForbidden();
+        }
+
         var validation = await manager.ValidateAsync(stored, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -199,7 +208,8 @@ public static class AISourceCatalogApi
         Permission permission,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        ISourceCatalogManager<T> manager)
+        ISourceCatalogManager<T> manager,
+        AIDataSourceConnectionPicker connectionPicker = null)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
@@ -263,6 +273,11 @@ public static class AISourceCatalogApi
         if (copy.ReferencesOtherSecretsThan(known) && !await MayChooseSecretsAsync(authorizationService, httpContext))
         {
             return SecretForbidden();
+        }
+
+        if (!await MayBindConnectionAsync(AsStored(item), copy, connectionPicker))
+        {
+            return ConnectionForbidden();
         }
 
         var validation = await manager.ValidateAsync(copy, httpContext.RequestAborted);
@@ -435,12 +450,33 @@ public static class AISourceCatalogApi
             .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()));
     }
 
+    // A data source that uses a data connection reads with the connection's credentials, so binding one, or changing which
+    // one, takes the permission the editors' picker asks for; keeping the stored one does not (review 8, G6).
+    private static async Task<bool> MayBindConnectionAsync<T>(T stored, T candidate, AIDataSourceConnectionPicker connectionPicker)
+    {
+        if (candidate is not AIDataSource dataSource || AIDataSourceConnectionPicker.GetConnectionId(dataSource) is not { } connectionId)
+        {
+            return true;
+        }
+
+        if (stored is AIDataSource storedDataSource &&
+            string.Equals(AIDataSourceConnectionPicker.GetConnectionId(storedDataSource), connectionId, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return connectionPicker is not null && await connectionPicker.CanPickAsync();
+    }
+
     // Without this check, whoever may manage these records could send any secret of the site to an address of their own.
     private static Task<bool> MayChooseSecretsAsync(IAuthorizationService authorizationService, HttpContext httpContext)
         => AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, SecretPermissions.ViewSecrets);
 
     private static ProblemHttpResult SecretForbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: "Naming a secret, or moving a record that uses one to another server, takes the 'View secrets' permission.");
+
+    private static ProblemHttpResult ConnectionForbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: "Binding a data source to a data connection takes the permission to manage data connections.");
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");

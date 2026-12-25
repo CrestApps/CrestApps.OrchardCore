@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Accounts configuration",
+  "description": "The settings of the Accounts module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "Accounts": {
+              "type": "object",
+              "properties": {
+                "EmailDomains": {
+                  "type": "object",
+                  "description": "The e-mail domains accounts can't claim (the Account E-mail Domains feature).",
+                  "additionalProperties": false,
+                  "properties": {
+                    "PublicDomains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [],
+                      "description": "More public mail providers this tenant refuses, beside the built-in ones (gmail.com, outlook.com...), such as a regional provider."
+                    }
+                  }
+                },
+                "Members": {
+                  "type": "object",
+                  "description": "How the Account Members feature ties an account's admins to the site's roles.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "AdministratorRoleName": {
+                      "type": "string",
+                      "description": "The site role every admin of a published account is put in, and taken out of when they are no longer the admin of any account. Without it, nobody is put in a role."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

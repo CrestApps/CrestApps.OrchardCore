@@ -359,7 +359,7 @@ The system automatically constructs the full URI by prepending the scheme and a 
 
 | Type | Supported Variables | Description |
 |------|---------------------|-------------|
-| **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below) |
+| **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below); paths outside the folder, links that leave it, dot-prefixed files and files over the size limit are refused |
 | **Media** (`media`) | `{path}` | Orchard Core media library files the caller may view. The folder permissions are checked while the **Secure Media** feature is on; without it, media files are public. |
 | **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item the caller may view, by ID or version. Drafts and older versions need the permission to preview or edit the item. |
 | **Content type** (`content-type`) | `{contentType}` | List the published content items of a type that the caller may view |

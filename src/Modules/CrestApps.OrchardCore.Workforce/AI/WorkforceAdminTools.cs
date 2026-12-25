@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Staff.Models;
@@ -261,6 +262,35 @@ internal static class WorkforceAdminTools
         }
 
         return (worker, null);
+    }
+
+    /// <summary>
+    /// What a tool says when the record it would decide or change is the user's own.
+    /// </summary>
+    public const string OwnRecord = "This is the user's own record. Someone else has to decide or change it, unless the user may approve their own records.";
+
+    /// <summary>
+    /// Whether the user may decide on the records of every worker named, as the admin pages check it: a manager never
+    /// decides their own on the strength of managing their own team.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="user">The person using the AI.</param>
+    /// <param name="workerIds">The workers; an empty entry is skipped.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns><see langword="true"/> when they may.</returns>
+    public static async Task<bool> CanDecideForAsync(IServiceProvider services, ClaimsPrincipal user, IEnumerable<string> workerIds, CancellationToken cancellationToken)
+    {
+        var scopeService = services.GetRequiredService<IWorkforceScopeService>();
+
+        foreach (var workerId in workerIds.Where(workerId => !string.IsNullOrEmpty(workerId)).Distinct(StringComparer.Ordinal))
+        {
+            if (!await scopeService.CanDecideForWorkerAsync(user, workerId, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

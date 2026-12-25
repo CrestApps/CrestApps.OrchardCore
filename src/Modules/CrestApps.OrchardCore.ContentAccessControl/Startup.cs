@@ -1,17 +1,28 @@
-﻿using CrestApps.OrchardCore.ContentAccessControl.Drivers;
+using CrestApps.OrchardCore.ContentAccessControl.Drivers;
+using CrestApps.OrchardCore.ContentAccessControl.Feeds;
 using CrestApps.OrchardCore.ContentAccessControl.Handlers;
 using CrestApps.OrchardCore.ContentAccessControl.Indexes;
+using CrestApps.OrchardCore.ContentAccessControl.Indexing;
 using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Schemas;
+using CrestApps.OrchardCore.ContentAccessControl.Search;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.ContentAccessControl.Sitemaps;
 using CrestApps.OrchardCore.Indexing;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.Feeds;
+using OrchardCore.Indexing;
 using OrchardCore.Modules;
+using OrchardCore.Search.Abstractions;
+using OrchardCore.Sitemaps.Builders;
 
 namespace CrestApps.OrchardCore.ContentAccessControl;
 
@@ -29,6 +40,10 @@ public sealed class Startup : StartupBase
         services.AddScopedIndexProvider<ContentAccessRoleIndexProvider>();
         services.AddDataMigration<ContentAccessControlMigrations>();
 
+        // Keeps lists and searches to what their reader may open, in SQL.
+        services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();
+        services.AddScoped<ContentAccessReadableItems>();
+
         // So an AI knowledge base, which answers anyone allowed to chat, leaves restricted items out.
         services.AddIndexedDocumentVisibility<ContentAccessIndexedDocumentVisibility>();
     }
@@ -44,4 +59,38 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IContentSchemaDefinition, RolePickerPartContentAccessControlSchemaDefinition>();
     }
+}
+
+/// <summary>
+/// Wraps services other features registered, keyed ones included, keeping each one's lifetime.
+/// </summary>
+internal static class ContentAccessDecorators
+{
+    /// <summary>
+    /// The order of the startups that decorate: after every startup that registers what they wrap.
+    /// </summary>
+    public const int Order = 10_000;
+
+    public static void Decorate<TService>(IServiceCollection services, Func<IServiceProvider, TService, TService> decorate)
+        where TService : class
+    {
+        foreach (var descriptor in services.Where(descriptor => descriptor.ServiceType == typeof(TService)).ToList())
+        {
+            var index = services.IndexOf(descriptor);
+
+            services[index] = descriptor.IsKeyedService
+                ? new ServiceDescriptor(typeof(TService), descriptor.ServiceKey, (serviceProvider, key) => decorate(serviceProvider, (TService)CreateKeyed(serviceProvider, descriptor, key)), descriptor.Lifetime)
+                : new ServiceDescriptor(typeof(TService), serviceProvider => decorate(serviceProvider, (TService)Create(serviceProvider, descriptor)), descriptor.Lifetime);
+        }
+    }
+
+    private static object Create(IServiceProvider serviceProvider, ServiceDescriptor descriptor)
+        => descriptor.ImplementationInstance
+            ?? descriptor.ImplementationFactory?.Invoke(serviceProvider)
+            ?? ActivatorUtilities.CreateInstance(serviceProvider, descriptor.ImplementationType);
+
+    private static object CreateKeyed(IServiceProvider serviceProvider, ServiceDescriptor descriptor, object key)
+        => descriptor.KeyedImplementationInstance
+            ?? descriptor.KeyedImplementationFactory?.Invoke(serviceProvider, key)
+            ?? ActivatorUtilities.CreateInstance(serviceProvider, descriptor.KeyedImplementationType);
 }

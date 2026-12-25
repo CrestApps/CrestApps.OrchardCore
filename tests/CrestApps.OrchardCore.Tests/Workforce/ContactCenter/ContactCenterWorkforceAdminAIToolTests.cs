@@ -76,14 +76,15 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
     }
 
     [Fact]
-    public async Task AdherenceException_IsRecordedAndListed_ForACallerWhoIsNotSignedIn()
+    public async Task AdherenceException_IsRecordedWithoutAPermission_AndListedForACallerWhoIsNotSignedIn()
     {
-        // Arrange
+        // Arrange: deciding on someone's records needs a caller the rule "never your own" can be checked for.
         await using var setup = await SetupAsync();
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+        var someone = CalendarTestHarness.User("someone");
 
         // Act
-        var added = await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, anonymous, new()
+        var added = await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, someone, new()
         {
             ["workerId"] = setup.Ben.ItemId,
             ["date"] = "2026-11-09",
@@ -134,6 +135,25 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         Assert.True(deleted.GetProperty("deleted").GetBoolean());
         Assert.Equal(0, after.GetProperty("total").GetInt32());
         Assert.Equal($"No adherence exception has the ID '{id}'.", missing);
+    }
+
+    [Fact]
+    public async Task AdherenceExceptions_OfTheManagerThemselves_AreNotAddedNorDeleted()
+    {
+        await using var setup = await SetupAsync();
+        var maya = await PlanningKit.AddMemberAsync(setup.Harness, "Maya", setup.Team, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+        var manager = CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ViewAdherence.Name, WorkforcePermissions.ManageAdherence.Name);
+        var peer = CalendarTestHarness.User("peer", WorkforcePermissions.ManageAdherence.Name, WorkforcePermissions.ManageAllWorkforce.Name);
+        var arguments = new Dictionary<string, object> { ["workerId"] = maya.ItemId, ["date"] = "2026-11-09", ["start"] = "10:00", ["end"] = "10:45", ["reason"] = "Coaching" };
+
+        var own = await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, manager, arguments);
+        var recorded = JsonElement.Parse(await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, peer, arguments));
+        var deleted = await InvokeAsync(setup, DeleteAdherenceExceptionTool.ToolName, manager, new() { ["exceptionId"] = recorded.GetProperty("id").GetString() });
+        var listed = JsonElement.Parse(await InvokeAsync(setup, ListAdherenceExceptionsTool.ToolName, manager, new()));
+
+        Assert.StartsWith("Nothing was recorded: the user can't record an exception on their own adherence.", own, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was deleted: the user can't change the exceptions on their own adherence.", deleted, StringComparison.Ordinal);
+        Assert.Equal(1, listed.GetProperty("total").GetInt32());
     }
 
     [Fact]

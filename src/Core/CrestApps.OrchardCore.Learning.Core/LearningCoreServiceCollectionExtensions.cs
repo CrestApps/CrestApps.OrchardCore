@@ -69,6 +69,7 @@ public static class LearningCoreServiceCollectionExtensions
         services.TryAddScoped(sp => new Lazy<IAuthorizationService>(sp.GetRequiredService<IAuthorizationService>));
         services.TryAddScoped(sp => new Lazy<ICourseAccessService>(sp.GetRequiredService<ICourseAccessService>));
         services.TryAddScoped(sp => new Lazy<ICourseStructureService>(sp.GetRequiredService<ICourseStructureService>));
+        services.TryAddScoped(sp => new Lazy<CourseSettingsPolicy>(sp.GetRequiredService<CourseSettingsPolicy>));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, LearningContentAccessHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, LearningRecordAuthorizationHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, CourseStaffContentAuthorizationHandler>());

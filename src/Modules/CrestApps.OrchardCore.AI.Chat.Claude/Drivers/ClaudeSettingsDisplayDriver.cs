@@ -32,6 +32,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAIEndpointPolicy _endpointPolicy;
     private readonly ClaudeClientService _claudeClientService;
 
     internal readonly IStringLocalizer S;
@@ -42,18 +43,21 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="endpointPolicy">The policy that keeps the base URL off the site's own network.</param>
     /// <param name="claudeClientService">The claude client service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ClaudeSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IServiceProvider serviceProvider,
+        IAIEndpointPolicy endpointPolicy,
         ClaudeClientService claudeClientService,
         IStringLocalizer<ClaudeSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _serviceProvider = serviceProvider;
+        _endpointPolicy = endpointPolicy;
         _claudeClientService = claudeClientService;
         S = stringLocalizer;
     }
@@ -112,6 +116,13 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
         settings.AuthenticationType = model.AuthenticationType;
         settings.BaseUrl = string.IsNullOrWhiteSpace(model.BaseUrl) ? DefaultBaseUrl : model.BaseUrl.Trim();
         settings.DefaultModel = model.DefaultModel?.Trim();
+
+        // The Anthropic SDK builds its own transport, which the connect-time egress guard does not cover, so the base URL is
+        // checked here, as every other AI endpoint is when it is saved.
+        if (!_endpointPolicy.IsAllowed(settings.BaseUrl))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
+        }
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another server
         // must not hand the key to that server.

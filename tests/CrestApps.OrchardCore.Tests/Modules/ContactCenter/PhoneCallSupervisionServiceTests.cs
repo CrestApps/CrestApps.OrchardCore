@@ -483,6 +483,25 @@ public sealed class PhoneCallSupervisionServiceTests
     }
 
     [Fact]
+    public async Task EndCall_RefusesACallThatIsNotTheNamedAgents()
+    {
+        // Arrange: the key names an agent the supervisor oversees, but the call of someone outside their queues.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture().WithKeypadCall();
+        fixture.ActiveCalls.Add(Call("outsider-leg", "outsider-user", CallDirection.Outbound, to: "+17025550199"));
+        const string ForgedKey = "phone:agent-user:outsider-leg";
+
+        // Act
+        var authorized = await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "sup-user", ForgedKey, cancellationToken);
+        var ended = await fixture.Service.EndCallAsync(ForgedKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert: the agent segment authorizes, so the call segment must be that agent's call.
+        Assert.True(authorized);
+        Assert.False(ended.Succeeded);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.IsAny<CallReference>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ASupervisorMayActOnAnAgent_WhoWorksAQueueTheyOversee()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -492,6 +511,127 @@ public sealed class PhoneCallSupervisionServiceTests
         Assert.False(await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "other-supervisor", Key, cancellationToken));
         Assert.False(await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "sup-user", "phone:unknown-user:leg", cancellationToken));
         Assert.False(await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "sup-user", "interaction-1", cancellationToken));
+    }
+
+    [Fact]
+    public async Task AnAICallsKey_IsRefused_UnlessTheSupervisorListensToItOrMayMonitorEveryAICall()
+    {
+        // Arrange: a supervisor with Intervene in calls posts the key of an AI call they never opened through the
+        // scoped AI-call dashboard.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture();
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":v3:ai-leg";
+
+        // Act
+        var authorized = await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "sup-user", aiKey, cancellationToken);
+
+        // Assert
+        Assert.False(authorized);
+    }
+
+    [Fact]
+    public async Task EndCall_WithAnAICallsKey_RefusesACallNoOneListensToAsAnAICall()
+    {
+        // Arrange (round 3, Low): an AI call's key is authorized for anyone who may monitor every AI call, and ending it
+        // hung up whatever call id it named, an agent's call included.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true).WithKeypadCall();
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":" + CallId;
+
+        // Act
+        var authorized = await fixture.Service.IsAuthorizedAsync(Fixture.Principal, "sup-user", aiKey, cancellationToken);
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        Assert.True(authorized);
+        Assert.False(ended.Succeeded);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.IsAny<CallReference>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EndCall_WithAnAICallsKey_EndsAnAICallASupervisorListensTo()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true);
+        fixture.Monitoring
+            .Setup(value => value.EngageAsync(It.IsAny<ContactCenterVoiceMonitoringRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ContactCenterVoiceProviderResult { Succeeded = true, ProviderLegId = "supervisor-leg" });
+        var listened = await fixture.Service.ListenToAICallAsync("activity-1", "Telnyx", "customer-leg", "sup-user", cancellationToken);
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":activity-1";
+
+        // Act
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        // Review 4: the key names the activity, which the provider doesn't know; the customer leg is what is hung up.
+        Assert.True(listened.Succeeded, listened.Reason);
+        Assert.True(ended.Succeeded, ended.Reason);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => call.CallId == "customer-leg"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Third review of round 4: a take-over whose provider recorded an empty other party's leg was hung up with that empty
+    /// id, as only a missing leg fell through to the AI call's customer leg. An empty one falls through too.
+    /// </summary>
+    [Fact]
+    public async Task EndCall_WithAnAICallsKey_TakenOverWithAnEmptyOtherPartyLeg_HangsUpTheCustomerLeg()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true);
+        await fixture.Store.SaveAsync(new PhoneCallEngagement
+        {
+            CallId = "activity-3",
+            ProviderName = "Telnyx",
+            MonitoredUserId = ContactCenterPhoneCallSupervisionService.AICallUserMarker,
+            SupervisorUserId = "sup-user",
+            Mode = MonitorMode.Barge,
+            ProviderCallId = "customer-leg",
+            OtherPartyLegId = string.Empty,
+            TookOver = true,
+        }, cancellationToken);
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":activity-3";
+
+        // Act
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        Assert.True(ended.Succeeded, ended.Reason);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => call.CallId == "customer-leg"), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => string.IsNullOrEmpty(call.CallId)), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Review of round 4: with no customer leg recorded for an AI call, the hang-up fell back to the activity id, which the
+    /// provider doesn't know, so the call kept going. It now fails without sending that id.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EndCall_WithAnAICallsKey_WhoseCustomerLegIsUnknown_FailsWithoutHangingUpTheActivity(bool tookOver)
+    {
+        // Arrange
+        // A take-over that recorded no other party's leg falls back to the activity id too (second review of round 4).
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true);
+        await fixture.Store.SaveAsync(new PhoneCallEngagement
+        {
+            CallId = "activity-2",
+            ProviderName = "Telnyx",
+            MonitoredUserId = ContactCenterPhoneCallSupervisionService.AICallUserMarker,
+            SupervisorUserId = "sup-user",
+            Mode = MonitorMode.Monitor,
+            TookOver = tookOver,
+        }, cancellationToken);
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":activity-2";
+
+        // Act
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        Assert.False(ended.Succeeded);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.IsAny<CallReference>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -552,10 +692,12 @@ public sealed class PhoneCallSupervisionServiceTests
         public static readonly ClaimsPrincipal Principal = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "sup-user")], "test"));
 
         private readonly bool _grantIntervene;
+        private readonly bool _grantAllAICalls;
 
-        public Fixture(bool grantIntervene = true)
+        public Fixture(bool grantIntervene = true, bool grantAllAICalls = false)
         {
             _grantIntervene = grantIntervene;
+            _grantAllAICalls = grantAllAICalls;
 
             var provider = new Mock<IContactCenterVoiceProvider>();
             provider.SetupGet(value => value.Capabilities).Returns(
@@ -606,6 +748,8 @@ public sealed class PhoneCallSupervisionServiceTests
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
             new ShellSettings { Name = "Default" });
 
+        public IPhoneCallEngagementStore Store => _store;
+
         public ContactCenterPhoneCallSupervisionService Service
             => _service ??= new ContactCenterPhoneCallSupervisionService(
                 _store,
@@ -614,7 +758,7 @@ public sealed class PhoneCallSupervisionServiceTests
                 Resolver.Object,
                 Agents.Object,
                 QueueAuthorization.Object,
-                new PermissionAuthorizationService(_grantIntervene),
+                new PermissionAuthorizationService(_grantIntervene, _grantAllAICalls),
                 new DefaultTelephonyCommandExecutor(Options.Create(new TelephonyCommandOptions()), Mock.Of<IHostApplicationLifetime>()),
                 Telephony.Object,
                 [Notifier],
@@ -677,17 +821,20 @@ public sealed class PhoneCallSupervisionServiceTests
     private sealed class PermissionAuthorizationService : IAuthorizationService
     {
         private readonly bool _grantIntervene;
+        private readonly bool _grantAllAICalls;
 
-        public PermissionAuthorizationService(bool grantIntervene)
+        public PermissionAuthorizationService(bool grantIntervene, bool grantAllAICalls)
         {
             _grantIntervene = grantIntervene;
+            _grantAllAICalls = grantAllAICalls;
         }
 
         public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements)
         {
             var granted = requirements.OfType<PermissionRequirement>().All(requirement =>
                 requirement.Permission.Name == ContactCenterPermissions.MonitorContactCenter.Name ||
-                (_grantIntervene && requirement.Permission.Name == ContactCenterPermissions.InterveneInCalls.Name));
+                (_grantIntervene && requirement.Permission.Name == ContactCenterPermissions.InterveneInCalls.Name) ||
+                (_grantAllAICalls && requirement.Permission.Name == ContactCenterPermissions.MonitorAllAICalls.Name));
 
             return Task.FromResult(granted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         }

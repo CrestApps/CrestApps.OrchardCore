@@ -29,6 +29,19 @@ public static class BookingsConstants
     public const string WaitlistOfferPurpose = "CrestApps.Bookings.WaitlistOffer";
 
     /// <summary>
+    /// The request group of Orchard Core's Rate Limits that joining a waitlist is tagged with: a guest gives any e-mail
+    /// address and is e-mailed when places free up, so one network can't fill a waitlist with addresses.
+    /// </summary>
+    public const string WaitlistRateLimitGroup = "booking-waitlist";
+
+    /// <summary>
+    /// The attempt policy of places asked for on a waitlist, per network, overridable in the
+    /// <c>CrestApps_Throttling:AttemptPolicies</c> configuration section. Apart from the checkouts a network starts, so
+    /// people who join the waitlists of a busy day from one shared network don't use up its purchases.
+    /// </summary>
+    public const string WaitlistJoinAttemptPolicy = "booking-waitlist-join-network";
+
+    /// <summary>
     /// The keys a booking keeps on its cart and order line.
     /// </summary>
     public static class Details

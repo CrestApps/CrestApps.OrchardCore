@@ -4,7 +4,9 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -25,6 +27,7 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
     private readonly ISourceCatalogManager<AIToolInstance> _manager;
     private readonly INamedCatalog<AIToolInstance> _instancesCatalog;
     private readonly AIOptions _aiOptions;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -34,17 +37,20 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
     /// <param name="manager">The AI tool instance catalog manager.</param>
     /// <param name="instancesCatalog">The named catalog used to resolve instances by name.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
+    /// <param name="endpointPolicy">The policy that keeps an instance's addresses off the site's own network.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIToolInstanceStep(
         ISourceCatalogManager<AIToolInstance> manager,
         INamedCatalog<AIToolInstance> instancesCatalog,
         IOptions<AIOptions> aiOptions,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AIToolInstanceStep> stringLocalizer)
         : base(StepKey, "Instances")
     {
         _manager = manager;
         _instancesCatalog = instancesCatalog;
         _aiOptions = aiOptions.Value;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -64,6 +70,18 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
 
     protected override ValueTask UpdateAsync(AIToolInstance entry, JsonObject token)
         => _manager.UpdateAsync(entry, token);
+
+    protected override ValueTask<AIToolInstance> PrepareUpdateAsync(AIToolInstance entry, JsonObject token)
+    {
+        // The catalog saves an update as it applies it, before the step validates the result, so an address on the site's
+        // own network is refused here, from what the recipe sends, before anything is saved (C13).
+        if (AIRecipeEndpoints.FindRefusedInRecipe(token, _endpointPolicy, includeUrls: true) is { } refused)
+        {
+            throw new InvalidOperationException($"The recipe can't point the AI tool instance '{entry.ItemId}' at '{refused}': it is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.");
+        }
+
+        return base.PrepareUpdateAsync(entry, token);
+    }
 
     protected override async ValueTask<AIToolInstance> NewAsync(JsonObject token, RecipeExecutionContext context)
     {
@@ -86,11 +104,20 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
         return await _manager.NewAsync(source, token);
     }
 
-    protected override ValueTask<ValidationResultDetails> ValidateAsync(AIToolInstance entry)
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIToolInstance entry)
     {
         // An export leaves out the values of secret parameters, and a tool that moves loses them, so a missing one doesn't
         // stop the recipe.
-        return _manager.ValidateAsync(ToolInstanceCredentialServers.CopyToValidate(entry));
+        var result = await _manager.ValidateAsync(ToolInstanceCredentialServers.CopyToValidate(entry));
+
+        // The editor refuses a base URL, token endpoint or documentation address on the site's own network; a recipe is
+        // held to the same rule.
+        if (AIRecipeEndpoints.FindRefused(entry, _endpointPolicy, includeUrls: true) is { } refused)
+        {
+            result.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["The address '{0}' is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.", refused]));
+        }
+
+        return result;
     }
 
     protected override ValueTask CreateAsync(AIToolInstance entry)

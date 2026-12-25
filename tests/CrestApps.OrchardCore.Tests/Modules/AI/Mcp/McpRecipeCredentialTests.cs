@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2AStartup = CrestApps.OrchardCore.AI.A2A.Startup;
@@ -15,7 +16,9 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
@@ -29,7 +32,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.Environment.Shell.Models;
 using OrchardCore.Modules;
 using SftpResourceStartup = CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Startup;
 using StdIoStartup = CrestApps.OrchardCore.AI.Mcp.StdIoStartup;
@@ -589,10 +596,10 @@ public sealed class McpRecipeCredentialTests
     }
 
     [Theory]
-    [InlineData("https://a\u0378.example/sse")]
-    [InlineData("")]
-    [InlineData("not an address")]
-    public async Task McpConnectionStep_WhenTheEndpointMovesInTwoImports_ShouldNotKeepTheCredential(string between)
+    [InlineData("https://a\u0378.example/sse", true)]
+    [InlineData("", false)]
+    [InlineData("not an address", true)]
+    public async Task McpConnectionStep_WhenTheEndpointMovesInTwoImports_ShouldNotKeepTheCredential(string between, bool refused)
     {
         // Arrange
         using var site = Site.Create();
@@ -602,12 +609,11 @@ public sealed class McpRecipeCredentialTests
         Assert.Single(site.ConnectionStore.Entries).SetSecretName("ApiKey", "Mcp.ApiKey");
 
         // Act
-        foreach (var endpoint in new[] { between, "https://other.example.com/sse" })
-        {
-            await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["Endpoint"] = endpoint, ["AuthenticationType"] = "Basic", ["BasicUsername"] = "reader" }));
-        }
+        var first = await Record.ExceptionAsync(() => site.ImportConnectionAsync(SseUpdate(new JsonObject { ["Endpoint"] = between, ["AuthenticationType"] = "Basic", ["BasicUsername"] = "reader" })));
+        await site.ImportConnectionAsync(SseUpdate(new JsonObject { ["Endpoint"] = "https://other.example.com/sse", ["AuthenticationType"] = "Basic", ["BasicUsername"] = "reader" }));
 
         // Assert
+        Assert.Equal(refused, first is InvalidOperationException);
         var connection = Assert.Single(site.ConnectionStore.Entries);
         Assert.True(connection.TryGet<SseMcpConnectionMetadata>(out var stored));
         Assert.Equal(new Uri("https://other.example.com/sse"), stored.Endpoint);
@@ -1119,13 +1125,18 @@ public sealed class McpRecipeCredentialTests
             services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
             services.AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)));
 
+            // A setup recipe may import a local (stdio) connection without anyone signed in.
+            services.AddSingleton(new ShellSettings { Name = ShellSettings.DefaultShellName, State = TenantState.Initializing });
+            services.AddSingleton<IShellConfiguration>(new ShellConfiguration());
+            services.AddSingleton<IAIEndpointPolicy>(AIEndpointPolicies.PublicHosts);
+            services.AddSingleton(new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, _ => [IPAddress.Parse("93.184.215.14")]));
             services.AddSingleton(Mock.Of<IConnectionAuthHeaderBuilder>());
             services.AddSingleton(Mock.Of<IAIToolAccessChangeSink>());
             services.AddScoped<AIToolAccessChangeRecorder>();
 
             new McpClientStartup(RecipeRoundTrip.Localizer<McpClientStartup>()).ConfigureServices(services);
-            new StdIoStartup(RecipeRoundTrip.Localizer<StdIoStartup>()).ConfigureServices(services);
-            new McpServerStartup(RecipeRoundTrip.Localizer<McpServerStartup>()).ConfigureServices(services);
+            new StdIoStartup(new ShellSettings { Name = ShellSettings.DefaultShellName }, new ShellConfiguration(), RecipeRoundTrip.Localizer<StdIoStartup>()).ConfigureServices(services);
+            new McpServerStartup(new ShellConfiguration(), RecipeRoundTrip.Localizer<McpServerStartup>()).ConfigureServices(services);
             new A2AStartup().ConfigureServices(services);
 
             if (withFileTransfer && withFtp)

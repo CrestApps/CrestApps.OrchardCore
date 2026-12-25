@@ -92,6 +92,13 @@ public sealed class Subscription : CatalogItem, ITimestampedModel
     public string ProviderCustomerId { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether this site bills the agreement itself, because the provider that took it defers
+    /// payment (Pay Later, a bank transfer). It is recorded when the agreement is made, so the agreement is still known to be
+    /// billed here after that provider's feature is turned off.
+    /// </summary>
+    public bool BilledOffline { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the agreement lives in the provider's live or test mode.
     /// </summary>
     public GatewayMode GatewayMode { get; set; }

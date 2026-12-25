@@ -67,6 +67,13 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
             return "This shift isn't on the published schedule. Change it with saveDraftShift and publish the schedule.";
         }
 
+        // As the schedule page: a manager doesn't change their own shift. The tool's access rule has checked whether they
+        // may change a shift that has started or ended.
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [published.Data.WorkerId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var operation = WorkforceAdminTools.Read(arguments, "operation");
         var shifts = services.GetRequiredService<IShiftService>();
         var initiator = WorkforceAdminTools.ReadBool(arguments, "workerAsked") == true ? ScheduleChangeInitiator.Worker : ScheduleChangeInitiator.Employer;
@@ -95,6 +102,11 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
             if (workerError is not null)
             {
                 return workerError;
+            }
+
+            if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [worker.ItemId], cancellationToken))
+            {
+                return "A manager doesn't give a published shift to themselves. " + WorkforceAdminTools.OwnRecord;
             }
 
             result = await shifts.ReassignAsync(published.Event.ItemId, worker.ItemId, initiator, reason, actor, cancellationToken);

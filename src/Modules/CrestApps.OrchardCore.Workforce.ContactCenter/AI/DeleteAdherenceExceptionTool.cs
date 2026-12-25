@@ -54,6 +54,11 @@ internal sealed class DeleteAdherenceExceptionTool : ContactCenterWorkforceToolB
 
         var worker = await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(exception.WorkerId, cancellationToken);
 
+        if (!await services.GetRequiredService<IWorkforceScopeService>().CanDecideForWorkerAsync(user, exception.WorkerId, cancellationToken))
+        {
+            return "Nothing was deleted: the user can't change the exceptions on their own adherence. Someone else has to.";
+        }
+
         adherence.RemoveException(exception);
         await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
 

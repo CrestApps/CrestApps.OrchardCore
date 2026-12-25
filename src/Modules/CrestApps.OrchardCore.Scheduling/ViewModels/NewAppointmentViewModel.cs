@@ -51,6 +51,12 @@ public class NewAppointmentViewModel
     [BindNever]
     public IList<string> Errors { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the form shows the reCAPTCHA challenge (the public booking page, with the
+    /// reCAPTCHA feature on and set up).
+    /// </summary>
+    public bool ShowReCaptcha { get; set; }
+
     /// <summary>Gets or sets the editor of the staff booking page, built by the display drivers of this view model.</summary>
     [BindNever]
     public IShape Editor { get; set; }

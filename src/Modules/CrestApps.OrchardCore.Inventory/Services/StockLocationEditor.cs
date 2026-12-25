@@ -61,6 +61,7 @@ internal static class StockLocationEditor
                 LocationId = string.IsNullOrWhiteSpace(row.LocationId) ? UniqueId.GenerateId() : row.LocationId.Trim(),
                 Name = row.Name?.Trim(),
                 Address = string.IsNullOrWhiteSpace(row.Address) ? null : row.Address.Trim(),
+                ShowToShoppers = row.ShowToShoppers,
             });
         }
 
@@ -90,6 +91,7 @@ internal static class StockLocationEditor
             {
                 existing.Name = location.Name;
                 existing.Address = location.Address;
+                existing.ShowToShoppers = location.ShowToShoppers;
                 existing.Position = i + 1;
                 await store.UpdateAsync(existing);
             }
@@ -100,6 +102,7 @@ internal static class StockLocationEditor
                     ItemId = location.LocationId,
                     Name = location.Name,
                     Address = location.Address,
+                    ShowToShoppers = location.ShowToShoppers,
                     Position = i + 1,
                     CreatedUtc = clock.UtcNow,
                 });

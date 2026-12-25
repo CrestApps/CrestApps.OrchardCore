@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,24 @@ internal static class TimeClockAdminTools
         }
 
         return (timesheet, null);
+    }
+
+    /// <summary>
+    /// Finds a timesheet the user may decide or change, as the Timesheets pages do: not their own unless they may approve
+    /// their own records. The tool's access rule has already checked that they manage its team.
+    /// </summary>
+    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetToDecideAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    {
+        var (timesheet, error) = await FindTimesheetAsync(services, id, cancellationToken);
+
+        if (error is not null)
+        {
+            return (null, error);
+        }
+
+        return await WorkforceAdminTools.CanDecideForAsync(services, user, [timesheet.WorkerId], cancellationToken)
+            ? (timesheet, null)
+            : (null, WorkforceAdminTools.OwnRecord);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using OrchardCore.ContentManagement.Workflows;
 using OrchardCore.Workflows.Models;
 
@@ -90,6 +91,32 @@ public sealed class WorkflowToolsTests
         // The checks that live in the Workflows module are said not to have run, never reported as passed.
         Assert.Equal("notRun", checks.GetProperty("designerValidation").GetString());
         Assert.Equal("notChecked", checks.GetProperty("expressions").GetString());
+    }
+
+    [Fact]
+    public async Task EditWorkflowDraft_WithAnAICompletionTaskThatNamesToolsTheCallerMayNotUse_IsRefused()
+    {
+        // Arrange: no access evaluator is registered, so the caller may use no tool.
+        var harness = new WorkflowToolHarness();
+        using var services = harness.Build();
+        var count = harness.Types.Count;
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(EditWorkflowDraftTool.TheName, services, new()
+        {
+            ["name"] = "Summarize",
+            ["operations"] = JsonNode.Parse("""
+                [
+                  { "op": "addActivity", "alias": "start", "activity": "ContentPublishedEvent", "isStart": true },
+                  { "op": "addActivity", "alias": "ai", "activity": "AICompletionWithConfigTask", "properties": { "interaction": { "toolNames": ["deleteUser"], "properties": { "aiToolInstanceMetadata": { "toolInstanceNames": ["payroll-search"] } } } } }
+                ]
+                """),
+        });
+
+        // Assert: as createOrUpdateWorkflow and the workflow editor do.
+        Assert.False(decision.IsAllowed);
+        Assert.Contains("you may not give an AI completion task these tools: deleteUser, payroll-search.", decision.Reason, StringComparison.Ordinal);
+        Assert.Equal(count, harness.Types.Count);
     }
 
     [Fact]

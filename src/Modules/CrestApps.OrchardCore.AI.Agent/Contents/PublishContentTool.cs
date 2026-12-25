@@ -73,7 +73,10 @@ public sealed class PublishContentTool : AIFunction
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
         }
 
-        await contentManager.PublishAsync(contentItem);
+        if (!await contentManager.PublishAsync(contentItem))
+        {
+            return "Nothing was published: a publishing rule of the site stopped it. The content item is still a draft.";
+        }
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

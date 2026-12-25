@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.AI.Tools.Handlers;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
@@ -565,7 +566,7 @@ public sealed class AIToolInstanceRecipeCredentialTests
             Step = new JsonObject { ["name"] = "AIToolInstances", ["Instances"] = new JsonArray(entry) },
         };
 
-        await new AIToolInstanceStep(manager, names.Object, Options.Create(new AIOptions()), new PassThroughStringLocalizer<AIToolInstanceStep>()).ExecuteAsync(context);
+        await new AIToolInstanceStep(manager, names.Object, Options.Create(new AIOptions()), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIToolInstanceStep>()).ExecuteAsync(context);
 
         return context.Errors;
     }

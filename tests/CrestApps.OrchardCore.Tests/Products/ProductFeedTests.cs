@@ -76,6 +76,25 @@ public sealed class ProductFeedTests
         Assert.Contains(",15.00 USD,", csv[1], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// DRY-12h: the feed's rows are written by the shared <c>CsvWriter</c>. A feed is read by a machine, so a value that
+    /// starts like a formula keeps no apostrophe, a line break becomes a space, and a comma or quote is escaped.
+    /// </summary>
+    [Fact]
+    public void TheCsv_EscapesCommasAndQuotes_FlattensLineBreaks_AndAddsNoFormulaGuard()
+    {
+        var item = Valid();
+        item.Title = "=Wool \"winter\" hat, red";
+        item.Description = "Warm.\r\nSoft.";
+
+        var csv = ProductFeedWriter.ToCsv(new ProductFeed([item], [], DateTime.UtcNow)).Split("\r\n");
+
+        Assert.Contains(",\"=Wool \"\"winter\"\" hat, red\",", csv[1], StringComparison.Ordinal);
+        Assert.Contains(",Warm.  Soft.,", csv[1], StringComparison.Ordinal);
+        Assert.Equal(3, csv.Length);
+        Assert.Equal(string.Empty, csv[2]);
+    }
+
     [Fact]
     public void ADescription_IsPlainText()
         => Assert.Equal("A warm hat & scarf.", ProductFeedValidator.ToPlainText("<p>A <strong>warm</strong>\n hat &amp; scarf.</p>"));

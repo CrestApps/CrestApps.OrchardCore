@@ -60,6 +60,11 @@ internal sealed class AdjustTimeOffBalanceTool : WorkforceAdminToolBase
             return error;
         }
 
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [worker.ItemId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var policyText = WorkforceAdminTools.Read(arguments, "policy");
         var policies = (await services.GetRequiredService<ITimeOffPolicyManager>().GetAllAsync(cancellationToken)).ToList();
         var policy = policyText is null

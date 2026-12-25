@@ -653,6 +653,7 @@ public sealed class MenuToolsTests
             ContentManager.Setup(manager => manager.GetAsync("menu-1", It.IsAny<VersionOptions>())).ReturnsAsync(Menu);
             ContentManager.Setup(manager => manager.GetAsync("page-9", It.IsAny<VersionOptions>())).ReturnsAsync(page);
             ContentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+            ContentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
             ContentManager
                 .Setup(manager => manager.NewAsync(It.IsAny<string>()))
                 .ReturnsAsync((string contentType) => new ContentItem

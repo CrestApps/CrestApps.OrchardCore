@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Bookings.Controllers;
@@ -41,6 +44,7 @@ public sealed class BookingWaitlistController : Controller
     }
 
     [HttpPost("bookings/waitlist", Name = "BookingWaitlistJoin")]
+    [RateLimitGroup(BookingsConstants.WaitlistRateLimitGroup)]
     public async Task<IActionResult> Join(
         string contentItemId,
         string date,
@@ -50,8 +54,18 @@ public sealed class BookingWaitlistController : Controller
         string attendee,
         string returnUrl,
         [FromServices] UserManager<IUser> userManager,
-        [FromServices] BookingAttendeeChoices attendeeChoices)
+        [FromServices] BookingAttendeeChoices attendeeChoices,
+        [FromServices] IAttemptLimiter limiter)
     {
+        // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to a limit
+        // per client that is always on.
+        if (await limiter.AcquireAsync(BookingsConstants.WaitlistJoinAttemptPolicy, ClientNetworkKey.From(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
+
+            return new EmptyResult();
+        }
+
         var item = string.IsNullOrEmpty(contentItemId) ? null : await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
         string userId = null;
         var attendees = new List<PartyRef>();

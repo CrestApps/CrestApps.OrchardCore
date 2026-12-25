@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Tests.DataConnectors;
 
@@ -22,7 +23,7 @@ namespace CrestApps.OrchardCore.Tests.DataConnectors;
 public sealed class DataConnectionProtectionTests
 {
     private readonly DataConnectionSecretManager _secretManager;
-    private readonly SingleConnectorManager _connectorManager = new(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions())));
+    private readonly SingleConnectorManager _connectorManager = new(new SqlServerDataConnector(Options.Create(new DataConnectorNetworkOptions()), new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions())));
 
     public DataConnectionProtectionTests()
     {
@@ -42,7 +43,7 @@ public sealed class DataConnectionProtectionTests
     {
         // Arrange
         var connection = CreateConnection(SqlServerAuthenticationType.SqlLogin, encrypt, trust);
-        var driver = new SqlServerConnectionDisplayDriver(_connectorManager, _secretManager, new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
+        var driver = new SqlServerConnectionDisplayDriver(_connectorManager, _secretManager, new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new SqlServerHostIdentityOptions()), new PassThroughStringLocalizer<SqlServerConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new SqlServerConnectionViewModel
         {
             Server = "sql01.example.com",

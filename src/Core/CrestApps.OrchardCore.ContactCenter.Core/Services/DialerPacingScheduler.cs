@@ -565,6 +565,8 @@ internal sealed class DialerPacingScheduler : IDialerPacingScheduler
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            services.GetService<ILogger<DialerPacingScheduler>>()?.LogWarning(ex, "The abandonment policy of dialer profile '{ProfileId}' could not be evaluated; the run goes ahead as before.", profile.ItemId.SanitizeLogValue());
+
             return false;
         }
     }

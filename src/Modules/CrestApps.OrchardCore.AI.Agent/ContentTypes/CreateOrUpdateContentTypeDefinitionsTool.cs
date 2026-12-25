@@ -14,6 +14,10 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
 {
     public const string TheName = "applyContentTypeDefinitionFromRecipe";
 
+    // A recipe runs every step it carries, so this tool is held to the content definition steps: without the list, it would
+    // import a Roles, Users or settings step too.
+    private static readonly string[] _allowedSteps = ["ContentDefinition", "ReplaceContentDefinition"];
+
     public override string Name => TheName;
 
     public override string Description => "Creates or updates a content type or part definition based on the provided JSON recipe.";
@@ -37,7 +41,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             return MissingArgument();
         }
 
-        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

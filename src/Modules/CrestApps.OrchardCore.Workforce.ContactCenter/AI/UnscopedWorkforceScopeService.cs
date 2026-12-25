@@ -22,4 +22,9 @@ internal sealed class UnscopedWorkforceScopeService : IWorkforceScopeService
     /// <inheritdoc />
     public Task<bool> ManagesWorkerAsync(ClaimsPrincipal user, StaffMember worker, CancellationToken cancellationToken = default)
         => Task.FromResult(true);
+
+    /// <inheritdoc />
+    // Only reading is unscoped: a decision on someone's records asks the real service.
+    public Task<bool> CanDecideForWorkerAsync(ClaimsPrincipal user, string workerId, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
 }

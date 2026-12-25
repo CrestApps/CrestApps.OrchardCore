@@ -2,16 +2,36 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Shipping.Models;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Shipping.Services;
 
 /// <summary>
 /// The parts of buying a carrier label that the label page of a shipment and the shipment AI tools share: the
-/// ship-from address, the parcel's weight and the carrier request.
+/// shipment's lock, the ship-from address, the parcel's weight and the carrier request.
 /// </summary>
 internal static class ShipmentLabels
 {
+    // The carrier sells the label while the lock is held, which can take a few seconds.
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Takes the lock a shipment's label is bought under. A shipment gets one label: read the shipment inside the lock,
+    /// refuse one that has a label, and commit the label before letting the lock go.
+    /// </summary>
+    /// <param name="distributedLock">The site's lock.</param>
+    /// <param name="shipmentId">The shipment.</param>
+    /// <returns>The lock, and whether it was taken.</returns>
+    public static Task<(ILocker Locker, bool Locked)> TryLockAsync(IDistributedLock distributedLock, string shipmentId)
+    {
+        ArgumentNullException.ThrowIfNull(distributedLock);
+
+        return distributedLock.TryAcquireLockAsync("SHIPMENT_LABEL_" + shipmentId, _lockTimeout, _lockExpiration);
+    }
+
     /// <summary>
     /// Gets the shipping settings' ship-from address, or the store's address when it is empty.
     /// </summary>

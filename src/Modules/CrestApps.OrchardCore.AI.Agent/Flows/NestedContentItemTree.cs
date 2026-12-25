@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
@@ -8,7 +9,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Flows.Models;
 using OrchardCore.Json;
-using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.Flows;
 
@@ -273,14 +273,6 @@ internal static class NestedContentItemTree
         bool isDraft,
         VersionOptions versionOptions = null)
     {
-        var contentManager = services.GetRequiredService<IContentManager>();
-        var contentItem = await contentManager.GetAsync(contentItemId, versionOptions ?? VersionOptions.DraftRequired);
-
-        if (contentItem is null)
-        {
-            return (null, $"No content item with the ID '{contentItemId}' was found.");
-        }
-
         var patch = new JsonObject();
 
         foreach (var partName in partNames.Distinct(StringComparer.Ordinal))
@@ -289,26 +281,31 @@ internal static class NestedContentItemTree
         }
 
         // Arrays are replaced, so each changed list is written whole and the other parts are left as they are.
-        contentItem.Merge(patch, _replaceArrays);
+        var (contentItem, result) = await ContentItemChange.ApplyAsync(
+            services,
+            contentItemId,
+            item => ValueTask.FromResult(item.Merge(patch, _replaceArrays)),
+            versionOptions);
 
-        await contentManager.UpdateAsync(contentItem);
-
-        var result = await contentManager.ValidateAsync(contentItem);
+        if (contentItem is null)
+        {
+            return (null, $"No content item with the ID '{contentItemId}' was found.");
+        }
 
         if (!result.Succeeded)
         {
-            await services.GetRequiredService<YSession>().CancelAsync();
-
             return (null, $"Nothing was saved: the content item is not valid. {string.Join(" ", result.Errors.Select(error => error.ErrorMessage))}".TrimEnd());
         }
+
+        var contentManager = services.GetRequiredService<IContentManager>();
 
         if (isDraft)
         {
             await contentManager.SaveDraftAsync(contentItem);
         }
-        else
+        else if (!await contentManager.PublishAsync(contentItem))
         {
-            await contentManager.PublishAsync(contentItem);
+            return (null, $"The content item was not published: {ContentItemChange.NotPublishedMessage}.");
         }
 
         return (contentItem, null);

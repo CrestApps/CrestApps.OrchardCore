@@ -71,6 +71,13 @@ internal sealed class DecideAttendanceExceptionTool : WorkforceAdminToolBase
                 continue;
             }
 
+            if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [exception.WorkerId], cancellationToken))
+            {
+                results.Add(new { id, changed = false, error = WorkforceAdminTools.OwnRecord });
+
+                continue;
+            }
+
             var result = excuse
                 ? await attendance.ExcuseAsync(id, note, actor, cancellationToken)
                 : await attendance.ConfirmAsync(id, actor, cancellationToken);

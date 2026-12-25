@@ -160,6 +160,89 @@ public sealed class AIOperationsToolsTests
     }
 
     [Fact]
+    public async Task SaveAIApiKey_WhenTheCallerDoesNotHoldTheKeysRoles_DoesNotTurnItBackOnOrExtendIt_ButStillDisablesIt()
+    {
+        // Arrange: the key acts as Editor, which holds a permission the caller, who manages keys, does not.
+        var harness = new AIOperationsToolHarness { Authorize = (permission, _) => permission.Name != "ViewPayroll" };
+        harness.EditorPermissions.Add("ViewPayroll");
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, k =>
+        {
+            k.Enabled = false;
+            k.ExpiresUtc = AIOperationsToolHarness.UtcNow.AddDays(5);
+        });
+        using var services = harness.Build();
+
+        // Act
+        var enabled = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true });
+        key.Enabled = true;
+        var extended = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["expiresOn"] = "2027-11-17" });
+        var unlimited = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["removeExpiry"] = true });
+        var refusedUpdates = harness.UpdatedApiKeys.Count;
+        var shortened = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["expiresOn"] = "2026-11-18" });
+        var disabled = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = false });
+
+        // Assert
+        Assert.All([enabled, extended, unlimited], result => Assert.StartsWith("Nothing was saved: the key acts as a role the user can't choose (Editor)", result, StringComparison.Ordinal));
+        Assert.Equal(0, refusedUpdates);
+        Assert.Contains("expiry", shortened, StringComparison.Ordinal);
+        Assert.Contains("disabled", disabled, StringComparison.Ordinal);
+        Assert.False(key.Enabled);
+    }
+
+    [Fact]
+    public async Task SaveAIApiKey_WhenARoleOfTheKeyNoLongerExists_DoesNotTurnItBackOn_ForSomeoneWhoMayManageRolesToo()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, k => (k.Enabled, k.Roles) = (false, ["Editor", "Partner"]));
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the key acts as a role the user can't choose (Partner)", result, StringComparison.Ordinal);
+        Assert.False(key.Enabled);
+    }
+
+    [Fact]
+    public async Task SaveAIApiKey_WhenTheCallerMayManageRoles_TurnsTheKeyBackOn()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, k => k.Enabled = false);
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true });
+
+        // Assert
+        Assert.Contains("enabled", result, StringComparison.Ordinal);
+        Assert.True(key.Enabled);
+    }
+
+    [Fact]
+    public async Task SaveAIApiKey_WhenTheCallerMayNotChatWithABrowserKeysProfile_DoesNotTurnItBackOn()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness { Authorize = (permission, resource) => resource is not AIProfile };
+        harness.AddProfile("profile-1", "support");
+        var key = harness.AddApiKey("browser-1", AIApiKeyKind.Browser, k =>
+        {
+            k.Enabled = false;
+            k.AllowedProfileIds = ["profile-1"];
+        });
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "browser-1", ["enabled"] = true });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the key names a profile the user may not chat with", result, StringComparison.Ordinal);
+        Assert.False(key.Enabled);
+    }
+
+    [Fact]
     public async Task SaveAIApiKey_IgnoresRolesAndProfiles_AndChangesNothing()
     {
         // Arrange

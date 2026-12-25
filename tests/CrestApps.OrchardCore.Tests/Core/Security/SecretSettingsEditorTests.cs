@@ -326,6 +326,7 @@ public sealed class SecretSettingsEditorTests
                 HttpContextAccessor,
                 AuthorizationService,
                 Services,
+                AIEndpointPolicies.PublicHosts,
                 new ClaudeClientService(Mock.Of<IOptionsSnapshot<ClaudeOptions>>(), Mock.Of<IHttpClientFactory>(), NullLogger<ClaudeClientService>.Instance),
                 new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
 
@@ -343,6 +344,7 @@ public sealed class SecretSettingsEditorTests
                 HttpContextAccessor,
                 AuthorizationService,
                 Services,
+                AIEndpointPolicies.PublicHosts,
                 new CopilotCallbackUrlProvider(SiteService, HttpContextAccessor, Mock.Of<LinkGenerator>(), NullLogger<CopilotCallbackUrlProvider>.Instance),
                 Notifier.Object,
                 Mock.Of<IHtmlLocalizer<CopilotSettingsDisplayDriver>>(),

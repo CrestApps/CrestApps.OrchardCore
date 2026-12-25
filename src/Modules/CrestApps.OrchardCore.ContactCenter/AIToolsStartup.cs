@@ -473,7 +473,7 @@ public sealed class SupervisionAIToolsStartup : StartupBase
             .WithDescription(S["Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. The transcript holds customer personal data and is sent to the AI model provider."])
             .WithCategory(S["Contact center"])
             .AsRead()
-            .RequirePermission(ContactCenterPermissions.MonitorContactCenter)
+            .RequirePolicy<LiveAIVoiceCallPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SendNoteToLiveAIVoiceCallTool>(SendNoteToLiveAIVoiceCallTool.TheName)

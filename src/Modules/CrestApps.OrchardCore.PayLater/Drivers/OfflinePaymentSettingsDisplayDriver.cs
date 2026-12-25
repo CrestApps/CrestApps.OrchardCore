@@ -49,6 +49,8 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
             model.NetTermDays = settings.NetTermDays;
+            model.RequireSignedIn = settings.RequireSignedIn;
+            model.MaxOrderAmount = settings.MaxOrderAmount;
         }).Location(l => l.Zone("Content", "5").Card(_bankTransferSource, "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
@@ -76,11 +78,17 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Instructions), S["Keep the instructions under {0} characters.", MaxInstructionsLength]);
         }
+        else if (model.MaxOrderAmount is < 0m)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxOrderAmount), S["The largest order can't be negative."]);
+        }
         else
         {
             settings.Enabled = model.Enabled;
             settings.Instructions = instructions;
             settings.NetTermDays = Math.Clamp(model.NetTermDays, 0, 365);
+            settings.RequireSignedIn = model.RequireSignedIn;
+            settings.MaxOrderAmount = model.MaxOrderAmount;
         }
 
         return Edit(site, settings, context);
@@ -98,11 +106,14 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
     private readonly IAuthorizationService _authorizationService;
     internal readonly IStringLocalizer S;
 
-    public CashOnDeliverySettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IStringLocalizer<CashOnDeliverySettingsDisplayDriver> stringLocalizer)
+    public CashOnDeliverySettingsDisplayDriver(
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
+        IStringLocalizer<CashOnDeliverySettingsDisplayDriver> stringLocalizer)
     {
-        S = stringLocalizer;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -115,6 +126,8 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
         {
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
+            model.RequireSignedIn = settings.RequireSignedIn;
+            model.MaxOrderAmount = settings.MaxOrderAmount;
         }).Location(l => l.Zone("Content", "10").Card(_cashOnDeliverySource, "30"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
@@ -133,6 +146,16 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
 
         settings.Enabled = model.Enabled;
         settings.Instructions = string.IsNullOrWhiteSpace(model.Instructions) ? null : model.Instructions.Trim()[..Math.Min(model.Instructions.Trim().Length, 1000)];
+        settings.RequireSignedIn = model.RequireSignedIn;
+
+        if (model.MaxOrderAmount is < 0m)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxOrderAmount), S["The largest order can't be negative."]);
+        }
+        else
+        {
+            settings.MaxOrderAmount = model.MaxOrderAmount;
+        }
 
         return Edit(site, settings, context);
     }

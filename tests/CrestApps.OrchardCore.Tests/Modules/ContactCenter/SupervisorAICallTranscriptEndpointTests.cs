@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
@@ -129,6 +131,7 @@ public sealed class SupervisorAICallTranscriptEndpointTests
             new FakeAuthorizationService((permission, _) => authorized && permission.Name == "MonitorContactCenter"),
             _harness.Activities.Object,
             _harness.Prompts.Object,
+            Mock.Of<ISupervisorQueueAuthorizationService>(service => service.IsAuthorizedAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)),
             clock.Object,
             new DefaultHttpContext
             {

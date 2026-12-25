@@ -10,16 +10,37 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 // and the agent's favorites.
 public sealed partial class MessagingWorkspaceBuilder
 {
-    // The open customer's conversations the user may view, on the filtered channel, as one inbox row.
-    private async Task<InboxRowGrouping.CustomerGroup> FindSelectedGroupAsync(ClaimsPrincipal user, string customerKey, string channel, CancellationToken cancellationToken)
+    // Opening a conversation marks it read, which would drop it out of an unread-only list while the agent is still
+    // answering it; the open customer keeps their row until the agent moves on. The query is the list's own but for being
+    // read, so a customer the tab, the filters or the search leave out stays out.
+    private async Task KeepSelectedGroupAsync(List<InboxRowGrouping.CustomerGroup> groups, ClaimsPrincipal user, string selectedCustomerKey, MessagingInboxQuery query, CancellationToken cancellationToken)
     {
-        var candidates = (await _conversationStore.GetForCustomerAsync(customerKey, cancellationToken)) ?? [];
+        if (groups.Any(group => string.Equals(group.CustomerKey, selectedCustomerKey, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        (query.CustomerKey, query.UnreadOnly) = (selectedCustomerKey, false);
+
+        if (await FindSelectedGroupAsync(user, query, cancellationToken) is not { } selected)
+        {
+            return;
+        }
+
+        var selectedUtc = selected.Latest.LastMessageUtc ?? selected.Latest.CreatedUtc;
+        var index = groups.FindIndex(group => (group.Latest.LastMessageUtc ?? group.Latest.CreatedUtc) < selectedUtc);
+
+        groups.Insert(index < 0 ? groups.Count : index, selected);
+    }
+
+    // The customer's conversations the query finds and the user may view, as one inbox row.
+    private async Task<InboxRowGrouping.CustomerGroup> FindSelectedGroupAsync(ClaimsPrincipal user, MessagingInboxQuery query, CancellationToken cancellationToken)
+    {
         var visible = new List<MessagingConversation>();
 
-        foreach (var conversation in candidates.OrderByDescending(item => item.LastMessageUtc ?? item.CreatedUtc))
+        foreach (var conversation in await _conversationStore.QueryAsync(query, cancellationToken))
         {
-            if ((channel is null || string.Equals(conversation.Channel, channel, StringComparison.OrdinalIgnoreCase)) &&
-                await AuthorizeAsync(user, conversation, ConversationOperation.View))
+            if (await AuthorizeAsync(user, conversation, ConversationOperation.View))
             {
                 visible.Add(conversation);
             }

@@ -1,6 +1,7 @@
 using System.Data.Common;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Core.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
 
@@ -10,16 +11,19 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
 {
     private readonly ISiteService _siteService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger _logger;
     private readonly DefaultAsteriskOptions _defaultOptions;
 
     public AsteriskPjsipRealtimeCredentialStore(
         ISiteService siteService,
         IServiceProvider serviceProvider,
-        IOptions<DefaultAsteriskOptions> defaultOptions)
+        IOptions<DefaultAsteriskOptions> defaultOptions,
+        ILogger<AsteriskPjsipRealtimeCredentialStore> logger)
     {
         _siteService = siteService;
         _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
+        _logger = logger;
     }
 
     public async Task UpsertAsync(

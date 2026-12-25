@@ -2,9 +2,12 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -17,6 +20,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Workforce;
@@ -284,6 +288,63 @@ public sealed class WorkforceShiftScheduleAIToolTests
     }
 
     [Fact]
+    public async Task ChangePublishedShift_RefusesTheManagersOwnShift_AndGivingThemselvesOne()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var maya = await PlanningKit.AddMemberAsync(harness, "Maya", setup.East, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+        var manager = CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ManageSchedules.Name);
+        var own = await PlanningKit.AddDraftAsync(harness, setup.Period, maya.ItemId, PlanningKit.Monday, new TimeOnly(9, 0), new TimeOnly(17, 0));
+        var anas = await PlanningKit.AddDraftAsync(harness, setup.Period, setup.Ana.ItemId, PlanningKit.Monday.AddDays(1), new TimeOnly(9, 0), new TimeOnly(17, 0));
+
+        await PlanningKit.PublishAsync(harness, setup.Period);
+
+        var removed = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = own.ItemId, ["operation"] = "Remove" });
+        var taken = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = anas.ItemId, ["operation"] = "Reassign", ["workerId"] = maya.ItemId });
+        var shifts = await PlanningKit.ListShiftsAsync(harness, setup.East);
+
+        Assert.Equal(WorkforceAdminTools.OwnRecord, removed);
+        Assert.EndsWith(WorkforceAdminTools.OwnRecord, taken, StringComparison.Ordinal);
+        Assert.Equal(new[] { maya.ItemId, setup.Ana.ItemId }.Order(StringComparer.Ordinal), shifts.Select(PlanningKit.WorkerOf).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ChangePublishedShift_NeedsItsOwnPermission_OnceTheShiftHasStarted()
+    {
+        var now = CalendarTestHarness.Now;
+        await using var harness = await CreateAsync(() => now);
+        var setup = await SetUpAsync(harness);
+        var manager = await AddManagerAsync(harness, setup.East);
+        var draft = await PlanningKit.AddDraftAsync(harness, setup.Period, setup.Ana.ItemId, PlanningKit.Monday, new TimeOnly(9, 0), new TimeOnly(17, 0));
+
+        await PlanningKit.PublishAsync(harness, setup.Period);
+
+        now = PlanningKit.Utc(PlanningKit.Monday, new TimeOnly(12, 0));
+
+        var arguments = new Dictionary<string, object> { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = draft.ItemId, ["operation"] = "Remove" };
+        var refused = await DecideAsync(harness, ChangePublishedShiftTool.ToolName, manager, arguments);
+        var allowed = await DecideAsync(harness, ChangePublishedShiftTool.ToolName, CalendarTestHarness.User("maya", WorkforcePermissions.ManageSchedules.Name, WorkforcePermissions.ChangeStartedShifts.Name), arguments);
+
+        Assert.False(refused.IsAllowed);
+        Assert.Contains("this shift has started or ended", refused.Reason, StringComparison.Ordinal);
+        Assert.True(allowed.IsAllowed);
+    }
+
+    [Fact]
+    public async Task DecidePredictabilityPay_RefusesTheManagersOwnEntry()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var maya = await PlanningKit.AddMemberAsync(harness, "Maya", setup.East, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+
+        await AddPayAsync(harness, "pay-maya", setup.East, maya);
+
+        var decided = await InvokeAsync(harness, DecidePredictabilityPayTool.ToolName, CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ApprovePredictabilityPay.Name), new() { ["entryIds"] = new[] { "pay-maya" }, ["decision"] = "Approve" });
+
+        Assert.Equal(WorkforceAdminTools.OwnRecord, Assert.Single(JsonElement.Parse(decided).GetProperty("results").EnumerateArray()).GetProperty("error").GetString());
+    }
+
+    [Fact]
     public async Task DeleteShiftSchedule_DeletesADraftSchedule_ButNotAPublishedOne()
     {
         await using var harness = await CreateAsync();
@@ -462,13 +523,30 @@ public sealed class WorkforceShiftScheduleAIToolTests
     private static Task<string> InvokeAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
         => WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, Create(toolName), user, arguments);
 
-    private static Task<CalendarTestHarness> CreateAsync()
+    private static Task<AIToolAccessDecision> DecideAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
     {
+        return harness.RunAsync(
+            async services =>
+            {
+                services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = user, RequestServices = services };
+
+                return await AIToolAccessTestServices.DecideAsync(toolName, services, arguments);
+            },
+            commit: false);
+    }
+
+    private static Task<CalendarTestHarness> CreateAsync(Func<DateTime> utcNow = null)
+    {
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(() => utcNow?.Invoke() ?? CalendarTestHarness.Now);
+
         return WorkforceTests.CreateAsync(services =>
         {
+            services.AddSingleton(clock.Object);
             services.AddWorkforceTimeOffCore();
             services.AddWorkforceLaborRulesCore();
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => CalendarTestHarness.Now));
         });
     }

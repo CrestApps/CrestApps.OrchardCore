@@ -130,7 +130,7 @@ public sealed class TelnyxConnectController : Controller
     /// </summary>
     [HttpGet]
     [Admin("telnyx/connect/inspect-number", "TelnyxConnectInspectNumber")]
-    public async Task<IActionResult> InspectNumber(string number, CancellationToken cancellationToken)
+    public async Task<IActionResult> InspectNumber(string number, [FromServices] IHttpClientFactory httpClientFactory, CancellationToken cancellationToken)
     {
         if (!await _authorizationService.AuthorizeAsync(User, TelephonyPermissions.ManageTelephonySettings))
         {
@@ -145,7 +145,8 @@ public sealed class TelnyxConnectController : Controller
             return BadRequest(new { message = "Missing api key." });
         }
 
-        var client = new System.Net.Http.HttpClient { BaseAddress = new Uri(ResolveApiBaseUrl(settings)) };
+        var client = httpClientFactory.CreateClient(TelnyxConstants.ProviderTechnicalName);
+        client.BaseAddress = new Uri(ResolveApiBaseUrl(settings));
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
 
         var q = string.IsNullOrWhiteSpace(number) ? "phone_numbers?page[size]=250" : $"phone_numbers?filter[phone_number]={Uri.EscapeDataString(number)}";
@@ -226,15 +227,9 @@ public sealed class TelnyxConnectController : Controller
     private Task<string> ReadApiKeyAsync(TelnyxSettings settings)
         => _serviceProvider.ReadSecretAsync(TelnyxConstants.ProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger);
 
+    // Only an https address on telnyx.com: the API key goes to it as a bearer token.
     private static string ResolveApiBaseUrl(TelnyxSettings settings)
-    {
-        if (string.IsNullOrWhiteSpace(settings.ApiBaseUrl))
-        {
-            return TelnyxConstants.DefaultApiBaseUrl;
-        }
-
-        return settings.ApiBaseUrl.EndsWith('/') ? settings.ApiBaseUrl : settings.ApiBaseUrl + '/';
-    }
+        => TelnyxApiAddress.Resolve(settings.ApiBaseUrl);
 
     private string BuildResourceName()
     {

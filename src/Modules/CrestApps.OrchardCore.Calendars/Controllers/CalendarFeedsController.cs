@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Calendars.ViewModels;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -30,6 +31,7 @@ public sealed class CalendarFeedsController : Controller
     private readonly ICalendarEventStore _eventStore;
     private readonly ICalendarImporter _importer;
     private readonly INotifier _notifier;
+    private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IClock _clock;
     private readonly IDisplayManager<CalendarFeedViewModel> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
@@ -45,6 +47,7 @@ public sealed class CalendarFeedsController : Controller
     /// <param name="eventStore">The event store.</param>
     /// <param name="importer">The iCalendar importer.</param>
     /// <param name="notifier">The notifier.</param>
+    /// <param name="dataProtectionProvider">The data protection provider, for the protected feed secret.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="displayManager">The display manager of the import editor.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
@@ -56,6 +59,7 @@ public sealed class CalendarFeedsController : Controller
         ICalendarEventStore eventStore,
         ICalendarImporter importer,
         INotifier notifier,
+        IDataProtectionProvider dataProtectionProvider,
         IClock clock,
         IDisplayManager<CalendarFeedViewModel> displayManager,
         IUpdateModelAccessor updateModelAccessor,
@@ -65,6 +69,7 @@ public sealed class CalendarFeedsController : Controller
         _calendarService = calendarService;
         _accessService = accessService;
         _eventStore = eventStore;
+        _dataProtectionProvider = dataProtectionProvider;
         _importer = importer;
         _notifier = notifier;
         _clock = clock;
@@ -98,7 +103,7 @@ public sealed class CalendarFeedsController : Controller
         {
             Id = calendar.ItemId,
             Name = calendar.Name,
-            FeedUrl = string.IsNullOrEmpty(calendar.FeedToken) ? null : Url.RouteUrl("CalendarsFeed", new { token = calendar.FeedToken }, Request.Scheme),
+            FeedUrl = CalendarFeedTokens.Read(calendar, _dataProtectionProvider) is { } token ? Url.RouteUrl("CalendarsFeed", new { token }, Request.Scheme) : null,
         });
     }
 
@@ -125,7 +130,8 @@ public sealed class CalendarFeedsController : Controller
             return Forbid();
         }
 
-        CalendarFeedAddress.Reset(calendar, remove);
+        // Only the secret's hash and the secret protected with the tenant's keys are stored.
+        CalendarFeedAddress.Reset(calendar, remove, _dataProtectionProvider);
 
         await _calendarService.UpdateAsync(calendar, new CalendarChangeOptions { Actor = CalendarUser.GetId(User) });
         await _notifier.SuccessAsync(remove ? H["The subscription address has been removed."] : H["A new subscription address has been made. The old one no longer works."]);

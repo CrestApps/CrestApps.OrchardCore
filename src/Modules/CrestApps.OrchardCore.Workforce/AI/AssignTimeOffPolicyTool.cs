@@ -56,6 +56,11 @@ internal sealed class AssignTimeOffPolicyTool : WorkforceAdminToolBase
             return error;
         }
 
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [worker.ItemId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var policyManager = services.GetRequiredService<ITimeOffPolicyManager>();
         var policyText = WorkforceAdminTools.Read(arguments, "policy");
         var policies = (await policyManager.GetAllAsync(cancellationToken)).ToList();

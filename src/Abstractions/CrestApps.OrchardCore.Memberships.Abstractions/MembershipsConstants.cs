@@ -15,9 +15,20 @@ public static class MembershipsConstants
     public const string VisitsCollectionName = "MembershipVisits";
 
     /// <summary>
+    /// The site settings group of the membership settings (Settings › Commerce › Memberships).
+    /// </summary>
+    public const string SettingsGroupId = "memberships";
+
+    /// <summary>
     /// The source name that memberships' role grants are recorded under.
     /// </summary>
     public const string RoleGrantSourceName = "Membership";
+
+    /// <summary>
+    /// The request group of Orchard Core's Rate Limits that adding and removing the people a membership covers is tagged
+    /// with: each person added gets a card of their own.
+    /// </summary>
+    public const string PeopleRateLimitGroup = "membership-people";
 
     /// <summary>
     /// The number of characters of a member card number.

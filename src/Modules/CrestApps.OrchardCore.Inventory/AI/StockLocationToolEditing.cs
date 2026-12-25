@@ -28,6 +28,7 @@ internal static class StockLocationToolEditing
                 LocationId = location.LocationId,
                 Name = location.Name,
                 Address = location.Address,
+                ShowToShoppers = location.ShowToShoppers,
             })];
 
     /// <summary>

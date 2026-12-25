@@ -58,6 +58,11 @@ internal sealed class DecideOpenShiftClaimTool : WorkforceAdminToolBase
             return workerError;
         }
 
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [worker.ItemId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var openShifts = services.GetRequiredService<IOpenShiftService>();
         var result = assign
             ? await openShifts.AssignAsync(shift.ItemId, worker.ItemId, user?.Identity?.Name, cancellationToken)

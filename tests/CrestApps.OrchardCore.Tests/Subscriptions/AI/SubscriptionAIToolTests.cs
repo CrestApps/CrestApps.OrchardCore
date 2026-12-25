@@ -297,6 +297,25 @@ public sealed class SubscriptionAIToolTests
     }
 
     [Fact]
+    public async Task ResolveSiteProvisioningJob_SaysAnUnpaidSiteWaitsForItsPayment_AndNeverToBuildItByHand()
+    {
+        // Arrange
+        _abandoned.Status = TenantProvisioningStatus.AwaitingPayment;
+
+        // Act
+        var retry = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "retry" });
+        var markCreated = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "markCreated", ["siteUrl"] = "https://bluebird.example.com" });
+
+        // Assert
+        Assert.Contains("waits for its payment", retry, StringComparison.Ordinal);
+        Assert.Contains("Don't create it by hand.", retry, StringComparison.Ordinal);
+        Assert.Contains("is awaitingPayment.", markCreated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Retry it instead", markCreated, StringComparison.Ordinal);
+        Assert.Equal(TenantProvisioningStatus.AwaitingPayment, _abandoned.Status);
+        _jobs.Verify(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task GetInstallmentPlan_DescribesTheCardWithoutItsReferences()
     {
         // Act

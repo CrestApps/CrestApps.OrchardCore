@@ -37,7 +37,7 @@ internal sealed class AddTimesheetLineTool : WorkforceAdminToolBase
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
+        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetToDecideAsync(services, user, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
 
         if (error is not null)
         {

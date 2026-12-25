@@ -10,9 +10,10 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
 /// <summary>
-/// The rule of the profile editors for every other way to change a profile's tools, tool instances and agents: the AI
-/// profiles API and the AI tools that save, restore or set a profile's capabilities. A caller changes only what they may
-/// pick. A change to anything else is refused, not dropped, and what the change leaves alone stays.
+/// The rule of the profile editors for every other way to change a profile's tools, tool instances and agents, those of
+/// its post-session tasks included: the AI profiles API and the AI tools that save, restore or set a profile's
+/// capabilities. A caller changes only what they may pick. A change to anything else is refused, not dropped, and what the
+/// change leaves alone stays.
 /// </summary>
 /// <remarks>
 /// A name is refused when it is added and the caller may not pick it, or when it is removed and it can be picked, but not
@@ -145,12 +146,13 @@ public static class AIProfileCapabilityAccess
         var errors = new Dictionary<string, string[]>();
 
         var pickableTools = (await toolAccessEvaluator.GetPickableToolsAsync(user, toolDefinitions)).Keys;
-        var tools = Unpickable(
-            Resolve(current?.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
-            Resolve(changed.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
-            pickableTools,
-            toolDefinitions.GetSelectableToolNames(),
-            await authorizationService.MayRemoveUnavailableToolsAsync(user));
+        var selectableTools = toolDefinitions.GetSelectableToolNames();
+        var mayRemoveUnavailableTools = await authorizationService.MayRemoveUnavailableToolsAsync(user);
+
+        // The tools of the post-session work run after the session with no user, so they follow the same rule.
+        var tools = Union(
+            GetUnpickableTools(AIProfileToolNames.Session),
+            GetUnpickableTools(AIProfileToolNames.PostSession));
 
         if (tools.Length > 0)
         {
@@ -170,12 +172,9 @@ public static class AIProfileCapabilityAccess
             }
         }
 
-        var refusedInstances = Unpickable(
-            current?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
-            changed.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
-            pickableInstances,
-            instances.Select(instance => instance.Name),
-            mayRemoveUnknown: true);
+        var refusedInstances = Union(
+            GetUnpickableInstances(profile => profile.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames),
+            GetUnpickableInstances(AIProfileToolNames.PostSessionInstances));
 
         if (refusedInstances.Length > 0)
         {
@@ -212,6 +211,22 @@ public static class AIProfileCapabilityAccess
         }
 
         return errors;
+
+        string[] GetUnpickableTools(Func<AIProfile, IEnumerable<string>> read)
+            => Unpickable(
+                current is null ? null : Resolve(read(current), toolDefinitions),
+                Resolve(read(changed), toolDefinitions),
+                pickableTools,
+                selectableTools,
+                mayRemoveUnavailableTools);
+
+        string[] GetUnpickableInstances(Func<AIProfile, IEnumerable<string>> read)
+            => Unpickable(
+                current is null ? null : read(current),
+                read(changed),
+                pickableInstances,
+                instances.Select(instance => instance.Name),
+                mayRemoveUnknown: true);
     }
 
     /// <summary>
@@ -223,6 +238,9 @@ public static class AIProfileCapabilityAccess
         => errors is { Count: > 0 }
             ? "Nothing was changed: " + string.Join(" ", errors.Values.SelectMany(messages => messages)) + " Change the profile on its admin page as someone who may pick them."
             : null;
+
+    private static string[] Union(string[] first, string[] second)
+        => [.. first.Union(second, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     private static string[] Unpickable(IEnumerable<string> before, IEnumerable<string> after, IEnumerable<string> pickable, IEnumerable<string> known, bool mayRemoveUnknown)
     {

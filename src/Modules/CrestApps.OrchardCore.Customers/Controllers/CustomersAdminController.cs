@@ -563,6 +563,7 @@ public sealed class CustomersAdminController : Controller
         to.LastName = from.LastName;
         to.CompanyName = from.CompanyName;
         to.TaxId = from.TaxId;
+        to.TaxIdVerified = from.TaxIdVerified;
         to.IsTaxExempt = from.IsTaxExempt;
         to.TaxExemptionReason = from.TaxExemptionReason;
         to.Phone = from.Phone;

@@ -37,6 +37,10 @@ public sealed class Startup : StartupBase
         services.AddSingleton<ITurnBasedSilenceWatchdog, TurnBasedSilenceWatchdog>();
         services.AddSingleton<ITurnBasedCallerKeys, TurnBasedCallerKeys>();
 
+        // Scoped: it keeps the private-keypad window on the call's activity, through the request's document session.
+        services.AddScoped<ISecureKeypadCaptureStore, DistributedSecureKeypadCaptureStore>();
+        services.AddScoped<CallerKeypad>();
+
         // A live conversation runs in this process, so when the node begins to stop each one is ended and its
         // caller handed on, rather than left on a line that falls silent. A singleton, so the registration on the
         // host's stopping token goes with the shell; activation is what makes it. Its tenant-events side is a

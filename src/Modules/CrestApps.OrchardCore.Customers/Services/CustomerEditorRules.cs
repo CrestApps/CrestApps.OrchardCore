@@ -120,6 +120,7 @@ internal static class CustomerEditorRules
         customer.LastName = Trim(model.LastName);
         customer.CompanyName = Trim(model.CompanyName);
         customer.TaxId = Trim(model.TaxId);
+        customer.TaxIdVerified = model.TaxIdVerified && !string.IsNullOrWhiteSpace(customer.TaxId);
         customer.IsTaxExempt = model.IsTaxExempt;
         customer.TaxExemptionReason = model.IsTaxExempt ? Trim(model.TaxExemptionReason) : null;
         customer.Phone = Trim(model.Phone);
@@ -192,6 +193,7 @@ internal static class CustomerEditorRules
             LastName = customer.LastName,
             CompanyName = customer.CompanyName,
             TaxId = customer.TaxId,
+            TaxIdVerified = customer.TaxIdVerified,
             IsTaxExempt = customer.IsTaxExempt,
             TaxExemptionReason = customer.TaxExemptionReason,
             Email = customer.Email,

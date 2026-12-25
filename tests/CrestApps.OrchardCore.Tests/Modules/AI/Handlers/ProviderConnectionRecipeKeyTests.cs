@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.AzureAIInference.Models;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.Handlers;
 using CrestApps.OrchardCore.OpenAI.Handlers;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -299,7 +300,7 @@ public sealed class ProviderConnectionRecipeKeyTests
         var log = new WarningCounter();
         var manager = CreateManager(CreateConnection(OpenAIConstants.ClientName, SecretName), CreateSettingsHandler(OpenAIConstants.ClientName, log));
         var encrypted = _protection.CreateProtector(AIConstants.ConnectionProtectorName).Protect("key-of-another-record");
-        var step = new AIProviderConnectionsStep(manager, Options.Create(new AIOptions()), log.For<AIProviderConnectionsStep>(), new PassThroughStringLocalizer<AIProfileStep>());
+        var step = new AIProviderConnectionsStep(manager, Options.Create(new AIOptions()), log.For<AIProviderConnectionsStep>(), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIProfileStep>());
         var entry = new JsonObject
         {
             ["ItemId"] = ConnectionId,

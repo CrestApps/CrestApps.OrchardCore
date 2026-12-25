@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
@@ -73,16 +75,19 @@ internal sealed class LearningCohortUsage : ICohortUsage
 /// <summary>
 /// Applies the cohorts of a course or path when it is published, and forgets them when it is deleted. The work runs
 /// after the request, in its own scope, so the published version is committed and enrolling commits nothing else. A save
-/// made in a request records the person on <see cref="LearningCohortsPart.LinkedBy"/>, so the cohorts are applied only
-/// when that person may manage enrollments, whatever the posted content said.
+/// made by a person records them on <see cref="LearningCohortsPart.LinkedBy"/>, so the cohorts are applied only when that
+/// person may manage enrollments, whatever the posted content said. The person is the caller of a chat too, which goes on
+/// for a while after its request is gone.
 /// </summary>
 internal sealed class LearningCohortsContentHandler : ContentHandlerBase
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IUserAccessor> _userAccessors;
 
-    public LearningCohortsContentHandler(IHttpContextAccessor httpContextAccessor)
+    public LearningCohortsContentHandler(IHttpContextAccessor httpContextAccessor, IEnumerable<IUserAccessor> userAccessors)
     {
         _httpContextAccessor = httpContextAccessor;
+        _userAccessors = userAccessors;
     }
 
     public override Task CreatingAsync(CreateContentContext context)
@@ -99,7 +104,7 @@ internal sealed class LearningCohortsContentHandler : ContentHandlerBase
         if (context.ContentItem.Has(nameof(LearningCohortsPart)) || context.PreviousItem?.Has(nameof(LearningCohortsPart)) == true)
         {
             var targetId = context.ContentItem.ContentItemId;
-            var actor = _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var actor = GetUserId();
 
             ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<CohortLearningSync>().ApplyAsync(targetId, actor));
         }
@@ -107,11 +112,11 @@ internal sealed class LearningCohortsContentHandler : ContentHandlerBase
         return Task.CompletedTask;
     }
 
-    // The person saving in a request is who linked the cohorts; a save without a request (an import, a recipe, a
-    // scheduled publish) keeps the person recorded before.
+    // The person saving is who linked the cohorts; a save no person makes (an import, a recipe, a scheduled publish) keeps
+    // the person recorded before.
     private Task StampAsync(ContentItem contentItem)
     {
-        var userId = _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = GetUserId();
 
         if (!string.IsNullOrEmpty(userId) && contentItem.Has(nameof(LearningCohortsPart)))
         {
@@ -120,6 +125,9 @@ internal sealed class LearningCohortsContentHandler : ContentHandlerBase
 
         return Task.CompletedTask;
     }
+
+    private string GetUserId()
+        => AIToolCallerPrincipal.Get(_userAccessors, _httpContextAccessor)?.FindFirstValue(ClaimTypes.NameIdentifier);
 
     public override Task RemovedAsync(RemoveContentContext context)
     {

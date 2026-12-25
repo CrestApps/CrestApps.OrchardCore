@@ -48,7 +48,7 @@ public sealed class AIDataSourceAddressChangeTests
             ApiKey = Protect(Stored),
         });
 
-        var driver = new AzureAISearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), CreatePicker(), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
+        var driver = new AzureAISearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), CreatePicker(), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new EditAzureAISearchAIDataSourceViewModel
         {
             Endpoint = endpoint,
@@ -139,7 +139,7 @@ public sealed class AIDataSourceAddressChangeTests
         posted.Username = "elastic";
         posted.ApiKeyId = "id";
 
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(posted);
 
         await driver.UpdateAsync(dataSource, context);

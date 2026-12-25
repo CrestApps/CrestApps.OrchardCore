@@ -24,17 +24,22 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
     where TModel : ExtensibleEntity
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly FileTransferEgressPolicy _egressPolicy;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SftpConnectionDisplayDriverBase{TModel}"/> class.
     /// </summary>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The localizer of the derived driver, which owns the validation messages.</param>
+    /// <param name="egressPolicy">Keeps the server and proxy off the site's own network; <see langword="null"/> checks
+    /// only addresses typed as such.</param>
     protected SftpConnectionDisplayDriverBase(
         IServiceProvider serviceProvider,
-        IStringLocalizer stringLocalizer)
+        IStringLocalizer stringLocalizer,
+        FileTransferEgressPolicy egressPolicy = null)
     {
         _serviceProvider = serviceProvider;
+        _egressPolicy = egressPolicy ?? FileTransferEgressPolicy.AddressesOnly(null);
         S = stringLocalizer;
     }
 
@@ -112,7 +117,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["Enter the server's host key fingerprint. Without it the site can't check that it reached the right server, so it doesn't connect. To get it, run: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
         }
-        else if (!SftpHostKeyFingerprints.AreValid(model.HostKeyFingerprint))
+        else if (!SftpHostKeyFingerprints.IsValid(model.HostKeyFingerprint))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["The host key fingerprint is not valid. Enter only the SHA256:... part of the line that this command prints: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
         }
@@ -127,12 +132,24 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyPort), S["The proxy port must be between 1 and 65535."]);
         }
 
+        // A server or proxy on the site's own network would let the connection probe or read the host's internal
+        // services; the host's operator allows it with CrestApps_AI:FileTransfer:AllowPrivateNetwork (review 11).
+        if (!string.IsNullOrWhiteSpace(model.Host) && !_egressPolicy.IsAllowed(model.Host))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Host), S["This server is on the site's own network, or its name could not be found. Use a public server, or ask the host to allow a private network for file transfers."]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(model.ProxyHost) && !_egressPolicy.IsAllowed(model.ProxyHost))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyHost), S["This proxy is on the site's own network, or its name could not be found. Use a public proxy, or ask the host to allow a private network for file transfers."]);
+        }
+
         // A copy, so a refused change leaves the stored connection as it is.
         var connection = FileTransferFields.Copy(existing);
 
         connection.Host = model.Host?.Trim();
         connection.Port = model.Port;
-        connection.HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint);
+        connection.HostKeyFingerprint = SftpHostKeyFingerprints.Normalize(model.HostKeyFingerprint);
         connection.Username = FileTransferFields.Trimmed(model.Username);
         connection.ProxyType = FileTransferFields.Trimmed(model.ProxyType);
         connection.ProxyHost = FileTransferFields.Trimmed(model.ProxyHost);

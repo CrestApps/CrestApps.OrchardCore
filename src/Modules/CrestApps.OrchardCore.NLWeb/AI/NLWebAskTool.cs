@@ -110,7 +110,8 @@ public sealed class NLWebAskTool : AIFunction
 
         var askService = arguments.Services.GetRequiredService<INLWebAskService>();
 
-        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCallerPrincipal.Get(arguments.Services), cancellationToken))
+        // A key that stands for no one, such as a browser key, reads what a visitor may read.
+        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCallerPrincipal.GetRightsHolder(arguments.Services), cancellationToken))
         {
             builder.Add(nlwebEvent);
         }

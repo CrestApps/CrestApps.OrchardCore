@@ -234,6 +234,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetDependencies("leaflet")
             .SetVersion("1.0.0");
 
+        // The shared browser helpers, exposed as window.crestapps: html.escape, text.format, http.request (with the
+        // antiforgery token) and confirm, which also binds <form data-confirm> and <form data-once>.
+        _manifest
+            .DefineScript("crestapps-browser")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/crestapps-browser.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/crestapps-browser.js")
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("d3")
             .SetUrl(
@@ -451,6 +460,19 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "sha384-6vy5o/5/M4hiD8sJh2oeLEXnOMJg430GWPShN4pvw8FqhZlymYMda1fOo+pwZyUR")
             .SetDependencies("chart.js")
             .SetVersion("2.0.0");
+
+        // Keeps a model's answer from carrying a chat configuration that the chat apps would start (and whose template
+        // Vue would compile): DOMPurify drops the chat attributes and ids from answers, and anything added inside a
+        // mounted chat loses its auto-start attributes before the apps' watchers see it. It is this repository's own
+        // script, so it applies whether the chat apps load locally or from the CDN. The AIChatApp and
+        // ChatInteractionApp scripts depend on it, so it always loads before them.
+        _manifest
+            .DefineScript("chat-output-guard")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-output-guard.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-output-guard.js")
+            .SetDependencies("dompurify")
+            .SetVersion("1.0.0");
 
         // Shared message queue (window.CoreAIChatQueue), consumed by the AI chat and chat interaction apps. It
         // keeps the messages the user sends while the AI is still answering, as cards above the message box, and

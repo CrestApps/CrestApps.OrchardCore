@@ -19,6 +19,7 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Authentication");
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -26,12 +27,15 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     /// Initializes a new instance of the <see cref="AzureOpenAIConnectionDisplayDriver"/> class.
     /// </summary>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="endpointPolicy">The policy for the endpoints AI features call.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureOpenAIConnectionDisplayDriver(
         IServiceProvider serviceProvider,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AzureOpenAIConnectionDisplayDriver> stringLocalizer)
     {
         _serviceProvider = serviceProvider;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -87,6 +91,10 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Endpoint is required field."]);
         }
+        else if (!_endpointPolicy.IsAllowed(model.Endpoint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
+        }
         else
         {
             metadata.Endpoint = uri;
@@ -98,8 +106,9 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
         // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
-        // another server must not hand the key to that server.
-        var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
+        // another server must not hand the key to that server. A first address counts too: nobody knows which server a
+        // key stored without one, as by a recipe, was entered for.
+        var moved = CredentialDestination.IsAnotherServer(currentAddress, metadata.Endpoint?.ToString());
         var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
         // The key is only on screen, and only checked, for the authentication type that uses it.

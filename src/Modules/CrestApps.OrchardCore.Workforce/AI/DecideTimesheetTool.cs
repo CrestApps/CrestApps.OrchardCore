@@ -69,7 +69,7 @@ internal sealed class DecideTimesheetTool : WorkforceAdminToolBase
 
         foreach (var id in ids)
         {
-            var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, id, cancellationToken);
+            var (timesheet, error) = await TimeClockAdminTools.FindTimesheetToDecideAsync(services, user, id, cancellationToken);
 
             if (error is not null)
             {

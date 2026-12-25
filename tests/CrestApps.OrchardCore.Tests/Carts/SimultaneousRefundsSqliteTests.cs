@@ -361,9 +361,10 @@ public sealed class SimultaneousRefundsSqliteTests : IAsyncLifetime
             provider.GetRequiredService<ICheckoutEngine>(),
             provider.GetRequiredService<ICheckoutTenderLedger>(),
             provider.GetRequiredService<ICheckoutRefundService>(),
-            provider.GetRequiredService<IPaymentAttemptStore>(),
-            provider.GetRequiredService<IPaymentRefundStore>(),
-            provider.GetRequiredService<ICheckoutPaymentProviderResolver>(),
+            new OrderPayments(
+                provider.GetRequiredService<IPaymentAttemptStore>(),
+                provider.GetRequiredService<IPaymentRefundStore>(),
+                provider.GetRequiredService<ICheckoutPaymentProviderResolver>()),
             provider.GetRequiredService<IDistributedLock>(),
             provider.GetRequiredService<ISession>(),
             provider.GetRequiredService<IClock>(),

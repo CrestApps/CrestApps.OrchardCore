@@ -3,6 +3,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
+using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using YesSql;
@@ -49,6 +50,12 @@ internal sealed class AddAdherenceExceptionTool : ContactCenterWorkforceToolBase
         if (worker is null)
         {
             return error;
+        }
+
+        // As the page: a manager doesn't excuse their own adherence on the strength of managing their own team.
+        if (!await services.GetRequiredService<IWorkforceScopeService>().CanDecideForWorkerAsync(user, worker.ItemId, cancellationToken))
+        {
+            return "Nothing was recorded: the user can't record an exception on their own adherence. Someone else has to.";
         }
 
         var date = ReadDate(arguments, "date");

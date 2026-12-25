@@ -19,6 +19,9 @@ public class MembershipPartViewModel
 
     [BindNever]
     public IReadOnlyList<string> AvailableRoles { get; set; } = [];
+
+    [BindNever]
+    public bool CanChangeRoles { get; set; }
 }
 
 public class MembershipsIndexViewModel

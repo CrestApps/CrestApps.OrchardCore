@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Bookings.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
@@ -259,14 +260,14 @@ public sealed class BookingsAdminController : Controller
     }
 
     [HttpPost]
-    public Task<IActionResult> Cancel(string itemId, string refund, string reason)
+    public Task<IActionResult> Cancel(string itemId, decimal? refund, string reason)
         => CancelAsync(itemId, refund, reason, restOfSeries: false);
 
     [HttpPost]
-    public Task<IActionResult> CancelSeries(string itemId, string refund, string reason)
+    public Task<IActionResult> CancelSeries(string itemId, decimal? refund, string reason)
         => CancelAsync(itemId, refund, reason, restOfSeries: true);
 
-    private async Task<IActionResult> CancelAsync(string itemId, string refund, string reason, bool restOfSeries)
+    private async Task<IActionResult> CancelAsync(string itemId, decimal? refund, string reason, bool restOfSeries)
     {
         if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
         {
@@ -278,23 +279,17 @@ public sealed class BookingsAdminController : Controller
             return NotFound();
         }
 
-        decimal? amount = null;
-
-        if (!string.IsNullOrWhiteSpace(refund))
+        // A refund that isn't a number binds as a model error and a null, which would mean the policy's refund.
+        if (IsInvalid(nameof(refund)) || refund < 0m)
         {
-            if (!decimal.TryParse(refund.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed < 0m)
-            {
-                await _notifier.ErrorAsync(H["Enter the refund as a number, such as 120.50."]);
+            await _notifier.ErrorAsync(H["Enter the refund as a number, such as 120.50."]);
 
-                return RedirectToAction(nameof(Detail), new { itemId });
-            }
-
-            amount = parsed;
+            return RedirectToAction(nameof(Detail), new { itemId });
         }
 
         var (succeeded, errors) = restOfSeries
-            ? await _service.CancelRestOfSeriesAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted)
-            : await _service.CancelAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted);
+            ? await _service.CancelRestOfSeriesAsync(booking, refund, reason, User.Identity?.Name, HttpContext.RequestAborted)
+            : await _service.CancelAsync(booking, refund, reason, User.Identity?.Name, HttpContext.RequestAborted);
 
         if (succeeded)
         {
@@ -386,7 +381,7 @@ public sealed class BookingsAdminController : Controller
         // date's own errors show with the field's, and nothing is saved.
         if (!ModelState.IsValid)
         {
-            foreach (var (field, error) in await _dates.CheckAddAsync(item, model.NewDate, model.NewTime, model.NewPrice, HttpContext.RequestAborted))
+            foreach (var (field, error) in await _dates.CheckAddAsync(item, model.NewDate, model.NewTime, model.NewPrice?.ToString(CultureInfo.InvariantCulture), HttpContext.RequestAborted))
             {
                 ModelState.AddModelError(field, error);
             }
@@ -394,7 +389,7 @@ public sealed class BookingsAdminController : Controller
             return View(await BuildDatesAsync(item, model));
         }
 
-        var (slot, errors) = await _dates.AddAsync(item, model.NewDate, model.NewTime, model.NewCapacity, model.NewPrice, HttpContext.RequestAborted);
+        var (slot, errors) = await _dates.AddAsync(item, model.NewDate, model.NewTime, model.NewCapacity, model.NewPrice?.ToString(CultureInfo.InvariantCulture), HttpContext.RequestAborted);
 
         foreach (var (field, error) in errors)
         {
@@ -412,7 +407,7 @@ public sealed class BookingsAdminController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> UpdateDate(string itemId, int capacity, string price, bool closed)
+    public async Task<IActionResult> UpdateDate(string itemId, int capacity, decimal? price, bool closed)
     {
         if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
         {
@@ -424,8 +419,16 @@ public sealed class BookingsAdminController : Controller
             return NotFound();
         }
 
+        // A price that isn't a number binds as a model error and a null, which would clear the date's own price.
+        if (IsInvalid(nameof(price)))
+        {
+            await _notifier.ErrorAsync(H["Enter the price as a number, such as 1200, or leave it empty for the product's."]);
+
+            return RedirectToAction(nameof(Dates), new { contentItemId = slot.ContentItemId });
+        }
+
         // What's booked already stays booked: the capacity can't go below it.
-        if (await _dates.UpdateAsync(slot, capacity, price, closed, HttpContext.RequestAborted) is { } error)
+        if (await _dates.UpdateAsync(slot, capacity, price?.ToString(CultureInfo.InvariantCulture), closed, HttpContext.RequestAborted) is { } error)
         {
             await _notifier.ErrorAsync(H["{0}", error]);
 
@@ -476,6 +479,9 @@ public sealed class BookingsAdminController : Controller
 
         return View(model);
     }
+
+    private bool IsInvalid(string key)
+        => ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;
 
     private async Task<ContentItem> GetProductAsync(string contentItemId)
         => string.IsNullOrEmpty(contentItemId) || await _contentManager.GetAsync(contentItemId, VersionOptions.Latest) is not { } item || !item.Has<BookingPart>()

@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps SQL Server data connector configuration",
+  "description": "The settings of the SQL Server data connector read from appsettings.json, in the OrchardCore section of the host.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "DataConnectors": {
+              "type": "object",
+              "properties": {
+                "SqlServer": {
+                  "type": "object",
+                  "description": "Host settings for SQL Server connections. Only the host's operator sets it.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "AllowHostIdentity": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether tenants other than the default one may sign in as the host (its Windows account, managed identity or default Entra credential)."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

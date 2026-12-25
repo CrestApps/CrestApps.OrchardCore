@@ -54,6 +54,13 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
             return error;
         }
 
+        // As the page: approving or declining a trade the user is part of is someone else's call.
+        if (decision is "Approve" or "Decline" &&
+            !await WorkforceAdminTools.CanDecideForAsync(services, user, [trade.OfferedByWorkerId, trade.TargetWorkerId, trade.AcceptedByWorkerId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
         var trades = services.GetRequiredService<IShiftTradeService>();
         var actor = user?.Identity?.Name;
         var previous = trade.Status.ToString();

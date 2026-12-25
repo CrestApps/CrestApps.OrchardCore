@@ -13,6 +13,10 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
 {
     public const string TheName = "createOrUpdateWorkflow";
 
+    // A recipe runs every step it carries, so this tool is held to the workflow step: without the list, it would import a
+    // Roles, Users or settings step too, past the rules ImportWorkflowPolicy checks.
+    private static readonly string[] _allowedSteps = ["WorkflowType"];
+
     public override string Name => TheName;
 
     public override string Description => "Creates or updates a workflow types.";
@@ -41,6 +45,6 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
             logger.LogDebug("AI tool '{ToolName}' completed.", Name);
         }
 
-        return await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+        return await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
     }
 }

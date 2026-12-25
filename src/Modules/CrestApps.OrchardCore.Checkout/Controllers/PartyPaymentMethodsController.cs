@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Checkout.Controllers;
 
@@ -88,6 +89,7 @@ public sealed class PartyPaymentMethodsController : Controller
     }
 
     [HttpPost("account/billing/{kind}/{id}/payment-methods/add")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Payment)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(string kind, string id, string providerKey)
     {
@@ -175,6 +177,7 @@ public sealed class PartyPaymentMethodsController : Controller
     }
 
     [HttpPost("account/billing/{kind}/{id}/payment-methods/{methodId}/default")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MakeDefault(string kind, string id, string methodId)
     {
@@ -198,6 +201,7 @@ public sealed class PartyPaymentMethodsController : Controller
     }
 
     [HttpPost("account/billing/{kind}/{id}/payment-methods/{methodId}/remove")]
+    [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(string kind, string id, string methodId)
     {

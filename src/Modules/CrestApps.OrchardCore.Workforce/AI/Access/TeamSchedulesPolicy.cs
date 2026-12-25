@@ -1,13 +1,17 @@
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI.Access;
 
 /// <summary>
 /// Checks who may plan the shift schedules of the teams they manage, as the Shift Schedules pages do. Publishing one needs the
-/// permission to publish, and publishing despite labor rules that need an override also the one to override them.
+/// permission to publish, and publishing despite labor rules that need an override also the one to override them. A published
+/// shift that has started or ended is changed only with its own permission, so a day's adherence can't be rewritten before
+/// it is saved.
 /// </summary>
 internal sealed class TeamSchedulesPolicy : ManagedTeamsPolicy
 {
@@ -63,6 +67,29 @@ internal sealed class TeamSchedulesPolicy : ManagedTeamsPolicy
             SaveDraftShiftTool.ToolName or ChangePublishedShiftTool.ToolName => "Nothing was changed: the current user must manage the team of the schedule and the worker the shift is for. Use listShiftSchedules with a team they manage to find the schedule, and name one worker of their teams by workerId, or by a workerName only one person has.",
             _ => "The current user manages no team with such a schedule. Use listShiftSchedules with a team they manage to find the right one.",
         };
+    }
+
+    /// <inheritdoc/>
+    protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        if (context.ToolName != ChangePublishedShiftTool.ToolName ||
+            await AuthorizationService.AuthorizeAsync(context.User, WorkforcePermissions.ChangeStartedShifts))
+        {
+            return null;
+        }
+
+        var (period, _, _) = await ShiftScheduleToolSupport.FindPeriodAsync(context.Services, WorkforceAdminTools.Read(context.Arguments, "scheduleId"), cancellationToken);
+        var draft = period is null
+            ? null
+            : await ShiftScheduleToolSupport.FindDraftAsync(context.Services, period, WorkforceAdminTools.Read(context.Arguments, "shiftId"), cancellationToken);
+        var published = draft is null
+            ? null
+            : await ShiftScheduleToolSupport.FindPublishedAsync(context.Services, draft, cancellationToken);
+
+        // Without a published shift the tool changes nothing: it only says so.
+        return published is { } shift && shift.Event.StartUtc <= context.Services.GetRequiredService<IClock>().UtcNow
+            ? "Nothing was changed: this shift has started or ended, and the current user does not have the permission to change shifts that have started or ended."
+            : null;
     }
 
     private static bool GivesShiftToWorker(AIToolAccessContext context)

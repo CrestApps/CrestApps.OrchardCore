@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Admin;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 
@@ -134,6 +135,11 @@ public class MyOffersViewModel
     /// Gets or sets the offers the worker can take.
     /// </summary>
     public IReadOnlyList<IntradayOffer> Offers { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the list of the offers the worker can take.
+    /// </summary>
+    public AdminListContext List { get; set; }
 
     /// <summary>
     /// Gets or sets the worker's time zone.

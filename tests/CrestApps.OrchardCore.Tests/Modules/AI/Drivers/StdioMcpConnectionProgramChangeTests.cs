@@ -3,8 +3,11 @@ using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Http;
+using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Drivers;
 
@@ -65,7 +68,11 @@ public sealed class StdioMcpConnectionProgramChangeTests
 
     private static async Task<bool> UpdateAsync(McpConnection connection, string command, string arguments, string workingDirectory, string environmentVariables)
     {
-        var driver = new StdioMcpConnectionDisplayDriver(new PassThroughStringLocalizer<StdioMcpConnectionDisplayDriver>());
+        var driver = new StdioMcpConnectionDisplayDriver(
+            new ShellSettings { Name = ShellSettings.DefaultShellName },
+            new FakeAuthorizationService((_, _) => true),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = AuthorizedCallerServiceCollectionExtensions.SignedInUser() } },
+            new PassThroughStringLocalizer<StdioMcpConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new StdioConnectionFieldsViewModel
         {
             Command = command,

@@ -148,7 +148,7 @@ public static class PromptTemplateSelectionEditorHelper
 
             return parameters;
         }
-        catch
+        catch (JsonException)
         {
             return null;
         }

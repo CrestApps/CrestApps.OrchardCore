@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
@@ -28,6 +29,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
     private readonly IAIDeploymentManager _manager;
     private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -42,12 +44,14 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         IAIDeploymentManager manager,
         IOptions<AIOptions> aiOptions,
         ILogger<AIDeploymentStep> logger,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AIDeploymentStep> stringLocalizer)
         : base(StepKey, "Deployments")
     {
         _manager = manager;
         _aiOptions = aiOptions.Value;
         _logger = logger;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -84,6 +88,18 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         return _manager.UpdateAsync(entry, token);
     }
 
+    protected override ValueTask<AIDeployment> PrepareUpdateAsync(AIDeployment entry, JsonObject token)
+    {
+        // The catalog saves an update as it applies it, before the step validates the result, so an endpoint on the site's
+        // own network is refused here, from what the recipe sends, before anything is saved (C13).
+        if (AIRecipeEndpoints.FindRefusedInRecipe(token, _endpointPolicy) is { } refused)
+        {
+            throw new InvalidOperationException($"The recipe can't point the AI deployment '{entry.ItemId}' at '{refused}': it is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.");
+        }
+
+        return base.PrepareUpdateAsync(entry, token);
+    }
+
     protected override async ValueTask<AIDeployment> NewAsync(JsonObject token, RecipeExecutionContext context)
     {
         var source = GetSource(token);
@@ -115,8 +131,18 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         }
     }
 
-    protected override ValueTask<ValidationResultDetails> ValidateAsync(AIDeployment entry)
-        => _manager.ValidateAsync(entry);
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIDeployment entry)
+    {
+        var result = await _manager.ValidateAsync(entry);
+
+        // The editor refuses an endpoint on the site's own network; a recipe is held to the same rule.
+        if (AIRecipeEndpoints.FindRefused(entry, _endpointPolicy) is { } refused)
+        {
+            result.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["The endpoint '{0}' is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.", refused]));
+        }
+
+        return result;
+    }
 
     protected override ValueTask CreateAsync(AIDeployment entry)
         => _manager.CreateAsync(entry);

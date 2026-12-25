@@ -44,6 +44,12 @@ The feature always registers the built-in `http-api-request` source, so a usable
 
 All secrets (API key, token, password, and client secret) are encrypted with ASP.NET Core data protection before they are stored. When you edit an existing instance, leaving a secret field empty keeps the previously stored value.
 
+The base URL and the OAuth 2.0 token endpoint may not be on the site's own network (loopback, private, link-local, the cloud metadata services), in the editor, in the `AIToolInstances` recipe step and when a host name resolves to such an address. The request is sent through the AI egress guard, which checks every address it connects to, redirects included. A host that runs internal APIs on purpose sets `CrestApps:AI:Egress:AllowPrivateNetwork` to `true`; the cloud metadata services stay refused.
+
+The check resolves the host name when the instance is saved, and the same rule applies to AI connections, deployments and data sources. An Azure OpenAI, Azure AI Search or other provider endpoint reached through a private endpoint resolves to a private address from inside the network, so it can be saved only when the host sets `CrestApps:AI:Egress:AllowPrivateNetwork`. A host name that doesn't resolve when it is saved is refused too, since it can't be checked, unless the host allows a private network (where a private resolver may answer it only later). The Azure AI Search and Elasticsearch data sources also check the address when they connect; the model provider clients (OpenAI, Azure OpenAI, Azure AI Inference, Ollama, Claude, Copilot) are built by CrestApps.Core and are checked only when saved.
+
+A stored API key, password, token or client secret is only sent to the server it was entered for. Changing the scheme, host or port of the base URL, endpoint or token endpoint asks for it again; a change of path keeps it.
+
 ## The documentation search sources
 
 The feature also registers four built-in sources that turn a public documentation site into a searchable tool instance, so the AI model can answer questions from product or framework documentation without indexing it into a vector store. Each configured instance binds one site and is exposed to the model as its own function, so you can offer "search the CrestApps docs" and "search the Orchard Core docs" as two distinct tools.
@@ -109,6 +115,8 @@ See [Use a tool instance](../user-manual/ai/tools-and-agents.md#use-a-tool-insta
 AI profiles and profile templates that use post-session processing can also invoke tool instances while analyzing a closed conversation. Open the **Data processing and metrics** tab, then open the post-session **Capabilities** tab, where tools and tool instances are selected together.
 
 This selection is stored separately from the **Capabilities** selection, so an instance that a live conversation may call is not automatically available during post-session analysis, and vice versa. Selecting only tool instances is enough to run post-session processing through the tool-enabled path; no regular tools are required.
+
+Post-session analysis never runs as the person who started it, whether that is the background close task, an API call, a workflow or a person's request, because its tools act on what a visitor wrote. It runs as a visitor, or as the role chosen under **Run post-session tasks as** (see [Running AI work as a role](tools.md#running-ai-work-as-a-role)).
 
 ## Who may use an instance
 

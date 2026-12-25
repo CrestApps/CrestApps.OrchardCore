@@ -23,7 +23,7 @@ public sealed class AIToolAccessRuleListTests
     /// The tools a visitor may call by default, because the Anonymous role holds their permission on a new site. Each one was
     /// reviewed: it shows a visitor nothing they could not see on the site.
     /// </summary>
-    private static readonly string[] _openToVisitorsByPermission = ["ask", "getKnowledgeArticle", "getLinkForContentItem", "searchKnowledgeBase"];
+    private static readonly string[] _openToVisitorsByPermission = ["ask", "getKnowledgeArticle", "searchKnowledgeBase"];
 
     /// <summary>
     /// The tools that count as safe for visitors. The assistant may add them to a profile that visitors can reach, and a

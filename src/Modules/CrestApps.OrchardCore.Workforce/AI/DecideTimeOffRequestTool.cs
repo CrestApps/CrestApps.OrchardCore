@@ -70,6 +70,16 @@ internal sealed class DecideTimeOffRequestTool : WorkforceAdminToolBase
                 continue;
             }
 
+            // Canceling gives the days back, which is no decision on the request; approving or declining one's own is
+            // someone else's call.
+            if (!decision.Equals("Cancel", StringComparison.OrdinalIgnoreCase) &&
+                !await WorkforceAdminTools.CanDecideForAsync(services, user, [request.WorkerId], cancellationToken))
+            {
+                results.Add(new { id, changed = false, error = WorkforceAdminTools.OwnRecord });
+
+                continue;
+            }
+
             var previous = request.Status.ToString();
             var result = decision.Equals("Approve", StringComparison.OrdinalIgnoreCase)
                 ? await requests.ApproveAsync(id, actor, note, cancellationToken)

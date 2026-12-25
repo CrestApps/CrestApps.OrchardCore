@@ -1,6 +1,5 @@
 using System.Globalization;
 using CrestApps.Core.Models;
-using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Teams.Services;
@@ -408,7 +407,7 @@ internal static class WorkforceRecordKinds
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
         var user = AIToolCallerPrincipal.GetSignedIn(services);
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (user is null)
         {
             return WorkforceScope.None;
         }

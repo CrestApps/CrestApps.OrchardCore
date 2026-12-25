@@ -57,8 +57,8 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user. Nobody signed in is a
-        // visitor, who reads the articles for everyone.
-        var caller = AIToolCallerPrincipal.Get(arguments.Services) ?? new ClaimsPrincipal(new ClaimsIdentity());
+        // visitor, who reads the articles for everyone, and so is a key that stands for no one, such as a browser key.
+        var caller = AIToolCallerPrincipal.GetRightsHolder(arguments.Services);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {

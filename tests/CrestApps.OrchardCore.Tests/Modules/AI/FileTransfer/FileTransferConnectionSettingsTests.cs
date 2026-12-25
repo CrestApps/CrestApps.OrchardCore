@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Secrets;
 
@@ -36,7 +38,7 @@ public sealed class FileTransferConnectionSettingsTests
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", MaxResourceBytes = 1000, MaxFileBytes = 2000 });
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughStringLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 2121 });
 
         // Act
