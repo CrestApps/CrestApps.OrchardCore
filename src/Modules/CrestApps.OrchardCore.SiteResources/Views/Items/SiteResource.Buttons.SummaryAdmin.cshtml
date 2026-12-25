@@ -7,5 +7,5 @@
    asp-route-id="@Model.Value.ItemId"
    class="btn btn-danger btn-sm"
    data-title="@T["Delete"]"
-   data-message="@T["Are you sure you want to remove this resource? Pages stop loading it, and templates that ask for it by name get nothing."]"
+   data-message="@T["Are you sure you want to remove this resource? Pages stop loading it. A template that still asks for it by name fails, so turn the resource off instead while a template uses it."]"
    data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

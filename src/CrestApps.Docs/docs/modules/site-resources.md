@@ -34,7 +34,7 @@ The resources are a document-backed named catalog (`INamedCatalog<SiteResource>`
 
 ## How pages get them
 
-`SiteResourcesFilter` runs before every full page (`ViewResult` and `PageResult`). It asks `ISiteResourceService.GetPageResourcesAsync(isAdmin, themeId)` for the enabled resources offered to the page's side and to the theme that renders it (`IThemeManager`: the admin theme on admin pages, the site's theme elsewhere), defines each one in the request's inline resource manifest with its address and dependencies, and registers the global ones. Because every resource is defined, a template can ask for an on-demand one by name:
+`SiteResourcesFilter` runs before every full page (`ViewResult` and `PageResult`). It asks `ISiteResourceService.GetPageResourcesAsync(isAdmin, themeId)` for the enabled resources offered to the page's side and to the theme that renders it (`IThemeManager`: the admin theme on admin pages, the site's theme elsewhere), defines each one in the request's inline resource manifest with its address and dependencies, and registers the global ones. A stored resource the page is not offered (turned off, kept for the other side of the site or for another theme) is defined with nothing in it (`SiteResourceService.GetWithheld`): Orchard Core's resource manager fails the page for a name nobody defines, and this way a template that still asks for such a resource gets an empty tag. A template that asks for a name no stored resource has still fails, as with any resource. Because every resource is defined, a template can ask for an on-demand one by name:
 
 ```liquid
 {% style name: "pricing-table" %}

@@ -73,6 +73,31 @@ public sealed class SiteResourceService : ISiteResourceService
             .ToArray();
     }
 
+    /// <summary>
+    /// Gets the stored resources a page is not offered: turned off, kept for the other side of the site or for another
+    /// theme, or taken out by a handler. A page defines them with nothing in them, because a template that asks by name
+    /// for a resource nobody defines fails the page.
+    /// </summary>
+    /// <param name="stored">Every stored site resource.</param>
+    /// <param name="offered">The resources the page is offered, as <see cref="GetPageResourcesAsync"/> returns them.</param>
+    public static IReadOnlyList<SiteResource> GetWithheld(IEnumerable<SiteResource> stored, IEnumerable<SiteResourceEntry> offered)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(offered);
+
+        // A stylesheet and a script are different resources to the resource manager, also under one name.
+        var defined = offered
+            .Select(entry => GetDefinitionKey(entry.Resource))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return stored
+            .Where(resource => !string.IsNullOrEmpty(resource.Name) && defined.Add(GetDefinitionKey(resource)))
+            .ToArray();
+    }
+
+    private static string GetDefinitionKey(SiteResource resource)
+        => $"{resource.GetResourceType()}:{resource.Name}";
+
     /// <inheritdoc />
     public string GetUrl(SiteResource resource)
     {
