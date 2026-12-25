@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <param name="Status">The interaction's status.</param>
 /// <param name="StartedUtc">When it started.</param>
 /// <param name="AwaitingWrapUp">Whether the call is over and the agent has not finished the after-call work.</param>
-internal sealed record AgentOpenWork(string InteractionId, string ActivityId, string Status, DateTime? StartedUtc, bool AwaitingWrapUp);
+/// <param name="Channel">The interaction's channel. A live voice call fills the agent whatever their capacity.</param>
+internal sealed record AgentOpenWork(string InteractionId, string ActivityId, string Status, DateTime? StartedUtc, bool AwaitingWrapUp, string Channel);
 
 /// <summary>
 /// A reservation that holds work for an agent.
@@ -191,13 +192,38 @@ internal static class AgentCallAnalyzer
             var capacity = diagnosis.Queues.Count > 0 ? diagnosis.Queues.Max(queue => queue.Capacity) : Math.Max(1, diagnosis.Agent.MaxConcurrentInteractions);
             var activities = string.Join(", ", facts.OpenWork.Select(work => $"{work.ActivityId} ({(work.AwaitingWrapUp ? "after-call work not finished" : work.Status)})"));
 
+            // Routing counts only live work against capacity. A call that ended and awaits its after-call work is not
+            // counted: it holds the agent through their wrap-up presence instead.
+            var live = facts.OpenWork.Count - wrapUps;
+            var blocker = GetOpenWorkBlocker(facts, live, wrapUps, capacity);
+
             findings.Add(new ToolFinding(
                 "UnfinishedActivity",
-                Likelihood.Certain,
-                $"{name} holds {facts.OpenWork.Count} unfinished item(s): {activities}. They can handle {capacity} at once, so routing offers them nothing more until the item is finished and dispositioned." +
+                blocker is null ? Likelihood.Informational : Likelihood.Certain,
+                $"{name} holds {facts.OpenWork.Count} unfinished item(s): {activities}. " +
+                    (blocker ?? $"They can handle {capacity} live item(s) at once and have {live}, so they can take {capacity - live} more: this work does not by itself stop routing.") +
                     (wrapUps > 0 ? " The call ended but the after-call work was never completed." : string.Empty),
                 new { capacity, open = facts.OpenWork }));
         }
+    }
+
+    // Why routing offers the agent nothing more while they hold this work, by the rules of the availability gate, or
+    // null when the work leaves them room.
+    private static string GetOpenWorkBlocker(AgentCallFacts facts, int live, int wrapUps, int capacity)
+    {
+        if (live >= capacity)
+        {
+            return $"They can handle {capacity} at once, so routing offers them nothing more until an item is finished and dispositioned.";
+        }
+
+        if (facts.OpenWork.Any(work => !work.AwaitingWrapUp && work.Channel == nameof(InteractionChannel.Voice)))
+        {
+            return $"They can handle {capacity} at once, but one item is a voice call and an agent takes one call at a time, so routing offers them nothing more until the call is finished and dispositioned.";
+        }
+
+        return wrapUps > 0 && facts.Diagnosis.Agent.PresenceStatus == AgentPresenceStatus.WrapUp
+            ? "They stay in wrap-up until the after-call work is completed, and routing offers nothing to an agent in wrap-up."
+            : null;
     }
 
     private static void AddStaleState(List<ToolFinding> findings, AgentAvailabilityDiagnosis diagnosis, string name)

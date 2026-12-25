@@ -47,8 +47,8 @@ public sealed class ExplainAgentNoCallsToolTests
     [Fact]
     public async Task InvokeAsync_WhenTheLastCallEndedButTheAfterCallWorkWasNeverFinished_SaysSo()
     {
-        // Arrange
-        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
+        // Arrange: the call is over, so it takes none of the agent's capacity; what holds them is their wrap-up state.
+        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.WrapUp, QueueId);
         var wrapUp = new Interaction
         {
             ItemId = "int-7",
@@ -57,14 +57,80 @@ public sealed class ExplainAgentNoCallsToolTests
             CreatedUtc = ContactCenterToolHost.Now.AddHours(-5),
             WrapUpStartedUtc = ContactCenterToolHost.Now.AddHours(-5),
         }.RestorePersistedStatus(InteractionStatus.Ended);
-        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent, QueueId), activeCounts: new Dictionary<string, int> { [agent.ItemId] = 1 }, wrapUps: [wrapUp], waiting: 3);
+        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent, QueueId), wrapUps: [wrapUp], waiting: 3);
 
         // Act
         var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "oday ayoub"));
 
         // Assert
         var finding = result.GetProperty("findings").EnumerateArray().First(entry => entry.GetProperty("code").GetString() == "UnfinishedActivity");
+        Assert.Equal("certain", finding.GetProperty("likelihood").GetString());
+        Assert.Contains("routing offers nothing to an agent in wrap-up", finding.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.Contains("after-call work was never completed", finding.GetProperty("summary").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheAgentHoldsOneChatOfThree_SaysTheyCanTakeTwoMoreAndDoesNotBlameIt()
+    {
+        // Arrange: Available, allowed three items at once, and one chat open.
+        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
+        agent.MaxConcurrentInteractions = 3;
+        var chat = new Interaction
+        {
+            ItemId = "int-3",
+            ActivityItemId = "act-3",
+            AgentId = agent.ItemId,
+            Channel = InteractionChannel.Chat,
+            CreatedUtc = ContactCenterToolHost.Now.AddMinutes(-10),
+        }.RestorePersistedStatus(InteractionStatus.Connected);
+        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent, QueueId), activeCounts: new Dictionary<string, int> { [agent.ItemId] = 1 }, active: [chat], waiting: 5);
+
+        // Act
+        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "OdayAyoub"));
+
+        // Assert
+        var finding = result.GetProperty("findings").EnumerateArray().First(entry => entry.GetProperty("code").GetString() == "UnfinishedActivity");
+        Assert.Equal("informational", finding.GetProperty("likelihood").GetString());
+        Assert.Contains("can take 2 more", finding.GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("likelihood").GetString() == "certain");
+        Assert.Contains("nothing blocks them", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.True(result.GetProperty("queues").GetProperty("items")[0].GetProperty("eligibleNow").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData(1, "Chat", AgentPresenceStatus.Busy, false, "certain", "nothing more until an item is finished")]
+    [InlineData(3, "Chat", AgentPresenceStatus.Busy, false, "informational", "can take 2 more")]
+    [InlineData(3, "Voice", AgentPresenceStatus.Busy, false, "certain", "one call at a time")]
+    [InlineData(3, "Voice", AgentPresenceStatus.WrapUp, true, "certain", "agent in wrap-up")]
+    [InlineData(3, "Voice", AgentPresenceStatus.Available, true, "informational", "can take 3 more")]
+    public void Analyze_WhenTheAgentHoldsOneItem_BlamesItOnlyWhenRoutingHoldsThemForIt(
+        int capacity,
+        string channel,
+        AgentPresenceStatus presence,
+        bool awaitingWrapUp,
+        string likelihood,
+        string says)
+    {
+        // Arrange
+        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", presence, "q-a");
+        agent.MaxConcurrentInteractions = capacity;
+        var diagnosis = new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentAvailabilityDiagnosis
+        {
+            Agent = agent,
+            SessionLive = true,
+            HasSession = true,
+            SignedInAnywhere = true,
+        };
+        var open = new AgentOpenWork("int-1", "act-1", awaitingWrapUp ? "Ended" : "Connected", ContactCenterToolHost.Now.AddMinutes(-10), awaitingWrapUp, channel);
+
+        // Act
+        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [open], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), null, null));
+
+        // Assert: the verdict names the open work as a reason only when the finding is certain.
+        var finding = Assert.Single(analysis.Findings, entry => entry.Code == "UnfinishedActivity");
+        Assert.Equal(likelihood, finding.Likelihood);
+        Assert.Contains(says, finding.Summary, StringComparison.Ordinal);
+        Assert.Equal(likelihood == "certain", analysis.Verdict.Contains("unfinished item", StringComparison.Ordinal));
     }
 
     [Fact]

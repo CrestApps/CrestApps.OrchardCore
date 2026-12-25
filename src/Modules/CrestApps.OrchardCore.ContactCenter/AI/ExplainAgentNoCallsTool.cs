@@ -94,12 +94,12 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
 
         foreach (var interaction in await interactions.GetActiveByAgentIdsAsync([agent.ItemId], cancellationToken) ?? [])
         {
-            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, false);
+            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, false, interaction.Channel.ToString());
         }
 
         foreach (var interaction in await interactions.GetPendingWrapUpsByAgentAsync(agent.ItemId, cancellationToken) ?? [])
         {
-            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, true);
+            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, true, interaction.Channel.ToString());
         }
 
         var reservations = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByAgentAsync(agent.ItemId, cancellationToken) ?? [])
