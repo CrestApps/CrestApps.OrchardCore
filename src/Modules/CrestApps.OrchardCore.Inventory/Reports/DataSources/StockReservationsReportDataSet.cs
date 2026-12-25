@@ -48,6 +48,7 @@ public sealed class StockReservationsReportDataSet : IndexedReportDataSet<StockR
             .Identifier(CommerceReportDataSets.Reference(CommerceReportDataSets.OrderSource.Name, CommerceReportDataSets.OrderSource.Orders));
         AddField(nameof(StockReservation.LocationId), S["Location ID"], DataFieldType.Text, record => InventoryReportDataSource.LocationOf(record.LocationId), reservation)
             .Identifier(InventoryReportDataSource.Own(CommerceReportDataSets.InventorySource.Locations));
+        AddField(nameof(StockReservation.Demand), S["Held for"], DataFieldType.Text, record => record.Demand, reservation).Description = S["The record the units are held for instead of an order, as Kind:Id, such as a purchase requisition."].Value;
         AddField(nameof(StockReservation.Status), S["Status"], DataFieldType.Text, record => record.Status, reservation);
         AddField(nameof(StockReservation.Quantity), S["Units"], DataFieldType.Integer, record => record.Quantity, reservation);
         AddField(nameof(StockReservation.ReturnedQuantity), S["Units returned"], DataFieldType.Integer, record => record.ReturnedQuantity, reservation).Description = S["How many of the units sold came back into stock."].Value;

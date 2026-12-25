@@ -155,4 +155,10 @@ public sealed class TicketApprovalStepDefinition
     /// Gets or sets whether the requester's manager (from their staff record) may decide it too.
     /// </summary>
     public bool RequesterManager { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the administrators of the ticket's account (its portal administrators) may decide it too, such
+    /// as a customer's approval of a catalog request.
+    /// </summary>
+    public bool AccountAdministrators { get; set; }
 }

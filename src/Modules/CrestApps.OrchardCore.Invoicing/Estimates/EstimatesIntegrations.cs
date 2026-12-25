@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Workflows;
+using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
@@ -64,6 +65,10 @@ internal static class EstimateWorkflowInput
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
             ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
             ["OpportunityId"] = estimate.OpportunityId,
+            ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
+            ["ApprovalNote"] = estimate.MarginApproval?.Note,
+            ["SignedBy"] = estimate.GetAcceptanceEvidence()?.SignerName,
+            ["DocumentSha256"] = estimate.GetAcceptanceEvidence()?.DocumentSha256,
             ["Conversions"] = estimate.Conversions.Select(conversion => new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["SectionId"] = conversion.SectionId,
@@ -144,6 +149,40 @@ public sealed class EstimateExpiredEvent : InvoiceEventActivity
 }
 
 /// <summary>
+/// Starts when an estimate is submitted for approval of its margin or discount.
+/// </summary>
+public sealed class EstimateApprovalRequestedEvent : InvoiceEventActivity
+{
+    public EstimateApprovalRequestedEvent(IStringLocalizer<EstimateApprovalRequestedEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override string Name => nameof(EstimateApprovalRequestedEvent);
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Estimate Approval Requested"];
+}
+
+/// <summary>
+/// Starts when the approval of an estimate is decided: <c>Workflow.Input.ApprovalStatus</c> is Approved or Rejected.
+/// </summary>
+public sealed class EstimateApprovalDecidedEvent : InvoiceEventActivity
+{
+    public EstimateApprovalDecidedEvent(IStringLocalizer<EstimateApprovalDecidedEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override string Name => nameof(EstimateApprovalDecidedEvent);
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Estimate Approval Decided"];
+}
+
+/// <summary>
 /// Starts when a section of an accepted estimate is turned into another record, such as an agreement:
 /// <c>Workflow.Input.SectionId</c>, <c>Target</c> and <c>TargetRef</c> say which and into what.
 /// </summary>
@@ -184,6 +223,12 @@ internal sealed class EstimateWorkflowObserver : IEstimateObserver
 
     public Task ExpiredAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => TriggerAsync(nameof(EstimateExpiredEvent), estimate);
+
+    public Task ApprovalRequestedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => TriggerAsync(nameof(EstimateApprovalRequestedEvent), estimate);
+
+    public Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => TriggerAsync(nameof(EstimateApprovalDecidedEvent), estimate);
 
     public Task SectionConvertedAsync(Estimate estimate, EstimateConversionRecord conversion, CancellationToken cancellationToken = default)
         => TriggerAsync(nameof(EstimateSectionConvertedEvent), estimate, conversion);
@@ -280,7 +325,11 @@ public sealed class EstimateWorkflowsStartup : StartupBase
         services.AddActivity<EstimateAcceptedEvent, InvoiceEventDisplayDriver<EstimateAcceptedEvent>>();
         services.AddActivity<EstimateDeclinedEvent, InvoiceEventDisplayDriver<EstimateDeclinedEvent>>();
         services.AddActivity<EstimateExpiredEvent, InvoiceEventDisplayDriver<EstimateExpiredEvent>>();
+        services.AddActivity<EstimateApprovalRequestedEvent, InvoiceEventDisplayDriver<EstimateApprovalRequestedEvent>>();
+        services.AddActivity<EstimateApprovalDecidedEvent, InvoiceEventDisplayDriver<EstimateApprovalDecidedEvent>>();
+        services.AddActivity<SubmitEstimateForApprovalTask, EstimateTaskDisplayDriver<SubmitEstimateForApprovalTask>>();
         services.AddActivity<EstimateSectionConvertedEvent, InvoiceEventDisplayDriver<EstimateSectionConvertedEvent>>();
+        services.AddActivity<ConvertEstimateSectionTask, EstimateTaskDisplayDriver<ConvertEstimateSectionTask>>();
     }
 }
 
@@ -295,7 +344,11 @@ public sealed class EstimateWorkflowsRecipesSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<EstimateAcceptedEventSchema>()
             .AddWorkflowActivitySchema<EstimateDeclinedEventSchema>()
             .AddWorkflowActivitySchema<EstimateExpiredEventSchema>()
-            .AddWorkflowActivitySchema<EstimateSectionConvertedEventSchema>();
+            .AddWorkflowActivitySchema<EstimateApprovalRequestedEventSchema>()
+            .AddWorkflowActivitySchema<EstimateApprovalDecidedEventSchema>()
+            .AddWorkflowActivitySchema<SubmitEstimateForApprovalTaskSchema>()
+            .AddWorkflowActivitySchema<EstimateSectionConvertedEventSchema>()
+            .AddWorkflowActivitySchema<ConvertEstimateSectionTaskSchema>();
     }
 }
 
@@ -379,6 +432,58 @@ internal sealed class EstimateExpiredEventSchema : WorkflowActivitySchemaDefinit
         => [];
 }
 
+internal sealed class EstimateApprovalRequestedEventSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "EstimateApprovalRequestedEvent";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Estimate Approval Requested";
+
+    protected override string Description => "Starts when an estimate is submitted for approval of its margin or discount";
+
+    protected override IEnumerable<string> Outcomes => ["Done"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        => [];
+}
+
+internal sealed class EstimateApprovalDecidedEventSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "EstimateApprovalDecidedEvent";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Estimate Approval Decided";
+
+    protected override string Description => "Starts when the approval of an estimate is approved or rejected";
+
+    protected override IEnumerable<string> Outcomes => ["Done"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        => [];
+}
+
+internal sealed class SubmitEstimateForApprovalTaskSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "SubmitEstimateForApprovalTask";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Submit Estimate for Approval";
+
+    protected override string Description => "Submits a draft estimate whose margin or discount crosses a threshold for approval";
+
+    protected override IEnumerable<string> Outcomes => ["Done", "NotFound", "Failed"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        =>
+        [
+            ("EstimateId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the estimate, a Liquid expression such as {{ Workflow.Input.EstimateId }}.")),
+            ("OutputName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name the estimate is written under in the workflow output; empty for Estimate.")),
+        ];
+}
+
 internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySchemaDefinitionBase
 {
     public override string Name => "EstimateSectionConvertedEvent";
@@ -393,6 +498,28 @@ internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySche
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
         => [];
+}
+
+internal sealed class ConvertEstimateSectionTaskSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "ConvertEstimateSectionTask";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Convert Estimate Section";
+
+    protected override string Description => "Turns a section of an accepted estimate into another record, such as an agreement, once";
+
+    protected override IEnumerable<string> Outcomes => ["Done", "NotFound", "Failed"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        =>
+        [
+            ("EstimateId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the estimate, a Liquid expression such as {{ Workflow.Input.EstimateId }}.")),
+            ("SectionId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the section: its heading line's id, or main for the lines before the first heading. Liquid.")),
+            ("Target", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("What to make, such as Agreement; empty for the one the section names. Liquid.")),
+            ("OutputName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name the estimate is written under in the workflow output; empty for Estimate.")),
+        ];
 }
 
 /// <summary>
@@ -506,7 +633,7 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                         [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
-                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled or Invoiced.")),
+                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled, Invoiced or PendingApproval.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
                             .. InvoicingDocumentSchema.GetDocumentMembers(),
                             .. InvoicingDocumentSchema.GetEstimateMembers(),
@@ -537,6 +664,7 @@ public sealed class EstimatesRecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, EstimatesRecipeStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, CrestApps.OrchardCore.Invoicing.Recipes.EstimateApprovalSettingsSchema>();
         services.AddDeploymentStepSchema<EstimatesDeploymentStepSchema>();
     }
 }
@@ -555,7 +683,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
             session,
             authorizationService,
             InvoicingConstants.CollectionName,
-            InvoicingPermissions.ViewInvoices)
+            InvoicingPermissions.ViewEstimates)
     {
         var S = stringLocalizer;
         var estimate = S["Estimate"].Value;
@@ -585,6 +713,55 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField("CreatedUtc", S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
         AddField(nameof(Estimate.SentUtc), S["Sent"], DataFieldType.DateTime, record => record.SentUtc, dates);
         AddField(nameof(Estimate.ClosedUtc), S["Answered or expired"], DataFieldType.DateTime, record => record.ClosedUtc, dates);
+        AddField("SignedUtc", S["Signed"], DataFieldType.DateTime, record => record.GetAcceptanceEvidence()?.SignedUtc, dates);
+
+        CompleteDescription();
+    }
+
+    protected override (string Field, System.Linq.Expressions.Expression<Func<EstimateIndex, DateTime>> Column)? DateColumn
+        => ("CreatedUtc", index => index.CreatedUtc);
+}
+
+/// <summary>
+/// One row per estimate with its revenue, cost, margin and discount (plan M10, L), for people who may see costs
+/// (<see cref="RatesPermissions.ViewCostRates"/>): the average margin of quotes, and quotes needing approval.
+/// </summary>
+public sealed class EstimateMarginsReportDataSet : IndexedReportDataSet<Estimate, EstimateIndex>, IInvoicingReportDataSet
+{
+    /// <summary>
+    /// The data set's name.
+    /// </summary>
+    public const string DataSetName = "EstimateMargins";
+
+    public EstimateMarginsReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<EstimateMarginsReportDataSet> stringLocalizer)
+        : base(
+            new DataSetDescriptor(
+                DataSetName,
+                stringLocalizer["Estimate margins"],
+                stringLocalizer["One row per estimate: what its lines in the offer bring in and cost, its margin and discount, and its approval. Only for people who may see costs."]),
+            session,
+            authorizationService,
+            InvoicingConstants.CollectionName,
+            RatesPermissions.ViewCostRates)
+    {
+        var S = stringLocalizer;
+        var estimate = S["Estimate"].Value;
+        var money = S["Money"].Value;
+
+        AddField(CommerceReportDataSets.ItemIdField, S["Estimate ID"], DataFieldType.Text, record => record.ItemId, estimate).Identifier();
+        AddField(nameof(Estimate.Number), S["Number"], DataFieldType.Text, record => record.Number, estimate);
+        AddField(nameof(Estimate.Status), S["Status"], DataFieldType.Text, record => record.Status, estimate);
+        AddField(nameof(Estimate.OpportunityId), S["Opportunity ID"], DataFieldType.Text, record => record.OpportunityId, estimate).Identifier();
+        AddField("ApprovalStatus", S["Approval"], DataFieldType.Text, record => record.MarginApproval?.Status.ToString(), estimate);
+        AddField(nameof(Estimate.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, money);
+        AddField("Revenue", S["Revenue"], DataFieldType.Decimal, record => DefaultEstimateMarginService.Compute(record).Revenue, money);
+        AddField("Cost", S["Cost"], DataFieldType.Decimal, record => DefaultEstimateMarginService.Compute(record).Cost, money);
+        AddField("Margin", S["Margin"], DataFieldType.Decimal, record => DefaultEstimateMarginService.Compute(record).Margin, money);
+        AddField("MarginPercent", S["Margin (%)"], DataFieldType.Decimal, record => DefaultEstimateMarginService.Compute(record).MarginPercent, money);
+        AddField("DiscountPercent", S["Discount (%)"], DataFieldType.Decimal, record => DefaultEstimateMarginService.Compute(record).DiscountPercent, money);
+        AddField("LinesWithoutCost", S["Lines without a cost"], DataFieldType.Integer, record => DefaultEstimateMarginService.Compute(record).LinesWithoutCost, money);
+        AddField(nameof(Estimate.MonthlyRecurringTotal), S["Recurring each month"], DataFieldType.Decimal, record => record.MonthlyRecurringTotal, money);
+        AddField("CreatedUtc", S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, S["Dates"].Value);
 
         CompleteDescription();
     }
@@ -598,5 +775,8 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
 public sealed class EstimatesDataSourcesStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<IInvoicingReportDataSet, EstimatesReportDataSet>();
+    {
+        services.AddScoped<IInvoicingReportDataSet, EstimatesReportDataSet>();
+        services.AddScoped<IInvoicingReportDataSet, EstimateMarginsReportDataSet>();
+    }
 }

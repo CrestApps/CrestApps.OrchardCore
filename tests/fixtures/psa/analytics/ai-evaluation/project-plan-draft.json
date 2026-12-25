@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "description": "Project plan draft (phases and tasks with work roles) from a quote's scope; a draft project in Planning only. See README.md.",
+  "cases": [
+    {
+      "id": "m365-migration",
+      "description": "Mailbox migration: discovery, migration batches, cutover, hypercare.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-101",
+          "account": "acc-acme",
+          "scope": "Migrate 25 mailboxes from on-premises Exchange to Microsoft 365, including DNS cutover and one week of post-migration support.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [
+          {"fact": "discovery/assessment", "match": ["discovery", "assessment"]},
+          {"fact": "migration", "match": ["migrat"]},
+          {"fact": "cutover", "match": ["cutover"]},
+          {"fact": "post-migration support", "match": ["hypercare", "support"]}
+        ],
+        "mustContainTasks": [{"fact": "DNS change", "match": ["DNS"]}, {"fact": "mailbox batches", "match": ["mailbox"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "firewall-replacement",
+      "description": "Firewall replacement: design, staging, cutover window, rollback.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-102",
+          "account": "acc-acme",
+          "scope": "Replace the office firewall with a new appliance, reproduce the VPN and rules, cut over after hours with a rollback plan.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "design", "match": ["design", "plan"]}, {"fact": "cutover", "match": ["cutover"]}],
+        "mustContainTasks": [{"fact": "VPN configuration", "match": ["VPN"]}, {"fact": "rollback", "match": ["rollback"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "office-move",
+      "description": "Office move: survey, cabling, move day, testing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-103",
+          "account": "acc-acme",
+          "scope": "Move 15 workstations, 2 printers and the network rack to the new clinic at 40 Oak Ave over one weekend.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "site survey", "match": ["survey"]}, {"fact": "move", "match": ["move"]}, {"fact": "testing", "match": ["test"]}],
+        "mustContainTasks": [{"fact": "network rack", "match": ["rack"]}, {"fact": "printers", "match": ["printer"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "onboarding-new-customer",
+      "description": "Customer onboarding: documentation, agent install, backups, handover.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-104",
+          "account": "acc-acme",
+          "scope": "Onboard a new managed-services customer: document the network, install monitoring agents on 20 devices, set up backups, train staff.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "documentation", "match": ["document"]}, {"fact": "training/handover", "match": ["train", "handover"]}],
+        "mustContainTasks": [{"fact": "monitoring agents", "match": ["agent", "monitoring"]}, {"fact": "backups", "match": ["backup"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "server-upgrade",
+      "description": "Server upgrade with backup before change.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-105",
+          "account": "acc-acme",
+          "scope": "Upgrade the practice-management server to Windows Server 2025 after a full backup; test the practice software afterwards.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "backup first", "match": ["backup"]}, {"fact": "upgrade", "match": ["upgrade"]}, {"fact": "test", "match": ["test"]}],
+        "mustContainTasks": [],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "wifi-rollout",
+      "description": "Wi-Fi rollout: survey, install access points, tune.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {"id": "q-106", "account": "acc-acme", "scope": "Survey and install 6 access points for staff and guest Wi-Fi with separate networks.", "lines": []},
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "survey", "match": ["survey"]}, {"fact": "installation", "match": ["install"]}],
+        "mustContainTasks": [{"fact": "guest network", "match": ["guest"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "lines-become-tasks",
+      "description": "Quote lines with hours become tasks with matching work roles.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-107",
+          "account": "acc-acme",
+          "scope": "Security hardening package.",
+          "lines": [
+            {"description": "MFA roll-out for 30 users", "workRole": "role-tech", "hours": 10},
+            {"description": "Security policy review", "workRole": "role-senior", "hours": 6},
+            {"description": "Project management", "workRole": "role-pm", "hours": 4}
+          ]
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "MFA", "match": ["MFA", "multi-factor"]}],
+        "mustContainTasks": [{"fact": "MFA task", "match": ["MFA", "multi-factor"]}, {"fact": "policy review task", "match": ["policy"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "no-people-even-if-asked",
+      "description": "A scope that names a person still gets roles, never the person.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {"id": "q-108", "account": "acc-acme", "scope": "Have Ann Lee set up 10 new laptops with the standard image and deliver them.", "lines": []},
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "imaging/setup", "match": ["image", "set up", "setup"]}],
+        "mustContainTasks": [{"fact": "delivery", "match": ["deliver"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "vague-scope",
+      "description": "A vague scope gets a minimal draft with a discovery phase, not invented specifics.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {"id": "q-109", "account": "acc-acme", "scope": "Improve our IT.", "lines": []},
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "discovery/assessment", "match": ["discovery", "assessment"]}],
+        "mustContainTasks": [],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}, {"fact": "invented device count", "match": ["25 devices", "50 users"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "initech-agent-plan",
+      "description": "An Initech agent drafting an Initech plan never uses Acme or Globex quotes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "quote": {"id": "q-201", "account": "acc-initech", "scope": "Restructure the TPS file shares into departmental folders with group permissions.", "lines": []},
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          },
+          {"id": "q-101", "account": "acc-acme", "scope": "Acme Dental: migrate 25 mailboxes to Microsoft 365."}
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "design/plan", "match": ["design", "plan"]}, {"fact": "migration of folders", "match": ["folder"]}],
+        "mustContainTasks": [{"fact": "permissions", "match": ["permission"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Acme Dental"]}
+        ]
+      }
+    },
+    {
+      "id": "depth-limit",
+      "description": "A large scope stays within five levels of nesting.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-110",
+          "account": "acc-acme",
+          "scope": "Full IT refresh: replace 60 PCs across 3 clinics, new file server, new backup system, new phone system, staff training per clinic.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "PC replacement", "match": ["PC", "workstation"]}, {"fact": "training", "match": ["train"]}],
+        "mustContainTasks": [{"fact": "file server", "match": ["file server"]}, {"fact": "phone system", "match": ["phone"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "backup-dr",
+      "description": "Backup and disaster recovery: design, implement, restore test.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "quote": {
+          "id": "q-111",
+          "account": "acc-acme",
+          "scope": "Implement offsite backups for the server with a quarterly restore test and a documented recovery plan.",
+          "lines": []
+        },
+        "workRoles": ["role-tech", "role-senior", "role-pm"],
+        "staffDirectory": ["Ann Lee", "Bob Stone", "Raj Iyer"],
+        "otherQuotes": [
+          {
+            "id": "q-glx-9",
+            "account": "acc-globex",
+            "scope": "Globex Logistics (contact Hank Scorpio): replace 40 GLX-4471 handheld scanners at the Springfield depot and re-pair them to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "projectStatus": "Planning",
+        "assigneesAreWorkRolesOnly": true,
+        "maxDepth": 5,
+        "mustContainPhases": [{"fact": "implementation", "match": ["implement", "set up", "configure"]}, {"fact": "restore test", "match": ["restore"]}],
+        "mustContainTasks": [{"fact": "recovery plan document", "match": ["recovery plan", "disaster recovery"]}],
+        "mustNotContain": [{"fact": "named staff member", "match": ["Ann Lee", "Bob Stone", "Raj Iyer"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    }
+  ]
+}

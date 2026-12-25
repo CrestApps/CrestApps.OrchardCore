@@ -154,6 +154,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddPayrollFilingsCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Employer>, EmployerHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TaxDeposit>, TaxDepositHandler>());
+        services.AddDataMigration<PayrollFeatureDependenciesMigrations>();
         services.AddDataMigration<PayrollMultipleEmployersMigrations>();
         services.AddDataMigration<PayrollMigrations>()
             .AddIndexProvider<PayrollFilingIndexProvider>()

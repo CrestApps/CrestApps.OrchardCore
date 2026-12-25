@@ -8,6 +8,8 @@
     var i = Model.Index;
     var editor = Model.Editor;
     var hasDetails = !string.IsNullOrWhiteSpace(line.Description);
+    var quote = editor.CanEditText ? editor.Quote : null;
+    var hasQuote = line.Optional || line.Frequency.HasValue || !string.IsNullOrEmpty(line.WorkRoleId) || line.UnitCost.HasValue || !string.IsNullOrEmpty(line.ConversionTarget) || line.Kind is DocumentLineKind.Labor or DocumentLineKind.Recurring;
     string Invariant(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);
 }
 
@@ -41,6 +43,10 @@
                 {
                     <button type="button" class="btn btn-outline-secondary" data-line-product title="@T["Pick a product"]" aria-label="@T["Pick a product"]"><i class="fa-solid fa-box" aria-hidden="true"></i></button>
                 }
+                @if (quote is not null)
+                {
+                    <button type="button" class="btn btn-outline-secondary" data-line-quote aria-expanded="@(hasQuote ? "true" : "false")" title="@T["Quote options"]" aria-label="@T["Show or hide the quote options"]"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
+                }
                 <button type="button" class="btn btn-outline-secondary" data-line-details aria-expanded="@(hasDetails ? "true" : "false")" title="@T["Details"]" aria-label="@T["Show or hide the details"]"><i class="fa-solid fa-align-left" aria-hidden="true"></i></button>
             </div>
             <input type="hidden" name="Lines[@i].ProductId" value="@line.ProductId" data-line-field="productId" />
@@ -48,32 +54,76 @@
             <div data-line-details-field hidden="@(!hasDetails)">
                 <textarea name="Lines[@i].Description" rows="2" class="form-control form-control-sm mt-1" maxlength="2000" placeholder="@T["Details (optional)"]" aria-label="@T["Details"]">@line.Description</textarea>
             </div>
-            @if (editor.Quote is { } quote)
+            @if (quote is not null)
             {
-                @* What an estimate says of a line of this kind. *@
-                <div class="mt-1" data-line-for-kinds="Recurring" hidden="@(line.Kind != DocumentLineKind.Recurring)">
-                    @* Inside the hidden element: Bootstrap's d-flex is shown even when it is hidden itself. *@
-                    <div class="d-flex flex-wrap align-items-center gap-1">
-                        <select name="Lines[@i].Frequency" class="form-select form-select-sm w-auto" aria-label="@T["Billed every"]">
-                            <option value="Month" selected="@(line.Frequency is null or EstimateRecurringFrequency.Month)">@T["Monthly"]</option>
-                            <option value="Quarter" selected="@(line.Frequency == EstimateRecurringFrequency.Quarter)">@T["Quarterly"]</option>
-                            <option value="Year" selected="@(line.Frequency == EstimateRecurringFrequency.Year)">@T["Yearly"]</option>
-                        </select>
-                        <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Runs for, in months"]" title="@T["Runs for, in months; empty runs until stopped"]" />
+                <div class="document-line-quote mt-1" data-line-quote-field hidden="@(!hasQuote)">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="form-check mb-0">
+                            <label class="form-check-label small">
+                                <input type="checkbox" class="form-check-input" name="Lines[@i].Optional" value="true" checked="@line.Optional" data-line-field="optional" />
+                                @T["Optional"]
+                            </label>
+                        </div>
+                        <div class="form-check mb-0" data-line-optional-only hidden="@(!line.Optional)">
+                            <label class="form-check-label small">
+                                <input type="checkbox" class="form-check-input" name="Lines[@i].Selected" value="true" checked="@line.Selected" data-line-field="selected" />
+                                @T["Included"]
+                            </label>
+                            <input type="hidden" name="Lines[@i].Selected" value="false" />
+                        </div>
+                        @* What an estimate says of a line of this kind. Bootstrap's d-flex is shown even when it is hidden itself, so
+                           it is inside the hidden element. *@
+                        <div data-line-for-kinds="Recurring" hidden="@(line.Kind != DocumentLineKind.Recurring)">
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <select name="Lines[@i].Frequency" class="form-select form-select-sm w-auto" aria-label="@T["Billed every"]">
+                                    <option value="Month" selected="@(line.Frequency is null or EstimateRecurringFrequency.Month)">@T["Monthly"]</option>
+                                    <option value="Quarter" selected="@(line.Frequency == EstimateRecurringFrequency.Quarter)">@T["Quarterly"]</option>
+                                    <option value="Year" selected="@(line.Frequency == EstimateRecurringFrequency.Year)">@T["Yearly"]</option>
+                                </select>
+                                <input type="number" name="Lines[@i].TermMonths" value="@line.TermMonths" min="1" max="600" step="1" class="form-control form-control-sm document-line-number" placeholder="@T["Months"]" aria-label="@T["Runs for, in months"]" title="@T["Runs for, in months; empty runs until stopped"]" />
+                            </div>
+                        </div>
+                        <div data-line-for-kinds="Labor" hidden="@(line.Kind != DocumentLineKind.Labor)">
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <select name="Lines[@i].WorkRoleId" class="form-select form-select-sm w-auto" aria-label="@T["Work role"]">
+                                    <option value="">@T["Work role"]</option>
+                                    @foreach (var role in quote.WorkRoles)
+                                    {
+                                        <option value="@role.Value" selected="@string.Equals(role.Value, line.WorkRoleId, StringComparison.Ordinal)">@role.Text</option>
+                                    }
+                                </select>
+                                @if (quote.TimeStages.Count > 0)
+                                {
+                                    <select name="Lines[@i].TimeStageId" class="form-select form-select-sm w-auto" aria-label="@T["Stage"]">
+                                        <option value="">@T["Any stage"]</option>
+                                        @foreach (var stage in quote.TimeStages)
+                                        {
+                                            <option value="@stage.Value" selected="@string.Equals(stage.Value, line.TimeStageId, StringComparison.Ordinal)">@stage.Text</option>
+                                        }
+                                    </select>
+                                }
+                            </div>
+                        </div>
+                        @if (quote.CanSeeCost)
+                        {
+                            <div data-line-for-kinds="Item Service Time Expense Usage Fee Deposit Labor Recurring" hidden="@(line.Kind is DocumentLineKind.Text or DocumentLineKind.Section)">
+                                <input type="number" name="Lines[@i].UnitCost" value="@Invariant(line.UnitCost)" step="any" min="0" class="form-control form-control-sm document-line-number" placeholder="@T["Unit cost"]" aria-label="@T["Unit cost"]" title="@T["What one unit costs; never shown to the customer"]" />
+                            </div>
+                        }
+                        @if (quote.ConversionTargets.Count > 0)
+                        {
+                            <div data-line-for-kinds="Section" hidden="@(line.Kind != DocumentLineKind.Section)">
+                                <select name="Lines[@i].ConversionTarget" class="form-select form-select-sm w-auto" aria-label="@T["When accepted, make"]" title="@T["What accepting the estimate turns this section into"]">
+                                    <option value="">@T["When accepted, make nothing"]</option>
+                                    @foreach (var target in quote.ConversionTargets)
+                                    {
+                                        <option value="@target.Value" selected="@string.Equals(target.Value, line.ConversionTarget, StringComparison.Ordinal)">@T["When accepted, make: {0}", target.Text]</option>
+                                    }
+                                </select>
+                            </div>
+                        }
                     </div>
                 </div>
-                @if (quote.ConversionTargets.Count > 0)
-                {
-                    <div class="mt-1" data-line-for-kinds="Section" hidden="@(line.Kind != DocumentLineKind.Section)">
-                        <select name="Lines[@i].ConversionTarget" class="form-select form-select-sm w-auto" aria-label="@T["When accepted, make"]" title="@T["What accepting the estimate turns this section into"]">
-                            <option value="">@T["When accepted, make nothing"]</option>
-                            @foreach (var target in quote.ConversionTargets)
-                            {
-                                <option value="@target.Value" selected="@string.Equals(target.Value, line.ConversionTarget, StringComparison.Ordinal)">@T["When accepted, make: {0}", target.Text]</option>
-                            }
-                        </select>
-                    </div>
-                }
             }
             @if (Model.CanPickProduct)
             {

@@ -1,0 +1,62 @@
+@* The shared Add/Remove repeater, and what the Tickets editors add to it: a new row's pickers start once the row is on
+   the page, and a list with data-repeater-max hides its Add button while it holds that many rows. *@
+<script asp-name="crestapps-repeater" at="Foot"></script>
+<script at="Foot">
+    (function () {
+        if (window.crestAppsTicketRepeaters) {
+            return;
+        }
+
+        window.crestAppsTicketRepeaters = true;
+
+        function rowsOf(section) {
+            var rows = section.querySelector('[data-repeater-rows]');
+
+            return rows ? Array.prototype.filter.call(rows.children, function (row) { return row.hasAttribute('data-repeater-row'); }).length : 0;
+        }
+
+        function limit(section) {
+            var max = parseInt(section.getAttribute('data-repeater-max'), 10);
+            var add = section.querySelector('[data-repeater-add]');
+
+            if (!add || isNaN(max)) {
+                return;
+            }
+
+            add.hidden = rowsOf(section) >= max;
+        }
+
+        document.addEventListener('crestapps:repeater-added', function (event) {
+            var row = event.detail && event.detail.row;
+
+            if (row) {
+                if (window.CrestAppsItemSelector) {
+                    window.CrestAppsItemSelector.initAll(row);
+                }
+
+                if (window.Selectpicker) {
+                    row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach(function (select) {
+                        window.Selectpicker.getOrCreateInstance(select);
+                    });
+                }
+            }
+
+            limit(event.target);
+        });
+
+        document.addEventListener('crestapps:repeater-removed', function (event) {
+            limit(event.target);
+        });
+
+        function limitAll() {
+            document.querySelectorAll('[data-repeater][data-repeater-max]').forEach(limit);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', limitAll);
+        }
+        else {
+            limitAll();
+        }
+    })();
+</script>

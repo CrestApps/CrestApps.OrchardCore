@@ -1,0 +1,35 @@
+@model ProjectPhaseRowEditor
+
+@*
+    One phase of a project's or a template's Phases card. The card draws the saved rows with it, and the add button's
+    template with the key __KEY__. A new phase can be put inside another once both are saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="hidden" name="@(name)Id" value="@row.Id" />
+        <input name="@(name)Name" value="@row.Name" class="form-control form-control-sm" aria-label="@T["Name"]" />
+    </td>
+    <td>
+        <select name="@(name)ParentPhaseId" class="form-select form-select-sm" aria-label="@T["Inside"]">
+            <option value="">@T["At the top"]</option>
+            @foreach (var other in Model.Editor.Phases.Where(other => !string.IsNullOrEmpty(other.Id) && other.Id != row.Id))
+            {
+                <option value="@other.Id" selected="@(other.Id == row.ParentPhaseId)">@other.Name</option>
+            }
+        </select>
+    </td>
+    <td><input name="@(name)Order" value="@row.Order.ToString(System.Globalization.CultureInfo.InvariantCulture)" type="number" class="form-control form-control-sm" aria-label="@T["Order"]" /></td>
+    <td>
+        <input name="@(name)Completed" value="true" type="checkbox" class="form-check-input" checked="@row.Completed" aria-label="@T["Completed"]" />
+        <input name="@(name)Completed" value="false" type="hidden" />
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

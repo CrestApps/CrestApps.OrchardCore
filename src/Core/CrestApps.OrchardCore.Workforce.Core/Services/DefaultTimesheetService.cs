@@ -259,6 +259,22 @@ internal sealed class DefaultTimesheetService : ITimesheetService
 
         await RaiseAsync(approved, WorkforceEvents.TimesheetApproved, cancellationToken);
 
+        // PSA lane wp08: modules that follow timesheets, such as Time Tracker's approval of the same period.
+        if (approved.Succeeded && approved.Value is { } timesheet)
+        {
+            foreach (var observer in _serviceProvider.GetServices<ITimesheetObserver>())
+            {
+                try
+                {
+                    await observer.ApprovedAsync(timesheet, actor, cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _logger.LogError(exception, "A timesheet observer failed after timesheet '{TimesheetId}' was approved.", timesheet.ItemId);
+                }
+            }
+        }
+
         return approved;
     }
 

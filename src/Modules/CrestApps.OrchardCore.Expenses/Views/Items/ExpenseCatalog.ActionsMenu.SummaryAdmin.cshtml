@@ -1,0 +1,3 @@
+@model ShapeViewModel<string>
+
+<a asp-action="Delete" asp-route-id="@Model.Value" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete it? Expenses already saved keep what they used."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

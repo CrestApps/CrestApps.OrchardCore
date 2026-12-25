@@ -402,6 +402,17 @@ internal sealed class TriageTicketTaskSchema : TicketTaskSchemaBase
     protected override IEnumerable<(string Name, string Description)> Fields => [];
 }
 
+internal sealed class SuggestTicketTriageTaskSchema : TicketTaskSchemaBase
+{
+    public override string Name => nameof(CrestApps.OrchardCore.Tickets.AI.Suggestions.SuggestTicketTriageTask);
+
+    protected override string DisplayText => "Suggest Ticket Triage";
+
+    protected override string Description => "Asks AI Suggestions for the ticket's category, priority and desk; applies them on its own when the desk's confidence threshold allows, and records the suggestion either way";
+
+    protected override IEnumerable<(string Name, string Description)> Fields => [];
+}
+
 internal sealed class NotifyTicketTaskSchema : TicketTaskSchemaBase
 {
     public override string Name => nameof(NotifyTicketTask);

@@ -1,0 +1,27 @@
+@model ShapeViewModel<CapacityProfileRowViewModel>
+@{
+    var profile = Model.Value.Profile;
+    var culture = CultureInfo.CurrentUICulture;
+    var days = string.Join(", ", WeekDays.MondayFirst.Where(profile.WorkDays.Contains).Select(day => culture.DateTimeFormat.GetAbbreviatedDayName(day)));
+}
+
+@switch (profile.Source)
+{
+    case CapacitySourceKind.Contract:
+        <span class="badge ta-badge fw-normal" title="@T["Contract"]"><i class="fa-solid fa-file-signature text-secondary me-1" aria-hidden="true"></i>@(profile.WeeklyMinutes.HasValue ? T["{0} hours a week", CapacityProfileDisplayDriver.Hours(profile.WeeklyMinutes)] : T["{0} hours a day", CapacityProfileDisplayDriver.Hours(profile.MinutesPerDay)])</span>
+        <span class="badge ta-badge fw-normal" title="@T["Work days"]"><i class="fa-solid fa-calendar-week text-secondary me-1" aria-hidden="true"></i>@days</span>
+        break;
+    case CapacitySourceKind.ShiftPattern:
+        <span class="badge ta-badge fw-normal" title="@T["Shift pattern"]"><i class="fa-solid fa-business-time text-secondary me-1" aria-hidden="true"></i>@T.Plural(profile.Shifts.Count, "1 shift in the weekly pattern", "{0} shifts in the weekly pattern")</span>
+        break;
+    case CapacitySourceKind.WorkforceShifts:
+        <span class="badge ta-badge fw-normal" title="@T["Working time"]"><i class="fa-solid fa-user-clock text-secondary me-1" aria-hidden="true"></i>@T["Published shifts"]</span>
+        break;
+    default:
+        <span class="badge ta-badge fw-normal" title="@T["Working time"]"><i class="fa-solid fa-wand-magic-sparkles text-secondary me-1" aria-hidden="true"></i>@T["Shifts, else contract"]</span>
+        break;
+}
+@if (profile.UtilizationTargetPercent is { } target)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Utilization target"]"><i class="fa-solid fa-bullseye text-secondary me-1" aria-hidden="true"></i>@T["{0}% target", target]</span>
+}

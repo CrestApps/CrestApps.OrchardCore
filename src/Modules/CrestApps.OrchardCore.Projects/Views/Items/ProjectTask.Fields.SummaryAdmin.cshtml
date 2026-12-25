@@ -1,0 +1,7 @@
+@model ShapeViewModel<ProjectTask>
+
+@if (Model.Value.IsMilestone)
+{
+    <i class="fa-solid fa-diamond text-warning me-1" title="@T["Milestone"]" aria-hidden="true"></i>
+}
+<a asp-action="Edit" asp-controller="ProjectTasks" asp-route-id="@Model.Value.ItemId"><span class="fw-semibold">@Model.Value.Number</span> @Model.Value.Title</a>

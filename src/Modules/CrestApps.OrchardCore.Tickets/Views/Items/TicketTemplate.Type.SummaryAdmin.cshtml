@@ -1,0 +1,7 @@
+@model ShapeViewModel<TicketTemplate>
+
+<span class="badge ta-badge fw-normal">@Model.Value.TicketType</span>
+@if (Model.Value.Children?.Count > 0)
+{
+    <span class="badge ta-badge fw-normal">@T["Child tickets: {0}", Model.Value.Children.Count]</span>
+}

@@ -1,0 +1,20 @@
+@model ExpenseReportStatus
+
+@switch (Model)
+{
+    case ExpenseReportStatus.Draft:
+        <span class="badge text-bg-secondary">@T["Draft"]</span>
+        break;
+    case ExpenseReportStatus.Submitted:
+        <span class="badge text-bg-info">@T["Submitted"]</span>
+        break;
+    case ExpenseReportStatus.Approved:
+        <span class="badge text-bg-success">@T["Approved"]</span>
+        break;
+    case ExpenseReportStatus.Rejected:
+        <span class="badge text-bg-danger">@T["Rejected"]</span>
+        break;
+    default:
+        <span class="badge text-bg-primary">@T["Reimbursed"]</span>
+        break;
+}

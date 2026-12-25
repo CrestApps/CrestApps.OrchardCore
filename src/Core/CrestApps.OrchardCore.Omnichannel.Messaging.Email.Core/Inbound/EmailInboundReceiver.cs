@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.DeliveryEvents;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Models;
@@ -51,6 +52,8 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
     private readonly IEmailDeliveryEventProcessor _deliveryEvents;
     private readonly IEmailSentMessageFinder _sentMessages;
     private readonly IEmailDeliveryLog _deliveryLog;
+    private readonly IInboundSenderThrottle _senderThrottle;
+    private readonly IEmailQuarantine _quarantine;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -64,6 +67,8 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
     /// <param name="deliveryEvents">The processor bounce reports are handed to, which suppresses the address and marks the email failed.</param>
     /// <param name="sentMessages">Finds a workspace message a bounce report names.</param>
     /// <param name="deliveryLog">The log of every email the site sent, which a bounce report must match.</param>
+    /// <param name="senderThrottle">The throttle that holds back a sender over the address's limit.</param>
+    /// <param name="quarantine">The quarantine held-back email goes to.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public EmailInboundReceiver(
@@ -74,6 +79,8 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
         IEmailDeliveryEventProcessor deliveryEvents,
         IEmailSentMessageFinder sentMessages,
         IEmailDeliveryLog deliveryLog,
+        IInboundSenderThrottle senderThrottle,
+        IEmailQuarantine quarantine,
         IClock clock,
         ILogger<EmailInboundReceiver> logger)
     {
@@ -84,12 +91,21 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
         _deliveryEvents = deliveryEvents;
         _sentMessages = sentMessages;
         _deliveryLog = deliveryLog;
+        _senderThrottle = senderThrottle;
+        _quarantine = quarantine;
         _clock = clock;
         _logger = logger;
     }
 
     /// <inheritdoc/>
-    public async Task<EmailInboundResult> ReceiveAsync(InboundEmail email, string source, bool dispatch = true, CancellationToken cancellationToken = default)
+    public Task<EmailInboundResult> ReceiveAsync(InboundEmail email, string source, bool dispatch = true, CancellationToken cancellationToken = default)
+        => ReceiveCoreAsync(email, source, dispatch, checkSender: true, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EmailInboundResult> ReceiveReleasedAsync(InboundEmail email, string source, CancellationToken cancellationToken = default)
+        => ReceiveCoreAsync(email, source, dispatch: true, checkSender: false, cancellationToken);
+
+    private async Task<EmailInboundResult> ReceiveCoreAsync(InboundEmail email, string source, bool dispatch, bool checkSender, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(email);
 
@@ -143,6 +159,13 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
             }
 
             return EmailInboundResult.Of(EmailInboundStatus.Ignored, "The email was sent by one of the business's own addresses.");
+        }
+
+        // A sender over the address's limit (a loop with another system, an autoresponder, a flood) is held back with its
+        // cause before anything is stored, so it opens no conversation and no ticket until a person releases it.
+        if (checkSender && await QuarantineIfThrottledAsync(email, messageId, endpoint, source, cancellationToken) is { } held)
+        {
+            return held;
         }
 
         var message = await CreateMessageAsync(email, messageId, endpoint, cancellationToken);
@@ -203,6 +226,39 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
         }
 
         return new EmailInboundResult { Status = EmailInboundStatus.Accepted, AddressId = endpoint.ItemId, InboxMessageId = acceptance.MessageId };
+    }
+
+    private async Task<EmailInboundResult> QuarantineIfThrottledAsync(InboundEmail email, string messageId, OmnichannelChannelEndpoint endpoint, string source, CancellationToken cancellationToken)
+    {
+        if (!endpoint.TryGet<EmailAddressSettings>(out var settings) || settings.InboundThrottle?.IsEnabled != true)
+        {
+            return null;
+        }
+
+        var decision = await _senderThrottle.CheckAsync(endpoint, settings, email.From.Address, cancellationToken);
+
+        if (!decision.IsThrottled)
+        {
+            return null;
+        }
+
+        var item = await _quarantine.QuarantineAsync(
+            EmailQuarantinePayload.Create(
+                email,
+                messageId,
+                endpoint,
+                source,
+                EmailQuarantineCauses.SenderThrottled,
+                $"{decision.Count} emails in {decision.WindowMinutes} minutes; the address allows {decision.MaxMessages}."),
+            cancellationToken);
+
+        return new EmailInboundResult
+        {
+            Status = EmailInboundStatus.Quarantined,
+            AddressId = endpoint.ItemId,
+            Reason = "The sender sent more emails than the address allows in its window; the email is quarantined.",
+            QuarantineItemId = item.ItemId,
+        };
     }
 
     private async Task<OmnichannelChannelEndpoint> FindRecipientAddressAsync(InboundEmail email, CancellationToken cancellationToken)
@@ -271,6 +327,7 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
                 .Distinct(StringComparer.Ordinal)
                 .ToList(),
             IsAutoGenerated = EmailAutoGeneratedDetector.IsAutoGenerated(email),
+            IsFromDomainAuthenticated = email.IsFromDomainAuthenticated,
         });
 
         // An out-of-office or other machine-sent email is shown as automatic in the thread, like an auto-reply we send.

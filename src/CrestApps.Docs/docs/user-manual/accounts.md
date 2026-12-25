@@ -80,7 +80,7 @@ The account's editor lists its members on its **Members** tab, with their e-mail
 
 You need **Manage the users who sign in for accounts** to see the card and the tab, and you can only add people to, or take them out of, accounts you may edit.
 
-Your site may put every admin of an account in a role of its own, so the site's settings treat them apart, such as requiring them to sign in with a second factor. Your administrator names that role in the site's configuration. You don't add people to it yourself: a person is put in it when they become an admin of an account, and taken out when they no longer are.
+Your site may put every admin of an account in a role of its own, so the site's settings treat them apart, such as requiring them to sign in with a second factor. Your administrator names that role in the site's configuration; a site set up with the PSA uses its **Portal Administrator** role. You don't add people to it yourself: a person is put in it when they become an admin of an account, and taken out when they no longer are.
 
 ## Inviting people to an account
 

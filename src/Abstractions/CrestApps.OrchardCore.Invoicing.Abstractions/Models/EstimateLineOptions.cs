@@ -1,15 +1,55 @@
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
-/// What a line of an estimate adds to a document line: how often a recurring line is billed, and for a
-/// section heading, what accepting turns the section into. Invoices never carry it.
+/// What a line of an estimate adds to a document line: whether the customer may leave it out, how often a
+/// recurring line is billed, the work role and stage a labor line is priced for, what one unit costs, and for a section
+/// heading, what accepting turns the section into. Invoices never carry it.
 /// </summary>
 public sealed class EstimateLineOptions
 {
     /// <summary>
+    /// Gets or sets whether the customer may leave the line out. On a section heading, the whole section is optional.
+    /// </summary>
+    public bool Optional { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether an optional line, or an optional section, is in the offer. A line that is not optional is
+    /// always in it.
+    /// </summary>
+    public bool Selected { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets how often a <see cref="DocumentLineKind.Recurring"/> line is billed, and for how long.
     /// </summary>
     public EstimateRecurrence Recurrence { get; set; }
+
+    /// <summary>
+    /// Gets or sets the work role a <see cref="DocumentLineKind.Labor"/> line is priced for.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the Time Tracker stage a <see cref="DocumentLineKind.Labor"/> line is priced for, or
+    /// <see langword="null"/> for none.
+    /// </summary>
+    public string TimeStageId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price the rate cards gave one hour of a labor line when it was last priced. A typed price other
+    /// than it overrides the rate cards.
+    /// </summary>
+    public decimal? RatedUnitPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rate card the price came from, when the rate cards priced the line.
+    /// </summary>
+    public string RateCardId { get; set; }
+
+    /// <summary>
+    /// Gets or sets what one unit costs the business, in the estimate's currency, kept to work out the margin. Never shown
+    /// to the customer.
+    /// </summary>
+    public decimal? UnitCost { get; set; }
 
     /// <summary>
     /// Gets or sets, on a section heading, the name of the conversion target accepting turns the section into, such as

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<KnowledgeArticleReviewDueEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Knowledge Article Review Due"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when an article is due for review and its owner was reminded. Input: ContentItemId, Title, OwnerId and ReviewDate."]</p>

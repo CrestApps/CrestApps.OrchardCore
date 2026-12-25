@@ -1,0 +1,7 @@
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RmmDevicesSyncedEvent>
+
+<header><h4><i class="fa-solid fa-display" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["RMM Devices Synced"])</h4></header>
+<p class="hint">@T["Starts when a connection's devices were synced. Input: ConnectionId, Name, Devices, Unmapped and Error."]</p>

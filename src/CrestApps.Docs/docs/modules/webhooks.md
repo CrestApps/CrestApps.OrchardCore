@@ -184,7 +184,13 @@ Center outbox and the outreach engine use: one worker owns a delivery at a time 
 whose lease expired cannot settle the delivery any more.
 
 Completed deliveries are kept for at least seven days as idempotency tombstones, so a redelivery within that window is
-still recognized. When Contact Center is enabled, its retention policy also purges completed and dead-lettered
+still recognized.
+
+A replay after the tombstone is gone would be accepted again, so an endpoint whose provider signs the time of the event
+passes it as `ProviderWebhookInboxDelivery.OccurredUtc`. The inbox then refuses the delivery as `Stale`, storing
+nothing, when the event is older than `ProviderWebhookInboxOptions.MaxDeliveryAgeHours` (72 by default, and never more
+than the tombstone window) or more than `MaxClockSkewMinutes` (5 by default) ahead of the clock. The endpoint answers
+so the provider stops sending it; Accounting Sync and RMM answer 400. A delivery without a time is accepted as before. When Contact Center is enabled, its retention policy also purges completed and dead-lettered
 deliveries, and its `WebhookInboxMessageRetentionDays` setting sets how long completed ones are kept.
 
 The feature ID is still `CrestApps.OrchardCore.ContactCenter.ProviderInbox`, the ID it was released with inside

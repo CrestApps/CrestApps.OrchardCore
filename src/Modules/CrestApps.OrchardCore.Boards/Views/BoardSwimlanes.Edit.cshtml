@@ -1,0 +1,11 @@
+@model BoardViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="SwimlaneField" class="ocat-label">@T["Group cards by"]</label>
+    <div class="ocat-end">
+        <select asp-for="SwimlaneField" asp-items="Model.SwimlaneFields" class="form-select">
+            <option value="">@T["Nothing (one row)"]</option>
+        </select>
+        <span class="hint">@T["Each column lists its cards under a heading for each value, such as each assignee. Moving a card between columns never changes the value."]</span>
+    </div>
+</div>

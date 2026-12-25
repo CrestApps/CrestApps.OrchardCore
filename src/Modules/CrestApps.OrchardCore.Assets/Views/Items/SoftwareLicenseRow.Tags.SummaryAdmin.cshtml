@@ -1,0 +1,31 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model ShapeViewModel<SoftwareLicenseRow>
+
+@{
+    var license = Model.Value.License;
+    var culture = CultureInfo.CurrentCulture;
+}
+@if (!string.IsNullOrEmpty(license.Publisher))
+{
+    <span class="badge ta-badge fw-normal">@license.Publisher</span>
+}
+<span class="badge ta-badge fw-normal">@(license.Seats > 0 ? T["{0} of {1} seats used", license.AssetIds.Count, license.Seats] : T["Installed on {0}", license.AssetIds.Count])</span>
+@if (!string.IsNullOrEmpty(Model.Value.AccountName))
+{
+    <span class="badge ta-badge fw-normal">@Model.Value.AccountName</span>
+}
+@if (license.ExpiresOn is { } expires)
+{
+    if (expires < Model.Value.Today)
+    {
+        <span class="badge text-bg-danger fw-normal">@T["Expired {0}", expires.ToString("d", culture)]</span>
+    }
+    else if (expires <= Model.Value.Today.AddDays(Model.Value.LeadDays))
+    {
+        <span class="badge text-bg-warning fw-normal">@T["Expires {0}", expires.ToString("d", culture)]</span>
+    }
+    else
+    {
+        <span class="badge ta-badge fw-normal">@T["Until {0}", expires.ToString("d", culture)]</span>
+    }
+}

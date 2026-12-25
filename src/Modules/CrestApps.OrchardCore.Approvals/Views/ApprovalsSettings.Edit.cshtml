@@ -1,0 +1,19 @@
+@model ApprovalsSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SendDecisionLinks" type="checkbox" class="form-check-input" />
+            <label asp-for="SendDecisionLinks" class="form-check-label">@T["Send approve and reject links"]</label>
+            <span class="hint dashed">@T["The notice that asks an approver to decide carries two links, each made for that approver and used once. Opening one asks to confirm; the decision keeps every rule of the policy. An approval type can require the approver to be signed in."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DecisionLinkHours">
+    <label asp-for="DecisionLinkHours" class="ocat-label">@T["Links work for (hours)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DecisionLinkHours" type="number" min="1" max="720" class="form-control" />
+        <span asp-validation-for="DecisionLinkHours" class="text-danger"></span>
+        <span class="hint">@T["After this many hours a link no longer decides; the approver opens the request instead."]</span>
+    </div>
+</div>

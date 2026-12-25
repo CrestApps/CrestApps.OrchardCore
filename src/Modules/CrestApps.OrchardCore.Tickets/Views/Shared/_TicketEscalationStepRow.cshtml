@@ -1,0 +1,109 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using CrestApps.OrchardCore.Tickets.Models
+@model TicketEscalationStepRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var id = Html.GenerateIdFromName(name);
+    var step = Model.Row;
+}
+
+<div class="border rounded p-2 mb-3" data-repeater-row>
+    <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+    <input type="hidden" name="@(name)Id" value="@step.Id" />
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <h3 class="fs-6 mb-0">@T["Step"]</h3>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@(id)Name" class="ocat-label">@T["Name"]</label>
+        <div class="ocat-end">
+            <input type="text" id="@(id)Name" name="@(name)Name" value="@step.Name" class="form-control" placeholder="@T["Such as 'Tell the team lead'"]" />
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@(id)Trigger" class="ocat-label">@T["Runs when"]</label>
+        <div class="ocat-end">
+            <select id="@(id)Trigger" name="@(name)Trigger" class="form-select">
+                <option value="@TicketEscalationTrigger.Warning" selected="@(step.Trigger == TicketEscalationTrigger.Warning)">@T["A target reaches its warning point"]</option>
+                <option value="@TicketEscalationTrigger.Breach" selected="@(step.Trigger == TicketEscalationTrigger.Breach)">@T["A target is missed"]</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@(id)Metric" class="ocat-label">@T["Target"]</label>
+        <div class="ocat-end">
+            <select id="@(id)Metric" name="@(name)Metric" class="form-select">
+                <option value="">@T["Any target"]</option>
+                @foreach (var metric in Model.Editor.Metrics)
+                {
+                    <option value="@metric.Value" selected="@(metric.Value == step.Metric)">@metric.Text</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" id="@(id)NotifyTeamLead" name="@(name)NotifyTeamLead" value="true" checked="@step.NotifyTeamLead" class="form-check-input" />
+                <input type="hidden" name="@(name)NotifyTeamLead" value="false" />
+                <label for="@(id)NotifyTeamLead" class="form-check-label">@T["Tell the team lead"]</label>
+                <span class="hint dashed">@T["The leads and managers of the ticket's team."]</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@Html.GenerateIdFromName(name + "NotifyUserIds")" class="ocat-label">@T["Tell these users"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("UserPicker", new
+            {
+                name = name + "NotifyUserIds",
+                selectedValues = step.NotifyUserIds,
+                valueType = "userId",
+                multiple = true,
+                buttonText = T["Choose users"].Value,
+                searchPlaceholder = T["Search users"].Value,
+            })
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@(id)NotifyRoles" class="ocat-label">@T["Tell these roles"]</label>
+        <div class="ocat-end">
+            <select id="@(id)NotifyRoles" name="@(name)NotifyRoles" class="form-select selectpicker" multiple data-live-search="true" title="@T["No role"]">
+                @foreach (var role in Model.Editor.Roles)
+                {
+                    <option value="@role" selected="@((step.NotifyRoles ?? []).Contains(role, StringComparer.OrdinalIgnoreCase))">@role</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label for="@Html.GenerateIdFromName(name + "ReassignTeamId")" class="ocat-label">@T["Move to team"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("TeamPicker", new { name = name + "ReassignTeamId", selectedValues = string.IsNullOrEmpty(step.ReassignTeamId) ? Array.Empty<string>() : new[] { step.ReassignTeamId } })
+            <span class="hint">@T["The ticket moves to the team, unassigned, for that team to take. Empty keeps the team."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" id="@(id)RaisePriority" name="@(name)RaisePriority" value="true" checked="@step.RaisePriority" class="form-check-input" />
+                <input type="hidden" name="@(name)RaisePriority" value="false" />
+                <label for="@(id)RaisePriority" class="form-check-label">@T["Raise the priority"]</label>
+                <span class="hint dashed">@T["To the next higher priority, by rank."]</span>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" id="@(id)RaiseLevel" name="@(name)RaiseLevel" value="true" checked="@step.RaiseLevel" class="form-check-input" />
+                <input type="hidden" name="@(name)RaiseLevel" value="false" />
+                <label for="@(id)RaiseLevel" class="form-check-label">@T["Raise the escalation level"]</label>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,10 +1,10 @@
 using System.Text.Json;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Webhooks;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Modules;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
@@ -61,6 +61,20 @@ public sealed class EmailInboundInboxHandler : IProviderWebhookInboxHandler
             Message = message,
         };
 
-        await _eventHandlers.InvokeAsync((handler, evt) => handler.HandleAsync(evt), omnichannelEvent, _logger);
+        // A handler that fails fails the delivery: the inbox cancels this scope's session (the email is not stored) and
+        // tries the email again later, as IEmailInboundConsumer promises, instead of logging the failure and losing it.
+        foreach (var handler in _eventHandlers)
+        {
+            try
+            {
+                await handler.HandleAsync(omnichannelEvent, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Handling the inbound email '{MessageId}' failed in '{Handler}'; the inbox tries it again.", message.ProviderMessageId.SanitizeLogValue(), handler.GetType().Name);
+
+                throw;
+            }
+        }
     }
 }

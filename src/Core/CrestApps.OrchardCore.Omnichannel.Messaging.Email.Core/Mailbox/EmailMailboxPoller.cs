@@ -2,9 +2,11 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
@@ -19,12 +21,18 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 /// </summary>
 public sealed class EmailMailboxPoller : IEmailMailboxPoller
 {
+    /// <summary>
+    /// How often a mailbox a provider pushes notifications for is read when no notification came, in case one was lost.
+    /// </summary>
+    public static readonly TimeSpan PushFallbackInterval = TimeSpan.FromMinutes(5);
+
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan _maxBackoff = TimeSpan.FromHours(1);
 
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
     private readonly ICatalog<EmailMailboxSyncState> _syncStates;
     private readonly IEmailMailboxReader _reader;
+    private readonly IEnumerable<IEmailInboundSource> _sources;
     private readonly IDistributedLock _distributedLock;
     private readonly IShellHost _shellHost;
     private readonly ShellSettings _shellSettings;
@@ -42,6 +50,7 @@ public sealed class EmailMailboxPoller : IEmailMailboxPoller
     /// <param name="shellSettings">The tenant's shell settings.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="sources">The provider API sources (Microsoft Graph, Gmail), when their features are on.</param>
     public EmailMailboxPoller(
         IOmnichannelChannelEndpointManager endpointManager,
         ICatalog<EmailMailboxSyncState> syncStates,
@@ -50,11 +59,13 @@ public sealed class EmailMailboxPoller : IEmailMailboxPoller
         IShellHost shellHost,
         ShellSettings shellSettings,
         IClock clock,
-        ILogger<EmailMailboxPoller> logger)
+        ILogger<EmailMailboxPoller> logger,
+        IEnumerable<IEmailInboundSource> sources)
     {
         _endpointManager = endpointManager;
         _syncStates = syncStates;
         _reader = reader;
+        _sources = sources;
         _distributedLock = distributedLock;
         _shellHost = shellHost;
         _shellSettings = shellSettings;
@@ -71,47 +82,106 @@ public sealed class EmailMailboxPoller : IEmailMailboxPoller
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!address.HasCapability(OmnichannelConstants.Channels.Email) ||
-                !address.TryGet<EmailAddressSettings>(out var settings) ||
-                settings.InboundMode != EmailInboundMode.Mailbox ||
-                settings.Mailbox?.Server?.IsConfigured != true)
-            {
-                continue;
-            }
-
-            var state = await _syncStates.FindByIdAsync(address.ItemId, cancellationToken);
-
-            if (state is not null && !IsDue(state, _clock.UtcNow))
-            {
-                continue;
-            }
-
-            var (locker, locked) = await _distributedLock.TryAcquireLockAsync($"EmailMailbox:{address.ItemId}", TimeSpan.Zero, _lockExpiration);
-
-            if (!locked)
-            {
-                // Another node is reading this mailbox right now.
-                continue;
-            }
-
-            await using (locker)
-            {
-                try
-                {
-                    var result = await _reader.ReadAsync(address, settings, cancellationToken);
-
-                    received += result.Received;
-
-                    await EmailInboxBackgroundDispatch.DispatchAsync(_shellHost, _shellSettings, result.InboxMessageIds);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    _logger.LogError(ex, "Reading the mailbox of email address '{AddressId}' failed unexpectedly.", address.ItemId.SanitizeLogValue());
-                }
-            }
+            received += await ReadIfDueAsync(address, force: false, cancellationToken);
         }
 
         return received;
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> ReadAddressAsync(string addressId, CancellationToken cancellationToken = default)
+    {
+        var address = string.IsNullOrEmpty(addressId) ? null : await _endpointManager.FindByIdAsync(addressId, cancellationToken);
+
+        return address is null ? 0 : await ReadIfDueAsync(address, force: true, cancellationToken);
+    }
+
+    private async Task<int> ReadIfDueAsync(OmnichannelChannelEndpoint address, bool force, CancellationToken cancellationToken)
+    {
+        if (!address.HasCapability(OmnichannelConstants.Channels.Email) || !address.TryGet<EmailAddressSettings>(out var settings))
+        {
+            return 0;
+        }
+
+        var source = settings.InboundMode == EmailInboundMode.Mailbox
+            ? null
+            : _sources.FirstOrDefault(candidate => candidate.Mode == settings.InboundMode);
+
+        if (source is null && (settings.InboundMode != EmailInboundMode.Mailbox || settings.Mailbox?.Server?.IsConfigured != true))
+        {
+            return 0;
+        }
+
+        var state = await _syncStates.FindByIdAsync(address.ItemId, cancellationToken);
+        var now = _clock.UtcNow;
+
+        if (state is not null && !IsDue(state, now))
+        {
+            return 0;
+        }
+
+        // A push source is read when its provider says mail arrived, and every few minutes besides, in case a
+        // notification was lost.
+        if (source is not null && !force && state?.LastSucceededUtc is { } last && now - last < PushFallbackInterval)
+        {
+            return 0;
+        }
+
+        // A mailbox read with an OAuth sign-in that stopped working stays off until someone signs in again; asking the
+        // provider every minute would only be refused again.
+        if (state?.OAuthDisabledUtc is not null && (source is not null || settings.OAuth is { IsConnected: true, UseForImap: true }))
+        {
+            return 0;
+        }
+
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync($"EmailMailbox:{address.ItemId}", TimeSpan.Zero, _lockExpiration);
+
+        if (!locked)
+        {
+            // Another node is reading this mailbox right now.
+            return 0;
+        }
+
+        await using (locker)
+        {
+            try
+            {
+                EmailMailboxReadResult result;
+
+                if (source is null)
+                {
+                    result = await _reader.ReadAsync(address, settings, cancellationToken);
+                }
+                else
+                {
+                    // Read again under the lock: another node may have moved the cursor since.
+                    var existing = await _syncStates.FindByIdAsync(address.ItemId, cancellationToken);
+                    var current = existing ?? new EmailMailboxSyncState { ItemId = address.ItemId };
+
+                    await source.EnsureSubscriptionAsync(address, settings, current, cancellationToken);
+                    result = await source.ReadAsync(address, settings, current, cancellationToken);
+
+                    if (existing is null)
+                    {
+                        await _syncStates.CreateAsync(current, cancellationToken);
+                    }
+                    else
+                    {
+                        await _syncStates.UpdateAsync(current, cancellationToken);
+                    }
+                }
+
+                await EmailInboxBackgroundDispatch.DispatchAsync(_shellHost, _shellSettings, result.InboxMessageIds);
+
+                return result.Received;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Reading the mailbox of email address '{AddressId}' failed unexpectedly.", address.ItemId.SanitizeLogValue());
+
+                return 0;
+            }
+        }
     }
 
     /// <summary>

@@ -1,0 +1,27 @@
+@{
+    var filter = (AllocationListViewModel)Model.ViewModel;
+    var formId = (string)Model.FormId;
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select id="allocations-status" name="Status" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Status"]" data-dropdown-align-right="auto" aria-label="@T["Status"]" onchange="this.form.submit()">
+        <option value="" selected="@(filter.Status is null)">@T["Any status"]</option>
+        <option value="@AllocationStatus.Active" selected="@(filter.Status == AllocationStatus.Active)">@T["Booking time"]</option>
+        <option value="@AllocationStatus.Released" selected="@(filter.Status == AllocationStatus.Released)">@T["Released"]</option>
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="allocations-kind" name="Kind" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Kind"]" data-dropdown-align-right="auto" aria-label="@T["Kind"]" onchange="this.form.submit()">
+        <option value="" selected="@(filter.Kind is null)">@T["Tentative and confirmed"]</option>
+        <option value="@AllocationKind.Soft" selected="@(filter.Kind == AllocationKind.Soft)">@T["Tentative"]</option>
+        <option value="@AllocationKind.Hard" selected="@(filter.Kind == AllocationKind.Hard)">@T["Confirmed"]</option>
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="allocations-conflicts" name="Conflicts" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Show"]" data-dropdown-align-right="auto" aria-label="@T["Show"]" onchange="this.form.submit()">
+        <option value="false" selected="@(!filter.Conflicts)">@T["All"]</option>
+        <option value="true" selected="@filter.Conflicts">@T["Over capacity"]</option>
+    </select>
+</div>

@@ -13,7 +13,7 @@
     <div class="ocat-end">
         @* Each skill is drawn like an Orchard bag-part item: a collapsible card whose header names the skill, with the
            delete (trash) button on its right. *@
-        <div data-repeater data-repeater-prefix="@skillsPrefix">
+        <div data-repeater>
             <div data-repeater-rows>
                 @for (var i = 0; i < Model.SkillProficiencies.Count; i++)
                 {
@@ -114,4 +114,4 @@
     </div>
 </div>
 
-@await Html.PartialAsync("_ContactCenterRepeaterScript")
+<script asp-name="crestapps-repeater" at="Foot"></script>

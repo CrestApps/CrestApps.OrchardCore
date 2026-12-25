@@ -1,0 +1,49 @@
+@model AccountRateCardsViewModel
+@using CrestApps.OrchardCore.Rates.Models
+
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h2 class="h6 mb-0 me-auto">@T["Rate cards"] <span class="badge text-bg-secondary fw-normal">@Model.Cards.Count</span></h2>
+            @if (Model.CanManage)
+            {
+                <a class="btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Rates" asp-controller="RateCards" asp-action="Create" asp-route-accountId="@Model.AccountId">@T["Add rate card"]</a>
+            }
+        </div>
+        @if (Model.Cards.Count == 0)
+        {
+            <p class="small text-muted mb-0">@T["No rate card for this account: work is billed at the default card's rates."]</p>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var card in Model.Cards)
+                {
+                    var status = card.Status switch
+                    {
+                        RateCardStatus.Active => T["Active"],
+                        RateCardStatus.Retired => T["Retired"],
+                        _ => T["Draft"],
+                    };
+                    <div class="list-group-item d-flex flex-wrap gap-2 align-items-center px-0">
+                        @if (Model.CanManage)
+                        {
+                            <a class="fw-semibold me-auto" asp-area="CrestApps.OrchardCore.Rates" asp-controller="RateCards" asp-action="Edit" asp-route-id="@card.ItemId">@card.Name</a>
+                        }
+                        else
+                        {
+                            <span class="fw-semibold me-auto">@card.Name</span>
+                        }
+                        <span class="badge text-bg-light border">@card.Currency</span>
+                        <span class="badge @(card.Status == RateCardStatus.Active ? "text-bg-success" : "text-bg-light border")">@status</span>
+                        <span class="small text-muted">@card.EffectiveFrom.ToString("d", culture)@(card.EffectiveTo is { } end ? " – " + end.ToString("d", culture) : null)</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

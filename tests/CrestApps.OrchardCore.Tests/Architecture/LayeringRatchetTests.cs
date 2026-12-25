@@ -259,6 +259,13 @@ public sealed class LayeringRatchetTests
     // The test project copies the modules it references next to itself; a module it does not reference is read from its
     // own build output. The test project builds those too, in the same configuration, without referencing them.
     private static string FindModuleAssembly(string module)
+        => FindBuiltAssembly("Modules", module);
+
+    /// <summary>
+    /// Finds the built assembly of a project under <c>src/{layer}</c> (Modules or Themes): next to the tests when they
+    /// reference it, else in the project's own build output of the same configuration. Null when it was not built.
+    /// </summary>
+    internal static string FindBuiltAssembly(string layer, string module)
     {
         var baseDirectory = AppContext.BaseDirectory;
         var candidate = Path.Combine(baseDirectory, module + ".dll");
@@ -276,7 +283,7 @@ public sealed class LayeringRatchetTests
             return null;
         }
 
-        candidate = Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), "src", "Modules", module, "bin", configuration.Name, targetFramework.Name, module + ".dll");
+        candidate = Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), "src", layer, module, "bin", configuration.Name, targetFramework.Name, module + ".dll");
 
         return File.Exists(candidate) ? candidate : null;
     }

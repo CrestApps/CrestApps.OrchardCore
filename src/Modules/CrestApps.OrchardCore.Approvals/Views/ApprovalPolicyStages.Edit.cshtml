@@ -3,9 +3,10 @@
 @model ApprovalPolicyViewModel
 
 @*
-    The stages and their approver rules in use, with buttons to add and remove them. The lists bind through MVC's
-    ".Index" convention (each stage and rule posts its own key), so a removed row leaves no gap to renumber. New rows
-    come from the templates at the end, with __stage__ and __rule__ replaced by fresh keys.
+    The stages and their approver rules in use, added and removed with the shared repeater (a stage's rules are a
+    repeater of their own). The lists bind through MVC's ".Index" convention, so a removed row leaves no gap to renumber.
+    A new stage's rule template carries __RULEKEY__, so adding the stage (which gives __KEY__ the stage's key) leaves it
+    alone; the script below hands it the repeater's own key once the stage is on the page.
 *@
 @{
     var stagesName = Html.NameFor(m => m.Stages).ToString();
@@ -18,7 +19,7 @@
         var ruleId = $"{stagesId}_{stageKey}_Approvers_{ruleKey}";
         var builder = new HtmlContentBuilder();
 
-        builder.AppendHtml($"<div class=\"ocat-wrapper\" data-approver-rule><input type=\"hidden\" name=\"{stagesName}[{stageKey}].Approvers.Index\" value=\"{ruleKey}\" />");
+        builder.AppendHtml($"<div class=\"ocat-wrapper\" data-approver-rule data-repeater-row><input type=\"hidden\" name=\"{stagesName}[{stageKey}].Approvers.Index\" value=\"{ruleKey}\" />");
         builder.AppendHtml($"<label class=\"ocat-label\" for=\"{ruleId}_Kind\">").Append(T["Who decides"].Value).AppendHtml("</label>");
         builder.AppendHtml("<div class=\"ocat-end\"><div class=\"row g-2 align-items-start\"><div class=\"col-md-5\">");
         builder.AppendHtml($"<select id=\"{ruleId}_Kind\" name=\"{ruleName}.Kind\" class=\"form-select\" data-approver-rule-kind>");
@@ -48,34 +49,39 @@
             builder.AppendHtml("</div>");
         }
 
+        builder.AppendHtml($"<div class=\"mt-2\"><label class=\"form-label small\" for=\"{ruleId}_MinimumApprovals\">").Append(T["At least this many of them"].Value).AppendHtml("</label>");
+        builder.AppendHtml($"<input id=\"{ruleId}_MinimumApprovals\" name=\"{ruleName}.MinimumApprovals\" type=\"number\" min=\"1\" max=\"10\" class=\"form-control form-control-sm w-auto\" value=\"").Append(rule.MinimumApprovals?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).AppendHtml("\" />");
+        builder.AppendHtml("<span class=\"hint\">").Append(T["Optional: how many of the people this rule names must approve, such as two members of the team, whatever the stage needs."].Value).AppendHtml("</span></div>");
         builder.AppendHtml("</div><div class=\"col-md-1 text-end\">");
-        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-approver-rule-remove title=\"").Append(T["Remove this rule"].Value).AppendHtml("\" aria-label=\"").Append(T["Remove this rule"].Value).AppendHtml("\"><i class=\"fa-solid fa-trash\" aria-hidden=\"true\"></i></button>");
+        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-repeater-remove title=\"").Append(T["Remove this rule"].Value).AppendHtml("\" aria-label=\"").Append(T["Remove this rule"].Value).AppendHtml("\"><i class=\"fa-solid fa-trash\" aria-hidden=\"true\"></i></button>");
         builder.AppendHtml("</div></div></div></div>");
 
         return builder;
     }
 
-    async Task<IHtmlContent> StageAsync(string stageKey, int number, ApprovalStageViewModel stage)
+    async Task<IHtmlContent> StageAsync(string stageKey, int number, ApprovalStageViewModel stage, string ruleToken)
     {
         var stageName = $"{stagesName}[{stageKey}]";
         var stageId = $"{stagesId}_{stageKey}";
         var builder = new HtmlContentBuilder();
 
-        builder.AppendHtml($"<div class=\"border rounded mb-3\" data-approval-stage=\"{stageKey}\"><input type=\"hidden\" name=\"{stagesName}.Index\" value=\"{stageKey}\" />");
+        builder.AppendHtml($"<div class=\"border rounded mb-3\" data-approval-stage=\"{stageKey}\" data-repeater-row><input type=\"hidden\" name=\"{stagesName}.Index\" value=\"{stageKey}\" />");
         builder.AppendHtml("<div class=\"border-bottom bg-body-tertiary px-3 py-2 d-flex align-items-center\"><span class=\"flex-grow-1\" data-approval-stage-number>").AppendHtml(T["Stage {0}", number]).AppendHtml("</span>");
-        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-approval-stage-remove>").Append(T["Remove stage"].Value).AppendHtml("</button></div>");
+        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-repeater-remove>").Append(T["Remove stage"].Value).AppendHtml("</button></div>");
         builder.AppendHtml("<div class=\"p-3\">");
         builder.AppendHtml($"<div class=\"ocat-limited-wrapper\"><label class=\"ocat-label\" for=\"{stageId}_Title\">").Append(T["Title"].Value).AppendHtml("</label><div class=\"ocat-limited\">");
         builder.AppendHtml($"<input id=\"{stageId}_Title\" name=\"{stageName}.Title\" class=\"form-control\" placeholder=\"").Append(T["Such as manager or finance"].Value).AppendHtml("\" value=\"").Append(stage.Title ?? string.Empty).AppendHtml("\" /></div></div>");
-        builder.AppendHtml("<div data-approver-rules>");
+        builder.AppendHtml("<div data-repeater><div data-approver-rules data-repeater-rows>");
 
         for (var r = 0; r < stage.Approvers.Count; r++)
         {
             builder.AppendHtml(await RuleAsync(stageKey, r.ToString(System.Globalization.CultureInfo.InvariantCulture), stage.Approvers[r]));
         }
 
-        builder.AppendHtml("</div><div class=\"ocat-wrapper\"><div class=\"ocat-end-offset\">");
-        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-approver-rule-add><i class=\"fa-solid fa-plus\" aria-hidden=\"true\"></i> ").Append(T["Add a rule"].Value).AppendHtml("</button></div></div>");
+        builder.AppendHtml("</div><template data-repeater-template>");
+        builder.AppendHtml(await RuleAsync(stageKey, ruleToken, new ApproverRuleViewModel()));
+        builder.AppendHtml("</template><div class=\"ocat-wrapper\"><div class=\"ocat-end-offset\">");
+        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-secondary\" data-repeater-add data-approver-rule-add><i class=\"fa-solid fa-plus\" aria-hidden=\"true\"></i> ").Append(T["Add rule"].Value).AppendHtml("</button></div></div></div>");
         builder.AppendHtml($"<div class=\"ocat-limited-wrapper\"><label class=\"ocat-label\" for=\"{stageId}_RequiredApprovals\">").Append(T["Approvals needed"].Value).AppendHtml("</label><div class=\"ocat-limited\">");
         builder.AppendHtml($"<input id=\"{stageId}_RequiredApprovals\" name=\"{stageName}.RequiredApprovals\" type=\"number\" min=\"1\" max=\"10\" class=\"form-control\" value=\"{stage.RequiredApprovals}\" />");
         builder.AppendHtml("<span class=\"hint\">").Append(T["How many different approvers must approve this stage."].Value).AppendHtml("</span></div></div>");
@@ -89,20 +95,23 @@
     <p class="hint">@T["Stages are decided one after the other, such as the manager, then finance. A person any rule of the stage names may approve or reject; one rejection at any stage rejects the request. A stage without rules isn't kept."]</p>
     <span asp-validation-for="Stages" class="text-danger"></span>
 
-    <div data-approval-stage-list>
-        @for (var s = 0; s < Model.Stages.Count; s++)
-        {
-            @await StageAsync(s.ToString(System.Globalization.CultureInfo.InvariantCulture), s + 1, Model.Stages[s])
-        }
-    </div>
+    <div data-repeater>
+        <p class="text-body-secondary" data-repeater-empty hidden="@(Model.Stages.Count > 0)">@T["No stages yet: add one, then the rules naming who decides it."]</p>
+        <div data-approval-stage-list data-repeater-rows>
+            @for (var s = 0; s < Model.Stages.Count; s++)
+            {
+                @await StageAsync(s.ToString(System.Globalization.CultureInfo.InvariantCulture), s + 1, Model.Stages[s], "__KEY__")
+            }
+        </div>
 
-    <div class="mb-3">
-        <button type="button" class="btn btn-outline-secondary" data-approval-stage-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add a stage"]</button>
-    </div>
+        <template data-repeater-template>@await StageAsync("__KEY__", 0, new ApprovalStageViewModel { Approvers = [new ApproverRuleViewModel()] }, "__RULEKEY__")</template>
 
-    <template data-approval-stage-template>@await StageAsync("__stage__", 0, new ApprovalStageViewModel { Approvers = [new ApproverRuleViewModel()] })</template>
-    <template data-approver-rule-template>@await RuleAsync("__stage__", "__rule__", new ApproverRuleViewModel())</template>
+        <div class="mb-3">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add data-approval-stage-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add stage"]</button>
+        </div>
+    </div>
 </div>
+<script asp-name="crestapps-repeater" at="Foot"></script>
 
 <script at="Foot">
     (function () {
@@ -113,48 +122,13 @@
         }
 
         const list = root.querySelector('[data-approval-stage-list]');
-        const stageTemplate = root.querySelector('[data-approval-stage-template]');
-        const ruleTemplate = root.querySelector('[data-approver-rule-template]');
         const maxStages = parseInt(root.getAttribute('data-max-stages'), 10);
         const maxRules = parseInt(root.getAttribute('data-max-rules'), 10);
         const stageLabel = @Json.Serialize(T["Stage {0}"].Value);
-        let counter = 0;
 
-        // A key no other row of the page uses.
-        const newKey = function () {
-            counter += 1;
-
-            return 'n' + Date.now().toString(36) + counter;
-        };
-
-        // Turns template markup into elements with fresh keys, and starts their pickers.
-        const build = function (template, stageKey) {
-            const html = template.innerHTML
-                .replaceAll('__stage__', stageKey)
-                .replaceAll('__rule__', newKey());
-            const holder = document.createElement('div');
-
-            holder.innerHTML = html;
-
-            const element = holder.firstElementChild;
-
-            return element;
-        };
-
-        const startPickers = function (element) {
-            if (window.CrestAppsItemSelector) {
-                window.CrestAppsItemSelector.initAll(element);
-            }
-
-            if (window.Selectpicker) {
-                element.querySelectorAll('select.selectpicker').forEach(function (select) {
-                    window.Selectpicker.getOrCreateInstance(select);
-                });
-            }
-        };
-
+        // Numbers the stages and holds the Add buttons at the policy's limits.
         const refresh = function () {
-            const stages = list.querySelectorAll('[data-approval-stage]');
+            const stages = list.querySelectorAll(':scope > [data-approval-stage]');
 
             stages.forEach(function (stage, index) {
                 stage.querySelector('[data-approval-stage-number]').textContent = stageLabel.replace('{0}', index + 1);
@@ -166,48 +140,32 @@
             root.querySelector('[data-approval-stage-add]').disabled = stages.length >= maxStages;
         };
 
-        root.addEventListener('click', function (event) {
-            if (event.target.closest('[data-approval-stage-add]')) {
-                const stage = build(stageTemplate, newKey());
+        // A new stage's rule template gets the repeater's key and its repeater is bound; a new row's pickers start.
+        root.addEventListener('crestapps:repeater-added', function (event) {
+            const row = event.detail.row;
 
-                list.appendChild(stage);
-                startPickers(stage);
-                refresh();
-                stage.querySelector('input[type=text], input:not([type])')?.focus();
+            row.querySelectorAll('template[data-repeater-template]').forEach(function (template) {
+                template.innerHTML = template.innerHTML.split('__RULEKEY__').join('__KEY__');
+            });
 
-                return;
+            if (row.matches('[data-approval-stage]')) {
+                window.crestAppsRepeater.init(row);
             }
 
-            const addRule = event.target.closest('[data-approver-rule-add]');
-
-            if (addRule) {
-                const stage = addRule.closest('[data-approval-stage]');
-                const rule = build(ruleTemplate, stage.getAttribute('data-approval-stage'));
-
-                stage.querySelector('[data-approver-rules]').appendChild(rule);
-                startPickers(rule);
-                refresh();
-                rule.querySelector('[data-approver-rule-kind]').focus();
-
-                return;
+            if (window.CrestAppsItemSelector) {
+                window.CrestAppsItemSelector.initAll(row);
             }
 
-            const removeRule = event.target.closest('[data-approver-rule-remove]');
-
-            if (removeRule) {
-                removeRule.closest('[data-approver-rule]').remove();
-                refresh();
-
-                return;
+            if (window.Selectpicker) {
+                row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach(function (select) {
+                    window.Selectpicker.getOrCreateInstance(select);
+                });
             }
 
-            const removeStage = event.target.closest('[data-approval-stage-remove]');
-
-            if (removeStage) {
-                removeStage.closest('[data-approval-stage]').remove();
-                refresh();
-            }
+            refresh();
         });
+
+        root.addEventListener('crestapps:repeater-removed', refresh);
 
         // Shows the value editor of the approver rule kind chosen in each row.
         root.addEventListener('change', function (event) {

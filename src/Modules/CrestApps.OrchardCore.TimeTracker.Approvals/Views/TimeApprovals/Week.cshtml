@@ -1,0 +1,67 @@
+@model MyWeekViewModel
+
+@{
+    var previous = Model.PeriodStart.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var next = Model.PeriodEnd.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var current = Model.PeriodStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var status = Model.Approval?.Status ?? TimeApprovalStatus.Open;
+}
+
+<zone Name="Title">
+    <breadcrumb name="TimeTrackerMyWeek" title="@T["My week"]">
+        <breadcrumb-item id="TimeTrackerMine" action="Index" controller="MyTime" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.TrackOwnTime.Name">@T["My time"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-center">
+            <div class="col-auto">
+                <a asp-action="Week" asp-route-date="@previous" class="btn btn-outline-secondary" title="@T["Previous period"]" aria-label="@T["Previous period"]"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+            </div>
+            <div class="col">
+                <strong>@T["{0} to {1}", Model.PeriodStart.ToString("D", CultureInfo.CurrentCulture), Model.PeriodEnd.ToString("D", CultureInfo.CurrentCulture)]</strong>
+                <span class="ms-2">@await DisplayAsync(await New.TimeApprovalStatusBadge(Status: status))</span>
+            </div>
+            <div class="col-auto">
+                <a asp-action="Week" asp-route-date="@next" class="btn btn-outline-secondary" title="@T["Next period"]" aria-label="@T["Next period"]"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (status == TimeApprovalStatus.Rejected && !string.IsNullOrEmpty(Model.Approval?.DecisionNote))
+{
+    <div class="alert alert-warning">@T["Your time was sent back: {0}", Model.Approval.DecisionNote]</div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">@T["Time"]</div>
+    <div class="card-body">
+        <p class="mb-2">@T["{0} h in the period, {1} h billable.", TimeTrackerFormats.Hours(Model.TotalMinutes), TimeTrackerFormats.Hours(Model.BillableMinutes)]</p>
+        @await DisplayAsync(await New.TimeApprovalDays(Days: Model.Days, TimeZoneId: Model.TimeZoneId))
+    </div>
+</div>
+
+<form method="post">
+    <input type="hidden" name="date" value="@current" />
+    @if (Model.SubmitHint is not null && Model.Approval?.IsEditable != false)
+    {
+        <p class="hint">@Model.SubmitHint</p>
+    }
+    <div class="action-bar-bottom">
+        @if (Model.CanSubmit)
+        {
+            <button type="submit" formaction="@Url.Action("Submit", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals })" class="btn btn-primary">@T["Submit"]</button>
+        }
+        @if (Model.Approval is not null && Model.Approval.Status != TimeApprovalStatus.Open)
+        {
+            <a asp-action="Display" asp-route-id="@Model.Approval.ItemId" class="btn btn-secondary">@T["View approval"]</a>
+        }
+        @if (Model.CanRecall && Model.Approval is not null)
+        {
+            <button type="submit" formaction="@Url.Action("Recall", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = Model.Approval.ItemId })" class="btn btn-danger action-bar-secondary">@T["Recall"]</button>
+        }
+        <a href="@Url.Content("~/Admin/time/my")" class="btn btn-secondary">@T["My time"]</a>
+    </div>
+</form>

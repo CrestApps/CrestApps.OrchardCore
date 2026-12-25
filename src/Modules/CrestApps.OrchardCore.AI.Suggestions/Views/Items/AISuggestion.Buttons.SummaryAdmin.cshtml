@@ -1,0 +1,3 @@
+@model ShapeViewModel<AISuggestion>
+
+<a asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Display" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@T["Open"]</a>

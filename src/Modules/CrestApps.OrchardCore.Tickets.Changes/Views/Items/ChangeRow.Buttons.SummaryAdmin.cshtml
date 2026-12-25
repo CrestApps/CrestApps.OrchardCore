@@ -1,0 +1,9 @@
+@model ShapeViewModel<ChangeRow>
+
+@if (Model.Value.IsTemplateList && Model.Value.CanManage)
+{
+    <form asp-area="CrestApps.OrchardCore.Tickets.Changes" asp-controller="Changes" asp-action="UseTemplate" asp-route-id="@Model.Value.Ticket.ContentItemId" method="post" class="d-inline">
+        <button type="submit" class="btn btn-primary btn-sm">@T["Use template"]</button>
+    </form>
+}
+<a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@Model.Value.Ticket.ContentItemId" class="btn btn-secondary btn-sm">@T["View"]</a>

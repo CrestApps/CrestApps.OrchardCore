@@ -30,11 +30,6 @@ internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefin
         S = stringLocalizer;
     }
 
-    /// <summary>
-    /// How many steps the editor offers.
-    /// </summary>
-    public const int MaxSteps = 3;
-
     public override IDisplayResult Edit(ContentTypePartDefinition contentTypePartDefinition, BuildEditorContext context)
         => Initialize<TicketApprovalSettingsViewModel>("TicketApprovalSettings_Edit", async model =>
         {
@@ -46,17 +41,12 @@ internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefin
                 .OrderBy(status => status.Order)
                 .Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == settings.WaitingStatusId))];
 
-            model.Steps = [.. settings.Steps.Take(MaxSteps).Select(step => new TicketApprovalStepViewModel
+            model.Steps = [.. settings.Steps.Take(TicketApprovalSettingsViewModel.MaxSteps).Select(step => new TicketApprovalStepViewModel
             {
                 Name = step.Name,
                 ApproverIds = [.. step.ApproverIds],
                 RequesterManager = step.RequesterManager,
             })];
-
-            while (model.Steps.Count < MaxSteps)
-            {
-                model.Steps.Add(new TicketApprovalStepViewModel());
-            }
         }).Location(l => l.Zone("Content", "6").Card(_approvalSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)
@@ -70,7 +60,7 @@ internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefin
         {
             WaitingStatusId = string.IsNullOrWhiteSpace(model.WaitingStatusId) ? null : model.WaitingStatusId,
             Steps = [.. (model.Steps ?? [])
-                .Take(MaxSteps)
+                .Take(TicketApprovalSettingsViewModel.MaxSteps)
                 .Select(step => new TicketApprovalStepDefinition
                 {
                     Name = string.IsNullOrWhiteSpace(step.Name) ? null : step.Name.Trim(),

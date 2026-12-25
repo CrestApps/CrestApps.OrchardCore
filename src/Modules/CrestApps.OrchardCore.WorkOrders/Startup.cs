@@ -104,6 +104,9 @@ public sealed class InventoryStartup : StartupBase
     {
         services.AddScoped<IWorkOrderPartsService, InventoryWorkOrderParts>();
         services.AddScoped<IWorkOrderLookup, InventoryWorkOrderLookup>();
+
+        // Whoever records parts on a work order can pick the serial numbers of a serialized part.
+        services.Configure<CrestApps.OrchardCore.Inventory.Core.Services.SerialNumberSearchOptions>(options => options.Permissions.Add(WorkOrdersPermissions.ManageWorkOrders));
     }
 }
 

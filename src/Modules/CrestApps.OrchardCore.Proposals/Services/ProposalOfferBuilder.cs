@@ -114,6 +114,12 @@ internal sealed class ProposalOfferBuilder
             errors.Add(S["Say who signs the proposal: enter the person's full name."]);
         }
 
+        // What is signed is one offer, so there is nothing left in it to choose.
+        if ((estimate.Lines ?? []).Any(line => line?.EstimateOptions?.Optional == true))
+        {
+            errors.Add(S["A proposal that is signed can't have optional lines. Keep what the client chose and take the rest out."]);
+        }
+
         if (estimate.ExpiryDate is { } expiry && expiry < await SiteDates.GetTodayAsync(_siteService, _clock))
         {
             errors.Add(S["The date the proposal is valid until has passed. Choose a later one."]);

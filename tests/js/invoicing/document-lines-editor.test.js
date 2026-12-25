@@ -107,7 +107,27 @@ describe('hasAmount', () => {
     });
 });
 
-// An estimate's one-time total leaves out recurring lines, which have a total of their own.
+// An estimate's one-time total leaves out recurring lines and optional lines or sections not chosen.
+describe('counted', () => {
+    it('counts one-time lines and leaves out recurring lines', () => {
+        expect(lines.counted([{ kind: 'Item' }, { kind: 'Recurring' }, { kind: 'Labor' }])).toEqual([true, false, true]);
+    });
+
+    it('leaves out an optional line not chosen, and counts one chosen', () => {
+        expect(lines.counted([{ kind: 'Item', optional: true, selected: false }, { kind: 'Item', optional: true, selected: true }])).toEqual([false, true]);
+    });
+
+    it('leaves out the lines of an optional section not chosen, up to the next heading', () => {
+        expect(lines.counted([
+            { kind: 'Section', optional: true, selected: false },
+            { kind: 'Item' },
+            { kind: 'Section' },
+            { kind: 'Item' },
+        ])).toEqual([false, false, false, true]);
+    });
+});
+
+// Recurring lines have a total of their own.
 describe('isOneTime', () => {
     it('counts lines with an amount and leaves out recurring lines, headings and text', () => {
         expect(['Item', 'Time', 'Fee', 'Recurring', 'Section', 'Text'].map(kind => lines.isOneTime(kind))).toEqual([true, true, true, false, false, false]);

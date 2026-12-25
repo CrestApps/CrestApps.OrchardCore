@@ -1,0 +1,10 @@
+@model ShapeViewModel<WorkRole>
+
+@if (!Model.Value.Active)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+@if (!string.IsNullOrEmpty(Model.Value.Description))
+{
+    <span class="text-muted small">@Model.Value.Description</span>
+}

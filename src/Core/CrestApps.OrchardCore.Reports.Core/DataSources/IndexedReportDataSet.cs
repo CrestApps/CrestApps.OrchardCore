@@ -92,9 +92,17 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     /// Gets a value indicating whether the data set can group and aggregate itself in the database. By default, only a
     /// data set whose rows are its documents can, since the index holds one row per document. Data sets that restrict
     /// which documents a principal reads (<see cref="RestrictAsync"/>) must not, since the grouping statement reads
-    /// the whole index.
+    /// the whole index: the default declines for a data set that overrides <see cref="RestrictAsync"/>, so its scope can't
+    /// be bypassed by a grouped report.
     /// </summary>
-    protected virtual bool CanAggregate => typeof(TRow) == typeof(TDocument);
+    protected virtual bool CanAggregate => typeof(TRow) == typeof(TDocument) && !RestrictsReaders;
+
+    /// <summary>
+    /// Gets whether the data set narrows the documents a principal reads, by overriding <see cref="RestrictAsync"/>.
+    /// </summary>
+    protected bool RestrictsReaders
+        => GetType().GetMethod(nameof(RestrictAsync), BindingFlags.Instance | BindingFlags.NonPublic, [typeof(DataSourceContext), typeof(CancellationToken)])?.DeclaringType
+            is { } declaringType && declaringType != typeof(IndexedReportDataSet<TDocument, TIndex, TRow>);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<object[]>> AggregateAsync(DataAggregateQuery query, CancellationToken cancellationToken = default)

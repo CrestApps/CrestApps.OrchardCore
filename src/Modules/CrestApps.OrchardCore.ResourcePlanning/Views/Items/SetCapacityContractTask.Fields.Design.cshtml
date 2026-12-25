@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetCapacityContractTask>
+
+<header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Capacity Contract"])</h4></header>
+<p class="hint">@T["Sets a person's contracted hours on their capacity profile."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.StaffMember))
+{
+    <p class="small mb-0">@T["Staff member: {0}", Model.Activity.StaffMember]</p>
+}

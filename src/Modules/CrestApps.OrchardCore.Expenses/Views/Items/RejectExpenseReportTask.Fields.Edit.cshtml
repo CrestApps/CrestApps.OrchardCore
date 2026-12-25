@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+
+@model ExpensesTaskViewModel
+
+<p class="hint">@T["Rejects a submitted expense report; its person can change and submit it again."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Report" class="ocat-label">@T["Report"]</label>
+    <div class="ocat-end">
+        <input asp-for="Report" class="form-control code" />
+        <span class="hint">@T["The report's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why, shown to the person. Liquid."]</span>
+    </div>
+</div>

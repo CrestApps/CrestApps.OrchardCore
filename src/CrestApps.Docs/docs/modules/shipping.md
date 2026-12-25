@@ -70,10 +70,11 @@ This video shows the shipping screens in the admin:
 
 ## Shipments
 
-- **`Shipment`** (YesSql, `Shipping` collection, `ShipmentIndex` on order, status and dates): `OrderId`, `OrderNumber`, `Number` (1, 2, … per order), `Lines` (`ShipmentLine`: order `LineId`, `Title`, `Sku`, `Quantity`), `Status` (`Pending`, `Shipped`, `Delivered`, `Returned`), `Carrier`, `TrackingNumber`, `TrackingUrl`, `Note`, and the created, shipped, delivered, returned and emailed times.
+- **`Shipment`** (YesSql, `Shipping` collection, `ShipmentIndex` on order, status and dates): `OrderId`, `OrderNumber`, `Number` (1, 2, … per order), `Lines` (`ShipmentLine`: order `LineId`, `Title`, `Sku`, `Quantity`, `SerialNumbers`), `Status` (`Pending`, `Shipped`, `Delivered`, `Returned`), `Carrier`, `TrackingNumber`, `TrackingUrl`, `Note`, and the created, shipped, delivered, returned and emailed times.
 - **`IShipmentService`** (Core), in the caller's unit of work:
   - `GetRemainingAsync(order)`: units of each good not in a shipment, ignoring returned ones.
-  - `CreateAsync(order, lines, details, ship)`: only for a paid order, never more than is left; pending, or shipped at once.
+  - `CreateAsync(order, lines, details, ship)`: only for a paid order, never more than is left; pending, or shipped at once. A `ShipmentLineRequest` can carry the serial numbers of the units.
+  - Every `IShipmentSerialNumbers` (Core) fills in and checks the serial numbers of a shipment before it is made and again before it ships; a refusal is `ShipmentError.Refused` with `ShipmentResult.Errors`. Its `GetPickersAsync(order)` gives the address of a serial number search for each line that takes serial numbers, for the new-shipment form. Inventory's Serial and Lot Tracking feature implements it: a line left empty takes the units received first, and the units are issued to the order and its buyer when the shipment ships.
   - `ShipAsync`, `DeliverAsync` (shipped only), `ReturnAsync` (shipped or delivered; its units can be shipped again), `DeleteAsync` (pending only).
   - Each change sets `Order.FulfillmentStatus` (`OrderFulfillmentStatus`: `Unfulfilled`, `PartiallyFulfilled`, `Fulfilled`, from the units in shipments that left; `null` for an order without goods).
   - A tracking link must be `http` or `https`; an empty one is made from the carrier's template in `ShippingSettings.Carriers` (`{0}` is the escaped number).
@@ -105,7 +106,7 @@ The **Shipping API** feature (`CrestApps.OrchardCore.Shipping.Api`, it needs Shi
 
 - The checkout's Shipping step, through `ShippingCheckoutStepService`: `checkout/{id}/pickup-locations`, `checkout/{id}/shipping-rates` (a quote for an address) and `PUT checkout/{id}/shipping` (a pickup location, or an address and its rate).
 - `me/orders/{orderId}/shipments`, the signed-in buyer's tracking, with **View own orders**.
-- The staff fulfillment endpoints, through `IShipmentService` with `FulfillOrders`: `orders/{orderId}/shipments` (what's left to ship, and packing a shipment), and `shipments/{shipmentId}/ship` and `/deliver`.
+- The staff fulfillment endpoints, through `IShipmentService` with `FulfillOrders`: `orders/{orderId}/shipments` (what's left to ship, and packing a shipment, whose lines can name `serialNumbers`), and `shipments/{shipmentId}/ship` and `/deliver`.
 
 See [Commerce API](commerce-api.md) for the endpoints, the conventions they share, and how apps sign in, and [Headless commerce API](../user-manual/commerce/headless-api.md) in the User Manual for setting it up in the admin.
 

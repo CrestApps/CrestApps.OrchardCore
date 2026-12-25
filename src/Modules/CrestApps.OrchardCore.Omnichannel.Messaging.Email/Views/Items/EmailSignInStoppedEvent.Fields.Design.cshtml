@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<EmailSignInStoppedEvent>
+
+<header><h4><i class="fa-solid fa-key" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Email Sign-In Stopped Working"])</h4></header>
+<p class="hint">@T["Starts when an email address's OAuth sign-in stops working and its mailbox is no longer read. Input: AddressId, ServiceAddress and Reason."]</p>

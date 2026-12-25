@@ -88,7 +88,7 @@ Setting **Last day worked** terminates the person the day after it.
 
 **Teams**
 
-Each row is one team the worker belongs to, with their **Role** (**Member**, **Lead**, **Scheduler** or **Manager**) and, optionally, the days the membership starts and ends. The first team is the worker's main team. Leave a row on **(none)** to skip it. Save to get more empty rows.
+Each row is one team the worker belongs to, with their **Role** (**Member**, **Lead**, **Scheduler** or **Manager**) and, optionally, the days the membership starts and ends. The first team is the worker's main team. Select **Add team** to add one, and the trash button to remove one.
 
 <YouTube video="teams" title="Video of members and managers" start={192} end={236} />
 
@@ -132,7 +132,7 @@ Staff members without an account (such as people who clock in only at a kiosk) s
 
 ## Capabilities
 
-A capability puts a person in a pool, such as **Contact Center agent**, **Technician**, **Cashier**, **Bookable** or **Instructor**: pickers, filters and settings then offer only the people who have it. Tick a person's capabilities on the staff editor. Some are set by themselves: signing in to a queue makes someone an agent, and opening a register makes them a cashier.
+A capability puts a person in a pool, such as **Contact center agent**, **Technician**, **Cashier**, **Bookable** or **Instructor**: pickers, filters and settings then offer only the people who have it. Tick a person's capabilities on the staff editor. Some are set by themselves: signing in to a queue makes someone an agent, and opening a register makes them a cashier.
 
 **Staff** → **Capabilities** lists them, with a search box. The modules that rely on one add it; you can change its name, description and position, or turn it off, but not delete it. Choose **Add capability** to add your own for your own lists and filters:
 

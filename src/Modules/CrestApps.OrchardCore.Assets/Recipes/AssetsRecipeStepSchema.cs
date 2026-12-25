@@ -45,6 +45,7 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
             ("Name", Text("The type name.")),
             ("Category", Enum<AssetCategory>("What kind of asset it is.")),
             ("Description", Text("What the type is.")),
+            ("CountsOnAgreements", Flag("Whether its active assets count toward an agreement's Assets of the account quantity.")),
             ("Attributes", Array(attribute, "The attributes its assets have.")),
             ("Meters", Array(meter, "The meters its assets are read on.")));
     }
@@ -73,6 +74,13 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
                 ("Terms", Text("Its terms.")))),
             ("Attributes", new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null)).Description("The values of its type's attributes, by attribute name.")),
             ("Documents", Strings("The paths of its documents in the media library.")),
+            ("LifecycleState", Text("Where it is in its life as a configuration item: " + string.Join(", ", System.Enum.GetNames<AssetLifecycleState>()) + "; null when not tracked.")),
+            ("ExternalKeys", Array(Object(
+                "A key another system knows it by.",
+                ("Source", Text("The system, such as a discovery source's name.")),
+                ("Key", Text("Its key in that system."))), "The keys other systems know it by; each source and key names one asset.")),
+            ("ManualFields", Strings("The fields a person set by hand, which discovery doesn't overwrite.")),
+            ("WarrantyNoticeSentFor", OptionalDate("The warranty end date a notice was sent for.")),
             ("Fleet", OptionalObject(
                 "Its fleet data, for vehicles, equipment and tools the business owns.",
                 ("Schedulable", Flag("Whether it is booked for visits, with its own Equipment calendar that refuses double-booking.")),

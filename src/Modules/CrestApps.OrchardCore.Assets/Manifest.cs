@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Resources;
@@ -19,6 +20,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+        AddressConstants.Feature.ModuleId,
     ]
 )]
 
@@ -31,5 +33,38 @@ using OrchardCore.Modules.Manifest;
     [
         AssetsConstants.Features.Assets,
         CalendarsConstants.Features.Resources,
+    ]
+)]
+
+[assembly: Feature(
+    Id = AssetsConstants.Features.Relationships,
+    Name = "Asset Relationships",
+    Description = "Configuration items linked to each other (depends on, runs on, connected to, installed on, contains, backed up by), shown on the asset's page with what a failure would impact.",
+    Category = "Field Service",
+    Dependencies =
+    [
+        AssetsConstants.Features.Assets,
+    ]
+)]
+
+[assembly: Feature(
+    Id = AssetsConstants.Features.Software,
+    Name = "Software Licenses",
+    Description = "Software licenses with their seats, expiry, account and the assets they are installed on, with a notice once before each expires.",
+    Category = "Field Service",
+    Dependencies =
+    [
+        AssetsConstants.Features.Assets,
+    ]
+)]
+
+[assembly: Feature(
+    Id = AssetsConstants.Features.Discovery,
+    Name = "Asset Discovery",
+    Description = "Keeps assets up to date from other systems, such as a remote monitoring tool: each discovered device is matched by its external key and updated, without overwriting the values people set by hand.",
+    Category = "Field Service",
+    Dependencies =
+    [
+        AssetsConstants.Features.Assets,
     ]
 )]

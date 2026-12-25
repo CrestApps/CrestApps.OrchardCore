@@ -5,7 +5,11 @@
     var keeper = Model.ExternalClock;
 }
 
-<zone Name="Title"><breadcrumb name="TimeTrackerEntriesEdit" title="@(isNew ? T["Add time"] : keeper is not null ? T["{0}'s time", Model.UserName] : T["Change {0}'s time", Model.UserName])" /></zone>
+<zone Name="Title">
+    <breadcrumb name="TimeTrackerEntriesEdit" title="@(isNew ? T["New time entry"] : keeper is not null ? T["{0}'s time", Model.UserName] : T["Change {0}'s time", Model.UserName])">
+        <breadcrumb-item id="TimeTrackerEntries" action="Index" controller="TimeEntries" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.ViewTimeEntries.Name">@T["Time entries"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
 
 @if (keeper is not null)
 {
@@ -16,6 +20,15 @@
             <a href="@Url.Content(keeper.ManageUrl ?? keeper.Url)" class="alert-link ms-1">@T["Open it"]</a>
         }
     </div>
+}
+
+@if (Model.ApprovalState == TimeEntryApprovalState.Submitted)
+{
+    <div class="alert alert-info">@T["This time is submitted for approval, so it is locked. Recall its period to change it."]</div>
+}
+else if (Model.ApprovalState is TimeEntryApprovalState.Approved or TimeEntryApprovalState.Posted)
+{
+    <div class="alert alert-info">@T["This time is approved. Saving a change records a reversal: the change is kept with the entry, and its billing follows (an item already on an invoice stays and the difference is billed or credited)."]</div>
 }
 
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
@@ -34,7 +47,7 @@
     </div>
 </form>
 
-@if (!isNew && keeper is null)
+@if (!isNew && keeper is null && Model.ApprovalState == TimeEntryApprovalState.Open)
 {
     <div class="card mb-3 border-danger">
         <div class="card-header">@T["Remove this time"]</div>

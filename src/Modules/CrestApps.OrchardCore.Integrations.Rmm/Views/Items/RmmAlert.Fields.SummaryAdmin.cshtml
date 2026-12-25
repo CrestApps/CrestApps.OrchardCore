@@ -1,0 +1,11 @@
+@model ShapeViewModel<RmmAlertRow>
+
+@{
+    var alert = Model.Value.Alert;
+}
+
+<span class="fw-semibold">@alert.Title</span>
+@if (!string.IsNullOrEmpty(alert.DeviceName))
+{
+    <span class="text-body-secondary ms-1">@alert.DeviceName</span>
+}

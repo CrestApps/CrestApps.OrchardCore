@@ -1,0 +1,241 @@
+using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Accounts.Services;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Psa.Portal;
+using CrestApps.OrchardCore.Psa.Portal.Navigation;
+using CrestApps.OrchardCore.Psa.Portal.Services;
+using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Tickets;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Portal;
+using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
+
+namespace CrestApps.OrchardCore.Tests.Psa;
+
+/// <summary>
+/// The PSA portal (WP04-T07): a portal administrator sees the account's requests, a member only their own unless the
+/// account shares them, and an administrator decides only their own account's requests that wait for them.
+/// </summary>
+public sealed class PsaPortalTests
+{
+    [Fact]
+    public async Task PortalAdmin_SeesAccountTickets()
+    {
+        // Arrange
+        await using var kit = await CreateAsync(shares: false);
+        await CreateTicketAsync(kit, "u-ana", "acme");
+        var bens = await CreateTicketAsync(kit, "u-ben", "acme");
+        await CreateTicketAsync(kit, "u-cy", "other");
+
+        // Act
+        var result = await kit.ReadAsync(async services =>
+        {
+            var access = services.GetRequiredService<TicketPortalAccess>();
+            var ana = await access.GetViewerAsync(CalendarTestHarness.User("u-ana"), TestContext.Current.CancellationToken);
+            var (tickets, _) = await access.ListAsync(ana, organization: true, 0, 20, TestContext.Current.CancellationToken);
+
+            return (Viewer: ana, Tickets: tickets.Select(ticket => ticket.ContentItemId).ToList());
+        });
+
+        // Assert: both of the account's requests, not the other account's.
+        Assert.Equal("acme", result.Viewer.OrganizationAccountId);
+        Assert.Equal(2, result.Tickets.Count);
+        Assert.Contains(bens, result.Tickets);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 2)]
+    public async Task PortalUser_OwnTicketsOnly_WhenSharingOff(bool shares, int accountRequests)
+    {
+        // Arrange
+        await using var kit = await CreateAsync(shares);
+        var anas = await CreateTicketAsync(kit, "u-ana", "acme");
+        await CreateTicketAsync(kit, "u-ben", "acme");
+        await CreateTicketAsync(kit, "u-cy", "other");
+
+        // Act: Ben, a plain member of Acme.
+        var result = await kit.ReadAsync(async services =>
+        {
+            var access = services.GetRequiredService<TicketPortalAccess>();
+            var ben = await access.GetViewerAsync(CalendarTestHarness.User("u-ben"), TestContext.Current.CancellationToken);
+            var (own, _) = await access.ListAsync(ben, organization: false, 0, 20, TestContext.Current.CancellationToken);
+            var (account, _) = await access.ListAsync(ben, organization: !string.IsNullOrEmpty(ben.OrganizationAccountId), 0, 20, TestContext.Current.CancellationToken);
+            var seesAnas = await access.CanSeeAsync(ben, await services.GetRequiredService<ITicketService>().GetAsync(anas), TestContext.Current.CancellationToken);
+
+            return (Own: own.Count, Account: string.IsNullOrEmpty(ben.OrganizationAccountId) ? 0 : account.Count, SeesAnas: seesAnas, ben.AdminAccountId);
+        });
+
+        // Assert: his own request; the account's only when Acme shares them; never the other account's.
+        Assert.Equal(1, result.Own);
+        Assert.Equal(accountRequests, result.Account);
+        Assert.Equal(shares, result.SeesAnas);
+        Assert.Null(result.AdminAccountId);
+    }
+
+    [Fact]
+    public void Administrator_DecidesOnlyTheirAccountsRequestsWaitingForThem()
+    {
+        // Arrange
+        var viewer = new PsaPortalViewer("u-ana", "ana", "acme", "Acme", IsAdministrator: true);
+        var member = viewer with { UserId = "u-ben", IsAdministrator = false };
+
+        // Act and assert
+        Assert.True(PsaPortalAccess.IsWaitingFor(Waiting("acme", "u-ana"), viewer));
+        Assert.False(PsaPortalAccess.IsWaitingFor(Waiting("other", "u-ana"), viewer));
+        Assert.False(PsaPortalAccess.IsWaitingFor(Waiting("acme", "u-someone"), viewer));
+        Assert.False(PsaPortalAccess.IsWaitingFor(Waiting("acme", "u-ben"), member));
+    }
+
+    [Theory]
+    [InlineData("u-ana", true)]
+    [InlineData("u-ben", false)]
+    public async Task AccountMenu_LinksThePortalAndTheSectionsNoOtherModuleAdds(string userId, bool administrator)
+    {
+        // Arrange: the sections every portal startup registers.
+        var menu = AccountMenu(CalendarTestHarness.User(userId));
+        var builder = new NavigationBuilder();
+
+        // Act
+        await menu.BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
+
+        // Assert: the portal itself, then its sections in portal order. Requests, Invoices, Estimates and Account members come from
+        // their own modules, and Request a Service and Your Account are not pages of the account.
+        var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-HelpCenter" };
+
+        if (administrator)
+        {
+            expected.Add("account-portal-Approvals");
+        }
+
+        expected.AddRange(["account-portal-Agreements", "account-portal-Projects"]);
+
+        var items = builder.Build();
+        Assert.Equal(expected, items.Select(item => item.Id));
+        Assert.Equal("~/portal", items[0].Url);
+        Assert.Equal("~/account/agreements", items.Single(item => item.Id == "account-portal-Agreements").Url);
+    }
+
+    [Fact]
+    public async Task AccountMenu_AddsNothingForAVisitor_OrToAnotherMenu()
+    {
+        // Arrange
+        var visitor = AccountMenu(new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity()));
+        var signedIn = AccountMenu(CalendarTestHarness.User("u-ana"));
+        var account = new NavigationBuilder();
+        var admin = new NavigationBuilder();
+
+        // Act
+        await visitor.BuildNavigationAsync(UsersConstants.Account.MenuName, account);
+        await signedIn.BuildNavigationAsync(NavigationConstants.AdminId, admin);
+
+        // Assert
+        Assert.Empty(account.Build());
+        Assert.Empty(admin.Build());
+    }
+
+    private static PsaPortalAccountMenu AccountMenu(System.Security.Claims.ClaimsPrincipal user)
+    {
+        var services = new ServiceCollection();
+        new CrestApps.OrchardCore.Psa.Portal.Startup().ConfigureServices(services);
+        new KnowledgeBaseStartup().ConfigureServices(services);
+        new InvoicesStartup().ConfigureServices(services);
+        new AgreementsStartup().ConfigureServices(services);
+        new ProjectsStartup().ConfigureServices(services);
+        new QuotesStartup().ConfigureServices(services);
+
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<PsaPortalOptions>>();
+
+        return new PsaPortalAccountMenu(
+            options,
+            new PsaPortalAccess([Members(adminOf: "u-ana", shares: false)], Mock.Of<ITicketService>(), Mock.Of<CrestApps.Core.Services.ICatalog<TicketDesk>>()),
+            // HttpContextAccessor keeps its context in one static AsyncLocal, so two menus would share a user.
+            Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext { User = user }),
+            new SourceTextLocalizerFactory(),
+            RecipeRoundTrip.Localizer<PsaPortalAccountMenu>());
+    }
+
+    private static ContentItem Waiting(string accountId, string approverId)
+    {
+        var ticket = new ContentItem { ContentItemId = "t-" + accountId, ContentType = TicketsConstants.DefaultContentType };
+        ticket.Apply(new TicketPart
+        {
+            AccountId = accountId,
+            Approval = new TicketApproval
+            {
+                State = TicketApprovalState.Pending,
+                Steps = [new TicketApprovalStep { Name = "Customer", ApproverIds = [approverId] }],
+            },
+        });
+
+        return ticket;
+    }
+
+    private static Task<TicketKit> CreateAsync(bool shares)
+        => TicketKit.CreateAsync(configureServices: services =>
+        {
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton(provider => new SignedTokenService(provider.GetRequiredService<IDataProtectionProvider>(), provider.GetRequiredService<IClock>()));
+            services.AddScoped<TicketPortalAccess>();
+            services.AddSingleton(Members(adminOf: "u-ana", shares));
+
+            var sharing = new Mock<ITicketPortalAccountSharing>();
+            sharing.Setup(value => value.SharesTicketsWithMembersAsync("acme", It.IsAny<CancellationToken>())).ReturnsAsync(shares);
+            services.AddSingleton(sharing.Object);
+        });
+
+    private static IAccountMemberService Members(string adminOf, bool shares)
+    {
+        var members = new Mock<IAccountMemberService>();
+        members.Setup(service => service.FindAccountAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) =>
+            {
+                var account = new ContentItem { ContentItemId = "acme", DisplayText = "Acme" };
+                account.Apply(new AccountMembersPart
+                {
+                    Members =
+                    [
+                        new AccountMember { UserId = "u-ana", Role = adminOf == "u-ana" ? AccountMemberRole.Admin : AccountMemberRole.Member },
+                        new AccountMember { UserId = "u-ben", Role = AccountMemberRole.Member },
+                    ],
+                });
+
+                return userId is "u-ana" or "u-ben" ? account : null;
+            });
+
+        return members.Object;
+    }
+
+    private static async Task<string> CreateTicketAsync(TicketKit kit, string userId, string accountId)
+    {
+        var result = await kit.RunAsync(services => services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest
+        {
+            Subject = "Can't print",
+            Body = "It jams.",
+            DeskId = "support",
+            Channel = TicketsConstants.Channels.Portal,
+            Requester = new PartyRef(PartyKinds.User, userId),
+            AccountId = accountId,
+        }, TestContext.Current.CancellationToken));
+
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+        return result.Ticket.ContentItemId;
+    }
+}

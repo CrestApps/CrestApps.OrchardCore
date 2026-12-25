@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 
@@ -72,16 +73,238 @@ public sealed class BillableItem : CatalogItem
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
-    /// Gets the price billed for each: the cost plus the markup, rounded to the cent.
+    /// Gets or sets where the item stands in billing review (plan M17): waiting, approved to post, not billed, deferred,
+    /// or posted to an invoice. An item an invoice bills reads as <see cref="BillableReviewState.Posted"/> whatever is
+    /// kept here (<see cref="EffectiveReviewState"/>).
+    /// </summary>
+    public BillableReviewState ReviewState { get; set; }
+
+    /// <summary>
+    /// Gets or sets what billing review did to the item, oldest first: each action, who took it, why, and the item's
+    /// quantity, price, description and state before and after.
+    /// </summary>
+    public List<BillableItemAdjustment> Adjustments { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the record the work or cost was for, such as the ticket, project task or work order, when known.
+    /// </summary>
+    public RecordRef Subject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement the item is billed under, when any, such as the agreement time was charged to.
+    /// </summary>
+    public string AgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the project the work or cost was for, when any.
+    /// </summary>
+    public string ProjectId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first day of the period an item bills in total, such as the month of an agreement's overage;
+    /// <see langword="null"/> for an item of one day.
+    /// </summary>
+    public DateOnly? PeriodStart { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day of the period the item bills in total.
+    /// </summary>
+    public DateOnly? PeriodEnd { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price a reviewer set for each, in place of the cost plus the markup; <see langword="null"/> when
+    /// it was never adjusted.
+    /// </summary>
+    public decimal? PriceOverride { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day a deferred item comes back to the review queue; <see langword="null"/> to keep it deferred
+    /// until a reviewer takes it back.
+    /// </summary>
+    public DateOnly? DeferredUntil { get; set; }
+
+    /// <summary>
+    /// Gets the price billed for each: the price a reviewer set, else the cost plus the markup, rounded to the minor unit
+    /// of <see cref="Currency"/>.
     /// </summary>
     public decimal UnitPrice
-        => Math.Round(UnitCost * (1m + (MarkupPercent / 100m)), 2, MidpointRounding.AwayFromZero);
+        => PriceOverride ?? CurrencyScale.Round(UnitCost * (1m + (MarkupPercent / 100m)), Currency);
+
+    /// <summary>
+    /// Gets what the item comes to: the quantity at the price, rounded to the minor unit of <see cref="Currency"/>.
+    /// </summary>
+    public decimal Amount
+        => CurrencyScale.Round(Quantity * UnitPrice, Currency);
+
+    /// <summary>
+    /// Gets where the item stands in review: <see cref="BillableReviewState.Posted"/> while an invoice bills it, else
+    /// <see cref="ReviewState"/> (a posted item an invoice let go is approved again).
+    /// </summary>
+    public BillableReviewState EffectiveReviewState
+        => IsBilled ? BillableReviewState.Posted : ReviewState == BillableReviewState.Posted ? BillableReviewState.Approved : ReviewState;
 
     /// <summary>
     /// Gets whether an invoice bills it.
     /// </summary>
     public bool IsBilled
         => !string.IsNullOrEmpty(InvoiceId);
+}
+
+/// <summary>
+/// Where a billable item stands in billing review (plan M17).
+/// </summary>
+public enum BillableReviewState
+{
+    /// <summary>
+    /// Waiting for a reviewer.
+    /// </summary>
+    Pending,
+
+    /// <summary>
+    /// Approved: the next posting puts it on a draft invoice.
+    /// </summary>
+    Approved,
+
+    /// <summary>
+    /// Not billed: a reviewer, or a rule of billing review, took it off the bill.
+    /// </summary>
+    NonBillable,
+
+    /// <summary>
+    /// Left for a later bill.
+    /// </summary>
+    Deferred,
+
+    /// <summary>
+    /// On a draft or issued invoice.
+    /// </summary>
+    Posted,
+}
+
+/// <summary>
+/// One thing billing review did to a billable item, kept on it so adjustments are audited with what they changed.
+/// </summary>
+public sealed class BillableItemAdjustment
+{
+    /// <summary>
+    /// Gets or sets what was done, one of <see cref="BillableReviewActions"/>.
+    /// </summary>
+    public string Action { get; set; }
+
+    /// <summary>
+    /// Gets or sets when, in UTC.
+    /// </summary>
+    public DateTime Utc { get; set; }
+
+    /// <summary>
+    /// Gets or sets who did it, or <see langword="null"/> for billing review itself (a rule).
+    /// </summary>
+    public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of who did it, kept for the history.
+    /// </summary>
+    public string UserName { get; set; }
+
+    /// <summary>
+    /// Gets or sets why.
+    /// </summary>
+    public string Reason { get; set; }
+
+    /// <summary>
+    /// Gets or sets the item before.
+    /// </summary>
+    public BillableItemValues Before { get; set; }
+
+    /// <summary>
+    /// Gets or sets the item after.
+    /// </summary>
+    public BillableItemValues After { get; set; }
+}
+
+/// <summary>
+/// What a reviewer sees and changes of a billable item, before or after an adjustment.
+/// </summary>
+public sealed class BillableItemValues
+{
+    /// <summary>
+    /// Gets or sets the quantity.
+    /// </summary>
+    public decimal Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price of each.
+    /// </summary>
+    public decimal UnitPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the description.
+    /// </summary>
+    public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the review state.
+    /// </summary>
+    public BillableReviewState State { get; set; }
+
+    /// <summary>
+    /// Takes the values of an item.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Its values.</returns>
+    public static BillableItemValues Of(BillableItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new BillableItemValues
+        {
+            Quantity = item.Quantity,
+            UnitPrice = item.UnitPrice,
+            Description = item.Description,
+            State = item.EffectiveReviewState,
+        };
+    }
+}
+
+/// <summary>
+/// The actions billing review records on a billable item.
+/// </summary>
+public static class BillableReviewActions
+{
+    /// <summary>
+    /// Approved for the next posting.
+    /// </summary>
+    public const string Approve = "Approve";
+
+    /// <summary>
+    /// The quantity, price or description changed.
+    /// </summary>
+    public const string Adjust = "Adjust";
+
+    /// <summary>
+    /// Taken off the bill.
+    /// </summary>
+    public const string NonBillable = "NonBillable";
+
+    /// <summary>
+    /// Left for a later bill.
+    /// </summary>
+    public const string Defer = "Defer";
+
+    /// <summary>
+    /// Back to waiting for a reviewer.
+    /// </summary>
+    public const string Reopen = "Reopen";
+
+    /// <summary>
+    /// Put on a draft invoice.
+    /// </summary>
+    public const string Post = "Post";
+
+    /// <summary>
+    /// Taken off its draft invoice before the invoice was issued.
+    /// </summary>
+    public const string Reverse = "Reverse";
 }
 
 /// <summary>

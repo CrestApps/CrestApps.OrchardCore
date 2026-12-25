@@ -1,0 +1,49 @@
+@model ProjectBudgetLinesViewModel
+
+@{
+    var prefix = Html.NameFor(m => m.Lines).ToString();
+    var templateRow = new ProjectBudgetRowEditor(prefix, "__KEY__", new ProjectBudgetRow(), Model);
+}
+
+<p class="hint">@T["The budget, at cost, by phase and category. Actuals come from approved time at cost and the other cost sources."]</p>
+@if (Model.ShowThreshold)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="BudgetThresholdPercent" class="ocat-label">@T["Budget alert (%)"]</label>
+        <div class="ocat-limited">
+            <input asp-for="BudgetThresholdPercent" type="number" min="0" max="1000" class="form-control" />
+            <span class="hint">@T["When the actuals reach this share of the budget, the project's manager is told and workflows can start; 0 turns it off."]</span>
+        </div>
+    </div>
+}
+<div data-repeater>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Lines.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Phase"]</th>
+                    <th scope="col">@T["Category"]</th>
+                    <th scope="col" class="w-25">@T["Description"]</th>
+                    <th scope="col" style="width: 7rem;">@T["Hours"]</th>
+                    <th scope="col" style="width: 9rem;">@T["Amount"] @Model.Currency</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    <partial name="_ProjectBudgetRow" model="new ProjectBudgetRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Lines[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Lines.Count == 0 ? null : "hidden")>@T["No budget lines yet. Add the hours and amounts you plan for each phase and category."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectBudgetRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add budget line"]</button>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

@@ -1,0 +1,84 @@
+@model BillingReviewIndexViewModel
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+
+<zone Name="Title">
+    <breadcrumb name="BillingReviewIndex" title="@T["Billing review"]" />
+</zone>
+
+@* The filters render in the list's toolbar and submit this form; the rows' actions submit it to their own address. *@
+<form asp-action="Index" asp-route-pageSize="@Context.Request.Query["pageSize"]" method="post" id="billing-review-form" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.BulkAction" type="hidden" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 gy-2">
+                <div class="col-12 col-lg">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by account"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a class="btn btn-secondary" role="button" asp-controller="BillingPostingRules" asp-action="Index">@T["Posting rules"]</a>
+                </div>
+                @if (Model.CanPost)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-primary" role="button" asp-action="Post">@T["Post to invoices"]</a>
+                    </div>
+                }
+            </div>
+            @if (Model.Totals.Count > 0)
+            {
+                <div class="small text-muted mt-2">
+                    @foreach (var total in Model.Totals)
+                    {
+                        <span class="me-3">@T["{0} items on this page: {1}", total.Count, MoneyFormatter.Format(total.Amount, total.Currency)]</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @* The items, the toolbar with the filters and the pager are rendered by the AdminList shape, in the layout (List or Grid) the site or the user picked. *@
+    <admin-list name="BillingReview" context="Model.List"
+                bulk-actions="Model.Options.BulkActions"
+                empty-message="@T["<strong>Nothing here!</strong> No billable work matches the current filter."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Item"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column name="Amount" position="40" title="@T["Amount"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    @* The reason the actions that take items off the bill, defer or reverse them ask for, from the bulk actions menu or a row. *@
+    <div class="modal fade" id="billing-review-reason" tabindex="-1" aria-labelledby="billing-review-reason-title" aria-hidden="true"
+         data-list-action-prompt="@BillableReviewActions.NonBillable @BillableReviewActions.Defer @BillableReviewActions.Reverse">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="billing-review-reason-title" data-list-action-prompt-title>@T["Reason"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <label asp-for="Options.Reason" class="form-label">@T["Reason"]</label>
+                    <input asp-for="Options.Reason" class="form-control" maxlength="1000" />
+                    <span class="hint">@T["Optional. Kept in each item's history."]</span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+                    <button type="button" class="btn btn-primary" data-list-action-prompt-ok>@T["Continue"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>
+<script asp-name="list-management-ui" at="Foot"></script>

@@ -185,6 +185,118 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
+    /// Finds the asset another system knows by a key, in the database.
+    /// </summary>
+    /// <param name="source">The system.</param>
+    /// <param name="key">The key in that system.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The asset, or <see langword="null"/>.</returns>
+    public async Task<Asset> FindByExternalKeyAsync(string source, string key, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+
+        var asset = await Session.Query<Asset, AssetExternalKeyIndex>(index => index.Source == source && index.Key == key, collection: CollectionName).FirstOrDefaultAsync(cancellationToken);
+
+        return asset is null ? null : (await LoadedAsync([asset])).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Lists the assets with a serial number, in the database.
+    /// </summary>
+    /// <param name="serialNumber">The serial number, matched exactly.</param>
+    /// <param name="take">The most to list.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListBySerialNumberAsync(string serialNumber, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serialNumber) || take <= 0)
+        {
+            return [];
+        }
+
+        var serial = serialNumber.Trim();
+        var assets = await Session.Query<Asset, AssetIndex>(index => index.SerialNumber == serial, collection: CollectionName).Take(take).ListAsync(cancellationToken);
+
+        return await LoadedAsync(assets);
+    }
+
+    /// <summary>
+    /// Lists an owner's assets, ordered by name, in the database.
+    /// </summary>
+    /// <param name="ownerKind">The kind of owner.</param>
+    /// <param name="ownerId">The owner; ignored for <see cref="AssetOwnerKind.Internal"/>, the business's own assets.</param>
+    /// <param name="take">The most to list.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListByOwnerAsync(AssetOwnerKind ownerKind, string ownerId, int take, CancellationToken cancellationToken = default)
+    {
+        if ((ownerKind != AssetOwnerKind.Internal && string.IsNullOrEmpty(ownerId)) || take <= 0)
+        {
+            return [];
+        }
+
+        var kind = ownerKind.ToString();
+        var query = ownerKind == AssetOwnerKind.Internal
+            ? Session.Query<Asset, AssetIndex>(index => index.OwnerKind == kind, collection: CollectionName)
+            : Session.Query<Asset, AssetIndex>(index => index.OwnerKind == kind && index.OwnerId == ownerId, collection: CollectionName);
+
+        return await LoadedAsync(await query
+            .OrderBy(index => index.Name)
+            .Take(take)
+            .ListAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Lists the assets whose warranty ends between two days, both included, in the database.
+    /// </summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListWarrantiesEndingAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var first = AssetDayNumbers.Of(from);
+        var last = AssetDayNumbers.Of(to);
+
+        return await LoadedAsync(await Session.Query<Asset, AssetIndex>(index => index.WarrantyEndDay >= first && index.WarrantyEndDay <= last, collection: CollectionName)
+            .ListAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Counts an owner's active assets of some types, in the database: those in use (state Active) whose life cycle
+    /// state, when they have one, is Deployed.
+    /// </summary>
+    /// <param name="ownerKind">The kind of owner.</param>
+    /// <param name="ownerId">The owner.</param>
+    /// <param name="typeIds">The asset types.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>How many there are.</returns>
+    public async Task<int> CountActiveAsync(AssetOwnerKind ownerKind, string ownerId, IReadOnlyCollection<string> typeIds, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(ownerId) || typeIds is not { Count: > 0 })
+        {
+            return 0;
+        }
+
+        var kind = ownerKind.ToString();
+        var types = typeIds.ToArray();
+        var active = nameof(AssetStatus.Active);
+        var deployed = nameof(AssetLifecycleState.Deployed);
+
+        return await Session.QueryIndex<AssetIndex>(
+                index => index.OwnerKind == kind
+                    && index.OwnerId == ownerId
+                    && index.AssetTypeId.IsIn(types)
+                    && index.Status == active
+                    && (index.LifecycleState == null || index.LifecycleState == deployed),
+                collection: CollectionName)
+            .CountAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Finds the assets whose name, number or serial number contains a text, ordered by name, in the database. A blank
     /// text finds the first assets by name.
     /// </summary>
@@ -200,6 +312,39 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
         }
 
         var query = Session.Query<Asset, AssetIndex>(collection: CollectionName);
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            var search = text.Trim();
+
+            query = query.Where(index => index.Name.Contains(search) || index.Number.Contains(search) || index.SerialNumber.Contains(search));
+        }
+
+        return await LoadedAsync(await query.OrderBy(index => index.Name).Take(take).ListAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Finds the assets of an account, and the business's own assets, whose name, number or serial number contains a
+    /// text, ordered by name, in the database: the assets a record of the account, such as a ticket, may name. A blank
+    /// text finds the first of them by name.
+    /// </summary>
+    /// <param name="text">The text, or <see langword="null"/> for the first assets.</param>
+    /// <param name="accountId">The account, or <see langword="null"/> for the business's own assets only.</param>
+    /// <param name="take">The most assets to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets found.</returns>
+    public async Task<IReadOnlyList<Asset>> SearchForAccountAsync(string text, string accountId, int take, CancellationToken cancellationToken = default)
+    {
+        if (take <= 0)
+        {
+            return [];
+        }
+
+        var internalKind = nameof(AssetOwnerKind.Internal);
+        var accountKind = nameof(AssetOwnerKind.Account);
+        var query = string.IsNullOrEmpty(accountId)
+            ? Session.Query<Asset, AssetIndex>(index => index.OwnerKind == internalKind, collection: CollectionName)
+            : Session.Query<Asset, AssetIndex>(index => index.OwnerKind == internalKind || (index.OwnerKind == accountKind && index.OwnerId == accountId), collection: CollectionName);
 
         if (!string.IsNullOrWhiteSpace(text))
         {
@@ -381,6 +526,24 @@ internal sealed class AssetHandler : CatalogEntryHandlerBase<Asset>
             if (taken is not null)
             {
                 context.Result.Fail(new ValidationResult(S["Another asset has the number {0}.", number], [nameof(Asset.Number)]));
+            }
+        }
+
+        // Each source and key names one asset of the tenant.
+        asset.ExternalKeys = [.. (asset.ExternalKeys ?? [])
+            .Where(key => !string.IsNullOrWhiteSpace(key?.Source) && !string.IsNullOrWhiteSpace(key.Key))
+            .Select(key => new AssetExternalKey { Source = key.Source.Trim(), Key = key.Key.Trim() })
+            .DistinctBy(key => (key.Source.ToUpperInvariant(), key.Key))];
+        asset.ManualFields = [.. (asset.ManualFields ?? []).Where(field => !string.IsNullOrWhiteSpace(field)).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        foreach (var key in asset.ExternalKeys)
+        {
+            var (source, value, itemId) = (key.Source, key.Key, asset.ItemId);
+            var other = await _session.QueryIndex<AssetExternalKeyIndex>(index => index.Source == source && index.Key == value && index.ItemId != itemId, collection: AssetsConstants.CollectionName).FirstOrDefaultAsync(cancellationToken);
+
+            if (other is not null)
+            {
+                context.Result.Fail(new ValidationResult(S["Another asset has the key {0} from {1}.", value, source], [nameof(Asset.ExternalKeys)]));
             }
         }
 

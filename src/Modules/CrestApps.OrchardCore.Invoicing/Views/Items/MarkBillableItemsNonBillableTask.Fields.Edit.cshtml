@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+
+@model BillingReviewTaskViewModel
+
+<p class="hint">@T["Takes billable items off the bill, with the reason."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Items" class="ocat-label">@T["Items"]</label>
+    <div class="ocat-end">
+        <input asp-for="Items" class="form-control code" />
+        <span class="hint">@T["Their ids, separated by commas. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why, kept in each item's history. Liquid."]</span>
+    </div>
+</div>

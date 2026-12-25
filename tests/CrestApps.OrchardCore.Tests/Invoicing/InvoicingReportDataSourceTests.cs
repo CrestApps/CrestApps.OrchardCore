@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.DataSources;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
@@ -109,12 +110,13 @@ public sealed class InvoicingReportDataSourceTests
     private static InvoicingReportDataSource Source(ISession session, string[] grants = null)
     {
         var authorization = Authorization(grants ?? [InvoicingPermissions.ViewInvoices.Name]);
+        var access = new InvoiceAccessService(authorization, []);
 
         return new InvoicingReportDataSource(
         [
-            new InvoicesReportDataSet(session, authorization, new PassThroughStringLocalizer<InvoicesReportDataSet>()),
-            new InvoiceLinesReportDataSet(session, authorization, new PassThroughStringLocalizer<InvoiceLinesReportDataSet>()),
-            new InvoiceTaxesReportDataSet(session, authorization, new PassThroughStringLocalizer<InvoiceTaxesReportDataSet>()),
+            new InvoicesReportDataSet(session, authorization, access, new PassThroughStringLocalizer<InvoicesReportDataSet>()),
+            new InvoiceLinesReportDataSet(session, authorization, access, new PassThroughStringLocalizer<InvoiceLinesReportDataSet>()),
+            new InvoiceTaxesReportDataSet(session, authorization, access, new PassThroughStringLocalizer<InvoiceTaxesReportDataSet>()),
             new CreditNotesReportDataSet(session, authorization, new PassThroughStringLocalizer<CreditNotesReportDataSet>()),
         ]);
     }
@@ -126,12 +128,16 @@ public sealed class InvoicingReportDataSourceTests
         authorizationService
             .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
             .ReturnsAsync((ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().All(requirement => grants.Contains(requirement.Permission.Name))
+                requirements.OfType<PermissionRequirement>().All(requirement => Holds(grants, requirement.Permission))
                     ? AuthorizationResult.Success()
                     : AuthorizationResult.Failed());
 
         return authorizationService.Object;
     }
+
+    // As Orchard Core's permission handler: a permission is held directly or through one that implies it.
+    private static bool Holds(string[] grants, Permission permission)
+        => grants.Contains(permission.Name) || permission.ImpliedBy?.Any(implied => implied is not null && Holds(grants, implied)) == true;
 
     private static DataSourceQuery Query(string dataSet)
         => new()

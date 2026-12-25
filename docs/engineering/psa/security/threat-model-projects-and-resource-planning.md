@@ -1,0 +1,64 @@
+# Threat model: projects and resource planning
+
+STRIDE model of WP16-T01. Shared controls are in the [README](README.md#shared-controls).
+
+## Scope
+
+Projects (`CrestApps.OrchardCore.Projects`: projects, phases, tasks, templates, change orders, budgets, milestone billing, task boards, the portal's projects, the project plan AI suggestion) and Resource Planning (`CrestApps.OrchardCore.ResourcePlanning`: capacity, allocations, work item sources over projects and tickets).
+
+## Entry points
+
+| Entry point | Who | Implemented in |
+| --- | --- | --- |
+| Projects, tasks, change orders, templates, types (admin) | Project managers, team members, PMO | `src/Modules/CrestApps.OrchardCore.Projects/Controllers/ProjectsController.cs`, `ProjectTasksController.cs`, `ChangeOrdersController.cs`, `ProjectTemplatesController.cs`, `ProjectTypesController.cs`, `ProjectTaskTimeController.cs` |
+| Portal projects | Portal users of the project's account | `src/Modules/CrestApps.OrchardCore.Projects/Controllers/ProjectPortalController.cs`, `src/Core/CrestApps.OrchardCore.Projects.Core/Services/ProjectPortalService.cs` |
+| Task boards | Team members | Boards with the project board source |
+| Project data sets | Report readers | `src/Modules/CrestApps.OrchardCore.Projects/Reports/ProjectsReportDataSource.cs` |
+| Project plan AI suggestion | Project managers with estimate rights | `src/Modules/CrestApps.OrchardCore.Projects/AI/Suggestions/` |
+| Resource planning board, allocations, capacity profiles | Resource managers, managers | `src/Modules/CrestApps.OrchardCore.ResourcePlanning/Controllers/ResourcePlanningController.cs`, `AllocationsController.cs`, `CapacityProfilesController.cs` |
+| Allocation data set | Report readers | Resource Planning data source |
+| Workflows (quote converted, milestone reached) | System | Projects workflow activities |
+
+## Trust boundaries
+
+1. Account to account: a project belongs to one account.
+2. Staff scope: View Own Projects covers projects one manages or is on the team of; View All Projects covers every project.
+3. Cost data: cost rates and margins need their own permission.
+4. Resource planning scope: a manager plans the people they manage (staff hierarchy); others' work shows as busy.
+
+## Data stores
+
+Projects catalog (`ProjectsConstants.CollectionName`) with `ProjectIndex`, `ProjectMemberIndex`, `ProjectTaskIndex`, change orders; allocations and capacity profiles (`ResourcePlanningConstants.CollectionName`, `AllocationIndex`).
+
+## Controls
+
+| Control | Implemented in |
+| --- | --- |
+| Project scope (own by manager or team, all with the permission), applied in SQL | `src/Core/CrestApps.OrchardCore.Projects.Core/Services/DefaultProjectAccessService.cs` |
+| Portal projects of the user's account only, without internal figures | `ProjectPortalService.cs` |
+| Resource planning scope by staff hierarchy; masked work items outside it | `src/Core/CrestApps.OrchardCore.ResourcePlanning.Core/Services/DefaultResourcePlanningAccessService.cs` |
+| Lifecycle rules (status moves, closed projects, cycles, open tasks) | Projects core services |
+| Allocation idempotency key; hard over-capacity needs a permission | Resource Planning allocation service |
+
+## Threats
+
+| ID | STRIDE | Threat | Mitigation | Proof |
+| --- | --- | --- | --- | --- |
+| PRJ-S1 | Spoofing | A portal user opens a project of another account by id | The portal reads the user's account only; the isolation harness probes the portal | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probe `PortalProjectsProbe`), `CrestApps.OrchardCore.Psa.IntegrationTests.PortalSectionsTests.PortalSections_ShowTheUsersAccountOnly_AndNoInternalFigures` |
+| PRJ-T1 | Tampering | A project or task moves off its lifecycle (task in a closed project, phase done with open tasks) | Lifecycle rules refuse it | `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.ChangeStatus_RefusedOffTheLifecycle_AllowedOnIt`, `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.TaskInClosedProject_Refused`, `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.Phase_CompletedWithAnOpenTask_Refused` |
+| PRJ-T2 | Tampering | A dependency cycle is saved and breaks scheduling | Cycles are refused in projects and templates | `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.Dependency_ThatMakesACycle_Refused`, `CrestApps.OrchardCore.Tests.Projects.ProjectTemplatesTests.Template_WithACycle_Refused`, `CrestApps.OrchardCore.Tests.Projects.ProjectSchedulerGoldenTests.Cycle_Refused` |
+| PRJ-T3 | Tampering | A team member moves someone else's task on the board | Refused | `CrestApps.OrchardCore.Tests.Projects.ProjectBoardsAndChargingTests.TaskBoard_SomeoneElsesTask_MoveRefused` |
+| PRJ-T4 | Tampering | A milestone is billed twice | Milestones post once | `CrestApps.OrchardCore.Psa.IntegrationTests.ProjectsWorkflowTests.Milestone_PostsOnce`, `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.Milestone_AchievedOnce_ObserversToldOnce` |
+| PRJ-T5 | Tampering | A project is closed with unapproved time or open tasks | Closing is blocked unless a reason overrides open tasks | `CrestApps.OrchardCore.Tests.Projects.ProjectBillingTests.Close_WithUnapprovedTime_Blocked`, `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.Close_WithOpenTasks_BlockedUnlessAReasonOverrides` |
+| PRJ-T6 | Tampering | An allocation is booked twice by a retry | Same idempotency key books once | `CrestApps.OrchardCore.Tests.ResourcePlanning.AllocationServiceTests.SameIdempotencyKey_BooksOnce` |
+| PRJ-R1 | Repudiation | Who changed a budget, closed a project or overrode capacity is unknown | Projects keep audited fields; closing with open tasks needs a reason. Project and allocation changes are Audit Trail events: the budget with each change, status changes, change orders, and allocations booked (with an override's reason), changed and released | **Mitigated** (G6): `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Projects_RecordAddChangeRemoveAndStatus_WithTheBudget`, `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Allocations_RecordBookingChangeReleaseAndRemoval_WithWhatChanged` |
+| PRJ-I1 | Information disclosure | A staff user with View Own Projects lists other projects | Scope in SQL to managed and team projects; the isolation harness probes the list and data sets | `CrestApps.OrchardCore.Tests.Projects.ProjectsTests.Scope_ViewOwn_SeesOnlyProjectsTheyManageOrAreOnTheTeamOf`, `CrestApps.OrchardCore.Tests.Projects.ProjectBoardsAndChargingTests.TaskBoard_Cards_OnlyTheViewersProjects` |
+| PRJ-I2 | Information disclosure | Portal users see costs or margins | The portal shows no internal figures | `CrestApps.OrchardCore.Psa.IntegrationTests.PortalSectionsTests.PortalSections_ShowTheUsersAccountOnly_AndNoInternalFigures` |
+| PRJ-I3 | Information disclosure | The resource plan shows work of people outside the viewer's scope | Work items outside the scope are masked as busy | `CrestApps.OrchardCore.Tests.ResourcePlanning.WorkItemSourceTests.ProjectTasks_ProjectTheViewerCantSee_MaskedAsBusy`, `CrestApps.OrchardCore.Tests.ResourcePlanning.WorkItemSourceTests.Tickets_PlannedTicketsOfThePeople_MaskedOutsideTheScope` |
+| PRJ-I4 | Information disclosure | The project plan suggestion reads estimates the user may not see | Without estimate rights nothing is read | `CrestApps.OrchardCore.Tests.AISuggestions.Evaluation.ProjectPlanEvaluationTests.WithoutEstimateRights_NothingIsRead` |
+| PRJ-D1 | Denial of service | Recalculating a large project schedule stalls the site | The scheduler is linear in tasks; 2,000 tasks recalculate on the database within the budget | `CrestApps.OrchardCore.Psa.IntegrationTests.ProjectsWorkflowTests.Recalculate_2000Tasks_OnTheDatabase` |
+| PRJ-E1 | Elevation of privilege | A manager allocates people outside their scope or over capacity | Out of scope is refused; hard over-capacity needs a permission | `CrestApps.OrchardCore.Tests.ResourcePlanning.AllocationServiceTests.OutOfScope_Refused`, `CrestApps.OrchardCore.Tests.ResourcePlanning.AllocationServiceTests.HardOverCapacity_RefusedWithoutPermission` |
+
+## Gaps and follow-ups
+
+- Project memberships now appear in the access review (`CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.ProjectMemberships_OfEachIsolationWorldUser_AreOfTheirOwnSideOnly`).

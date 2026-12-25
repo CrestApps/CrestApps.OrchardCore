@@ -1,0 +1,23 @@
+@model AISuggestionListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AISuggestionsIndex" title="@T["AI suggestions"]" />
+</zone>
+
+@* The filters render in the list's toolbar and submit this form. *@
+<form asp-action="Index" method="post" id="ai-suggestions-form" class="no-multisubmit">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+
+    <admin-list name="AISuggestions" context="Model.List"
+                empty-message="@T["<strong>Nothing here!</strong> No AI suggestion matches the current filter."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Suggestion"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>

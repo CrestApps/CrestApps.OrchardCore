@@ -1,0 +1,999 @@
+{
+  "name": "Psa",
+  "displayName": "PSA",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, assets as configuration items with change management, reports, workflows, the client portal as the home page, the PSA role templates, the session and sign-in policy (30 minutes idle, 12 hours at most), and Orchard Core's two-factor sign-in for the roles that see finance, security or every account's data. After setup, open Settings > PSA and follow the Get Started checklist.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [
+    "default",
+    "psa"
+  ],
+  "tags": [
+    "psa",
+    "msp",
+    "service desk"
+  ],
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.Admin",
+        "OrchardCore.AdminDashboard",
+        "OrchardCore.ContentFields",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.Contents",
+        "OrchardCore.Features",
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Liquid",
+        "OrchardCore.Lists",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Settings",
+        "OrchardCore.Taxonomies",
+        "OrchardCore.Themes",
+        "OrchardCore.Title",
+        "OrchardCore.Users",
+        "OrchardCore.Users.2FA",
+        "OrchardCore.Users.2FA.AuthenticatorApp",
+        "OrchardCore.Workflows",
+        "OrchardCore.Workflows.Timers",
+        "OrchardCore.Deployment",
+        "OrchardCore.DataPipelines",
+        "OrchardCore.Notifications",
+        "OrchardCore.AuditTrail",
+        "OrchardCore.Users.AuditTrail",
+        "OrchardCore.Security",
+        "TheAdmin",
+        "TheTheme",
+        "CrestApps.OrchardCore.Accounts",
+        "CrestApps.OrchardCore.Accounts.Team",
+        "CrestApps.OrchardCore.Accounts.Members",
+        "CrestApps.OrchardCore.Users.SessionPolicy",
+        "CrestApps.OrchardCore.Users.AccessReview",
+        "CrestApps.OrchardCore.BusinessHours",
+        "CrestApps.OrchardCore.ServiceLevels",
+        "CrestApps.OrchardCore.Staff",
+        "CrestApps.OrchardCore.Tickets",
+        "CrestApps.OrchardCore.TimeTracker",
+        "CrestApps.OrchardCore.Rates",
+        "CrestApps.OrchardCore.Psa",
+        "CrestApps.OrchardCore.TimeTracker.Approvals",
+        "CrestApps.OrchardCore.Approvals",
+        "CrestApps.OrchardCore.Attachments",
+        "CrestApps.OrchardCore.Timeline",
+        "CrestApps.OrchardCore.ExchangeRates",
+        "CrestApps.OrchardCore.Invoicing",
+        "CrestApps.OrchardCore.Invoicing.Estimates",
+        "CrestApps.OrchardCore.Invoicing.Billing",
+        "CrestApps.OrchardCore.Invoicing.Recurring",
+        "CrestApps.OrchardCore.Agreements",
+        "CrestApps.OrchardCore.Agreements.Invoicing",
+        "CrestApps.OrchardCore.KnowledgeBase",
+        "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
+        "CrestApps.OrchardCore.Tickets.Portal",
+        "CrestApps.OrchardCore.Tickets.Approvals",
+        "CrestApps.OrchardCore.Tickets.Templates",
+        "CrestApps.OrchardCore.Tickets.Recurring",
+        "CrestApps.OrchardCore.Assets",
+        "CrestApps.OrchardCore.Assets.Relationships",
+        "CrestApps.OrchardCore.Assets.Software",
+        "CrestApps.OrchardCore.Assets.Discovery",
+        "CrestApps.OrchardCore.Tickets.Assets",
+        "CrestApps.OrchardCore.Tickets.Changes",
+        "CrestApps.OrchardCore.Calendars",
+        "CrestApps.OrchardCore.Reports",
+        "CrestApps.OrchardCore.Reports.Builder",
+        "CrestApps.OrchardCore.Psa.Analytics",
+        "CrestApps.OrchardCore.Psa.Portal",
+        "CrestApps.OrchardCore.Projects",
+        "CrestApps.OrchardCore.Projects.Templates",
+        "CrestApps.OrchardCore.Projects.Billing",
+        "CrestApps.OrchardCore.Projects.Portal",
+        "CrestApps.OrchardCore.Inventory",
+        "CrestApps.OrchardCore.Inventory.PurchaseOrders",
+        "CrestApps.OrchardCore.Inventory.Requisitions",
+        "CrestApps.OrchardCore.Inventory.Tracking",
+        "CrestApps.OrchardCore.ResourcePlanning",
+        "CrestApps.OrchardCore.Expenses",
+        "CrestApps.OrchardCore.Expenses.Billing",
+        "CrestApps.OrchardCore.AccountingSync",
+        "CrestApps.OrchardCore.Integrations.Rmm",
+        "CrestApps.OrchardCore.Integrations.Rmm.NinjaOne",
+        "CrestApps.OrchardCore.ContentTransfer"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "TheTheme"
+    },
+    {
+      "name": "Settings",
+      "HomeRoute": {
+        "Area": "CrestApps.OrchardCore.Psa.Portal",
+        "Controller": "PsaPortal",
+        "Action": "Index"
+      },
+      "AuditTrailTrimmingSettings": {
+        "RetentionDays": 400
+      },
+      "PsaInsightSettings": {
+        "Enabled": true,
+        "VolumeWindowDays": 7,
+        "VolumeBaselineWindows": 8,
+        "VolumeMinimumTickets": 10,
+        "VolumeStandardDeviations": 2,
+        "VolumeMinimumIncreasePercent": 50,
+        "EndingWithinDays": 60,
+        "BurnMinimumUsedPercent": 50,
+        "BurnLeadPoints": 25,
+        "MarginDays": 90,
+        "MinimumMarginPercent": 20,
+        "SlaBreachDays": 30,
+        "SlaBreachMinimum": 3
+      },
+      "SecuritySettings": {
+        "ContentSecurityPolicy": {
+          "frame-ancestors": "'self'",
+          "base-uri": "'self'",
+          "object-src": "'none'"
+        },
+        "ContentTypeOptions": "nosniff",
+        "ReferrerPolicy": "no-referrer"
+      },
+      "BillingReviewSettings": {
+        "DefaultGroupingPolicy": "Agreement",
+        "DefaultCutOffDays": 0
+      },
+      "SessionPolicySettings": {
+        "IdleMinutes": 30,
+        "AbsoluteHours": 12,
+        "PasswordMinLength": 10,
+        "PasswordMinUniqueChars": 4,
+        "MaxFailedSignIns": 5,
+        "LockoutMinutes": 15
+      },
+      "RoleLoginSettings": {
+        "RequireTwoFactorAuthenticationForSpecificRoles": true,
+        "Roles": [
+          "Service Manager",
+          "Dispatcher",
+          "Account Manager",
+          "Finance",
+          "Executive",
+          "Project Manager",
+          "Resource Manager",
+          "PSA Administrator",
+          "Security Administrator",
+          "Portal Administrator"
+        ]
+      }
+    },
+    {
+      "name": "BusinessHoursSchedules",
+      "Schedules": [
+        {
+          "ItemId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "Name": "Business hours",
+          "Enabled": true,
+          "Hours": {
+            "TimeZoneId": "America/New_York",
+            "Windows": [
+              { "Day": 1, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 2, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 3, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 4, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 5, "OpenMinute": 480, "CloseMinute": 1080 }
+            ],
+            "DateExceptions": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "ServiceLevelPolicies",
+      "Policies": [
+        {
+          "ItemId": "jb9dajzyqvrydsn4kyffynh5jp",
+          "Name": "Gold",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 15 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 240 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 30 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 480 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 2400 }
+          ]
+        },
+        {
+          "ItemId": "d0exksntcw9v4a5hkhxegf31et",
+          "Name": "Silver",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 30 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 480 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 1920 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 480 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 4800 }
+          ]
+        },
+        {
+          "ItemId": "scdm0ehe4qwgptpkj52sks48sq",
+          "Name": "Bronze",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 1920 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 480 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 4800 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 960 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 9600 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TicketDesks",
+      "Desks": [
+        {
+          "ItemId": "z6de2c730mg13bfyxff0p8n68v",
+          "Name": "Service Desk",
+          "Description": "Incidents, service requests and problems from the accounts we look after.",
+          "Audience": "Customers",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "ServiceLevelPolicyId": "d0exksntcw9v4a5hkhxegf31et",
+          "ReopenWindowDays": 7,
+          "AutoCloseDays": 4,
+          "AssignmentStrategy": "LeastLoaded",
+          "NotifyRequester": true,
+          "NotifyAssignee": true,
+          "PriorityMatrix": [
+            { "Impact": "High", "Urgency": "High", "PriorityName": "Urgent" },
+            { "Impact": "High", "Urgency": "Medium", "PriorityName": "High" },
+            { "Impact": "High", "Urgency": "Low", "PriorityName": "Normal" },
+            { "Impact": "Medium", "Urgency": "High", "PriorityName": "High" },
+            { "Impact": "Medium", "Urgency": "Medium", "PriorityName": "Normal" },
+            { "Impact": "Medium", "Urgency": "Low", "PriorityName": "Low" },
+            { "Impact": "Low", "Urgency": "High", "PriorityName": "Normal" },
+            { "Impact": "Low", "Urgency": "Medium", "PriorityName": "Low" },
+            { "Impact": "Low", "Urgency": "Low", "PriorityName": "Low" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ContentDefinition",
+      "ContentTypes": [
+        {
+          "Name": "Incident",
+          "DisplayName": "Incident",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": true,
+                  "PortalDescription": "Something stopped working or works worse than it should."
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "ServiceRequest",
+          "DisplayName": "Service request",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": true,
+                  "PortalDescription": "Ask for something new: access, a device, software or a change to a setting."
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "Problem",
+          "DisplayName": "Problem",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TimeTracker",
+      "Categories": [
+        { "ItemId": "zj01ejzfgpaj99tzy6m886k493", "name": "Billable", "code": "BILLABLE", "color": "#2b8a3e", "position": 10, "factor": 1, "enabled": true },
+        { "ItemId": "xrrfmjd5fyq5hpr219cqhn500a", "name": "Payable", "code": "PAYABLE", "color": "#1971c2", "position": 20, "factor": 1, "enabled": true }
+      ],
+      "Stages": [
+        { "ItemId": "y9n478s3xgs0wf68van69ecj8q", "name": "Remote support", "code": "REMOTE", "color": "#1971c2", "position": 10, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "z6xvkemxjfdj7eagx2a14a2psv", "name": "Onsite", "code": "ONSITE", "color": "#2b8a3e", "position": 20, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "hqgbrgjv6d8by13c40nrax393a", "name": "After hours", "code": "AFTERHOURS", "color": "#e8590c", "position": 30, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "0v5yq8skq0nt990r35qj918reb", "name": "Internal", "code": "INTERNAL", "color": "#868e96", "position": 40, "selfService": true, "enabled": true, "categories": [ "Payable" ] }
+      ]
+    },
+    {
+      "name": "WorkRoles",
+      "WorkRoles": [
+        { "ItemId": "wmkhemnw5239y5r6p8nbw6bb25", "Code": "TECH", "Name": "Technician", "Description": "First and second line support.", "Active": true },
+        { "ItemId": "hgdhnbzd7bneb42921rktyzb3q", "Code": "SENG", "Name": "Senior Engineer", "Description": "Escalations, projects and infrastructure.", "Active": true },
+        { "ItemId": "vt1fdr6m8j63ea0amvpy6tgmsy", "Code": "PM", "Name": "Project Manager", "Description": "Plans and runs projects.", "Active": true }
+      ]
+    },
+    {
+      "name": "RateCards",
+      "RateCards": [
+        {
+          "ItemId": "mn0gwxz6ntsyqbaxed1gb1v618",
+          "Name": "Standard rates",
+          "Description": "The rates for every account without a card of its own. After-hours work is billed at one and a half times the role's rate.",
+          "Currency": "USD",
+          "ScopeKind": "Default",
+          "EffectiveFrom": "2026-01-01",
+          "DefaultRate": 125,
+          "Status": "Active",
+          "Lines": [
+            { "WorkRoleCode": "TECH", "Kind": "Fixed", "Value": 125 },
+            { "WorkRoleCode": "SENG", "Kind": "Fixed", "Value": 175 },
+            { "WorkRoleCode": "PM", "Kind": "Fixed", "Value": 150 },
+            { "TimeStageCode": "AFTERHOURS", "Kind": "Multiplier", "Value": 1.5 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "Types": [
+        { "ItemId": "7gq5c5wg5bky9q2wjyeskcw7j9", "Name": "Workstation", "Category": "CustomerUnit", "Description": "A desktop or laptop computer at an account.", "CountsOnAgreements": true },
+        { "ItemId": "1f6agsxz4bvzjk783kw2bhdhym", "Name": "Server", "Category": "CustomerUnit", "Description": "A physical or virtual server at an account.", "CountsOnAgreements": true },
+        { "ItemId": "4908w7edmxhxxnwx06qe3jadns", "Name": "Network device", "Category": "CustomerUnit", "Description": "A firewall, switch, router or access point.", "CountsOnAgreements": true },
+        { "ItemId": "nwcw2qdjh99w8w644evgme3yvx", "Name": "Printer", "Category": "CustomerUnit", "Description": "A printer or multifunction device.", "CountsOnAgreements": false },
+        { "ItemId": "5jp4wak5cbdget0f0t0bzzwee7", "Name": "Mobile device", "Category": "CustomerUnit", "Description": "A phone or tablet an account's staff use for work.", "CountsOnAgreements": false }
+      ]
+    },
+    {
+      "name": "ProjectTypes",
+      "ProjectTypes": [
+        { "ItemId": "dsdf0jrtzfxv4re89240q83hc7", "Name": "Customer onboarding", "Description": "Bringing a new customer under management.", "DefaultTemplateId": "hhgv1zzn0c9637trmemydk2xe8", "BillingMethod": "FixedPrice", "Active": true },
+        { "ItemId": "d82jygr1ec98800ncgts1hjs0h", "Name": "Migration", "Description": "Moving a customer's systems or data.", "DefaultTemplateId": "9h4yp7wvftw86841jy9jt3q7xz", "BillingMethod": "FixedPrice", "Active": true }
+      ]
+    },
+    {
+      "name": "ProjectTemplates",
+      "ProjectTemplates": [
+        {
+          "ItemId": "hhgv1zzn0c9637trmemydk2xe8",
+          "Name": "Customer onboarding",
+          "Description": "Discovery, documentation, agent rollout and handover of a new managed services customer.",
+          "TypeId": "dsdf0jrtzfxv4re89240q83hc7",
+          "BillingMethod": "FixedPrice",
+          "Active": true,
+          "Phases": [
+            { "Id": "discover", "Name": "Discovery", "Order": 1 },
+            { "Id": "rollout", "Name": "Rollout", "Order": 2 },
+            { "Id": "handover", "Name": "Handover", "Order": 3 }
+          ],
+          "Tasks": [
+            { "Id": "kickoff", "PhaseId": "discover", "Title": "Kickoff", "DurationMinutes": 0 },
+            { "Id": "audit", "PhaseId": "discover", "Title": "Site and asset audit", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "kickoff" } ] },
+            { "Id": "document", "PhaseId": "discover", "Title": "Document the environment", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 480, "EstimateMinutes": 480, "Dependencies": [ { "PredecessorTaskId": "audit", "Type": "StartToStart", "LagMinutes": 480 } ] },
+            { "Id": "agents", "PhaseId": "rollout", "Title": "Roll out monitoring agents", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "audit" } ] },
+            { "Id": "review", "PhaseId": "handover", "Title": "Handover review", "WorkRoleId": "vt1fdr6m8j63ea0amvpy6tgmsy", "DurationMinutes": 240, "EstimateMinutes": 240, "Dependencies": [ { "PredecessorTaskId": "agents" }, { "PredecessorTaskId": "document" } ] },
+            { "Id": "live", "PhaseId": "handover", "Title": "Customer live", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "review" } ] }
+          ],
+          "BudgetLines": [
+            { "PhaseId": "discover", "Category": "Labor", "Description": "Discovery", "Hours": 24 },
+            { "PhaseId": "rollout", "Category": "Labor", "Description": "Rollout", "Hours": 16 },
+            { "PhaseId": "handover", "Category": "Labor", "Description": "Handover", "Hours": 4 }
+          ]
+        },
+        {
+          "ItemId": "9h4yp7wvftw86841jy9jt3q7xz",
+          "Name": "Migration",
+          "Description": "Plan, pilot, migrate and decommission.",
+          "TypeId": "d82jygr1ec98800ncgts1hjs0h",
+          "BillingMethod": "FixedPrice",
+          "Active": true,
+          "Phases": [
+            { "Id": "plan", "Name": "Plan", "Order": 1 },
+            { "Id": "migrate", "Name": "Migrate", "Order": 2 }
+          ],
+          "Tasks": [
+            { "Id": "design", "PhaseId": "plan", "Title": "Design the target", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 960, "EstimateMinutes": 960 },
+            { "Id": "pilot", "PhaseId": "migrate", "Title": "Pilot group", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "design" } ] },
+            { "Id": "signoff", "PhaseId": "migrate", "Title": "Pilot sign-off", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "pilot" } ] },
+            { "Id": "bulk", "PhaseId": "migrate", "Title": "Migrate everyone", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 2400, "EstimateMinutes": 2400, "Dependencies": [ { "PredecessorTaskId": "signoff" } ] },
+            { "Id": "decommission", "PhaseId": "migrate", "Title": "Decommission the old systems", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 480, "EstimateMinutes": 480, "Dependencies": [ { "PredecessorTaskId": "bulk", "Type": "FinishToFinish", "LagMinutes": 480 } ] },
+            { "Id": "done", "PhaseId": "migrate", "Title": "Migration complete", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "decommission" } ] }
+          ],
+          "BudgetLines": [
+            { "PhaseId": "plan", "Category": "Labor", "Description": "Design", "Hours": 16 },
+            { "PhaseId": "migrate", "Category": "Labor", "Description": "Migration", "Hours": 64 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ExpenseCategories",
+      "Categories": [
+        { "ItemId": "vdqgjqnaayc5ggqrxxk971cmky", "Name": "Travel", "Description": "Flights, trains, taxis and car hire.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 25, "Enabled": true },
+        { "ItemId": "g73ep6ywxae4vnn41wsxxfh1kr", "Name": "Lodging", "Description": "Hotels on a customer trip.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 0, "Enabled": true },
+        { "ItemId": "rx2eemykwf9t2mp7jrr3c9g8nk", "Name": "Meals", "Description": "Meals while working away.", "Kind": "Standard", "BillableByDefault": false, "ReceiptRequiredAbove": 25, "Enabled": true },
+        { "ItemId": "5vs2v3a9142hmqka97franat5h", "Name": "Mileage", "Description": "Driving your own car, at the mileage rate of the day.", "Kind": "Mileage", "BillableByDefault": true, "Enabled": true },
+        { "ItemId": "8838yf56stssh1zn0d08dcdtg3", "Name": "Per diem", "Description": "A daily allowance on a trip.", "Kind": "PerDiem", "DailyAllowance": 60, "Enabled": true },
+        { "ItemId": "jns1radb4fdpf6gmscf1mnjj1w", "Name": "Parts and supplies", "Description": "Small parts bought for a customer job.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 0, "Enabled": true },
+        { "ItemId": "k61ewb40f4t555qfvq0728h209", "Name": "Software and subscriptions", "Kind": "Standard", "ReceiptRequiredAbove": 0, "Enabled": true }
+      ]
+    },
+    {
+      "name": "MileageRates",
+      "MileageRates": [
+        { "ItemId": "pwjsw1b6ryvya23md78wyq1a7g", "Name": "Standard rate", "EffectiveFrom": "2026-01-01", "RatePerUnit": 0.7, "Unit": "mi", "Currency": "USD" }
+      ]
+    },
+    {
+      "name": "ExpensePolicies",
+      "Policies": [
+        { "ItemId": "f8wg0vcz207p590yn30drz80gk", "Name": "Meals", "Description": "Meals up to 75 a day.", "CategoryId": "rx2eemykwf9t2mp7jrr3c9g8nk", "LimitPerDay": 75, "Enabled": true },
+        { "ItemId": "phsry3jjsmf8ex5vjx6842ympt", "Name": "Any expense", "Description": "A receipt above 25, and nothing over 2,500 without a reason.", "LimitPerItem": 2500, "ReceiptRequiredAbove": 25, "Enabled": true }
+      ]
+    },
+    {
+      "name": "ApprovalPolicies",
+      "Policies": [
+        {
+          "ItemId": "ex9p4mq2ztv6c8r1kw3d5h7n0b",
+          "Name": "ExpenseReportApproval",
+          "Title": "Expense reports",
+          "Description": "Expense reports are approved by someone who approves expenses; a report outside policy also by someone who approves policy exceptions.",
+          "Type": "ExpenseReport",
+          "Approvers": [ { "Kind": "Permission", "Value": "ApproveExpenses" } ],
+          "RequiredApprovals": 1
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Service Desk Agent",
+          "Description": "Works the tickets of their teams: replies, notes and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
+        },
+        {
+          "Name": "Service Manager",
+          "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+        },
+        {
+          "Name": "Dispatcher",
+          "Description": "Assigns tickets to the right people.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses", "AccessAdminDashboard" ]
+        },
+        {
+          "Name": "Field Technician",
+          "Description": "Works the tickets assigned to them, on site or remotely.",
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
+        },
+        {
+          "Name": "Project Manager",
+          "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+        },
+        {
+          "Name": "Resource Manager",
+          "Description": "Keeps staff, their time and their availability, and plans their work against their capacity.",
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+        },
+        {
+          "Name": "Account Manager",
+          "Description": "Looks after accounts: their records, tickets and rates.",
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
+        },
+        {
+          "Name": "Sales",
+          "Description": "Wins and grows accounts.",
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard" ]
+        },
+        {
+          "Name": "Finance",
+          "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
+        },
+        {
+          "Name": "Executive",
+          "Description": "Sees how the business is doing.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
+        },
+        {
+          "Name": "PSA Administrator",
+          "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates, staff and account teams. Users and roles are the Security Administrator's.",
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ManageAccountTeams", "ViewAllTickets", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard" ]
+        },
+        {
+          "Name": "Security Administrator",
+          "Description": "Keeps who may sign in and what they may do: users, roles, sign-in and two-factor settings, the session policy and the access review.",
+          "Permissions": [ "AccessAdminPanel", "ManageUsers", "ManageRoles", "AssignRoleToUsers", "ManageSessionPolicy", "ViewAccessReview", "ViewAuditTrail", "AccessAdminDashboard" ]
+        },
+        {
+          "Name": "Portal User",
+          "Description": "A person at an account who signs in to the portal. The portal's permissions come with the portal.",
+          "Permissions": []
+        },
+        {
+          "Name": "Portal Administrator",
+          "Description": "A person at an account who manages its portal users. The portal's permissions come with the portal.",
+          "Permissions": []
+        }
+      ]
+    },
+    {
+      "name": "ReportDesigns",
+      "OwnedBySuperUser": true,
+      "Reports": [
+        {
+          "itemId": "access-review-users",
+          "displayText": "User Access Review",
+          "description": "Every user: whether they may sign in, their sign-in factors, their roles and what gave them, and when they last signed in. Review it each period to certify who has access.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "sharedRoles": [ "Security Administrator" ],
+          "query": {
+            "dataSets": [
+              { "alias": "u", "source": "AccessReview", "dataSet": "AccessReviewUsers", "displayName": "Users to review" }
+            ],
+            "columns": [
+              { "id": "user", "field": "u.UserName", "label": "User" },
+              { "id": "email", "field": "u.Email", "label": "Email" },
+              { "id": "enabled", "field": "u.Enabled", "label": "May sign in" },
+              { "id": "twofactor", "field": "u.TwoFactorEnabled", "label": "Two-factor sign-in" },
+              { "id": "passkeys", "field": "u.Passkeys", "label": "Passkeys" },
+              { "id": "external", "field": "u.ExternalSignIns", "label": "External sign-ins" },
+              { "id": "lastsignin", "field": "u.LastSignInUtc", "label": "Last sign-in" },
+              { "id": "roles", "field": "u.Roles", "label": "Roles" },
+              { "id": "grants", "field": "u.RoleGrants", "label": "Roles granted by" },
+              { "id": "lockedout", "field": "u.LockedOutUntilUtc", "label": "Locked out until" },
+              { "id": "failed", "field": "u.FailedSignIns", "label": "Failed sign-ins" }
+            ],
+            "sorts": [
+              { "columnId": "user" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Users", "columnIds": [ "user", "email", "enabled", "twofactor", "passkeys", "external", "lastsignin", "roles", "grants", "lockedout", "failed" ] }
+          ]
+        },
+        {
+          "itemId": "access-review-role-permissions",
+          "displayText": "Role Permissions Review",
+          "description": "What each role grants: one row per permission, with the permissions that let someone change security marked, and the roles that grant every permission.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "sharedRoles": [ "Security Administrator" ],
+          "query": {
+            "dataSets": [
+              { "alias": "p", "source": "AccessReview", "dataSet": "AccessReviewRolePermissions", "displayName": "Role permissions" }
+            ],
+            "columns": [
+              { "id": "role", "field": "p.RoleName", "label": "Role" },
+              { "id": "everything", "field": "p.GrantsEveryPermission", "label": "Grants every permission" },
+              { "id": "permission", "field": "p.Permission", "label": "Permission" },
+              { "id": "description", "field": "p.PermissionDescription", "label": "Permission description" },
+              { "id": "category", "field": "p.PermissionCategory", "label": "Category" },
+              { "id": "critical", "field": "p.SecurityCritical", "label": "Security critical" },
+              { "id": "known", "field": "p.KnownPermission", "label": "Known permission" }
+            ],
+            "sorts": [
+              { "columnId": "role" },
+              { "columnId": "permission" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Permissions", "columnIds": [ "role", "everything", "permission", "description", "category", "critical", "known" ] }
+          ]
+        },
+        {
+          "itemId": "access-review-memberships",
+          "displayText": "Membership Review",
+          "description": "The teams, accounts, projects and other records each user belongs to, with their role in each: what widens what a user sees beyond their roles.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "sharedRoles": [ "Security Administrator" ],
+          "query": {
+            "dataSets": [
+              { "alias": "m", "source": "AccessReview", "dataSet": "AccessReviewMemberships", "displayName": "Memberships" }
+            ],
+            "columns": [
+              { "id": "user", "field": "m.UserName", "label": "User" },
+              { "id": "source", "field": "m.Source", "label": "Source" },
+              { "id": "kind", "field": "m.ScopeKind", "label": "Kind" },
+              { "id": "record", "field": "m.ScopeName", "label": "Record" },
+              { "id": "role", "field": "m.Role", "label": "Role in it" }
+            ],
+            "sorts": [
+              { "columnId": "user" },
+              { "columnId": "source" },
+              { "columnId": "record" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Memberships", "columnIds": [ "user", "source", "kind", "record", "role" ] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Content",
+      "data": [
+        {
+          "ContentItemId": "psadashboardwidget00000001",
+          "ContentType": "ReportWidget",
+          "DisplayText": "SLA attainment",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "SLA attainment"
+          },
+          "DashboardPart": {
+            "Position": 20,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-service-level-attainment",
+            "Period": "Last30Days",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000002",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Ticket backlog trend",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Ticket backlog trend"
+          },
+          "DashboardPart": {
+            "Position": 50,
+            "Width": 2,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-volume-backlog",
+            "Period": "Last30Days",
+            "Show": "ChartsOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000003",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Response times",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Response times"
+          },
+          "DashboardPart": {
+            "Position": 60,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-response-times",
+            "Period": "Last30Days",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000004",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Workload by agent",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Workload by agent"
+          },
+          "DashboardPart": {
+            "Position": 70,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-agent-team-performance",
+            "Period": "Last30Days",
+            "Show": "TablesOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000005",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Account health",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Account health"
+          },
+          "DashboardPart": {
+            "Position": 80,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-account-health",
+            "Period": "Last30Days",
+            "Show": "TablesOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Account Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000006",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Entitlement usage",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Entitlement usage"
+          },
+          "DashboardPart": {
+            "Position": 90,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "agreements-usage",
+            "Period": "ThisMonth",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Account Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000007",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Receivables aging",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Receivables aging"
+          },
+          "DashboardPart": {
+            "Position": 100,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "invoicing-receivables-aging",
+            "Period": "AllTime",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Finance",
+              "Executive"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000008",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Payments collected",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Payments collected"
+          },
+          "DashboardPart": {
+            "Position": 30,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "invoicing-payments-collected",
+            "Period": "ThisMonth",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Finance",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000009",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Hours by category",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Hours by category"
+          },
+          "DashboardPart": {
+            "Position": 110,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "time-tracker-hours-by-category",
+            "Period": "Last30Days",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Project Manager",
+              "Resource Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000010",
+          "ContentType": "ReportWidget",
+          "DisplayText": "PSA KPIs",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "PSA KPIs"
+          },
+          "DashboardPart": {
+            "Position": 10,
+            "Width": 6,
+            "Height": 3
+          },
+          "ReportWidgetPart": {
+            "ReportName": "psa-kpis",
+            "Period": "ThisMonth",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager",
+              "Project Manager",
+              "Resource Manager",
+              "Account Manager",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000011",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Financial KPIs",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Financial KPIs"
+          },
+          "DashboardPart": {
+            "Position": 40,
+            "Width": 4,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "psa-financial-kpis",
+            "Period": "ThisMonth",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Finance",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000012",
+          "ContentType": "PsaInsightsWidget",
+          "DisplayText": "Insights",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Insights"
+          },
+          "DashboardPart": {
+            "Position": 35,
+            "Width": 6,
+            "Height": 2
+          },
+          "PsaInsightsWidgetPart": {
+            "MaxCards": 5
+          }
+        }
+      ]
+    }
+  ]
+}

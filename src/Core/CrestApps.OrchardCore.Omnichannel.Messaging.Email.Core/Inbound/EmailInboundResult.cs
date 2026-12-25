@@ -26,6 +26,11 @@ public sealed class EmailInboundResult
     public string InboxMessageId { get; set; }
 
     /// <summary>
+    /// Gets or sets the identifier of the quarantined email, when the email was held back.
+    /// </summary>
+    public string QuarantineItemId { get; set; }
+
+    /// <summary>
     /// Creates a result.
     /// </summary>
     /// <param name="status">What became of the email.</param>

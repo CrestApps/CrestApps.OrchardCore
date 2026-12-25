@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+
+@model TimeApprovalTaskViewModel
+
+<p class="hint">@T["Recalls a submitted or approved time approval; refused once one of its billable items is on an invoice."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="ApprovalId" class="ocat-label">@T["Time approval"]</label>
+    <div class="ocat-end">
+        <input asp-for="ApprovalId" class="form-control code" />
+        <span class="hint">@T["The time approval's id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why it is recalled. Liquid."]</span>
+    </div>
+</div>

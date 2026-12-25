@@ -26,14 +26,31 @@
 <div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
     <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
     <div class="ocat-limited">
-        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" />
+        @if (Model.Currencies is { } currencies)
+        {
+            <select asp-for="Currency" asp-items="currencies" class="form-select"></select>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" />
+        }
         <span class="hint">@T["Offered only on invoices in this currency."]</span>
     </div>
 </div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="TaxCategoryCode">
     <label asp-for="TaxCategoryCode" class="ocat-label">@T["Tax category"]</label>
     <div class="ocat-limited">
-        <input asp-for="TaxCategoryCode" class="form-control" maxlength="50" />
-        <span class="hint">@T["Optional. The tax category code the invoice's tax is worked out with."]</span>
+        @if (Model.TaxCategories.Count > 0)
+        {
+            <select asp-for="TaxCategoryCode" asp-items="Model.TaxCategories" class="form-select">
+                <option value="">@T["Default"]</option>
+            </select>
+            <span class="hint">@T["Optional. The tax category the invoice's tax is worked out with; Default uses the invoice's own rules."]</span>
+        }
+        else
+        {
+            <input asp-for="TaxCategoryCode" class="form-control" maxlength="50" />
+            <span class="hint">@T["Optional. The tax category code the invoice's tax is worked out with."]</span>
+        }
     </div>
 </div>

@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Payroll
+@model TimeApprovalSettingsViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="PayCodeId" class="ocat-label">@T["Pay code"]</label>
+    <div class="ocat-end">
+        <select asp-for="PayCodeId" asp-items="Model.PayCodes" class="form-select">
+            <option value="">@T["No pay inputs"]</option>
+        </select>
+        <span class="hint">@T["Approved time of people with a pay profile is handed to payroll under this pay code, a pay input of each day's payable hours. People whose time the time clock keeps are paid from their timesheets instead."]</span>
+    </div>
+</div>

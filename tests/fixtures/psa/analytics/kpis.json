@@ -1,0 +1,809 @@
+{
+  "schemaVersion": 1,
+  "description": "PSA KPIs of plan section 19 on one fixed December 2026 data set (dataSets.dec-2026), one case per KPI; the utilization case is the guide 4.2 worked example. See README.md.",
+  "dataSets": {
+    "dec-2026": {
+      "currency": "USD",
+      "staff": [
+        {"id": "s-ann", "workRole": "role-tech", "costRate": {"amount": "60.00", "currency": "USD"}, "capacityMinutes": 4800},
+        {"id": "s-bob", "workRole": "role-senior", "costRate": {"amount": "80.00", "currency": "USD"}, "capacityMinutes": 4800}
+      ],
+      "stages": [{"id": "stage-remote", "billable": true, "countsTowardUtilization": true}, {"id": "stage-internal", "billable": false, "countsTowardUtilization": false}],
+      "standardRates": {"role-tech": {"amount": "150.00", "currency": "USD"}, "role-senior": {"amount": "190.00", "currency": "USD"}},
+      "timeEntries": [
+        {"id": "g1", "staff": "s-ann", "date": "2026-12-02", "stage": "stage-remote", "minutes": 120, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g2", "staff": "s-ann", "date": "2026-12-04", "stage": "stage-remote", "minutes": 180, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g3", "staff": "s-bob", "date": "2026-12-09", "stage": "stage-remote", "minutes": 240, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g4", "staff": "s-ann", "date": "2026-12-11", "stage": "stage-remote", "minutes": 60, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g5", "staff": "s-ann", "date": "2026-12-14", "stage": "stage-remote", "minutes": 150, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g6", "staff": "s-bob", "date": "2026-12-18", "stage": "stage-remote", "minutes": 300, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g7", "staff": "s-ann", "date": "2026-12-22", "stage": "stage-remote", "minutes": 240, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "g8", "staff": "s-ann", "date": "2026-12-29", "stage": "stage-remote", "minutes": 90, "chargedTo": "agr-gold", "account": "acc-acme"},
+        {"id": "m1", "staff": "s-ann", "date": "2026-12-03", "stage": "stage-remote", "minutes": 600, "chargedTo": "agr-tm", "account": "acc-beta"},
+        {"id": "m2", "staff": "s-bob", "date": "2026-12-10", "stage": "stage-remote", "minutes": 480, "chargedTo": "agr-tm", "account": "acc-beta"},
+        {"id": "m3", "staff": "s-ann", "date": "2026-12-16", "stage": "stage-remote", "minutes": 420, "chargedTo": "agr-tm", "account": "acc-beta"},
+        {"id": "c1", "staff": "s-bob", "date": "2026-12-07", "stage": "stage-remote", "minutes": 300, "chargedTo": "agr-cora", "account": "acc-cora"},
+        {"id": "d1", "staff": "s-ann", "date": "2026-12-21", "stage": "stage-remote", "minutes": 240, "chargedTo": "agr-dyn", "account": "acc-dyn"},
+        {
+          "id": "p1",
+          "staff": "s-bob",
+          "date": "2026-12-08",
+          "stage": "stage-remote",
+          "minutes": 480,
+          "chargedTo": null,
+          "project": "prj-alpha",
+          "account": "acc-beta"
+        },
+        {
+          "id": "p2",
+          "staff": "s-bob",
+          "date": "2026-12-15",
+          "stage": "stage-remote",
+          "minutes": 360,
+          "chargedTo": null,
+          "project": "prj-alpha",
+          "account": "acc-beta"
+        },
+        {
+          "id": "p3",
+          "staff": "s-ann",
+          "date": "2026-12-17",
+          "stage": "stage-remote",
+          "minutes": 300,
+          "chargedTo": null,
+          "project": "prj-alpha",
+          "account": "acc-beta"
+        },
+        {"id": "u1", "staff": "s-ann", "date": "2026-12-23", "stage": "stage-remote", "minutes": 600, "chargedTo": null, "account": "acc-acme"},
+        {"id": "u2", "staff": "s-bob", "date": "2026-12-28", "stage": "stage-remote", "minutes": 240, "chargedTo": null, "account": "acc-acme"},
+        {"id": "i1", "staff": "s-ann", "date": "2026-12-01", "stage": "stage-internal", "minutes": 300, "chargedTo": null, "account": null},
+        {"id": "i2", "staff": "s-ann", "date": "2026-12-30", "stage": "stage-internal", "minutes": 300, "chargedTo": null, "account": null},
+        {"id": "i3", "staff": "s-bob", "date": "2026-12-24", "stage": "stage-internal", "minutes": 600, "chargedTo": null, "account": null}
+      ],
+      "timeApprovals": [
+        {"staff": "s-ann", "periodStart": "2026-11-30", "periodEnd": "2026-12-06", "dueDate": "2026-12-07", "submittedDate": "2026-12-07"},
+        {"staff": "s-ann", "periodStart": "2026-12-07", "periodEnd": "2026-12-13", "dueDate": "2026-12-14", "submittedDate": "2026-12-14"},
+        {"staff": "s-ann", "periodStart": "2026-12-14", "periodEnd": "2026-12-20", "dueDate": "2026-12-21", "submittedDate": "2026-12-22"},
+        {"staff": "s-ann", "periodStart": "2026-12-21", "periodEnd": "2026-12-27", "dueDate": "2026-12-28", "submittedDate": "2026-12-28"},
+        {"staff": "s-ann", "periodStart": "2026-12-28", "periodEnd": "2027-01-03", "dueDate": "2027-01-04", "submittedDate": null},
+        {"staff": "s-bob", "periodStart": "2026-11-23", "periodEnd": "2026-11-29", "dueDate": "2026-11-30", "submittedDate": "2026-12-01"},
+        {"staff": "s-bob", "periodStart": "2026-11-30", "periodEnd": "2026-12-06", "dueDate": "2026-12-07", "submittedDate": "2026-12-06"},
+        {"staff": "s-bob", "periodStart": "2026-12-07", "periodEnd": "2026-12-13", "dueDate": "2026-12-14", "submittedDate": "2026-12-14"},
+        {"staff": "s-bob", "periodStart": "2026-12-14", "periodEnd": "2026-12-20", "dueDate": "2026-12-21", "submittedDate": "2026-12-21"},
+        {"staff": "s-bob", "periodStart": "2026-12-21", "periodEnd": "2026-12-27", "dueDate": "2026-12-28", "submittedDate": null}
+      ],
+      "tickets": [
+        {
+          "id": "t1",
+          "account": "acc-acme",
+          "priority": "High",
+          "createdUtc": "2026-12-01T14:00:00Z",
+          "firstSolvedUtc": "2026-12-01T17:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 1,
+          "statusAtAsOf": "Closed",
+          "surveySent": true,
+          "rating": 5,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 3600, "elapsedSeconds": 1200, "completedUtc": "2026-12-01T14:20:00Z"},
+            {"metric": "Resolution", "targetSeconds": 14400, "elapsedSeconds": 9000, "completedUtc": "2026-12-01T17:00:00Z"}
+          ]
+        },
+        {
+          "id": "t2",
+          "account": "acc-acme",
+          "priority": "Normal",
+          "createdUtc": "2026-12-02T15:00:00Z",
+          "firstSolvedUtc": "2026-12-04T20:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 2,
+          "statusAtAsOf": "Closed",
+          "surveySent": true,
+          "rating": 4,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 5400, "completedUtc": "2026-12-02T16:30:00Z"},
+            {"metric": "Resolution", "targetSeconds": 57600, "elapsedSeconds": 43200, "completedUtc": "2026-12-04T20:00:00Z"}
+          ]
+        },
+        {
+          "id": "t3",
+          "account": "acc-beta",
+          "priority": "High",
+          "createdUtc": "2026-12-03T14:00:00Z",
+          "firstSolvedUtc": "2026-12-03T22:00:00Z",
+          "reopenCount": 1,
+          "agentRepliesBeforeFirstSolve": 1,
+          "statusAtAsOf": "Solved",
+          "surveySent": true,
+          "rating": 2,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 3600, "elapsedSeconds": 4000, "completedUtc": "2026-12-03T15:06:40Z"},
+            {"metric": "Resolution", "targetSeconds": 14400, "elapsedSeconds": 15000, "completedUtc": "2026-12-03T22:00:00Z"}
+          ]
+        },
+        {
+          "id": "t4",
+          "account": "acc-beta",
+          "priority": "Normal",
+          "createdUtc": "2026-12-07T14:00:00Z",
+          "firstSolvedUtc": "2026-12-09T18:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 1,
+          "statusAtAsOf": "Closed",
+          "surveySent": true,
+          "rating": null,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 14400, "completedUtc": "2026-12-07T18:00:00Z"},
+            {"metric": "Resolution", "targetSeconds": 57600, "elapsedSeconds": 30000, "completedUtc": "2026-12-09T18:00:00Z"}
+          ]
+        },
+        {
+          "id": "t5",
+          "account": "acc-cora",
+          "priority": "Normal",
+          "createdUtc": "2026-12-08T14:00:00Z",
+          "firstSolvedUtc": "2026-12-15T21:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 3,
+          "statusAtAsOf": "Closed",
+          "surveySent": true,
+          "rating": 3,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 16000, "completedUtc": "2026-12-08T22:00:00Z"},
+            {"metric": "Resolution", "targetSeconds": 57600, "elapsedSeconds": 70000, "completedUtc": "2026-12-15T21:00:00Z"}
+          ]
+        },
+        {
+          "id": "t6",
+          "account": "acc-acme",
+          "priority": "High",
+          "createdUtc": "2026-12-10T15:00:00Z",
+          "firstSolvedUtc": "2026-12-10T17:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 1,
+          "statusAtAsOf": "Closed",
+          "surveySent": true,
+          "rating": 5,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 3600, "elapsedSeconds": 600, "completedUtc": "2026-12-10T15:10:00Z"},
+            {"metric": "Resolution", "targetSeconds": 14400, "elapsedSeconds": 7200, "completedUtc": "2026-12-10T17:00:00Z"}
+          ]
+        },
+        {
+          "id": "t7",
+          "account": "acc-dyn",
+          "priority": "Normal",
+          "createdUtc": "2026-12-14T14:00:00Z",
+          "firstSolvedUtc": "2026-12-17T20:00:00Z",
+          "reopenCount": 1,
+          "agentRepliesBeforeFirstSolve": 2,
+          "statusAtAsOf": "Open",
+          "surveySent": true,
+          "rating": 1,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 7200, "completedUtc": "2026-12-14T16:00:00Z"},
+            {"metric": "Resolution", "targetSeconds": 57600, "elapsedSeconds": 50000, "completedUtc": "2026-12-17T20:00:00Z"}
+          ]
+        },
+        {
+          "id": "t8",
+          "account": "acc-acme",
+          "priority": "Normal",
+          "createdUtc": "2026-12-21T15:00:00Z",
+          "firstSolvedUtc": null,
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 0,
+          "statusAtAsOf": "Open",
+          "surveySent": false,
+          "rating": null,
+          "timers": [{"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 2400, "completedUtc": "2026-12-21T15:40:00Z"}]
+        },
+        {
+          "id": "t9",
+          "account": "acc-beta",
+          "priority": "High",
+          "createdUtc": "2026-12-28T16:00:00Z",
+          "firstSolvedUtc": null,
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 0,
+          "statusAtAsOf": "Open",
+          "surveySent": false,
+          "rating": null,
+          "timers": [{"metric": "FirstResponse", "targetSeconds": 3600, "elapsedSeconds": 1800, "completedUtc": "2026-12-28T16:30:00Z"}]
+        },
+        {
+          "id": "t10",
+          "account": "acc-cora",
+          "priority": "Normal",
+          "createdUtc": "2026-11-20T15:00:00Z",
+          "firstSolvedUtc": null,
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 0,
+          "statusAtAsOf": "Open",
+          "surveySent": false,
+          "rating": null,
+          "timers": [{"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 3000, "completedUtc": "2026-11-20T16:00:00Z"}]
+        },
+        {
+          "id": "t11",
+          "account": "acc-acme",
+          "priority": "Normal",
+          "createdUtc": "2026-12-30T21:00:00Z",
+          "firstSolvedUtc": null,
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 0,
+          "statusAtAsOf": "Open",
+          "surveySent": false,
+          "rating": null,
+          "timers": []
+        },
+        {
+          "id": "t12",
+          "account": "acc-beta",
+          "priority": "Normal",
+          "createdUtc": "2026-11-25T15:00:00Z",
+          "firstSolvedUtc": "2026-12-01T03:00:00Z",
+          "reopenCount": 0,
+          "agentRepliesBeforeFirstSolve": 1,
+          "statusAtAsOf": "Closed",
+          "surveySent": false,
+          "rating": null,
+          "timers": [
+            {"metric": "FirstResponse", "targetSeconds": 14400, "elapsedSeconds": 2000, "completedUtc": "2026-11-25T16:00:00Z"},
+            {"metric": "Resolution", "targetSeconds": 57600, "elapsedSeconds": 40000, "completedUtc": "2026-12-01T03:00:00Z"}
+          ]
+        }
+      ],
+      "agreements": [
+        {
+          "id": "agr-gold",
+          "account": "acc-acme",
+          "kind": "RecurringService",
+          "start": "2026-01-01",
+          "cancelledOn": null,
+          "recurring": {"amount": {"amount": "2000.00", "currency": "USD"}, "frequency": "Month"},
+          "entitlement": {"kind": "Hours", "minutesPerMonth": 1200}
+        },
+        {"id": "agr-tm", "account": "acc-beta", "kind": "TimeAndMaterials", "start": "2026-01-01", "cancelledOn": null, "recurring": null, "entitlement": null},
+        {
+          "id": "agr-cora",
+          "account": "acc-cora",
+          "kind": "RecurringService",
+          "start": "2026-01-01",
+          "cancelledOn": "2026-12-15",
+          "recurring": {"amount": {"amount": "6000.00", "currency": "USD"}, "frequency": "Year"},
+          "entitlement": {"kind": "Unlimited"}
+        },
+        {
+          "id": "agr-dyn",
+          "account": "acc-dyn",
+          "kind": "RecurringService",
+          "start": "2026-12-10",
+          "cancelledOn": null,
+          "recurring": {"amount": {"amount": "900.00", "currency": "USD"}, "frequency": "Quarter"},
+          "entitlement": {"kind": "Unlimited"}
+        }
+      ],
+      "invoices": [
+        {
+          "id": "inv-0990",
+          "account": "acc-cora",
+          "issueDate": "2026-11-10",
+          "dueDate": "2026-12-10",
+          "lines": [{"source": "Service:nov-onsite", "agreement": null, "project": null, "amount": {"amount": "1200.00", "currency": "USD"}}],
+          "payments": []
+        },
+        {
+          "id": "inv-1001",
+          "account": "acc-acme",
+          "issueDate": "2026-12-01",
+          "dueDate": "2026-12-31",
+          "lines": [{"source": "Addition:agr-gold", "agreement": "agr-gold", "project": null, "amount": {"amount": "2000.00", "currency": "USD"}}],
+          "payments": [{"date": "2026-12-20", "amount": {"amount": "2000.00", "currency": "USD"}}]
+        },
+        {
+          "id": "inv-1004",
+          "account": "acc-dyn",
+          "issueDate": "2026-12-10",
+          "dueDate": "2027-01-09",
+          "lines": [{"source": "Addition:agr-dyn", "agreement": "agr-dyn", "project": null, "amount": {"amount": "900.00", "currency": "USD"}}],
+          "payments": [{"date": "2026-12-30", "amount": {"amount": "500.00", "currency": "USD"}}]
+        },
+        {
+          "id": "inv-1005",
+          "account": "acc-beta",
+          "issueDate": "2026-12-18",
+          "dueDate": "2027-01-17",
+          "lines": [{"source": "Milestone:prj-alpha-design", "agreement": null, "project": "prj-alpha", "amount": {"amount": "6000.00", "currency": "USD"}}],
+          "payments": []
+        },
+        {
+          "id": "inv-1002",
+          "account": "acc-beta",
+          "issueDate": "2026-12-31",
+          "dueDate": "2027-01-30",
+          "lines": [
+            {"source": "TimeEntry:m1", "agreement": "agr-tm", "project": null, "amount": {"amount": "1500.00", "currency": "USD"}},
+            {"source": "TimeEntry:m2", "agreement": "agr-tm", "project": null, "amount": {"amount": "1520.00", "currency": "USD"}},
+            {"source": "TimeEntry:m3", "agreement": "agr-tm", "project": null, "amount": {"amount": "900.00", "currency": "USD"}}
+          ],
+          "payments": []
+        },
+        {
+          "id": "inv-1003",
+          "account": "acc-acme",
+          "issueDate": "2026-12-31",
+          "dueDate": "2027-01-30",
+          "lines": [
+            {"source": "TimeEntry:g7", "agreement": "agr-gold", "project": null, "amount": {"amount": "225.00", "currency": "USD"}},
+            {"source": "TimeEntry:g8", "agreement": "agr-gold", "project": null, "amount": {"amount": "225.00", "currency": "USD"}},
+            {"source": "TimeEntry:u2", "agreement": null, "project": null, "amount": {"amount": "760.00", "currency": "USD"}}
+          ],
+          "payments": []
+        }
+      ],
+      "billableItems": [
+        {
+          "id": "bi-s1",
+          "source": "Expense:exp-0",
+          "account": "acc-cora",
+          "amount": {"amount": "95.00", "currency": "USD"},
+          "approvedDate": "2026-09-15",
+          "invoice": null
+        },
+        {
+          "id": "bi-x1",
+          "source": "Expense:exp-00",
+          "account": "acc-beta",
+          "amount": {"amount": "120.00", "currency": "USD"},
+          "approvedDate": "2026-10-20",
+          "invoice": null
+        },
+        {
+          "id": "bi-n1",
+          "source": "TimeEntry:n1",
+          "account": "acc-dyn",
+          "amount": {"amount": "380.00", "currency": "USD"},
+          "approvedDate": "2026-11-16",
+          "invoice": null
+        },
+        {
+          "id": "bi-m1",
+          "source": "TimeEntry:m1",
+          "account": "acc-beta",
+          "amount": {"amount": "1500.00", "currency": "USD"},
+          "approvedDate": "2026-12-07",
+          "invoice": "inv-1002"
+        },
+        {
+          "id": "bi-m2",
+          "source": "TimeEntry:m2",
+          "account": "acc-beta",
+          "amount": {"amount": "1520.00", "currency": "USD"},
+          "approvedDate": "2026-12-14",
+          "invoice": "inv-1002"
+        },
+        {
+          "id": "bi-m3",
+          "source": "TimeEntry:m3",
+          "account": "acc-beta",
+          "amount": {"amount": "1050.00", "currency": "USD"},
+          "approvedDate": "2026-12-21",
+          "invoice": "inv-1002"
+        },
+        {
+          "id": "bi-g7",
+          "source": "TimeEntry:g7",
+          "account": "acc-acme",
+          "amount": {"amount": "225.00", "currency": "USD"},
+          "approvedDate": "2026-12-28",
+          "invoice": "inv-1003"
+        },
+        {
+          "id": "bi-g8",
+          "source": "TimeEntry:g8",
+          "account": "acc-acme",
+          "amount": {"amount": "225.00", "currency": "USD"},
+          "approvedDate": "2026-12-31",
+          "invoice": "inv-1003"
+        },
+        {
+          "id": "bi-u1",
+          "source": "TimeEntry:u1",
+          "account": "acc-acme",
+          "amount": {"amount": "1500.00", "currency": "USD"},
+          "approvedDate": "2026-12-28",
+          "invoice": null
+        },
+        {
+          "id": "bi-u2",
+          "source": "TimeEntry:u2",
+          "account": "acc-acme",
+          "amount": {"amount": "760.00", "currency": "USD"},
+          "approvedDate": "2026-12-28",
+          "invoice": "inv-1003"
+        }
+      ],
+      "expenses": [
+        {"id": "exp-1", "date": "2026-12-11", "agreement": "agr-gold", "project": null, "amount": {"amount": "45.50", "currency": "USD"}},
+        {"id": "exp-2", "date": "2026-12-15", "agreement": null, "project": "prj-alpha", "amount": {"amount": "180.00", "currency": "USD"}}
+      ],
+      "parts": [
+        {"id": "part-1", "date": "2026-12-18", "agreement": "agr-gold", "cost": {"amount": "210.00", "currency": "USD"}},
+        {"id": "part-2", "date": "2026-12-21", "agreement": "agr-dyn", "cost": {"amount": "85.00", "currency": "USD"}}
+      ],
+      "projects": [
+        {
+          "id": "prj-alpha",
+          "account": "acc-beta",
+          "billingMethod": "FixedPrice",
+          "start": "2026-12-01",
+          "contractValue": {"amount": "15000.00", "currency": "USD"},
+          "budgetCost": {"amount": "9000.00", "currency": "USD"},
+          "percentCompleteAsOf": "20",
+          "baselinePlannedPercentAsOf": "25"
+        }
+      ],
+      "changes": [
+        {"id": "chg-1", "implementedOn": "2026-12-03", "backedOut": false},
+        {"id": "chg-2", "implementedOn": "2026-12-08", "backedOut": false},
+        {"id": "chg-3", "implementedOn": "2026-12-10", "backedOut": true},
+        {"id": "chg-4", "implementedOn": "2026-12-16", "backedOut": false},
+        {"id": "chg-5", "implementedOn": null, "backedOut": false, "status": "Rejected"},
+        {"id": "chg-6", "implementedOn": null, "backedOut": false, "status": "Scheduled"},
+        {"id": "chg-7", "implementedOn": "2026-12-22", "backedOut": false},
+        {"id": "chg-8", "implementedOn": "2026-11-24", "backedOut": false}
+      ],
+      "workOrders": [
+        {"id": "wo-1", "completedDate": "2026-12-04", "visits": [{"date": "2026-12-04", "status": "Completed"}]},
+        {"id": "wo-2", "completedDate": "2026-12-11", "visits": [{"date": "2026-12-09", "status": "Incomplete"}, {"date": "2026-12-11", "status": "Completed"}]},
+        {"id": "wo-3", "completedDate": "2026-12-15", "visits": [{"date": "2026-12-15", "status": "Completed"}]},
+        {"id": "wo-4", "completedDate": "2026-12-17", "visits": [{"date": "2026-12-17", "status": "Completed"}]},
+        {
+          "id": "wo-5",
+          "completedDate": "2026-12-23",
+          "visits": [{"date": "2026-12-14", "status": "Incomplete"}, {"date": "2026-12-18", "status": "Incomplete"}, {"date": "2026-12-23", "status": "Completed"}]
+        },
+        {"id": "wo-6", "completedDate": null, "visits": [{"date": "2026-12-29", "status": "Incomplete"}]},
+        {"id": "wo-7", "completedDate": "2026-11-27", "visits": [{"date": "2026-11-27", "status": "Completed"}]},
+        {"id": "wo-8", "completedDate": "2026-12-22", "visits": [{"date": "2026-12-21", "status": "Cancelled"}, {"date": "2026-12-22", "status": "Completed"}]}
+      ],
+      "accountHealthSignals": [
+        {"account": "acc-acme", "signals": {"tickets": 70, "satisfaction": 90, "receivables": 100, "entitlement": 40}},
+        {"account": "acc-beta", "signals": {"tickets": 50, "satisfaction": 80, "receivables": 25}},
+        {"account": "acc-cora", "signals": {"tickets": 30, "renewal": 0}},
+        {"account": "acc-dyn", "signals": {}}
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "utilization",
+      "description": "Guide 4.2 worked example: 5400 approved remote minutes over 9600 capacity minutes = 56.25% (internal time does not count).",
+      "timeZone": "America/New_York",
+      "input": {
+        "period": {"start": "2026-12-01", "end": "2026-12-31"},
+        "capacityMinutes": 9600,
+        "approvedMinutesByStage": {"stage-remote": 5400, "stage-internal": 1200},
+        "utilizationStages": ["stage-remote"]
+      },
+      "expected": {"utilizationPercent": "56.25"}
+    },
+    {
+      "id": "utilization-per-staff",
+      "description": "Utilization from the data set per person and in total; the total equals the worked example.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "UtilizationPercent", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "staff": [
+          {"staff": "s-ann", "utilizationMinutes": 3000, "capacityMinutes": 4800, "percent": "62.50"},
+          {"staff": "s-bob", "utilizationMinutes": 2400, "capacityMinutes": 4800, "percent": "50.00"}
+        ],
+        "total": {"utilizationMinutes": 5400, "capacityMinutes": 9600, "percent": "56.25"}
+      }
+    },
+    {
+      "id": "sla-attainment",
+      "description": "Timers completed in December met (elapsed <= target, equal counts as met) / completed, per metric and priority; t12's resolution completed 30 November local time is excluded.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "SlaAttainment", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "attainment": [
+          {"metric": "FirstResponse", "priority": "High", "completed": 4, "met": 3, "percent": "75.00"},
+          {"metric": "FirstResponse", "priority": "Normal", "completed": 5, "met": 4, "percent": "80.00"},
+          {"metric": "Resolution", "priority": "High", "completed": 3, "met": 2, "percent": "66.67"},
+          {"metric": "Resolution", "priority": "Normal", "completed": 4, "met": 3, "percent": "75.00"}
+        ]
+      }
+    },
+    {
+      "id": "response-resolution-times",
+      "description": "Median and p90 (nearest rank) of business-hours elapsed seconds over timers completed in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "ResponseAndResolutionTimes", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"firstResponse": {"count": 9, "medianSeconds": 4000, "p90Seconds": 16000}, "resolution": {"count": 7, "medianSeconds": 30000, "p90Seconds": 70000}}
+    },
+    {
+      "id": "backlog-aging",
+      "description": "Open tickets at the end of 31 December by age in days since their local creation date (reopened t7 is open).",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "BacklogAging", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "openTickets": 5,
+        "buckets": [{"bucket": "0-1", "count": 1}, {"bucket": "2-7", "count": 1}, {"bucket": "8-30", "count": 2}, {"bucket": "31+", "count": 1}]
+      }
+    },
+    {
+      "id": "first-contact-resolution",
+      "description": "Tickets first solved in December with exactly one agent reply and no reopen / tickets first solved in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "FirstContactResolution", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"solved": 7, "firstContactResolved": 3, "percent": "42.86"}
+    },
+    {
+      "id": "csat",
+      "description": "Average rating of responses and responses / surveys sent, over tickets first solved in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "Csat", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"surveysSent": 7, "responses": 6, "averageRating": "3.33", "responseRatePercent": "85.71"}
+    },
+    {
+      "id": "reopen-rate",
+      "description": "Tickets first solved in December that were reopened / tickets first solved in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "ReopenRate", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"solved": 7, "reopened": 2, "percent": "28.57"}
+    },
+    {
+      "id": "billable-realization",
+      "description": "Amount invoiced by 31 December for December's billable entries / (their hours x standard rate of the person's work role).",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "BillableRealization", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "billableMinutes": 5400,
+        "standardValue": {"amount": "15100.00", "currency": "USD"},
+        "billedAmount": {"amount": "5130.00", "currency": "USD"},
+        "percent": "33.97"
+      }
+    },
+    {
+      "id": "effective-hourly-rate",
+      "description": "Per agreement: December revenue invoiced under it / hours of approved time charged to it.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "EffectiveHourlyRate", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "agreements": [
+          {
+            "agreement": "agr-gold",
+            "revenue": {"amount": "2450.00", "currency": "USD"},
+            "minutesWorked": 1380,
+            "effectiveHourlyRate": {"amount": "106.52", "currency": "USD"}
+          },
+          {
+            "agreement": "agr-tm",
+            "revenue": {"amount": "3920.00", "currency": "USD"},
+            "minutesWorked": 1500,
+            "effectiveHourlyRate": {"amount": "156.80", "currency": "USD"}
+          },
+          {
+            "agreement": "agr-cora",
+            "revenue": {"amount": "0.00", "currency": "USD"},
+            "minutesWorked": 300,
+            "effectiveHourlyRate": {"amount": "0.00", "currency": "USD"}
+          },
+          {
+            "agreement": "agr-dyn",
+            "revenue": {"amount": "900.00", "currency": "USD"},
+            "minutesWorked": 240,
+            "effectiveHourlyRate": {"amount": "225.00", "currency": "USD"}
+          }
+        ]
+      }
+    },
+    {
+      "id": "agreement-profitability",
+      "description": "Per agreement: December revenue - (time at cost rate + expenses + parts); margin % of revenue, null without revenue.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "AgreementProfitability", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "agreements": [
+          {
+            "agreement": "agr-gold",
+            "revenue": {"amount": "2450.00", "currency": "USD"},
+            "laborCost": {"amount": "1560.00", "currency": "USD"},
+            "expenses": {"amount": "45.50", "currency": "USD"},
+            "parts": {"amount": "210.00", "currency": "USD"},
+            "profit": {"amount": "634.50", "currency": "USD"},
+            "marginPercent": "25.90"
+          },
+          {
+            "agreement": "agr-tm",
+            "revenue": {"amount": "3920.00", "currency": "USD"},
+            "laborCost": {"amount": "1660.00", "currency": "USD"},
+            "expenses": {"amount": "0.00", "currency": "USD"},
+            "parts": {"amount": "0.00", "currency": "USD"},
+            "profit": {"amount": "2260.00", "currency": "USD"},
+            "marginPercent": "57.65"
+          },
+          {
+            "agreement": "agr-cora",
+            "revenue": {"amount": "0.00", "currency": "USD"},
+            "laborCost": {"amount": "400.00", "currency": "USD"},
+            "expenses": {"amount": "0.00", "currency": "USD"},
+            "parts": {"amount": "0.00", "currency": "USD"},
+            "profit": {"amount": "-400.00", "currency": "USD"},
+            "marginPercent": null
+          },
+          {
+            "agreement": "agr-dyn",
+            "revenue": {"amount": "900.00", "currency": "USD"},
+            "laborCost": {"amount": "240.00", "currency": "USD"},
+            "expenses": {"amount": "0.00", "currency": "USD"},
+            "parts": {"amount": "85.00", "currency": "USD"},
+            "profit": {"amount": "575.00", "currency": "USD"},
+            "marginPercent": "63.89"
+          }
+        ]
+      }
+    },
+    {
+      "id": "entitlement-consumption",
+      "description": "agr-gold on 15 December: 750 of 1200 minutes used in 15 days (50 a day), 450 left lasts 9 more days: exhaustion forecast 24 December.",
+      "timeZone": "America/New_York",
+      "input": {
+        "dataSet": "dec-2026",
+        "kpi": "EntitlementConsumption",
+        "period": {"start": "2026-12-01", "end": "2026-12-31"},
+        "asOf": "2026-12-15",
+        "agreement": "agr-gold"
+      },
+      "expected": {
+        "agreement": "agr-gold",
+        "grantedMinutes": 1200,
+        "usedMinutes": 750,
+        "consumptionPercent": "62.50",
+        "elapsedDays": 15,
+        "forecastExhaustionDate": "2026-12-24"
+      }
+    },
+    {
+      "id": "mrr-arr-churn",
+      "description": "Monthly-normalized recurring amounts active on the first and last day; agr-cora (6000 a year) cancelled 15 December is churn, agr-dyn (900 a quarter) is new.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "MrrArrChurn", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "mrrAtStart": {"amount": "2500.00", "currency": "USD"},
+        "newMrr": {"amount": "300.00", "currency": "USD"},
+        "churnedMrr": {"amount": "500.00", "currency": "USD"},
+        "mrrAtEnd": {"amount": "2300.00", "currency": "USD"},
+        "arr": {"amount": "27600.00", "currency": "USD"},
+        "churnPercent": "20.00"
+      }
+    },
+    {
+      "id": "project-margin-eac",
+      "description": "prj-alpha: AC 1600, EV 1800, PV 2250; CPI 1.125 rounds away from zero to 1.13; EAC = BAC / unrounded CPI = 8000.",
+      "timeZone": "America/New_York",
+      "input": {
+        "dataSet": "dec-2026",
+        "kpi": "ProjectMarginAndEac",
+        "period": {"start": "2026-12-01", "end": "2026-12-31"},
+        "asOf": "2026-12-31",
+        "project": "prj-alpha"
+      },
+      "expected": {
+        "project": "prj-alpha",
+        "budgetAtCompletion": {"amount": "9000.00", "currency": "USD"},
+        "actualCost": {"amount": "1600.00", "currency": "USD"},
+        "earnedValue": {"amount": "1800.00", "currency": "USD"},
+        "plannedValue": {"amount": "2250.00", "currency": "USD"},
+        "cpi": "1.13",
+        "spi": "0.80",
+        "estimateAtCompletion": {"amount": "8000.00", "currency": "USD"},
+        "estimateToComplete": {"amount": "6400.00", "currency": "USD"},
+        "varianceAtCompletion": {"amount": "1000.00", "currency": "USD"},
+        "contractValue": {"amount": "15000.00", "currency": "USD"},
+        "forecastMargin": {"amount": "7000.00", "currency": "USD"},
+        "forecastMarginPercent": "46.67",
+        "billedToDate": {"amount": "6000.00", "currency": "USD"},
+        "marginToDate": {"amount": "4400.00", "currency": "USD"}
+      }
+    },
+    {
+      "id": "unbilled-wip",
+      "description": "Approved billable items not on an invoice at 31 December, by age in days since approval.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "UnbilledWip", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "total": {"amount": "2095.00", "currency": "USD"},
+        "items": 4,
+        "buckets": [
+          {"bucket": "0-30", "count": 1, "amount": {"amount": "1500.00", "currency": "USD"}},
+          {"bucket": "31-60", "count": 1, "amount": {"amount": "380.00", "currency": "USD"}},
+          {"bucket": "61-90", "count": 1, "amount": {"amount": "120.00", "currency": "USD"}},
+          {"bucket": "91+", "count": 1, "amount": {"amount": "95.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "dso",
+      "description": "Receivables open at 31 December / December invoiced sales x 31 days; receivables aged by days past due.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "DsoAndArAging", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {
+        "receivables": {"amount": "12730.00", "currency": "USD"},
+        "creditSales": {"amount": "14030.00", "currency": "USD"},
+        "daysInPeriod": 31,
+        "dso": "28.13",
+        "arAging": [
+          {"bucket": "current", "amount": {"amount": "11530.00", "currency": "USD"}},
+          {"bucket": "1-30", "amount": {"amount": "1200.00", "currency": "USD"}},
+          {"bucket": "31-60", "amount": {"amount": "0.00", "currency": "USD"}},
+          {"bucket": "61-90", "amount": {"amount": "0.00", "currency": "USD"}},
+          {"bucket": "91+", "amount": {"amount": "0.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "time-approval-compliance",
+      "description": "Time approvals whose period ends in December: submitted by the due date / expected (one late, one missing).",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "TimeApprovalCompliance", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"expected": 8, "onTime": 6, "late": 1, "missing": 1, "percent": "75.00"}
+    },
+    {
+      "id": "change-success-rate",
+      "description": "Changes implemented in December without backout / changes implemented (or backed out) in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "ChangeSuccessRate", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"implemented": 5, "withoutBackout": 4, "percent": "80.00"}
+    },
+    {
+      "id": "first-time-fix-rate",
+      "description": "Work orders completed in December with a single visit (cancelled visits not counted) / work orders completed in December.",
+      "timeZone": "America/New_York",
+      "input": {"dataSet": "dec-2026", "kpi": "FirstTimeFixRate", "period": {"start": "2026-12-01", "end": "2026-12-31"}, "asOf": "2026-12-31"},
+      "expected": {"completed": 6, "firstTimeFixed": 4, "percent": "66.67"}
+    },
+    {
+      "id": "account-health-default-weights",
+      "description": "Equal weights: average of the signals present; an account with no signal has no score.",
+      "timeZone": "America/New_York",
+      "input": {
+        "dataSet": "dec-2026",
+        "kpi": "AccountHealthScore",
+        "period": {"start": "2026-12-01", "end": "2026-12-31"},
+        "asOf": "2026-12-31",
+        "weights": {"tickets": 1, "satisfaction": 1, "receivables": 1, "entitlement": 1, "renewal": 1}
+      },
+      "expected": {
+        "accounts": [
+          {"account": "acc-acme", "score": "75.00"},
+          {"account": "acc-beta", "score": "51.67"},
+          {"account": "acc-cora", "score": "15.00"},
+          {"account": "acc-dyn", "score": null}
+        ]
+      }
+    },
+    {
+      "id": "account-health-custom-weights",
+      "description": "Tickets weighted 2: weighted average over the signals present, weights of absent signals left out.",
+      "timeZone": "America/New_York",
+      "input": {
+        "dataSet": "dec-2026",
+        "kpi": "AccountHealthScore",
+        "period": {"start": "2026-12-01", "end": "2026-12-31"},
+        "asOf": "2026-12-31",
+        "weights": {"tickets": 2, "satisfaction": 1, "receivables": 1, "entitlement": 1, "renewal": 1}
+      },
+      "expected": {
+        "accounts": [
+          {"account": "acc-acme", "score": "74.00"},
+          {"account": "acc-beta", "score": "51.25"},
+          {"account": "acc-cora", "score": "20.00"},
+          {"account": "acc-dyn", "score": null}
+        ]
+      }
+    }
+  ]
+}

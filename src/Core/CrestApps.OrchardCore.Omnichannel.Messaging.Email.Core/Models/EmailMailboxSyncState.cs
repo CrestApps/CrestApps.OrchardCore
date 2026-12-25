@@ -56,4 +56,43 @@ public sealed class EmailMailboxSyncState : CatalogItem
     /// reach) does not lose the email; one that keeps failing is passed over once it reaches its limit.
     /// </summary>
     public Dictionary<uint, int> RetryUids { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where a push source (Microsoft Graph, Gmail) last read the mailbox up to: the delta link or the history
+    /// id. It moves only once every email it covers is committed to the inbox.
+    /// </summary>
+    public string Cursor { get; set; }
+
+    /// <summary>
+    /// Gets or sets the push source the <see cref="Cursor"/> belongs to, so switching the address to another source starts
+    /// afresh.
+    /// </summary>
+    public string CursorSource { get; set; }
+
+    /// <summary>
+    /// Gets or sets the provider's identifier of the address's push subscription (a Graph subscription id).
+    /// </summary>
+    public string SubscriptionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the push subscription (or Gmail watch) ends, so it is renewed before.
+    /// </summary>
+    public DateTime? SubscriptionExpiresUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the secret the provider sends back with each notification of the subscription (Graph's client state),
+    /// protected with the tenant's data protection keys.
+    /// </summary>
+    public string SubscriptionSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the address's OAuth sign-in stopped working. Every source and the sending that need it stay off
+    /// until someone signs the address in again, which clears it.
+    /// </summary>
+    public DateTime? OAuthDisabledUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the OAuth sign-in stopped working, as the provider said it, without any token.
+    /// </summary>
+    public string OAuthDisabledReason { get; set; }
 }

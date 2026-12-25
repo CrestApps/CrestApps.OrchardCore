@@ -1,0 +1,5 @@
+@model PurchaseRequisitionRowViewModel
+
+<a class="btn btn-primary btn-sm" asp-controller="PurchaseRequisitionsAdmin" asp-action="Edit" asp-route-requisitionId="@Model.Requisition.ItemId">
+    @(Model.CanEdit ? T["Edit"] : T["View"])
+</a>

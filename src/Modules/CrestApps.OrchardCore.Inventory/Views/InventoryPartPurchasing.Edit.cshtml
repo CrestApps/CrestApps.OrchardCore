@@ -1,0 +1,40 @@
+@model CrestApps.OrchardCore.Inventory.Drivers.InventoryPartPurchasingViewModel
+
+@if (Model.ShowSuppliers)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="PreferredSupplierAccountId" class="ocat-label">@T["Usual supplier"]</label>
+        <div class="ocat-end">
+            <select asp-for="PreferredSupplierAccountId" asp-items="Model.Suppliers" class="form-select">
+                <option value="">@T["None"]</option>
+            </select>
+            <span class="hint">@T["Requisition lines for the product start with this supplier."]</span>
+        </div>
+    </div>
+}
+@if (Model.ShowTracking)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="Tracking" class="ocat-label">@T["Track units by"]</label>
+        <div class="ocat-end">
+            <select asp-for="Tracking" class="form-select">
+                <option value="@StockTracking.None">@T["Nothing: count them only"]</option>
+                <option value="@StockTracking.Serial">@T["Serial number"]</option>
+                <option value="@StockTracking.Lot">@T["Lot"]</option>
+            </select>
+            <span class="hint">@T["A serial number is entered for each unit received and issued; a lot for the units received together."]</span>
+        </div>
+    </div>
+}
+@if (Model.ShowAssetTypes)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="AssetTypeId" class="ocat-label">@T["Delivered units become"]</label>
+        <div class="ocat-end">
+            <select asp-for="AssetTypeId" asp-items="Model.AssetTypes" class="form-select">
+                <option value="">@T["No asset"]</option>
+            </select>
+            <span class="hint">@T["A serialized unit delivered to a customer becomes the customer's asset of this type."]</span>
+        </div>
+    </div>
+}

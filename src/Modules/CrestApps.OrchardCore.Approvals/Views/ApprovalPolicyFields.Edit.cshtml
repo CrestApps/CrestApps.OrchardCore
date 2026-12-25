@@ -16,13 +16,20 @@
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="Name">
-    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Technical name"]</label>
+    <label asp-for="Name" class="ocat-label">@T["Technical name"]</label>
     <div class="ocat-end">
         <input asp-for="Name" class="form-control" maxlength="255" />
         <span asp-validation-for="Name" class="text-danger"></span>
-        <span class="hint">@T["What modules and workflows ask for, such as PayRunApproval. Letters, digits and underscores."]</span>
+        <span class="hint">@T["Filled from the title; change it only if a workflow or module asks for a particular name, such as PayRunApproval. Letters and digits."]</span>
     </div>
 </div>
+@if (Model.IsNew)
+{
+    <script asp-name="technical-name-generator" at="Foot"></script>
+    <script at="Foot" depends-on="technical-name-generator">
+        window.initAutoGenerateTechnicalName('@Html.IdFor(m => m.Title)', '@Html.IdFor(m => m.Name)');
+    </script>
+}
 <div class="ocat-wrapper" asp-validation-class-for="Description">
     <label asp-for="Description" class="ocat-label">@T["Description"]</label>
     <div class="ocat-end">

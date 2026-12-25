@@ -132,6 +132,8 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             new BusinessDocumentColumn(_amount, S["Amount"], BusinessDocumentAlignment.End, 16),
         ];
 
+        var leftOut = estimate is null ? null : EstimateSections.LeftOutLines(estimate).ToHashSet();
+
         // An estimate of several titled sections shows what each section comes to, under its last line.
         var sectionSubtotals = estimate is not null && document.Lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
         DocumentLine currentSection = null;
@@ -168,7 +170,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 sectionLines = 0;
                 sectionAmount = 0m;
             }
-            else if (line.HasAmount)
+            else if (line.HasAmount && (leftOut is null || !leftOut.Contains(line)))
             {
                 sectionLines++;
                 sectionAmount += line.Net;
@@ -178,7 +180,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
 
             if (estimate is not null)
             {
-                DescribeEstimateLine(row, line);
+                DescribeEstimateLine(row, line, leftOut);
             }
 
             business.Rows.Add(row);
@@ -276,22 +278,38 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
-    // How a recurring line of an estimate recurs.
-    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line)
+    // What the customer is asked to choose on an estimate: optional lines and sections, and how a recurring line recurs.
+    // Never its cost.
+    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, HashSet<DocumentLine> leftOut)
     {
-        if (line.Kind != DocumentLineKind.Recurring)
+        var notes = new List<string>();
+
+        if (line.EstimateOptions?.Optional == true)
+        {
+            notes.Add(line.Kind == DocumentLineKind.Section
+                ? (line.EstimateOptions.Selected ? S["Optional section, included"].Value : S["Optional section, not included"].Value)
+                : leftOut.Contains(line) ? S["Optional, not included"].Value : S["Optional, included"].Value);
+        }
+
+        if (line.Kind == DocumentLineKind.Recurring)
+        {
+            var recurrence = line.EstimateOptions?.Recurrence;
+            var every = recurrence?.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
+                EstimateRecurringFrequency.Year => S["Billed each year"].Value,
+                _ => S["Billed each month"].Value,
+            };
+
+            notes.Add(recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every);
+        }
+
+        if (notes.Count == 0)
         {
             return;
         }
 
-        var recurrence = line.EstimateOptions?.Recurrence;
-        var every = recurrence?.Frequency switch
-        {
-            EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
-            EstimateRecurringFrequency.Year => S["Billed each year"].Value,
-            _ => S["Billed each month"].Value,
-        };
-        var text = recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every;
+        var text = string.Join("; ", notes);
 
         row.Detail = string.IsNullOrWhiteSpace(row.Detail) ? text : $"{row.Detail}\n{text}";
     }

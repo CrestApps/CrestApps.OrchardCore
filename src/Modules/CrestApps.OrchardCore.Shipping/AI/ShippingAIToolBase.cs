@@ -139,6 +139,15 @@ internal abstract class ShippingAIToolBase : AIFunction
     }
 
     /// <summary>
+    /// Turns a shipment service refusal into the sentence the order page shows, with the reasons a refused shipment
+    /// gave, such as a serial number that isn't in stock.
+    /// </summary>
+    /// <param name="result">The refusal.</param>
+    /// <returns>The sentence.</returns>
+    protected static string Explain(ShipmentResult result)
+        => result.Error == ShipmentError.Refused && result.Errors.Count > 0 ? "Nothing was done: " + string.Join(" ", result.Errors) : Explain(result.Error);
+
+    /// <summary>
     /// Turns a shipment service refusal into the sentence the order page shows.
     /// </summary>
     /// <param name="error">The refusal.</param>

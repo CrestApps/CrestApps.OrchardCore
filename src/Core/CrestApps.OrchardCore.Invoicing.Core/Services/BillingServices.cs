@@ -214,7 +214,8 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             var items = await _store.ListUnbilledAsync(query.Party, query.Currency, query.Through, cancellationToken);
 
-            return [.. items.Where(item => query.From is null || item.Date >= query.From).Select(item => new BillableCandidate
+            // An item billing review took off the bill, or left for later, is not offered.
+            return [.. items.Where(item => (query.From is null || item.Date >= query.From) && item.ReviewState is not (BillableReviewState.NonBillable or BillableReviewState.Deferred)).Select(item => new BillableCandidate
             {
                 Source = SourceType,
                 Id = item.ItemId,
@@ -246,6 +247,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
 
             item.InvoiceId = invoiceId;
             item.InvoiceLineId = lineId;
+            item.ReviewState = BillableReviewState.Posted;
             await _store.UpdateAsync(item, cancellationToken);
 
             return null;
@@ -258,6 +260,13 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services
             {
                 item.InvoiceId = null;
                 item.InvoiceLineId = null;
+
+                // Let go by its invoice, it is back in the review queue, approved.
+                if (item.ReviewState == BillableReviewState.Posted)
+                {
+                    item.ReviewState = BillableReviewState.Approved;
+                }
+
                 await _store.UpdateAsync(item, cancellationToken);
             }
         }

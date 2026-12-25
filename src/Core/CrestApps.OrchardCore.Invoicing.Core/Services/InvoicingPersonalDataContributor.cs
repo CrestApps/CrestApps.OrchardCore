@@ -207,6 +207,7 @@ public sealed class InvoicingPersonalDataContributor : ICommercePersonalDataCont
     private async Task<IReadOnlyList<Invoice>> FindInvoicesAsync(CommercePersonalDataSubject subject, CancellationToken cancellationToken)
     {
         var parties = await PersonalPartiesAsync(subject, _membership, cancellationToken);
+
         var found = new Dictionary<string, Invoice>(StringComparer.Ordinal);
 
         // Invoices billed by e-mail alone, or to the person's customer record, found by the e-mails known for them. One

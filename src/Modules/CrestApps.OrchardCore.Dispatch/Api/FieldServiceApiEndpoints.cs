@@ -227,7 +227,7 @@ internal static partial class FieldServiceApiEndpoints
         => WorkOrderChangeAsync<AnswerInput>(httpContext, (service, input, actor, token) => service.AnswerAsync(id, input.ChecklistIndex, input.QuestionId, input.Value, actor, input.AnsweredUtc, token));
 
     internal static Task<IResult> UsePartAsync(string id, HttpContext httpContext)
-        => WorkOrderChangeAsync<PartInput>(httpContext, (service, input, actor, token) => service.UsePartAsync(id, input.LineId, input.Quantity, input.LocationId, actor, token));
+        => WorkOrderChangeAsync<PartInput>(httpContext, (service, input, actor, token) => service.UsePartAsync(id, input.LineId, input.Quantity, input.LocationId, input.SerialNumbers, actor, token));
 
     internal static Task<IResult> SignAsync(string id, HttpContext httpContext)
         => WorkOrderChangeAsync<SignatureInput>(httpContext, (service, input, actor, token) => service.SignAsync(id, input.Name, input.ImagePath, actor, token));
@@ -594,6 +594,8 @@ internal sealed class PartInput
     public decimal Quantity { get; set; }
 
     public string LocationId { get; set; }
+
+    public List<string> SerialNumbers { get; set; }
 }
 
 internal sealed class SignatureInput

@@ -27,7 +27,7 @@ When it is done:
 | You need | Who sets it up |
 | --- | --- |
 | A phone provider account (such as Telnyx) with the numbers customers will call | Your administrator, with IT |
-| The features **Telephony**, your provider's feature (such as **Telnyx**), **Contact Center Work Distribution**, **Contact Center Inbound Entry Points**, **Contact Center Inbound Voice**, **Contact Center Agents**, **Telephony Soft Phone Extension**, and for supervisors **Contact Center Supervision & Live Dashboard** and **Reports**. **Contact Center Agent Entitlements** is recommended once you have more than one team. | Your administrator, in **Tools** → **Features** |
+| The features **Telephony**, your provider's feature (such as **Telnyx**), **Contact Center Work Distribution**, **Contact Center Inbound Entry Points**, **Contact Center Inbound Voice**, **Contact center agents**, **Telephony Soft Phone Extension**, and for supervisors **Contact Center Supervision & Live Dashboard** and **Reports**. **Contact center agent entitlements** is recommended once you have more than one team. | Your administrator, in **Tools** → **Features** |
 | A manager role with the permissions for queues, skills, agents, business hours, voice media and omnichannel addresses | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
 | The **Agent** role, plus **Use the telephony soft phone**, for everyone who answers calls; the **Supervisor** role for team leads | Your administrator |
 

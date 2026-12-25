@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Taxation;
 using OrchardCore.Modules.Manifest;
@@ -35,6 +36,7 @@ using OrchardCore.Modules.Manifest;
         AddressConstants.Feature.ModuleId,
         TaxationConstants.Feature.IncomeTax,
         TaxationConstants.Feature.TaxForms,
+        ResourcesConstants.Feature.Area,
     ]
 )]
 

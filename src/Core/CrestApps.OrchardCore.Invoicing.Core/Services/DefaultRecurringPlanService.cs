@@ -399,6 +399,17 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
             await billing.AddToDraftAsync(invoice, ChargesBillableSource.SourceType, charges, cancellationToken);
         }
 
+        // A run with nothing to bill, such as a plan that only bills charges kept for later when there are none, makes no
+        // invoice.
+        if (!invoice.Lines.Any(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+        {
+            record.Outcome = RecurringRunOutcome.Skipped;
+            record.Message = S["There was nothing to bill."].Value;
+            plan.Runs.Add(record);
+
+            return;
+        }
+
         await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
 
         var validation = await _invoices.ValidateAsync(invoice, cancellationToken);
@@ -681,7 +692,6 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         }
 
         var index = 0;
-
         foreach (var occurrence in RecurrenceExpander.GetOccurrences(rule, LocalDate.FromDateOnly(plan.StartDate).AtMidnight(), DateTimeZone.Utc))
         {
             var date = occurrence.Date.ToDateOnly();

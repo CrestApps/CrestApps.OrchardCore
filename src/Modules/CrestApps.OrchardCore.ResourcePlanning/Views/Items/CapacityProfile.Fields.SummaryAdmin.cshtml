@@ -1,0 +1,3 @@
+@model ShapeViewModel<CapacityProfileRowViewModel>
+
+<a asp-action="Edit" asp-controller="CapacityProfiles" asp-area="CrestApps.OrchardCore.ResourcePlanning" asp-route-id="@Model.Value.Profile.ItemId">@Model.Value.Name</a>

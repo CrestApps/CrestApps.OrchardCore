@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.ServiceLevels.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
@@ -63,6 +64,33 @@ public sealed class TicketReportsTests
         Assert.Equal(ReportFormat.Number(1), levelMetrics["Targets ended"]);
         Assert.Equal(ReportFormat.Number(1), levelMetrics["Breached"]);
         Assert.Equal(ReportFormat.Percent(0), levelMetrics["Met"]);
+    }
+
+    [Fact]
+    public async Task ResponseTimes_AndAttainment_OverAPeriodWithNoTickets_HaveNoValue()
+    {
+        // Arrange: a period long before the seeded tickets.
+        var reader = new ReaderHolder { User = TicketReportDataSourceTests.User("ana") };
+        await using var harness = await CreateAsync(reader);
+        await TicketReportDataSourceTests.SeedAsync(harness);
+        var filter = new ReportFilter();
+        filter.SetDateRange(new ReportDateRange { FromUtc = new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc), ToUtc = new DateTime(2001, 1, 31, 0, 0, 0, DateTimeKind.Utc) });
+
+        var policies = new Mock<IServiceLevelPolicyManager>();
+        policies.Setup(manager => manager.ListByScopeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        // Act
+        var times = Metrics(await RunAsync<TicketResponseTimesReport>(harness, filter));
+        var attainment = Metrics(await RunAsync<TicketServiceLevelAttainmentReport>(harness, filter, policies.Object));
+
+        // Assert: a rate or a median over nothing has no value, so the card says "No data" in place of a dash.
+        Assert.Equal(ReportFormat.Number(0), times["Created"]);
+        Assert.Null(times["Responded"]);
+        Assert.Null(times["Median first response (calendar time)"]);
+        Assert.Null(times["Median time to solve (calendar time)"]);
+        Assert.Null(times["Solved on first contact"]);
+        Assert.Equal(ReportFormat.Number(0), attainment["Targets completed"]);
+        Assert.Null(attainment["Attainment"]);
     }
 
     [Fact]
@@ -135,13 +163,13 @@ public sealed class TicketReportsTests
             new ReportsStartup().ConfigureServices(services);
         });
 
-    private static async Task<ReportDocument> RunAsync<TReport>(CalendarTestHarness harness)
+    private static async Task<ReportDocument> RunAsync<TReport>(CalendarTestHarness harness, ReportFilter filter = null, params object[] dependencies)
         where TReport : class, IReport
     {
         await using var scope = harness.CreateScope();
-        var report = ActivatorUtilities.CreateInstance<TReport>(scope.ServiceProvider);
+        var report = ActivatorUtilities.CreateInstance<TReport>(scope.ServiceProvider, dependencies);
 
-        return await report.RunAsync(new ReportContext(new ReportFilter()), TestContext.Current.CancellationToken);
+        return await report.RunAsync(new ReportContext(filter ?? new ReportFilter()), TestContext.Current.CancellationToken);
     }
 
     private static Dictionary<string, string> Metrics(ReportDocument document)

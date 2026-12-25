@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AccountingSync;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Drivers;
 using CrestApps.OrchardCore.Agreements.Invoicing.Indexes;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Invoicing.Workflows;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -39,7 +41,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Money entitlements stay off: nothing charges work to an agreement in money yet, so nothing would draw one.
+        // Money entitlements are drawn by billable items, so Invoicing's Billing feature says that it bills them.
         services.AddAgreementBilling(options =>
         {
             options.PricedTopUps = true;
@@ -80,6 +82,39 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(AgreementInvoicingConstants.SettingsGroupId, AgreementInvoicingPermissions.ManageAgreementBillingSettings);
         services.AddNavigationProvider<AgreementBillingSettingsAdminMenu>();
     }
+}
+
+/// <summary>
+/// Offers a draft agreement as what a section of an accepted estimate is turned into.
+/// </summary>
+[RequireFeatures(InvoicingConstants.Features.Estimates)]
+public sealed class EstimatesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddEstimateConversionTarget<AgreementEstimateConversionTarget>();
+}
+
+/// <summary>
+/// Lets billing group the work it invoices by agreement.
+/// </summary>
+[RequireFeatures(InvoicingConstants.Features.Billing)]
+public sealed class BillingStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
+}
+
+/// <summary>
+/// Gives the accounting sync the prepaid revenue of block-hours and retainer agreements.
+/// </summary>
+[RequireFeatures(AccountingSyncConstants.Features.AccountingSync)]
+public sealed class AccountingSyncStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPrepaidRevenueSource<AgreementPrepaidRevenueSource>();
 }
 
 /// <summary>

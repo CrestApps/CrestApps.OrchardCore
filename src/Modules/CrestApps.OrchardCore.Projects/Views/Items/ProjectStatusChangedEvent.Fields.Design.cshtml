@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ProjectStatusChangedEvent>
+
+<header><h4><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Project Status Changed"])</h4></header>
+<p class="hint">@T["Starts when a project's status changes. Input: ProjectId, Number, Name, Status and PreviousStatus."]</p>

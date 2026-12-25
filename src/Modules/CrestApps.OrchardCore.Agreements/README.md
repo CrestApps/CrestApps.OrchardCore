@@ -20,7 +20,7 @@ what they bill each period, and how they renew.
   Administrators are notified only when such a step changed agreements or first found differences.
 - **Coverage**: include and exclude rules (work roles, stages, subject filters registered with
   `AddCoverageSubjectFilter`, business-hours windows, sites, rate cards); `IAgreementCoverageService` picks the covering
-  agreement (most specific first, umbrellas last). The editor picks each criterion by
+  agreement (most specific first, umbrellas last). Agreements are a Rates scope. The editor picks each criterion by
   name (`AgreementCoverageChoices`) and folds each rule, entitlement, recurring line and milestone behind its own Add
   or Edit button.
 - **Currency**: an agreement with recurring lines or any other amount of money names its own currency; one stored without
@@ -43,7 +43,7 @@ what they bill each period, and how they renew.
 - A portal page, `~/account/agreements`, where the members of an account see its agreements and their balances.
 - The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
   only the agreements of the accounts the user may see.
-- A profitability read model, the **Agreements** Data Pipelines source (register, types,
+- Account health signals, a profitability read model, the **Agreements** Data Pipelines source (register, types,
   amendments, entitlement balances and recurring lines), and the `Agreements`,
   `AgreementTypes` and `AgreementAmendments` recipe and deployment steps.
 

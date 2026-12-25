@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Rates.Workflows
+
+@model RatesTaskViewModel
+
+<p class="hint">@T["Activates a draft rate card or retires an active one. An activation that would overlap another active card of the same scope and currency takes the 'Refused' outcome."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="RateCard" class="ocat-label">@T["Rate card"]</label>
+    <div class="ocat-end">
+        <input asp-for="RateCard" class="form-control code" />
+        <span class="hint">@T["Its id or name. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Status" class="ocat-label">@T["Status"]</label>
+    <div class="ocat-end">
+        <input asp-for="Status" class="form-control code" placeholder="Active" />
+        <span class="hint">@T["Active or Retired. Liquid."]</span>
+    </div>
+</div>

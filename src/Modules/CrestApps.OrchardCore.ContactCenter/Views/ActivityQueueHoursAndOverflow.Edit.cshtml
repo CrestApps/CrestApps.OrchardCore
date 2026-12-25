@@ -81,7 +81,7 @@ else
     <div class="ocat-end">
         @* Each hop is drawn like an Orchard bag-part item: a collapsible card whose header names the queue, with the
            delete (trash) button on its right. *@
-        <div data-repeater data-repeater-prefix="@overflowTargetsPrefix">
+        <div data-repeater>
             <div data-repeater-rows>
                 @for (var i = 0; i < Model.OverflowTargets.Count; i++)
                 {
@@ -172,4 +172,4 @@ else
     </div>
 </div>
 
-@await Html.PartialAsync("_ContactCenterRepeaterScript")
+<script asp-name="crestapps-repeater" at="Foot"></script>

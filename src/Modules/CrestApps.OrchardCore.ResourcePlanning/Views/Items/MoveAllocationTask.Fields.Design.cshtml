@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<MoveAllocationTask>
+
+<header><h4><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Move Allocation"])</h4></header>
+<p class="hint">@T["Moves an allocation to other dates, keeping its hours and kind."]</p>

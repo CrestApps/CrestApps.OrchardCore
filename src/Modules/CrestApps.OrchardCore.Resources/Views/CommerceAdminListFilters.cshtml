@@ -1,0 +1,27 @@
+@model CrestApps.OrchardCore.Core.Models.AdminListFiltersViewModel
+@*
+    The filters of an admin list, passed to the admin list as its 'ToolbarActions' so they render at the end of the
+    list's toolbar. The selects name the filter form, so they submit it wherever the list is rendered; the
+    crestapps-admin-list-filters script submits it when one changes. A theme overrides one list's filters with
+    CommerceAdminListFilters-{ListName}.cshtml.
+*@
+
+@* The toolbar's filter column may shrink to the list's width and wrap its filters onto more lines, so a list with many
+   filters never makes the page wider than the screen. Each filter is its own button group, as the ticket list's are, so
+   a picker keeps the width of its choice on a wide screen and the admin theme stacks them full width on a narrow one. *@
+<style>
+    .col-auto:has(> .commerce-admin-list-filter) {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+</style>
+
+@foreach (var filter in Model.Filters)
+{
+    <div class="btn-group filter commerce-admin-list-filter">
+        <select name="@filter.Name" asp-items="filter.Items" form="@Model.FormId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@filter.Header" data-dropdown-align-right="auto" data-commerce-list-filter aria-label="@filter.Label"></select>
+    </div>
+}

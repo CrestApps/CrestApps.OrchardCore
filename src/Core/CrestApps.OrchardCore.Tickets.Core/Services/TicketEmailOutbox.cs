@@ -36,6 +36,7 @@ public sealed class TicketEmailOutbox
     private readonly ITicketRequesterNotifier _notifier;
     private readonly ITemplatedEmailTemplates _templates;
     private readonly ITimelineService _timeline;
+    private readonly IEnumerable<ITicketRequesterEmailRoute> _routes;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -50,8 +51,10 @@ public sealed class TicketEmailOutbox
         IEnumerable<ITemplatedEmailTemplates> templates,
         ITimelineService timeline,
         ILogger<TicketEmailOutbox> logger,
-        IStringLocalizer<TicketEmailOutbox> stringLocalizer)
+        IStringLocalizer<TicketEmailOutbox> stringLocalizer,
+        IEnumerable<ITicketRequesterEmailRoute> routes)
     {
+        _routes = routes;
         _session = session;
         _outbox = outbox;
         _notifier = notifiers.LastOrDefault();
@@ -70,6 +73,18 @@ public sealed class TicketEmailOutbox
     public async Task<bool> SendAsync(TicketEmailOutboxItem item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
+
+        // A ticket that came in by e-mail is answered from the mailbox it came to, in its thread (Tickets E-mail), even
+        // for a requester with an account: they wrote by e-mail and read the answer there.
+        foreach (var route in _routes)
+        {
+            if (await route.TrySendAsync(item, cancellationToken))
+            {
+                await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, null, cancellationToken);
+
+                return true;
+            }
+        }
 
         // A requester with an account hears of it through the site's notifications; one whose account is gone, or anyone
         // without one, by e-mail.

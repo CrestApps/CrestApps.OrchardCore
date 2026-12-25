@@ -83,6 +83,8 @@ public static class PayrollCoreServiceCollectionExtensions
             type.DisplayName = LocalizationSource.Create<PayRunApprovalTypeHandler>("Pay run");
             type.Description = LocalizationSource.Create<PayRunApprovalTypeHandler>("A pay run of an employer, approved before it is processed.");
             type.Conditions = ApprovalConditions.Amount | ApprovalConditions.Scope;
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
         services.AddSourceAccess<PayRunSourceAccess>();
         services.AddSourceAccess<PayStatementSourceAccess>();

@@ -1,0 +1,12 @@
+{
+  "set": "article-from-ticket",
+  "model": "deterministic-fake",
+  "templates": [
+    "knowledge-article-from-ticket"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "factRecall": 0.9545
+  }
+}

@@ -647,6 +647,9 @@ public sealed class ContactCenterRollingUpgradeTests
             var candidates = typeof(ContactCenterMigrationSql).Assembly.GetTypes()
                 .Where(type => !type.IsAbstract && typeof(DataMigration).IsAssignableFrom(type))
                 .Where(type => type.Namespace is not null && type.Namespace.Contains("ContactCenter", StringComparison.Ordinal))
+                // A migration that only turns on a feature's new dependencies changes no schema;
+                // FeatureDependencyUpgradeTests cover it.
+                .Where(type => !typeof(global::CrestApps.OrchardCore.Core.Migrations.NewFeatureDependenciesMigration).IsAssignableFrom(type))
                 .Distinct();
 
             foreach (var type in candidates)

@@ -18,5 +18,9 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+
+        // The e-mailed decision page takes anonymous calls; it is limited per address through Orchard Core's Rate
+        // Limits, so it is always on with Approvals.
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]

@@ -178,4 +178,14 @@ public sealed class TicketIndex : MapIndex
     /// tickets of its sub-categories.
     /// </summary>
     public string CategoryPath { get; set; }
+
+    /// <summary>
+    /// Gets or sets when work on the ticket is planned to start, in UTC.
+    /// </summary>
+    public DateTime? EstimatedStartUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the planned work ends: the planned start plus the estimate (at least a minute), in UTC.
+    /// </summary>
+    public DateTime? EstimatedEndUtc { get; set; }
 }

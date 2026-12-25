@@ -1,0 +1,53 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@model RecurringTicketScheduleViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="RecurrenceRule" class="ocat-label ocat-label-required">@T["Repeat rule"]</label>
+    <div class="ocat-end">
+        <input asp-for="RecurrenceRule" class="form-control code" placeholder="FREQ=MONTHLY;BYMONTHDAY=1" spellcheck="false" />
+        <span asp-validation-for="RecurrenceRule" class="text-danger"></span>
+        <span class="hint">@T["A calendar repeat rule, such as {0} (every Monday), {1} (the first of each month) or {2} (the last Friday of each quarter's months).", "FREQ=WEEKLY;BYDAY=MO", "FREQ=MONTHLY;BYMONTHDAY=1", "FREQ=MONTHLY;INTERVAL=3;BYDAY=-1FR"]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="StartsOn" class="ocat-label ocat-label-required">@T["First occurrence"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartsOn" class="form-control" type="date" />
+        <span asp-validation-for="StartsOn" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TimeOfDay" class="ocat-label">@T["Time of day"]</label>
+    <div class="ocat-end">
+        <input asp-for="TimeOfDay" class="form-control" type="time" />
+        <span class="hint">@T["Every occurrence keeps this time in the schedule's time zone, also across daylight-saving changes."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TimeZoneId" class="ocat-label">@T["Time zone"]</label>
+    <div class="ocat-end">
+        <select asp-for="TimeZoneId" asp-items="Model.TimeZones" class="form-select">
+            <option value="">@T["The site's time zone"]</option>
+        </select>
+        <span asp-validation-for="TimeZoneId" class="text-danger"></span>
+    </div>
+</div>
+
+@if (Model.Preview.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Next occurrences"]</span>
+        <div class="ocat-end">
+            <ul class="list-unstyled mb-0">
+                @foreach (var occurrence in Model.Preview)
+                {
+                    <li>@occurrence</li>
+                }
+            </ul>
+            <span class="hint">@T["In the schedule's time zone, from what is saved."]</span>
+        </div>
+    </div>
+}

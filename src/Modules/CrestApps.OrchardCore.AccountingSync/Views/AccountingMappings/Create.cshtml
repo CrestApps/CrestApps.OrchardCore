@@ -1,0 +1,17 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AccountingMappingsCreate" title="@T["Add accounting mapping"]">
+        <breadcrumb-item id="AccountingMappings" action="Index" controller="AccountingMappings" area="CrestApps.OrchardCore.AccountingSync" permission="@AccountingSyncPermissions.ManageAccountingSync.Name">@T["Accounting mappings"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

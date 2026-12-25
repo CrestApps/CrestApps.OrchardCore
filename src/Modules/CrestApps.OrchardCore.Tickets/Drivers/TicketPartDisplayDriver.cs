@@ -124,6 +124,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.TeamName = string.IsNullOrEmpty(part.TeamId) || _serviceProvider.GetService<ITeamManager>() is not { } teams
             ? null
             : (await teams.FindByIdAsync(part.TeamId, CancellationToken))?.Name;
+        model.ChannelName = TicketChannelNames.Get(S, part.Channel);
         model.IsReadOnly = TicketLifecycle.IsReadOnly(part);
         model.CanEdit = !model.IsReadOnly && await _access.CanAsync(User, ticket, TicketOperation.Edit, CancellationToken);
         model.CanAssign = !model.IsReadOnly && await _access.CanAsync(User, ticket, TicketOperation.Assign, CancellationToken);
@@ -262,11 +263,8 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.Links = await BuildLinkViewsAsync(part);
 
         // The tickets that name this one as their problem: solving it solves them.
-        var session = _serviceProvider.GetRequiredService<global::YesSql.ISession>();
-        var ticketId = ticket.ContentItemId;
-        var incidents = (await session.QueryIndex<Core.Indexes.TicketLinkIndex>(index => index.LinkedTicketId == ticketId && index.Kind == TicketLinkKinds.Problem).ListAsync(CancellationToken))
-            .Select(index => new RecordRef(TicketsConstants.RecordKind, index.TicketId))
-            .Distinct()
+        var incidents = (await new Core.Services.TicketLinkReader(_serviceProvider).LinkingTicketIdsAsync(ticket.ContentItemId, TicketLinkKinds.Problem, CancellationToken))
+            .Select(id => new RecordRef(TicketsConstants.RecordKind, id))
             .ToList();
         // Only the incidents the user may see are named; the others are counted.
         var visible = new List<RecordRef>();

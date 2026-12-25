@@ -10,8 +10,17 @@
 <div class="ocat-wrapper" asp-validation-class-for="Category">
     <label asp-for="Category" class="ocat-label">@T["Category"]</label>
     <div class="ocat-end">
-        <select asp-for="Category" asp-items="Html.GetEnumSelectList<AssetCategory>()" class="form-select"></select>
+        <select asp-for="Category" asp-items="AssetNames.Choices<AssetCategory>(Names, AssetNames.Of)" class="form-select"></select>
         <span class="hint">@T["Vehicles, equipment and tools the business owns can be booked and carry stock with Fleet."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="CountsOnAgreements" />
+            <label class="form-check-label" asp-for="CountsOnAgreements">@T["Count on agreements"]</label>
+            <span class="hint dashed">@T["An agreement's recurring line can bill per deployed asset of the account of the types counted here (quantity source 'Assets of the account')."]</span>
+        </div>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="Description">

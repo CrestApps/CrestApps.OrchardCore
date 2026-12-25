@@ -104,6 +104,11 @@ public sealed class ShipmentLine
     public string Sku { get; set; }
 
     public int Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units in the shipment, one per unit, for a serialized item.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; } = [];
 }
 
 public enum ShipmentStatus

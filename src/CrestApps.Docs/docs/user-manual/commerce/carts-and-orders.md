@@ -162,6 +162,8 @@ The buyer sees the order on its link, or in their account, with *This order is w
 
 Sending the invoice needs your site's email to be set up; the draft's editor warns you when it isn't. Either way, the order's page shows the draft's **Pay link**: copy it and send it to the buyer yourself, such as in a chat.
 
+With **Invoicing Estimates** on, an accepted quote can make the draft for you: on the estimate's page, the **Sections** card turns a section of products into an order. See [Invoicing: quotes](invoicing.md#quotes-with-options-recurring-services-and-labor).
+
 ### Add items to a paid order
 
 <YouTube video="orders-quotes-disputes" title="Add items to a paid order" start={194} end={221} />
@@ -233,7 +235,7 @@ Amounts in different currencies are never added together: each currency gets its
 
 <YouTube video="commerce-reports-dashboard" title="Reports on the dashboard" start={235} end={298} />
 
-With the **Admin Dashboard** feature on, open **Manage Dashboard** → **Add Widget**. Each report above has a ready-made widget, such as **Sales Overview**, **Sales Trend**, **Top Selling Products**, **Orders to Ship**, **Refunds**, **Payment Disputes** and **Low Stock**, and the **Report** widget shows any report you may view. Set the widget's **Period** (last 30 days moves with the clock), what to **Show** (figures, tables or charts), how many **Rows per table**, and **Keep for (minutes)**, how long it keeps what it shows. A person sees a widget only when they may view its report.
+With the **Admin Dashboard** feature on, open **Manage dashboard** → **Add widget**. Each report above has a ready-made widget, such as **Sales Overview**, **Sales Trend**, **Top Selling Products**, **Orders to ship**, **Refunds**, **Payment Disputes** and **Low Stock**, and the **Report** widget shows any report you may view. Set the widget's **Period** (last 30 days moves with the clock), what to **Show** (figures, tables or charts), how many **Rows per table**, and **Keep for (minutes)**, how long it keeps what it shows. A person sees a widget only when they may view its report.
 
 The **Sales Summary** widget shows your sales today, over the last 7 and 30 days, and the orders to ship.
 
@@ -254,7 +256,7 @@ A signed-in buyer opens **Account** from the user menu, on your site's pages or 
 | **Orders** | Their orders, newest first, with the status and total. Each opens the order's page, with an **Invoice** to print; an order awaiting payment has **Pay now**, and with Returns on, a paid order has **Return items**. | Orders |
 | **Downloads** | The files of their paid orders, with the downloads left and the date each link expires, and why a link stopped working. | Digital Downloads |
 | **Subscriptions** | Their subscriptions, with **Cancel** at the end of the period. | Subscriptions |
-| **Balances and invoices** | What they owe and their invoices and receipts. | Transactions |
+| **Balances and invoices** | What they owe and their invoices and receipts. With Invoicing on, **Invoices** takes its place, and its **Balance and receipts** button opens this page. | Transactions |
 | **Addresses** | Their address book: add, edit, delete, and pick the default billing and shipping addresses. | Customers |
 | **Account details** | Whether they buy for themselves or a business, their name, phone and marketing consent, and a link to change their password. | Customers |
 | **Payment methods** | The cards they saved at checkout, to remove one, and the cards kept for automatic payments such as installments, to pick the default one or remove one. | Stripe |

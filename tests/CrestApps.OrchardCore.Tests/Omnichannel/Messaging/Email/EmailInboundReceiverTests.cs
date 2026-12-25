@@ -630,6 +630,8 @@ public sealed class EmailInboundReceiverTests
             deliveryEvents ?? Mock.Of<IEmailDeliveryEventProcessor>(),
             sentMessages ?? Mock.Of<IEmailSentMessageFinder>(),
             deliveryLog ?? new InMemoryEmailDeliveryLog(),
+            Mock.Of<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IInboundSenderThrottle>(),
+            Mock.Of<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine>(),
             clock.Object,
             NullLogger<EmailInboundReceiver>.Instance);
     }

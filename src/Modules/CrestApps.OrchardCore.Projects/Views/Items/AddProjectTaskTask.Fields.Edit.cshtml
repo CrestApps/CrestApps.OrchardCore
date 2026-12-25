@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Adds a task to a project and works out its schedule again."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Project" class="ocat-label">@T["Project"]</label>
+    <div class="ocat-end">
+        <input asp-for="Project" class="form-control code" />
+        <span class="hint">@T["Its id or number, such as PRJ-00042. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Title" class="ocat-label">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control code" />
+        <span class="hint">@T["The task's title. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Hours" class="ocat-label">@T["Hours"]</label>
+    <div class="ocat-end">
+        <input asp-for="Hours" class="form-control code" />
+        <span class="hint">@T["The hours of working time it takes; 0 adds a milestone. Liquid."]</span>
+    </div>
+</div>

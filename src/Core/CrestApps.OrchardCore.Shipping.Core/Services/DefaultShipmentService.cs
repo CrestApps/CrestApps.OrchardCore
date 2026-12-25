@@ -15,6 +15,7 @@ public sealed class DefaultShipmentService : IShipmentService
     private readonly IOrderStore _orders;
     private readonly ISiteService _siteService;
     private readonly IEnumerable<IShipmentEventHandler> _handlers;
+    private readonly IShipmentSerialNumbers[] _serialNumbers;
     private readonly IClock _clock;
 
     public DefaultShipmentService(
@@ -22,12 +23,14 @@ public sealed class DefaultShipmentService : IShipmentService
         IOrderStore orders,
         ISiteService siteService,
         IEnumerable<IShipmentEventHandler> handlers,
-        IClock clock)
+        IClock clock,
+        IEnumerable<IShipmentSerialNumbers> serialNumbers = null)
     {
         _shipments = shipments;
         _orders = orders;
         _siteService = siteService;
         _handlers = handlers;
+        _serialNumbers = serialNumbers?.ToArray() ?? [];
         _clock = clock;
     }
 
@@ -48,7 +51,10 @@ public sealed class DefaultShipmentService : IShipmentService
         var requested = (lines ?? [])
             .Where(line => line is { Quantity: > 0 } && !string.IsNullOrEmpty(line.LineId))
             .GroupBy(line => line.LineId, StringComparer.Ordinal)
-            .Select(group => (LineId: group.Key, Quantity: group.Sum(line => line.Quantity)))
+            .Select(group => (
+                LineId: group.Key,
+                Quantity: group.Sum(line => line.Quantity),
+                SerialNumbers: group.SelectMany(line => line.SerialNumbers ?? []).Where(serial => !string.IsNullOrWhiteSpace(serial)).Select(serial => serial.Trim()).ToList()))
             .ToArray();
 
         if (requested.Length == 0)
@@ -68,11 +74,17 @@ public sealed class DefaultShipmentService : IShipmentService
             OrderId = order.ItemId,
             OrderNumber = order.OrderNumber,
             Number = existing.Count == 0 ? 1 : existing.Max(entry => entry.Number) + 1,
-            Lines = [.. requested.Select(line => ToShipmentLine(order, line.LineId, line.Quantity))],
+            Lines = [.. requested.Select(line => ToShipmentLine(order, line.LineId, line.Quantity, line.SerialNumbers))],
             Status = ShipmentStatus.Pending,
             CreatedUtc = now,
             ModifiedUtc = now,
         };
+
+        // Serialized units are named before the shipment is made, so packing knows which ones go.
+        if (await PrepareSerialNumbersAsync(order, shipment, existing, cancellationToken) is { Count: > 0 } refused)
+        {
+            return ShipmentResult.Refuse(refused);
+        }
 
         await ApplyAsync(shipment, details);
         await _shipments.CreateAsync(shipment, cancellationToken);
@@ -172,6 +184,12 @@ public sealed class DefaultShipmentService : IShipmentService
         if (shipment.Status != ShipmentStatus.Pending)
         {
             return ShipmentResult.Fail(ShipmentError.InvalidStatus);
+        }
+
+        // The serial numbers are checked again: another shipment or sale may have taken one since.
+        if (await PrepareSerialNumbersAsync(order, shipment, [.. all.Where(entry => entry.ItemId != shipment.ItemId)], cancellationToken) is { Count: > 0 } refused)
+        {
+            return ShipmentResult.Refuse(refused);
         }
 
         if (details is not null)
@@ -310,7 +328,19 @@ public sealed class DefaultShipmentService : IShipmentService
         }
     }
 
-    private static ShipmentLine ToShipmentLine(Order order, string lineId, int quantity)
+    private async Task<IReadOnlyList<string>> PrepareSerialNumbersAsync(Order order, Shipment shipment, IReadOnlyList<Shipment> others, CancellationToken cancellationToken)
+    {
+        var errors = new List<string>();
+
+        foreach (var serialNumbers in _serialNumbers)
+        {
+            errors.AddRange(await serialNumbers.PrepareAsync(order, shipment, others ?? [], cancellationToken));
+        }
+
+        return errors;
+    }
+
+    private static ShipmentLine ToShipmentLine(Order order, string lineId, int quantity, List<string> serialNumbers)
     {
         var line = order.Lines.First(entry => entry.LineId == lineId);
 
@@ -321,6 +351,7 @@ public sealed class DefaultShipmentService : IShipmentService
             Title = OrderLineText.DescribeForPacking(line),
             Sku = line.Sku,
             Quantity = quantity,
+            SerialNumbers = serialNumbers ?? [],
         };
     }
 

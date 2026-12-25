@@ -195,6 +195,34 @@ public sealed class RecurringPlanTests
         Assert.Equal([new DateOnly(2026, 11, 15), new DateOnly(2026, 11, 29), new DateOnly(2026, 12, 13), new DateOnly(2026, 12, 27)], upcoming);
     }
 
+    [Fact]
+    public async Task ARunWithNothingToBill_MakesNoInvoice_AndMovesOn()
+    {
+        // Arrange: a plan whose lines were all taken off after it started, as a plan whose lines are set for each run
+        // can be.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var plan = await CreateActiveAsync(harness, new DateOnly(2026, 11, 1));
+        await harness.InScopeAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IRecurringPlanManager>();
+            var stored = await manager.FindByIdAsync(plan.ItemId, TestContext.Current.CancellationToken);
+            stored.Lines.Clear();
+            await manager.UpdateAsync(stored, null, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var made = await RunDueAsync(harness);
+
+        // Assert
+        var stored = await FindAsync(harness, plan.ItemId);
+        Assert.Equal(0, made);
+        var run = Assert.Single(stored.Runs);
+        Assert.Equal((RecurringRunOutcome.Skipped, null), (run.Outcome, run.InvoiceId));
+        Assert.Equal(new DateOnly(2026, 12, 1), stored.NextRunDate);
+    }
+
     [Theory]
     [InlineData("Hosting {{ period.month }} {{ period.year }}", "Hosting November 2026")]
     [InlineData("From {{period.start | date: \"yyyy-MM-dd\"}} to {{ period.end | date: 'yyyy-MM-dd' }}", "From 2026-11-01 to 2026-11-30")]

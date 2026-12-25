@@ -1,0 +1,9 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitRowViewModel
+
+<div class="admin-list-secondary">
+    @Model.Unit.Title
+    @if (!string.IsNullOrEmpty(Model.Unit.Sku))
+    {
+        <span class="text-muted small">@T["SKU {0}", Model.Unit.Sku]</span>
+    }
+</div>

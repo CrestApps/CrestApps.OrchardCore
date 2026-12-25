@@ -1,0 +1,54 @@
+@model CrestApps.OrchardCore.Inventory.Suppliers.SupplierPriceRowEditor
+@using System.Globalization
+
+@*
+    One price of a supplier's price list. The card draws the saved rows with it, and the add button's template with the
+    key __KEY__. A row with no item and no cost is left out when saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+    var pickerId = "supplier-price-item-" + Model.Key;
+}
+
+<tr data-repeater-row data-supplier-price-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="hidden" name="@(name)ProductId" value="@row.ProductId" />
+        <input type="hidden" name="@(name)VariantId" value="@row.VariantId" />
+        <input type="hidden" name="@(name)Title" value="@row.Title" />
+        @if (string.IsNullOrEmpty(row.StockItemId) && !string.IsNullOrEmpty(row.ProductId))
+        {
+            <span class="d-block small text-body-secondary">@(string.IsNullOrEmpty(row.VariantId) ? T["{0}, every variant", row.Title ?? row.ProductId] : T["{0}, one variant", row.Title ?? row.ProductId])</span>
+        }
+        @if (!string.IsNullOrEmpty(Model.Editor.SearchEndpoint))
+        {
+            @await Component.InvokeAsync("ItemSelector", new
+            {
+                id = pickerId,
+                label = T["Item"].Value,
+                inputName = name + "StockItemId",
+                endpoint = Model.Editor.SearchEndpoint,
+                initialItemsJson = Model.Editor.InitialItemsJson(row),
+                multiple = false,
+                enableSearch = true,
+                buttonText = T["Choose an item"].Value,
+                searchPlaceholder = T["Search by SKU or name"].Value,
+                emptyResultsText = T["No stock items found."].Value,
+                noSelectionText = T["No item."].Value,
+            })
+        }
+        else
+        {
+            <input type="hidden" name="@(name)StockItemId" value="@row.StockItemId" />
+        }
+    </td>
+    <td><input name="@(name)MinQuantity" value="@row.MinQuantity?.ToString(CultureInfo.InvariantCulture)" type="number" min="1" step="1" class="form-control form-control-sm" aria-label="@T["From quantity"]" /></td>
+    <td><input name="@(name)UnitCost" value="@row.UnitCost?.ToString(CultureInfo.InvariantCulture)" type="number" min="0" step="any" class="form-control form-control-sm" aria-label="@T["Unit cost"]" /></td>
+    <td><input name="@(name)ValidFrom" value="@row.ValidFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["First day"]" /></td>
+    <td><input name="@(name)ValidTo" value="@row.ValidTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["Last day"]" /></td>
+    <td><input name="@(name)LeadTimeDays" value="@row.LeadTimeDays?.ToString(CultureInfo.InvariantCulture)" type="number" min="0" max="365" step="1" class="form-control form-control-sm" aria-label="@T["Lead time (days)"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

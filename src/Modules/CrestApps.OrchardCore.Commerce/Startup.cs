@@ -1,14 +1,13 @@
 using CrestApps.OrchardCore.Commerce.Navigation;
 using CrestApps.OrchardCore.Commerce.Services;
+using CrestApps.OrchardCore.Core.Migrations;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.PersonalData.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using OrchardCore.DisplayManagement;
+using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Commerce;
@@ -25,9 +24,8 @@ public sealed class FoundationStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddNavigationProvider<CommerceAdminMenu>();
-        services.AddTransient<IConfigureOptions<ResourceManagementOptions>, CommerceResourceManagementOptionsConfiguration>();
+        services.AddDataMigration<NewFeatureDependenciesMigration<CommerceFoundationNewDependencies>>();
         services.AddScoped<IAuthorizationHandler, CustomerAdminPageAuthorizationHandler>();
-        services.AddShapeTableProvider<AdminListFiltersShapeTableProvider>();
 
         // Exports and anonymizes a person's commerce data. Each enabled commerce feature adds its own records through
         // an ICommercePersonalDataContributor, so the service sees only what is enabled.

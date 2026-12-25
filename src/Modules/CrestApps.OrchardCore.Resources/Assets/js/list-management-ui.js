@@ -382,6 +382,13 @@ window.listManagementUI = (function () {
                 }
 
                 const actionData = Object.assign({}, item.dataset);
+                const prompt = findActionPrompt(root, actionData.action);
+
+                if (prompt) {
+                    openActionPrompt(prompt, item.textContent, () => submitBulkActionValue(root, options, actionData.action));
+
+                    return;
+                }
 
                 confirmDialog({
                     ...actionData,
@@ -435,6 +442,111 @@ window.listManagementUI = (function () {
         displayActionsOrFilters();
     };
 
+    // A bulk or row action that needs a few words first, such as a reason or a payment reference, asks for them in the
+    // list's prompt dialog: a Bootstrap modal inside the list's form whose data-list-action-prompt attribute names the
+    // actions it serves (separated by spaces). Its fields post with the form; its [data-list-action-prompt-ok] button
+    // runs the action once they are valid. A row's button that opens it carries data-list-prompt with its action.
+    const findActionPrompt = (root, action) => {
+        if (!action) {
+            return null;
+        }
+
+        return getElements(root, '[data-list-action-prompt]').find((element) =>
+            (element.getAttribute('data-list-action-prompt') || '').split(/\s+/).includes(action)) || null;
+    };
+
+    const openActionPrompt = (prompt, title, run) => {
+        const titleElement = prompt.querySelector('[data-list-action-prompt-title]');
+
+        if (titleElement && title && title.trim()) {
+            titleElement.textContent = title.trim();
+        }
+
+        const ok = prompt.querySelector('[data-list-action-prompt-ok]');
+
+        if (ok) {
+            ok.onclick = (event) => {
+                event.preventDefault();
+
+                const fields = Array.from(prompt.querySelectorAll('input, select, textarea'));
+                const invalid = fields.find((field) => typeof field.checkValidity === 'function' && !field.checkValidity());
+
+                if (invalid) {
+                    invalid.reportValidity();
+                    return;
+                }
+
+                hidePrompt(prompt);
+                run();
+            };
+        }
+
+        showPrompt(prompt);
+
+        const first = prompt.querySelector('input:not([type=hidden]), select, textarea');
+
+        if (first) {
+            setTimeout(() => first.focus(), 200);
+        }
+    };
+
+    const showPrompt = (prompt) => {
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(prompt).show();
+            return;
+        }
+
+        prompt.classList.add('show');
+        prompt.style.display = 'block';
+    };
+
+    const hidePrompt = (prompt) => {
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(prompt).hide();
+            return;
+        }
+
+        prompt.classList.remove('show');
+        prompt.style.display = 'none';
+    };
+
+    const submitBulkActionValue = (root, options, action) => {
+        const bulkActionInput = getElement(root, `[name='${options.bulkActionInputName}']`);
+        const submitBulkAction = getElement(root, `[name='${options.submitBulkActionName}']`);
+
+        if (bulkActionInput) {
+            bulkActionInput.value = action;
+        }
+
+        if (submitBulkAction) {
+            submitBulkAction.click();
+        }
+    };
+
+    const initializeRowPrompts = (root) => {
+        getElements(root, '[data-list-prompt]').forEach((button) => {
+            button.addEventListener('click', (event) => {
+                const prompt = findActionPrompt(root, button.getAttribute('data-list-prompt'));
+
+                if (!prompt) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                openActionPrompt(prompt, button.textContent, () => {
+                    const form = button.form || button.closest('form');
+
+                    if (form && typeof form.requestSubmit === 'function') {
+                        form.requestSubmit(button);
+                    } else if (form) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    };
+
     const initializeFilterSubmission = (root, options) => {
         if (!options.filterSubmit) {
             return;
@@ -457,6 +569,7 @@ window.listManagementUI = (function () {
 
         initializeSearch(scopedRoot, config);
         initializeSelection(scopedRoot, config);
+        initializeRowPrompts(scopedRoot);
         initializeFilterSubmission(scopedRoot, config);
 
         if (scopedRoot !== document) {

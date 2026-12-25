@@ -1,0 +1,77 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+
+@model ResourcePlanningTaskViewModel
+
+<p class="hint">@T["Books hours of a person or a work role for a piece of work; confirmed hours over capacity need a reason."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="StaffMember" class="ocat-label">@T["Staff member"]</label>
+    <div class="ocat-end">
+        <input asp-for="StaffMember" class="form-control code" />
+        <span class="hint">@T["The staff member's id; empty books a work role. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="WorkRole" class="ocat-label">@T["Work role"]</label>
+    <div class="ocat-end">
+        <input asp-for="WorkRole" class="form-control code" />
+        <span class="hint">@T["The work role's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="WorkItem" class="ocat-label">@T["Work"]</label>
+    <div class="ocat-end">
+        <input asp-for="WorkItem" class="form-control code" />
+        <span class="hint">@T["The work, as Kind:Id, such as ProjectTask:4x2k. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="StartDate" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartDate" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EndDate" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input asp-for="EndDate" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd; empty is the first day. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Hours" class="ocat-label">@T["Hours"]</label>
+    <div class="ocat-end">
+        <input asp-for="Hours" class="form-control code" />
+        <span class="hint">@T["Such as 4 or 7.5. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Per" class="ocat-label">@T["Per"]</label>
+    <div class="ocat-end">
+        <input asp-for="Per" class="form-control code" />
+        <span class="hint">@T["Day for each working day, or Total for all of them. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Kind" class="ocat-label">@T["Kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="Kind" class="form-control code" />
+        <span class="hint">@T["Soft or Hard. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why confirmed hours may go over capacity. Liquid."]</span>
+    </div>
+</div>

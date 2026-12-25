@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<KnowledgeArticleStateChangedEvent>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-book" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Knowledge Article State Changed"])
+    </h4>
+</header>
+<p class="hint">@T["Starts when an article moves to another state. Input: ContentItemId, Title, State, Previous and OwnerId."]</p>

@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+
+@model BillingReviewTaskViewModel
+
+<p class="hint">@T["Posts the approved billable items up to a cut-off day onto draft invoices."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="CutOffDate" class="ocat-label">@T["Cut-off day"]</label>
+    <div class="ocat-end">
+        <input asp-for="CutOffDate" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Party" class="ocat-label">@T["Customer"]</label>
+    <div class="ocat-end">
+        <input asp-for="Party" class="form-control code" />
+        <span class="hint">@T["The only customer to post, as Kind:Id, such as Account:4x7...; empty for every customer. Liquid."]</span>
+    </div>
+</div>

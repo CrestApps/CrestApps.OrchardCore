@@ -8,11 +8,11 @@
 }
 
 .document-lines col.document-lines-move { width: 3rem; }
-.document-lines col.document-lines-kind { width: 8.5rem; }
+.document-lines col.document-lines-kind { width: 9.5rem; }
 .document-lines col.document-lines-quantity { width: 5rem; }
 .document-lines col.document-lines-unit { width: 4.5rem; }
 .document-lines col.document-lines-price { width: 6.5rem; }
-.document-lines col.document-lines-discount { width: 5rem; }
+.document-lines col.document-lines-discount { width: 6.5rem; }
 .document-lines col.document-lines-tax-category { width: 8.5rem; }
 .document-lines col.document-lines-amount { width: 8rem; }
 .document-lines col.document-lines-remove { width: 2.5rem; }
@@ -166,7 +166,10 @@
   display: none;
 }
 
-/* A recurring line of an estimate has a total of its own, so its amount is set apart from the one-time ones. */
-.document-line-recurring .document-line-amount {
+/* An estimate's line that is not in the one-time total: a recurring line has a total of its own, and an optional one
+   can be left out. */
+.document-line-recurring .document-line-amount,
+.document-line-left-out .document-line-amount {
     opacity: 0.6;
 }
+

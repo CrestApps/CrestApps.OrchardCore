@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Invoicing.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.Invoicing.ViewModels;
 
@@ -34,6 +36,18 @@ public class BillableItemViewModel
     public string InvoiceId { get; set; }
 
     public string PartySearchEndpoint { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax categories the charge can take, by code; empty without any, when the code is typed.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TaxCategories { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the managed currencies to choose from, or null to type the code, without Products or managed currencies.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
 }
 
 /// <summary>

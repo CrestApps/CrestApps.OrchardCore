@@ -130,7 +130,8 @@ public sealed class BillingTests
     [Fact]
     public async Task EndedTime_IsOfferedAtTheHourlyRate_AndTheEntryRecordsTheLineThatBillsIt()
     {
-        // Arrange: 90 minutes ended, 30 minutes running, and an hour billed already.
+        // Arrange: 90 minutes ended, 30 minutes running, an hour billed already, and an hour submitted for approval (its
+        // posting bills it).
         var start = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(
@@ -138,6 +139,7 @@ public sealed class BillingTests
             new TimeEntry { ItemId = "t1", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start, EndUtc = start.AddMinutes(90), CreatedUtc = start, ReleasedUtc = start.AddDays(100) },
             new TimeEntry { ItemId = "t2", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddHours(3) },
             new TimeEntry { ItemId = "t3", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddDays(-1), EndUtc = start.AddDays(-1).AddHours(1), BilledInvoiceId = "other" },
+            new TimeEntry { ItemId = "t4", UserId = "user-9", UserName = "Pat", StageId = "s1", StartUtc = start.AddDays(-2), EndUtc = start.AddDays(-2).AddHours(1), ApprovalState = TimeEntryApprovalState.Submitted },
         ]);
         tracker.Setup(service => service.SetBilledAsync("t1", "invoice-1", It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new TimeTrackerResult());
         var stages = new Mock<ITimeStageManager>();

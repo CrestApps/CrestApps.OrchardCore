@@ -28,7 +28,7 @@ public interface IEstimateConversionTarget
     /// Tells whether a section of an estimate can be turned into the target.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section.</param>
+    /// <param name="section">The section, with only the lines in the offer in <see cref="EstimateSection.IncludedLines"/>.</param>
     /// <returns>Whether it can.</returns>
     bool CanConvert(Estimate estimate, EstimateSection section);
 
@@ -55,7 +55,26 @@ public interface IEstimateConversionTarget
 }
 
 /// <summary>
-/// Registers estimate conversion targets.
+/// Decides how billable work is grouped into invoices, such as one invoice per agreement. Modules
+/// register theirs with <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
+/// </summary>
+public interface IInvoiceGroupingPolicy
+{
+    /// <summary>
+    /// Gets the policy's name, such as <c>Agreement</c>.
+    /// </summary>
+    string Name { get; }
+
+    /// <summary>
+    /// Gives the key billable items with the same value are invoiced together under.
+    /// </summary>
+    /// <param name="item">The billable item.</param>
+    /// <returns>The key; <see langword="null"/> leaves the item to the default grouping (by party and currency).</returns>
+    string GroupKeyOf(BillableItem item);
+}
+
+/// <summary>
+/// Registers estimate conversion targets and invoice grouping policies.
 /// </summary>
 public static class InvoicingExtensionPointExtensions
 {
@@ -71,6 +90,22 @@ public static class InvoicingExtensionPointExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IEstimateConversionTarget, TTarget>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds an invoice grouping policy.
+    /// </summary>
+    /// <typeparam name="TPolicy">The policy.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddInvoiceGroupingPolicy<TPolicy>(this IServiceCollection services)
+        where TPolicy : class, IInvoiceGroupingPolicy
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceGroupingPolicy, TPolicy>());
 
         return services;
     }

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned tasks that predecessors would push later keep their pin and are flagged.",
+  "cases": [
+    {
+      "id": "pin-conflict",
+      "description": "b is pinned before a finishes: b keeps its pin, pinConflict is true, and a gets negative slack.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "a", "minutes": 960},
+          {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}], "pinnedStart": "2026-12-08T09:00"},
+          {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T17:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": -480, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": true},
+          {"id": "c", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "pin-conflict-chain",
+      "description": "Two pins in a chain, the second earlier than the first finishes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [
+          {"id": "a", "minutes": 480},
+          {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 0}], "pinnedStart": "2026-12-09T13:00"},
+          {"id": "c", "minutes": 480, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}], "pinnedStart": "2026-12-09T09:00"},
+          {"id": "d", "minutes": 240, "dependsOn": [{"task": "c", "type": "FS", "lagMinutes": 0}]},
+          {"id": "other", "minutes": 1920}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-10T17:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-09", "finish": "2026-12-10", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-10T13:00", "totalSlackMinutes": -720, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": true},
+          {"id": "d", "start": "2026-12-10", "finish": "2026-12-10", "startLocal": "2026-12-10T09:00", "finishLocal": "2026-12-10T13:00", "totalSlackMinutes": 240, "critical": false, "pinConflict": false},
+          {"id": "other", "start": "2026-12-07", "finish": "2026-12-10", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-10T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "pin-before-project-start",
+      "description": "A pin before the project start is refused.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480}, {"id": "b", "minutes": 480, "pinnedStart": "2026-12-04T09:00"}]},
+      "expected": {"error": "pin-before-project-start"}
+    }
+  ]
+}

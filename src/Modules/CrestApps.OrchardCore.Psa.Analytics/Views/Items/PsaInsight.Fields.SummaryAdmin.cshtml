@@ -1,0 +1,17 @@
+@model ShapeViewModel<PsaInsight>
+@inject PsaInsightText Text
+
+@{
+    var insight = Model.Value;
+    var route = PsaInsightLinks.Route(insight);
+    var url = route is null ? null : Url.RouteUrl(route);
+}
+
+@if (url is null)
+{
+    <span>@Text.Title(insight)</span>
+}
+else
+{
+    <a href="@url">@Text.Title(insight)</a>
+}

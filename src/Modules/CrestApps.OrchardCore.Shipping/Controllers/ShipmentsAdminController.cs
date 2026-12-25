@@ -58,7 +58,7 @@ public sealed class ShipmentsAdminController : Controller
 
         var result = await _shipmentService.CreateAsync(
             order,
-            (model?.Lines ?? []).Select(line => new ShipmentLineRequest(line.LineId, line.Quantity)),
+            (model?.Lines ?? []).Select(line => new ShipmentLineRequest(line.LineId, line.Quantity, line.SerialNumbers)),
             new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, model?.Note),
             ship: model?.Ship == true,
             HttpContext.RequestAborted);
@@ -147,6 +147,13 @@ public sealed class ShipmentsAdminController : Controller
                 break;
             case ShipmentError.TooMany:
                 await _notifier.ErrorAsync(H["That's more than is left to ship. Lower the quantities."]);
+                break;
+            case ShipmentError.Refused:
+                foreach (var error in result.Errors)
+                {
+                    await _notifier.ErrorAsync(new LocalizedHtmlString(error, error));
+                }
+
                 break;
             default:
                 await _notifier.ErrorAsync(H["The shipment can't change that way now. Reload the order and try again."]);

@@ -119,6 +119,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Automation
         System.TimeSpan GetTypingDelay(int replyCharacters);
         bool IsAutomaticMessage(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message);
         bool IsOptOutRequest(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, CrestApps.OrchardCore.Omnichannel.Core.Models.SubjectFlowSettings flowSettings);
+        System.Threading.Tasks.Task<bool> IsTakenElsewhereAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Threading.CancellationToken cancellationToken = default);
         string NormalizeAddress(string address);
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Subject",

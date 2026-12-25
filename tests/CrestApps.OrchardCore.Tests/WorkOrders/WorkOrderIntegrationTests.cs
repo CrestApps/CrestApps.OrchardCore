@@ -33,7 +33,7 @@ public sealed class WorkOrderIntegrationTests
         inventory.Setup(service => service.ConsumeAsync("stock-1", "van-1", 2, WorkOrdersConstants.ReferenceType, "wo-1", "WO-00001", It.IsAny<StockActor>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new StockChangeResult { Succeeded = true });
 
-        var parts = new InventoryWorkOrderParts(inventory.Object, new NullStringLocalizer<InventoryWorkOrderParts>());
+        var parts = Parts(inventory.Object);
         var refused = await parts.UseAsync(new WorkOrder { ItemId = "wo-1", Number = "WO-00001" }, new WorkOrderLine { StockItemId = "stock-1", LocationId = "van-1", Description = "Filter" }, 2m, "tech", TestContext.Current.CancellationToken);
 
         Assert.Null(refused);
@@ -48,7 +48,7 @@ public sealed class WorkOrderIntegrationTests
         inventory.Setup(service => service.ConsumeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StockActor>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new StockChangeResult { Error = StockChangeError.NotEnoughAtLocation });
 
-        var parts = new InventoryWorkOrderParts(inventory.Object, new NullStringLocalizer<InventoryWorkOrderParts>());
+        var parts = Parts(inventory.Object);
         var line = new WorkOrderLine { StockItemId = "stock-1", LocationId = "van-1", Description = "Filter" };
 
         Assert.NotNull(await parts.UseAsync(new WorkOrder(), line, 1.5m, "tech", TestContext.Current.CancellationToken));
@@ -211,6 +211,10 @@ public sealed class WorkOrderIntegrationTests
         Assert.Equal("Urgent", input["Priority"]);
         Assert.Equal("Scheduled", input["PreviousStatus"]);
     }
+
+    // Without Serial and Lot Tracking: no unit tracker, so every part is counted.
+    private static InventoryWorkOrderParts Parts(IInventoryService inventory)
+        => new(inventory, Mock.Of<IStockItemStore>(), Mock.Of<IServiceProvider>(), Mock.Of<Microsoft.AspNetCore.Routing.LinkGenerator>(), Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), new NullStringLocalizer<InventoryWorkOrderParts>());
 
     private sealed class NullStringLocalizer<T> : IStringLocalizer<T>
     {

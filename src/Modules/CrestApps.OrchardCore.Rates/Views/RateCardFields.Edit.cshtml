@@ -1,0 +1,67 @@
+@model RateCardViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["Such as Standard rates 2027. Status: {0}.", Model.Status switch { RateCardStatus.Active => T["active"], RateCardStatus.Retired => T["retired"], _ => T["draft"] }]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="AppliesTo">
+    <label asp-for="AppliesTo" class="ocat-label ocat-label-required">@T["Applies to"]</label>
+    <div class="ocat-end">
+        <select asp-for="AppliesTo" asp-items="Model.AppliesToOptions" class="form-select"></select>
+        <span asp-validation-for="AppliesTo" class="text-danger"></span>
+        <span class="hint">@T["The default card prices everyone's work. A card for an account, an agreement or a project beats it for that work, line by line as the card has rates."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
+    <label asp-for="Currency" class="ocat-label ocat-label-required">@T["Currency"]</label>
+    <div class="ocat-limited">
+        @if (Model.Currencies is { Count: > 0 })
+        {
+            <select asp-for="Currency" asp-items="Model.Currencies" class="form-select" required>
+                @if (string.IsNullOrEmpty(Model.Currency))
+                {
+                    <option value="">@T["Choose a currency"]</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
+        }
+        <span asp-validation-for="Currency" class="text-danger"></span>
+        <span class="hint">@T["Every rate on the card is in this currency. Work billed in another is converted at the rate of the work's day."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveFrom">
+    <label asp-for="EffectiveFrom" class="ocat-label ocat-label-required">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveFrom" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveTo">
+    <label asp-for="EffectiveTo" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveTo" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty while the card runs until it is retired. The days are the work's own days, both included."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DefaultRate">
+    <label asp-for="DefaultRate" class="ocat-label">@T["Default rate"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DefaultRate" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="DefaultRate" class="text-danger"></span>
+        <span class="hint">@T["The hourly rate of work no rate below prices. Leave it empty so such work falls through to the next card."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>

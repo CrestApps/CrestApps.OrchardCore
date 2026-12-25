@@ -1,0 +1,214 @@
+using System.Security.Claims;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
+using Microsoft.Extensions.Localization;
+using OrchardCore;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
+using YesSql;
+
+namespace CrestApps.OrchardCore.Projects.Core.Services;
+
+/// <summary>
+/// The life cycle of change orders: a draft is submitted (Approvals asks its approvers when it is on), then approved or
+/// rejected; an approved change order adds its budget line to the project once, under the project's lock, and is then
+/// applied. A change order of a closed or cancelled project can't move.
+/// </summary>
+public sealed class ChangeOrderService : IChangeOrderService
+{
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
+
+    private readonly ChangeOrderStore _store;
+    private readonly ICatalogManager<ChangeOrder> _manager;
+    private readonly ProjectStore _projects;
+    private readonly ICatalogManager<Project> _projectManager;
+    private readonly INumberSeries _numbers;
+    private readonly IDistributedLock _locks;
+    private readonly ISession _session;
+    private readonly IClock _clock;
+    private readonly IEnumerable<IProjectObserver> _observers;
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ChangeOrderService"/> class.
+    /// </summary>
+    public ChangeOrderService(
+        ChangeOrderStore store,
+        ICatalogManager<ChangeOrder> manager,
+        ProjectStore projects,
+        ICatalogManager<Project> projectManager,
+        INumberSeries numbers,
+        IDistributedLock locks,
+        ISession session,
+        IClock clock,
+        IEnumerable<IProjectObserver> observers,
+        IStringLocalizer<ChangeOrderService> stringLocalizer)
+    {
+        _store = store;
+        _manager = manager;
+        _projects = projects;
+        _projectManager = projectManager;
+        _numbers = numbers;
+        _locks = locks;
+        _session = session;
+        _clock = clock;
+        _observers = observers;
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<ChangeOrder>> ListAsync(string projectId, CancellationToken cancellationToken = default)
+        => _store.ListByProjectAsync(projectId, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> CreateAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changeOrder);
+
+        if (await _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken) is not { } project || !ProjectLifecycle.IsOpen(project.Status))
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["Change orders can't be added to a closed or cancelled project."]);
+        }
+
+        changeOrder.ItemId ??= IdGenerator.GenerateId();
+        changeOrder.Status = ChangeOrderStatus.Draft;
+
+        if (string.IsNullOrEmpty(changeOrder.Number))
+        {
+            changeOrder.Number = (await _numbers.NextAsync(ProjectsConstants.NumberSeries.ChangeOrder, null, cancellationToken)).Text;
+        }
+
+        var validation = await _manager.ValidateAsync(changeOrder, cancellationToken);
+
+        if (!validation.Succeeded)
+        {
+            return ProjectResult<ChangeOrder>.Failure([.. validation.Errors.Select(error => error.ErrorMessage)]);
+        }
+
+        await _manager.CreateAsync(changeOrder, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return ProjectResult<ChangeOrder>.Success(changeOrder);
+    }
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> SubmitAsync(string changeOrderId, ClaimsPrincipal requester, CancellationToken cancellationToken = default)
+        => await MoveAsync(changeOrderId, ChangeOrderStatus.Draft, (project, changeOrder) =>
+        {
+            changeOrder.Status = ChangeOrderStatus.Submitted;
+            changeOrder.SubmittedUtc = _clock.UtcNow;
+
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> ApproveAsync(string changeOrderId, string actor, string note, CancellationToken cancellationToken = default)
+        => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, async (project, changeOrder) =>
+        {
+            var now = _clock.UtcNow;
+
+            changeOrder.Status = ChangeOrderStatus.Approved;
+            changeOrder.DecidedUtc = now;
+            changeOrder.DecidedBy = actor;
+            changeOrder.DecisionNote = note;
+
+            // Applied once: the line carries the change order's id, so a second approval finds it and adds nothing.
+            project.BudgetLines ??= [];
+
+            if (!project.BudgetLines.Any(line => string.Equals(line.ChangeOrderId, changeOrder.ItemId, StringComparison.Ordinal)))
+            {
+                project.BudgetLines.Add(new ProjectBudgetLine
+                {
+                    Id = IdGenerator.GenerateId(),
+                    PhaseId = changeOrder.PhaseId,
+                    Category = changeOrder.Category,
+                    Description = $"{changeOrder.Number} {changeOrder.Title}".Trim(),
+                    Hours = Math.Round(changeOrder.EffortDeltaMinutes / 60m, 2, MidpointRounding.AwayFromZero),
+                    Amount = changeOrder.AmountDelta,
+                    ChangeOrderId = changeOrder.ItemId,
+                });
+
+                // The new budget is the base of the thresholds again.
+                project.ThresholdsReached?.Clear();
+                await _projectManager.UpdateAsync(project, null, cancellationToken);
+            }
+
+            changeOrder.Status = ChangeOrderStatus.Applied;
+            changeOrder.AppliedUtc = now;
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> RejectAsync(string changeOrderId, string actor, string note, CancellationToken cancellationToken = default)
+        => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, (project, changeOrder) =>
+        {
+            changeOrder.Status = ChangeOrderStatus.Rejected;
+            changeOrder.DecidedUtc = _clock.UtcNow;
+            changeOrder.DecidedBy = actor;
+            changeOrder.DecisionNote = note;
+
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    // Each move runs under the project's lock, reads the change order and its project again from the database (the
+    // session may track copies loaded before the lock), and commits both before the lock is released.
+    private async Task<ProjectResult<ChangeOrder>> MoveAsync(string changeOrderId, ChangeOrderStatus from, Func<Project, ChangeOrder, Task> move, CancellationToken cancellationToken)
+    {
+        if (await _store.FindByIdAsync(changeOrderId, cancellationToken) is not { } found)
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["The change order wasn't found."]);
+        }
+
+        Project project = null;
+        var moved = false;
+
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + found.ProjectId], _lockTimeout, _lockExpiration, async work =>
+        {
+            var changeOrder = await work.ReadFreshAsync(() => _store.FindByIdAsync(changeOrderId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
+
+            if (changeOrder is null)
+            {
+                return ProjectResult<ChangeOrder>.Failure(S["The change order wasn't found."]);
+            }
+
+            if (changeOrder.Status != from)
+            {
+                return changeOrder.Status == ChangeOrderStatus.Applied && from == ChangeOrderStatus.Submitted
+                    ? ProjectResult<ChangeOrder>.Success(changeOrder)
+                    : ProjectResult<ChangeOrder>.Failure(S["The change order is {0}, so it can't move that way.", changeOrder.Status]);
+            }
+
+            project = await work.ReadFreshAsync(() => _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
+
+            if (project is null || !ProjectLifecycle.IsOpen(project.Status))
+            {
+                return ProjectResult<ChangeOrder>.Failure(S["The change orders of a closed or cancelled project can't move."]);
+            }
+
+            await move(project, changeOrder);
+            await _manager.UpdateAsync(changeOrder, null, cancellationToken);
+            moved = true;
+
+            return ProjectResult<ChangeOrder>.Success(changeOrder);
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["The project is being changed by someone else. Try again."]);
+        }
+
+        if (moved)
+        {
+            foreach (var observer in _observers)
+            {
+                await observer.OnChangeOrderChangedAsync(project, locked.Value.Value, cancellationToken);
+            }
+        }
+
+        return locked.Value;
+    }
+}

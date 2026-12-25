@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+
+@model BillingReviewTaskViewModel
+
+<p class="hint">@T["Approves billable items for the next posting."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Items" class="ocat-label">@T["Items"]</label>
+    <div class="ocat-end">
+        <input asp-for="Items" class="form-control code" />
+        <span class="hint">@T["Their ids, separated by commas. Liquid."]</span>
+    </div>
+</div>

@@ -105,7 +105,7 @@ Everything you do with a contact works on a lead: **Add activity**, **List activ
 <YouTube video="omnichannel-leads" title="Video of converting a lead" start={182} end={241} />
 
 
-1. Open the lead and click **Convert Lead**.
+1. Open the lead and click **Convert lead**.
 2. Choose the **Contact**:
    - If a contact already has the lead's phone number or email, **Merge into** is picked for you. The contact keeps its own values and only gains the lead's phone numbers, email addresses and fields it does not have yet.
    - Otherwise pick **Create a new contact** and its type.
@@ -147,10 +147,10 @@ If you tick **Also create an opportunity**, the load can only be saved when it o
 A subject flow can convert a lead when an activity is completed with a certain disposition. For example, *Qualified* can convert the lead and schedule a welcome call on the new contact.
 
 1. Open **Interaction center** → **Subject flows**, and click **Manage flow** on the subject.
-2. Click **Add action**, then **Convert Lead**, and pick the disposition.
+2. Click **Add action**, then **Convert lead**, and pick the disposition.
 3. Choose what happens to the account, whether to create an opportunity, and what to do with the lead's other open activities.
 
-The **Convert Lead** action runs before the other actions of the same disposition, so a **New activity** action on that disposition schedules its activity on the contact. It does nothing when the activity belongs to a contact.
+The **Convert lead** action runs before the other actions of the same disposition, so a **New activity** action on that disposition schedules its activity on the contact. It does nothing when the activity belongs to a contact.
 
 Every subject action also has a **Set lead status** field. When the activity belongs to a lead, the lead moves to that status, for example *Working - Contacted* after a no-answer. It has no effect on contacts.
 
@@ -250,13 +250,13 @@ With the **Workflows** feature on, the CRM adds two activities under **Omnichann
 | Activity | What it does |
 | --- | --- |
 | **Lead Converted** (event) | Starts a workflow whenever a lead is converted, from the Convert screen, a subject action, the AI or a workflow. The workflow's content item is the contact, so content tasks such as sending an email act on the customer. In Liquid fields you can also use `{{ Workflow.Input.LeadContentItemId }}`, and `ContactContentItemId`, `AccountContentItemId`, `OpportunityContentItemId` and `ContactCreated` the same way. |
-| **Convert Lead** (task) | Converts a lead, for example when a web form or an outside system says it qualified. By default it converts the workflow's content item. Choose the account handling, whether to create an opportunity, and what happens to open activities. It merges into an existing contact only when exactly one shares the lead's number or email. Its outcomes are **Converted**, with the contact's id as the result, and **Failed**. A lead that was already converted counts as **Converted** and does not start **Lead Converted** again. |
+| **Convert lead** (task) | Converts a lead, for example when a web form or an outside system says it qualified. By default it converts the workflow's content item. Choose the account handling, whether to create an opportunity, and what happens to open activities. It merges into an existing contact only when exactly one shares the lead's number or email. Its outcomes are **Converted**, with the contact's id as the result, and **Failed**. A lead that was already converted counts as **Converted** and does not start **Lead Converted** again. |
 
 ## Reports
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
-Three reports appear under **Reports** → **CRM and campaigns**. Each one is filtered by date range only, and needs the **View Omnichannel reports** permission. See [Reports](reports.md) for how to run and export a report.
+Three reports appear under **Reports** → **CRM and campaigns**. Each one is filtered by date range only, and needs the **View omnichannel reports** permission. See [Reports](reports.md) for how to run and export a report.
 
 <YouTube video="omnichannel-reports" title="Video of the lead funnel, lead conversion and opportunity pipeline reports" start={288} end={322} />
 

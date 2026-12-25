@@ -290,7 +290,11 @@ public sealed class AssetsController : Controller
         }
 
         var displayName = isNew ? null : item.Name;
+        var before = AssetFields.Snapshot(item);
         var editor = await _displayManager.UpdateEditorAsync(item, _updateModelAccessor.ModelUpdater, isNew);
+
+        // What a person changes on an asset another system keeps is theirs: discovery no longer overwrites it.
+        AssetFields.MarkChanged(before, item);
         var isValid = await CatalogEntryValidation.ValidateAsync(_manager, item, _updateModelAccessor.ModelUpdater, nameof(Asset), HttpContext.RequestAborted);
 
         if (!isValid || !ModelState.IsValid)

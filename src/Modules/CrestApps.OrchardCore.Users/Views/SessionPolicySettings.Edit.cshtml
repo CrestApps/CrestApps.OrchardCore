@@ -1,0 +1,20 @@
+@model CrestApps.OrchardCore.Users.ViewModels.SessionPolicySettingsViewModel
+@using CrestApps.OrchardCore.Users.Models
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="IdleMinutes" class="ocat-label">@T["Idle minutes"]</label>
+    <div class="ocat-limited">
+        <input asp-for="IdleMinutes" type="number" min="0" max="@SessionPolicySettings.MaxIdleMinutes" step="1" class="form-control" />
+        <span asp-validation-for="IdleMinutes" class="text-danger"></span>
+        <span class="hint">@T["After this many minutes without a request, people sign in again. 0 for no limit."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="AbsoluteHours" class="ocat-label">@T["Absolute hours"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AbsoluteHours" type="number" min="0" max="@SessionPolicySettings.MaxAbsoluteHours" step="1" class="form-control" />
+        <span asp-validation-for="AbsoluteHours" class="text-danger"></span>
+        <span class="hint">@T["After this many hours since signing in, people sign in again, however active they were. 0 for no limit."]</span>
+    </div>
+</div>

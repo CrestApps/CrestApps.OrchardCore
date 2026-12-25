@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Inventory.Tracking
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TrackedUnitUpdatedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-barcode" aria-hidden="true"></i> @T["Serial Number Updated"]</h4>
+<p>@T["Starts when a serial number or a lot is changed."]</p>

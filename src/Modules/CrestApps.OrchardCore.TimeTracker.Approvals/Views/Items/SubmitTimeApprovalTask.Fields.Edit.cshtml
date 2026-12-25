@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+
+@model TimeApprovalTaskViewModel
+
+<p class="hint">@T["Submits the period of a day of a person's time for approval."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["Person"]</label>
+    <div class="ocat-end">
+        <input asp-for="UserId" class="form-control code" />
+        <span class="hint">@T["The person's user id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Date" class="ocat-label">@T["Day"]</label>
+    <div class="ocat-end">
+        <input asp-for="Date" class="form-control code" />
+        <span class="hint">@T["A day of the period, yyyy-MM-dd in the person's time zone. Liquid."]</span>
+    </div>
+</div>

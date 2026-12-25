@@ -1,0 +1,72 @@
+@model AccountingSyncSettingsViewModel
+
+<p class="text-muted">@T["Issued invoices and credit notes go to the accounting package once, as they were issued, and the payments recorded there come back to their invoices. A document is never changed in the package after it is sent, and changes made in the package never come back."]</p>
+
+<div class="ocat-wrapper" asp-validation-class-for="ProviderName">
+    <label asp-for="ProviderName" class="ocat-label">@T["Accounting package"]</label>
+    <div class="ocat-end">
+        <select asp-for="ProviderName" asp-items="Model.Providers" class="form-select">
+            <option value="">@T["None: the sync is off"]</option>
+        </select>
+        <span asp-validation-for="ProviderName" class="text-danger"></span>
+        <span class="hint">@T["The packages whose features are on. Enable a package's feature under 'Configuration' > 'Features' to add it."]</span>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.NotReadyReason))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-warning mb-0" role="alert">@Model.NotReadyReason</div>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="ConnectionId">
+    <label asp-for="ConnectionId" class="ocat-label">@T["Connection"]</label>
+    <div class="ocat-end">
+        @if (Model.Connections.Count > 0)
+        {
+            <select asp-for="ConnectionId" asp-items="Model.Connections" class="form-select">
+                <option value="">@T["Choose a connection"]</option>
+            </select>
+        }
+        else
+        {
+            <input asp-for="ConnectionId" class="form-control" autocomplete="off" />
+        }
+        <span class="hint">@T["An HTTP API data connection with the package's API address and its OAuth app: the client ID, the token address and the client secret, kept as a secret of the connection. Add it under 'Tools' > 'Data connectors' > 'Connections'."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="CompanyId" class="ocat-label">@T["Company"]</label>
+    <div class="ocat-end">
+        <input asp-for="CompanyId" class="form-control" autocomplete="off" />
+        <span class="hint">@T["The id of the company or organization in the package that the site's books are kept in."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="RefreshTokenSecretName" class="ocat-label">@T["Refresh token secret"]</label>
+    <div class="ocat-end">
+        <select asp-for="RefreshTokenSecretName" asp-items="Model.Secrets" class="form-select">
+            <option value="">@T["Choose a secret"]</option>
+        </select>
+        <span class="hint">@T["The text secret that holds the package's OAuth refresh token. The site replaces it with the new token the package gives at each sign-in."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="WebhookSecretName" class="ocat-label">@T["Webhook key secret"]</label>
+    <div class="ocat-end">
+        <select asp-for="WebhookSecretName" asp-items="Model.Secrets" class="form-select">
+            <option value="">@T["Choose a secret"]</option>
+        </select>
+        <span class="hint">@T["The text secret that holds the key the package signs its webhooks with. A webhook whose signature doesn't match is refused."]</span>
+        @if (!string.IsNullOrEmpty(Model.WebhookUrl))
+        {
+            <span class="hint">@T["Give the package this webhook address:"] <code>@Model.WebhookUrl</code></span>
+        }
+    </div>
+</div>

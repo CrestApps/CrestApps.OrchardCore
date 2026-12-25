@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
@@ -31,6 +34,11 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
 
     private static readonly AssetCategory[] _fleetCategories = [AssetCategory.Vehicle, AssetCategory.Equipment, AssetCategory.Tool];
 
+    private static readonly AddressEditorOptions _locationOptions = new() { ShowName = false, ShowCompany = false };
+
+    private static readonly JsonSerializerOptions _mediaJson = new(JsonSerializerDefaults.Web);
+
+    private readonly IAddressEditorService _addressEditor;
     private readonly AssetTypeManager _typeManager;
     private readonly AssetOwnerDirectory _owners;
     private readonly ISession _session;
@@ -43,8 +51,10 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
         AssetOwnerDirectory owners,
         ISession session,
         IEnumerable<FleetFeature> fleet,
+        IAddressEditorService addressEditor,
         IStringLocalizer<AssetDisplayDriver> stringLocalizer)
     {
+        _addressEditor = addressEditor;
         _typeManager = typeManager;
         _owners = owners;
         _session = session;
@@ -66,6 +76,8 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
             {
                 FillValues(model, asset, context);
                 await FillOwnerAsync(model);
+
+                model.Location = await _addressEditor.BuildAsync(asset.Location, _locationOptions);
             }).Location(l => l.Zone("Content", "2").Card(_ownerAndPlaceSource, "20")),
             Initialize<AssetEditViewModel>("AssetWarranty_Edit", model => FillValues(model, asset, context))
                 .Location(l => l.Zone("Content", "3").Card(_installationAndWarrantySource, "30")),
@@ -102,16 +114,12 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
         model.OwnerId = asset.OwnerId;
         model.ParentAssetId = asset.ParentAssetId;
         model.InstallDate = asset.InstallDate;
-        model.AddressLine1 = asset.Location?.AddressLine1;
-        model.City = asset.Location?.City;
-        model.Region = asset.Location?.Region;
-        model.PostalCode = asset.Location?.PostalCode;
-        model.Country = asset.Location?.Country;
         model.WarrantyStart = asset.Warranty?.StartDate;
         model.WarrantyEnd = asset.Warranty?.EndDate;
         model.WarrantyProvider = asset.Warranty?.Provider;
         model.AttributeValues = new Dictionary<string, string>(asset.Attributes ?? [], StringComparer.OrdinalIgnoreCase);
         model.Documents = string.Join(Environment.NewLine, asset.Documents ?? []);
+        model.DocumentPaths = JsonSerializer.Serialize((asset.Documents ?? []).Select(path => new MediaItem { Path = path }), _mediaJson);
         model.Schedulable = asset.Fleet?.Schedulable ?? false;
         model.CarriesStock = asset.Fleet?.CarriesStock ?? false;
         model.Plate = asset.Fleet?.Plate;
@@ -159,12 +167,12 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
         asset.OwnerId = model.OwnerKind == AssetOwnerKind.Internal ? null : Blank(model.OwnerIds?.GetValueOrDefault(model.OwnerKind.ToString()) ?? model.OwnerId);
         asset.ParentAssetId = Blank(model.ParentAssetId);
         asset.InstallDate = model.InstallDate;
-        asset.Location = MakeAddress(model, asset.Location);
+        asset.Location = await LocationAsync(model.Location, asset.Location, context);
         asset.Warranty = new AssetWarranty { StartDate = model.WarrantyStart, EndDate = model.WarrantyEnd, Provider = Blank(model.WarrantyProvider), Terms = asset.Warranty?.Terms };
         asset.Attributes = new Dictionary<string, string>(
             (type?.Attributes ?? []).Select(attribute => (attribute.Name, Value: model.AttributeValues?.GetValueOrDefault(attribute.Name))).Where(entry => !string.IsNullOrWhiteSpace(entry.Value)).Select(entry => KeyValuePair.Create(entry.Name, entry.Value.Trim())),
             StringComparer.OrdinalIgnoreCase);
-        asset.Documents = [.. (model.Documents ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        asset.Documents = DocumentsOf(model);
 
         // A vehicle's plate and VIN are kept with or without Fleet; booking, stock, capacity and fuel are Fleet's. Both are
         // for the business's own vehicles and equipment.
@@ -187,28 +195,85 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
         return Edit(asset, context);
     }
 
-    private static Address MakeAddress(AssetEditViewModel model, Address existing)
+    private string LocationPrefix
+        => string.IsNullOrEmpty(Prefix) ? nameof(AssetEditViewModel.Location) : $"{Prefix}.{nameof(AssetEditViewModel.Location)}";
+
+    // The place is optional; one that is started has to be complete for its country, checked by the Addresses editor.
+    private async Task<Address> LocationAsync(AddressEditorViewModel location, Address existing, UpdateEditorContext context)
     {
-        if (string.IsNullOrWhiteSpace(model.AddressLine1) && string.IsNullOrWhiteSpace(model.City) && string.IsNullOrWhiteSpace(model.PostalCode))
+        if (location is null || !location.HasAnyValue())
         {
             return null;
         }
 
-        // A moved address loses its old coordinates.
-        var same = existing is not null && existing.AddressLine1 == Blank(model.AddressLine1) && existing.City == Blank(model.City) && existing.PostalCode == Blank(model.PostalCode) && existing.Country == Blank(model.Country);
+        var result = await _addressEditor.ValidateAsync(location, context.Updater.ModelState, LocationPrefix, _locationOptions);
+
+        return KeepCoordinates(result.Address, existing);
+    }
+
+    /// <summary>
+    /// The entered address, with the coordinates of the address it replaces when the place has not moved: a moved
+    /// address loses its old coordinates.
+    /// </summary>
+    internal static Address KeepCoordinates(Address entered, Address existing)
+    {
+        if (entered is null)
+        {
+            return null;
+        }
+
+        var same = existing is not null &&
+            string.Equals(existing.AddressLine1, entered.AddressLine1, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(existing.AddressLine2, entered.AddressLine2, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(existing.City, entered.City, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(existing.PostalCode, entered.PostalCode, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(existing.Country, entered.Country, StringComparison.OrdinalIgnoreCase);
 
         return new Address
         {
-            AddressLine1 = Blank(model.AddressLine1),
-            City = Blank(model.City),
-            Region = Blank(model.Region),
-            PostalCode = Blank(model.PostalCode),
-            Country = Blank(model.Country)?.ToUpperInvariant(),
+            Name = entered.Name,
+            Company = entered.Company,
+            AddressLine1 = entered.AddressLine1,
+            AddressLine2 = entered.AddressLine2,
+            Country = entered.Country,
+            Region = entered.Region,
+            County = entered.County,
+            City = entered.City,
+            District = entered.District,
+            DependentLocality = entered.DependentLocality,
+            SortingCode = entered.SortingCode,
+            PostalCode = entered.PostalCode,
+            Phone = entered.Phone,
             Latitude = same ? existing.Latitude : null,
             Longitude = same ? existing.Longitude : null,
             GeocodedUtc = same ? existing.GeocodedUtc : null,
             GeocodeSource = same ? existing.GeocodeSource : null,
         };
+    }
+
+    /// <summary>
+    /// The documents' media paths: the media picker's items when the media library is on, the lines of the text box
+    /// otherwise.
+    /// </summary>
+    internal static List<string> DocumentsOf(AssetEditViewModel model)
+    {
+        if (model.DocumentPaths is not null)
+        {
+            var items = string.IsNullOrWhiteSpace(model.DocumentPaths) ? [] : JsonSerializer.Deserialize<List<MediaItem>>(model.DocumentPaths, _mediaJson) ?? [];
+
+            return [.. items.Where(item => !item.IsRemoved && !string.IsNullOrWhiteSpace(item.Path)).Select(item => item.Path.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
+        }
+
+        return [.. (model.Documents ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    }
+
+    // An item of Orchard Core's media picker, as it posts it.
+    private sealed class MediaItem
+    {
+        public string Path { get; set; }
+
+        [JsonPropertyName("isRemoved")]
+        public bool IsRemoved { get; set; }
     }
 
     private bool HasVehicleDetails(AssetType type)

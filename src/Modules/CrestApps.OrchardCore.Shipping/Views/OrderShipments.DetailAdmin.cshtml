@@ -35,6 +35,10 @@
                         <div class="small">
                             @string.Join(", ", shipment.Lines.Select(line => $"{line.Quantity} × {line.Title}"))
                         </div>
+                        @foreach (var line in shipment.Lines.Where(line => line.SerialNumbers is { Count: > 0 }))
+                        {
+                            <div class="small text-muted">@T["Serial numbers of {0}: {1}", line.Title, string.Join(", ", line.SerialNumbers)]</div>
+                        }
                         @if (!string.IsNullOrEmpty(shipment.Carrier) || !string.IsNullOrEmpty(shipment.TrackingNumber))
                         {
                             <div class="small text-muted">
@@ -160,6 +164,23 @@
                                     @if (!string.IsNullOrEmpty(line.Sku))
                                     {
                                         <span class="small text-muted">@T["SKU {0}", line.Sku]</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(line.SerialSearchUrl))
+                                    {
+                                        <div class="mt-1">
+                                            @await Component.InvokeAsync("ItemSelector", new
+                                            {
+                                                id = "shipment-serials-" + i,
+                                                label = T.GetString("Serial numbers of {0}", line.Title).Value,
+                                                inputName = $"Shipment.Lines[{i}].SerialNumbers",
+                                                endpoint = line.SerialSearchUrl,
+                                                multiple = true,
+                                                buttonText = T["Serial numbers"].Value,
+                                                searchPlaceholder = T["Search serial numbers"].Value,
+                                                emptyResultsText = T["No serial numbers in stock."].Value,
+                                            })
+                                            <span class="hint">@T["One per unit in this shipment. Leave it empty to send the units received first."]</span>
+                                        </div>
                                     }
                                 </td>
                                 <td class="text-end">@line.Remaining</td>

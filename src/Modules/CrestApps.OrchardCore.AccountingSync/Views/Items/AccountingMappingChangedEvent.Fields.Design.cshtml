@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AccountingMappingChangedEvent>
+
+<header><h4><i class="fa-solid fa-link" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Accounting Mapping Changed"])</h4></header>
+<p class="hint">@T["Starts when an accounting mapping is added, changed or removed. Input: MappingId, Provider, Kind, LocalId, ExternalId and Change (Created, Updated or Deleted)."]</p>

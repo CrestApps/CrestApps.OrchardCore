@@ -1,0 +1,17 @@
+@model ShapeViewModel<TicketTemplate>
+
+<a asp-action="Create"
+   asp-controller="Tickets"
+   asp-route-contentType="@Model.Value.TicketType"
+   asp-route-templateId="@Model.Value.ItemId"
+   class="dropdown-item">@T["New ticket"]</a>
+
+<a asp-action="Clone"
+   asp-controller="TicketTemplates"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Copy"]"
+   data-message="@T["Create a copy of this ticket template?"]"
+   data-ok-text="@T["Yes"]"
+   data-cancel-text="@T["Cancel"]">@T["Copy"]</a>

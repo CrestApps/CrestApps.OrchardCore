@@ -31,7 +31,7 @@ public sealed class InvoicesAdminMenu : AdminNavigationProvider
                 .Add(S["Invoices"], S["Invoices"].PrefixPosition("4"), invoices => invoices
                     .Id("invoices")
                     .Action("Index", "InvoicesAdmin", _routeValues)
-                    .Permission(InvoicingPermissions.ViewInvoices)
+                    .Permission(InvoicingPermissions.ViewAccountInvoices)
                     .LocalNav()
                 )
             );

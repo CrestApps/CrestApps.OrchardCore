@@ -1,4 +1,6 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -31,6 +33,7 @@ internal sealed class TicketsMigrations : DataMigration
     private readonly ICatalogManager<TicketDesk> _desks;
     private readonly ICatalogManager<TicketView> _views;
     private readonly ICatalogManager<TicketBoard> _boards;
+    private readonly ICatalogManager<Board> _boardManager;
     private readonly ResumableSteps _steps;
     private readonly IStore _store;
     private readonly ISession _session;
@@ -43,7 +46,8 @@ internal sealed class TicketsMigrations : DataMigration
     /// <param name="priorities">The priorities.</param>
     /// <param name="desks">The desks.</param>
     /// <param name="views">The saved views.</param>
-    /// <param name="boards">The boards.</param>
+    /// <param name="boards">The earlier ticket boards, which an upgrade still seeds before it moves them.</param>
+    /// <param name="boardManager">The boards of the Boards building block, where a new site's ticket board is seeded.</param>
     /// <param name="steps">The resumable steps, which a request adds to in the migration's own transaction.</param>
     /// <param name="store">The store, whose table naming and serializer the move to the service desk's collection uses.</param>
     /// <param name="session">The migration's session, which saves the moved records.</param>
@@ -54,6 +58,7 @@ internal sealed class TicketsMigrations : DataMigration
         ICatalogManager<TicketDesk> desks,
         ICatalogManager<TicketView> views,
         ICatalogManager<TicketBoard> boards,
+        ICatalogManager<Board> boardManager,
         ResumableSteps steps,
         IStore store,
         ISession session)
@@ -67,6 +72,7 @@ internal sealed class TicketsMigrations : DataMigration
         _desks = desks;
         _views = views;
         _boards = boards;
+        _boardManager = boardManager;
     }
 
     /// <summary>
@@ -95,11 +101,15 @@ internal sealed class TicketsMigrations : DataMigration
         }
 
         await TicketIndexSchema.CreateAsync(SchemaBuilder);
+        await TicketIndexSchema.CreatePlannedIndexAsync(SchemaBuilder);
         await TicketIndexSchema.CreateServiceDeskAsync(SchemaBuilder);
         await DefineCategoriesAsync();
         await SeedAsync();
 
-        return 20;
+        // Nothing to copy yet; the run marks the record links as the tickets' links from the start.
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 23;
     }
 
     /// <summary>
@@ -381,6 +391,49 @@ internal sealed class TicketsMigrations : DataMigration
         return 20;
     }
 
+    /// <summary>
+    /// Moves the ticket boards to boards of the Boards building block, with a resumable step that checks each copy; the
+    /// earlier boards keep showing until it is done.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom20Async()
+    {
+        await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
+
+        return 21;
+    }
+
+    /// <summary>
+    /// Copies the tickets' links into the shared record links, a batch at a time, by a resumable step that then checks the
+    /// copy; the tickets read the record links once it is verified.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom21Async()
+    {
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 22;
+    }
+
+    // PSA lane wp10
+    /// <summary>
+    /// Adds when each ticket's work is planned to start and end to the ticket index, so resource planning finds a
+    /// person's planned tickets, and fills them by saving every ticket again in the background.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom22Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table =>
+        {
+            table.AddColumn<DateTime>("EstimatedStartUtc", column => column.Nullable());
+            table.AddColumn<DateTime>("EstimatedEndUtc", column => column.Nullable());
+        });
+        await TicketIndexSchema.CreatePlannedIndexAsync(SchemaBuilder);
+        await _steps.RequestAsync(TicketReindexStep.StepName);
+
+        return 23;
+    }
+
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.
     private async Task DefineCategoriesAsync()
     {
@@ -487,7 +540,41 @@ internal sealed class TicketsMigrations : DataMigration
             }
         }
 
-        await SeedBoardAsync(created);
+        await SeedTicketsBoardAsync(created);
+    }
+
+    // A new site's board of tickets is a board of the Boards building block (a feature Tickets depends on) from the
+    // start: there is no earlier board to move, so the move step isn't requested and nothing can come back from it.
+    private async Task SeedTicketsBoardAsync(IReadOnlyList<TicketStatus> created)
+    {
+        if ((await _boardManager.GetAllAsync()).Any(board => string.Equals(board.Source, TicketBoardSource.SourceKind, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        IEnumerable<TicketStatus> statuses = created is { Count: > 0 } ? created : await _statuses.GetAllAsync();
+        var columns = TicketBoardDefaults.Columns(statuses, TicketBoardDefaults.EnglishName);
+
+        if (columns.Count == 0)
+        {
+            return;
+        }
+
+        var board = await _boardManager.NewAsync();
+        var seeded = TicketBoardMapping.ToBoard(new TicketBoard
+        {
+            ItemId = board.ItemId,
+            Name = "Service desk",
+            Description = "Tickets by status. Drag a card to another column to change its status.",
+            Columns = columns,
+        });
+
+        board.Name = seeded.Name;
+        board.Description = seeded.Description;
+        board.Source = seeded.Source;
+        board.Filter = seeded.Filter;
+        board.Columns = seeded.Columns;
+        await _boardManager.CreateAsync(board);
     }
 
     private async Task SeedBoardAsync(IReadOnlyList<TicketStatus> created = null)

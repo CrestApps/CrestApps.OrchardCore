@@ -1,0 +1,112 @@
+@model AISuggestionViewModel
+@inject global::OrchardCore.Modules.ILocalClock LocalClock
+@inject Microsoft.Extensions.Localization.IStringLocalizer<AISuggestionDisplayDriver> S
+
+@{
+    var suggestion = Model.Suggestion;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AISuggestionsIndex" title="@T["AI suggestions"]" />
+    <breadcrumb name="AISuggestionsDisplay" title="@T["{0}", Model.KindName]" />
+</zone>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@T["Record"]</dt>
+            <dd class="col-sm-9">
+                @if (Model.SubjectUrl is not null)
+                {
+                    <a href="@Model.SubjectUrl">@suggestion.Subject</a>
+                }
+                else
+                {
+                    @suggestion.Subject
+                }
+            </dd>
+            <dt class="col-sm-3">@T["State"]</dt>
+            <dd class="col-sm-9">@AISuggestionNames.Status(S, suggestion.Status)</dd>
+            <dt class="col-sm-3">@T["Written for"]</dt>
+            <dd class="col-sm-9">@T["{0}, {1}", Model.UserName, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(suggestion.CreatedUtc, DateTimeKind.Utc))).ToString("g")]</dd>
+            @if (suggestion.DecidedUtc is { } decided)
+            {
+                <dt class="col-sm-3">@T["Decided"]</dt>
+                <dd class="col-sm-9">@T["{0}, {1}", Model.DecidedByName ?? T["a rule"].Value, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(decided, DateTimeKind.Utc))).ToString("g")]</dd>
+            }
+            @if (!string.IsNullOrEmpty(suggestion.Note))
+            {
+                <dt class="col-sm-3">@T["Note"]</dt>
+                <dd class="col-sm-9">@suggestion.Note</dd>
+            }
+            <dt class="col-sm-3">@T["Model"]</dt>
+            <dd class="col-sm-9">@suggestion.Model <span class="text-muted">(@suggestion.TemplateId)</span></dd>
+            @if (suggestion.Confidence is { } confidence)
+            {
+                <dt class="col-sm-3">@T["Confidence"]</dt>
+                <dd class="col-sm-9">@confidence.ToString("P0")</dd>
+            }
+            @if (suggestion.Sources.Count > 0)
+            {
+                <dt class="col-sm-3">@T["Sources"]</dt>
+                <dd class="col-sm-9">@string.Join(", ", suggestion.Sources)</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<form method="post" asp-action="Accept" asp-route-id="@suggestion.ItemId" class="no-multisubmit">
+    @if (Model.Fields.Count > 0)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h6">@T["Suggested"]</h2>
+                <dl class="row mb-0">
+                    @foreach (var field in Model.Fields)
+                    {
+                        <dt class="col-sm-3">@field.Key</dt>
+                        <dd class="col-sm-9">@field.Value</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    }
+
+    <div class="mb-3">
+        <label for="suggestion-text" class="form-label">@T["What the model wrote"]</label>
+        @if (Model.CanDecide && Model.Editable)
+        {
+            <textarea id="suggestion-text" name="text" class="form-control" rows="12">@suggestion.Text</textarea>
+            <span class="hint">@T["Change it as you need before you accept it. Accepting saves a draft; nothing is sent or published."]</span>
+        }
+        else
+        {
+            <pre id="suggestion-text" class="form-control text-wrap" style="white-space: pre-wrap;">@suggestion.Text</pre>
+        }
+    </div>
+
+    @if (Model.CanDecide)
+    {
+        <div class="mb-3">
+            <label for="suggestion-note" class="form-label">@T["Why you reject it"]</label>
+            <input id="suggestion-note" name="note" class="form-control" />
+            <span class="hint">@T["Optional; kept with the suggestion."]</span>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (Model.CanDecide)
+        {
+            <button type="submit" class="btn btn-primary">@T["Accept"]</button>
+            <button type="submit" class="btn btn-secondary" formaction="@Url.Action("Reject", new { id = suggestion.ItemId })">@T["Reject"]</button>
+        }
+        @if (Model.CanUndo)
+        {
+            <button type="submit" class="btn btn-warning action-bar-secondary" formaction="@Url.Action("Undo", new { id = suggestion.ItemId })">@T["Undo"]</button>
+        }
+        @if (Model.SubjectUrl is not null)
+        {
+            <a class="btn btn-secondary" href="@Model.SubjectUrl">@T["Back to record"]</a>
+        }
+    </div>
+</form>

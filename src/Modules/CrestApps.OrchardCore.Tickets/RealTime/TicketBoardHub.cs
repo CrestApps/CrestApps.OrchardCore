@@ -60,7 +60,7 @@ public sealed class TicketBoardNotifier : ITicketObserver
     /// <summary>
     /// The client method boards listen to.
     /// </summary>
-    public const string ClientMethod = "TicketsChanged";
+    public const string ClientMethod = "CardsChanged";
 
     private const string WorkName = "ticket_board_notification";
 

@@ -1,0 +1,46 @@
+@model ProjectTemplateDependencyRowEditor
+@using System.Globalization
+
+@*
+    One dependency of a template's Tasks card: a task and one task it waits for. The card draws the saved rows with it,
+    and the add button's template with the key __KEY__. A row without both tasks is left out when saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+    var tasks = Model.Editor.Tasks.Where(task => !string.IsNullOrEmpty(task.Id)).ToList();
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <select name="@(name)TaskId" class="form-select form-select-sm" aria-label="@T["Task"]">
+            <option value="">@T["Choose a task"]</option>
+            @foreach (var task in tasks)
+            {
+                <option value="@task.Id" selected="@(task.Id == row.TaskId)">@task.Title</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)PredecessorId" class="form-select form-select-sm" aria-label="@T["Depends on"]">
+            <option value="">@T["Choose a task"]</option>
+            @foreach (var task in tasks)
+            {
+                <option value="@task.Id" selected="@(task.Id == row.PredecessorId)">@task.Title</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)Type" class="form-select form-select-sm" aria-label="@T["Type"]">
+            <option value="@ProjectDependencyType.FinishToStart" selected="@(row.Type == ProjectDependencyType.FinishToStart)">@T["Starts after it finishes"]</option>
+            <option value="@ProjectDependencyType.StartToStart" selected="@(row.Type == ProjectDependencyType.StartToStart)">@T["Starts after it starts"]</option>
+            <option value="@ProjectDependencyType.FinishToFinish" selected="@(row.Type == ProjectDependencyType.FinishToFinish)">@T["Finishes after it finishes"]</option>
+            <option value="@ProjectDependencyType.StartToFinish" selected="@(row.Type == ProjectDependencyType.StartToFinish)">@T["Finishes after it starts"]</option>
+        </select>
+    </td>
+    <td><input name="@(name)LagHours" value="@row.LagHours.ToString(CultureInfo.InvariantCulture)" type="number" step="0.25" class="form-control form-control-sm" aria-label="@T["Lag (hours)"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

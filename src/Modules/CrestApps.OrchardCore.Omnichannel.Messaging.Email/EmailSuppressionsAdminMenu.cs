@@ -5,7 +5,8 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 
 /// <summary>
-/// Adds the email suppression list beside the omnichannel addresses, under Interaction Center → Management.
+/// Adds the email suppression list and the inbound quarantine beside the omnichannel addresses, under Interaction
+/// Center → Management.
 /// </summary>
 internal sealed class EmailSuppressionsAdminMenu : AdminNavigationProvider
 {
@@ -29,6 +30,12 @@ internal sealed class EmailSuppressionsAdminMenu : AdminNavigationProvider
                         .AddClass("email-suppressions")
                         .Id("emailSuppressions")
                         .Action("Index", "Suppressions", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")
+                        .Permission(OmnichannelConstants.Permissions.ManageChannelEndpoints)
+                        .LocalNav())
+                    .Add(S["Email quarantine"], S["Email quarantine"].PrefixPosition(), quarantine => quarantine
+                        .AddClass("email-quarantine")
+                        .Id("emailQuarantine")
+                        .Action("Index", "Quarantine", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")
                         .Permission(OmnichannelConstants.Permissions.ManageChannelEndpoints)
                         .LocalNav())),
                 priority: 1);

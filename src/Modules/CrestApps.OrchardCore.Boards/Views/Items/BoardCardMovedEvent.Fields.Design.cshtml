@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Boards.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BoardCardMovedEvent>
+
+<header><h4><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Board Card Moved"])</h4></header>
+<p class="hint">@T["Starts when a card is moved to another column of a board. Input: BoardId, BoardName, Source, OwnerId and SharedWithTeamId. Also CardId, CardNumber, CardTitle, ColumnId, ColumnName, PreviousStatusId, StatusId and UserName."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.Source))
+{
+    <p class="small mb-0">@T["Source: {0}", Model.Activity.Source]</p>
+}

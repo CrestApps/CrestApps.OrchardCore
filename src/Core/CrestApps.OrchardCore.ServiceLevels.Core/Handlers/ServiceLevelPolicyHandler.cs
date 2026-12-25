@@ -136,6 +136,11 @@ internal sealed class ServiceLevelPolicyHandler : CatalogEntryHandlerBase<Servic
             context.Result.Fail(new ValidationResult(S["The warning point is a percentage from 1 to 99."], [nameof(ServiceLevelPolicy.WarningPercent)]));
         }
 
+        if (policy.AttainmentGoalPercent is < 1 or > 100)
+        {
+            context.Result.Fail(new ValidationResult(S["The attainment goal is a percentage from 1 to 100."], [nameof(ServiceLevelPolicy.AttainmentGoalPercent)]));
+        }
+
         if (!string.IsNullOrEmpty(policy.Name) && !string.IsNullOrEmpty(policy.Scope)
             && await _store.FindByNameAsync(policy.Scope, policy.Name, cancellationToken) is { } existing
             && !string.Equals(existing.ItemId, policy.ItemId, StringComparison.Ordinal))

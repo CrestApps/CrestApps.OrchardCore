@@ -85,7 +85,7 @@ public sealed class ProposalIndexProvider : IndexProvider<Estimate>
                 return new ProposalIndex
                 {
                     ItemId = estimate.ItemId,
-                    IsOpen = estimate.Status is EstimateStatus.Draft or EstimateStatus.Sent,
+                    IsOpen = estimate.Status is EstimateStatus.Draft or EstimateStatus.PendingApproval or EstimateStatus.Sent,
                     NextAttemptUtc = conversion is null || conversion.IsDone() ? null : conversion.NextAttemptUtc,
                     AgreementId = Truncate(conversion?.AgreementId, IdLength),
                     RenewsAgreementId = Truncate(terms.RenewsAgreementId, IdLength),

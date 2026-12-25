@@ -1,0 +1,26 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
+@{
+    var model = (ChangesListViewModel)Model.ViewModel;
+    var formId = (string)Model.FormId;
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select id="changes-state" name="state" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["State"]" data-dropdown-align-right="auto" aria-label="@T["State"]" onchange="this.form.submit()">
+        <option value="">@T["Every state"]</option>
+        @foreach (var state in Enum.GetValues<ChangeState>())
+        {
+            <option value="@state" selected="@(model.State == state.ToString())">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, state)</option>
+        }
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="changes-type" name="type" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Type"]" data-dropdown-align-right="auto" aria-label="@T["Type"]" onchange="this.form.submit()">
+        <option value="">@T["Every type"]</option>
+        @foreach (var type in Enum.GetValues<ChangeType>())
+        {
+            <option value="@type" selected="@(model.Type == type.ToString())">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, type)</option>
+        }
+    </select>
+</div>

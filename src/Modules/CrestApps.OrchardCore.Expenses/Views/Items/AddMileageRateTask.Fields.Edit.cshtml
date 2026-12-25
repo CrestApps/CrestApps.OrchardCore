@@ -1,0 +1,37 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+
+@model ExpensesTaskViewModel
+
+<p class="hint">@T["Adds a mileage rate that takes effect on a day."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="RateName" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="RateName" class="form-control code" />
+        <span class="hint">@T["The rate's name. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Rate" class="ocat-label">@T["Rate"]</label>
+    <div class="ocat-end">
+        <input asp-for="Rate" class="form-control code" />
+        <span class="hint">@T["The amount per unit of distance, such as 0.67. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
+    <div class="ocat-end">
+        <input asp-for="Currency" class="form-control code" />
+        <span class="hint">@T["Such as USD. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EffectiveFrom" class="ocat-label">@T["Effective from"]</label>
+    <div class="ocat-end">
+        <input asp-for="EffectiveFrom" class="form-control code" />
+        <span class="hint">@T["The first day, yyyy-MM-dd. Liquid."]</span>
+    </div>
+</div>

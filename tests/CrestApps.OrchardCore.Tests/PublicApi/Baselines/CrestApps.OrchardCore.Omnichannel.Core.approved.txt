@@ -336,13 +336,16 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes
         public string ContentType { get; set; }
         public string ConvertedFromLeadItemId { get; set; }
         public System.DateTime? CreatedUtc { get; set; }
+        public int ForecastCategory { get; set; }
         public bool IsClosed { get; set; }
         public bool IsWon { get; set; }
         public bool Latest { get; set; }
+        public decimal? OneTimeAmount { get; set; }
         public string OwnerId { get; set; }
         public string PrimaryContactItemId { get; set; }
         public int? Probability { get; set; }
         public bool Published { get; set; }
+        public decimal? RecurringAmount { get; set; }
         public string SourceId { get; set; }
         public string StageId { get; set; }
     }
@@ -1415,6 +1418,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Models
         public CrestApps.OrchardCore.Omnichannel.Core.Models.ActivityInteractionType InteractionType { get; set; }
         public bool RequireDisposition { get; set; }
     }
+    public enum OpportunityForecastCategory
+    {
+        Pipeline = 0,
+        BestCase = 1,
+        Commit = 2,
+        Closed = 3,
+    }
     public sealed class OpportunityPart : OrchardCore.ContentManagement.ContentPart
     {
         public OpportunityPart() { }
@@ -1422,6 +1432,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Models
         public string CampaignId { get; set; }
         public OrchardCore.ContentFields.Fields.DateField CloseDate { get; set; }
         public string ConvertedFromLeadItemId { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Core.Models.OpportunityForecastCategory ForecastCategory { get; set; }
         public bool IsClosed { get; set; }
         public bool IsWon { get; set; }
         public decimal? OneTimeAmount { get; set; }

@@ -6,4 +6,12 @@
 .ticket-fields .ocat-end > .hint.dashed::before {
     content: none;
 }
+
+/*
+ * The panels of the ticket page whose values the page's Save button saves: a picker (the team) is a small button as
+ * wide as the selects above it, so every value of a panel lines up.
+ */
+[data-ticket-save-fields] .bootstrap-select {
+    width: 100% !important;
+}
 /*$vite$:1*/

@@ -1,0 +1,166 @@
+@using Microsoft.AspNetCore.Mvc.ViewComponents
+@inject IViewComponentSelector ViewComponentSelector
+@model ApprovalSimulationViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ApprovalSimulation" title="@T["Policy simulation"]">
+        <breadcrumb-item id="ApprovalRequests" action="Index" controller="ApprovalRequests" area="CrestApps.OrchardCore.Approvals" permission="@ApprovalsPermissions.ViewApprovalRequests.Name">@T["Approvals"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="hint">@T["See which policy a request would use and who would be asked to decide it today. Nothing is asked, sent or stored."]</p>
+
+@if (Model.Result is { } result)
+{
+    <div class="card mb-3" data-approval-simulation-result>
+        <div class="card-header">@T["Result"]</div>
+        <div class="card-body">
+            @if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    <p class="alert alert-warning mb-2">@error</p>
+                }
+            }
+            else
+            {
+                <p class="mb-3">@T["Policy: {0}", result.Policy.Title ?? result.Policy.Name]</p>
+                <ol class="list-group list-group-numbered">
+                    @foreach (var stage in result.Stages)
+                    {
+                        <li class="list-group-item">
+                            <span class="fw-semibold">@(stage.Title ?? T["Stage"].Value)</span>
+                            <span class="badge ta-badge fw-normal ms-2">@(stage.RequiredApprovals == 1 ? T["1 approval"] : T["{0} approvals", stage.RequiredApprovals])</span>
+                            @if (stage.Approvers.Count == 0)
+                            {
+                                <p class="text-warning small mb-0 mt-1">@T["Nobody would be asked: no rule of this stage names anyone today."]</p>
+                            }
+                            else
+                            {
+                                <ul class="list-unstyled small mb-0 mt-1">
+                                    @foreach (var approver in stage.Approvers)
+                                    {
+                                        var name = Model.UserNames.TryGetValue(approver.UserId, out var userName) ? userName : approver.UserId;
+                                        <li>
+                                            <i class="fa-solid fa-user-check text-secondary me-1" aria-hidden="true"></i>@name
+                                            @if (!string.IsNullOrEmpty(approver.OnBehalfOfUserId))
+                                            {
+                                                var onBehalfOf = Model.UserNames.TryGetValue(approver.OnBehalfOfUserId, out var otherName) ? otherName : approver.OnBehalfOfUserId;
+                                                <span class="text-muted">@T["on behalf of {0}", onBehalfOf]</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (stage.DependsOnRequest)
+                            {
+                                <p class="hint mb-0">@T["A rule of this stage names people from the request, such as the staff member's manager; the result uses what you entered."]</p>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </div>
+}
+
+<form method="get" asp-action="Index" class="no-multisubmit">
+    <input type="hidden" name="run" value="true" />
+    <div class="card mb-3">
+        <div class="card-header">@T["The request"]</div>
+        <div class="card-body">
+            <div class="ocat-wrapper">
+                <label asp-for="SubjectKind" class="ocat-label ocat-label-required">@T["Approval type"]</label>
+                <div class="ocat-end">
+                    <select asp-for="SubjectKind" asp-items="Model.TypeOptions" class="form-select">
+                        <option value="">@T["Choose a type"]</option>
+                    </select>
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <label asp-for="Policy" class="ocat-label">@T["Policy"]</label>
+                <div class="ocat-end">
+                    <select asp-for="Policy" asp-items="Model.PolicyOptions" class="form-select">
+                        <option value="">@T["The one the rules choose"]</option>
+                    </select>
+                    <span class="hint">@T["Leave empty to see which policy the type, amount and scope choose."]</span>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Amount" class="ocat-label">@T["Amount"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Amount" type="number" step="any" class="form-control" />
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
+                <div class="ocat-limited">
+                    @if (Model.Currencies is { } currencies)
+                    {
+                        <select asp-for="Currency" asp-items="currencies" class="form-select">
+                            <option value="">@T["Any currency"]</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <input asp-for="Currency" class="form-control code" maxlength="3" placeholder="USD" />
+                    }
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <label asp-for="AccessScope" class="ocat-label">@T["Scope"]</label>
+                <div class="ocat-end">
+                    <input asp-for="AccessScope" class="form-control code" />
+                    <span class="hint">@T["The scope of the record, such as a company, when the policies differ by scope."]</span>
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <label asp-for="SubjectStaffMemberId" class="ocat-label">@T["Staff member"]</label>
+                <div class="ocat-end">
+                    @if (ViewComponentSelector.SelectComponent("StaffPicker") is not null)
+                    {
+                        @await Component.InvokeAsync("StaffPicker", new
+                        {
+                            name = Html.NameFor(m => m.SubjectStaffMemberId).ToString(),
+                            selectedValues = string.IsNullOrEmpty(Model.SubjectStaffMemberId) ? Array.Empty<string>() : new[] { Model.SubjectStaffMemberId },
+                            multiple = false,
+                            buttonText = T["Choose a staff member"].Value,
+                        })
+                    }
+                    else
+                    {
+                        <input asp-for="SubjectStaffMemberId" class="form-control code" placeholder="@T["Staff member id"]" />
+                    }
+                    <span class="hint">@T["The staff member the request would be about, for rules such as the staff member's manager."]</span>
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <label asp-for="RequesterUserId" class="ocat-label">@T["Requested by"]</label>
+                <div class="ocat-end">
+                    @if (ViewComponentSelector.SelectComponent("UserPicker") is not null)
+                    {
+                        @await Component.InvokeAsync("UserPicker", new
+                        {
+                            name = Html.NameFor(m => m.RequesterUserId).ToString(),
+                            selectedValues = string.IsNullOrEmpty(Model.RequesterUserId) ? Array.Empty<string>() : new[] { Model.RequesterUserId },
+                            valueType = "userId",
+                            multiple = false,
+                            buttonText = T["You"].Value,
+                            searchPlaceholder = T["Search users"].Value,
+                            smallButton = false,
+                        })
+                    }
+                    else
+                    {
+                        <input asp-for="RequesterUserId" class="form-control code" placeholder="@T["User ID"]" />
+                    }
+                    <span class="hint">@T["Who would ask; a requester isn't asked to decide their own request unless the policy allows it."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Run simulation"]</button>
+    </div>
+</form>

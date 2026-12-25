@@ -1,0 +1,68 @@
+@model EmailPushSourceViewModel
+
+<div data-address-capability="Email" data-email-push-source>
+    <h6 class="mt-4 mb-3">@T["Provider notifications"]</h6>
+
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <p class="mb-2">@T["When 'Receive mail by' is Microsoft Graph or Gmail, the address signs in to its mailbox with OAuth ('Mailbox sign-in' above), the provider tells the site when mail arrives, and the site reads the new mail with the address's own sign-in. A notification never carries mail, so a forged one brings nothing in. The mailbox is also read every 5 minutes in case a notification is lost."]</p>
+            @if (!Model.OAuthConnected && Model.InboundMode is EmailInboundMode.MicrosoftGraph or EmailInboundMode.Gmail)
+            {
+                <div class="alert alert-warning mb-2">@T["The address is not signed in yet, so its mailbox is not read. Sign in under 'Mailbox sign-in'."]</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.LastError))
+            {
+                <div class="alert alert-danger mb-2">@T["The mailbox could not be read: {0}", Model.LastError]</div>
+            }
+            else if (Model.LastSucceededUtc is { } lastRead)
+            {
+                Microsoft.AspNetCore.Html.IHtmlContent lastReadAt = await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(lastRead, DateTimeKind.Utc), Format: "g"));
+                <p class="text-success small mb-2"><i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>@T["Last read {0}.", lastReadAt]</p>
+            }
+            @if (Model.SubscriptionExpiresUtc is { } expires)
+            {
+                Microsoft.AspNetCore.Html.IHtmlContent expiresAt = await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "g"));
+                <p class="small mb-2">@T["The provider's notifications run until {0} and are renewed before then.", expiresAt]</p>
+            }
+        </div>
+    </div>
+
+    @if (Model.HasGraph)
+    {
+        <div class="ocat-wrapper">
+            <label class="ocat-label">@T["Microsoft Graph"]</label>
+            <div class="ocat-end">
+                @if (string.IsNullOrEmpty(Model.GraphNotificationUrl) || !Model.GraphNotificationUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="alert alert-warning mb-0">@T["Microsoft Graph only notifies a public HTTPS address. Set the site's base URL under 'Settings' > 'General'; until then the mailbox is read every 5 minutes."]</div>
+                }
+                else
+                {
+                    <code class="text-break">@Model.GraphNotificationUrl</code>
+                    <span class="hint">@T["The site subscribes this address to new mail in the Inbox and renews the subscription every few days. Nothing to set up at Microsoft beyond the app registration."]</span>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.HasGmail)
+    {
+        <div class="ocat-wrapper" asp-validation-class-for="GmailTopicName">
+            <label asp-for="GmailTopicName" class="ocat-label">@T["Gmail Pub/Sub topic"]</label>
+            <div class="ocat-end">
+                <input asp-for="GmailTopicName" class="form-control" placeholder="projects/my-project/topics/support-inbox" />
+                <span asp-validation-for="GmailTopicName" class="text-danger"></span>
+                <span class="hint">@T["The Google Cloud Pub/Sub topic the mailbox's watch publishes to. Allow gmail-api-push@system.gserviceaccount.com to publish to it, and give it a push subscription to the address below."]</span>
+                @if (string.IsNullOrEmpty(Model.GmailPushUrl))
+                {
+                    <div class="alert alert-warning mt-2 mb-0">@T["Set the site's base URL and the inbound email webhook key (Settings > Communication > Email) to get the push address."]</div>
+                }
+                else
+                {
+                    <div class="mt-2"><code class="text-break">@Model.GmailPushUrl</code></div>
+                    <span class="hint">@T["The push subscription's endpoint. It carries the site's secret key, so keep it private."]</span>
+                }
+            </div>
+        </div>
+    }
+</div>

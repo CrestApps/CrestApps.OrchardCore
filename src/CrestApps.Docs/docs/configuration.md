@@ -175,18 +175,18 @@ Many modules can be set up both in the browser and in configuration. Which one w
 
 | Module | Admin screen | Configuration | Which wins |
 | --- | --- | --- | --- |
-| AI connections and deployments | **Artificial Intelligence** connections and deployments | `CrestApps:AI:Connections`, `CrestApps:AI:Deployments` | Both are used. Entries from configuration appear beside the ones stored in the database; deployments from configuration are read-only in the admin. |
-| AI default parameters | **Settings** → **Artificial Intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
-| Claude | **Settings** → **Artificial Intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
-| Copilot | **Settings** → **Artificial Intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
-| MCP server | **Settings** → **Artificial Intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
-| WebMCP | **Settings** → **Artificial Intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
+| AI connections and deployments | **Artificial intelligence** connections and deployments | `CrestApps:AI:Connections`, `CrestApps:AI:Deployments` | Both are used. Entries from configuration appear beside the ones stored in the database; deployments from configuration are read-only in the admin. |
+| AI default parameters | **Settings** → **Artificial intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
+| Claude | **Settings** → **Artificial intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
+| Copilot | **Settings** → **Artificial intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
+| MCP server | **Settings** → **Artificial intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
+| WebMCP | **Settings** → **Artificial intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
 | AI data sources | The data source editor | `CrestApps:PostgreSQL`, `CrestApps:Elasticsearch` and the `CrestApps:AI:DataSources` overrides | A connection stored on a data source wins over configuration. |
 | Telnyx SMS | **Settings** → **Communication** → **SMS**, **Telnyx** | `OrchardCore_Sms_Telnyx` | The settings page wins while its provider is enabled. A field left blank there falls back to configuration. |
 | Telnyx voice | **Settings** → **Communication** → **Telephony**, **Telnyx** | None | Admin screen only. |
 | Asterisk | **Settings** → **Communication** → **Telephony**, **Asterisk** | `CrestApps:Asterisk:Default` | They are two separate providers. Configuration adds a **Default Asterisk** provider; the tenant picks which provider to use as its default telephony provider. |
 | Do Not Call registries | **Settings** → **DNC registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
-| Phone number verification | **Settings** → **Phone Number Verifications** | None | Admin screen and recipes only. |
+| Phone number verification | **Settings** → **Phone number verifications** | None | Admin screen and recipes only. |
 | Stripe | **Settings** → **Payments** → **Stripe** | `CrestApps_Stripe` | **Configuration wins**, one value at a time. A value set in configuration is shown read-only on the settings page and is never overwritten by it; a value left out falls back to the settings page. |
 
 Every other section on this page is configuration-only: it has no admin screen.
@@ -602,6 +602,27 @@ OrchardCore__CrestApps__AI__FileSources__MaxItemsPerRun=500
 ```
 
 See [File Sources](ai/file-sources.md).
+
+## Assets
+
+The warranty and software license expiry notices go out the given number of days before the end date (default 30).
+See [Assets](./modules/assets.md#expiry-notices).
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Assets": {
+        "LeadDays": 30
+      }
+    }
+  }
+}
+```
+
+```bash
+OrchardCore__CrestApps__Assets__LeadDays=30
+```
 
 ## Data connectors
 

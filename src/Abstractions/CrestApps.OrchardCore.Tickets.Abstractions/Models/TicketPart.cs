@@ -234,4 +234,10 @@ public sealed class TicketPart : ContentPart
     /// Gets or sets the agreement with the account the ticket works under, when agreements are on.
     /// </summary>
     public string AgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the keys of work done once on the ticket (<see cref="Services.ITicketService.TryMarkOnceAsync"/>),
+    /// such as an escalation step run for a service-level timer or its category's fulfilment.
+    /// </summary>
+    public List<string> RunKeys { get; set; } = [];
 }

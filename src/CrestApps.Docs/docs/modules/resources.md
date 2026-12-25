@@ -39,7 +39,7 @@ The feature also registers reusable scripts that other modules can require by na
 | --- | --- | --- |
 | `flatpickr` | – | The [Flatpickr](https://flatpickr.js.org/) date/time picker (script and matching `flatpickr` style). |
 | `flatpickr-culture` | `flatpickr` | Exposes `flatpickrCulture.createLocalizedDateConfig` / `createLocalizedDateTimeConfig` helpers that translate .NET culture date/time patterns into Flatpickr configuration. |
-| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. |
+| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. A bulk action, or a row button with `data-list-prompt="Action"`, that a modal inside the list's form names in `data-list-action-prompt` (space-separated actions) opens that modal first; its fields post with the form, and its `data-list-action-prompt-ok` button runs the action once they are valid. |
 | `item-selector` | – | A reusable item selector widget (script and style). The style also gives every `bootstrap-select` picker of the page a visible focus ring. |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
@@ -127,7 +127,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 
 ## Repeater
 
-`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. The agreement editor's entitlements, coverage rules, recurring lines and milestones use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token (such as `__RULEKEY__`), turns it back into `__KEY__` on `crestapps:repeater-added`, then calls `window.crestAppsRepeater.init(row)`.
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, the agreement editor's entitlements, coverage rules, recurring lines and milestones, approval policy stages and their rules, recurring plans' usage charges and tiers, project phases and budget lines, template tasks, task dependencies, staff teams, capacity profile shifts, and the service desk's ticket template child tickets, escalation steps, approval steps, change risk questions and asset type attributes and meters use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token: Approvals and Invoicing write `__RULEKEY__` or `__TIERKEY__` and turn it back into `__KEY__` on `crestapps:repeater-added`, then call `window.crestAppsRepeater.init(row)`.
 
 ### Markup contract
 
@@ -270,3 +270,41 @@ The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a new
 | `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
 
 Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).
+
+## Record links
+
+A record link is a typed link between two records of any modules: an incident and its problem, a ticket and an asset, a work order and the invoice it produced. The contracts are in `CrestApps.OrchardCore.Abstractions` (`CrestApps.OrchardCore.Records`), the store and the service in `CrestApps.OrchardCore.YesSql.Core` (`AddRecordLinks()`), and this feature owns the table (its own `RecordLinks` collection), so every module that links records shares one set of links.
+
+A module registers the kinds it links with, with the inverse kind the other record reads:
+
+```csharp
+services.AddRecordLinkKind("Problem", "Incident", LocalizationSource.Create("Problem", typeof(Startup)), LocalizationSource.Create("Incident", typeof(Startup)));
+services.AddRecordLinkKind("Related", "Related", LocalizationSource.Create("Related", typeof(Startup)));
+```
+
+`IRecordLinkService` keeps these rules:
+
+| Rule | What it means |
+| --- | --- |
+| One link per pair and kind | Linking A to B as `Problem` twice stores one link; linking B to A as `Incident` is the same link. |
+| The other end reads the inverse kind | `ListAsync(B)` returns A with the kind `Incident` and `IsInverse` set. |
+| The user must see both records | `LinkAsync`, `UnlinkAsync` and `ListAsync` ask each record's `IRecordSource.CanViewAsync`; a link to a record the user may not see is not listed. Record sources that can tell more cheaply than reading summaries override `CanViewAsync` (tickets ask the ticket access service, content items `ViewContent`). |
+| Registered kinds only | A kind nobody registered is refused, as is a link from a record to itself or to a kind without a source. |
+
+`IRecordLinkStore` reads and writes links without permission checks, for migrations, recipes and a module's own copy of its links; `IRecordLinkObserver` (`AddRecordLinkObserver<T>()`) hears about links made and removed through the service.
+
+The `RecordLinks` view component lists a record's links, with their kinds and the other records' titles and pages, for the user:
+
+```cshtml
+@await Component.InvokeAsync("RecordLinks", new { kind = "Ticket", id = Model.TicketId })
+```
+
+| Piece | Name | Requires |
+| --- | --- | --- |
+| Recipe step | `RecordLinks` with a `Links` array of `{ "From": "Kind:Id", "To": "Kind:Id", "Kind": "Problem" }`; unregistered kinds are refused | Recipes |
+| Deployment step | **Record links** (all links) | Deployment; Manage every record link |
+| Data source | **Record links** (`RecordLinks`): from, to, kind, who and when | Data Pipelines; Manage every record link |
+| Workflow events | **Record Link Created**, **Record Link Removed**, filtered by link kind and record kind | Workflows |
+| Workflow tasks | **Link Records**, **Unlink Records** (Liquid `Kind:Id` values, as the person the workflow runs for) | Workflows |
+
+The **Manage every record link** permission (`ManageRecordLinks`) guards the export and the data source, which list links across every module.

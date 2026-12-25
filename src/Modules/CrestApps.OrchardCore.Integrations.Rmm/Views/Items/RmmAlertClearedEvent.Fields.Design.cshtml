@@ -1,0 +1,7 @@
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RmmAlertClearedEvent>
+
+<header><h4><i class="fa-solid fa-display" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["RMM Alert Cleared"])</h4></header>
+<p class="hint">@T["Starts when an RMM alert clears. Input: AlertId, ConnectionId, AlertKey, TicketId, AccountId, DeviceName, Severity, Title, Status and Resolved."]</p>

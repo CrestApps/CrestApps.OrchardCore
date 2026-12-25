@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Boards</RootNamespace>
+    <Title>CrestApps OrchardCore Boards Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for boards of cards in columns: the board record with its columns (each a set of status values),
+      filter, sharing, work-in-progress limits and swimlane field, and the board sources a module registers so the
+      records it owns (tickets, tasks, opportunities) show as cards, filtered by the module's own access rules, and
+      move between columns through the module's own transition service.
+    </Description>
+    <PackageTags>$(PackageTags) Boards Kanban Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+</Project>

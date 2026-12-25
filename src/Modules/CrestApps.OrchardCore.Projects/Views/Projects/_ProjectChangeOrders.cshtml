@@ -1,0 +1,39 @@
+@model ProjectPageViewModel
+
+@{
+    var project = Model.Project;
+    var open = project.Status is not (ProjectStatus.Closed or ProjectStatus.Cancelled);
+}
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form method="post" class="no-multisubmit" data-list-management>
+    @if (Model.CanEdit && open)
+    {
+        <div class="card text-bg-theme mb-3 position-sticky action-bar">
+            <div class="card-body">
+                <div class="row gx-2">
+                    <div class="col">
+                        <span class="hint">@T["A change order changes the project's scope, effort and budget. Once approved, its line is added to the budget."]</span>
+                    </div>
+                    <div class="col-auto">
+                        <a class="btn btn-secondary create" role="button" asp-controller="ChangeOrders" asp-action="Create" asp-route-projectId="@project.ItemId">@T["Add change order"]</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <admin-list name="ChangeOrders" context="Model.ChangeOrderList"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> The project has no change order. Add one when the scope, the effort or the budget changes."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Change order"]" />
+            <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
+            <admin-list-column name="Change" position="40" title="@T["Change"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

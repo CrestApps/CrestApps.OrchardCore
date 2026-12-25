@@ -10,11 +10,13 @@ using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -57,7 +59,11 @@ public sealed class BillingStartup : StartupBase
         services
             .AddInvoicingBilling()
             .AddIndexProvider<BillableItemIndexProvider>()
+            .AddIndexProvider<BillableItemReviewIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<BillableItemMigrations>()
+            .AddDataMigration<BillingReviewMigrations>()
+            .AddResumableStep<BillableItemReviewIndexStep>()
             .AddDisplayDriver<BillableItem, BillableItemDisplayDriver>()
             .AddDisplayDriver<Invoice, InvoiceUnbilledWorkDisplayDriver>()
             .AddNavigationProvider<BillableItemsAdminMenu>();
@@ -78,7 +84,8 @@ public sealed class TimeBillingStartup : StartupBase
 
 /// <summary>
 /// Ended Time Tracker entries nobody billed yet, of one person in a period, at an hourly rate. The entry records the
-/// invoice line that bills it, so there is no second record of the time.
+/// invoice line that bills it, so there is no second record of the time. Only time whose period is still open is
+/// offered: submitted, approved and posted time is billed by time approval's posting, which skips time billed here.
 /// </summary>
 public sealed class TimeTrackerBillableSource : IBillableSource
 {
@@ -118,7 +125,9 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         var stages = (await _stages.GetAllAsync(cancellationToken)).ToDictionary(stage => stage.ItemId, stage => stage.Name, StringComparer.Ordinal);
         var candidates = new List<BillableCandidate>();
 
-        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId)).OrderBy(entry => entry.StartUtc))
+        // Time submitted for approval is billed by posting, through its billable items, so only time still open is offered:
+        // the same minutes are never on an invoice twice.
+        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId) && entry.ApprovalState == TimeEntryApprovalState.Open).OrderBy(entry => entry.StartUtc))
         {
             var hours = Math.Round((decimal)(entry.EndUtc.Value - entry.StartUtc).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 
@@ -275,6 +284,8 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
     private readonly ILocalClock _localClock;
     private readonly LinkGenerator _links;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly DocumentLinesEditorContext _linesEditor;
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -284,13 +295,18 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
         ILocalClock localClock,
         LinkGenerator links,
         IHttpContextAccessor httpContextAccessor,
+        DocumentLinesEditorContext linesEditor,
+        IEnumerable<IProductCurrencyProvider> currencies,
         IStringLocalizer<BillableItemDisplayDriver> stringLocalizer)
     {
+        // Registered only when Products is on.
+        _currencies = currencies.LastOrDefault();
         _parties = parties;
         _siteService = siteService;
         _localClock = localClock;
         _links = links;
         _httpContextAccessor = httpContextAccessor;
+        _linesEditor = linesEditor;
         S = stringLocalizer;
     }
 
@@ -336,6 +352,8 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
             model.MarkupPercent = item.MarkupPercent;
             model.Currency = item.Currency ?? settings.DefaultCurrency;
             model.TaxCategoryCode = item.TaxCategoryCode;
+            model.TaxCategories = await _linesEditor.GetTaxCategoriesAsync([item.TaxCategoryCode]);
+            model.Currencies = await _currencies.GetSelectListAsync(model.Currency);
             model.IsBilled = item.IsBilled;
             model.InvoiceId = item.InvoiceId;
             // The picker's search address, for the page; an editor built without a request (the AI record tools) has none.

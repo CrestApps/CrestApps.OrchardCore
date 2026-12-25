@@ -118,6 +118,24 @@
     return hasAmount(kind) && kind !== 'Recurring';
   }
 
+  // Which rows count toward the one-time total of an estimate: not a recurring line, not an optional line or section
+  // left out. Each item is { kind, optional, selected }; a section heading's choice applies to the lines after it.
+  function counted(items) {
+    var sectionOut = false;
+
+    return items.map(function (item) {
+      var out = !!item.optional && !item.selected;
+
+      if (item.kind === 'Section') {
+        sectionOut = out;
+
+        return false;
+      }
+
+      return isOneTime(item.kind) && !sectionOut && !out;
+    });
+  }
+
   // Below this width, in rem, a line is a stacked card instead of a table row.
   var narrowWidth = 52;
 
@@ -134,6 +152,7 @@
     move: move,
     hasAmount: hasAmount,
     isOneTime: isOneTime,
+    counted: counted,
     isNarrow: isNarrow,
   };
 
@@ -201,17 +220,38 @@
 
     function showKind(row) {
       var kind = field(row, 'kind');
+      var optional = /** @type {HTMLInputElement} */ (field(row, 'optional'));
 
       row.classList.toggle('document-line-no-amount', !!kind && !hasAmount(kind.value));
 
-      // What an estimate says of a line shows only for the kinds it applies to.
+      // An estimate's quote options show only what applies to the line's kind.
       row.querySelectorAll('[data-line-for-kinds]').forEach(function (element) {
         element.hidden = !kind || (element.getAttribute('data-line-for-kinds') || '').split(' ').indexOf(kind.value) < 0;
       });
+
+      row.querySelectorAll('[data-line-optional-only]').forEach(function (element) {
+        element.hidden = !optional || !optional.checked;
+      });
+    }
+
+    function checked(row, name) {
+      var input = /** @type {HTMLInputElement} */ (field(row, name));
+
+      return !!input && input.checked;
     }
 
     function update() {
-      var lines = rows().map(function (row) {
+      var all = rows();
+
+      editor.querySelectorAll('[data-lines-empty]').forEach(function (element) {
+        element.hidden = all.length > 0;
+      });
+      var inTotal = counted(all.map(function (row) {
+        var kind = field(row, 'kind');
+
+        return { kind: kind ? kind.value : 'Item', optional: checked(row, 'optional'), selected: checked(row, 'selected') };
+      }));
+      var lines = all.map(function (row, index) {
         var kind = field(row, 'kind');
         var amount = kind && !hasAmount(kind.value)
           ? 0
@@ -236,14 +276,15 @@
             : money(tax) + (rate ? ' (' + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + '%)' : '');
         }
 
-        var oneTime = !kind || isOneTime(kind.value);
+        var recurring = !!kind && kind.value === 'Recurring';
 
-        row.classList.toggle('document-line-recurring', !!kind && kind.value === 'Recurring');
+        row.classList.toggle('document-line-recurring', recurring);
+        row.classList.toggle('document-line-left-out', !recurring && !inTotal[index] && !!kind && hasAmount(kind.value));
 
-        return { amount: amount, rate: rate, oneTime: oneTime };
+        return { amount: amount, rate: rate };
       });
 
-      var result = totals(lines.filter(function (line) { return line.oneTime; }), { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
+      var result = totals(lines.filter(function (line, index) { return inTotal[index]; }), { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
       var subtotal = editor.querySelector('[data-lines-subtotal]');
       var tax = editor.querySelector('[data-lines-tax]');
       var total = editor.querySelector('[data-lines-total]');
@@ -401,7 +442,7 @@
         return;
       }
 
-      if (target.matches('[data-line-field="kind"]')) {
+      if (target.matches('[data-line-field="kind"]') || target.matches('[data-line-field="optional"]')) {
         showKind(row);
       }
 
@@ -438,6 +479,13 @@
         renumberAll();
         changed();
         button.focus();
+      } else if (row && button.matches('[data-line-quote]')) {
+        var quote = /** @type {HTMLElement} */ (row.querySelector('[data-line-quote-field]'));
+
+        if (quote) {
+          quote.hidden = !quote.hidden;
+          button.setAttribute('aria-expanded', String(!quote.hidden));
+        }
       } else if (row && button.matches('[data-line-details]')) {
         var details = /** @type {HTMLElement} */ (row.querySelector('[data-line-details-field]'));
 

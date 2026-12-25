@@ -726,8 +726,11 @@ public sealed class PayRunTests
                 await GarnishmentOrderIndexSchema.CreateAsync(schemaBuilder);
                 await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexSchema.CreateAsync(schemaBuilder);
+                // Approvals reads the decider's delegations when it checks who may decide.
+                await CrestApps.OrchardCore.Approvals.Core.Indexes.ApprovalDelegationIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Approvals.Core.Indexes.ApprovalDelegationIndexProvider()],
+            [CrestApps.OrchardCore.Approvals.ApprovalsConstants.CollectionName]);
 
     /// <summary>
     /// Names approvers by the permission a rule gives, through the harness's claim authorization.

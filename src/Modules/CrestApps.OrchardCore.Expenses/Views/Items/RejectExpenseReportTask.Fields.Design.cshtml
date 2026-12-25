@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RejectExpenseReportTask>
+
+<header><h4><i class="fa-solid fa-receipt" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Reject Expense Report"])</h4></header>
+<p class="hint">@T["Rejects a submitted expense report; its person can change and submit it again."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Report))
+{
+    <p class="small mb-0">@T["Report: {0}", Model.Activity.Report]</p>
+}

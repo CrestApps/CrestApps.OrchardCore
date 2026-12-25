@@ -99,9 +99,11 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
             }
 
             model.Filters = options;
+            model.WorkRoleChoices = await _choices.WorkRolesAsync();
             model.StageChoices = await _choices.StagesAsync();
             model.SiteChoices = await _choices.SitesAsync(agreement.AccountId);
             model.ScheduleChoices = await _choices.SchedulesAsync();
+            model.RateCardChoices = await _choices.RateCardsAsync();
         }).Location(l => l.Zone("Content", "3").Card(_coverageSource, "30"));
 
     internal static CoverageRuleRowViewModel ToRow(CoverageRule rule)

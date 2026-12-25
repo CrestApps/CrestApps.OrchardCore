@@ -1,0 +1,29 @@
+@model ExpensePolicyRowViewModel
+
+@{
+    var policy = Model.Policy;
+}
+
+@if (!policy.Enabled)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Category"]">
+    <i class="fa-solid fa-tag text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Category"]</span>
+    @(Model.CategoryName ?? T["Every category"].Value)
+</span>
+@if (policy.LimitPerItem is { } itemLimit)
+{
+    <span class="badge ta-badge fw-normal">@T["Up to {0} each", itemLimit.ToString("N2")]</span>
+}
+@if (policy.LimitPerDay is { } dayLimit)
+{
+    <span class="badge ta-badge fw-normal">@T["Up to {0} a day", dayLimit.ToString("N2")]</span>
+}
+@if (policy.RoleNames is { Count: > 0 })
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Roles"]">
+        <i class="fa-solid fa-users text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Roles"]</span>
+        @string.Join(", ", policy.RoleNames)
+    </span>
+}

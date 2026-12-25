@@ -85,7 +85,8 @@ internal sealed class TicketFormPartDisplayDriver : ContentPartDisplayDriver<Tic
                 TicketCustomerEditor.Begin(_httpContextAccessor.HttpContext);
                 model.Editor = await _contentItemDisplayManager.BuildEditorAsync(await _contentManager.NewAsync(part.TicketType), _updateModelAccessor.ModelUpdater, isNew: true);
                 model.AsksForSubject = !type.Parts.Any(item => item.PartDefinition.Name == nameof(TitlePart));
-                model.Categories = TicketCategoryForm.Items(await _categories.ListAsync(part.TicketType, customersOnly: true), settings.CategoryLeavesOnly);
+                // A category offered to some accounts only isn't offered on a form anyone can fill in.
+        model.Categories = TicketCategoryForm.Items((await _categories.ListAsync(part.TicketType, customersOnly: true) ?? []).Where(category => category.IsOfferedTo(null)), settings.CategoryLeavesOnly);
                 model.CategoryRequired = settings.CategoryRequired && model.Categories.Count > 0;
             }
         }).Location("Detail", "Content:5");

@@ -254,7 +254,8 @@ public sealed class EmailConnectionTesterTests
             Mock.Of<IClock>(),
             Failures,
             NullLogger<ImapEmailMailboxReader>.Instance,
-            new PassThroughStringLocalizer<ImapEmailMailboxReader>());
+            new PassThroughStringLocalizer<ImapEmailMailboxReader>(),
+            []);
 
         return new EmailConnectionTester(Mock.Of<IEmailSecretProtector>(), reader, Failures, NullLogger<EmailConnectionTester>.Instance, new PassThroughStringLocalizer<EmailConnectionTester>());
     }

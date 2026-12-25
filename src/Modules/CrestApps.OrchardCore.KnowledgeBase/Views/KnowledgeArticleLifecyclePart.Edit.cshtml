@@ -1,0 +1,73 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@model KnowledgeArticleLifecycleViewModel
+@inject global::CrestApps.OrchardCore.Records.IRecordDirectory Records
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["State"]</span>
+    <div class="ocat-end">
+        <span class="badge ta-badge fw-normal">@(Model.State switch
+        {
+            KnowledgeArticleState.InReview => T["In review"],
+            KnowledgeArticleState.Published => T["Published"],
+            KnowledgeArticleState.Retired => T["Retired"],
+            _ => T["Draft"],
+        })</span>
+        <span class="hint">@T["Publishing an article of a governed category waits for approval; it is in review meanwhile."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Owner" class="ocat-label">@T["Owner"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("UserPicker", new
+        {
+            name = Html.NameFor(m => m.Owner).ToString(),
+            selectedValues = Model.Owner,
+            valueType = "userId",
+            multiple = false,
+            buttonText = T["Choose the owner"].Value,
+            searchPlaceholder = T["Search users"].Value,
+        })
+        <span class="hint">@T["The person who keeps the article right and is reminded to review it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ReviewDate" class="ocat-label">@T["Review date"]</label>
+    <div class="ocat-end">
+        <input asp-for="ReviewDate" class="form-control" type="date" />
+        <span class="hint">@T["On this day the owner is reminded once to review the published article. Set a new date after the review."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="KnownError" class="form-check-input" type="checkbox" />
+            <label asp-for="KnownError" class="form-check-label">@T["Known error"]</label>
+            <span class="hint dashed">@T["The article describes a known error and its workaround."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="KnownErrorTicketId" class="ocat-label">@T["Problem ticket"]</label>
+    <div class="ocat-end">
+        @if (Records.GetSource(global::CrestApps.OrchardCore.Tickets.TicketsConstants.RecordKind) is not null)
+        {
+            @await Component.InvokeAsync("RecordPicker", new
+            {
+                name = Html.NameFor(m => m.KnownErrorTicketId).ToString(),
+                kind = global::CrestApps.OrchardCore.Tickets.TicketsConstants.RecordKind,
+                selectedValues = string.IsNullOrEmpty(Model.KnownErrorTicketId) ? Array.Empty<string>() : new[] { Model.KnownErrorTicketId },
+                multiple = false,
+                buttonText = T["Choose the problem ticket"].Value,
+            })
+        }
+        else
+        {
+            <input asp-for="KnownErrorTicketId" class="form-control" />
+        }
+        <span class="hint">@T["The problem ticket the known error belongs to, when it is one."]</span>
+    </div>
+</div>

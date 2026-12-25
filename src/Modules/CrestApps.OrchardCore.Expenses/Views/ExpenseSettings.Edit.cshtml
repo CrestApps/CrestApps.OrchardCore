@@ -1,0 +1,24 @@
+@model ExpenseSettingsViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="DuplicateWindowDays" class="ocat-label">@T["Duplicate window"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="DuplicateWindowDays" type="number" min="0" max="31" class="form-control" />
+            <span class="input-group-text">@T["days"]</span>
+        </div>
+        <span class="hint">@T["How many days apart two expenses of the same amount and merchant can be and still be flagged as a possible duplicate. 0 checks the same day only."]</span>
+    </div>
+</div>
+@if (Model.PayCodes is not null)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="ReimbursementPayCodeId" class="ocat-label">@T["Reimbursement pay code"]</label>
+        <div class="ocat-limited">
+            <select asp-for="ReimbursementPayCodeId" asp-items="Model.PayCodes" class="form-select">
+                <option value="">@T["The first reimbursement pay code"]</option>
+            </select>
+            <span class="hint">@T["What payroll pays approved expense reports back on."]</span>
+        </div>
+    </div>
+}

@@ -277,6 +277,10 @@
                                 {
                                     <span class="badge ta-badge fw-normal">@T["Not billed"]</span>
                                 }
+                                @if (line.SerialNumbers is { Count: > 0 })
+                                {
+                                    <div class="small text-muted">@T["Serial numbers: {0}", string.Join(", ", line.SerialNumbers)]</div>
+                                }
                             </td>
                             <td class="text-end">@line.QuantityEstimated.ToString("0.##", culture)</td>
                             <td class="text-end">@line.QuantityUsed.ToString("0.##", culture)</td>
@@ -296,6 +300,23 @@
                                                     <option value="@location.Value" selected="@(location.Value == line.LocationId)">@location.Text</option>
                                                 }
                                             </select>
+                                        }
+                                        @if (Model.SerialSearchUrls.TryGetValue(line.Id, out var serialSearchUrl))
+                                        {
+                                            <div title="@T["One per unit used. Leave it empty to use the units received first."]">
+                                                @await Component.InvokeAsync("ItemSelector", new
+                                                {
+                                                    id = "work-order-serials-" + line.Id,
+                                                    label = T["Serial numbers"].Value,
+                                                    inputName = "serialNumbers",
+                                                    endpoint = serialSearchUrl,
+                                                    multiple = true,
+                                                    buttonText = T["Serial numbers"].Value,
+                                                    searchPlaceholder = T["Search serial numbers"].Value,
+                                                    emptyResultsText = T["No serial numbers in stock."].Value,
+                                                    smallButton = true,
+                                                })
+                                            </div>
                                         }
                                         <button type="submit" class="btn btn-secondary btn-sm">@T["Use"]</button>
                                     </form>

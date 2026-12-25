@@ -19,6 +19,12 @@ internal static class ReportWidgetPartSchemas
     public static JsonSchemaBuilder Day(string description)
         => new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description(description);
 
+    public static JsonSchemaBuilder Roles()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Array | SchemaValueType.Null)
+            .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+            .Description("The roles whose dashboard shows the widget; empty shows it to everyone who may run the report. People who manage the dashboard always see it.");
+
     public static JsonSchemaBuilder CacheMinutes()
         => new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Default(30).Description("How many minutes the widget keeps what it shows before it runs the report again; 0 runs it on every visit.");
 
@@ -62,7 +68,8 @@ internal sealed class ReportWidgetPartSchemaDefinition : PartSchemaDefinitionBas
                 (nameof(ReportWidgetPart.To), ReportWidgetPartSchemas.Day("The last day of a custom period, in the site's time zone.")),
                 (nameof(ReportWidgetPart.Show), ReportWidgetPartSchemas.Show("What of the report the widget shows; null uses the widget type's default.", allowNull: true)),
                 (nameof(ReportWidgetPart.MaxRows), new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(0).Description("How many rows of each table the widget shows; null uses the widget type's default.")),
-                (nameof(ReportWidgetPart.CacheMinutes), ReportWidgetPartSchemas.CacheMinutes()))
+                (nameof(ReportWidgetPart.CacheMinutes), ReportWidgetPartSchemas.CacheMinutes()),
+                (nameof(ReportWidgetPart.Roles), ReportWidgetPartSchemas.Roles()))
             .AdditionalProperties(true);
 }
 
@@ -89,6 +96,7 @@ internal sealed class ReportDesignWidgetPartSchemaDefinition : PartSchemaDefinit
                 (nameof(ReportDesignWidgetPart.To), ReportWidgetPartSchemas.Day("The last day of a custom period, in the site's time zone.")),
                 (nameof(ReportDesignWidgetPart.Show), ReportWidgetPartSchemas.Show("What of the report the widget shows; a view is always a table. Defaults to Everything.", allowNull: false)),
                 (nameof(ReportDesignWidgetPart.MaxRows), new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Default(10).Description("How many rows of each table the widget shows, or 0 for all of them.")),
-                (nameof(ReportDesignWidgetPart.CacheMinutes), ReportWidgetPartSchemas.CacheMinutes()))
+                (nameof(ReportDesignWidgetPart.CacheMinutes), ReportWidgetPartSchemas.CacheMinutes()),
+                (nameof(ReportDesignWidgetPart.Roles), ReportWidgetPartSchemas.Roles()))
             .AdditionalProperties(true);
 }

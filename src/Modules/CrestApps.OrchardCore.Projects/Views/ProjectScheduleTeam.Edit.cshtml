@@ -1,0 +1,42 @@
+@model ProjectScheduleTeamViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
+    <label asp-for="StartDate" class="ocat-label ocat-label-required">@T["Starts"]</label>
+    <div class="ocat-limited">
+        <input asp-for="StartDate" type="date" class="form-control" required />
+        <span class="hint">@T["The schedule starts at the first working hour of this day."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="TargetEndDate" class="ocat-label">@T["Target end"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TargetEndDate" type="date" class="form-control" />
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="HoursScheduleId" class="ocat-label">@T["Working hours"]</label>
+    <div class="ocat-limited">
+        <select asp-for="HoursScheduleId" asp-items="Model.Schedules" class="form-select">
+            <option value="">@T["Monday to Friday, 9 to 5"]</option>
+        </select>
+        <span class="hint">@T["The business hours schedule the project works by: its hours, holidays and time zone. Durations and lags count only its working hours."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ManagerUserId" class="ocat-label">@T["Project manager"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.ManagerUserId).ToString(), selectedValues = string.IsNullOrEmpty(Model.ManagerUserId) ? Array.Empty<string>() : new[] { Model.ManagerUserId }, valueType = "userId", multiple = false, buttonText = T["Choose the manager"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
+        <span class="hint">@T["The manager sees and changes the project, and approves time logged on it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TeamUserIds" class="ocat-label">@T["Team"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.TeamUserIds).ToString(), selectedValues = Model.TeamUserIds ?? Array.Empty<string>(), valueType = "userId", multiple = true, buttonText = T["Choose people"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
+        <span class="hint">@T["The people on the project. With the 'View own projects' permission, they see it."]</span>
+    </div>
+</div>

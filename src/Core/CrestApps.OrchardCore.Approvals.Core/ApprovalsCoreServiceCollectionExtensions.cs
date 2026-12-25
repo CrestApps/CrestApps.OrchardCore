@@ -41,6 +41,16 @@ public static class ApprovalsCoreServiceCollectionExtensions
         services.TryAddScoped<IApprovalCommitter, YesSqlApprovalCommitter>();
         services.TryAddScoped<IApprovalService, ApprovalService>();
 
+        // Delegations, the policy simulation and the e-mailed decision links (WP01-T03). The feature that imports
+        // delegations registers their rules (ApprovalDelegationHandler), so a recipe and the editor check the same set.
+        services.TryAddScoped<IApprovalDelegationStore, ApprovalDelegationStore>();
+        services.TryAddScoped<ICatalog<ApprovalDelegation>>(serviceProvider => serviceProvider.GetRequiredService<IApprovalDelegationStore>());
+        services.TryAddScoped<ICatalogManager<ApprovalDelegation>, CatalogManager<ApprovalDelegation>>();
+        services.TryAddScoped<IApprovalDelegationService, ApprovalDelegationService>();
+        services.TryAddScoped<IApprovalPolicySimulator, ApprovalPolicySimulator>();
+        services.AddSignedLinks();
+        services.TryAddScoped<ApprovalDecisionLinks>();
+
         return services;
     }
 }

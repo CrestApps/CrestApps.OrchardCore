@@ -1,0 +1,32 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Tickets.Core.Handlers
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using CrestApps.OrchardCore.Tickets.Models
+@model TicketEscalationChainViewModel
+@{
+    var prefix = Html.NameFor(m => m.Steps).ToString();
+    var templateRow = new TicketEscalationStepRowEditor(prefix, "__KEY__", new TicketEscalationStepViewModel { Trigger = TicketEscalationTrigger.Breach }, Model);
+}
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<p class="hint">@T["Each step runs once per service-level target of a ticket, when the target reaches its warning point or is missed. A step with no name and no action is not kept."]</p>
+
+<div class="mb-3" data-repeater data-repeater-max="@TicketEscalationChainHandler.MaxSteps.ToString(CultureInfo.InvariantCulture)">
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Steps.Count; i++)
+        {
+            <partial name="_TicketEscalationStepRow" model="new TicketEscalationStepRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Steps[i], Model)" />
+        }
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Steps.Count > 0)">@T["No steps yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_TicketEscalationStepRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add hidden="@(Model.Steps.Count >= TicketEscalationChainHandler.MaxSteps)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add step"]</button>
+</div>
+
+<partial name="_TicketRepeaterScripts" />

@@ -23,7 +23,7 @@ internal sealed class EstimateTimelineAccess : ITimelineAccessProvider
     public string SubjectKind => InvoicingConstants.EstimateReferenceType;
 
     public async Task<bool> CanViewAsync(ClaimsPrincipal user, RecordRef subject, TimelineVisibility visibility, CancellationToken cancellationToken = default)
-        => user is not null && subject.Kind == SubjectKind && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewInvoices);
+        => user is not null && subject.Kind == SubjectKind && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewEstimates);
 
     public async Task<bool> CanAddAsync(ClaimsPrincipal user, RecordRef subject, string kind, TimelineVisibility visibility, CancellationToken cancellationToken = default)
         => user is not null && subject.Kind == SubjectKind && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);

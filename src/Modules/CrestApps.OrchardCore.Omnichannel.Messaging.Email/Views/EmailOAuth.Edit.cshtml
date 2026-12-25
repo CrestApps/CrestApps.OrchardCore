@@ -1,0 +1,85 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth
+
+@model EmailOAuthViewModel
+
+@{
+    var callbackUrl = Url.RouteUrl("EmailOAuthCallback", values: null, protocol: Context.Request.Scheme, host: Context.Request.Host.Value);
+}
+
+<div data-address-capability="Email" data-email-oauth>
+    <h6 class="mt-4 mb-3">@T["Mailbox sign-in"]</h6>
+
+    @if (Model.DisabledUtc is { } disabled)
+    {
+        Microsoft.AspNetCore.Html.IHtmlContent disabledAt = await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(disabled, DateTimeKind.Utc), Format: "g"));
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="alert alert-danger mb-0">@T["The sign-in stopped working on {0} and the mailbox is no longer read: {1} Sign in again.", disabledAt, Model.DisabledReason]</div>
+            </div>
+        </div>
+    }
+    else if (Model.IsConnected)
+    {
+        Microsoft.AspNetCore.Html.IHtmlContent connectedAt = Model.ConnectedUtc is { } connected
+            ? await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(connected, DateTimeKind.Utc), Format: "g"))
+            : null;
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <span class="text-success small"><i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>@T["Signed in to {0} on {1}.", Model.Account ?? string.Empty, connectedAt]</span>
+            </div>
+        </div>
+    }
+
+    <div class="ocat-wrapper" asp-validation-class-for="Provider">
+        <label asp-for="Provider" class="ocat-label">@T["Sign in with"]</label>
+        <div class="ocat-end">
+            <select asp-for="Provider" asp-items="Model.Providers" class="form-select"></select>
+            <span asp-validation-for="Provider" class="text-danger"></span>
+            <span class="hint">@T["Microsoft 365 and Google Workspace turn password sign-in off by default. With OAuth, the mailbox is read and mail is sent with a token the mailbox's owner consents to, and the site never keeps a password."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper" asp-validation-class-for="ConnectionId">
+        <label asp-for="ConnectionId" class="ocat-label">@T["App registration"]</label>
+        <div class="ocat-end">
+            <select asp-for="ConnectionId" asp-items="Model.Connections" class="form-select">
+                <option value="">@T["Choose a data connection"]</option>
+            </select>
+            <span asp-validation-for="ConnectionId" class="text-danger"></span>
+            <span class="hint">@T["An HTTP API data connection with OAuth 2.0 authentication that holds the client ID and the client secret of the app registered with the provider. Register this address as its redirect address: {0}", callbackUrl]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="TenantId" class="ocat-label">@T["Microsoft tenant"]</label>
+        <div class="ocat-end">
+            <input asp-for="TenantId" class="form-control" placeholder="@MicrosoftEmailOAuthProvider.DefaultTenant" />
+            <span class="hint">@T["The tenant's id or domain, such as contoso.onmicrosoft.com. Empty accepts any work or school account. Not used by Google."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="UseForImap" type="checkbox" class="form-check-input" />
+                <label asp-for="UseForImap" class="form-check-label">@T["Read the mailbox over IMAP with OAuth"]</label>
+                <span class="hint dashed">@T["The IMAP user name, when set, names the mailbox; otherwise the mailbox that signed in is read. No IMAP password is needed."]</span>
+            </div>
+            <div class="form-check">
+                <input asp-for="UseForSmtp" type="checkbox" class="form-check-input" />
+                <label asp-for="UseForSmtp" class="form-check-label">@T["Send through SMTP with OAuth"]</label>
+                <span class="hint dashed">@T["Applies when the address sends through its own SMTP server. No SMTP password is needed."]</span>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AddressId))
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <button type="submit" class="btn btn-secondary" formaction="@Url.RouteUrl("EmailOAuthStart", new { addressId = Model.AddressId })" formmethod="post" formnovalidate>@T["Sign in"]</button>
+                <span class="hint">@T["Save the address after choosing the provider and the app registration, then sign in with the mailbox's own account."]</span>
+            </div>
+        </div>
+    }
+</div>

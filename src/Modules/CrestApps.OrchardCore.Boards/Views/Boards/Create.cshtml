@@ -1,0 +1,26 @@
+@using CrestApps.OrchardCore.Core.Models
+
+@model EditCatalogEntryViewModel
+
+@inject IBoardService BoardService
+
+@{
+    var sourceKind = Context.Request.Query["source"].ToString();
+    var source = BoardService.GetSource(sourceKind);
+}
+
+<zone Name="Title">
+    <breadcrumb name="BoardsCreate" title="@T["New board"]">
+        <breadcrumb-item id="BoardsIndex" action="Index" controller="Boards" area="CrestApps.OrchardCore.Boards" route-source="@sourceKind">@(source?.BoardsTitle?.Value ?? T["Boards"].Value)</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-route-source="@sourceKind" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-source="@sourceKind">@T["Cancel"]</a>
+    </div>
+</form>

@@ -1,0 +1,42 @@
+@model ExpenseReportListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="MyExpenses" title="@T["My expenses"]" />
+</zone>
+
+@* The filters render in the list's toolbar and submit this form. *@
+<form asp-action="Mine" method="post" id="expense-reports-form" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by number"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a asp-action="Create" class="btn btn-secondary create" role="button">@T["New expense report"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="ExpenseReports" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> You have no expense report yet. Start one, add each expense with its receipt, then submit it for approval."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Report"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column name="Amount" position="40" title="@T["Total"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>
+<script asp-name="list-management-ui" at="Foot"></script>

@@ -10,6 +10,7 @@ internal sealed class ApprovalsPermissionProvider : IPermissionProvider
         ApprovalsPermissions.ManageApprovalPolicies,
         ApprovalsPermissions.ManageApprovalRequests,
         ApprovalsPermissions.ViewApprovalRequests,
+        ApprovalsPermissions.ManageApprovalDelegations,
     ];
 
     public Task<IEnumerable<Permission>> GetPermissionsAsync()

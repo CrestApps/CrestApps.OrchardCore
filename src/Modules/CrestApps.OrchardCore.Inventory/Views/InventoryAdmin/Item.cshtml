@@ -175,6 +175,24 @@
                                 <input asp-for="Transfer.Quantity" type="number" min="1" class="form-control" aria-label="@T["Quantity"]" placeholder="@T["How many?"]" />
                                 <span class="hint">@T["Only available units move. The number next to each location is what it has available."]</span>
                             </div>
+                            @if (!string.IsNullOrEmpty(Model.SerialSearchUrl))
+                            {
+                                <div class="mb-2">
+                                    <label class="form-label small mb-0 ocat-label-required" for="transfer-serial-numbers">@T["Serial numbers"]</label>
+                                    @await Component.InvokeAsync("ItemSelector", new
+                                    {
+                                        id = "transfer-serial-numbers",
+                                        inputName = Html.NameFor(m => m.Transfer.SerialNumbers).ToString(),
+                                        endpoint = Model.SerialSearchUrl,
+                                        multiple = true,
+                                        buttonText = T["Choose the serial numbers"].Value,
+                                        searchPlaceholder = T["Search serial numbers"].Value,
+                                        emptyResultsText = T["No serial numbers in stock."].Value,
+                                        smallButton = false,
+                                    })
+                                    <span class="hint">@T["One serial number per unit, in stock at the location the units leave. The location of each is shown beside it."]</span>
+                                </div>
+                            }
                             <div class="mb-2">
                                 <input asp-for="Transfer.Reason" class="form-control" maxlength="200" aria-label="@T["Note"]" placeholder="@T["Note (optional)"]" />
                             </div>

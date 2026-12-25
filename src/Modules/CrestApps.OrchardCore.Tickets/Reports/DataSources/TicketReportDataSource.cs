@@ -3,6 +3,13 @@ using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Reports.DataSources;
 
+/// <summary>
+/// A data set an optional Tickets feature adds to the Tickets data source, such as the ticket templates.
+/// </summary>
+public interface ITicketReportDataSet : IRecordDataSet
+{
+}
+
 internal sealed class TicketReportDataSource : RecordDataSource, IDataSource
 {
     private readonly IRecordDataSet[] _dataSets;
@@ -13,9 +20,10 @@ internal sealed class TicketReportDataSource : RecordDataSource, IDataSource
         TicketChangesReportDataSet changes,
         TicketLinksReportDataSet links,
         TicketBacklogReportDataSet backlog,
-        TicketCategoriesReportDataSet categories)
+        TicketCategoriesReportDataSet categories,
+        IEnumerable<ITicketReportDataSet> more)
     {
-        _dataSets = [tickets, entries, changes, links, backlog, categories];
+        _dataSets = [tickets, entries, changes, links, backlog, categories, .. more];
     }
 
     public static string Name => TicketReportDataSets.Source;

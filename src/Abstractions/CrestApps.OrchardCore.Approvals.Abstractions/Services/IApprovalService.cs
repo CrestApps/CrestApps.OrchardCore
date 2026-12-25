@@ -40,6 +40,19 @@ public interface IApprovalService
     Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records a decision as <see cref="DecideAsync(ApprovalRequest, ClaimsPrincipal, ApprovalDecisionKind, string, CancellationToken)"/>
+    /// does, saying on the decision whether it came from an e-mailed decision link.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="user">The approver.</param>
+    /// <param name="kind">The decision.</param>
+    /// <param name="note">A note.</param>
+    /// <param name="byDecisionLink">Whether the decision came from an e-mailed decision link.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The request, or why the decision was refused.</returns>
+    Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, bool byDecisionLink, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Withdraws a pending request.
     /// </summary>
     /// <param name="request">The request.</param>

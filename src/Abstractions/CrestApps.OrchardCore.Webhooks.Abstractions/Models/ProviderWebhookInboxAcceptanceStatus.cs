@@ -19,4 +19,10 @@ public enum ProviderWebhookInboxAcceptanceStatus
     /// The delivery could not acquire its distributed acceptance lock.
     /// </summary>
     Busy,
+
+    /// <summary>
+    /// The delivery's event happened before the inbox's freshness window, or too far ahead of its clock, so it was
+    /// refused and nothing was stored. The endpoint answers so the provider stops sending it.
+    /// </summary>
+    Stale,
 }

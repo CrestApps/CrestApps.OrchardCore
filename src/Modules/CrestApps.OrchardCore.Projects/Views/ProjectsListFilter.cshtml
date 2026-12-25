@@ -1,0 +1,31 @@
+@{
+    var filter = (ProjectListViewModel)Model.ViewModel;
+    var formId = (string)Model.FormId;
+    var statuses = new (ProjectStatus? Value, string Text)[]
+    {
+        (null, T["Any status"].Value),
+        (ProjectStatus.Planning, T["Planning"].Value),
+        (ProjectStatus.Active, T["Active"].Value),
+        (ProjectStatus.OnHold, T["On hold"].Value),
+        (ProjectStatus.Completed, T["Completed"].Value),
+        (ProjectStatus.Closed, T["Closed"].Value),
+        (ProjectStatus.Cancelled, T["Cancelled"].Value),
+    };
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select id="projects-status" name="Status" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Status"]" data-dropdown-align-right="auto" aria-label="@T["Status"]" onchange="this.form.submit()">
+        @foreach (var (value, text) in statuses)
+        {
+            <option value="@value" selected="@(filter.Status == value)">@text</option>
+        }
+    </select>
+</div>
+<div class="btn-group filter">
+    <select id="projects-mine" name="Mine" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Show"]" data-dropdown-align-right="auto" aria-label="@T["Show"]" onchange="this.form.submit()">
+        <option value="false" selected="@(!filter.Mine)">@T["All I can see"]</option>
+        <option value="true" selected="@filter.Mine">@T["I manage"]</option>
+    </select>
+</div>

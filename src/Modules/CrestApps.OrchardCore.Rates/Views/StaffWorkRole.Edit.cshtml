@@ -1,0 +1,10 @@
+@model StaffWorkRoleViewModel
+
+<div class="mb-3">
+    <label asp-for="DefaultWorkRoleId" class="form-label">@T["Default work role"]</label>
+    <select asp-for="DefaultWorkRoleId" asp-items="Model.WorkRoles" class="form-select">
+        <option value="">@T["None"]</option>
+    </select>
+    <span asp-validation-for="DefaultWorkRoleId"></span>
+    <span class="hint">@T["The role this person bills as when a piece of work names none. Rate cards price the role."]</span>
+</div>

@@ -19,8 +19,10 @@ internal static class TimeEntryListQuery
     /// <param name="fromUtc">The start of the range; with <paramref name="toUtc"/>, only entries that ended after it.</param>
     /// <param name="toUtc">The end of the range; with <paramref name="fromUtc"/>, only entries that started before it.</param>
     /// <param name="userId">The person, or <see langword="null"/> for everyone.</param>
+    /// <param name="workRoleId">The work role, or <see langword="null"/> for any.</param>
+    /// <param name="approvalState">Where the entries are in their period's approval, or <see langword="null"/> for any.</param>
     /// <returns>The query.</returns>
-    public static IQuery<TimeEntry, TimeEntryIndex> Build(ISession session, string search, string stageId, DateTime? fromUtc, DateTime? toUtc, string userId = null)
+    public static IQuery<TimeEntry, TimeEntryIndex> Build(ISession session, string search, string stageId, DateTime? fromUtc, DateTime? toUtc, string userId = null, string workRoleId = null, TimeEntryApprovalState? approvalState = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -41,6 +43,21 @@ internal static class TimeEntryListQuery
         if (!string.IsNullOrEmpty(userId))
         {
             query = query.Where(index => index.UserId == userId);
+        }
+
+        if (!string.IsNullOrEmpty(workRoleId))
+        {
+            query = query.Where(index => index.WorkRoleId == workRoleId);
+        }
+
+        if (approvalState is { } state)
+        {
+            var name = state.ToString();
+
+            // Entries indexed before approvals existed have no state: they are open.
+            query = state == TimeEntryApprovalState.Open
+                ? query.Where(index => index.ApprovalState == name || index.ApprovalState == null)
+                : query.Where(index => index.ApprovalState == name);
         }
 
         if (fromUtc is { } from && toUtc is { } to)

@@ -37,4 +37,32 @@ public sealed class TicketCategoryPart : ContentPart
     /// Gets or sets what customers read about the category when they choose it.
     /// </summary>
     public string CustomerDescription { get; set; }
+
+    /// <summary>
+    /// Gets or sets the approval steps a new ticket of the category waits for before work goes on (with Ticket Approvals
+    /// on), instead of its ticket type's; none takes them from the category above, then the type.
+    /// </summary>
+    public List<TicketApprovalStepDefinition> ApprovalSteps { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the status a ticket of the category waits for its approval in; empty for the first waiting status.
+    /// </summary>
+    public string ApprovalWaitingStatusId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ticket template whose child tickets open under a request of the category once it may go ahead
+    /// (approved, or needing no approval), with Ticket Templates on.
+    /// </summary>
+    public string FulfilmentTemplateId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the accounts the category is offered to in the portal and the web form; empty offers it to every
+    /// account. Enforced when a customer submits a request.
+    /// </summary>
+    public List<string> AccountIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the price customers read with the category, such as "$120 per laptop"; nothing is charged.
+    /// </summary>
+    public string DisplayedPrice { get; set; }
 }

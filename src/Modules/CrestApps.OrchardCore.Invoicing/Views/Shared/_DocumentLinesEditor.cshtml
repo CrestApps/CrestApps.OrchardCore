@@ -65,6 +65,11 @@
                     <partial name="_DocumentLineRow" model="new DocumentLineRowViewModel { Line = Model.Lines[i], Index = i.ToString(CultureInfo.InvariantCulture), Position = i + 1, Editor = Model, TaxCategories = categories, CanPickProduct = canPick }" />
                 }
             </tbody>
+            <tbody>
+                <tr data-lines-empty hidden="@(Model.Lines.Count > 0)">
+                    <td colspan="10" class="text-body-secondary">@(Model.CanAddLines ? T["No lines yet. Add one with 'Add line'."] : T["No lines."])</td>
+                </tr>
+            </tbody>
             <tfoot>
                 <tr>
                     <th scope="row" colspan="8">@T["Subtotal"]</th>
@@ -121,7 +126,7 @@
                         </tr>
                     }
                     <tr data-lines-estimate hidden>
-                        <th scope="row" colspan="8" class="fw-normal small text-muted">@T["Recurring lines are not in the total. Recurring totals are worked out when you save."]</th>
+                        <th scope="row" colspan="8" class="fw-normal small text-muted">@T["Recurring lines and the lines left out are not in the total. Recurring totals are worked out when you save."]</th>
                         <td></td>
                         <td></td>
                     </tr>

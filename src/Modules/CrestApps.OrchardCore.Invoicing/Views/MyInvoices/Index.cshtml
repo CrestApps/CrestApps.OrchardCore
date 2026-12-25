@@ -1,4 +1,5 @@
 @model MyInvoicesViewModel
+@using Microsoft.AspNetCore.Html
 
 <zone Name="Title">
     <breadcrumb name="InvoicingMyInvoices" title="@T["Invoices"]">
@@ -8,6 +9,13 @@
 
 @{
     var content = await New.MyInvoicesList(Invoices: Model);
+
+    // Invoices takes the place of the ledger's "Balances and invoices" in the account menu, so the ledger's statement,
+    // with the balance and the receipts of payments, opens from here.
+    var statementUrl = Url.RouteUrl(CrestApps.OrchardCore.Transactions.TransactionsConstants.RouteNames.Statement);
+    Func<object, IHtmlContent> statement = @<a class="btn btn-outline-secondary" href="@statementUrl">
+        <span class="fa-solid fa-file-invoice-dollar me-1" aria-hidden="true"></span>@T["Balance and receipts"]
+    </a>;
 }
 
-@await DisplayAsync(await New.CommerceAccountPage(Title: T["Invoices"], Content: content))
+@await DisplayAsync(await New.CommerceAccountPage(Title: T["Invoices"], Actions: string.IsNullOrEmpty(statementUrl) ? null : statement(null), Content: content))

@@ -1,5 +1,8 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards;
+using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.ContentFields.Conditions;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
@@ -9,6 +12,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.Tickets.BackgroundTasks;
+using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Categories;
 using CrestApps.OrchardCore.Tickets.Core;
 using CrestApps.OrchardCore.Tickets.Core.Handlers;
@@ -27,6 +31,7 @@ using CrestApps.OrchardCore.Tickets.Recipes;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -70,6 +75,7 @@ public sealed class Startup : StartupBase
         // The service desk's own records live in their collection; tickets, as content items, stay in the default one.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TicketsConstants.CollectionName));
 
+        services.AddDataMigration<TicketsFeatureDependenciesMigrations>();
         services.AddDataMigration<TicketsMigrations>()
             .AddIndexProvider<TicketSettingsRecordIndexProvider<TicketDesk, TicketDeskIndex>>()
             .AddIndexProvider<TicketSettingsRecordIndexProvider<TicketStatus, TicketStatusIndex>>()
@@ -94,7 +100,8 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<TicketPartDisplayDriver>()
             .UseDisplayDriver<TicketPlanningDisplayDriver>();
         services.AddContentPart<TicketCategoryPart>()
-            .UseDisplayDriver<TicketCategoryPartDisplayDriver>();
+            .UseDisplayDriver<TicketCategoryPartDisplayDriver>()
+            .UseDisplayDriver<TicketCategoryCatalogDisplayDriver>();
 
         // The category as a source of the type's field rules, and the fields customers don't fill in as hidden fields.
         services.AddScoped<IContentConditionSource, TicketCategoryConditionSource>();
@@ -124,19 +131,24 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketDesk>, TicketSettingsRecordHandler<TicketDesk>>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketView>, TicketSettingsRecordHandler<TicketView>>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketBoard>, TicketSettingsRecordHandler<TicketBoard>>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketBoard>, TicketBoardHandler>());
 
         services.AddDisplayDriver<TicketStatus, TicketStatusDisplayDriver>();
         services.AddDisplayDriver<TicketPriority, TicketPriorityDisplayDriver>();
         services.AddDisplayDriver<TicketDesk, TicketDeskDisplayDriver>();
         services.AddDisplayDriver<TicketDesk, TicketDeskPriorityMatrixDisplayDriver>();
         services.AddDisplayDriver<TicketView, TicketViewDisplayDriver>();
-        services.AddDisplayDriver<TicketBoard, TicketBoardDisplayDriver>();
+        // The ticket boards are boards of the Boards building block, whose source is tickets. The boards kept before move
+        // to Boards with a resumable step, and show from where they were until it has checked them.
+        services.AddBoardSource<TicketBoardSource>(TicketBoardSource.SourceKind);
+        services.AddDisplayDriver<Board, TicketBoardQueryDisplayDriver>();
+        services.AddResumableStep<TicketBoardsToBoardsStep>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBoardFallbackProvider, TicketBoardsFallbackProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBoardObserver, TicketBoardDeletionObserver>());
+        services.Configure<BoardOptions>(options => options.EarlierPinProperties.Add(TicketBoardSource.EarlierPinsProperty));
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, TicketsResourceConfiguration>();
 
         services.AddPermissionProvider<TicketsPermissionsProvider>();
         services.AddScoped<IAuthorizationHandler, TicketContentAuthorizationHandler>();
-        services.TryAddScoped<ITicketBoardPins, UserTicketBoardPins>();
         services.TryAddScoped<ITicketPasswordConfirmation, TicketPasswordConfirmation>();
         services.TryAddScoped<TicketProtectedReveals>();
         services.AddNavigationProvider<TicketsAdminMenu>();
@@ -262,6 +274,7 @@ public sealed class RecipesStartup : StartupBase
         services.AddRecipeExecutionStep<TicketDesksRecipeStep>();
         services.AddRecipeExecutionStep<TicketViewsRecipeStep>();
         services.AddRecipeExecutionStep<TicketBoardsRecipeStep>();
+        services.AddRecipeExecutionStep<NewTicketsRecipeStep>();
     }
 }
 
@@ -299,6 +312,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, TicketDesksRecipeStepSchema>();
         services.AddScoped<IRecipeStep, TicketViewsRecipeStepSchema>();
         services.AddScoped<IRecipeStep, TicketBoardsRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, NewTicketsRecipeStepSchema>();
         services.AddDeploymentStepSchema<TicketStatusesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketPrioritiesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketDesksDeploymentStepSchema>();

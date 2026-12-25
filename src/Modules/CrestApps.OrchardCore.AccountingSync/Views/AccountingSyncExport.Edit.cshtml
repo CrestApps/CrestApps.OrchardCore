@@ -1,0 +1,53 @@
+@model AccountingSyncSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ExportInvoices" type="checkbox" class="form-check-input" />
+            <label asp-for="ExportInvoices" class="form-check-label">@T["Send issued invoices"]</label>
+            <span class="hint dashed">@T["Each invoice goes out once, when it is issued."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ExportCreditNotes" type="checkbox" class="form-check-input" />
+            <label asp-for="ExportCreditNotes" class="form-check-label">@T["Send issued credit notes"]</label>
+            <span class="hint dashed">@T["Each credit note goes out once, after the invoice it credits."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ImportPayments" type="checkbox" class="form-check-input" />
+            <label asp-for="ImportPayments" class="form-check-label">@T["Bring back payments"]</label>
+            <span class="hint dashed">@T["A payment recorded in the package on an invoice the site sent is recorded on the site's invoice once."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="ExportFrom" class="ocat-label">@T["Send documents issued from"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ExportFrom" type="date" class="form-control" />
+        <span class="hint">@T["Documents issued before this day are not sent. It is set to the day the package is chosen; move it back to send earlier ones."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="DefaultItemId" class="ocat-label">@T["Default item"]</label>
+    <div class="ocat-end">
+        @if (Model.CanPickFromPackage)
+        {
+            @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.DefaultItemId).ToString(), inputName = Html.NameFor(m => m.DefaultItemId).ToString(), endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.PackageRouteName, new { kind = AccountingSyncConstants.MappingKinds.Item }), initialItemsJson = AccountingPickerItems.Json(Model.DefaultItemId), buttonText = T["Choose an item"].Value, searchPlaceholder = T["Search the package's items"].Value, emptyResultsText = T["The package has no item with this name."].Value, smallButton = false })
+        }
+        else
+        {
+            <input asp-for="DefaultItemId" class="form-control" autocomplete="off" readonly />
+            <span class="hint">@T["Choose the accounting package and set up its connection above, then save, to pick the item from the package."]</span>
+        }
+        <span class="hint">@T["The package's item for lines that have no product and no item mapped to their kind, such as time or expenses. Lines of products create their item in the package the first time."]</span>
+    </div>
+</div>

@@ -1,0 +1,9 @@
+@model ShapeViewModel<RmmAccountMappingRow>
+
+@{
+    var mapping = Model.Value.Mapping;
+}
+
+<a asp-action="Edit" asp-route-id="@mapping.ItemId">@(mapping.ExternalOrganizationName ?? mapping.ExternalOrganizationId)</a>
+<i class="fa-solid fa-arrow-right text-secondary mx-1" aria-hidden="true"></i>
+<span>@(Model.Value.AccountName ?? mapping.AccountId)</span>

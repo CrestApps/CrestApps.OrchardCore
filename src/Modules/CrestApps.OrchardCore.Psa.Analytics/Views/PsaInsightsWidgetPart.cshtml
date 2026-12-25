@@ -1,0 +1,49 @@
+@model PsaInsightsWidgetViewModel
+@inject PsaInsightText Text
+
+@* The PSA insights dashboard widget: the most severe open cards the viewer may see. The dashboard's card has no padding
+   of its own, so the widget sets it. *@
+
+@if (Model.CanView)
+{
+    <div class="p-3">
+        @if (Model.Insights.Count == 0)
+        {
+            <p class="text-muted mb-2">@T["No open insights. Spikes in ticket volume and agreements at risk show here when the nightly check finds them."]</p>
+        }
+        else
+        {
+            <ul class="list-unstyled mb-2">
+                @foreach (var insight in Model.Insights)
+                {
+                    var route = PsaInsightLinks.Route(insight);
+                    var url = route is null ? null : Url.RouteUrl(route);
+                    <li class="border rounded p-2 mb-2" data-insight-id="@insight.ItemId">
+                        <div class="d-flex justify-content-between align-items-start">
+                            @if (url is null)
+                            {
+                                <span class="fw-semibold">@Text.Title(insight)</span>
+                            }
+                            else
+                            {
+                                <a class="fw-semibold" href="@url">@Text.Title(insight)</a>
+                            }
+                            <span class="badge ta-badge fw-normal ms-2 @(insight.Severity == PsaInsightSeverity.High ? "text-danger" : "text-warning")">@Text.Severity(insight.Severity)</span>
+                        </div>
+                        <ul class="small text-muted mb-0 ps-3">
+                            @foreach (var reason in insight.Reasons)
+                            {
+                                <li>@Text.Reason(reason)</li>
+                            }
+                        </ul>
+                        @if (!string.IsNullOrEmpty(insight.NextStep))
+                        {
+                            <div class="small mt-1"><span class="text-muted">@T["Next step:"]</span> @insight.NextStep</div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        <a asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Index" class="small">@(Model.Open == 0 ? T["Open the insights page"] : T.Plural(Model.Open, "See the open insight", "See all {0} open insights"))</a>
+    </div>
+}

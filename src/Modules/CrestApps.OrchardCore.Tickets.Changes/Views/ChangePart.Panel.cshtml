@@ -1,0 +1,97 @@
+@model ChangePanelViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
+
+@{
+    var part = Model.Part;
+    string MoveLabel(ChangeState state) => state switch
+    {
+        ChangeState.Draft => T["Back to draft"].Value,
+        ChangeState.Assessment => T["Submit"].Value,
+        ChangeState.Scheduled => T["Schedule"].Value,
+        ChangeState.Implementing => T["Start"].Value,
+        ChangeState.Implemented => T["Mark implemented"].Value,
+        ChangeState.BackedOut => T["Back out"].Value,
+        ChangeState.Review => T["Review"].Value,
+        ChangeState.Closed => T["Close"].Value,
+        _ => CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, state),
+    };
+}
+
+<div class="card mb-3" id="change-panel">
+    <h2 class="card-header fs-6 fw-normal">@(part.IsTemplate ? T["Standard change template"] : T["Change"])</h2>
+    <div class="card-body">
+        <dl class="row small mb-2">
+            <dt class="col-5 fw-normal text-body-secondary">@T["Type"]</dt>
+            <dd class="col-7 mb-1">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.Type)</dd>
+            @if (!part.IsTemplate)
+            {
+                <dt class="col-5 fw-normal text-body-secondary">@T["State"]</dt>
+                <dd class="col-7 mb-1"><span class="badge ta-badge fw-normal change-state" data-state="@part.State">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.State)</span></dd>
+                <dt class="col-5 fw-normal text-body-secondary">@T["Risk"]</dt>
+                <dd class="col-7 mb-1">@(part.State == ChangeState.Draft ? T["Scored when submitted"] : T["{0} (score {1})", CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.Risk), part.RiskScore])</dd>
+                <dt class="col-5 fw-normal text-body-secondary">@T["Window"]</dt>
+                <dd class="col-7 mb-1">
+                    @if (part.PlannedStartUtc is { } start && part.PlannedEndUtc is { } end)
+                    {
+                        @await DisplayAsync(await New.DateTime(Utc: start, Format: "g"))
+                        <text> – </text>
+                        @await DisplayAsync(await New.DateTime(Utc: end, Format: "g"))
+                    }
+                    else
+                    {
+                        @T["Not planned"]
+                    }
+                </dd>
+                @if (part.ApprovalOutcome != ChangeApprovalOutcome.None)
+                {
+                    <dt class="col-5 fw-normal text-body-secondary">@T["Approval"]</dt>
+                    <dd class="col-7 mb-1">
+                        @if (!string.IsNullOrEmpty(part.ApprovalRequestId))
+                        {
+                            <a asp-area="CrestApps.OrchardCore.Approvals" asp-controller="ApprovalRequests" asp-action="Decide" asp-route-id="@part.ApprovalRequestId" class="change-approval">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.ApprovalOutcome)</a>
+                        }
+                        else
+                        {
+                            @CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.ApprovalOutcome)
+                        }
+                        @if (part.Type == ChangeType.Emergency)
+                        {
+                            <span class="hint d-block">@T["An emergency change is approved after it is implemented."]</span>
+                        }
+                    </dd>
+                }
+            }
+        </dl>
+
+        @if (Model.Overlaps.Count > 0)
+        {
+            <div class="alert alert-warning small py-2 mb-2 change-overlaps" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                @T["Other changes are planned at the same time on the same configuration items:"]
+                <ul class="mb-0">
+                    @foreach (var overlap in Model.Overlaps)
+                    {
+                        <li><a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@overlap.Other.TicketId">@overlap.Other.Number</a></li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (Model.Moves.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-1">
+                @foreach (var move in Model.Moves)
+                {
+                    <form asp-area="CrestApps.OrchardCore.Tickets.Changes" asp-controller="Changes" asp-action="Move" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
+                        <input type="hidden" name="state" value="@move" />
+                        <button type="submit" class="btn btn-sm @(move == ChangeState.BackedOut ? "btn-outline-danger" : "btn-secondary") change-move" data-state="@move">@MoveLabel(move)</button>
+                    </form>
+                }
+            </div>
+        }
+        else if (part.State == ChangeState.AwaitingApproval)
+        {
+            <span class="hint d-block">@T["Waiting for every stage of its CAB to approve."]</span>
+        }
+    </div>
+</div>

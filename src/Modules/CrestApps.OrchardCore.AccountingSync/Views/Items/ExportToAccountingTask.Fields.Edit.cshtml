@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+
+@model AccountingSyncTaskViewModel
+
+<p class="hint">@T["Queues an issued invoice or credit note for the accounting package now. A document queued before is not queued again, and a draft is not queued."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="DocumentKind" class="ocat-label">@T["Document kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="DocumentKind" class="form-control code" placeholder="Invoice" />
+        <span class="hint">@T["Invoice or CreditNote. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="DocumentId" class="ocat-label">@T["Document"]</label>
+    <div class="ocat-end">
+        <input asp-for="DocumentId" class="form-control code" />
+        <span class="hint">@T["The id of the invoice or credit note. Liquid."]</span>
+    </div>
+</div>

@@ -173,6 +173,7 @@ internal sealed class ProposalBillingKit : IAsyncDisposable
                 estimate.IssueDate = Billing.Today;
                 await EstimateCalculation.ApplyAsync(
                     services.GetRequiredService<IDocumentCalculator>(),
+                    [],
                     estimate,
                     await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>(),
                     Billing.Today);

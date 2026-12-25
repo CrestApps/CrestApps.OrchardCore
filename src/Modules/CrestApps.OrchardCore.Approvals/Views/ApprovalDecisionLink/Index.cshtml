@@ -1,0 +1,59 @@
+@model ApprovalDecisionLinkViewModel
+
+@{
+    var approve = Model.Kind == ApprovalDecisionKind.Approve;
+}
+
+<zone Name="Title">
+    <breadcrumb name="ApprovalsDecisionLink" title="@(approve ? T["Approve request"] : T["Reject request"])" />
+</zone>
+
+<div class="container my-4" style="max-width: 40rem;">
+    @if (Model.Request is { } request)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 card-title">@request.Title</h2>
+                @if (!string.IsNullOrEmpty(request.PolicyTitle))
+                {
+                    <p class="text-muted small mb-1">@T["Policy: {0}", request.PolicyTitle]</p>
+                }
+                @if (!string.IsNullOrEmpty(request.RequesterName))
+                {
+                    <p class="text-muted small mb-1">@T["Requested by {0}", request.RequesterName]</p>
+                }
+                @if (request.Amount is { } amount)
+                {
+                    <p class="small mb-0">@T["Amount: {0} {1}", CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, request.Currency), request.Currency]</p>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert @(Model.Decided ? "alert-success" : "alert-warning")" role="status">@Model.Message</div>
+    }
+
+    @if (Model.Decided || !string.IsNullOrEmpty(Model.Message))
+    {
+        @if (!string.IsNullOrEmpty(Model.RequestUrl))
+        {
+            <a href="@Model.RequestUrl" class="btn btn-outline-secondary">@T["Open the request"]</a>
+        }
+    }
+    else
+    {
+        <form method="post" action="@Url.RouteUrl(ApprovalsConstants.DecisionLinkRouteName, new { token = Model.Token })" asp-antiforgery="true" class="no-multisubmit">
+            <div class="mb-3">
+                <label asp-for="Note" class="form-label">@(approve ? T["Note (optional)"] : T["Why do you reject it?"])</label>
+                <textarea asp-for="Note" class="form-control" rows="3" maxlength="2000" required="@(!approve)"></textarea>
+            </div>
+            <button type="submit" class="btn @(approve ? "btn-success" : "btn-danger")">@(approve ? T["Approve"] : T["Reject"])</button>
+            @if (!string.IsNullOrEmpty(Model.RequestUrl))
+            {
+                <a href="@Model.RequestUrl" class="btn btn-link">@T["Open the request"]</a>
+            }
+        </form>
+    }
+</div>

@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ContentTransfer;
+using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
@@ -61,6 +62,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
         services.AddIndexProvider<AgreementAmendmentIndexProvider>();
         services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
         services.AddDisplayDriver<Agreement, AgreementAmendmentDisplayDriver>();
         services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
         services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
@@ -180,6 +182,21 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
     /// <inheritdoc/>
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementLifecycle>().RunAsync(cancellationToken);
+}
+
+/// <summary>
+/// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
+/// deleted.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Rates.RatesConstants.Features.Rates)]
+public sealed class RatesStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), CrestApps.OrchardCore.Rates.Services.RateScopeOrders.Agreement);
+        services.AddRateUsage<AgreementCoverageRateUsage>();
+    }
 }
 
 /// <summary>

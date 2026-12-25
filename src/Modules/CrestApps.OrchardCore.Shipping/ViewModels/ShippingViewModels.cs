@@ -157,6 +157,11 @@ public class ShipmentLineChoice
     public string Sku { get; set; }
 
     public int Remaining { get; set; }
+
+    /// <summary>
+    /// Gets or sets the search of the serial numbers that can go, for a serialized item, or <see langword="null"/>.
+    /// </summary>
+    public string SerialSearchUrl { get; set; }
 }
 
 public class CreateShipmentViewModel
@@ -179,6 +184,11 @@ public class ShipmentLineQuantityViewModel
     public string LineId { get; set; }
 
     public int Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers chosen, for a serialized item; none lets the units received first go.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; } = [];
 }
 
 public class ShipShipmentViewModel

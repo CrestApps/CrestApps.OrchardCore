@@ -5,14 +5,17 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 
 /// <summary>
 /// Refuses an email address whose settings cannot work: one that sends through its own SMTP server without a server,
-/// reads its mailbox without an IMAP server, or moves received mail without naming the folder. It runs whether the
-/// address is saved from the editor or imported by a recipe, so both are held to the same rules.
+/// reads its mailbox without an IMAP server, moves received mail without naming the folder, limits received mail
+/// outside the allowed range, signs in with an unknown provider or without an app registration, or is told of new
+/// Gmail through a topic that isn't a full Pub/Sub topic name. It runs whether the address is saved from the editor or
+/// imported by a recipe, so both are held to the same rules.
 /// </summary>
 public sealed class EmailAddressSettingsRule : IChannelEndpointRule
 {
@@ -34,10 +37,22 @@ public sealed class EmailAddressSettingsRule : IChannelEndpointRule
 
         var endpoint = context.Model;
 
-        // The settings only matter while the address is used for email; an address that is not is never sent from.
-        if (endpoint is null ||
-            !endpoint.HasCapability(OmnichannelConstants.Channels.Email) ||
-            !endpoint.TryGet<EmailAddressSettings>(out var settings))
+        if (endpoint is null || !endpoint.TryGet<EmailAddressSettings>(out var settings))
+        {
+            return Task.CompletedTask;
+        }
+
+        var usedForEmail = endpoint.HasCapability(OmnichannelConstants.Channels.Email);
+
+        // The editor shows the received-mail limit, the sign-in and Gmail's topic on every email address, so they are
+        // checked on every email address.
+        if (usedForEmail || string.Equals(endpoint.GetAddressType(), OmnichannelAddressTypes.EmailAddress, StringComparison.OrdinalIgnoreCase))
+        {
+            ValidateInbound(settings, context);
+        }
+
+        // The other settings only matter while the address is used for email; an address that is not is never sent from.
+        if (!usedForEmail)
         {
             return Task.CompletedTask;
         }
@@ -91,5 +106,43 @@ public sealed class EmailAddressSettingsRule : IChannelEndpointRule
         }
 
         return Task.CompletedTask;
+    }
+
+    private void ValidateInbound(EmailAddressSettings settings, ValidatingContext<OmnichannelChannelEndpoint> context)
+    {
+        if (settings.InboundThrottle is { } throttle)
+        {
+            if (throttle.MaxMessages < 0 || throttle.MaxMessages > EmailInboundThrottleSettings.MaxAllowed)
+            {
+                context.Result.Fail(new ValidationResult(S["Allow between 0 and {0} emails; 0 turns the limit off.", EmailInboundThrottleSettings.MaxAllowed], ["MaxMessages"]));
+            }
+
+            // The window only counts while the limit is on.
+            if (throttle.MaxMessages > 0 && (throttle.WindowMinutes < 1 || throttle.WindowMinutes > EmailInboundThrottleSettings.MaxWindowMinutes))
+            {
+                context.Result.Fail(new ValidationResult(S["The window is between 1 and {0} minutes.", EmailInboundThrottleSettings.MaxWindowMinutes], ["WindowMinutes"]));
+            }
+        }
+
+        if (settings.OAuth?.Provider is { Length: > 0 } provider)
+        {
+            if (provider is not EmailOAuthProviders.Microsoft and not EmailOAuthProviders.Google)
+            {
+                context.Result.Fail(new ValidationResult(S["Choose Microsoft 365 or Google."], ["Provider"]));
+            }
+
+            if (string.IsNullOrWhiteSpace(settings.OAuth.ConnectionId))
+            {
+                context.Result.Fail(new ValidationResult(S["Choose the app registration the address signs in with."], ["ConnectionId"]));
+            }
+        }
+
+        if (settings.InboundMode == EmailInboundMode.Gmail &&
+            (settings.Gmail?.TopicName is not { } topic ||
+            !topic.StartsWith("projects/", StringComparison.Ordinal) ||
+            !topic.Contains("/topics/", StringComparison.Ordinal)))
+        {
+            context.Result.Fail(new ValidationResult(S["Enter the full name of the Pub/Sub topic, such as projects/my-project/topics/support-inbox."], ["GmailTopicName"]));
+        }
     }
 }

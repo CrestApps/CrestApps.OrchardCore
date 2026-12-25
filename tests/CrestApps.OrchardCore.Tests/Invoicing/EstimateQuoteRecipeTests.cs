@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// The quote fields of an estimate go through the Estimates deployment and recipe steps unchanged: recurring
-/// terms, totals, the evidence of the acceptance, conversions and the opportunity.
+/// The quote fields of an estimate go through the Estimates deployment and recipe steps unchanged: options, recurring
+/// terms, costs, totals, the evidence of the acceptance, conversions and the opportunity.
 /// </summary>
 public sealed class EstimateQuoteRecipeTests
 {
@@ -20,6 +20,7 @@ public sealed class EstimateQuoteRecipeTests
         // Arrange: an accepted quote with an opportunity, an acceptance and a conversion.
         await using var source = await InvoicingTestHarness.CreateAsync();
         var quote = EstimateQuoteTests.Kit.Quote();
+        quote.Lines[0].EstimateOptions = new EstimateLineOptions { UnitCost = 60m };
         var estimate = await EstimateQuoteTests.Kit.CreateAsync(source, quote);
         await source.InScopeAsync(async services =>
         {
@@ -46,7 +47,8 @@ public sealed class EstimateQuoteRecipeTests
         Assert.NotNull(original.GetAcceptanceEvidence()?.DocumentSha256);
         Assert.Equal(original.GetAcceptanceEvidence().DocumentSha256, imported.GetAcceptanceEvidence().DocumentSha256);
         Assert.Equal(original.MonthlyRecurringTotal, imported.MonthlyRecurringTotal);
-        Assert.Equal(EstimateRecurringFrequency.Year, imported.Lines.Single(line => line.Id == "backup").EstimateOptions.Recurrence.Frequency);
+        Assert.Equal(60m, imported.Lines[0].EstimateOptions.UnitCost);
+        Assert.Equal((EstimateRecurringFrequency.Year, true), (imported.Lines.Single(line => line.Id == "backup").EstimateOptions.Recurrence.Frequency, imported.Lines.Single(line => line.Id == "opt-out").EstimateOptions.Optional));
         Assert.Equal(original.Conversions.Count, imported.Conversions.Count);
     }
 }

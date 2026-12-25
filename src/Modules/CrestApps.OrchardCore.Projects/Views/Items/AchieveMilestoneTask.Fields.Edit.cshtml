@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Marks a milestone achieved, once."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Task" class="ocat-label">@T["Milestone"]</label>
+    <div class="ocat-end">
+        <input asp-for="Task" class="form-control code" />
+        <span class="hint">@T["Its id or number, such as T-00042. Liquid."]</span>
+    </div>
+</div>

@@ -9,9 +9,9 @@
     var selection = reportSection.Selection;
     var selectedKeys = selection?.SelectedKeys ?? [];
 
-    // A section with nothing to show says why, in place of an empty table, chart or list.
-    var showEmptyMessage = !string.IsNullOrEmpty(reportSection.EmptyMessage) &&
-        reportSection.Metrics.Count == 0 &&
+    // A section with nothing to show says why, in place of an empty table, chart or list: in its own words, or "Nothing
+    // to show." when it has none.
+    var showEmptyMessage = reportSection.Metrics.Count == 0 &&
         reportSection.Rows.Count == 0 &&
         reportSection.Bars.Count == 0 &&
         (reportSection.Chart is null || reportSection.Chart.Labels.Count == 0);
@@ -53,7 +53,7 @@
 }
 @if (showEmptyMessage)
 {
-    <p class="text-muted mb-0">@reportSection.EmptyMessage</p>
+    <p class="text-muted mb-0">@(string.IsNullOrEmpty(reportSection.EmptyMessage) ? T["Nothing to show."] : reportSection.EmptyMessage)</p>
 }
 
 @switch (showEmptyMessage ? (ReportSectionKind?)null : reportSection.Kind)
@@ -73,10 +73,26 @@
                                     <span class="visually-hidden">@metric.Description</span>
                                 }
                             </div>
-                            <div class="display-6 fw-semibold">@metric.Value</div>
-                            @if (!string.IsNullOrEmpty(metric.Hint))
+                            @if (string.IsNullOrWhiteSpace(metric.Value))
                             {
-                                <div class="text-muted small">@metric.Hint</div>
+                                @* A figure with nothing to measure says so, and leaves out the line about its value. *@
+                                <div class="display-6 text-muted">@T["No data"]</div>
+                            }
+                            else
+                            {
+                                if (string.IsNullOrEmpty(metric.Url))
+                                {
+                                    <div class="display-6 fw-semibold">@metric.Value</div>
+                                }
+                                else
+                                {
+                                    <a class="d-block display-6 fw-semibold text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
+                                }
+
+                                if (!string.IsNullOrEmpty(metric.Hint))
+                                {
+                                    <div class="text-muted small">@metric.Hint</div>
+                                }
                             }
                         </div>
                     </div>

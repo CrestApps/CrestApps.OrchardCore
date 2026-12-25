@@ -1,0 +1,27 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+@{
+    var prefix = Html.NameFor(m => m.Children).ToString();
+    var templateRow = new TicketTemplateChildRowEditor(prefix, "__KEY__", new TicketTemplateChildViewModel(), Model);
+}
+
+<p class="hint">@T["Each child ticket opens with the ticket, on its desk, for its requester, linked to it as its parent. A child ticket without a subject is not kept."]</p>
+
+<div class="mb-3" data-repeater>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Children.Count; i++)
+        {
+            <partial name="_TicketTemplateChildRow" model="new TicketTemplateChildRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Children[i], Model)" />
+        }
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Children.Count > 0)">@T["No child tickets yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_TicketTemplateChildRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add child ticket"]</button>
+</div>
+
+<partial name="_TicketRepeaterScripts" />

@@ -1,5 +1,15 @@
 @model TicketCreateViewModel
 
+@if (Model.Editor is not null)
+{
+    @* The ticket type's own editor: its title (the subject) and its fields. The page has its own action bar; the
+       content editor's would sit on top of it. *@
+    Model.Editor.Properties.Remove("Actions");
+    <div class="ticket-fields">
+        @await DisplayAsync(Model.Editor)
+    </div>
+}
+
 <div class="ocat-wrapper">
     <label asp-for="Body" class="ocat-label">@T["What it is about"]</label>
     <div class="ocat-end">

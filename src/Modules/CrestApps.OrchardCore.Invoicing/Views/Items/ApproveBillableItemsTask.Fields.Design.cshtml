@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ApproveBillableItemsTask>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Approve Billable Items"])</h4></header>
+<p class="hint">@T["Approves billable items for the next posting."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Items))
+{
+    <p class="small mb-0">@T["Items: {0}", Model.Activity.Items]</p>
+}

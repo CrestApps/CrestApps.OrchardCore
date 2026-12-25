@@ -1,0 +1,31 @@
+@model PsaSettingsViewModel
+@using CrestApps.OrchardCore.Psa.ViewModels
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="hint">@T["The time tracker stage that time logged on a ticket of the desk starts in. The stage decides the rate the time is billed at."]</p>
+        <span asp-validation-for="Desks"></span>
+    </div>
+</div>
+
+@if (Model.Desks.Count == 0)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <p class="text-muted">@T["No desk yet. See <a href=\"{0}\">Get Started</a> for what to set up first.", Url.RouteUrl("PsaGetStarted")]</p>
+        </div>
+    </div>
+}
+
+@for (var i = 0; i < Model.Desks.Count; i++)
+{
+    <div class="ocat-wrapper">
+        <input type="hidden" asp-for="Desks[i].DeskId" />
+        <label asp-for="Desks[i].StageId" class="ocat-label">@Model.Desks[i].DeskName</label>
+        <div class="ocat-end">
+            <select asp-for="Desks[i].StageId" asp-items="Model.Stages" class="form-select">
+                <option value="">@T["None"]</option>
+            </select>
+        </div>
+    </div>
+}

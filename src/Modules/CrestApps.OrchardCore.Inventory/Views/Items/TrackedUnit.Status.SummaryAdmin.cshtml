@@ -1,0 +1,10 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitRowViewModel
+
+@if (Model.Unit.Status == TrackedUnitStatus.Issued)
+{
+    <span class="badge ta-badge bg-secondary-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-truck text-secondary me-1" aria-hidden="true"></i>@T["Issued"]</span>
+}
+else
+{
+    <span class="badge ta-badge bg-success-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-warehouse text-success me-1" aria-hidden="true"></i>@T["In stock"]</span>
+}

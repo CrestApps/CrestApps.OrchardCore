@@ -1,0 +1,12 @@
+@{
+    var status = (TimeApprovalStatus)Model.Status;
+    var (icon, text) = status switch
+    {
+        TimeApprovalStatus.Submitted => ("fa-solid fa-hourglass-half text-warning", T["Submitted"]),
+        TimeApprovalStatus.Approved => ("fa-solid fa-check text-success", T["Approved"]),
+        TimeApprovalStatus.Posted => ("fa-solid fa-file-invoice-dollar text-success", T["Posted"]),
+        TimeApprovalStatus.Rejected => ("fa-solid fa-rotate-left text-danger", T["Sent back"]),
+        _ => ("fa-regular fa-circle text-secondary", T["Open"]),
+    };
+}
+<span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@text</span>

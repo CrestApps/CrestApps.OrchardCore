@@ -1,0 +1,22 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ProjectsCreate" title="@T["New project"]">
+        <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @if (ViewData["Template"] is ProjectTemplate template)
+    {
+        <input type="hidden" name="templateId" value="@template.ItemId" />
+        <div class="alert alert-info">@T["The project is made from the template {0}: its phases, tasks, work roles and budget are added when you save.", template.Name]</div>
+    }
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

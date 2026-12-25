@@ -1,0 +1,17 @@
+@model SetTicketEmailAddressEnabledTaskViewModel
+
+<p class="hint">@T["Turns an e-mail address mapping on or off. When off, the address's mail reaches the messaging workspace."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="Mapping" class="ocat-label">@T["Mapping"]</label>
+    <div class="ocat-end">
+        <input asp-for="Mapping" class="form-control code" />
+        <span class="hint">@T["Its id or name, such as IT support. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Enabled" class="ocat-label">@T["Turn on"]</label>
+    <div class="ocat-end">
+        <input asp-for="Enabled" class="form-control code" placeholder="true" />
+        <span class="hint">@T["true to turn it on, false to turn it off. Liquid."]</span>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Projects</RootNamespace>
+    <Title>CrestApps OrchardCore Projects Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for projects: the project record with its phases, budget lines and baselines, the project tasks
+      with their dependencies and milestones, project types and templates, change orders, the scheduler that works out
+      dates, slack and the critical path on a working calendar, the access service that narrows every list to the
+      projects a person may see, and the extension points other modules register: cost sources for actuals, observers
+      and close checks.
+    </Description>
+    <PackageTags>$(PackageTags) Projects ProjectManagement Gantt CriticalPath Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

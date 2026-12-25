@@ -170,6 +170,22 @@ public sealed class ProviderWebhookInbox : IProviderWebhookInbox
         // provider aliases resolve to a single stable identity and share one durable uniqueness constraint.
         var providerName = _providerNameNormalizer.Normalize(delivery.ProviderName);
 
+        // A delivery that says when its event happened must be recent: past the tombstones a replay is no longer
+        // recognised as a duplicate, so it is refused before anything is locked or stored.
+        if (delivery.OccurredUtc is { } occurredUtc && !IsFresh(occurredUtc))
+        {
+            WebhookTelemetry.RecordInboxAccepted(providerName, "stale");
+            _logger.LogWarning(
+                "Refused a delivery of {ProviderName} whose event time {OccurredUtc:O} is outside the inbox's freshness window.",
+                providerName.SanitizeLogValue(),
+                occurredUtc);
+
+            return new ProviderWebhookInboxAcceptanceResult
+            {
+                Status = ProviderWebhookInboxAcceptanceStatus.Stale,
+            };
+        }
+
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
             GetDeliveryLockKey(providerName, delivery.DeliveryId),
             _acceptanceLockTimeout,
@@ -461,6 +477,22 @@ public sealed class ProviderWebhookInbox : IProviderWebhookInbox
         }
 
         return completed;
+    }
+
+    /// <summary>
+    /// Whether an event that happened at <paramref name="occurredUtc"/> is within the freshness window: no older than the
+    /// configured age, which never reaches past the tombstone window, and no further ahead than the clock skew.
+    /// </summary>
+    private bool IsFresh(DateTime occurredUtc)
+    {
+        var now = _clock.UtcNow;
+        var occurred = occurredUtc.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(occurredUtc, DateTimeKind.Utc) : occurredUtc.ToUniversalTime();
+        var maxAgeHours = _options.MaxDeliveryAgeHours > 0 ? _options.MaxDeliveryAgeHours : ProviderWebhookInboxOptions.DefaultMaxDeliveryAgeHours;
+        var tombstoneHours = Math.Max(TombstoneRetentionDays, _options.RetentionDays) * 24;
+        var skewMinutes = _options.MaxClockSkewMinutes > 0 ? _options.MaxClockSkewMinutes : ProviderWebhookInboxOptions.DefaultMaxClockSkewMinutes;
+
+        return occurred >= now.AddHours(-Math.Min(maxAgeHours, tombstoneHours))
+            && occurred <= now.AddMinutes(skewMinutes);
     }
 
     private async Task<int> PurgeExpiredTombstonesAsync(CancellationToken cancellationToken)

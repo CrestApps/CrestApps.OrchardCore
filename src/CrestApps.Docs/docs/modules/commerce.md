@@ -147,11 +147,11 @@ An account page keeps its own breadcrumb and renders the `CommerceAccountPage` s
 @await DisplayAsync(await New.CommerceAccountPage(Title: T["Gift cards"], Content: Model))
 ```
 
-A theme overrides `CommerceAccountPage.cshtml` to change the frame of every account page. Orders, Digital Downloads, Subscriptions, Transactions and Customers add **Orders**, **Downloads**, **Subscriptions**, **Balances and invoices**, **Addresses** and **Account details**.
+A theme overrides `CommerceAccountPage.cshtml` to change the frame of every account page. Orders, Digital Downloads, Subscriptions, Transactions and Customers add **Orders**, **Downloads**, **Subscriptions**, **Balances and invoices**, **Addresses** and **Account details**. With Invoicing on, its **Invoices** takes the place of **Balances and invoices**, and links to the statement.
 
 ### The shared admin list UI
 
-The commerce lists (installment plans, subscriptions, transactions, payments, refunds, coupons and others) share one layout: search in the action bar, filters in the list header, each row's details as badges, and Orchard Core's pager with a page size selector. A module's list can reuse Commerce Foundation's **`commerce-admin-list` script**: a `<select>` with the `data-commerce-list-filter` attribute submits its filter form when it changes, so header filters work without a button. Header selects use the HTML `form` attribute to post with the filter form outside the list. Require it with `<script asp-name="commerce-admin-list" at="Foot"></script>`.
+The commerce lists (installment plans, subscriptions, transactions, payments, refunds, coupons and others) share one layout: search in the action bar, filters in the list header, each row's details as badges, and Orchard Core's pager with a page size selector. A module's list can reuse the Resources module's **`crestapps-admin-list-filters` script** (earlier named `commerce-admin-list`, a name that still works): a `<select>` with the `data-commerce-list-filter` attribute submits its filter form when it changes, so header filters work without a button. Header selects use the HTML `form` attribute to post with the filter form outside the list. Require it with `<script asp-name="crestapps-admin-list-filters" at="Foot"></script>`.
 
 The page size selector is Orchard Core's own `Pager_PageSizeSelector` shape. It appears when **Allow users to change the page size** is on in the pager settings.
 

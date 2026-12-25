@@ -1,0 +1,12 @@
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<MapRmmOrganizationTask>
+
+<header><h4><i class="fa-solid fa-display" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Map RMM Organization"])</h4></header>
+<p class="hint">@T["Maps an organization of an RMM tool to an account, or changes its mapping."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Connection))
+{
+    <p class="small mb-0">@T["Connection: {0}", Model.Activity.Connection]</p>
+}

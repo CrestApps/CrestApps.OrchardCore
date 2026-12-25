@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Locking;
@@ -131,6 +132,16 @@ public sealed partial class DefaultTicketService : ITicketService
     public static RecordRef SubjectOf(string ticketId)
         => new(TicketsConstants.RecordKind, ticketId);
 
+    /// <summary>
+    /// Returns the channel a message of a ticket is shown with on its timeline: the one it came in or went out on, such
+    /// as Email or Portal, and none for what was written on the admin pages (<see cref="TicketsConstants.Channels.Agent"/>),
+    /// as the timeline does for the admin. A requester's message an agent entered then shows its author, not "Agent".
+    /// </summary>
+    /// <param name="channel">The channel of the ticket or the reply.</param>
+    /// <returns>The channel of the timeline entry.</returns>
+    internal static string EntryChannel(string channel)
+        => string.Equals(channel, TicketsConstants.Channels.Agent, StringComparison.OrdinalIgnoreCase) ? null : channel;
+
     /// <inheritdoc/>
     public async Task<TicketResult> CreateAsync(TicketCreateRequest request, CancellationToken cancellationToken = default)
     {
@@ -162,6 +173,11 @@ public sealed partial class DefaultTicketService : ITicketService
             else if (settings.CategoryLeavesOnly && category.HasChildren)
             {
                 errors.Add(S["Choose a more specific category than {0}.", category.Name]);
+            }
+            else if (request.Channel is TicketsConstants.Channels.Portal or TicketsConstants.Channels.WebForm && !category.IsOfferedTo(request.AccountId))
+            {
+                // A category offered to some accounts only is refused to a customer of another one, whatever was posted.
+                errors.Add(S["This category isn't offered to your account."]);
             }
         }
 
@@ -282,7 +298,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = request.RequesterContact?.Name ?? request.RequesterContact?.Email,
                 Body = request.Body?.Trim(),
                 AttachmentIds = [.. request.AttachmentIds],
-                Channel = request.Channel,
+                Channel = EntryChannel(request.Channel),
                 CreatedUtc = now,
             }, cancellationToken);
 
@@ -512,7 +528,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = reply.AuthorName,
                 Body = reply.Body?.Trim(),
                 AttachmentIds = [.. reply.AttachmentIds],
-                Channel = reply.Channel,
+                Channel = EntryChannel(reply.Channel),
                 CreatedUtc = now,
             };
 
@@ -729,6 +745,7 @@ public sealed partial class DefaultTicketService : ITicketService
         {
             var part = ticket.GetOrCreate<TicketPart>();
             var existing = part.Links.FirstOrDefault(link => link.Record == record);
+            var previousKind = existing?.Kind;
             var changes = new List<TimelineFieldChange>();
 
             if (string.IsNullOrEmpty(kind))
@@ -757,11 +774,50 @@ public sealed partial class DefaultTicketService : ITicketService
             }
 
             await SaveAsync(ticket, part, cancellationToken);
+            await MirrorLinkAsync(ticket.ContentItemId, record, previousKind, kind, cancellationToken);
             await AddEventAsync(ticket.ContentItemId, actor ?? TicketActor.Site, null, changes, cancellationToken);
             Enqueue(observer => observer.UpdatedAsync(ticket, changes, cancellationToken));
 
             return new TicketResult { Ticket = ticket };
         }, cancellationToken);
+    }
+
+    // A ticket's links are written to the shared record links too, in the same session (WP01-T02): a link's new kind
+    // replaces its old one, and a removed link goes, unless the linked ticket holds the same link from its side.
+    private async Task MirrorLinkAsync(string ticketId, RecordRef record, string previousKind, string kind, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<IRecordLinkStore>() is not { } links)
+        {
+            return;
+        }
+
+        var ticket = SubjectOf(ticketId);
+
+        if (!string.IsNullOrEmpty(previousKind)
+            && !string.Equals(previousKind, kind, StringComparison.OrdinalIgnoreCase)
+            && await links.FindAsync(ticket, record, previousKind, cancellationToken) is { } previous
+            && !await HoldsSameLinkAsync(record, ticket, previousKind))
+        {
+            await links.RemoveAsync(previous, cancellationToken);
+        }
+
+        if (!string.IsNullOrEmpty(kind))
+        {
+            await links.AddAsync(new RecordLink { From = ticket, To = record, Kind = kind }, cancellationToken);
+        }
+    }
+
+    private async Task<bool> HoldsSameLinkAsync(RecordRef record, RecordRef ticket, string kind)
+    {
+        if (!string.Equals(record.Kind, TicketsConstants.RecordKind, StringComparison.OrdinalIgnoreCase)
+            || await _contentManager.GetAsync(record.Id, VersionOptions.Latest) is not { } other)
+        {
+            return false;
+        }
+
+        var inverse = _serviceProvider.GetService<IOptions<RecordLinkOptions>>()?.Value.InverseOf(kind) ?? kind;
+
+        return other.GetOrCreate<TicketPart>().Links.Any(link => link.Record == ticket && string.Equals(link.Kind, inverse, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc/>
@@ -1535,6 +1591,12 @@ public sealed partial class DefaultTicketService : ITicketService
                 Enqueue(observer => observer.ApprovalRequestedAsync(ticket, next, cancellationToken));
             }
 
+            if (approval.State is TicketApprovalState.Approved or TicketApprovalState.Rejected)
+            {
+                var decided = approval.State;
+                Enqueue(observer => observer.ApprovalDecidedAsync(ticket, decided, cancellationToken));
+            }
+
             return new TicketResult { Ticket = ticket };
         }, cancellationToken);
     }
@@ -1620,6 +1682,34 @@ public sealed partial class DefaultTicketService : ITicketService
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public async Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        var marked = false;
+        var result = await WithLockAsync(ticketId, null, async ticket =>
+        {
+            var part = ticket.GetOrCreate<TicketPart>();
+
+            part.RunKeys ??= [];
+
+            if (part.RunKeys.Contains(key, StringComparer.Ordinal))
+            {
+                return new TicketResult { Ticket = ticket };
+            }
+
+            part.RunKeys.Add(key);
+            ticket.Apply(part);
+            await _contentManager.UpdateAsync(ticket);
+            marked = true;
+
+            return new TicketResult { Ticket = ticket };
+        }, cancellationToken);
+
+        return result.Succeeded && marked;
+    }
+
+    /// <inheritdoc/>
     public Task<TicketResult> EditAsync(string ticketId, Func<ContentItem, Task<bool>> edit, TicketActor actor = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(edit);
@@ -1695,7 +1785,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
                 if (!locked)
                 {
-                    return Refuse(S["Someone else is changing the ticket; try again."]);
+                    return new TicketResult { Errors = [S["Someone else is changing the ticket; try again."].Value], IsBusy = true };
                 }
 
                 lockers.Add(locker);

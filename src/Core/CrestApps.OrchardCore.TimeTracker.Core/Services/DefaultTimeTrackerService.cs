@@ -28,6 +28,9 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
     private readonly IDistributedLock _distributedLock;
     private readonly IEnumerable<ITimeEntryObserver> _observers;
     private readonly IEnumerable<ITimeEntryChargeResolver> _chargeResolvers;
+    private readonly IEnumerable<ITimeEntryDefaultsProvider> _defaultsProviders;
+    private readonly IEnumerable<ITimeEntryLock> _locks;
+    private readonly IEnumerable<ITimeEntryValidator> _validators;
     private readonly IEnumerable<IExternalTimeClock> _externalClocks;
     private readonly IEnumerable<global::OrchardCore.Modules.ILocalClock> _localClocks;
     private readonly IClock _clock;
@@ -46,6 +49,9 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         IDistributedLock distributedLock,
         IEnumerable<ITimeEntryObserver> observers,
         IEnumerable<ITimeEntryChargeResolver> chargeResolvers,
+        IEnumerable<ITimeEntryDefaultsProvider> defaultsProviders,
+        IEnumerable<ITimeEntryLock> locks,
+        IEnumerable<ITimeEntryValidator> validators,
         IEnumerable<IExternalTimeClock> externalClocks,
         IEnumerable<global::OrchardCore.Modules.ILocalClock> localClocks,
         IClock clock,
@@ -59,6 +65,9 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         _distributedLock = distributedLock;
         _observers = observers;
         _chargeResolvers = chargeResolvers;
+        _defaultsProviders = defaultsProviders.OrderBy(provider => provider.Order).ToArray();
+        _locks = locks;
+        _validators = validators;
         _externalClocks = externalClocks;
         _localClocks = localClocks;
         _clock = clock;
@@ -106,6 +115,26 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             return new TimeTrackerResult { Entry = open };
         }
 
+        if (await FindLockAsync(userId, now, now.AddMinutes(1), cancellationToken) is { } locked)
+        {
+            return TimeTrackerResult.Fail(locked);
+        }
+
+        // Checked before the open entry ends, so a refused switch changes nothing.
+        var probe = new TimeEntry
+        {
+            UserId = userId,
+            StageId = stage.ItemId,
+            StartUtc = open?.EndUtc ?? now,
+            Source = source ?? TimeTrackerConstants.Sources.Self,
+            SourceRef = sourceRef,
+        };
+
+        if (await FindInvalidAsync(probe, cancellationToken) is { } invalid)
+        {
+            return TimeTrackerResult.Fail(invalid);
+        }
+
         if (open is not null)
         {
             open.EndUtc = now < open.StartUtc ? open.StartUtc : now;
@@ -125,6 +154,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             CreatedUtc = now,
         };
 
+        await ApplyDefaultsAsync(entry, cancellationToken);
         await ChargeAsync(entry, cancellationToken);
         await _entries.CreateAsync(entry, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
@@ -200,7 +230,14 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         entry.CreatedBy ??= actor;
         entry.CreatedUtc = _clock.UtcNow;
 
+        await ApplyDefaultsAsync(entry, cancellationToken);
+
         var errors = await ValidateAsync(entry, cancellationToken);
+
+        if (errors.Count == 0 && await FindLockAsync(entry.UserId, entry.StartUtc, entry.EndUtc.Value, cancellationToken) is { } locked)
+        {
+            errors.Add(locked);
+        }
 
         if (errors.Count > 0)
         {
@@ -256,11 +293,23 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         entry.CreatedBy ??= actor;
         entry.CreatedUtc = now;
 
+        await ApplyDefaultsAsync(entry, cancellationToken);
+
         var errors = new List<string>();
+
+        if (await FindLockAsync(entry.UserId, entry.StartUtc, entry.EndUtc.Value, cancellationToken) is { } locked)
+        {
+            return TimeTrackerResult.Fail(locked);
+        }
 
         if (await FindStageAsync(entry.StageId, cancellationToken) is null)
         {
             errors.Add(S["Choose a stage that is in use."]);
+        }
+
+        if (await FindInvalidAsync(entry, cancellationToken) is { } invalid)
+        {
+            errors.Add(invalid);
         }
 
         if (entry.EndUtc <= entry.StartUtc)
@@ -339,6 +388,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     Source = other.Source,
                     SourceRef = other.SourceRef,
                     ChargedTo = other.ChargedTo,
+                    WorkRoleId = other.WorkRoleId,
                     Note = other.Note,
                     CreatedBy = actor,
                     CreatedUtc = other.CreatedUtc,
@@ -415,6 +465,17 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             return TimeTrackerResult.Fail(S["An entry that has ended needs its end."]);
         }
 
+        // Neither the time it was nor the time it becomes may be in a locked period.
+        if (await FindLockAsync(entry.UserId, entry.StartUtc, entry.EndUtc ?? _clock.UtcNow, cancellationToken) is { } lockedBefore)
+        {
+            return TimeTrackerResult.Fail(lockedBefore);
+        }
+
+        if (await FindLockAsync(entry.UserId, Trim(startUtc), endUtc ?? _clock.UtcNow, cancellationToken) is { } lockedAfter)
+        {
+            return TimeTrackerResult.Fail(lockedAfter);
+        }
+
         entry.StageId = stageId;
         entry.StartUtc = Trim(startUtc);
         entry.EndUtc = endUtc is null ? null : Trim(endUtc.Value);
@@ -452,6 +513,12 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 return TimeTrackerResult.Fail(S["Time still running can't be billed."]);
             }
 
+            // Submitted time is billed by its approval's posting; billing it by hand too would bill it twice.
+            if (entry.ApprovalState != TimeEntryApprovalState.Open && !string.Equals(entry.BilledInvoiceId, invoiceId, StringComparison.Ordinal))
+            {
+                return TimeTrackerResult.Fail(S["This time is submitted for approval, so it is billed when its period is posted."]);
+            }
+
             if (!string.IsNullOrEmpty(entry.BilledInvoiceId) && !string.Equals(entry.BilledInvoiceId, invoiceId, StringComparison.Ordinal))
             {
                 return TimeTrackerResult.Fail(S["This time is billed on another invoice already."]);
@@ -468,6 +535,57 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         entry.BilledLineId = string.IsNullOrEmpty(invoiceId) ? null : lineId;
 
         await _entries.UpdateAsync(entry, cancellationToken);
+
+        return new TimeTrackerResult { Entry = entry };
+    }
+
+    /// <inheritdoc/>
+    public async Task<TimeTrackerResult> SetWorkRoleAsync(string entryId, string workRoleId, string actor, string reason, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return TimeTrackerResult.Fail(S["Say why the time is changed."]);
+        }
+
+        var found = await FindAsync(entryId, cancellationToken);
+
+        if (found is null)
+        {
+            return TimeTrackerResult.Fail(S["The entry doesn't exist."]);
+        }
+
+        await using var locker = await LockAsync(found.UserId);
+
+        if (locker is null)
+        {
+            return TimeTrackerResult.Fail(S["Someone else is changing this time. Try again."]);
+        }
+
+        var entry = await FindAsync(entryId, cancellationToken);
+        var roleId = string.IsNullOrWhiteSpace(workRoleId) ? null : workRoleId.Trim();
+
+        if (string.Equals(entry.WorkRoleId, roleId, StringComparison.Ordinal))
+        {
+            return new TimeTrackerResult { Entry = entry };
+        }
+
+        if (!string.IsNullOrEmpty(entry.BilledInvoiceId))
+        {
+            return TimeTrackerResult.Fail(S["This time is billed on an invoice, so it can't be changed. Take it off the invoice first."]);
+        }
+
+        if (await FindLockAsync(entry.UserId, entry.StartUtc, entry.EndUtc ?? _clock.UtcNow, cancellationToken) is { } locked)
+        {
+            return TimeTrackerResult.Fail(locked);
+        }
+
+        var before = await DescribeAsync(entry, cancellationToken);
+
+        entry.WorkRoleId = roleId;
+        entry.Changes.Add(new TimeEntryChange { Utc = _clock.UtcNow, By = actor, Reason = reason.Trim(), Before = before });
+        await _entries.UpdateAsync(entry, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+        await NotifyAsync(TimeEntryChangeKind.Edited, entry, before, actor, reason.Trim(), cancellationToken);
 
         return new TimeTrackerResult { Entry = entry };
     }
@@ -495,6 +613,11 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         if (!string.IsNullOrEmpty(entry.BilledInvoiceId))
         {
             return TimeTrackerResult.Fail(S["This time is billed on an invoice, so it can't be removed. Take it off the invoice first."]);
+        }
+
+        if (await FindLockAsync(entry.UserId, entry.StartUtc, entry.EndUtc ?? _clock.UtcNow, cancellationToken) is { } locked)
+        {
+            return TimeTrackerResult.Fail(locked);
         }
 
         var before = await DescribeAsync(entry, cancellationToken);
@@ -550,6 +673,23 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
             var charged = chargedTo.ToString();
 
             search = search.Where(index => index.ChargedTo == charged);
+        }
+
+        if (!string.IsNullOrEmpty(query.WorkRoleId))
+        {
+            var workRoleId = query.WorkRoleId;
+
+            search = search.Where(index => index.WorkRoleId == workRoleId);
+        }
+
+        if (query.ApprovalState is { } approvalState)
+        {
+            var state = approvalState.ToString();
+
+            // Entries indexed before approvals existed have no state: they are open.
+            search = approvalState == TimeEntryApprovalState.Open
+                ? search.Where(index => index.ApprovalState == state || index.ApprovalState == null)
+                : search.Where(index => index.ApprovalState == state);
         }
 
         if (query.FromUtc is { } from)
@@ -741,12 +881,14 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     Source = entry.Source ?? sync.Source ?? TimeTrackerConstants.Sources.Api,
                     SourceRef = entry.SourceRef,
                     ChargedTo = entry.ChargedTo,
+                    WorkRoleId = entry.WorkRoleId,
                     Note = entry.Note,
                     ManagedBy = sync.ManagedBy,
                     CreatedBy = entry.CreatedBy ?? sync.ManagedBy,
                     CreatedUtc = now,
                 };
 
+                await ApplyDefaultsAsync(synced, cancellationToken);
                 originId ??= synced.ItemId;
                 await ChargeAsync(synced, cancellationToken);
                 await _entries.CreateAsync(synced, cancellationToken);
@@ -795,6 +937,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                     Source = other.Source,
                     SourceRef = other.SourceRef,
                     ChargedTo = other.ChargedTo,
+                    WorkRoleId = other.WorkRoleId,
                     Note = other.Note,
                     ManagedBy = other.ManagedBy,
                     CreatedBy = other.CreatedBy,
@@ -884,6 +1027,67 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         }
     }
 
+    /// <summary>
+    /// Fills what a new entry doesn't say, its work role and stage, from the defaults providers: each value from the
+    /// first provider, in order, that has one.
+    /// </summary>
+    /// <param name="entry">The entry being created.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    internal async Task ApplyDefaultsAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var provider in _defaultsProviders)
+        {
+            if (!string.IsNullOrEmpty(entry.WorkRoleId) && !string.IsNullOrEmpty(entry.StageId))
+            {
+                return;
+            }
+
+            if (await provider.GetDefaultsAsync(entry, cancellationToken) is not { } defaults)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrEmpty(entry.WorkRoleId) && !string.IsNullOrEmpty(defaults.WorkRoleId))
+            {
+                entry.WorkRoleId = defaults.WorkRoleId;
+            }
+
+            if (string.IsNullOrEmpty(entry.StageId) && !string.IsNullOrEmpty(defaults.StageId))
+            {
+                entry.StageId = defaults.StageId;
+            }
+        }
+    }
+
+    // Why a person's time in a span may not change, from the first lock that says.
+    // The first reason a validator gives not to keep an entry.
+    private async Task<string> FindInvalidAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var validator in _validators)
+        {
+            if (await validator.ValidateAsync(entry, cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<string> FindLockAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
+    {
+        foreach (var timeLock in _locks)
+        {
+            if (await timeLock.FindLockAsync(userId, startUtc, endUtc > startUtc ? endUtc : startUtc.AddSeconds(1), cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
+    }
+
     private async Task<ExternalTimeClockInfo> ExternalClockAsync(string userId, CancellationToken cancellationToken)
     {
         foreach (var clock in _externalClocks)
@@ -962,6 +1166,11 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         if (entry.StartUtc > _clock.UtcNow.AddMinutes(1))
         {
             errors.Add(S["Time can't be recorded in the future."]);
+        }
+
+        if (await FindInvalidAsync(entry, cancellationToken) is { } invalid)
+        {
+            errors.Add(invalid);
         }
 
         if (errors.Count > 0)

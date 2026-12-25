@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Projects.Drivers
+@model ChangeOrderSummaryViewModel
+
+<span class="small text-body-secondary">
+    @T["{0} h", Math.Round(Model.ChangeOrder.EffortDeltaMinutes / 60m, 2)]
+    @if (Model.ShowAmount)
+    {
+        <text> &middot; @Model.ChangeOrder.AmountDelta.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</text>
+    }
+</span>

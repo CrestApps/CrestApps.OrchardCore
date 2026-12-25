@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AccountingPaymentImportedEvent>
+
+<header><h4><i class="fa-solid fa-file-import" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Accounting Payment Imported"])</h4></header>
+<p class="hint">@T["Starts when a payment recorded in the accounting package is recorded on its invoice. Input: EntryId, Provider, InvoiceId, PaymentId, Reference, Amount and Currency."]</p>

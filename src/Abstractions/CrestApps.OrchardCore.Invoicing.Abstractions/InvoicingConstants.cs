@@ -26,10 +26,21 @@ public static class InvoicingConstants
     public const string EstimateReferenceType = "Estimate";
 
     /// <summary>
-    /// The rate-limit group of the public estimate page and its accept and decline endpoints: each visitor gets a
+    /// The rate-limit group of the public estimate page and its accept, decline and option endpoints: each visitor gets a
     /// number of calls a minute when Orchard Core's Rate Limits feature is on.
     /// </summary>
     public const string EstimatePublicRateLimitGroup = "estimate-public";
+
+    /// <summary>
+    /// The approval types Invoicing registers with Approvals.
+    /// </summary>
+    public static class ApprovalTypes
+    {
+        /// <summary>
+        /// An estimate whose margin or discount crosses a threshold, before it is sent (plan M10).
+        /// </summary>
+        public const string Estimate = "Estimate";
+    }
 
     /// <summary>
     /// The source type of an invoice a recurring plan made.
@@ -302,6 +313,37 @@ public static class InvoicingConstants
         /// A run of a recurring plan failed.
         /// </summary>
         public const string RecurringRunFailed = "recurring-plan.run-failed";
+    }
+
+    /// <summary>
+    /// The names billing review (plan M17) uses.
+    /// </summary>
+    public static class BillingReview
+    {
+        /// <summary>
+        /// The source type of a draft invoice billing review made; its source id is the group's key.
+        /// </summary>
+        public const string InvoiceSourceType = "BillingReview";
+
+        /// <summary>
+        /// The name of the built-in grouping policy that puts all of a customer's items in a currency on one invoice.
+        /// </summary>
+        public const string CombinedPolicy = "Combined";
+
+        /// <summary>
+        /// The name of the built-in grouping policy that invoices the items of each subject (such as a ticket) apart.
+        /// </summary>
+        public const string SubjectPolicy = "Subject";
+
+        /// <summary>
+        /// The recipe step and deployment step of the posting rules.
+        /// </summary>
+        public const string PostingRulesStep = "BillingPostingRules";
+
+        /// <summary>
+        /// The record kind of a billable item, for links, workflows and data sets.
+        /// </summary>
+        public const string BillableItemKind = "BillableItem";
     }
 
     /// <summary>

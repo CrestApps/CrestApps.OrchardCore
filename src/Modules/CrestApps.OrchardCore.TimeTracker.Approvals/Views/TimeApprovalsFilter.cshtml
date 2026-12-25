@@ -1,0 +1,14 @@
+@{
+    var filter = (TimeApprovalsIndexViewModel)Model.ViewModel;
+    var formId = (string)Model.FormId;
+}
+
+<div class="btn-group filter">
+    <select name="status" form="@formId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by status"]" data-dropdown-align-right="auto" aria-label="@T["Status"]" onchange="this.form.submit()">
+        <option value="">@T["Any status"]</option>
+        @foreach (var option in filter.StatusOptions)
+        {
+            <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+        }
+    </select>
+</div>

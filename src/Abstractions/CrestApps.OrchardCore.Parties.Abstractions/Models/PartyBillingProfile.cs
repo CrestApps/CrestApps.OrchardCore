@@ -79,6 +79,12 @@ public sealed class PartyBillingProfile
     public bool LateFeesExempt { get; set; }
 
     /// <summary>
+    /// Gets or sets how the party's billable work is grouped into invoices: the name of an invoice grouping policy, such
+    /// as <c>Agreement</c>, <c>Project</c> or <c>Combined</c>; <see langword="null"/> for the site's default.
+    /// </summary>
+    public string InvoiceGroupingPolicy { get; set; }
+
+    /// <summary>
     /// Gets or sets another party whose saved payment methods may pay what this party owes, when the party keeps none of
     /// its own, such as the user a customer record belongs to. Empty when only the party's own payment methods pay its
     /// debts.

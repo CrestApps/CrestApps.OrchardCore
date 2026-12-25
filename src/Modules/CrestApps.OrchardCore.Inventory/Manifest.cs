@@ -19,7 +19,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Commerce",
     Dependencies =
     [
-        CommerceConstants.Features.Area,
+        CommerceConstants.Features.Foundation,
         ProductConstants.Feature.ModuleId,
         OrchardCoreFeatureIds.Contents,
     ]
@@ -57,5 +57,28 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InventoryConstants.Features.Inventory,
+    ]
+)]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Requisitions,
+    Name = "Purchase Requisitions",
+    Description = "Asks for stock to be bought for a quote, a ticket or a customer, turns the requests into purchase orders by supplier, and delivers what arrives, under Commerce > Requisitions.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.PurchaseOrders,
+    ]
+)]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Tracking,
+    Name = "Serial and Lot Tracking",
+    Description = "Records the serial numbers and lots of stock as it is received, moved between locations and issued, under Commerce > Serial Numbers, and makes serialized units delivered to a customer into assets when Assets is on.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.Inventory,
+        ResourcesConstants.Feature.Area,
     ]
 )]

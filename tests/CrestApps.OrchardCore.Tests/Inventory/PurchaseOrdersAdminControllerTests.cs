@@ -1,8 +1,11 @@
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Inventory;
 using CrestApps.OrchardCore.Inventory.Controllers;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
+using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -16,6 +19,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Inventory;
@@ -33,6 +37,9 @@ public sealed class PurchaseOrdersAdminControllerTests
     private readonly Mock<IPurchaseOrderStore> _orders = new();
     private readonly RecordingNotifier _notifier = new();
     private readonly List<PurchaseOrder> _existing = [];
+    private CurrencyDefinition[] _currencies = [];
+    private string _storeCurrency;
+    private string _documentCurrency;
 
     public PurchaseOrdersAdminControllerTests()
     {
@@ -240,6 +247,36 @@ public sealed class PurchaseOrdersAdminControllerTests
             Lines = [new PurchaseOrderLine { LineId = "line-1", StockItemId = "stock-1", Title = "Filter", Ordered = 5, UnitCost = 2m }],
         };
 
+    /// <summary>
+    /// A new purchase order costs in the site's default currency, not the first one in the list: the currency of new
+    /// documents when Invoicing sets one, else the store's currency, else the first managed currency.
+    /// </summary>
+    [Theory]
+    [InlineData(null, "usd", "USD")]
+    [InlineData("EUR", "USD", "EUR")]
+    [InlineData("JPY", "USD", "USD")]
+    [InlineData(null, null, "CAD")]
+    public async Task Create_StartsInTheSitesDefaultCurrency(string documentCurrency, string storeCurrency, string expected)
+    {
+        // Arrange
+        _currencies =
+        [
+            new CurrencyDefinition { CurrencyCode = "CAD", DisplayName = "Canadian dollar" },
+            new CurrencyDefinition { CurrencyCode = "EUR", DisplayName = "Euro" },
+            new CurrencyDefinition { CurrencyCode = "USD", DisplayName = "US dollar" },
+        ];
+        _documentCurrency = documentCurrency;
+        _storeCurrency = storeCurrency;
+        var controller = CreateController(InventoryPermissions.ManageInventory);
+
+        // Act
+        var result = await controller.Create();
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal(expected, Assert.IsType<PurchaseOrderEditViewModel>(view.Model).Currency);
+    }
+
     private PurchaseOrdersAdminController CreateController(params Permission[] grants)
     {
         var clock = new Mock<IClock>();
@@ -249,7 +286,13 @@ public sealed class PurchaseOrdersAdminControllerTests
         locations.Setup(service => service.GetLocationsAsync()).ReturnsAsync([new InventoryLocation { LocationId = "main", Name = "Main warehouse" }]);
 
         var currencies = new Mock<IProductCurrencyProvider>();
-        currencies.Setup(provider => provider.GetCurrenciesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        currencies.Setup(provider => provider.GetCurrenciesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(_currencies);
+
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = _storeCurrency });
+        site.Setup(value => value.GetOrCreate<InvoicingSettings>()).Returns(new InvoicingSettings { DefaultCurrency = _documentCurrency });
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
         // The services the form and delete actions do not use are passed as null.
         return new PurchaseOrdersAdminController(
@@ -257,7 +300,9 @@ public sealed class PurchaseOrdersAdminControllerTests
             Mock.Of<IStockItemStore>(),
             locations.Object,
             receiver: null,
+            new PurchaseOrderOrdering(_orders.Object, [], clock.Object),
             currencies.Object,
+            siteService.Object,
             new InMemoryNumberSequence(),
             clock.Object,
             TestSecurity.Granting(grants),

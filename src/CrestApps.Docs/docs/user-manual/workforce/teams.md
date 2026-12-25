@@ -46,7 +46,7 @@ Other features add their own cards to the team editor. With Workforce on, the te
 
 ## Add people to a team
 
-People join a team from their own staff record, not from the team. Open **Staff** → **All staff**, edit the person and find the **Teams** card. Each row is one team: choose the **Team** and a **Role** (**Member**, **Lead**, **Scheduler** or **Manager**). The first row is the person's main team. **From** and **Until** are optional dates for when the membership starts and ends, so a move can be entered ahead of time. Save to get more empty rows. The managers and schedulers of a team manage its members, and those of the teams under it, and the team filter of the staff list shows a team together with the teams under it.
+People join a team from their own staff record, not from the team. Open **Staff** → **All staff**, edit the person and find the **Teams** card. Select **Add team** for each team, and choose the **Team** and a **Role** (**Member**, **Lead**, **Scheduler** or **Manager**). The first row is the person's main team. **From** and **Until** are optional dates for when the membership starts and ends, so a move can be entered ahead of time. Select the trash button to take the person out of a team. The managers and schedulers of a team manage its members, and those of the teams under it, and the team filter of the staff list shows a team together with the teams under it.
 
 ## Find a team
 

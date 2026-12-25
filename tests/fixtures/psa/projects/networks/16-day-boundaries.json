@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "description": "Tasks and lags that end exactly at 17:00, one-minute tasks, and tasks that start mid-day.",
+  "cases": [
+    {
+      "id": "day-boundaries",
+      "description": "Finishing at 17:00 stays on that day; the successor starts the next working morning.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-11",
+        "tasks": [
+          {"id": "fri", "minutes": 480},
+          {"id": "mon-am", "minutes": 1, "dependsOn": [{"task": "fri", "type": "FS", "lagMinutes": 0}]},
+          {"id": "one-more", "minutes": 1, "dependsOn": [{"task": "mon-am", "type": "FS", "lagMinutes": 0}]},
+          {"id": "rest-of-day", "minutes": 478, "dependsOn": [{"task": "one-more", "type": "FS", "lagMinutes": 0}]},
+          {"id": "next-morning", "minutes": 240, "dependsOn": [{"task": "rest-of-day", "type": "FS", "lagMinutes": 0}]},
+          {"id": "after-lag", "minutes": 480, "dependsOn": [{"task": "fri", "type": "FS", "lagMinutes": 960}]},
+          {"id": "noon-start", "minutes": 480, "dependsOn": [{"task": "fri", "type": "SS", "lagMinutes": 240}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-16T17:00",
+        "tasks": [
+          {"id": "fri", "start": "2026-12-11", "finish": "2026-12-11", "startLocal": "2026-12-11T09:00", "finishLocal": "2026-12-11T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "mon-am", "start": "2026-12-14", "finish": "2026-12-14", "startLocal": "2026-12-14T09:00", "finishLocal": "2026-12-14T09:01", "totalSlackMinutes": 720, "critical": false, "pinConflict": false},
+          {"id": "one-more", "start": "2026-12-14", "finish": "2026-12-14", "startLocal": "2026-12-14T09:01", "finishLocal": "2026-12-14T09:02", "totalSlackMinutes": 720, "critical": false, "pinConflict": false},
+          {"id": "rest-of-day", "start": "2026-12-14", "finish": "2026-12-14", "startLocal": "2026-12-14T09:02", "finishLocal": "2026-12-14T17:00", "totalSlackMinutes": 720, "critical": false, "pinConflict": false},
+          {"id": "next-morning", "start": "2026-12-15", "finish": "2026-12-15", "startLocal": "2026-12-15T09:00", "finishLocal": "2026-12-15T13:00", "totalSlackMinutes": 720, "critical": false, "pinConflict": false},
+          {"id": "after-lag", "start": "2026-12-16", "finish": "2026-12-16", "startLocal": "2026-12-16T09:00", "finishLocal": "2026-12-16T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "noon-start", "start": "2026-12-11", "finish": "2026-12-14", "startLocal": "2026-12-11T13:00", "finishLocal": "2026-12-14T13:00", "totalSlackMinutes": 1200, "critical": false, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

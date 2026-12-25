@@ -1,0 +1,18 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="WorkRolesEdit" title="@T["Edit {0}", Model.DisplayName]">
+        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate cards"]</breadcrumb-item>
+        <breadcrumb-item id="WorkRoles" action="Index" controller="WorkRoles" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ManageRates.Name">@T["Work roles"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

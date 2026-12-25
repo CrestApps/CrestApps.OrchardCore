@@ -1,0 +1,74 @@
+@model ExpenseCategoryViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Kind" class="ocat-label">@T["Kind"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Kind" asp-items="Model.Kinds" class="form-select"></select>
+        <span class="hint">@T["How an expense of the category is priced."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DailyAllowance">
+    <label asp-for="DailyAllowance" class="ocat-label">@T["Daily allowance"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DailyAllowance" type="number" step="0.01" min="0" class="form-control" />
+        <span class="hint">@T["The amount per day of a per diem category."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MarkupPercent">
+    <label asp-for="MarkupPercent" class="ocat-label">@T["Markup (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MarkupPercent" type="number" step="0.01" min="0" class="form-control" />
+        <span class="hint">@T["Added to the cost when an expense of the category is billed to a customer. An agreement's own expense markup wins over it."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="ReceiptRequiredAbove" class="ocat-label">@T["Receipt needed above"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ReceiptRequiredAbove" type="number" step="0.01" min="0" class="form-control" />
+        <span class="hint">@T["An expense above this amount without a receipt is outside policy. Leave it empty to never need one."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="GlCode" class="ocat-label">@T["Ledger account"]</label>
+    <div class="ocat-limited">
+        <input asp-for="GlCode" class="form-control" />
+        <span class="hint">@T["The account the category posts to, shown in the reimbursement export."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="TaxCategoryCode" class="ocat-label">@T["Tax category"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TaxCategoryCode" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="BillableByDefault" type="checkbox" class="form-check-input" />
+            <label asp-for="BillableByDefault" class="form-check-label">@T["Billable by default"]</label>
+            <span class="hint dashed">@T["New expenses of the category start billable to the customer."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["On"]</label>
+            <span class="hint dashed">@T["A category turned off can't be chosen for new expenses."]</span>
+        </div>
+    </div>
+</div>

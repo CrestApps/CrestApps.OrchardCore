@@ -36,6 +36,8 @@
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Plaid.Abstractions/CrestApps.OrchardCore.Plaid.Abstractions.csproj" />
     <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/CrestApps.OrchardCore.Payroll.Abstractions.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Approvals.Core/CrestApps.OrchardCore.Approvals.Core.csproj" />
+    <ProjectReference Include="../../src/Abstractions/CrestApps.OrchardCore.Boards.Abstractions/CrestApps.OrchardCore.Boards.Abstractions.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Boards.Core/CrestApps.OrchardCore.Boards.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Ach.Core/CrestApps.OrchardCore.Ach.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Banking.Core/CrestApps.OrchardCore.Banking.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Payroll.Core/CrestApps.OrchardCore.Payroll.Core.csproj" />
@@ -119,6 +121,8 @@
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Waivers.Core/CrestApps.OrchardCore.Waivers.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Customers.Core/CrestApps.OrchardCore.Customers.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.AI.Core/CrestApps.OrchardCore.AI.Core.csproj" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.AI.Suggestions.Core/CrestApps.OrchardCore.AI.Suggestions.Core.csproj" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.AI.Suggestions/CrestApps.OrchardCore.AI.Suggestions.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.AI.Chat.Interactions.Core/CrestApps.OrchardCore.AI.Chat.Interactions.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.ContactCenter.Core/CrestApps.OrchardCore.ContactCenter.Core.csproj" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.ContentTransfer.Core/CrestApps.OrchardCore.ContentTransfer.Core.csproj" />
@@ -136,6 +140,7 @@
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/CrestApps.OrchardCore.MailingLists.Mailchimp.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Consent/CrestApps.OrchardCore.Consent.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Approvals/CrestApps.OrchardCore.Approvals.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Boards/CrestApps.OrchardCore.Boards.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Banking/CrestApps.OrchardCore.Banking.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.PayLater/CrestApps.OrchardCore.PayLater.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Payroll/CrestApps.OrchardCore.Payroll.csproj" PrivateAssets="none" />
@@ -195,6 +200,8 @@
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Invoicing.Core/CrestApps.OrchardCore.Invoicing.Core.csproj" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Invoicing/CrestApps.OrchardCore.Invoicing.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.ExchangeRates/CrestApps.OrchardCore.ExchangeRates.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Expenses/CrestApps.OrchardCore.Expenses.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Integrations.Rmm/CrestApps.OrchardCore.Integrations.Rmm.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Reports.OpenXml/CrestApps.OrchardCore.Reports.OpenXml.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Reports.Pdf/CrestApps.OrchardCore.Reports.Pdf.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Pdf.Core/CrestApps.OrchardCore.Pdf.Core.csproj" />
@@ -280,6 +287,20 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Agreements\CrestApps.OrchardCore.Agreements.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Agreements.Invoicing\CrestApps.OrchardCore.Agreements.Invoicing.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Proposals\CrestApps.OrchardCore.Proposals.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Rates\CrestApps.OrchardCore.Rates.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa\CrestApps.OrchardCore.Psa.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa.Analytics\CrestApps.OrchardCore.Psa.Analytics.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa.Portal\CrestApps.OrchardCore.Psa.Portal.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Rates.Core/CrestApps.OrchardCore.Rates.Core.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Projects\CrestApps.OrchardCore.Projects.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Projects.Core\CrestApps.OrchardCore.Projects.Core.csproj" />
+    <ProjectReference Include="..\..\src\Abstractions\CrestApps.OrchardCore.AccountingSync.Abstractions\CrestApps.OrchardCore.AccountingSync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.AccountingSync.Core\CrestApps.OrchardCore.AccountingSync.Core.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.AccountingSync\CrestApps.OrchardCore.AccountingSync.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.AccountingSync.QuickBooksOnline\CrestApps.OrchardCore.AccountingSync.QuickBooksOnline.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.AccountingSync.Xero\CrestApps.OrchardCore.AccountingSync.Xero.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.ResourcePlanning\CrestApps.OrchardCore.ResourcePlanning.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.ResourcePlanning.Core\CrestApps.OrchardCore.ResourcePlanning.Core.csproj" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.BusinessHours\CrestApps.OrchardCore.BusinessHours.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Scheduling\CrestApps.OrchardCore.Scheduling.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Skills\CrestApps.OrchardCore.Skills.csproj" PrivateAssets="none" />
@@ -287,7 +308,10 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Attachments\CrestApps.OrchardCore.Attachments.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Timeline\CrestApps.OrchardCore.Timeline.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.KnowledgeBase\CrestApps.OrchardCore.KnowledgeBase.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Tickets.Assets\CrestApps.OrchardCore.Tickets.Assets.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Tickets.Changes\CrestApps.OrchardCore.Tickets.Changes.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Tickets.ContactCenter\CrestApps.OrchardCore.Tickets.ContactCenter.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Tickets.Email\CrestApps.OrchardCore.Tickets.Email.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Tickets\CrestApps.OrchardCore.Tickets.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Teams\CrestApps.OrchardCore.Teams.csproj" PrivateAssets="none" />
@@ -300,6 +324,7 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Signatures\CrestApps.OrchardCore.Signatures.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Waivers\CrestApps.OrchardCore.Waivers.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.TimeTracker\CrestApps.OrchardCore.TimeTracker.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.TimeTracker.Approvals\CrestApps.OrchardCore.TimeTracker.Approvals.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo\CrestApps.OrchardCore.Geo.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo.AzureMaps\CrestApps.OrchardCore.Geo.AzureMaps.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo.GoogleMaps\CrestApps.OrchardCore.Geo.GoogleMaps.csproj" PrivateAssets="none" />
@@ -317,6 +342,15 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    The PSA reference data generator (plan section 23) lives in the Benchmarks project. Its sources are compiled in here
+    too, so Psa/PsaReferenceDataGeneratorTests runs with the unit tests without referencing the benchmark executable
+    and BenchmarkDotNet.
+  -->
+  <ItemGroup>
+    <Compile Include="..\CrestApps.OrchardCore.Benchmarks\Psa\ReferenceData\*.cs" Link="Psa\ReferenceData\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

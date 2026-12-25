@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BookAllocationTask>
+
+<header><h4><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Book Allocation"])</h4></header>
+<p class="hint">@T["Books hours of a person or a work role for a piece of work; confirmed hours over capacity need a reason."]</p>

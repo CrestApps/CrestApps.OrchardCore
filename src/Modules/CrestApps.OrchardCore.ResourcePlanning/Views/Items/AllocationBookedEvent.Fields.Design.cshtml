@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AllocationBookedEvent>
+
+<header><h4><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Allocation Booked"])</h4></header>
+<p class="hint">@T["Starts when hours are booked. Input: AllocationId, StaffMemberId, WorkRoleId, WorkItem, Kind, Status, StartDate, EndDate, MinutesPerDay and TotalMinutes."]</p>

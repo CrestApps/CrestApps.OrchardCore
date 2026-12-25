@@ -1,0 +1,35 @@
+@using CrestApps.OrchardCore.WorkQueues
+@model AccountingSyncEntryRowViewModel
+
+@{
+    var entry = Model.Entry;
+}
+
+@switch (entry.Status)
+{
+    case LeasedWorkItemStatus.Completed:
+        <span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i>@T["Done"]</span>
+        break;
+    case LeasedWorkItemStatus.DeadLettered:
+        <span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="fa-solid fa-triangle-exclamation text-danger me-1" aria-hidden="true"></i>@T["Failed"]</span>
+        break;
+    case LeasedWorkItemStatus.Claimed:
+        <span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="fa-solid fa-spinner text-info me-1" aria-hidden="true"></i>@T["Sending"]</span>
+        break;
+    default:
+        <span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="fa-solid fa-hourglass-half text-warning me-1" aria-hidden="true"></i>@(entry.AttemptCount > 0 || !string.IsNullOrEmpty(entry.LastError) ? T["Waiting to retry"] : T["Queued"])</span>
+        break;
+}
+<span class="badge ta-badge fw-normal" title="@T["Accounting package"]"><i class="fa-solid fa-book text-secondary me-1" aria-hidden="true"></i>@Model.ProviderDisplayName</span>
+@if (!string.IsNullOrEmpty(entry.ExternalNumber ?? entry.ExternalId))
+{
+    <span class="badge ta-badge fw-normal" title="@T["Record in the accounting package"]"><i class="fa-solid fa-arrow-up-right-from-square text-secondary me-1" aria-hidden="true"></i>@(entry.ExternalNumber ?? entry.ExternalId)</span>
+}
+@if (Model.ShowAmount && entry.Amount is { } amount)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Amount"]"><i class="fa-solid fa-coins text-secondary me-1" aria-hidden="true"></i>@CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, entry.Currency) @entry.Currency</span>
+}
+@if (entry.AttemptCount > 0)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Attempts"]"><i class="fa-solid fa-rotate text-secondary me-1" aria-hidden="true"></i>@entry.AttemptCount</span>
+}

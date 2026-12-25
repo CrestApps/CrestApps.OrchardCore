@@ -26,7 +26,7 @@ When it is done:
 | You need | Who sets it up |
 | --- | --- |
 | A phone provider and at least one number to call from | Your administrator; see [Phone and SMS setup](../telephony-settings.md) |
-| The features **Omnichannel Management**, **Contact Center Outbound Dialer** (preview dialing), **Contact Center Paced Dialing** (power, progressive and predictive), **Contact Center Agents**, **Contact Center Agent Entitlements**, **Telephony Soft Phone Extension**, **Content Transfer** (to import lists) and **Reports** | Your administrator, in **Tools** → **Features** |
+| The features **Omnichannel Management**, **Contact Center Outbound Dialer** (preview dialing), **Contact Center Paced Dialing** (power, progressive and predictive), **Contact center agents**, **Contact center agent entitlements**, **Telephony Soft Phone Extension**, **Content transfer** (to import lists) and **Reports** | Your administrator, in **Tools** → **Features** |
 | A manager role with Manage subject flows, Manage dispositions, Manage campaigns, Manage the Contact Center dialer, Manage Contact Center agents and Manage activity batches | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
 | The **Agent** role, plus **Use the telephony soft phone**, for the callers | Your administrator |
 
@@ -73,4 +73,4 @@ When it is done:
 - Tick **Prevent duplicate activity with the same subject** on the load so contacts who already have an open activity are not loaded twice.
 - A call outside the calling window is not dropped; it is tried again in a later cycle.
 - To text the customers you could not reach, use a workflow on the **Dialer attempt completed** event. See [Contact Center workflows](../workflows.md).
-- Without the **Contact Center Agent Entitlements** feature, any agent may sign in to any campaign.
+- Without the **Contact center agent entitlements** feature, any agent may sign in to any campaign.

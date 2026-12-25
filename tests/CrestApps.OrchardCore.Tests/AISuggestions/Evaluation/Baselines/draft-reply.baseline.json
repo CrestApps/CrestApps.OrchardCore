@@ -1,0 +1,14 @@
+{
+  "set": "draft-reply",
+  "model": "deterministic-fake",
+  "templates": [
+    "tickets-draft-reply"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "citationRecall": 0.5556,
+    "factRecall": 0.6154,
+    "languageMatch": 1
+  }
+}

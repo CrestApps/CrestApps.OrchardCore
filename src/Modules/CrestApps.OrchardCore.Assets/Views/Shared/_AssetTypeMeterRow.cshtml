@@ -1,0 +1,19 @@
+@model MeterRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="text" name="@(name)Name" value="@Model.Row.Name" class="form-control form-control-sm" aria-label="@T["Meter name"]" />
+    </td>
+    <td><input type="text" name="@(name)Unit" value="@Model.Row.Unit" class="form-control form-control-sm" aria-label="@T["Unit"]" /></td>
+    <td>
+        <input type="checkbox" name="@(name)Cumulative" value="true" checked="@Model.Row.Cumulative" class="form-check-input" aria-label="@T["Only goes up"]" />
+        <input type="hidden" name="@(name)Cumulative" value="false" />
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

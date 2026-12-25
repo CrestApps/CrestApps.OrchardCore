@@ -167,11 +167,32 @@ public static class EmailServerConnection
     /// <param name="port">The port to connect to.</param>
     /// <param name="secretProtector">The protector the password is read with.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public static Task ConnectAsync(
+        IMailService client,
+        EmailServerSettings server,
+        int port,
+        IEmailSecretProtector secretProtector,
+        CancellationToken cancellationToken)
+        => ConnectAsync(client, server, port, secretProtector, oauthSignIn: null, cancellationToken);
+
+    /// <summary>
+    /// Connects a client and signs it in: with an OAuth access token (XOAUTH2) when one is given, otherwise with the
+    /// stored password when the server settings name a user.
+    /// </summary>
+    /// <param name="client">The MailKit client.</param>
+    /// <param name="server">The server settings.</param>
+    /// <param name="port">The port to connect to.</param>
+    /// <param name="secretProtector">The protector the password is read with.</param>
+    /// <param name="oauthSignIn">The mailbox and the access token to sign in with (XOAUTH2), or <see langword="null"/> to
+    /// sign in with the password.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task.</returns>
     public static async Task ConnectAsync(
         IMailService client,
         EmailServerSettings server,
         int port,
         IEmailSecretProtector secretProtector,
+        EmailOAuthServerSignIn oauthSignIn,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -179,6 +200,26 @@ public static class EmailServerConnection
         ArgumentNullException.ThrowIfNull(secretProtector);
 
         client.Timeout = TimeoutMilliseconds;
+
+        if (oauthSignIn is not null)
+        {
+            // The token is asked for before connecting, so a sign-in that stopped working never contacts the server.
+            var accessToken = await oauthSignIn.GetAccessTokenAsync(cancellationToken);
+
+            await client.ConnectAsync(server.Host.Trim(), port, ToSocketOptions(server.Security), cancellationToken);
+
+            // A bearer token is a password for the next hour: it is never sent over a connection that is not secure.
+            if (!client.IsSecure)
+            {
+                await client.DisconnectAsync(true, cancellationToken);
+
+                throw new EmailConnectionNotSecureException(server.Host.Trim());
+            }
+
+            await client.AuthenticateAsync(new SaslMechanismOAuth2(oauthSignIn.UserName, accessToken), cancellationToken);
+
+            return;
+        }
 
         var signsIn = !string.IsNullOrWhiteSpace(server.UserName);
 
@@ -214,5 +255,43 @@ public static class EmailServerConnection
 
             await client.AuthenticateAsync(server.UserName.Trim(), password, cancellationToken);
         }
+    }
+}
+
+/// <summary>
+/// How a mail server connection signs in with OAuth (XOAUTH2): the mailbox and where its access token comes from.
+/// </summary>
+/// <param name="UserName">The mailbox to sign in as.</param>
+/// <param name="GetAccessTokenAsync">Gets the access token.</param>
+public sealed record EmailOAuthServerSignIn(string UserName, Func<CancellationToken, Task<string>> GetAccessTokenAsync)
+{
+    /// <summary>
+    /// Makes the OAuth sign-in of one of an address's mail servers, when the address signs in with OAuth for it.
+    /// </summary>
+    /// <param name="settings">The address's email settings.</param>
+    /// <param name="server">The server settings, whose user name names the mailbox when set.</param>
+    /// <param name="resource">Which server: <see cref="OAuth.EmailOAuthResource.Imap"/> or <see cref="OAuth.EmailOAuthResource.Smtp"/>.</param>
+    /// <param name="tokens">The OAuth token services, empty when the OAuth feature is off.</param>
+    /// <returns>The sign-in, or <see langword="null"/> to sign in with the password.</returns>
+    public static EmailOAuthServerSignIn For(EmailAddressSettings settings, EmailServerSettings server, OAuth.EmailOAuthResource resource, IEnumerable<OAuth.IEmailOAuthTokenService> tokens)
+    {
+        var connection = settings?.OAuth;
+        var service = tokens?.FirstOrDefault();
+
+        if (connection is not { IsConnected: true } || service is null)
+        {
+            return null;
+        }
+
+        var used = resource == OAuth.EmailOAuthResource.Smtp ? connection.UseForSmtp : connection.UseForImap;
+
+        if (!used)
+        {
+            return null;
+        }
+
+        var userName = !string.IsNullOrWhiteSpace(server?.UserName) ? server.UserName.Trim() : connection.Account;
+
+        return new EmailOAuthServerSignIn(userName, cancellationToken => service.GetAccessTokenAsync(connection, resource, cancellationToken));
     }
 }

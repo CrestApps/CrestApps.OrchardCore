@@ -89,8 +89,9 @@ internal sealed class InventoryMigrations : DataMigration
 
         await CreateReportIndexAsync();
         await CreateStockLocationsAsync();
+        await AddReservationDemandAsync();
 
-        return 3;
+        return 4;
     }
 
     /// <summary>
@@ -129,6 +130,29 @@ internal sealed class InventoryMigrations : DataMigration
         });
 
         return 3;
+    }
+
+    /// <summary>
+    /// Adds the demand a hold is for, so stock can be held for a purchase requisition as well as an order.
+    /// </summary>
+    /// <returns>The migration version.</returns>
+    // PSA lane wp12
+    public async Task<int> UpdateFrom3Async()
+    {
+        await AddReservationDemandAsync();
+
+        return 4;
+    }
+
+    private async Task AddReservationDemandAsync()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<StockReservationIndex>(table => table
+            .AddColumn<string>("Demand", column => column.Nullable().WithLength(255)),
+            collection: InventoryConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<StockReservationIndex>(table => table
+            .CreateIndex("IDX_StockReservationIndex_Demand", "Demand", "Status"),
+            collection: InventoryConstants.CollectionName);
     }
 
     private async Task CreateStockLocationsAsync()

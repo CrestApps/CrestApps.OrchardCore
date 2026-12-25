@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "description": "Finish-to-finish dependencies with positive and negative lag.",
+  "cases": [
+    {
+      "id": "ff-positive-lag",
+      "description": "b must finish 120 working minutes after a finishes, so it starts mid-day.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FF", "lagMinutes": 120}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-09T11:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T11:00", "finishLocal": "2026-12-09T11:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "ff-negative-lag",
+      "description": "b may finish 240 working minutes before a finishes; c follows b.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [{"id": "a", "minutes": 1200}, {"id": "b", "minutes": 360, "dependsOn": [{"task": "a", "type": "FF", "lagMinutes": -240}]}, {"id": "c", "minutes": 600, "dependsOn": [{"task": "b", "type": "FS", "lagMinutes": 0}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-10T11:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-09", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T11:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "c", "start": "2026-12-09", "finish": "2026-12-10", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-10T11:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "ff-longer-successor-clamped",
+      "description": "A successor longer than its FF predecessor is held at the project start and finishes later than the link requires.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480}, {"id": "b", "minutes": 1440, "dependsOn": [{"task": "a", "type": "FF", "lagMinutes": 0}]}, {"id": "c", "minutes": 2400}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-11T17:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-07", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-07T17:00", "totalSlackMinutes": 1920, "critical": false, "pinConflict": false},
+          {"id": "b", "start": "2026-12-07", "finish": "2026-12-09", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 960, "critical": false, "pinConflict": false},
+          {"id": "c", "start": "2026-12-07", "finish": "2026-12-11", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-11T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,18 @@
 [
   {
     "action": "vite",
+    "name": "board.js",
+    "source": "Assets/js/board.js",
+    "dest": "wwwroot/scripts/board.js"
+  },
+  {
+    "action": "vite",
+    "name": "board.css",
+    "source": "Assets/css/board.css",
+    "dest": "wwwroot/styles/board.css"
+  },
+  {
+    "action": "vite",
     "name": "date-range-picker.js",
     "source": "Assets/js/date-range-picker.js",
     "dest": "wwwroot/scripts/date-range-picker.js"
@@ -435,5 +447,11 @@
     "name": "crestapps-map.js",
     "source": "Assets/js/crestapps-map.js",
     "dest": "wwwroot/scripts/crestapps-map.js"
+  },
+  {
+    "action": "vite",
+    "name": "admin-list-filters.js",
+    "source": "Assets/js/admin-list-filters.js",
+    "dest": "wwwroot/scripts/admin-list-filters.js"
   }
 ]

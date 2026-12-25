@@ -115,6 +115,7 @@ jobs:
                 'tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.Psa.IntegrationTests/CrestApps.OrchardCore.Psa.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
@@ -229,6 +230,13 @@ jobs:
       if: matrix.suite == 'integration'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj
+    # The PSA suite gives every test fresh tenants with the features it needs and checks what only a real database
+    # shows: stores, locks, migrations with dual-read and verification, recipe round-trips, and that two tenants never
+    # see each other's records. It runs on SQLite here; the PSA SQL Server job below runs it again on SQL Server.
+    - name: PSA integration tests
+      if: matrix.suite == 'integration'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Psa.IntegrationTests/CrestApps.OrchardCore.Psa.IntegrationTests.csproj
     # The Surveys suite runs one real tenant with Surveys on and checks over HTTP that a survey is designed,
     # published and answered on its public link, that a quiz is graded, and that a recipe moves surveys.
     - name: Surveys integration tests
@@ -334,6 +342,43 @@ jobs:
         name: site-browser-screenshots
         path: playwright-artifacts
         if-no-files-found: ignore
+
+  # The PSA integration suite again, on SQL Server: every tenant gets its own table prefix in one database the suite
+  # creates and drops, as a multi-tenant SQL Server site does, so a query that reaches past its tenant shows here. No
+  # other workflow provisions SQL Server, and GitHub Actions only offers service containers on Linux runners, so it runs
+  # on Ubuntu, on pushes only (main and release branches). It builds only its own project.
+  psa-sqlserver:
+    name: PSA integration tests (SQL Server)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        ports:
+          - 1433:1433
+        env:
+          ACCEPT_EULA: Y
+          # A throwaway container that lives for this job only.
+          MSSQL_SA_PASSWORD: Psa-Tests-2026!
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Psa-Tests-2026!' -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PSA_SQLSERVER_CONNECTION: Server=localhost,1433;User Id=sa;Password=Psa-Tests-2026!;TrustServerCertificate=True;Encrypt=False
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          11.0.x
+    - name: Cache NuGet packages
+      uses: ./.github/actions/cache-nuget-packages
+    - name: PSA integration tests (SQL Server)
+      run: |
+        dotnet test -c Release /p:RunAnalyzers=false ./tests/CrestApps.OrchardCore.Psa.IntegrationTests/CrestApps.OrchardCore.Psa.IntegrationTests.csproj
 
   # The distributed suite runs several Contact Center nodes against one Redis, and the migration and query plan gates
   # against PostgreSQL. GitHub Actions only offers service containers on Linux runners, so it runs on Ubuntu only, when

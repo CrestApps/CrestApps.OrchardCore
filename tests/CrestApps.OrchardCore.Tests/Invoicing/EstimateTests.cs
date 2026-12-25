@@ -536,6 +536,52 @@ public sealed class EstimateTests
     }
 
     [Fact]
+    public async Task TheDocument_ShowsWhatEachSectionComesTo_InTheEstimatesCurrency()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness, await CreateAsync(harness, draft =>
+        {
+            draft.Lines.Clear();
+            draft.Lines.Add(new DocumentLine { Id = "s1", Kind = DocumentLineKind.Section, Name = "Labor" });
+            draft.Lines.Add(new DocumentLine { Id = "l1", Name = "Network setup", Quantity = 10m, UnitPrice = 150m });
+            draft.Lines.Add(new DocumentLine { Id = "s2", Kind = DocumentLineKind.Section, Name = "Hardware" });
+            draft.Lines.Add(new DocumentLine { Id = "l2", Name = "Firewall", Quantity = 1m, UnitPrice = 1200m });
+        }));
+
+        // Act
+        var (document, labor, hardware) = await harness.InScopeAsync(async services =>
+        {
+            var money = services.GetRequiredService<CrestApps.OrchardCore.Payments.IMoneyFormatter>();
+
+            return (await services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, TestContext.Current.CancellationToken), money.Format(1500m, "USD"), money.Format(1200m, "USD"));
+        });
+
+        // Assert
+        var subtotals = document.Rows.Where(row => row.Kind == BusinessDocumentRowKind.Subtotal).ToList();
+        Assert.Equal(["Labor subtotal", "Hardware subtotal"], subtotals.Select(row => row.Cells["description"]));
+        Assert.Equal([labor, hardware], subtotals.Select(row => row.Cells["amount"]));
+        Assert.Equal(BusinessDocumentRowKind.Subtotal, document.Rows[2].Kind);
+        Assert.Contains(document.Fields, field => field.Label == "Currency" && field.Value == "USD");
+    }
+
+    [Fact]
+    public async Task TheDocument_LeavesOutAnEmptyCurrency()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await CreateAsync(harness);
+        estimate.Currency = null;
+
+        // Act
+        var document = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.DoesNotContain(document.Fields, field => field.Label == "Currency");
+        Assert.DoesNotContain(document.Rows, row => row.Kind == BusinessDocumentRowKind.Subtotal);
+    }
+
+    [Fact]
     public async Task ASentEstimate_ImportsWithItsNumber_AndASecondImportKeepsIt()
     {
         // Arrange

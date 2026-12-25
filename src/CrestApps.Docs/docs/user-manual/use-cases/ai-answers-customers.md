@@ -46,7 +46,7 @@ When it is done:
 5. **Staff the hand-off queue.** Make sure agents work the handoff queue: calls ring an agent in the queue, and texts appear in the messaging workspace. See [Queues](../queues.md) and [Messaging workspace](../messaging.md).
 6. **Point the number at the AI.** Under **Interaction center** → **Management** → **Inbound entry points**, edit the number's **Voice calls** or **Text messages** entry point. On **Routing**, set **Route to** to **AI voice agent** (calls) or **AI agent** (texts), and pick the profile under **AI agent**. Pick a business hours calendar if the AI should only answer at certain times. See [Inbound entry points and IVR menus](../entry-points-and-ivr.md) and [Automated AI SMS and voice](../automated-ai.md).
 7. **Or let the AI reach out.** To have the AI start the conversations instead, create an **Automatic** activity load with the profile, the channel and the number, and load it. Add a cadence to follow up on silence. See [Automated AI SMS and voice](../automated-ai.md) and [Follow up automatically](automatic-follow-ups.md).
-8. **Review.** Open a contact's **List activities** and click **Review AI conversation** on a completed AI activity to read the transcript. The **AI handoff & containment** report shows how often the AI handed a conversation to a person. See [Automated AI SMS and voice](../automated-ai.md) and [Reports](../reports.md).
+8. **Review.** Open a contact's **List activities** and click **Review AI conversation** on a completed AI activity to read the transcript. The **AI handoff and containment** report shows how often the AI handed a conversation to a person. See [Automated AI SMS and voice](../automated-ai.md) and [Reports](../reports.md).
 
 ## Check that it works
 

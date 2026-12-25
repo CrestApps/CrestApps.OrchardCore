@@ -206,6 +206,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
 
         var now = services.GetRequiredService<IClock>().UtcNow;
         var isNew = order is null;
+        var terms = isNew ? null : PurchaseOrderTerms.Of(order);
 
         order ??= new PurchaseOrder
         {
@@ -239,7 +240,35 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             }
         }
 
+        var before = isNew ? new Dictionary<string, (int Ordered, decimal UnitCost)>() : SupplierPricing.Snapshot(order);
+
         await ApplyLinesAsync(order, lines, items, cancellationToken);
+
+        // An item added without a cost starts at the supplier's price, as on the page.
+        if (services.GetService<ISupplierPriceService>() is { } prices)
+        {
+            await prices.PriceOrderAsync(order, before, cancellationToken);
+        }
+
+        // An ordered order is ordered on its supplier, currency and costs: changing them asks again, and goes back for
+        // approval when a policy wants one, as the page does.
+        var outcome = isNew
+            ? PurchaseOrderOrderingOutcome.Unchanged
+            : await services.GetRequiredService<PurchaseOrderOrdering>().TermsChangedAsync(order, terms, caller, cancellationToken);
+
+        if (outcome == PurchaseOrderOrderingOutcome.RefusedWhilePending)
+        {
+            MarkSessionClosed(services);
+
+            return $"Nothing was changed: purchase order {order.Number} is waiting for approval, so its supplier, currency and costs can't change until it's decided.";
+        }
+
+        if (outcome == PurchaseOrderOrderingOutcome.RefusedAfterReceipt)
+        {
+            MarkSessionClosed(services);
+
+            return $"Nothing was changed: the change to purchase order {order.Number} needs an approval, but stock has already arrived for it. Cancel the rest and start another purchase order instead.";
+        }
 
         order.ModifiedUtc = now;
 
@@ -260,7 +289,9 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
                 ? startedWithLowStock > 0
                     ? $"Purchase order {order.Number} started as a draft with the {startedWithLowStock} items that are low on stock. Check the quantities, then mark it ordered."
                     : $"Purchase order {order.Number} started as a draft. Nothing was sent to the supplier."
-                : $"Purchase order {order.Number} saved. Nothing was sent to the supplier.",
+                : outcome == PurchaseOrderOrderingOutcome.PendingApproval
+                    ? $"Purchase order {order.Number} saved. It changed after it was ordered, so it waits for approval again and is ordered once approved. Nothing was sent to the supplier."
+                    : $"Purchase order {order.Number} saved. Nothing was sent to the supplier.",
         });
     }
 

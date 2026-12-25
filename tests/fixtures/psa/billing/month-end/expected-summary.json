@@ -1,0 +1,113 @@
+{
+ "schemaVersion": 1,
+ "description": "Expected counts and totals of the December 2026 month-end run (input.json). Computed by compute_month_end.py; see README.md.",
+ "cases": [
+  {
+   "id": "month-end-2026-12",
+   "description": "Billable items generated, posted and deferred by the cut-off.",
+   "timeZone": "America/New_York",
+   "input": {
+    "see": "input.json"
+   },
+   "expected": {
+    "billableItems": 249,
+    "posted": 202,
+    "deferred": 47,
+    "deferredSources": [
+     "Expense:x06",
+     "Expense:x20",
+     "Milestone:agr-fp/ms-3",
+     "TimeEntry:e349",
+     "TimeEntry:e350",
+     "TimeEntry:e351",
+     "TimeEntry:e352",
+     "TimeEntry:e353",
+     "TimeEntry:e355",
+     "TimeEntry:e356",
+     "TimeEntry:e357",
+     "TimeEntry:e358",
+     "TimeEntry:e359",
+     "TimeEntry:e361",
+     "TimeEntry:e362",
+     "TimeEntry:e363",
+     "TimeEntry:e364",
+     "TimeEntry:e365",
+     "TimeEntry:e367",
+     "TimeEntry:e368",
+     "TimeEntry:e369",
+     "TimeEntry:e370",
+     "TimeEntry:e371",
+     "TimeEntry:e373",
+     "TimeEntry:e375",
+     "TimeEntry:e376",
+     "TimeEntry:e377",
+     "TimeEntry:e378",
+     "TimeEntry:e380",
+     "TimeEntry:e381",
+     "TimeEntry:e384",
+     "TimeEntry:e385",
+     "TimeEntry:e386",
+     "TimeEntry:e387",
+     "TimeEntry:e388",
+     "TimeEntry:e389",
+     "TimeEntry:e390",
+     "TimeEntry:e391",
+     "TimeEntry:e392",
+     "TimeEntry:e393",
+     "TimeEntry:e394",
+     "TimeEntry:e395",
+     "TimeEntry:e396",
+     "TimeEntry:e397",
+     "TimeEntry:e398",
+     "TimeEntry:e399",
+     "TimeEntry:e400"
+    ],
+    "invoices": 7,
+    "linesPosted": 202,
+    "byKind": {
+     "Addition": {
+      "items": 3,
+      "posted": 3,
+      "deferred": 0
+     },
+     "Milestone": {
+      "items": 2,
+      "posted": 1,
+      "deferred": 1
+     },
+     "Time": {
+      "items": 229,
+      "posted": 185,
+      "deferred": 44
+     },
+     "Expense": {
+      "items": 15,
+      "posted": 13,
+      "deferred": 2
+     }
+    },
+    "postedTotalsByCurrency": {
+     "CAD": "44994.30",
+     "USD": "62500.92"
+    },
+    "deferredTotalsByCurrency": {
+     "CAD": "6616.25",
+     "USD": "13567.49"
+    },
+    "timeEntries": {
+     "entriesTotal": 400,
+     "nonBillableStageEntries": 71,
+     "fixedPriceEntries": 17,
+     "fullyCoveredEntries": 83,
+     "partlyCoveredEntries": 3,
+     "billedInFullEntries": 226
+    },
+    "entitlementLeftAfterRun": {
+     "agr-block": "0",
+     "agr-msp": "0",
+     "agr-ret": "0.00"
+    }
+   }
+  }
+ ]
+}

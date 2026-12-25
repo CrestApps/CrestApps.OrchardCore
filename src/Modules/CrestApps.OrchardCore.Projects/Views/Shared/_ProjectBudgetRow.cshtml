@@ -1,0 +1,55 @@
+@model ProjectBudgetRowEditor
+@using System.Globalization
+
+@*
+    One line of a project's or a template's Budget card. The card draws the saved rows with it, and the add button's
+    template with the key __KEY__. A line without hours, an amount or a description is left out when saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+@if (!string.IsNullOrEmpty(row.ChangeOrderId))
+{
+    // A change order's line belongs to the change order: it is shown here and kept as stored when the form is saved.
+    <tr>
+        <td>@(Model.Editor.Phases.FirstOrDefault(phase => phase.Value == row.PhaseId)?.Text ?? T["Whole project"].Value)</td>
+        <td>@(row.Category switch { ProjectCostCategory.Labor => T["Labor"], ProjectCostCategory.Expense => T["Expenses"], ProjectCostCategory.Material => T["Materials"], _ => T["Other"] })</td>
+        <td>@row.Description <span class="hint d-block">@T["Added by a change order; change it with another change order."]</span></td>
+        <td>@row.Hours.ToString(CultureInfo.CurrentCulture)</td>
+        <td>@row.Amount.ToString(CultureInfo.CurrentCulture)</td>
+        <td></td>
+    </tr>
+    return;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="hidden" name="@(name)Id" value="@row.Id" />
+        <select name="@(name)PhaseId" class="form-select form-select-sm" aria-label="@T["Phase"]">
+            <option value="">@T["Whole project"]</option>
+            @foreach (var phase in Model.Editor.Phases)
+            {
+                <option value="@phase.Value" selected="@(phase.Value == row.PhaseId)">@phase.Text</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)Category" class="form-select form-select-sm" aria-label="@T["Category"]">
+            <option value="@ProjectCostCategory.Labor" selected="@(row.Category == ProjectCostCategory.Labor)">@T["Labor"]</option>
+            <option value="@ProjectCostCategory.Expense" selected="@(row.Category == ProjectCostCategory.Expense)">@T["Expenses"]</option>
+            <option value="@ProjectCostCategory.Material" selected="@(row.Category == ProjectCostCategory.Material)">@T["Materials"]</option>
+            <option value="@ProjectCostCategory.Other" selected="@(row.Category == ProjectCostCategory.Other)">@T["Other"]</option>
+        </select>
+    </td>
+    <td>
+        <input name="@(name)Description" value="@row.Description" class="form-control form-control-sm" aria-label="@T["Description"]" />
+    </td>
+    <td><input name="@(name)Hours" value="@row.Hours.ToString(CultureInfo.InvariantCulture)" type="number" step="0.25" class="form-control form-control-sm" aria-label="@T["Hours"]" /></td>
+    <td><input name="@(name)Amount" value="@row.Amount.ToString(CultureInfo.InvariantCulture)" type="number" step="0.01" class="form-control form-control-sm" aria-label="@T["Amount"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

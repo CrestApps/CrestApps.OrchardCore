@@ -150,6 +150,18 @@ public class ValidationOwnershipArchitectureTests
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailAddressSettingsDisplayDriver.cs",
             "nameof(model.ImapPassword)",
             "Only the editor has a password box left blank to keep the stored IMAP password, so only the editor can drop it when the server changes and ask for it again; a recipe carries the password itself."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
+            "nameof(model.AppliesTo)",
+            "What a rate card applies to is chosen in the editor as one encoded list value; a recipe carries the scope kind and the scope, which the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
+            "nameof(model.DefaultRate)",
+            "The default rate is typed as text and read in the user's culture or with a dot; a recipe carries the number, whose range the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
+            "nameof(grid.Cells)",
+            "The grid's rates and multipliers are typed as text and read in the user's culture or with a dot; a recipe carries the lines' numbers, which the handler checks."),
     ];
 
     private static readonly Regex _typeNameRegex = new(

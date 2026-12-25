@@ -73,6 +73,13 @@ internal sealed class TicketCategoryService : ITicketCategoryService
                 ServiceLevelPolicyId = Pick(own?.ServiceLevelPolicyId, parent?.ServiceLevelPolicyId),
                 CustomersCanChoose = own?.HiddenFromCustomers != true && (parent?.CustomersCanChoose ?? true),
                 CustomerDescription = own?.CustomerDescription,
+
+                // The catalog values (decision D-14): each taken from the category above when the category leaves it empty.
+                ApprovalSteps = own?.ApprovalSteps is { Count: > 0 } steps ? steps : parent?.ApprovalSteps ?? [],
+                ApprovalWaitingStatusId = own?.ApprovalSteps is { Count: > 0 } ? own.ApprovalWaitingStatusId : parent?.ApprovalWaitingStatusId,
+                FulfilmentTemplateId = Pick(own?.FulfilmentTemplateId, parent?.FulfilmentTemplateId),
+                AccountIds = own?.AccountIds is { Count: > 0 } accounts ? accounts : parent?.AccountIds ?? [],
+                DisplayedPrice = Pick(own?.DisplayedPrice, parent?.DisplayedPrice),
             };
 
             categories.Add(category);

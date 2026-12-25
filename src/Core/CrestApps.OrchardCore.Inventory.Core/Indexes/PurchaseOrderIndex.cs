@@ -13,6 +13,11 @@ public sealed class PurchaseOrderIndex : CatalogItemIndex
     /// </summary>
     public string NormalizedSupplier { get; set; }
 
+    /// <summary>
+    /// Gets or sets the supplier's account, for finding an account's purchase orders.
+    /// </summary>
+    public string SupplierAccountId { get; set; }
+
     public PurchaseOrderStatus Status { get; set; }
 
     public string LocationId { get; set; }
@@ -39,6 +44,7 @@ public sealed class PurchaseOrderIndexProvider : IndexProvider<PurchaseOrder>
                 ItemId = order.ItemId,
                 Number = order.Number,
                 NormalizedSupplier = order.Supplier?.Trim().ToUpperInvariant(),
+                SupplierAccountId = order.SupplierAccountId,
                 Status = order.Status,
                 LocationId = order.LocationId,
                 ExpectedUtc = order.ExpectedUtc,

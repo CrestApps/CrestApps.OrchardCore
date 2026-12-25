@@ -1,0 +1,88 @@
+@model RmmConnectionViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Provider">
+    <label asp-for="Provider" class="ocat-label ocat-label-required">@T["RMM tool"]</label>
+    <div class="ocat-limited">
+        @if (Model.Providers.Count == 0)
+        {
+            <p class="text-warning mb-0">@T["Turn on an RMM provider feature first, such as 'RMM Integration - NinjaOne'."]</p>
+        }
+        else
+        {
+            <select asp-for="Provider" asp-items="Model.Providers" class="form-select"></select>
+        }
+        <span asp-validation-for="Provider" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="DataConnectionId">
+    <label asp-for="DataConnectionId" class="ocat-label ocat-label-required">@T["Data connection"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DataConnectionId" asp-items="Model.DataConnections" class="form-select"></select>
+        <span class="hint">@T["An HTTP API data connection with the tool's address and its OAuth client id and secret."]</span>
+        <span asp-validation-for="DataConnectionId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="WebhookKey" class="ocat-label">@T["Webhook key"]</label>
+    <div class="ocat-limited">
+        <input asp-for="WebhookKey" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasWebhookKey ? T["Saved; type a new one to replace it"].Value : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+        <span class="hint">@T["The key the tool sends with each webhook. It is kept, encrypted, as the webhook secret of the data connection. Webhooks are refused until it is set."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="TriageDeskId">
+    <label asp-for="TriageDeskId" class="ocat-label ocat-label-required">@T["Triage desk"]</label>
+    <div class="ocat-limited">
+        <select asp-for="TriageDeskId" asp-items="Model.Desks" class="form-select"></select>
+        <span class="hint">@T["Alerts of organizations nobody mapped to an account go here, with a ticket asking to map each organization."]</span>
+        <span asp-validation-for="TriageDeskId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DeskId" class="ocat-label">@T["Desk"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DeskId" asp-items="Model.Desks" class="form-select"></select>
+        <span class="hint">@T["Alerts of mapped organizations go here unless their mapping names a desk. Empty for the triage desk."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="AssetTypeId" class="ocat-label">@T["Asset type"]</label>
+    <div class="ocat-limited">
+        <select asp-for="AssetTypeId" asp-items="Model.AssetTypes" class="form-select"></select>
+        <span class="hint">@T["New devices become assets of this type through asset discovery. Devices already assets are updated either way."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AutoResolve" type="checkbox" class="form-check-input" />
+            <label asp-for="AutoResolve" class="form-check-label">@T["Solve the ticket when the alert clears"]</label>
+            <span class="hint dashed">@T["A ticket someone already solved or closed is left as it is."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["On"]</label>
+            <span class="hint dashed">@T["A connection turned off syncs no devices and takes no webhooks."]</span>
+        </div>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.WebhookUrl))
+{
+    <div class="ocat-wrapper">
+        <label asp-for="WebhookUrl" class="ocat-label">@T["Webhook address"]</label>
+        <div class="ocat-end">
+            <input asp-for="WebhookUrl" class="form-control code" readonly />
+            <span class="hint">@T["Send the tool's alert webhooks here, with the webhook key in the {0} header.", Model.SignatureHeader ?? "-"]</span>
+        </div>
+    </div>
+}

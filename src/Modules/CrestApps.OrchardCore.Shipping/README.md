@@ -28,6 +28,7 @@ Enabling a feature of this module enables the features it depends on:
 - `ICarrierProvider` (CrestApps.OrchardCore.Shipping.Core): A carrier provider: a shipping account that quotes the carriers' rates for a parcel and buys their labels, such as EasyPost.
 - `ICarrierProviderResolver` (CrestApps.OrchardCore.Shipping.Core): Finds the carrier provider the store chose as its default, on Settings › Commerce › Shipping.
 - `IShipmentEventHandler` (CrestApps.OrchardCore.Shipping.Core): Hears about shipments as they change, in the same unit of work: to email the buyer, start a workflow, or tell a carrier.
+- `IShipmentSerialNumbers` (CrestApps.OrchardCore.Shipping.Core): Fills in and checks the serial numbers of a shipment's lines, and gives the new-shipment form a picker for them; Inventory's Serial and Lot Tracking implements it.
 - `IShipmentService` (CrestApps.OrchardCore.Shipping.Core): Ships orders, in one or several shipments, and keeps each order's fulfillment status.
 - `IShippingAddressSource` (CrestApps.OrchardCore.Shipping.Core): Offers addresses a signed-in buyer can ship to besides their own address book, such as the locations of the business account they buy for.
 - and 3 more contracts in the same projects.

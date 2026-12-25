@@ -1,0 +1,9 @@
+@model ShapeViewModel<Project>
+
+<span class="text-muted small">
+    @Model.Value.StartDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture)
+    @if (Model.Value.TargetEndDate is { } end)
+    {
+        <text> &ndash; @end.ToString("d", System.Globalization.CultureInfo.CurrentCulture)</text>
+    }
+</span>

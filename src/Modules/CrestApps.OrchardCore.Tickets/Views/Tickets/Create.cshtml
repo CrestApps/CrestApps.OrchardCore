@@ -15,16 +15,11 @@
     @Html.ValidationSummary()
     <input type="hidden" asp-for="AccountId" />
     <input type="hidden" asp-for="ConversationId" />
+    <input type="hidden" asp-for="TemplateId" />
 
     @await DisplayAsync(Model.RequestEditor)
 
-    @* The ticket type's own editor: its title (the subject) and its fields. *@
-    @* The page has its own action bar; the content editor's would sit on top of it. *@
-    @{ Model.Editor.Properties.Remove("Actions"); }
-    <div class="ticket-fields">
-        @await DisplayAsync(Model.Editor)
-    </div>
-
+    @* The Details card holds the ticket type's own editor (its title and fields) above the first message. *@
     @await DisplayAsync(Model.MessageEditor)
 
     <div class="action-bar-bottom">

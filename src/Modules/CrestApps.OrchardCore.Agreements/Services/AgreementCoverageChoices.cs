@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.BusinessHours.Services;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +11,8 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Agreements.Services;
 
 /// <summary>
-/// The named values the criteria of a coverage rule offer in the agreement editor: time stages (Time Tracker), Business
-/// Hours schedules, the kinds of records work is on and the account's locations.
+/// The named values the criteria of a coverage rule offer in the agreement editor: work roles and rate cards (Rates),
+/// time stages (Time Tracker), Business Hours schedules, the kinds of records work is on and the account's locations.
 /// A building block whose feature is off offers nothing, so the editor leaves its criterion out.
 /// </summary>
 internal sealed class AgreementCoverageChoices
@@ -24,6 +25,16 @@ internal sealed class AgreementCoverageChoices
         _services = services;
         _localizerFactory = localizerFactory;
     }
+
+    public async Task<IReadOnlyList<CoverageFilterChoice>> WorkRolesAsync(CancellationToken cancellationToken = default)
+        => _services.GetService<IWorkRoleManager>() is { } manager
+            ? Sort((await manager.GetAllAsync(cancellationToken)).Select(role => new CoverageFilterChoice(role.ItemId, role.Name)))
+            : [];
+
+    public async Task<IReadOnlyList<CoverageFilterChoice>> RateCardsAsync(CancellationToken cancellationToken = default)
+        => _services.GetService<IRateCardManager>() is { } manager
+            ? Sort((await manager.GetAllAsync(cancellationToken)).Select(card => new CoverageFilterChoice(card.ItemId, card.Name)))
+            : [];
 
     public async Task<IReadOnlyList<CoverageFilterChoice>> StagesAsync(CancellationToken cancellationToken = default)
         => _services.GetService<ITimeStageManager>() is { } manager

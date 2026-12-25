@@ -21,6 +21,7 @@ public sealed class SmtpEmailTransport : IEmailTransport
 {
     private readonly IEmailSecretProtector _secretProtector;
     private readonly EmailConnectionFailures _connectionFailures;
+    private readonly IEnumerable<OAuth.IEmailOAuthTokenService> _oauthTokens;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -31,12 +32,16 @@ public sealed class SmtpEmailTransport : IEmailTransport
     /// <param name="connectionFailures">The words a failed connection is described with.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="oauthTokens">The OAuth token service, when the OAuth sign-in feature is on, for addresses that sign in
+    /// to their SMTP server with OAuth (XOAUTH2).</param>
     public SmtpEmailTransport(
         IEmailSecretProtector secretProtector,
         EmailConnectionFailures connectionFailures,
         ILogger<SmtpEmailTransport> logger,
-        IStringLocalizer<SmtpEmailTransport> stringLocalizer)
+        IStringLocalizer<SmtpEmailTransport> stringLocalizer,
+        IEnumerable<OAuth.IEmailOAuthTokenService> oauthTokens)
     {
+        _oauthTokens = oauthTokens;
         _secretProtector = secretProtector;
         _connectionFailures = connectionFailures;
         _logger = logger;
@@ -76,6 +81,7 @@ public sealed class SmtpEmailTransport : IEmailTransport
                 server,
                 EmailServerConnection.ResolvePort(server, EmailServerConnection.SmtpSubmissionPort, EmailServerConnection.SmtpImplicitTlsPort),
                 _secretProtector,
+                EmailOAuthServerSignIn.For(settings, server, OAuth.EmailOAuthResource.Smtp, _oauthTokens),
                 cancellationToken);
 
             await client.SendAsync(mime, cancellationToken);
@@ -113,6 +119,14 @@ public sealed class SmtpEmailTransport : IEmailTransport
             _logger.LogWarning("The address's password was not sent to the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
 
             return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
+        }
+        catch (OAuth.EmailOAuthSignInException ex)
+        {
+            // The address signs in with OAuth and no access token could be had: a sign-in to renew, never sent. The
+            // message names no token.
+            _logger.LogWarning("The address's OAuth sign-in gave no access token for the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
+
+            return MessageDispatchResult.Failed(S["The OAuth sign-in of the address did not give an access token: {0}", ex.Message]);
         }
         catch (SmtpCommandException ex)
         {

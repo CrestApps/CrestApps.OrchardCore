@@ -92,7 +92,7 @@ Correct an issued invoice with a **credit note**, for example for goods returned
 3. Pick how to give the credit under **Give the credit by**:
    - **Lower what is owed on the invoice**, while it is not paid in full. It can't lower the balance by more than is still owed.
    - **Refund what was paid**, through the payment provider the customer paid with.
-   - **Keep it as the customer's credit**, for their next purchase or invoice (with the **Store Credit** feature).
+   - **Keep it as the customer's credit**, for their next purchase or invoice (with the **Store credit** feature).
 4. To credit part of a line, lower its **Quantity** or **Price**; to leave a line out, remove it with the cross at the end of its row. The total credited changes as you type.
 5. Click **Save and issue**, or **Save draft** to finish later.
 
@@ -122,7 +122,7 @@ You need **Void and write off invoices** for these, and you are asked for a reas
 
 | Field | What it does |
 | --- | --- |
-| **Default payment term** | When an invoice is due, for customers who have no term of their own. **Due on issue** means it is due the day it is issued. Terms are kept under **Commerce** → **Payment Terms**. |
+| **Default payment term** | When an invoice is due, for customers who have no term of their own. **Due on issue** means it is due the day it is issued. Terms are kept under **Commerce** → **Payment terms**. |
 | **Default currency** | The three-letter code, such as **USD**, of an invoice whose customer has no currency of their own. |
 | **Prices include tax** | Line prices are taken as including tax, and the tax is worked out of them. |
 | **Let customers pay part of an invoice** | Customers can pay any amount up to what is due from the invoice's pay link. |
@@ -178,7 +178,7 @@ A payment that takes a few days shows as **Payment processing** on the invoice, 
 
 With **Invoicing Estimates** enabled, **Commerce** → **Estimates** lists the quotes you send before the work.
 
-1. Click **New estimate**, choose who it is for, add the lines, and set **Valid until**, a **Deposit** if you ask one, and **When accepted** (do nothing, make the invoice, or make a deposit invoice).
+1. Click **New estimate**, choose who it is for, add the lines, and set the **Currency** (a list of the currencies Products manages, when it manages some), **Valid until**, a **Deposit** if you ask one, and **When accepted** (do nothing, make the invoice, or make a deposit invoice).
 2. Click **Save and send**. The estimate gets its number, such as **EST-1001**, and can no longer be changed. With e-mail set up, **Send to the customer** e-mails it with its PDF; otherwise copy the **Link for the customer** from its page.
 3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark accepted** or **Mark declined** on its page. **E-mail it again** sends it once more, and **Cancel the estimate** cancels it.
 4. **Make the invoice** puts the estimate on a draft invoice; **Invoice the deposit** makes a deposit invoice first. Check the draft and issue it.
@@ -190,6 +190,26 @@ To have the customer sign online and to get an agreement from the recurring line
 To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice these percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
 
 To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled; its page then offers **Open the revision that replaced it**. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.
+
+### Quotes with options, recurring services and labor
+
+An estimate can be a full quote. On each line, **Quote options** (the sliders button) lets you:
+
+- tick **Optional** so the customer chooses whether they want it, and **Included** to offer it already chosen; on a **Section heading** line it makes the whole section optional;
+- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months. Recurring lines are shown under the one-time total, as **Recurring each month** and so on, and are never on the invoice of the work;
+- make a **Labor** line for a **Work role** (and a **Stage**): with Rates on, its hourly price comes from the rate cards for the customer. Type another price to override it; clear it to take the card's price again;
+- type the **Unit cost**, if you may see costs. The customer never sees it;
+- on a section heading, choose what accepting makes of the section, such as **Agreement**, or **Order** for a section of products when the store takes orders.
+
+When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate approval** allows, it can't be sent yet: click **Submit for approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. A line with a price but no cost always asks for approval, since its margin is unknown, and so do optional lines that would bring the margin below the lowest allowed if the customer chose them. People who may see costs see a **Margin** card on its page.
+
+The customer opens the link, ticks the options they want, clicks **Update totals** to see the new totals, types their name, ticks the box and clicks **Accept and sign**. If they change the options and don't update the totals first, the page shows them the new totals to accept. The estimate keeps the name, the time, what the estimate said with the options chosen, and its fingerprint; its page shows them.
+
+When the quote is accepted, each section that names what it becomes is made into it once, such as a draft agreement with the section's recurring services. The estimate's page and its document show what each section comes to, in the estimate's currency, under the section. The **Sections** card of the estimate's page shows what each section became, with a link to it, and lets you **Convert** a section or **Try again** if it failed, saying why it failed.
+
+A section of products becomes a draft order for the customer, as if you made it on the draft order page: one line per product, in the same quantity, at the price the customer accepted (less the discounts), in the estimate's currency, held in stock like any order. The order notes which estimate it came from. Send it to the customer to pay, or invoice the estimate, not both. A section can't become an order when it has recurring lines (make those an agreement), lines that aren't products, part units, or no e-mail address for the customer; the card says which.
+
+To quote a sales opportunity, open it and click **Create quote** in its **Quotes** card. The quote is made for the opportunity's account and linked to it; the opportunity shows the one-time and monthly amounts of its accepted quote, or else of its newest open one. Its **Forecast category** (Pipeline, Best case, Commit or Closed) is set on the opportunity.
 
 ## Draft orders and quotes
 
@@ -227,10 +247,26 @@ To change an invoice you issued that nothing was paid on, click **Draft a revisi
 
 With **Invoicing Billing** enabled:
 
-- **Commerce** → **Unbilled charges** keeps what you will bill a customer later: click **Add a charge**, choose the customer, describe it, and enter the quantity, your cost and a **Markup (%)** (for example 10 to pass an expense on at cost plus 10%).
-- On a draft invoice's page, the **Unbilled work** card lists the customer's unbilled charges: tick them and click **Add the charges chosen**. With Time Tracker on, choose a person, the days and the **Rate an hour**, click **Find time**, and add the hours you want to bill with **Add the time chosen**.
+- **Commerce** → **Unbilled charges** keeps what you will bill a customer later: click **Add a charge**, choose the customer, describe it, and enter the quantity, your cost and a **Markup (%)** (for example 10 to pass an expense on at cost plus 10%). Pick its **Currency** (from the currencies Products manages, when it manages some) and its **Tax category** from the list of tax categories; **Default** leaves the tax to the invoice's own rules.
+- On a draft invoice's page, the **Unbilled work** card lists the customer's unbilled charges: tick them and click **Add the charges chosen**. With Time Tracker on, choose a person, the days and the **Rate an hour**, click **Find time**, and add the hours you want to bill.
 
 A charge or hours on an invoice are billed: they aren't offered again, and billed time can't be changed in Time Tracker. Taking the line off the draft, deleting the draft or voiding the invoice makes them unbilled again. A recurring plan can bill the customer's charges on each run: tick **Also bill the customer's unbilled charges**.
+
+## Review and post billing
+
+**Commerce** → **Billing review** is where the work you will bill waits: approved time, rebillable expenses, charges from other modules and charges entered by hand. What an agreement bills itself (its recurring lines, the hours past the plan, milestones and top-ups) goes straight to its invoices: see [Agreement Billing](../administration/agreement-billing.md). Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
+
+- **Approve** it for the next posting.
+- **Adjust** the quantity, description or (with **Adjust billable rates**) the price, with a reason; the item keeps what it was before and after.
+- **Mark non-billable** to take it off the bill, or **Defer** it to a later day; **Reopen** puts it back in the queue.
+
+For the items you tick, choose the action from the list's **Actions** menu. **Mark non-billable**, **Defer** and **Reverse** open a dialog for an optional **Reason**, kept in each item's history; click **Continue** to run the action.
+
+Click **Post to invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
+
+When a total for an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
+
+**Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
 
 ## Invoices in other currencies
 
@@ -244,7 +280,7 @@ To bill customers for what they use, such as API calls, seats or storage:
 
 1. Under **Commerce** → **Usage meters**, click **Add usage meter**. Give it a **Name** (printed on invoices), a **Code** (such as `api-calls`), a **Unit** (such as calls) and choose how **A period's usage is** worked out: added up, the most at once, or the latest reading. Click **Save**.
 2. Record usage. Your systems usually send it through the commerce API; you can also click **Usage** on the meter, choose the customer, enter the quantity and when, and click **Record**. Give an **Event ID** to make sure a retry is never counted twice.
-3. On the customer's recurring plan, in the **Usage** card, choose the meter and enter the price tiers: for each, the quantity it goes **Up to** and the **Price of each**, leaving the last tier's limit empty. Choose **Graduated** to price each band at its own price (the first 1,000 at one price, the next at another), or **Volume** to price all of it at the price of the tier it reaches. Click **Update** for another empty tier row or usage charge.
+3. On the customer's recurring plan, in the **Usage** card, choose the meter and enter the price tiers: for each, the quantity it goes **Up to** and the **Price of each**, leaving the last tier's limit empty. Choose **Graduated** to price each band at its own price (the first 1,000 at one price, the next at another), or **Volume** to price all of it at the price of the tier it reaches. **Add tier** adds another tier and **Add usage charge** another charge; the trash button removes one. A charge without a meter and a tier without a price are left out when you save.
 
 <YouTube video="invoicing-recurring-invoices" title="Video of billing usage on a recurring plan" start={198} end={235} />
 

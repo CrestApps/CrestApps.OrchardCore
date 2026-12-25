@@ -153,10 +153,15 @@ jobs:
     - name: Follow-ups integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
-    - name: Telephony browser tests
+    # The PSA browser tests sign in to a site they host themselves and walk the PSA pages. Without a browser they skip
+    # unless PSA_PLAYWRIGHT_REQUIRED is set, so here a browser that cannot start fails the release.
+    - name: Telephony and PSA browser tests
       if: matrix.os == 'ubuntu-latest'
+      env:
+        PSA_PLAYWRIGHT_REQUIRED: true
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Psa.PlaywrightTests/CrestApps.OrchardCore.Psa.PlaywrightTests.csproj
     - name: Site browser tests
       if: matrix.os == 'ubuntu-latest'
       env:

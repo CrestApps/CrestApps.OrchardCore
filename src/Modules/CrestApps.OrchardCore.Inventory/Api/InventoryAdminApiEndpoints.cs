@@ -133,8 +133,11 @@ internal static class InventoryAdminApiEndpoints
             [("locationId", request?.LocationId)],
             (inventory, location, actor) => inventory.SetCountAsync(stockItemId, location(request.LocationId), request.Count.Value, request.Reason, actor, httpContext.RequestAborted));
 
-    private static Task<Results<Ok<ApiStockItem>, ValidationProblem, ProblemHttpResult>> TransferAsync(string stockItemId, ApiStockTransferRequest request, HttpContext httpContext)
-        => ChangeAsync(
+    private static async Task<Results<Ok<ApiStockItem>, ValidationProblem, ProblemHttpResult>> TransferAsync(string stockItemId, ApiStockTransferRequest request, HttpContext httpContext)
+    {
+        IReadOnlyList<string> refused = [];
+
+        return await ChangeAsync(
             httpContext,
             request?.Quantity is not > 0
                 ? ("quantity", "Move at least one.")
@@ -142,7 +145,25 @@ internal static class InventoryAdminApiEndpoints
                     ? ("toLocationId", "Name two different locations.")
                     : null,
             [("fromLocationId", request?.FromLocationId), ("toLocationId", request?.ToLocationId)],
-            (inventory, location, actor) => inventory.TransferAsync(stockItemId, request.FromLocationId, request.ToLocationId, request.Quantity.Value, request.Reason, actor, httpContext.RequestAborted));
+            async (inventory, location, actor) =>
+            {
+                // A serialized item moves with its serial numbers, when they are tracked.
+                var transfer = await httpContext.RequestServices.GetRequiredService<IStockTransferService>().TransferAsync(new StockTransfer
+                {
+                    StockItemId = stockItemId,
+                    FromLocationId = request.FromLocationId,
+                    ToLocationId = request.ToLocationId,
+                    Quantity = request.Quantity.Value,
+                    SerialNumbers = [.. (request.SerialNumbers ?? []).Where(serial => !string.IsNullOrWhiteSpace(serial)).Select(serial => serial.Trim())],
+                    Reason = request.Reason,
+                }, actor, httpContext.RequestAborted);
+
+                refused = transfer.Errors;
+
+                return transfer.Change ?? StockChangeResult.Fail(StockChangeError.InvalidQuantity);
+            },
+            () => refused.Count > 0 ? ("serialNumbers", string.Join(" ", refused)) : null);
+    }
 
     // Every change is committed here, so a checkout that changed the same stock at the same moment can't be overwritten:
     // the later of the two fails, and the caller is told to try again.
@@ -150,7 +171,8 @@ internal static class InventoryAdminApiEndpoints
         HttpContext httpContext,
         (string Field, string Error)? invalid,
         IReadOnlyList<(string Field, string LocationId)> locations,
-        Func<IInventoryService, Func<string, string>, StockActor, Task<StockChangeResult>> change)
+        Func<IInventoryService, Func<string, string>, StockActor, Task<StockChangeResult>> change,
+        Func<(string Field, string Error)?> refusal = null)
     {
         var services = httpContext.RequestServices;
 
@@ -183,6 +205,11 @@ internal static class InventoryAdminApiEndpoints
 
         if (!result.Succeeded)
         {
+            if (refusal?.Invoke() is { } refused)
+            {
+                return ApiProblems.Validation(refused.Field, refused.Error);
+            }
+
             return result.Error switch
             {
                 StockChangeError.NotFound => ApiProblems.NotFound(),
@@ -261,6 +288,12 @@ public sealed class ApiStockTransferRequest
     public string ToLocationId { get; set; }
 
     public int? Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units, one per unit, for a serialized item when serial numbers are
+    /// tracked.
+    /// </summary>
+    public IReadOnlyList<string> SerialNumbers { get; set; }
 
     public string Reason { get; set; }
 }

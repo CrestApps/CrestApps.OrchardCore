@@ -1,0 +1,35 @@
+@model AllocationPersonViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="StaffMemberId">
+    <label asp-for="StaffMemberId" class="ocat-label">@T["Person"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberId).ToString(), selectedValues = new[] { Model.StaffMemberId }, buttonText = T["Choose a person"].Value })
+        <span class="hint">@T["Leave it empty to book a work role nobody fills yet."]</span>
+    </div>
+</div>
+
+@if (Model.WorkRoles.Count > 0)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="WorkRoleId" class="ocat-label">@T["Work role"]</label>
+        <div class="ocat-limited">
+            <select asp-for="WorkRoleId" asp-items="Model.WorkRoles" class="form-select">
+                <option value="">@T["None"]</option>
+            </select>
+        </div>
+    </div>
+}
+else
+{
+    <input type="hidden" asp-for="WorkRoleId" />
+}
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AssignWorkItem" type="checkbox" class="form-check-input" />
+            <label asp-for="AssignWorkItem" class="form-check-label">@T["Give the work to the person"]</label>
+            <span class="hint dashed">@T["Fills a role demand: the task or ticket is assigned to the person through its own module."]</span>
+        </div>
+    </div>
+</div>

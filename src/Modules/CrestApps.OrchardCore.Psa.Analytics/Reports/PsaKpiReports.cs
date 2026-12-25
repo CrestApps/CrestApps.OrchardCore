@@ -1,0 +1,424 @@
+using System.Globalization;
+using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using CrestApps.OrchardCore.Psa.Analytics.Models;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
+using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using OrchardCore.Admin;
+using OrchardCore.Localization;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Users;
+
+namespace CrestApps.OrchardCore.Psa.Analytics.Reports;
+
+/// <summary>
+/// What the PSA KPI reports share: the period of the report's dates, the KPIs computed as the viewer, the links to the
+/// lists and the trend from the snapshots.
+/// </summary>
+internal abstract class PsaKpiReportBase
+{
+    private readonly string _adminPrefix;
+
+    protected PsaKpiReportBase(IServiceProvider services, IStringLocalizer stringLocalizer)
+    {
+        Services = services;
+        Kpis = services.GetRequiredService<PsaKpiService>();
+        Snapshots = services.GetRequiredService<PsaKpiSnapshotService>();
+        S = stringLocalizer;
+        _adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
+    }
+
+    protected IServiceProvider Services { get; }
+
+    protected PsaKpiService Kpis { get; }
+
+    protected PsaKpiSnapshotService Snapshots { get; }
+
+    protected IStringLocalizer S { get; }
+
+    protected static ReportDefaultDateRange Last30Days { get; } = ReportDefaultDateRange.LastDays(30);
+
+    protected async Task<(PsaKpiCalculator Calculator, KpiPeriod Period, DateOnly AsOf)> ComputeAsync(ReportContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var range = context.Filter.GetDateRange();
+        var (period, asOf) = await Kpis.ResolveAsync(range.FromUtc, range.ToUtc);
+        var calculator = await Kpis.ComputeAsync(context.User, period, cancellationToken);
+
+        return (calculator, period, asOf);
+    }
+
+    /// <summary>
+    /// The address of an admin list, such as <c>tickets</c>.
+    /// </summary>
+    protected string AdminUrl(string path)
+        => $"~/{_adminPrefix}/{path}";
+
+    /// <summary>
+    /// What a table cell shows when its KPI has nothing to measure.
+    /// </summary>
+    protected const string NoValue = "-";
+
+    // The formatters give null when there is nothing to measure: a KPI card then shows "No data" and no line about its
+    // value, and a table cell shows NoValue.
+    protected static string Percent(decimal? value)
+        => value is { } number ? number.ToString("0.0", CultureInfo.CurrentCulture) + "%" : null;
+
+    protected static string Decimal(decimal? value)
+        => value is { } number ? number.ToString("0.##", CultureInfo.CurrentCulture) : null;
+
+    protected static string Duration(long? seconds)
+        => seconds is { } value ? ReportFormat.Duration(value) : null;
+
+    /// <summary>
+    /// A KPI card. With nothing to measure its value is null, so it shows "No data", and the hint is left out, as a
+    /// line such as "90% within -." would only repeat that.
+    /// </summary>
+    protected static ReportMetric Metric(string label, string value, string hint = null)
+        => new(label, value, value is null ? null : hint);
+
+    protected static string Hours(long minutes)
+        => (minutes / 60m).ToString("0.#", CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// Adds, at the top of the report, what its figures leave out: data sets that couldn't be read or were cut off, and
+    /// amounts with no exchange rate to the reporting currency. A figure computed without them looks real, so it says so.
+    /// </summary>
+    /// <param name="document">The report.</param>
+    /// <param name="calculator">The KPIs of the report.</param>
+    /// <param name="money">Whether the report shows money, so amounts with no exchange rate matter to it.</param>
+    protected ReportDocument WithIssues(ReportDocument document, PsaKpiCalculator calculator, bool money)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(calculator);
+
+        var issues = calculator.Issues.Where(issue => money || issue.Kind != KpiDataIssueKind.NoExchangeRate).ToList();
+
+        if (issues.Count == 0)
+        {
+            return document;
+        }
+
+        var section = ReportSection.ForTable(S["Incomplete data"].Value,
+            [
+                new ReportColumn(S["Data"].Value),
+                new ReportColumn(S["What is left out"].Value),
+            ],
+            issues.Select(issue => new ReportRow(
+            [
+                $"{issue.Source} / {issue.DataSet}",
+                issue.Kind switch
+                {
+                    KpiDataIssueKind.Unreadable => S["It couldn't be read, so none of its records are counted. The site's log has the error."].Value,
+                    KpiDataIssueKind.Truncated => S["It has more than {0} rows, so only the first {0} are counted.", ReportFormat.Number(PsaAnalyticsConstants.MaxRows)].Value,
+                    _ => S["{0} amounts in {1} have no exchange rate to {2}, so they are left out.", ReportFormat.Number(issue.Count), issue.Currency, calculator.Currency].Value,
+                },
+            ])));
+
+        section.Description = S["The figures below leave these records out, so some may be lower than they should be."].Value;
+        document.Sections.Insert(0, section);
+
+        return document;
+    }
+
+    /// <summary>
+    /// The names to show for people by user ID: their display name, else their user name, else the ID.
+    /// </summary>
+    protected async Task<IReadOnlyDictionary<string, string>> PersonNamesAsync(IEnumerable<string> userIds, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        var users = Services.GetService<UserManager<IUser>>();
+        var displayNames = Services.GetService<IDisplayNameProvider>();
+
+        foreach (var userId in userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+        {
+            var user = users is null ? null : await users.FindByIdAsync(userId);
+            var name = user is null ? null : displayNames is null ? null : await displayNames.GetAsync(user, cancellationToken);
+
+            names[userId] = !string.IsNullOrWhiteSpace(name) ? name : user?.UserName ?? userId;
+        }
+
+        return names;
+    }
+
+    /// <summary>
+    /// The name to show for an agreement: its number and name, else its ID.
+    /// </summary>
+    protected static string AgreementName(PsaKpiCalculator calculator, string agreementId)
+    {
+        ArgumentNullException.ThrowIfNull(calculator);
+
+        var agreement = calculator.FindAgreement(agreementId);
+        var name = string.Join(" ", new[] { agreement?.Number, agreement?.Name }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return name.Length == 0 ? agreementId : name;
+    }
+
+    /// <summary>
+    /// A line chart of KPIs over the snapshots of the period.
+    /// </summary>
+    protected async Task<ReportSection> TrendAsync(string title, KpiPeriod period, IReadOnlyList<(string Name, string Label)> kpis, CancellationToken cancellationToken)
+    {
+        var snapshots = await Snapshots.ListAsync(period, cancellationToken);
+
+        if (snapshots.Count < 2)
+        {
+            return null;
+        }
+
+        return ReportSection.ForChart(title, new ReportChart
+        {
+            Type = ReportChartType.Line,
+            Labels = [.. snapshots.Select(snapshot => snapshot.Date.ToString("d", CultureInfo.CurrentCulture))],
+            Datasets = [.. kpis.Select(kpi => new ReportChartDataset(kpi.Label, snapshots.Select(snapshot => (double)(snapshot.Values.GetValueOrDefault(kpi.Name) ?? 0))))],
+        }, width: 12);
+    }
+}
+
+/// <summary>
+/// The service and delivery KPIs: utilization, service levels, response and resolution times, first contact
+/// resolution, CSAT, reopen rate, the backlog, time approval compliance and change success, over the records the viewer
+/// may see.
+/// </summary>
+internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
+{
+    public PsaKpisReport(IServiceProvider services, IStringLocalizer<PsaKpisReport> stringLocalizer)
+        : base(services, stringLocalizer)
+    {
+    }
+
+    public static string Name => "psa-kpis";
+
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PsaKpisReport>("PSA KPIs");
+
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<PsaKpisReport>("The service and delivery KPIs of the PSA: utilization, service level attainment, response and resolution times, first contact resolution, CSAT, reopen rate, the backlog, time approval compliance and change success.");
+
+    public static string Category => ReportsConstants.Categories.Executive;
+
+    public static Permission Permission => PsaAnalyticsPermissions.ViewPsaAnalytics;
+
+    public static ReportDefaultDateRange DefaultDateRange => Last30Days;
+
+    public async Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
+    {
+        var (calculator, period, asOf) = await ComputeAsync(context, cancellationToken);
+        var utilization = calculator.Utilization(period);
+        var sla = calculator.SlaAttainment(period);
+        var times = calculator.ResponseAndResolutionTimes(period);
+        var firstContact = calculator.FirstContactResolution(period);
+        var csat = calculator.Csat(period);
+        var reopen = calculator.ReopenRate(period);
+        var backlog = calculator.BacklogAging(asOf);
+        var compliance = calculator.TimeApprovalCompliance(period);
+        var changes = calculator.ChangeSuccessRate(period);
+
+        var tickets = AdminUrl("tickets");
+        var met = sla.Sum(row => row.Met);
+        var completed = sla.Sum(row => row.Completed);
+        var people = await PersonNamesAsync(utilization.Staff.Select(row => row.Staff), cancellationToken);
+        var entitlements = calculator.Agreements
+            .Where(agreement => agreement.EntitlementMinutesPerMonth > 0)
+            .Select(agreement => calculator.EntitlementConsumption(agreement.Id, period, asOf))
+            .ToList();
+        var document = new ReportDocument()
+            .Add(ReportSection.ForMetrics(S["Service"].Value,
+            [
+                Metric(S["Service level attainment"].Value, Percent(PsaKpiCalculator.Percent(met, completed)), S["{0} of {1} timers met.", met, completed].Value).WithDescription(S["Timers met over timers completed."].Value).WithUrl(tickets),
+                Metric(S["Median first response"].Value, Duration(times.FirstResponse.MedianSeconds), S["90% within {0}.", Duration(times.FirstResponse.P90Seconds)].Value).WithUrl(tickets),
+                Metric(S["Median resolution"].Value, Duration(times.Resolution.MedianSeconds), S["90% within {0}.", Duration(times.Resolution.P90Seconds)].Value).WithUrl(tickets),
+                Metric(S["First contact resolution"].Value, Percent(firstContact.Percent), S["{0} of {1} solved tickets.", firstContact.Numerator, firstContact.Denominator].Value).WithUrl(tickets),
+                Metric(S["CSAT"].Value, Decimal(csat.AverageRating), S["{0} of {1} surveys answered.", csat.Responses, csat.SurveysSent].Value).WithUrl(tickets),
+                Metric(S["Reopen rate"].Value, Percent(reopen.Percent)).WithUrl(tickets),
+                Metric(S["Open tickets"].Value, ReportFormat.Number(backlog.OpenTickets)).WithUrl(tickets),
+            ]))
+            .Add(ReportSection.ForMetrics(S["Delivery"].Value,
+            [
+                Metric(S["Utilization"].Value, Percent(utilization.Total.Percent), S["{0} billable hours of {1} available.", Hours(utilization.Total.UtilizationMinutes), Hours(utilization.Total.CapacityMinutes)].Value).WithUrl(AdminUrl("time/approvals")),
+                Metric(S["Time approval compliance"].Value, Percent(compliance.Percent), S["{0} late, {1} missing.", compliance.Late, compliance.Missing].Value).WithUrl(AdminUrl("time/approvals")),
+                Metric(S["Change success rate"].Value, Percent(changes.Percent), S["{0} of {1} changes without a back-out.", changes.Numerator, changes.Denominator].Value).WithUrl(AdminUrl("tickets/changes")),
+            ]))
+            .Add(ReportSection.ForTable(S["Service levels"].Value,
+            [
+                new ReportColumn(S["Metric"].Value),
+                new ReportColumn(S["Priority"].Value),
+                new ReportColumn(S["Completed"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Met"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Attainment"].Value, ReportColumnAlign.End),
+            ],
+            sla.Select(row => new ReportRow([row.Metric, row.Priority, ReportFormat.Number(row.Completed), ReportFormat.Number(row.Met), Percent(row.Percent) ?? NoValue]))))
+            .Add(ReportSection.ForTable(S["Utilization"].Value,
+            [
+                new ReportColumn(S["Person"].Value),
+                new ReportColumn(S["Billable hours"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Available hours"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Utilization"].Value, ReportColumnAlign.End),
+            ],
+            utilization.Staff.Select(row => new ReportRow([people.GetValueOrDefault(row.Staff ?? string.Empty) ?? row.Staff, Hours(row.UtilizationMinutes), Hours(row.CapacityMinutes), Percent(row.Percent) ?? NoValue]))))
+            .Add(ReportSection.ForTable(S["Entitlement consumption"].Value,
+            [
+                new ReportColumn(S["Agreement"].Value),
+                new ReportColumn(S["Hours a month"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Hours used"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Used"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Runs out"].Value, ReportColumnAlign.End),
+            ],
+            entitlements.Select(row => new ReportRow(
+            [
+                AgreementName(calculator, row.Agreement),
+                Hours(row.GrantedMinutes),
+                Hours(row.UsedMinutes),
+                Percent(row.ConsumptionPercent) ?? NoValue,
+                row.ForecastExhaustionDate?.ToString("d", CultureInfo.CurrentCulture) ?? NoValue,
+            ]))))
+            .Add(ReportSection.ForBars(S["Open tickets by age (days)"].Value,
+                backlog.Buckets.Select(bucket => new ReportBar(bucket.Bucket, ReportFormat.Number(bucket.Count), backlog.OpenTickets == 0 ? 0 : (double)bucket.Count / backlog.OpenTickets))));
+
+        if (await TrendAsync(S["Trend"].Value, period,
+            [
+                (PsaKpiNames.UtilizationPercent, S["Utilization %"].Value),
+                (PsaKpiNames.SlaAttainmentPercent, S["Service level attainment %"].Value),
+                (PsaKpiNames.FirstContactResolutionPercent, S["First contact resolution %"].Value),
+            ], cancellationToken) is { } trend)
+        {
+            document.Add(trend);
+        }
+
+        return WithIssues(document, calculator, money: false);
+    }
+}
+
+/// <summary>
+/// The financial KPIs: realization, agreement profitability and effective hourly rate, recurring revenue, project
+/// margin, unbilled work, receivables and DSO, in the reporting currency.
+/// </summary>
+internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
+{
+    private readonly IMoneyFormatter _money;
+
+    public PsaFinancialKpisReport(IServiceProvider services, IMoneyFormatter money, IStringLocalizer<PsaFinancialKpisReport> stringLocalizer)
+        : base(services, stringLocalizer)
+    {
+        _money = money;
+    }
+
+    public static string Name => "psa-financial-kpis";
+
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PsaFinancialKpisReport>("PSA financial KPIs");
+
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<PsaFinancialKpisReport>("The financial KPIs of the PSA: billable realization, agreement profitability and effective hourly rate, MRR, ARR and churn, project margin, unbilled work, receivables aging and DSO.");
+
+    public static string Category => ReportsConstants.Categories.Executive;
+
+    public static Permission Permission => PsaAnalyticsPermissions.ViewPsaFinancials;
+
+    public static ReportDefaultDateRange DefaultDateRange => Last30Days;
+
+    public async Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
+    {
+        var (calculator, period, asOf) = await ComputeAsync(context, cancellationToken);
+        var currency = calculator.Currency;
+        string Money(decimal? amount) => amount is { } value ? _money.Format(value, currency) : null;
+
+        var realization = calculator.BillableRealization(period, asOf);
+        var recurring = calculator.RecurringRevenue(period);
+        var wip = calculator.UnbilledWip(asOf);
+        var dso = calculator.Dso(period, asOf);
+
+        // The agreements with revenue, time or costs in the period.
+        var agreements = calculator.AgreementEconomics(period)
+            .Where(row => row.Revenue != 0 || row.MinutesWorked != 0 || row.LaborCost != 0 || row.Expenses != 0 || row.Parts != 0)
+            .ToList();
+        var projects = calculator.Projects
+            .Select(project => calculator.ProjectEconomics(project.Id, asOf))
+            .Where(row => row.BudgetAtCompletion != 0 || row.ActualCost != 0 || row.BilledToDate != 0)
+            .ToList();
+        var projectNames = calculator.Projects.Where(project => project.Id is not null).GroupBy(project => project.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Name ?? group.Key, StringComparer.Ordinal);
+        var billingReview = AdminUrl("commerce/billing-review");
+        var invoices = AdminUrl("invoices");
+
+        var document = new ReportDocument()
+            .Add(ReportSection.ForMetrics(S["Financial"].Value,
+            [
+                Metric(S["Realization"].Value, Percent(realization.Percent), S["{0} billed of {1} at standard rates.", Money(realization.BilledAmount), Money(realization.StandardValue)].Value).WithUrl(billingReview),
+                Metric(S["MRR"].Value, Money(recurring.MrrAtEnd), S["{0} new, {1} churned.", Money(recurring.NewMrr), Money(recurring.ChurnedMrr)].Value),
+                Metric(S["ARR"].Value, Money(recurring.Arr)),
+                Metric(S["Churn"].Value, Percent(recurring.ChurnPercent)),
+                Metric(S["Unbilled work"].Value, Money(wip.Total), S["{0} items not on an invoice.", wip.Items].Value).WithUrl(billingReview),
+                Metric(S["Receivables"].Value, Money(dso.Receivables)).WithUrl(invoices),
+                Metric(S["DSO"].Value, Decimal(dso.Dso)).WithDescription(S["Days of sales still owed."].Value).WithUrl(invoices),
+            ]))
+            .Add(ReportSection.ForTable(S["Agreement profitability"].Value,
+            [
+                new ReportColumn(S["Agreement"].Value),
+                new ReportColumn(S["Revenue"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Hours"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Effective hourly rate"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Labor cost"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Expenses"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Profit"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Margin"].Value, ReportColumnAlign.End),
+            ],
+            agreements.Select(row => new ReportRow(
+            [
+                AgreementName(calculator, row.Agreement),
+                Money(row.Revenue),
+                Hours(row.MinutesWorked),
+                Money(row.EffectiveHourlyRate) ?? NoValue,
+                Money(row.LaborCost),
+                Money(row.Expenses + row.Parts),
+                Money(row.Profit),
+                Percent(row.MarginPercent) ?? NoValue,
+            ]))))
+            .Add(ReportSection.ForTable(S["Project margin"].Value,
+            [
+                new ReportColumn(S["Project"].Value),
+                new ReportColumn(S["Budget"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Actual cost"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Estimate at completion"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Forecast margin"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Margin"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Billed to date"].Value, ReportColumnAlign.End),
+            ],
+            projects.Select(row => new ReportRow(
+            [
+                projectNames.GetValueOrDefault(row.Project ?? string.Empty) ?? row.Project,
+                Money(row.BudgetAtCompletion),
+                Money(row.ActualCost),
+                Money(row.EstimateAtCompletion) ?? NoValue,
+                Money(row.ForecastMargin) ?? NoValue,
+                Percent(row.ForecastMarginPercent) ?? NoValue,
+                Money(row.BilledToDate),
+            ]))))
+            .Add(ReportSection.ForTable(S["Receivables aging"].Value,
+            [
+                new ReportColumn(S["Days past due"].Value),
+                new ReportColumn(S["Amount"].Value, ReportColumnAlign.End),
+            ],
+            dso.ArAging.Select(bucket => new ReportRow([bucket.Bucket, Money(bucket.Amount)]))))
+            .Add(ReportSection.ForTable(S["Unbilled work by age"].Value,
+            [
+                new ReportColumn(S["Days since approved"].Value),
+                new ReportColumn(S["Items"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Amount"].Value, ReportColumnAlign.End),
+            ],
+            wip.Buckets.Select(bucket => new ReportRow([bucket.Bucket, ReportFormat.Number(bucket.Count), Money(bucket.Amount)]))));
+
+        if (await TrendAsync(S["Trend"].Value, period,
+            [
+                (PsaKpiNames.RealizationPercent, S["Realization %"].Value),
+                (PsaKpiNames.ChurnPercent, S["Churn %"].Value),
+            ], cancellationToken) is { } trend)
+        {
+            document.Add(trend);
+        }
+
+        return WithIssues(document, calculator, money: true);
+    }
+}

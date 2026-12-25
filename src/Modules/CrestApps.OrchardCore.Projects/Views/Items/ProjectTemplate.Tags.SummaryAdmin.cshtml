@@ -1,0 +1,8 @@
+@model ShapeViewModel<ProjectTemplate>
+
+@if (!Model.Value.Active)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal">@T["{0} phases", Model.Value.Phases?.Count ?? 0]</span>
+<span class="badge ta-badge fw-normal">@T["{0} tasks", Model.Value.Tasks?.Count ?? 0]</span>

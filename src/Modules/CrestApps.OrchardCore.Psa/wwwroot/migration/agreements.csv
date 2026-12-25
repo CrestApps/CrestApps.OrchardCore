@@ -1,0 +1,4 @@
+Agreement,Account,Type,Kind,StartDate,EndDate,Currency,TimeZone,Status,Entitlement,EntitlementKind,Amount,Period,Rollover,OverageRate
+Managed services,Contoso Ltd.,,RecurringService,2026-01-01,2026-12-31,USD,America/New_York,Active,Remote support hours,Hours,10,Month,Carry,150
+Managed services,Contoso Ltd.,,RecurringService,2026-01-01,2026-12-31,USD,America/New_York,Active,Onsite visits,Incidents,2,Month,None,
+Prepaid block,Fabrikam Inc.,,BlockHours,2026-06-01,2027-05-31,USD,America/New_York,Active,Block hours,Hours,40,Term,None,165

@@ -524,8 +524,6 @@ public sealed class RecurringPlansAdminController : Controller
             Lines = InvoiceDraftEditor.BuildLines(plan.Lines),
         };
 
-        InvoiceDraftEditor.AddBlankRowWhenEmpty(model.Lines);
-
         foreach (var charge in plan.UsageCharges ?? [])
         {
             model.UsageCharges.Add(new RecurringUsageChargeEditViewModel
@@ -539,25 +537,6 @@ public sealed class RecurringPlansAdminController : Controller
         }
 
         return model;
-    }
-
-    // An empty usage charge to add, and empty tier rows on each, so a tier or charge can be added without script.
-    private static void PadUsageCharges(RecurringPlanEditViewModel model)
-    {
-        model.UsageCharges.RemoveAll(charge => string.IsNullOrEmpty(charge.MeterId));
-        model.UsageCharges.Add(new RecurringUsageChargeEditViewModel());
-
-        foreach (var charge in model.UsageCharges)
-        {
-            charge.Tiers.RemoveAll(tier => tier.UnitPrice is null && tier.UpTo is null);
-
-            var rows = Math.Max(3, charge.Tiers.Count + 1);
-
-            while (charge.Tiers.Count < rows)
-            {
-                charge.Tiers.Add(new UsageTierEditViewModel());
-            }
-        }
     }
 
     private static void Apply(RecurringPlanEditViewModel model, RecurringPlan plan)
@@ -587,7 +566,7 @@ public sealed class RecurringPlansAdminController : Controller
         InvoiceDraftEditor.ApplyLines(model.Lines, plan, keepText: false);
 
         // The usage charges are kept as they were when Invoicing Billing is off and the editor did not show them.
-        if (model.Meters is not null || model.UsageCharges.Count > 0)
+        if (model.UsageChargesShown || model.Meters is not null || model.UsageCharges.Count > 0)
         {
             plan.UsageCharges = [.. model.UsageCharges
                 .Where(charge => !string.IsNullOrEmpty(charge.MeterId))
@@ -627,7 +606,6 @@ public sealed class RecurringPlansAdminController : Controller
         if (HttpContext.RequestServices.GetService<IUsageMeterManager>() is { } meters)
         {
             model.Meters = [.. (await meters.GetAllAsync()).OrderBy(meter => meter.Name).Select(meter => new SelectListItem(meter.Enabled ? meter.Name : S["{0} (off)", meter.Name].Value, meter.ItemId))];
-            PadUsageCharges(model);
         }
 
         if (PartyRef.TryParse(model.BillTo, out var party))

@@ -122,6 +122,12 @@ public sealed class AssetType : CatalogItem
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the active assets of the type count toward the Assets of the account quantity an agreement's
+    /// recurring line can bill by, such as workstations and servers.
+    /// </summary>
+    public bool CountsOnAgreements { get; set; }
+
+    /// <summary>
     /// Gets or sets the attributes.
     /// </summary>
     public List<AssetAttributeDefinition> Attributes { get; set; } = [];

@@ -31,12 +31,15 @@ public sealed class ReportMetric
     public string Label { get; set; }
 
     /// <summary>
-    /// Gets or sets the pre-formatted metric value.
+    /// Gets or sets the pre-formatted metric value. Leave it <see langword="null"/> when there is nothing to measure,
+    /// such as a rate over no records: the report page and the dashboard widget then show "No data" and leave out the
+    /// <see cref="Hint"/>, and exports leave the value empty.
     /// </summary>
     public string Value { get; set; }
 
     /// <summary>
-    /// Gets or sets an optional secondary hint shown under the value.
+    /// Gets or sets an optional secondary hint shown under the value. It is not shown when the metric has no
+    /// <see cref="Value"/>.
     /// </summary>
     public string Hint { get; set; }
 
@@ -45,6 +48,24 @@ public sealed class ReportMetric
     /// beside the label in the browser. Exports leave it out.
     /// </summary>
     public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional link to the records behind the metric, such as the list it counts. The report page and
+    /// the dashboard widget show the value as a link to it; exports leave it out.
+    /// </summary>
+    public string Url { get; set; }
+
+    /// <summary>
+    /// Sets the link to the records behind the metric.
+    /// </summary>
+    /// <param name="url">The link, an application-relative (<c>~/</c>) or absolute path.</param>
+    /// <returns>The metric.</returns>
+    public ReportMetric WithUrl(string url)
+    {
+        Url = url;
+
+        return this;
+    }
 
     /// <summary>
     /// Sets the explanation of what the metric measures.

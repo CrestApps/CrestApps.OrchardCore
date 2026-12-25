@@ -1,0 +1,12 @@
+@model ShapeViewModel<BillingReviewRow>
+
+@{
+    var item = Model.Value.Item;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<a asp-controller="BillingReview" asp-action="Item" asp-route-id="@item.ItemId" class="btn btn-primary btn-sm">@T["Review"]</a>
+@if (item.EffectiveReviewState is BillableReviewState.Pending or BillableReviewState.Deferred or BillableReviewState.NonBillable)
+{
+    <button type="submit" class="btn btn-success btn-sm" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Approve, returnUrl })">@T["Approve"]</button>
+}

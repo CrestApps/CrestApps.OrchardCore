@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+
+@model ExpensesTaskViewModel
+
+<p class="hint">@T["Records that an approved expense report was paid back."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Report" class="ocat-label">@T["Report"]</label>
+    <div class="ocat-end">
+        <input asp-for="Report" class="form-control code" />
+        <span class="hint">@T["The report's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reference" class="ocat-label">@T["Reference"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reference" class="form-control code" />
+        <span class="hint">@T["The payment, export or pay run that paid it back. Liquid."]</span>
+    </div>
+</div>

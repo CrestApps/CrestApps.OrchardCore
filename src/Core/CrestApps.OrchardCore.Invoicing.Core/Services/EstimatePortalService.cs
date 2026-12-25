@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
 /// The estimates (quotes) a customer's portal user sees: those addressed to a party the user may act for in billing (an
-/// account they administer, their customer record or themselves), never a draft. Each
+/// account they administer, their customer record or themselves), never a draft or one waiting for internal approval. Each
 /// opens on the estimate's own signed page, where it is accepted, signed or declined.
 /// </summary>
 public sealed class EstimatePortalService

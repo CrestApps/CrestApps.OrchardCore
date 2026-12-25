@@ -1,0 +1,38 @@
+@model ProjectPhasesViewModel
+
+@{
+    var prefix = Html.NameFor(m => m.Phases).ToString();
+    var templateRow = new ProjectPhaseRowEditor(prefix, "__KEY__", new ProjectPhaseRow { Order = Model.Phases.Count + 1 }, Model);
+}
+
+<div data-repeater>
+    <p class="hint">@T["Phases group the tasks; their dates and effort roll up from the tasks under them. A project has at most 50 phases, nested at most 5 deep."]</p>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Phases.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" class="w-50">@T["Name"]</th>
+                    <th scope="col">@T["Inside"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Order"]</th>
+                    <th scope="col" style="width: 7rem;">@T["Completed"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Phases.Count; i++)
+                {
+                    <partial name="_ProjectPhaseRow" model="new ProjectPhaseRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Phases[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Phases.Count == 0 ? null : "hidden")>@T["No phases yet. Add one to group the tasks, or leave the tasks without phases."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectPhaseRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add phase"]</button>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

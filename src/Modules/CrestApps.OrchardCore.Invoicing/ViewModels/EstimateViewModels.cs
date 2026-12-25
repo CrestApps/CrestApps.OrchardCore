@@ -12,6 +12,12 @@ namespace CrestApps.OrchardCore.Invoicing.ViewModels;
 /// </summary>
 public class EstimateEditViewModel : InvoiceEditViewModel
 {
+    /// <summary>
+    /// Gets or sets the managed currencies to choose from, or null to type the code, without Products or managed currencies.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
+
     public DateOnly? ExpiryDate { get; set; }
 
     public decimal? DepositPercent { get; set; }
@@ -94,6 +100,26 @@ public class EstimateDetailViewModel
     public IReadOnlyDictionary<string, decimal> InvoicedPercents { get; set; } = new Dictionary<string, decimal>();
 
     public IReadOnlyList<Invoice> Invoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the person may see what the lines cost and the margin.
+    /// </summary>
+    public bool CanSeeCost { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person may approve or reject estimates waiting for approval.
+    /// </summary>
+    public bool CanApprove { get; set; }
+
+    /// <summary>
+    /// Gets or sets the estimate's margin and discount; its amounts are shown only with <see cref="CanSeeCost"/>.
+    /// </summary>
+    public CrestApps.OrchardCore.Invoicing.Services.EstimateMargin Margin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the estimate's offer, as it is, was approved.
+    /// </summary>
+    public bool IsApproved { get; set; }
 
     /// <summary>
     /// Gets or sets the sections of an accepted estimate, with what they were or can be turned into.

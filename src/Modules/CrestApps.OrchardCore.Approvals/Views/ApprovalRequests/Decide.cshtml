@@ -111,6 +111,10 @@
                             <span class="text-muted small">· @(stages[Math.Clamp(decision.Stage, 0, stages.Count - 1)].Title ?? T.GetString("Stage {0}", decision.Stage + 1).Value)</span>
                         }
                         <span class="text-muted small">· @Model.DecisionTimes[i].ToString("g")</span>
+                        @if (decision.ByDecisionLink)
+                        {
+                            <span class="text-muted small">· @T["from an e-mailed link"]</span>
+                        }
                         @if (!string.IsNullOrEmpty(decision.Note))
                         {
                             <div class="small">@decision.Note</div>

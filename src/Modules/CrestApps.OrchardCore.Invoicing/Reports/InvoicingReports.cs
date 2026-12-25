@@ -144,7 +144,11 @@ internal abstract class InvoicingReportBase
 
     protected ReportDocument Empty(ReportDocument document, string message)
     {
-        document.Add(ReportSection.ForMetrics(S["Summary"].Value, [new ReportMetric(S["Nothing to show"].Value, "0", message)]));
+        // A section with no figures and the report's own words for why: the page and the widget show the sentence alone,
+        // not a figure called "Nothing to show".
+        var section = ReportSection.ForMetrics(S["Summary"].Value, []);
+        section.EmptyMessage = message;
+        document.Add(section);
 
         return document;
     }

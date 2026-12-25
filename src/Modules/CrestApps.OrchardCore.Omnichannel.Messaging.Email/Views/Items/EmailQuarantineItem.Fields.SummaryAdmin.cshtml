@@ -1,0 +1,9 @@
+@model ShapeViewModel<EmailQuarantineItem>
+
+@{
+    var item = Model.Value;
+}
+
+@* A quarantined email has no page of its own, so the sender and subject are plain text. *@
+<span class="text-break">@(string.IsNullOrEmpty(item.SenderName) ? item.Sender : $"{item.SenderName} <{item.Sender}>")</span>
+<div class="admin-list-secondary text-break">@(string.IsNullOrWhiteSpace(item.Subject) ? T["(no subject)"] : item.Subject)</div>

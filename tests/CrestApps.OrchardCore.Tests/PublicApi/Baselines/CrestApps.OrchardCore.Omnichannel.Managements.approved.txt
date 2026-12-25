@@ -1116,6 +1116,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Migrations
         public System.Threading.Tasks.Task<int> UpdateFrom4Async() { }
         public System.Threading.Tasks.Task<int> UpdateFrom5Async() { }
         public System.Threading.Tasks.Task<int> UpdateFrom6Async() { }
+        public System.Threading.Tasks.Task<int> UpdateFrom8Async() { }
         public static int UpdateFrom7() { }
     }
     public sealed class OmnichannelContactsMigrations : CrestApps.OrchardCore.Omnichannel.Managements.Migrations.OmnichannelIndexMigration
@@ -2576,6 +2577,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
         public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Campaigns { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.DateTime? CloseDate { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Core.Models.OpportunityForecastCategory ForecastCategory { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool IsClosed { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]

@@ -1,0 +1,70 @@
+using CrestApps.OrchardCore.AccountingSync.Core.Services;
+using CrestApps.OrchardCore.AccountingSync.Services;
+using CrestApps.OrchardCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.BackgroundTasks;
+
+namespace CrestApps.OrchardCore.AccountingSync.BackgroundTasks;
+
+[BackgroundTask(
+    Title = "Send the accounting sync",
+    Schedule = "*/5 * * * *",
+    Description = "Queues issued invoices the accounting sync has not queued yet, sends the entries that are due to the accounting package, and tries again the ones that failed for a reason that may pass.",
+    LockTimeout = 1_000,
+    LockExpiration = 600_000)]
+public sealed class AccountingSyncBackgroundTask : IBackgroundTask
+{
+    public const int MaxBatchesPerRun = 10;
+
+    public const int BatchSize = 20;
+
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => this.RunAsync(async run =>
+        {
+            var queued = await serviceProvider.GetRequiredService<IAccountingSyncService>().QueueMissedInvoicesAsync(cancellationToken);
+            var processor = serviceProvider.GetRequiredService<AccountingSyncProcessor>();
+            var claimed = 0;
+
+            for (var batch = 0; batch < MaxBatchesPerRun; batch++)
+            {
+                var count = await processor.RunDueAsync(BatchSize, cancellationToken);
+
+                claimed += count;
+
+                if (count < BatchSize)
+                {
+                    break;
+                }
+            }
+
+            run.AddItems(queued, "queued");
+            run.AddItems(claimed, "sent");
+
+            if (queued == 0 && claimed == 0)
+            {
+                run.Skip();
+            }
+        });
+}
+
+[BackgroundTask(
+    Title = "Release prepaid revenue",
+    Schedule = "30 3 * * *",
+    Description = "Queues, for the accounting package, the release from deferred revenue of the prepaid work used and expired in each ended period of a prepaid agreement.",
+    LockTimeout = 1_000,
+    LockExpiration = 900_000)]
+public sealed class AccountingPrepaidUsageBackgroundTask : IBackgroundTask
+{
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => this.RunAsync(async run =>
+        {
+            var queued = await serviceProvider.GetRequiredService<IAccountingSyncService>().ExportPrepaidUsageAsync(cancellationToken);
+
+            run.AddItems(queued, "queued");
+
+            if (queued == 0)
+            {
+                run.Skip();
+            }
+        });
+}

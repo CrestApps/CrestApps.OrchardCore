@@ -1,0 +1,12 @@
+{
+  "set": "ticket-summary",
+  "model": "deterministic-fake",
+  "templates": [
+    "tickets-summary"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "factRecall": 1
+  }
+}

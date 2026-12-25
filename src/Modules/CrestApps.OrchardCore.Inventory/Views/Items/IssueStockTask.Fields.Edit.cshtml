@@ -1,0 +1,32 @@
+@using CrestApps.OrchardCore.Inventory.Tracking
+@model IssueStockTaskViewModel
+
+<p class="hint">@T["Issues units of a stock item from the default location. A serialized item needs one serial number per unit; each serial number is issued once."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="StockItemId" class="ocat-label">@T["Stock item"]</label>
+    <div class="ocat-end">
+        <input asp-for="StockItemId" class="form-control code" />
+        <span class="hint">@T["The stock item's id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SerialNumbers" class="ocat-label">@T["Serial numbers"]</label>
+    <div class="ocat-end">
+        <input asp-for="SerialNumbers" class="form-control code" />
+        <span class="hint">@T["Separated by commas, for a serialized item. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Quantity" class="ocat-label">@T["Units"]</label>
+    <div class="ocat-end">
+        <input asp-for="Quantity" class="form-control code" />
+        <span class="hint">@T["How many units, for an item that isn't serialized. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="AccountId" class="ocat-label">@T["Customer"]</label>
+    <div class="ocat-end">
+        <input asp-for="AccountId" class="form-control code" />
+        <span class="hint">@T["Optional. The content item id of the customer account the units go to. Liquid."]</span>
+    </div>
+</div>

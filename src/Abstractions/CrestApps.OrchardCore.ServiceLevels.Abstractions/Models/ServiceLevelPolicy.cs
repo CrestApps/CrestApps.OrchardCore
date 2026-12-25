@@ -43,6 +43,12 @@ public sealed class ServiceLevelPolicy : CatalogItem, INameAwareModel, IModified
     public int WarningPercent { get; set; } = ServiceLevelsConstants.DefaultWarningPercent;
 
     /// <summary>
+    /// Gets or sets the share of completed targets, from 1 to 100, the policy aims to meet, which attainment reports
+    /// compare against; <see langword="null"/> for no goal.
+    /// </summary>
+    public int? AttainmentGoalPercent { get; set; }
+
+    /// <summary>
     /// Gets or sets when the policy was created, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

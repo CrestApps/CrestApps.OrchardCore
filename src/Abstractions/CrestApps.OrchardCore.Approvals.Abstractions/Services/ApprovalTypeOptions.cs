@@ -51,6 +51,12 @@ public sealed class ApprovalType
     /// driver and <see cref="IApprovalTypeHandler.MatchesAsync"/>.
     /// </summary>
     public ApprovalConditions Conditions { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a decision from an e-mailed link needs the approver signed in, for types where a forwarded
+    /// e-mail must not be enough. By default the signed link alone, made for one approver, decides.
+    /// </summary>
+    public bool RequireSignedInDecision { get; set; }
 }
 
 /// <summary>

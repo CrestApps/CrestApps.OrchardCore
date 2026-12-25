@@ -121,6 +121,35 @@ public sealed class WorkOrderService
     public bool TracksParts => _parts.Any();
 
     /// <summary>
+    /// Gets the address of the search of the serial numbers in stock for each line whose part is serialized, for the
+    /// pickers of the work order page.
+    /// </summary>
+    /// <param name="workOrder">The work order.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The addresses by line id.</returns>
+    public async Task<IReadOnlyDictionary<string, string>> GetSerialNumberSearchUrlsAsync(WorkOrder workOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(workOrder);
+
+        var urls = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var line in workOrder.Lines.Where(line => line.Kind == WorkOrderLineKind.Product && !string.IsNullOrEmpty(line.StockItemId)))
+        {
+            foreach (var parts in _parts)
+            {
+                if (await parts.GetSerialNumberSearchUrlAsync(line, cancellationToken) is { Length: > 0 } url)
+                {
+                    urls[line.Id] = url;
+
+                    break;
+                }
+            }
+        }
+
+        return urls;
+    }
+
+    /// <summary>
     /// Gets a value indicating whether completed work orders are invoiced.
     /// </summary>
     public bool Bills => _billing.Any();
@@ -315,7 +344,22 @@ public sealed class WorkOrderService
     /// <param name="actor">Who.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The result.</returns>
-    public async Task<WorkOrderResult> UsePartAsync(string id, string lineId, decimal quantity, string locationId, string actor, CancellationToken cancellationToken = default)
+    public Task<WorkOrderResult> UsePartAsync(string id, string lineId, decimal quantity, string locationId, string actor, CancellationToken cancellationToken = default)
+        => UsePartAsync(id, lineId, quantity, locationId, null, actor, cancellationToken);
+
+    /// <summary>
+    /// Records parts used from a product line, taking them off the stock location when Inventory is on, with the serial
+    /// numbers of a serialized part.
+    /// </summary>
+    /// <param name="id">The work order.</param>
+    /// <param name="lineId">The line.</param>
+    /// <param name="quantity">How many.</param>
+    /// <param name="locationId">The stock location, such as the van's.</param>
+    /// <param name="serialNumbers">The serial numbers of the units used, or none to use the units received first.</param>
+    /// <param name="actor">Who.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The result.</returns>
+    public async Task<WorkOrderResult> UsePartAsync(string id, string lineId, decimal quantity, string locationId, IReadOnlyList<string> serialNumbers, string actor, CancellationToken cancellationToken = default)
     {
         var workOrder = await _store.FindByIdAsync(id, cancellationToken);
         var line = workOrder?.Lines.FirstOrDefault(item => item.Id == lineId);
@@ -346,7 +390,12 @@ public sealed class WorkOrderService
 
             foreach (var parts in _parts)
             {
-                if (await parts.UseAsync(workOrder, line, quantity, actor, cancellationToken) is { } refused)
+                // Without serial numbers, the original overload, so a parts service that only implements it is called.
+                var refused = serialNumbers is { Count: > 0 }
+                    ? await parts.UseAsync(workOrder, line, quantity, serialNumbers, actor, cancellationToken)
+                    : await parts.UseAsync(workOrder, line, quantity, actor, cancellationToken);
+
+                if (refused is not null)
                 {
                     return WorkOrderResult.Fail(refused);
                 }
@@ -575,8 +624,16 @@ public sealed class WorkOrderService
             // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
             if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
             {
-                var billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
+                var request = CreateBillingRequest(workOrder, type, amount);
 
+                // A billing may commit the session (Invoicing's does when it issues the invoice), and a commit forgets
+                // the documents the session read: saving this copy afterwards would add a second work order with the
+                // same id. The completion is saved first and the work order read again after the billing.
+                await _store.UpdateAsync(workOrder, cancellationToken);
+
+                var billed = await billing.InvoiceAsync(request, cancellationToken);
+
+                workOrder = await _store.FindByIdAsync(id, cancellationToken) ?? workOrder;
                 workOrder.InvoiceTransactionId = billed?.TransactionId;
                 workOrder.InvoiceId = billed?.InvoiceId;
             }

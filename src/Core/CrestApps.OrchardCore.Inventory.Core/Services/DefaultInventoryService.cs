@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services;
 /// asked for first; failing that, from each location in turn, in the order the locations are listed.
 /// </para>
 /// </remarks>
-public sealed class DefaultInventoryService : IInventoryService
+public sealed partial class DefaultInventoryService : IInventoryService
 {
     private readonly ISession _session;
     private readonly IStockItemStore _items;
@@ -25,6 +25,7 @@ public sealed class DefaultInventoryService : IInventoryService
     private readonly IClock _clock;
     private readonly IStockLevelObserver[] _observers;
     private readonly IInventoryLocationService _locations;
+    private readonly IStockReservationObserver[] _reservationObservers;
 
     public DefaultInventoryService(
         ISession session,
@@ -32,7 +33,8 @@ public sealed class DefaultInventoryService : IInventoryService
         IStockMovementStore movements,
         IClock clock,
         IEnumerable<IStockLevelObserver> observers = null,
-        IInventoryLocationService locations = null)
+        IInventoryLocationService locations = null,
+        IEnumerable<IStockReservationObserver> reservationObservers = null)
     {
         _session = session;
         _items = items;
@@ -40,6 +42,7 @@ public sealed class DefaultInventoryService : IInventoryService
         _clock = clock;
         _observers = observers?.ToArray() ?? [];
         _locations = locations;
+        _reservationObservers = reservationObservers?.ToArray() ?? [];
     }
 
     public Task<StockChangeResult> AdjustAsync(string stockItemId, StockMovementKind kind, int quantity, string reason, StockActor actor, CancellationToken cancellationToken = default)

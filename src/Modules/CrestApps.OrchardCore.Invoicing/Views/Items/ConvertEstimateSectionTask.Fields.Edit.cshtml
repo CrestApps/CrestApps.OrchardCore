@@ -1,0 +1,35 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+
+@model EstimateTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="EstimateId" class="ocat-label">@T["Estimate id"]</label>
+    <div class="ocat-end">
+        <input asp-for="EstimateId" class="form-control code" />
+        <span class="hint">@T["The id of the estimate. In a workflow started by an estimate event, write Workflow.Input.EstimateId in Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="SectionId" class="ocat-label">@T["Section id"]</label>
+    <div class="ocat-end">
+        <input asp-for="SectionId" class="form-control code" />
+        <span class="hint">@T["The id of the section: the id of its heading line, or main for the lines before the first heading."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Target" class="ocat-label">@T["Make"]</label>
+    <div class="ocat-end">
+        <input asp-for="Target" class="form-control code" />
+        <span class="hint">@T["What to make from the section, such as Agreement. Leave empty for what the section names."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The name the estimate is saved under in the workflow output. Leave empty for Estimate."]</span>
+    </div>
+</div>

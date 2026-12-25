@@ -44,3 +44,9 @@ The **CrestApps Resources** feature has no screen of its own. It is turned on by
 - The **date range menu**, with presets such as *Last 7 Days* and *This Month*, a custom range, and *On or before* and *On or after* dates. The report filters use it.
 - The **phone box with country flags**, used by the [Phone Field](content-fields.md) and by other screens that ask for a phone number.
 - **Select all** checkboxes on admin lists, collapsible panels, date and time pickers, and item selectors.
+
+## Linked records
+
+The **CrestApps Resources** feature also keeps the links between records of different features, such as an incident ticket and its problem, or a ticket and an asset. Each link has a kind, and the other record shows the matching kind: a ticket linked to its **Problem** shows on the problem as an **Incident**. You only see a link when you may see both records.
+
+To copy links to another site, add the **Record links** step to a deployment plan (**Tools** → **Deployments**). To list links in a report or a data pipeline, use the **Record links** data source. Both need the **Manage every record link** permission.

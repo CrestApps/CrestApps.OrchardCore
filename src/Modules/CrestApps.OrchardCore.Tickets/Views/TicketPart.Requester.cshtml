@@ -5,8 +5,12 @@
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Requester"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Requester"]</h2>
+        @if (Model.Part.RequesterUnverified)
+        {
+            <div class="alert alert-warning small py-2" role="note">@T["Unverified requester: nothing confirmed that this address is theirs. A guest typed it on a form, or the e-mail's sending domain failed its check, so anyone could have written it. Confirm who they are before you act on what they ask or share anything."]</div>
+        }
         @if (string.IsNullOrEmpty(Model.RequesterName) && contact is null)
         {
             <p class="small text-muted mb-0">@T["Nobody is named yet."]</p>

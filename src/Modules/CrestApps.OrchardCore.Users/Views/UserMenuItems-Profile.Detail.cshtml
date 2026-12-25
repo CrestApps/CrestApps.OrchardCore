@@ -1,0 +1,31 @@
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using OrchardCore.Admin
+@using OrchardCore.Users
+@inject IAuthorizationService AuthorizationService
+
+@*
+    Orchard Core's Profile item on the site's pages: it opens the user's editor in the admin. Someone who cannot open
+    the admin, such as a portal user, would land on an access denied page, so the item is left out for them; the
+    Account item above it leads to their account on the site.
+*@
+
+@if (await AuthorizationService.AuthorizeAsync(User, AdminPermissions.AccessAdminPanel))
+{
+    if (await AuthorizationService.AuthorizeAsync(User, UsersPermissions.EditOwnUser))
+    {
+        <li>
+            <a class="dropdown-item" asp-area="@UserConstants.Features.Users" asp-action="Edit" asp-controller="Admin">
+                <i class="fa-regular fa-address-card" aria-hidden="true"></i> @T["Profile"]
+            </a>
+        </li>
+    }
+    else if (await AuthorizationService.AuthorizeAsync(User, UsersPermissions.ViewUsers))
+    {
+        <li>
+            <a class="dropdown-item" asp-area="@UserConstants.Features.Users" asp-action="Display" asp-controller="Admin" asp-route-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
+                <i class="fa-regular fa-address-card" aria-hidden="true"></i> @T["Profile"]
+            </a>
+        </li>
+    }
+}

@@ -6,7 +6,7 @@
 
 <zone Name="Title">
     <breadcrumb name="@(isNew ? "EstimatesCreate" : "EstimatesEdit")" title="@(isNew ? T["New estimate"] : T["Edit draft estimate"])">
-        <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewInvoices.Name">@T["Estimates"]</breadcrumb-item>
+        <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewEstimates.Name">@T["Estimates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

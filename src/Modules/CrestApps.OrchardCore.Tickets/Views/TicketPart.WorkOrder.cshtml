@@ -12,8 +12,8 @@
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Work order"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Work order"]</h2>
         <form asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="CreateWorkOrder" asp-route-id="@Model.TicketId" method="post" id="@formId" class="no-multisubmit">
             <div class="mb-2">
                 <label for="@(formId)-type" class="form-label small mb-1">@T["Type"]</label>

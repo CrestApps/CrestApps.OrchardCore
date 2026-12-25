@@ -1,0 +1,156 @@
+@model ProjectPageViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var project = Model.Project;
+    var tasks = Model.Tasks;
+    var open = tasks.Count(task => task.Status is not (ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled));
+    var effort = tasks.Where(task => task.Status != ProjectTaskStatus.Cancelled).Sum(task => task.EstimateMinutes);
+    var done = tasks.Where(task => task.Status != ProjectTaskStatus.Cancelled).Sum(task => task.EstimateMinutes - (task.Status == ProjectTaskStatus.Completed ? 0 : task.RemainingMinutes));
+    var percent = effort > 0 ? (int)Math.Round(100m * done / effort) : 0;
+    var nextMilestone = tasks.Where(task => task.IsMilestone && task.AchievedUtc is null && task.Status != ProjectTaskStatus.Cancelled).OrderBy(task => task.FinishUtc).FirstOrDefault();
+    string Name(string userId) => userId is not null && Model.UserNames.TryGetValue(userId, out var name) ? name : userId;
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">@T["Complete"]</div>
+            <div class="fs-4 fw-semibold">@percent%</div>
+            <div class="progress mt-1" role="progressbar" aria-label="@T["Complete"]" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: @percent%"></div></div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">@T["Open tasks"]</div>
+            <div class="fs-4 fw-semibold">@open <span class="fs-6 text-body-secondary">/ @tasks.Count</span></div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">@T["Scheduled finish"]</div>
+            <div class="fs-5 fw-semibold">
+                @if (project.ScheduledFinishUtc is { } finish)
+                {
+                    @((await LocalClock.ConvertToLocalAsync(finish)).ToString("d", System.Globalization.CultureInfo.CurrentCulture))
+                }
+                else
+                {
+                    @T["Not scheduled"]
+                }
+            </div>
+            @if (project.TargetEndDate is { } target)
+            {
+                <div class="small text-body-secondary">@T["Target {0}", target.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]</div>
+            }
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">@T["Next milestone"]</div>
+            @if (nextMilestone is not null)
+            {
+                <div class="fw-semibold">@nextMilestone.Title</div>
+                @if (nextMilestone.FinishUtc is { } due)
+                {
+                    <div class="small text-body-secondary">@((await LocalClock.ConvertToLocalAsync(due)).ToString("d", System.Globalization.CultureInfo.CurrentCulture))</div>
+                }
+            }
+            else
+            {
+                <div class="text-body-secondary">@T["None"]</div>
+            }
+        </div></div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Project"]</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@T["Number"]</dt><dd class="col-sm-9">@project.Number</dd>
+            @if (!string.IsNullOrEmpty(Model.TypeName))
+            {
+                <dt class="col-sm-3">@T["Type"]</dt><dd class="col-sm-9">@Model.TypeName</dd>
+            }
+            <dt class="col-sm-3">@T["Manager"]</dt><dd class="col-sm-9">@(Name(project.ManagerUserId) ?? T["Nobody"].Value)</dd>
+            <dt class="col-sm-3">@T["Team"]</dt>
+            <dd class="col-sm-9">@(project.Team is { Count: > 0 } ? string.Join(", ", project.Team.Select(member => Name(member.UserId))) : T["Nobody yet"].Value)</dd>
+            <dt class="col-sm-3">@T["Starts"]</dt><dd class="col-sm-9">@project.StartDate.ToString("D", System.Globalization.CultureInfo.CurrentCulture)</dd>
+            @if (!string.IsNullOrEmpty(project.HealthComment))
+            {
+                <dt class="col-sm-3">@T["Health"]</dt><dd class="col-sm-9">@project.HealthComment</dd>
+            }
+            @if (!string.IsNullOrEmpty(project.Description))
+            {
+                <dt class="col-sm-3">@T["Description"]</dt><dd class="col-sm-9">@project.Description</dd>
+            }
+            @if (!string.IsNullOrEmpty(project.CloseOverrideReason))
+            {
+                <dt class="col-sm-3">@T["Closed despite"]</dt><dd class="col-sm-9">@project.CloseOverrideReason</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+@if (project.Phases is { Count: > 0 })
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Phases"]</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var phase in project.Phases.OrderBy(phase => phase.Order))
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>
+                        @if (!string.IsNullOrEmpty(phase.ParentPhaseId))
+                        {
+                            <i class="fa-solid fa-turn-up fa-rotate-90 text-body-secondary me-1" aria-hidden="true"></i>
+                        }
+                        @phase.Name
+                        @if (phase.Completed)
+                        {
+                            <span class="badge text-bg-success fw-normal ms-1">@T["Completed"]</span>
+                        }
+                    </span>
+                    <span class="small text-body-secondary">
+                        @if (phase.StartUtc is { } start && phase.FinishUtc is { } end)
+                        {
+                            @((await LocalClock.ConvertToLocalAsync(start)).ToString("d", System.Globalization.CultureInfo.CurrentCulture))<text> &ndash; </text>@((await LocalClock.ConvertToLocalAsync(end)).ToString("d", System.Globalization.CultureInfo.CurrentCulture))<text> &middot; </text>
+                        }
+                        @T["{0} h", Math.Round(phase.EffortMinutes / 60m, 1)]
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (project.Status == ProjectStatus.Completed && Model.CanEdit)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Close the project"]</div>
+        <div class="card-body">
+            @if (Model.CloseBlockers.Count > 0)
+            {
+                <p>@T["Something keeps the project from closing:"]</p>
+                <ul>
+                    @foreach (var blocker in Model.CloseBlockers)
+                    {
+                        <li>@blocker.Message</li>
+                    }
+                </ul>
+            }
+            <form asp-action="Close" asp-route-id="@project.ItemId" method="post" class="no-multisubmit">
+                @if (Model.CloseBlockers.Count > 0)
+                {
+                    <div class="mb-2">
+                        <label for="overrideReason" class="form-label">@T["Reason to close anyway"]</label>
+                        <textarea id="overrideReason" name="overrideReason" class="form-control" rows="2" required></textarea>
+                        <span class="hint">@T["The reason is kept with the project."]</span>
+                    </div>
+                }
+                <button type="submit" class="btn btn-primary">@T["Close project"]</button>
+            </form>
+        </div>
+    </div>
+}

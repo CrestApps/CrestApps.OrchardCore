@@ -36,7 +36,7 @@ Hours past what is included stay the agreement's, also when there is no overage 
 
 A period that runs when the rate is entered, changed or removed closes with the rate it had on its first day (`AgreementOverageRates`). Hours that are new have the rate they came with, in the period they are added in too.
 
-Money entitlements and retainers stay hidden: nothing counts what is billed against them yet.
+Money entitlements (retainers) show with **Invoicing Billing** on, which counts what is billed against them; with [Time Approval](time-approval.md), time posted under the agreement draws them at its rate. Without it they stay hidden, since nothing counts them.
 
 ### Once
 
@@ -163,6 +163,13 @@ var result = await billing.StartAsync(agreement.ItemId);
 With **Workflows** on, they are the events **Agreement Payment Setup Missing**, **Agreement Payment Setup Completed**, **Agreement Overdue** and **Agreement Payments Current**. An invoice with a payment on its way (`IPaymentsInFlight`), such as a bank debit that hasn't cleared, doesn't fall overdue. As on the ledger, a part payment counts as well, and each part of a payment schedule needs its own. One that is overdue already stays so until the money arrives. A payment that is returned after it cleared makes the invoice owed again, so the agreement can be overdue again, however long after; so does a written-off invoice that is reinstated. An invoice that was settled and is owed again is never charged by itself: a charge that is still scheduled on it is taken off, one that was held or stopped before isn't put back, its `AutoCharge` is turned off, and a revision isn't charged either. With **Send invoices collected by hand** on, it is sent to the customer if it wasn't yet. No admin page charges it to the saved payment method again: the customer pays from the invoice or its share link, or staff record the payment. A charge that a module's code schedules on its transaction is made while the agreement is collected automatically; by hand, it is held and taken off. A part payment that is taken back has none of these effects: the invoice was never settled, and its scheduled charge stays.
 
 **Agreement Payments Current** has `IsPaid`: `false` when an invoice that was overdue stopped being so without its money. When staff take an amount off and the client then pays the rest, it was paid. When taking the amount off is what settles the invoice, it wasn't. The task **Check Agreement Payments** (`CheckAgreementPaymentsTask`) tells a workflow how an agreement, or all agreements of its account, stand now: overdue, with a payment on its way, suspended or clear, or, for the payment method, missing or clear. It only reads, so it needs no permission. [From a proposal to the payment](../contract-to-cash.md#example-workflows) has workflows that use these events.
+
+## With other features
+
+- **Invoicing Estimates**: `AgreementEstimateConversionTarget` (`DraftAgreement`, `AgreementInvoicingConstants.DraftAgreementTarget`) turns the recurring lines of an accepted estimate's section into a draft agreement, once. A signed [proposal](proposals.md) uses the `Agreement` target instead, which makes the agreement as it was signed.
+- **Invoicing Billing**: `AgreementInvoiceGroupingPolicy` lets a customer's billable items be posted on an invoice per agreement.
+- **[Accounting Sync](accounting-sync.md)**: `AgreementPrepaidRevenueSource` says which billed charges are prepaid (the recurring lines of block-hours and retainer agreements, and top-ups) and what of them is earned as it is used.
+- **[Projects](projects.md)**: Project Billing marks the agreement milestone a project milestone names as billable, and this module invoices it.
 
 ## Recipes and deployment
 

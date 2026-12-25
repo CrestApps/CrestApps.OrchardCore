@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
@@ -9,6 +10,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
 using OrchardCore.Localization;
+using YesSql;
+using YesSql.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Invoicing.Reports;
@@ -21,9 +24,10 @@ public interface IInvoicingReportDataSet : IRecordDataSet
 }
 
 /// <summary>
-/// Exposes invoices, their lines and taxes, and credit notes as a data source of Orchard Core, for reports and data
-/// pipelines. Each data set needs the View invoices permission. Money is in the document's own currency, which each row
-/// names; issue and due dates are the documents' own dates.
+/// Exposes invoices, their lines, taxes and payments, and credit notes as a data source of Orchard Core, for reports and data
+/// pipelines. The invoice data sets hold the invoices of the accounts their reader may see (every account with View
+/// invoices, the accounts they look after with the narrower permission); credit notes need View invoices.
+/// Money is in the document's own currency, which each row names; issue and due dates are the documents' own dates.
 /// </summary>
 public sealed class InvoicingReportDataSource : RecordDataSource, IDataSource
 {
@@ -49,6 +53,30 @@ public sealed class InvoicingReportDataSource : RecordDataSource, IDataSource
 
 internal static class InvoicingReportFields
 {
+    // Narrows a read of the invoice index to the invoices billed to the accounts the reader may see (plan 16.2), or
+    // returns null when they may see none.
+    public static async Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(IInvoiceAccessService access, DataSourceContext context, CancellationToken cancellationToken)
+    {
+        if (await access.GetScopeAsync(context?.User, cancellationToken) is not { } scope)
+        {
+            return null;
+        }
+
+        if (scope.All)
+        {
+            return rows => rows;
+        }
+
+        if (scope.AccountIds.Count == 0)
+        {
+            return null;
+        }
+
+        var accountIds = scope.AccountIds.ToArray();
+
+        return rows => rows.Where(index => index.BillToKind == PartyKinds.Account && index.BillToId.IsIn(accountIds));
+    }
+
     public const string InvoiceIdField = "InvoiceId";
 
     public const string CreatedUtcField = "CreatedUtc";
@@ -70,7 +98,9 @@ internal static class InvoicingReportFields
 /// </summary>
 public sealed class InvoicesReportDataSet : IndexedReportDataSet<Invoice, InvoiceIndex>, IInvoicingReportDataSet
 {
-    public InvoicesReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<InvoicesReportDataSet> stringLocalizer)
+    private readonly IInvoiceAccessService _access;
+
+    public InvoicesReportDataSet(ISession session, IAuthorizationService authorizationService, IInvoiceAccessService access, IStringLocalizer<InvoicesReportDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(
                 CommerceReportDataSets.InvoicingSource.Invoices,
@@ -79,8 +109,10 @@ public sealed class InvoicesReportDataSet : IndexedReportDataSet<Invoice, Invoic
             session,
             authorizationService,
             InvoicingConstants.CollectionName,
-            InvoicingPermissions.ViewInvoices)
+            InvoicingPermissions.ViewAccountInvoices)
     {
+        _access = access;
+
         var S = stringLocalizer;
         var invoice = S["Invoice"].Value;
         var money = S["Money"].Value;
@@ -138,6 +170,10 @@ public sealed class InvoicesReportDataSet : IndexedReportDataSet<Invoice, Invoic
         => (InvoicingReportFields.CreatedUtcField, index => index.CreatedUtc);
 
     /// <inheritdoc/>
+    /// <inheritdoc/>
+    protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+        => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
+
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {
@@ -173,7 +209,9 @@ public sealed class InvoicesReportDataSet : IndexedReportDataSet<Invoice, Invoic
 /// </summary>
 public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, InvoiceIndex, ReportChildRow<Invoice, DocumentLine>>, IInvoicingReportDataSet
 {
-    public InvoiceLinesReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<InvoiceLinesReportDataSet> stringLocalizer)
+    private readonly IInvoiceAccessService _access;
+
+    public InvoiceLinesReportDataSet(ISession session, IAuthorizationService authorizationService, IInvoiceAccessService access, IStringLocalizer<InvoiceLinesReportDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(
                 CommerceReportDataSets.InvoicingSource.InvoiceLines,
@@ -182,8 +220,10 @@ public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, In
             session,
             authorizationService,
             InvoicingConstants.CollectionName,
-            InvoicingPermissions.ViewInvoices)
+            InvoicingPermissions.ViewAccountInvoices)
     {
+        _access = access;
+
         var S = stringLocalizer;
         var invoice = S["Invoice"].Value;
         var line = S["Line"].Value;
@@ -213,11 +253,17 @@ public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, In
         AddField(nameof(DocumentLine.TaxAmount), S["Tax"], DataFieldType.Decimal, row => row.Child.TaxAmount, line).Description = inCurrency;
         AddField(nameof(DocumentLine.Total), S["Total"], DataFieldType.Decimal, row => row.Child.Total, line).Description = inCurrency;
         AddField(nameof(DocumentLine.TaxCategoryCode), S["Tax category"], DataFieldType.Text, row => row.Child.TaxCategoryCode, line);
+        AddField(nameof(DocumentLine.SourceType), S["Billed from"], DataFieldType.Text, row => row.Child.SourceType, line).Description = S["The kind of record the line was billed from, such as an agreement; empty for a line entered by hand."].Value;
+        AddField(nameof(DocumentLine.SourceId), S["Billed from ID"], DataFieldType.Text, row => row.Child.SourceId, line).Identifier();
 
         CompleteDescription();
     }
 
     /// <inheritdoc/>
+    /// <inheritdoc/>
+    protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+        => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
+
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {
@@ -236,7 +282,9 @@ public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, In
 /// </summary>
 public sealed class InvoiceTaxesReportDataSet : IndexedReportDataSet<Invoice, InvoiceIndex, ReportChildRow<Invoice, DocumentTax>>, IInvoicingReportDataSet
 {
-    public InvoiceTaxesReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<InvoiceTaxesReportDataSet> stringLocalizer)
+    private readonly IInvoiceAccessService _access;
+
+    public InvoiceTaxesReportDataSet(ISession session, IAuthorizationService authorizationService, IInvoiceAccessService access, IStringLocalizer<InvoiceTaxesReportDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(
                 CommerceReportDataSets.InvoicingSource.InvoiceTaxes,
@@ -245,8 +293,10 @@ public sealed class InvoiceTaxesReportDataSet : IndexedReportDataSet<Invoice, In
             session,
             authorizationService,
             InvoicingConstants.CollectionName,
-            InvoicingPermissions.ViewInvoices)
+            InvoicingPermissions.ViewAccountInvoices)
     {
+        _access = access;
+
         var S = stringLocalizer;
         var invoice = S["Invoice"].Value;
         var tax = S["Tax"].Value;
@@ -274,6 +324,10 @@ public sealed class InvoiceTaxesReportDataSet : IndexedReportDataSet<Invoice, In
     }
 
     /// <inheritdoc/>
+    /// <inheritdoc/>
+    protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+        => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
+
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {

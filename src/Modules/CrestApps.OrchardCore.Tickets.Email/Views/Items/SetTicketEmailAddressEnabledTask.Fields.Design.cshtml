@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Tickets.Email.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetTicketEmailAddressEnabledTask>
+
+<header><h4><i class="fa-solid fa-toggle-on" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Ticket E-mail Address On or Off"])</h4></header>
+<p class="hint">@T["Turns an e-mail address mapping on or off."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.Mapping))
+{
+    <p class="small mb-0">@T["Mapping: {0}", Model.Activity.Mapping]</p>
+}

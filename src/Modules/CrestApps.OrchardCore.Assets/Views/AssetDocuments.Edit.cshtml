@@ -1,9 +1,69 @@
 @model AssetEditViewModel
+@using Microsoft.AspNetCore.SignalR
+@using Microsoft.Extensions.DependencyInjection
+@using OrchardCore.Environment.Shell
+@using OrchardCore.Media
+@using OrchardCore.Media.Hubs
+@using OrchardCore.Media.Settings
+@using OrchardCore.Settings
+@*
+    The asset's manuals and certificates. With the media library on, they are picked from it (or uploaded to it) with
+    Orchard Core's media picker; without it, they are typed as media paths, one a line.
+*@
+@{
+    var features = (await Context.RequestServices.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync()).Select(feature => feature.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var mediaEnabled = features.Contains("OrchardCore.Media");
+}
+@if (mediaEnabled)
+{
+    // The same checks as the Media module's own media field editor.
+    var tusEnabled = features.Contains("OrchardCore.Media.Tus");
+    var signalrEnabled = Context.RequestServices.GetService<IHubContext<MediaHub>>() is not null;
+    var apiAuthScheme = (await Context.RequestServices.GetRequiredService<ISiteService>().GetSettingsAsync<MediaApiSettings>()).AuthenticationScheme.ToString();
+    var translationsJson = System.Text.Json.JsonSerializer.Serialize(Orchard.GetJSLocalizations("media-field"));
+    var mediaAppTranslationsJson = System.Text.Json.JsonSerializer.Serialize(Orchard.GetJSLocalizations("media-gallery"));
 
-<div class="ocat-wrapper" asp-validation-class-for="Documents">
-    <label asp-for="Documents" class="ocat-label">@T["Documents"]</label>
-    <div class="ocat-end">
-        <textarea asp-for="Documents" class="form-control font-monospace" rows="2" placeholder="manuals/boiler-x200.pdf"></textarea>
-        <span class="hint">@T["Paths of manuals and certificates in the media library, one a line."]</span>
+    <style asp-name="media" at="Head"></style>
+    <style asp-name="media-picker" at="Head"></style>
+
+    <div class="ocat-wrapper" asp-validation-class-for="DocumentPaths">
+        <label asp-for="DocumentPaths" class="ocat-label">@T["Documents"]</label>
+        <div class="ocat-end" data-for="@Html.IdFor(m => m.DocumentPaths)">
+            <div id="@Html.IdFor(m => m.DocumentPaths)_MediaField"
+                 class="media-field-app"
+                 data-media-field-type="basic"
+                 data-input-name="@Html.NameFor(m => m.DocumentPaths)"
+                 data-paths="@Model.DocumentPaths"
+                 data-multiple="true"
+                 data-allow-media-text="false"
+                 data-allow-anchors="false"
+                 data-allowed-extensions=""
+                 data-media-item-url="@Url.Content("~/api/media/GetMediaItem")"
+                 data-media-items-url="@Url.Content("~/api/media/GetMediaFieldItems")"
+                 data-media-gallery-translations="@mediaAppTranslationsJson"
+                 data-base-path="@Url.Content("~/")"
+                 data-api-auth-scheme="@apiAuthScheme"
+                 data-upload-files-url="@Url.Content("~/api/media/Upload")"
+                 data-tus-enabled="@(tusEnabled ? "true" : "false")"
+                 data-tus-endpoint-url="@Url.Content("~/api/media/tus")"
+                 data-tus-file-info-url="@Url.Content("~/api/media/TusFileInfo")"
+                 data-signalr-enabled="@(signalrEnabled ? "true" : "false")"
+                 data-translations="@translationsJson">
+            </div>
+            <span class="hint">@T["Manuals and certificates from the media library."]</span>
+            <span asp-validation-for="DocumentPaths"></span>
+        </div>
     </div>
-</div>
+
+    <script asp-name="media-picker" at="Foot"></script>
+}
+else
+{
+    <div class="ocat-wrapper" asp-validation-class-for="Documents">
+        <label asp-for="Documents" class="ocat-label">@T["Documents"]</label>
+        <div class="ocat-end">
+            <textarea asp-for="Documents" class="form-control font-monospace" rows="2" placeholder="manuals/boiler-x200.pdf"></textarea>
+            <span class="hint">@T["Paths of manuals and certificates in the media library, one a line."]</span>
+        </div>
+    </div>
+}

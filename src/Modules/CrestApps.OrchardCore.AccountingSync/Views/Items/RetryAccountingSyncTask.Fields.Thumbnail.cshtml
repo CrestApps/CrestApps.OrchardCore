@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RetryAccountingSyncTask>
+
+<h4 class="card-title"><i class="fa-solid fa-rotate" aria-hidden="true"></i> @T["Retry Accounting Sync"]</h4>
+<p>@T["Sends again a sync log entry that failed or waits."]</p>

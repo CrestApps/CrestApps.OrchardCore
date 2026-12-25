@@ -1,7 +1,10 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Invoicing;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing.Playwright;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.Environment.Shell;
 
@@ -13,8 +16,6 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Invoicing;
 /// </summary>
 public sealed class DocumentLinesEditorTests
 {
-    private const string CreatePath = "Admin/estimates/Create";
-
     // Loads the page in a frame, in two parts split just after each choice of the first line's kind, and returns the splits
     // whose lines are not drawn. Chromium left out the lines when such a split came while the editor was a size container.
     private const string SplitScript = """
@@ -109,16 +110,32 @@ public sealed class DocumentLinesEditorTests
 
     private async Task<SitePage> OpenEditorAsync(string viewportName)
     {
-        var admin = await _site.OpenAsync(Viewport.Named(viewportName));
-
-        if (_site.Host is not null)
+        if (_site.Host is null)
         {
-            await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, InvoicingConstants.Features.Estimates);
+            Assert.Skip("The test makes its estimate on the hosted site.");
         }
 
-        var response = await admin.GotoAsync(CreatePath);
-        Assert.True(response?.Ok, $"{CreatePath} answered {response?.Status}.");
+        var admin = await _site.OpenAsync(Viewport.Named(viewportName));
+
+        await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, InvoicingConstants.Features.Estimates);
+
+        var path = $"Admin/estimates/Edit/{await CreateEstimateAsync()}";
+        var response = await admin.GotoAsync(path);
+        Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
 
         return admin;
     }
+
+    // A new estimate has no lines yet, so the page the server sends has one only for a saved draft.
+    private Task<string> CreateEstimateAsync()
+        => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+        {
+            var manager = services.GetRequiredService<IEstimateManager>();
+            var estimate = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            estimate.Currency = "USD";
+            estimate.Lines = [new DocumentLine { Id = "setup", Name = "Setup", Quantity = 1m, UnitPrice = 500m }];
+            await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
+
+            return estimate.ItemId;
+        });
 }

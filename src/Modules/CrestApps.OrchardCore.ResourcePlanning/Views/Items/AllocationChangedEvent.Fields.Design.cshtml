@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AllocationChangedEvent>
+
+<header><h4><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Allocation Changed"])</h4></header>
+<p class="hint">@T["Starts when an allocation is moved, resized, reassigned or confirmed. Input: the allocation's fields and PreviousKind, PreviousStaffMemberId and PreviousStartDate."]</p>

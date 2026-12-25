@@ -1,0 +1,4 @@
+@model ShapeViewModel<BillingReviewRow>
+
+<a asp-controller="BillingReview" asp-action="Item" asp-route-id="@Model.Value.Item.ItemId">@Model.Value.Item.Description</a>
+<div class="admin-list-secondary">@Model.Value.Item.PartyName</div>

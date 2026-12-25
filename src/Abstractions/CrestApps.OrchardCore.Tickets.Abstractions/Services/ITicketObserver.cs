@@ -102,4 +102,13 @@ public interface ITicketObserver
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task ApprovalRequestedAsync(ContentItem ticket, Models.TicketApprovalStep step, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <summary>
+    /// A ticket's approval was decided: its last step approved it (<see cref="Models.TicketApprovalState.Approved"/>) or
+    /// a step refused it (<see cref="Models.TicketApprovalState.Rejected"/>).
+    /// </summary>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="state">How it was decided.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    Task ApprovalDecidedAsync(ContentItem ticket, Models.TicketApprovalState state, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

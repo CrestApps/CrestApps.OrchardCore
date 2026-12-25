@@ -1,0 +1,422 @@
+@model ExpenseReportViewModel
+@inject global::OrchardCore.Modules.ILocalClock LocalClock
+@inject IEnumerable<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> AISuggestionKinds
+
+@{
+    var report = Model.Report;
+    var editing = Model.CanEdit;
+    var deciding = Model.CanApprove;
+
+    string SubjectTitle(string kind, string id)
+        => string.IsNullOrEmpty(id) ? null : Model.SubjectTitles.TryGetValue($"{kind}:{id}", out var title) ? title : id;
+
+    string Flag(string flag) => flag switch
+    {
+        ExpensesConstants.PolicyFlags.OverItemLimit => T["Over the limit per expense"].Value,
+        ExpensesConstants.PolicyFlags.OverDailyLimit => T["Over the daily limit"].Value,
+        ExpensesConstants.PolicyFlags.ReceiptMissing => T["Receipt missing"].Value,
+        ExpensesConstants.PolicyFlags.CurrencyNotAllowed => T["Currency not allowed"].Value,
+        _ => flag,
+    };
+}
+
+<zone Name="Title">
+    <breadcrumb name="ExpenseReportDisplay" title="@T["{0} ({1})", report.Title, report.Number]">
+        @if (Model.Mine)
+        {
+            <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My expenses"]</breadcrumb-item>
+        }
+        else
+        {
+            <breadcrumb-item id="Expenses">@T["Expenses"]</breadcrumb-item>
+            <breadcrumb-item id="ExpenseReportsIndex" action="Index" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.ViewAllExpenses.Name">@T["Expense reports"]</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+@Html.ValidationSummary()
+
+@* AI Suggestions, when on: an expense read from a receipt's text, for the person to check and save. *@
+@if (editing && AISuggestionKinds.Any(kind => kind.SubjectKind == ExpensesConstants.RecordKinds.ExpenseReport))
+{
+    @await DisplayAsync(await New.AISuggestionsPanel(SubjectKind: ExpensesConstants.RecordKinds.ExpenseReport, SubjectId: report.ItemId))
+}
+
+<div class="card mb-3">
+    <div class="card-header">@T["Report"]</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="text-muted small">@T["Status"]</div>
+                <partial name="_ExpenseReportStatusBadge" model="report.Status" />
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">@T["Person"]</div>
+                <div>@report.UserName</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">@T["Total"]</div>
+                <div class="fw-semibold">@ExpenseFormat.Amount(report.Total, report.Currency)</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">@T["Reimbursed to the person"]</div>
+                <div>@ExpenseFormat.Amount(report.Reimbursable, report.Currency)</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">@T["Billed to customers"]</div>
+                <div>@ExpenseFormat.Amount(report.Billable, report.Currency)</div>
+            </div>
+            @if (report.SubmittedUtc is { } submitted)
+            {
+                <div class="col-md-3">
+                    <div class="text-muted small">@T["Submitted"]</div>
+                    <div>@((await LocalClock.ConvertToLocalAsync(submitted)).ToString("g"))</div>
+                </div>
+            }
+            @if (report.DecidedUtc is { } decided)
+            {
+                <div class="col-md-3">
+                    <div class="text-muted small">@T["Decided"]</div>
+                    <div>@T["{0} by {1}", (await LocalClock.ConvertToLocalAsync(decided)).ToString("g"), report.DecidedBy]</div>
+                </div>
+            }
+            @if (report.ReimbursedUtc is { } reimbursed)
+            {
+                <div class="col-md-3">
+                    <div class="text-muted small">@T["Reimbursed"]</div>
+                    <div>@((await LocalClock.ConvertToLocalAsync(reimbursed)).ToString("g")) @report.ReimbursementReference</div>
+                </div>
+            }
+        </div>
+        @if (report.Status == ExpenseReportStatus.Rejected && !string.IsNullOrEmpty(report.RejectionReason))
+        {
+            <div class="alert alert-danger mt-3 mb-0">@T["Rejected: {0}", report.RejectionReason]</div>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Expenses"]</div>
+    @if (report.Items.Count == 0)
+    {
+        <div class="card-body text-muted">@T["No expense has been added yet."]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Day"]</th>
+                        <th scope="col">@T["Expense"]</th>
+                        <th scope="col" class="text-end">@T["Amount"]</th>
+                        <th scope="col">@T["Billed to"]</th>
+                        <th scope="col">@T["Receipt"]</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in report.Items.OrderBy(item => item.Date))
+                    {
+                        <tr data-expense-id="@item.Id">
+                            <td class="text-nowrap">@item.Date.ToString("d")</td>
+                            <td>
+                                <div class="fw-semibold">@item.CategoryName</div>
+                                <div>@item.Description @if (!string.IsNullOrEmpty(item.Merchant)) { <span class="text-muted">· @item.Merchant</span> }</div>
+                                @if (item.Quantity is { } quantity && Model.CategoryById.TryGetValue(item.CategoryId ?? string.Empty, out var category) && category.Kind != ExpenseCategoryKind.Standard)
+                                {
+                                    <div class="small text-muted">@(category.Kind == ExpenseCategoryKind.Mileage ? T["{0} distance", quantity.ToString("0.##")] : T["{0} days", quantity.ToString("0.##")])</div>
+                                }
+                                @foreach (var flag in item.PolicyFlags ?? [])
+                                {
+                                    <span class="badge text-bg-warning fw-normal">@Flag(flag)</span>
+                                }
+                                @if (!string.IsNullOrEmpty(item.PossibleDuplicateOf))
+                                {
+                                    <span class="badge text-bg-warning fw-normal">@T["Possible duplicate"]</span>
+                                }
+                                @if (item.Status == ExpenseItemStatus.Rejected)
+                                {
+                                    <span class="badge text-bg-danger fw-normal">@T["Rejected"]</span>
+                                }
+                                @if (!string.IsNullOrEmpty(item.Justification))
+                                {
+                                    <div class="small"><span class="text-muted">@T["Reason:"]</span> @item.Justification</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div>@ExpenseFormat.Amount(item.Amount, item.Currency)</div>
+                                @if (!string.Equals(item.Currency, report.Currency, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <div class="small text-muted" title="@T["At {0} on the expense's day", item.ExchangeRate.ToString("0.######")]">@ExpenseFormat.Amount(item.ConvertedAmount, report.Currency)</div>
+                                }
+                                <div class="small text-muted">@(item.PaymentMethod == ExpensePaymentMethod.CompanyCard ? T["Company card"] : T["Paid personally"])</div>
+                            </td>
+                            <td>
+                                @if (item.Billable)
+                                {
+                                    <div>@(SubjectTitle("Project", item.ProjectId) ?? SubjectTitle("Agreement", item.AgreementId) ?? SubjectTitle("Account", item.AccountId))</div>
+                                    <div class="small text-muted">@(string.IsNullOrEmpty(item.BillableItemId) ? T["Billable"] : T["Sent to billing review"])</div>
+                                }
+                                else if (!string.IsNullOrEmpty(item.ProjectId))
+                                {
+                                    <div>@SubjectTitle("Project", item.ProjectId)</div>
+                                    <div class="small text-muted">@T["Not billed"]</div>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.ReceiptAttachmentId))
+                                {
+                                    <a href="@Url.Content("~/attachments/" + Uri.EscapeDataString(item.ReceiptAttachmentId))" target="_blank" rel="noopener">
+                                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                                        @(Model.ReceiptNames.TryGetValue(item.ReceiptAttachmentId, out var receiptName) ? receiptName : T["Receipt"].Value)
+                                    </a>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (editing)
+                                {
+                                    var unexplained = (item.PolicyFlags?.Count ?? 0) > 0 && string.IsNullOrEmpty(item.Justification);
+                                    <a class="btn btn-sm @(unexplained ? "btn-warning" : "btn-primary")" role="button" href="@Url.Action("Report", new { id = report.ItemId, itemId = item.Id })#expense-item-form" data-expense-edit="@item.Id">@(unexplained ? T["Explain"] : T["Edit"])</a>
+                                    <form asp-action="RemoveItem" asp-route-id="@report.ItemId" asp-route-itemId="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-danger" data-url-af="RemoveUrl" data-title="@T["Remove"]" data-message="@T["Remove this expense from the report?"]">@T["Remove"]</button>
+                                    </form>
+                                }
+                                @if (deciding)
+                                {
+                                    <div class="form-check form-check-inline mb-0">
+                                        <input class="form-check-input" type="checkbox" form="decision-form" name="rejectedItemIds" value="@item.Id" id="reject-@item.Id" />
+                                        <label class="form-check-label" for="reject-@item.Id">@T["Reject"]</label>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (editing)
+{
+    var newItem = Model.NewItem;
+    var changing = !string.IsNullOrEmpty(newItem.Id) && report.Items.Any(item => item.Id == newItem.Id);
+
+    var accountJson = string.IsNullOrEmpty(newItem.AccountId)
+        ? "[]"
+        : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = newItem.AccountId, text = SubjectTitle("Account", newItem.AccountId), selected = true } });
+
+    <div class="card mb-3">
+        <div class="card-header">@(changing ? T["Edit expense"] : T["Add expense"])</div>
+        <div class="card-body">
+            <form asp-action="SaveItem" asp-route-id="@report.ItemId" method="post" enctype="multipart/form-data" class="no-multisubmit" id="expense-item-form">
+                <input asp-for="NewItem.Id" type="hidden" />
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Date" class="ocat-label">@T["Day"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="NewItem.Date" type="date" class="form-control" required />
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.CategoryId" class="ocat-label">@T["Category"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="NewItem.CategoryId" asp-items="Model.Categories" class="form-select" required>
+                            <option value="">@T["Choose a category"]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Description" class="ocat-label">@T["Description"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="NewItem.Description" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Merchant" class="ocat-label">@T["Merchant"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="NewItem.Merchant" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Amount" class="ocat-label">@T["Amount"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="NewItem.Amount" type="number" step="0.01" min="0" class="form-control" />
+                        <span class="hint">@T["Leave it at 0 for mileage or per diem: it is worked out from the quantity."]</span>
+                    </div>
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Currency" class="ocat-label">@T["Currency"]</label>
+                    <div class="ocat-limited">
+                        @if (Model.Currencies is { } currencies)
+                        {
+                            <select asp-for="NewItem.Currency" asp-items="currencies" class="form-select"></select>
+                        }
+                        else
+                        {
+                            <input asp-for="NewItem.Currency" class="form-control" maxlength="3" />
+                        }
+                    </div>
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Quantity" class="ocat-label">@T["Distance or days"]</label>
+                    <div class="ocat-limited">
+                        <input asp-for="NewItem.Quantity" type="number" step="0.01" min="0" class="form-control" />
+                        <span class="hint">@T["The distance for mileage, or the number of days for a per diem."]</span>
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.PaymentMethod" class="ocat-label">@T["Paid by"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="NewItem.PaymentMethod" class="form-select">
+                            <option value="@ExpensePaymentMethod.Personal">@T["Me (reimbursed)"]</option>
+                            <option value="@ExpensePaymentMethod.CompanyCard">@T["Company card"]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.ProjectId" class="ocat-label">@T["Project"]</label>
+                    <div class="ocat-end">
+                        @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.ProjectId", kind = "Project", selectedValues = string.IsNullOrEmpty(newItem.ProjectId) ? Array.Empty<string>() : new[] { newItem.ProjectId }, buttonText = T["Choose a project"].Value })
+                    </div>
+                </div>
+
+                @if (Model.CanPickAgreements)
+                {
+                    <div class="ocat-wrapper">
+                        <label asp-for="NewItem.AgreementId" class="ocat-label">@T["Agreement"]</label>
+                        <div class="ocat-end">
+                            @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AgreementId", kind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind, selectedValues = string.IsNullOrEmpty(newItem.AgreementId) ? Array.Empty<string>() : new[] { newItem.AgreementId }, buttonText = T["Choose an agreement"].Value })
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <input asp-for="NewItem.AgreementId" type="hidden" />
+                }
+
+                @if (!string.IsNullOrEmpty(Model.AccountSearchUrl))
+                {
+                    <div class="ocat-wrapper">
+                        <label for="NewItem_AccountId-selector" class="ocat-label">@T["Customer"]</label>
+                        <div class="ocat-end">
+                            @await Component.InvokeAsync("ItemSelector", new
+                            {
+                                id = "NewItem_AccountId-selector",
+                                inputName = "NewItem.AccountId",
+                                endpoint = Model.AccountSearchUrl,
+                                initialItemsJson = accountJson,
+                                multiple = false,
+                                enableSearch = true,
+                                buttonText = T["Choose a customer"].Value,
+                                searchPlaceholder = T["Search accounts"].Value,
+                                emptyResultsText = T["No accounts found."].Value,
+                                noSelectionText = T["No customer."].Value,
+                                selectedItemsLabel = T["Customer"].Value,
+                                availableItemsLabel = T["Accounts"].Value,
+                                smallButton = false,
+                            })
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <input asp-for="NewItem.AccountId" type="hidden" />
+                }
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Receipt" class="ocat-label">@T["Receipt"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="NewItem.Receipt" type="file" class="form-control" accept="image/*,application/pdf" />
+                        @if (changing)
+                        {
+                            <span class="hint">@T["Leave it empty to keep the receipt already attached."]</span>
+                        }
+                        <span asp-validation-for="NewItem.Receipt" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Justification" class="ocat-label">@T["Reason, if outside policy"]</label>
+                    <div class="ocat-end">
+                        <textarea asp-for="NewItem.Justification" class="form-control" rows="2"></textarea>
+                        <span class="hint">@T["Why the expense is over a limit, has no receipt or is in another currency. The approver reads it before deciding."]</span>
+                    </div>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="form-check">
+                            <input asp-for="NewItem.Billable" type="checkbox" class="form-check-input" />
+                            <label asp-for="NewItem.Billable" class="form-check-label">@T["Bill to the customer"]</label>
+                            <span class="hint dashed">@T["Once approved, it goes to billing review for the project, agreement or customer chosen."]</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">@T["Save expense"]</button>
+                    @if (changing)
+                    {
+                        <a class="btn btn-secondary" role="button" asp-action="Report" asp-route-id="@report.ItemId">@T["Cancel"]</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.ApprovalUrl))
+{
+    <div class="alert alert-info">
+        @T["This report waits in Approvals, where it is decided stage by stage."]
+        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open approval"]</a>
+    </div>
+}
+
+@if (deciding)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Decision"]</div>
+        <div class="card-body">
+            <form asp-action="Approve" asp-route-id="@report.ItemId" method="post" id="decision-form" class="no-multisubmit">
+                @if (report.HasPolicyExceptions)
+                {
+                    <div class="alert alert-warning">@T["Some expenses are outside policy. Read each reason before you approve."]</div>
+                }
+                <div class="mb-3">
+                    <label for="reason" class="form-label">@T["Reason, when rejecting"]</label>
+                    <input id="reason" name="reason" class="form-control" />
+                </div>
+                <span class="hint">@T["Expenses ticked 'Reject' are left out; the rest are approved."]</span>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-success">@T["Approve"]</button>
+                    <button type="submit" class="btn btn-danger" formaction="@Url.Action("Reject", new { id = report.ItemId })">@T["Reject report"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (editing)
+{
+    <form asp-action="Submit" asp-route-id="@report.ItemId" method="post" class="no-multisubmit">
+        <div class="action-bar-bottom">
+            <button type="submit" class="btn btn-primary" @(report.Items.Count == 0 ? "disabled" : null)>@T["Submit for approval"]</button>
+            <a class="btn btn-secondary cancel" role="button" asp-action="Mine">@T["Back to my expenses"]</a>
+            @if (report.Status == ExpenseReportStatus.Draft)
+            {
+                <a class="btn btn-danger action-bar-secondary" role="button" href="@Url.Action("Delete", new { id = report.ItemId })" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this report and its receipts? This can't be undone."]">@T["Delete report"]</a>
+            }
+        </div>
+    </form>
+}

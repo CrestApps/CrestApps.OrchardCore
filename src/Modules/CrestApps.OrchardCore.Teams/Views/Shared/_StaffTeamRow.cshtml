@@ -1,0 +1,37 @@
+@model StaffTeamRowEditor
+@using System.Globalization
+
+@*
+    One team of a staff member, on the Teams card of the staff editor. The card draws the saved rows with it, and the add
+    button's template with the key __KEY__. A row without a team is left out when saved.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <select name="@(name)TeamId" class="form-select form-select-sm" aria-label="@T["Team"]">
+            <option value="">@T["Choose a team"]</option>
+            @foreach (var option in Model.Editor.TeamOptions)
+            {
+                <option value="@option.Value" selected="@(option.Value == row.TeamId)">@option.Text</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)Role" class="form-select form-select-sm" aria-label="@T["Role"]">
+            <option value="Member" selected="@(row.Role == "Member")">@T["Member"]</option>
+            <option value="Lead" selected="@(row.Role == "Lead")">@T["Lead"]</option>
+            <option value="Scheduler" selected="@(row.Role == "Scheduler")">@T["Scheduler"]</option>
+            <option value="Manager" selected="@(row.Role == "Manager")">@T["Manager"]</option>
+        </select>
+    </td>
+    <td><input type="date" name="@(name)EffectiveFrom" value="@row.EffectiveFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control form-control-sm" aria-label="@T["From"]" /></td>
+    <td><input type="date" name="@(name)EffectiveTo" value="@row.EffectiveTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control form-control-sm" aria-label="@T["Until"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

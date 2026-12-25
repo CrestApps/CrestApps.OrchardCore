@@ -1,0 +1,759 @@
+{
+  "schemaVersion": 1,
+  "description": "Time approval posting (plan M13 rule 4, M09 rules 4-5): rate snapshots per billable-stage entry and billable items for uncovered or overage minutes, in entry start order; work-order time skipped; recall and re-approval never duplicate. See README.md.",
+  "cases": [
+    {
+      "id": "covered-overage-nonbillable",
+      "description": "Guide 4.2 worked example: 60 minutes left; e1 is covered, e2 splits 30 into 15 covered and 15 overage; non-billable e3 posts nothing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "balanceMinutesLeft": 60,
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "fully-covered",
+      "description": "Both entries fit in the 120 minutes left: no billable item, a snapshot for each.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 120, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "exactly-exhausted",
+      "description": "75 minutes of work against exactly 75 left: no zero-minute billable item is created.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 75, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "zero-balance-all-overage",
+      "description": "Nothing left: every billable minute is overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 0, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e1", "minutes": 45, "amount": {"amount": "112.50", "currency": "USD"}},
+          {"entry": "e2", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}}
+        ],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "negative-balance-counts-as-zero",
+      "description": "A balance already 30 minutes in overage counts as nothing left, never as extra minutes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": -30, "roundingMinutes": 0}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"}]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e1", "minutes": 45, "amount": {"amount": "112.50", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "single-entry-larger-than-balance",
+      "description": "One 135-minute entry against 60 left: 75 minutes overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 135, "stageBillable": true, "chargedTo": "agr-gold"}]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e1", "minutes": 75, "amount": {"amount": "187.50", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "overage-in-start-order-not-input-order",
+      "description": "Entries listed out of order are counted in start order (c, b, a): c covered, b splits 30/10, a is all overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 50, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e-b", "start": "2026-12-01T14:00:00Z", "minutes": 40, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e-a", "start": "2026-12-01T15:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e-c", "start": "2026-12-01T13:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e-b", "minutes": 10, "amount": {"amount": "25.00", "currency": "USD"}},
+          {"entry": "e-a", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}}
+        ],
+        "rateSnapshots": [
+          {"entry": "e-c", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e-b", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e-a", "billRate": {"amount": "150.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "same-start-ordered-by-entry-id",
+      "description": "Two entries starting at the same instant are counted in ordinal entry-ID order (e1 before e2), whatever the input order.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 30, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e2", "start": "2026-12-01T14:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e2", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "dst-repeated-hour-ordered-by-instant",
+      "description": "On 1 November 2026, 01:30 EDT (05:30Z) is before 01:10 EST (06:10Z): order follows the instant, not the local clock.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e-late", "start": "2026-11-01T06:10:00Z", "minutes": 40, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e-early", "start": "2026-11-01T05:30:00Z", "minutes": 40, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e-late", "minutes": 20, "amount": {"amount": "50.00", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e-early", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e-late", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "non-billable-charged-does-not-consume",
+      "description": "A non-billable entry charged to the agreement neither consumes the balance nor gets a snapshot.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 30, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T13:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "not-charged-bills-all",
+      "description": "Billable entries charged to no agreement are billed in full.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 50, "stageBillable": true, "chargedTo": null},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 25, "stageBillable": true, "chargedTo": null}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e1", "minutes": 50, "amount": {"amount": "125.00", "currency": "USD"}},
+          {"entry": "e2", "minutes": 25, "amount": {"amount": "62.50", "currency": "USD"}}
+        ],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "work-order-entries-skipped",
+      "description": "Entries whose source is a work order are skipped entirely: no snapshot, no item, no balance used, even when billable and uncharged.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e-wo1", "start": "2026-12-01T13:00:00Z", "minutes": 60, "stageBillable": true, "chargedTo": "agr-gold", "source": "WorkOrder:wo-7"},
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold", "source": "Ticket:t-1"},
+          {"id": "e-wo2", "start": "2026-12-01T15:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": null, "source": "WorkOrder:wo-7"}
+        ]
+      },
+      "expected": {"billableItems": [], "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}]}
+    },
+    {
+      "id": "work-order-only",
+      "description": "A period with only work-order time posts nothing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 0, "roundingMinutes": 0}],
+        "entries": [{"id": "e-wo1", "start": "2026-12-01T13:00:00Z", "minutes": 90, "stageBillable": true, "chargedTo": "agr-gold", "source": "WorkOrder:wo-8"}]
+      },
+      "expected": {"billableItems": [], "rateSnapshots": []}
+    },
+    {
+      "id": "several-agreements",
+      "description": "Two Hours agreements, a time-and-materials agreement and uncharged time in one period: each balance is used on its own.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [
+          {"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0},
+          {"id": "agr-silver", "entitlementKind": "Hours", "balanceMinutesLeft": 30, "roundingMinutes": 0},
+          {"id": "agr-tm", "entitlementKind": "None", "roundingMinutes": 0}
+        ],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 40, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": "agr-silver"},
+          {"id": "e3", "start": "2026-12-01T16:00:00Z", "minutes": 40, "stageBillable": true, "chargedTo": "agr-gold"},
+          {
+            "id": "e4",
+            "start": "2026-12-01T17:00:00Z",
+            "minutes": 20,
+            "stageBillable": true,
+            "chargedTo": "agr-silver",
+            "rate": {"amount": "190.00", "currency": "USD"}
+          },
+          {
+            "id": "e5",
+            "start": "2026-12-01T18:00:00Z",
+            "minutes": 30,
+            "stageBillable": true,
+            "chargedTo": "agr-tm",
+            "rate": {"amount": "120.00", "currency": "USD"}
+          },
+          {"id": "e6", "start": "2026-12-01T19:00:00Z", "minutes": 15, "stageBillable": true, "chargedTo": null}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e3", "minutes": 20, "amount": {"amount": "50.00", "currency": "USD"}},
+          {"entry": "e4", "minutes": 10, "amount": {"amount": "31.67", "currency": "USD"}},
+          {"entry": "e5", "minutes": 30, "amount": {"amount": "60.00", "currency": "USD"}},
+          {"entry": "e6", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}
+        ],
+        "rateSnapshots": [
+          {"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e3", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e4", "billRate": {"amount": "190.00", "currency": "USD"}},
+          {"entry": "e5", "billRate": {"amount": "120.00", "currency": "USD"}},
+          {"entry": "e6", "billRate": {"amount": "150.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "rounding-15-per-entry",
+      "description": "Rounding to 15 applies per entry before counting: 50 -> 60 uses the balance, 20 -> 30 and 15 -> 15 are overage at their rounded minutes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 15}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 50, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T16:00:00Z", "minutes": 15, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e2", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}},
+          {"entry": "e3", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}
+        ],
+        "rateSnapshots": [
+          {"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e3", "billRate": {"amount": "150.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "rounding-6-per-entry",
+      "description": "Rounding to 6: 7 -> 12 and 13 -> 18 use the 30 minutes left; 1 -> 6 is overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 30, "roundingMinutes": 6}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 7, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 13, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T16:00:00Z", "minutes": 1, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e3", "minutes": 6, "amount": {"amount": "15.00", "currency": "USD"}}],
+        "rateSnapshots": [
+          {"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}},
+          {"entry": "e3", "billRate": {"amount": "150.00", "currency": "USD"}}
+        ]
+      }
+    },
+    {
+      "id": "rounding-30-split",
+      "description": "Rounding to 30: 20 -> 30 is covered, 31 -> 60 splits 30 covered and 30 overage.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 30}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 31, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e2", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "rounding-only-for-agreement-time",
+      "description": "The agreement's rounding does not apply to time charged to no agreement: 7 minutes bill as 7.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 0, "roundingMinutes": 15}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 7, "stageBillable": true, "chargedTo": null}]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e1", "minutes": 7, "amount": {"amount": "17.50", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "unlimited-never-overage",
+      "description": "An Unlimited entitlement covers everything: snapshots only.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Unlimited", "roundingMinutes": 15}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 600, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T20:00:00Z", "minutes": 900, "stageBillable": true, "chargedTo": "agr-gold"}
+        ]
+      },
+      "expected": {
+        "billableItems": [],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "time-and-materials-agreement-rounded",
+      "description": "An agreement without an hours entitlement bills every minute, after its rounding (20 -> 30).",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-tm", "entitlementKind": "None", "roundingMinutes": 15}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": "agr-tm"}]
+      },
+      "expected": {
+        "billableItems": [{"entry": "e1", "minutes": 30, "amount": {"amount": "75.00", "currency": "USD"}}],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "amount-midpoint-away-from-zero",
+      "description": "3 min at 150.10 = 7.505 and 1 min at 150.30 = 2.505 round away from zero to 7.51 and 2.51.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 3, "stageBillable": true, "chargedTo": null, "rate": {"amount": "150.10", "currency": "USD"}},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 1, "stageBillable": true, "chargedTo": null, "rate": {"amount": "150.30", "currency": "USD"}}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e1", "minutes": 3, "amount": {"amount": "7.51", "currency": "USD"}},
+          {"entry": "e2", "minutes": 1, "amount": {"amount": "2.51", "currency": "USD"}}
+        ],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.10", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.30", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "amount-repeating-decimal",
+      "description": "10 and 20 minutes at 125.00 are 20.8333... and 41.6666..., rounded per entry to 20.83 and 41.67.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "125.00", "currency": "USD"},
+        "agreements": [],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 10, "stageBillable": true, "chargedTo": null},
+          {"id": "e2", "start": "2026-12-01T15:00:00Z", "minutes": 20, "stageBillable": true, "chargedTo": null}
+        ]
+      },
+      "expected": {
+        "billableItems": [
+          {"entry": "e1", "minutes": 10, "amount": {"amount": "20.83", "currency": "USD"}},
+          {"entry": "e2", "minutes": 20, "amount": {"amount": "41.67", "currency": "USD"}}
+        ],
+        "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "125.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "125.00", "currency": "USD"}}]
+      }
+    },
+    {
+      "id": "invalid-zero-minutes",
+      "description": "An entry of 0 minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 0, "stageBillable": true, "chargedTo": "agr-gold"}]
+      },
+      "expected": {"error": "invalid-minutes"}
+    },
+    {
+      "id": "invalid-negative-minutes",
+      "description": "An entry of negative minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": -15, "stageBillable": true, "chargedTo": "agr-gold"}]
+      },
+      "expected": {"error": "invalid-minutes"}
+    },
+    {
+      "id": "invalid-rounding",
+      "description": "A rounding of 10 minutes (not 0, 6, 15 or 30) is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 10}],
+        "entries": [{"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}]
+      },
+      "expected": {"error": "invalid-rounding"}
+    },
+    {
+      "id": "recall-reapprove-no-duplicates",
+      "description": "Approve, recall (items withdrawn, snapshots kept), approve again: exactly one item for e2, never two.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "recall"}, {"action": "approve"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "recall",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "recall-edit-reapprove-updates-item",
+      "description": "After recall e2 is corrected from 30 to 50 minutes; re-approval keys the item by entry: one item of 35 minutes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "recall"}, {"action": "editEntry", "entry": "e2", "minutes": 50}, {"action": "approve"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "recall",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "editEntry",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 35, "amount": {"amount": "87.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "recall-edit-removes-overage",
+      "description": "After recall e2 is cut to 10 minutes; re-approval finds no overage, so no item remains.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "recall"}, {"action": "editEntry", "entry": "e2", "minutes": 10}, {"action": "approve"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "recall",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "editEntry",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "approve",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "edit-while-approved-refused",
+      "description": "An approved period is locked: editing an entry is refused and nothing changes.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "editEntry", "entry": "e2", "minutes": 50}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {"action": "editEntry", "error": "entry-locked"}
+        ]
+      }
+    },
+    {
+      "id": "recall-after-invoice-refused",
+      "description": "Once a posted item is on an invoice the period can no longer be recalled; items stay as they are.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "invoice"}, {"action": "recall"}, {"action": "repost"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "invoice",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {"action": "recall", "error": "already-invoiced"},
+          {
+            "action": "repost",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reapprove-keeps-snapshots-new-entry-new-rate",
+      "description": "Snapshots survive recall: e1 and e2 keep 150.00 while e4, added after recall, is rated at the re-approval's 160.00.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [
+          {"action": "approve"},
+          {"action": "recall"},
+          {"action": "addEntry", "entry": {"id": "e4", "start": "2026-12-01T20:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"}},
+          {"action": "approve", "rate": {"amount": "160.00", "currency": "USD"}}
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "recall",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "addEntry",
+            "billableItems": [],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "approve",
+            "billableItems": [
+              {"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}},
+              {"entry": "e4", "minutes": 30, "amount": {"amount": "80.00", "currency": "USD"}}
+            ],
+            "rateSnapshots": [
+              {"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}},
+              {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}},
+              {"entry": "e4", "billRate": {"amount": "160.00", "currency": "USD"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "repost-is-idempotent",
+      "description": "Running posting again for an approved period (a retry) changes nothing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "repost"}, {"action": "repost"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "repost",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {
+            "action": "repost",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "approve-twice-refused",
+      "description": "A second approval of an approved period is refused; the items are unchanged.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "approve"}, {"action": "approve"}]
+      },
+      "expected": {
+        "steps": [
+          {
+            "action": "approve",
+            "billableItems": [{"entry": "e2", "minutes": 15, "amount": {"amount": "37.50", "currency": "USD"}}],
+            "rateSnapshots": [{"entry": "e1", "billRate": {"amount": "150.00", "currency": "USD"}}, {"entry": "e2", "billRate": {"amount": "150.00", "currency": "USD"}}]
+          },
+          {"action": "approve", "error": "already-approved"}
+        ]
+      }
+    },
+    {
+      "id": "recall-when-open-refused",
+      "description": "Recalling a period that is not approved is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "rate": {"amount": "150.00", "currency": "USD"},
+        "agreements": [{"id": "agr-gold", "entitlementKind": "Hours", "balanceMinutesLeft": 60, "roundingMinutes": 0}],
+        "entries": [
+          {"id": "e1", "start": "2026-12-01T14:00:00Z", "minutes": 45, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e2", "start": "2026-12-01T16:00:00Z", "minutes": 30, "stageBillable": true, "chargedTo": "agr-gold"},
+          {"id": "e3", "start": "2026-12-01T18:00:00Z", "minutes": 60, "stageBillable": false, "chargedTo": null}
+        ],
+        "actions": [{"action": "recall"}]
+      },
+      "expected": {"steps": [{"action": "recall", "error": "not-approved"}]}
+    }
+  ]
+}

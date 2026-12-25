@@ -187,6 +187,30 @@ public sealed class TimeEntry : CatalogItem
     public string Note { get; set; }
 
     /// <summary>
+    /// Gets or sets the work role the time is done as, such as Technician (a Rates work role), which prices it. New time
+    /// gets the person's default role (see <see cref="Services.ITimeEntryDefaultsProvider"/>); it can be changed on the
+    /// entry. Empty means the person's default when the time is rated.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the time approval of the period this entry is in, once the period is submitted; empty while the
+    /// period is open.
+    /// </summary>
+    public string ApprovalId { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the entry is in its period's approval.
+    /// </summary>
+    public TimeEntryApprovalState ApprovalState { get; set; }
+
+    /// <summary>
+    /// Gets or sets the billable item that bills the entry's uncovered or overage minutes, once its approved period is
+    /// posted and the entry has billed minutes; empty otherwise.
+    /// </summary>
+    public string PostedBillableItemId { get; set; }
+
+    /// <summary>
     /// Gets or sets the <see cref="ExternalTimeClockInfo.Id"/> of the clock that keeps this entry, such as a time clock
     /// that records punches; <see langword="null"/> when it is kept here. A kept entry is corrected in that clock,
     /// which syncs it again.
@@ -229,6 +253,32 @@ public sealed class TimeEntry : CatalogItem
     /// Gets whether the person is still in it.
     /// </summary>
     public bool IsOpen => EndUtc is null;
+}
+
+/// <summary>
+/// Where a time entry is in the approval of its period.
+/// </summary>
+public enum TimeEntryApprovalState
+{
+    /// <summary>
+    /// Its period is open: the entry can be changed.
+    /// </summary>
+    Open,
+
+    /// <summary>
+    /// Its period is submitted for approval: the entry is locked.
+    /// </summary>
+    Submitted,
+
+    /// <summary>
+    /// Its period is approved: the entry is locked and is corrected by a reversal.
+    /// </summary>
+    Approved,
+
+    /// <summary>
+    /// Its approved period is posted: the entry is rated and its billable minutes are billable items.
+    /// </summary>
+    Posted,
 }
 
 /// <summary>
@@ -334,6 +384,16 @@ public sealed class TimeEntryQuery
     /// for any.
     /// </summary>
     public RecordRef? ChargedTo { get; set; }
+
+    /// <summary>
+    /// Gets or sets the work role of the entries, or <see langword="null"/> for any.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the entries are in their period's approval, or <see langword="null"/> for any.
+    /// </summary>
+    public TimeEntryApprovalState? ApprovalState { get; set; }
 }
 
 /// <summary>

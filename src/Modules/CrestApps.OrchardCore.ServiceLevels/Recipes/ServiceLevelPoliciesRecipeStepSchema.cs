@@ -40,6 +40,7 @@ internal sealed class ServiceLevelPoliciesRecipeStepSchema : IRecipeStep
                 ("Scope", new JsonSchemaBuilder().Type(SchemaValueType.String).Examples("WorkOrders", "Tickets").Description("The kind of work the policy is for: the name of a registered scope. It names the metrics and priorities.")),
                 ("HoursScheduleId", Text("The business hours schedule the targets are counted in. Empty counts around the clock.")),
                 ("WarningPercent", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Maximum(99).Description("How much of a target, in percent, passes before a warning is raised. 80 when omitted.")),
+                            ("AttainmentGoalPercent", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1).Maximum(100).Description("The share of completed targets, in percent, the policy aims to meet, which attainment reports compare against.")),
                 ("Targets", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder()

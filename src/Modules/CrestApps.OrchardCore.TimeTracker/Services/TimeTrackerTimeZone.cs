@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using NodaTime;
 using OrchardCore.Settings;
 
@@ -49,24 +50,33 @@ public sealed class TimeTrackerTimeZone
         => LocalDateTime.FromDateTime(local).InZoneLeniently(DateTimeZoneProviders.Tzdb[zone]).ToDateTimeUtc();
 
     /// <summary>
-    /// Formats a UTC time in the zone.
+    /// Formats a UTC time in the zone: its day and its time of day in the user's culture, or the format given.
     /// </summary>
     /// <param name="utc">The time, in UTC.</param>
     /// <param name="zone">The zone.</param>
-    /// <param name="format">The format.</param>
+    /// <param name="format">The format; the day and the culture's short time when <see langword="null"/>.</param>
     /// <returns>The text.</returns>
-    public static string Format(DateTime? utc, string zone, string format = "ddd d MMM, HH:mm")
-        => utc is null ? null : ToLocal(utc.Value, zone).ToString(format, CultureInfo.CurrentCulture);
+    public static string Format(DateTime? utc, string zone, string format = null)
+        => utc is null
+            ? null
+            : format is null
+                ? TimeTrackerFormats.DayAndTime(ToLocal(utc.Value, zone))
+                : ToLocal(utc.Value, zone).ToString(format, CultureInfo.CurrentCulture);
 
     /// <summary>
-    /// Formats minutes as hours and minutes, such as 7:30.
+    /// Formats a UTC time in the zone as a time of day, in the user's culture.
+    /// </summary>
+    /// <param name="utc">The time, in UTC.</param>
+    /// <param name="zone">The zone.</param>
+    /// <returns>The text.</returns>
+    public static string FormatTime(DateTime? utc, string zone)
+        => utc is null ? null : TimeTrackerFormats.Time(ToLocal(utc.Value, zone));
+
+    /// <summary>
+    /// Formats minutes as decimal hours, such as 7.50, as every time page does.
     /// </summary>
     /// <param name="minutes">The minutes.</param>
     /// <returns>The text.</returns>
     public static string Hours(decimal minutes)
-    {
-        var whole = (int)Math.Round(minutes);
-
-        return string.Create(CultureInfo.CurrentCulture, $"{whole / 60}:{Math.Abs(whole % 60):00}");
-    }
+        => TimeTrackerFormats.Hours(minutes);
 }

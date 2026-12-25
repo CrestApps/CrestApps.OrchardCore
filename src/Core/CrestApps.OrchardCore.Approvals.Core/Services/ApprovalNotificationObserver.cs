@@ -2,7 +2,9 @@ using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using CrestApps.OrchardCore.Core.Services;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Settings;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
 using OrchardCore.Users;
@@ -40,6 +42,29 @@ public sealed class ApprovalNotificationObserver : IApprovalObserver
     public static string RequestUrl(ApprovalRequest request)
         => "~/Admin/approvals/decide/" + request.ItemId;
 
+    // Approve and Reject links, each signed for this approver and used once, so an e-mailed notice decides from the
+    // inbox; the link opens a page that asks to confirm. Left out when the settings say so or no absolute URL can be made.
+    private async Task AddDecisionLinksAsync(NotificationMessage message, ApprovalRequest request, string userId)
+    {
+        if (_serviceProvider.GetService<ApprovalDecisionLinks>() is not { } links
+            || _serviceProvider.GetService<SiteUrlGenerator>() is not { } urls
+            || (_serviceProvider.GetService<ISiteService>() is { } siteService && !(await siteService.GetSettingsAsync<ApprovalsSettings>()).SendDecisionLinks))
+        {
+            return;
+        }
+
+        var approve = await urls.GetUrlAsync(ApprovalsConstants.DecisionLinkRouteName, new { token = await links.CreateTokenAsync(request, userId, ApprovalDecisionKind.Approve) });
+        var reject = await urls.GetUrlAsync(ApprovalsConstants.DecisionLinkRouteName, new { token = await links.CreateTokenAsync(request, userId, ApprovalDecisionKind.Reject) });
+
+        if (string.IsNullOrEmpty(approve) || string.IsNullOrEmpty(reject))
+        {
+            return;
+        }
+
+        message.TextBody = string.Join(Environment.NewLine, S["Approve: {0}", approve].Value, S["Reject: {0}", reject].Value, S["Or open the request to approve or reject it."].Value);
+        message.HtmlBody = S["<p><a href=\"{0}\">Approve</a> &middot; <a href=\"{1}\">Reject</a></p><p>Or open the request to approve or reject it.</p>", System.Net.WebUtility.HtmlEncode(approve), System.Net.WebUtility.HtmlEncode(reject)];
+    }
+
     /// <inheritdoc />
     public async Task OnChangedAsync(ApprovalChange change, CancellationToken cancellationToken = default)
     {
@@ -71,7 +96,7 @@ public sealed class ApprovalNotificationObserver : IApprovalObserver
             {
                 if (await userManager.FindByIdAsync(userId) is { } user)
                 {
-                    await notifications.SendAsync(user, new NotificationMessage
+                    var message = new NotificationMessage
                     {
                         Subject = S["Approval asked: {0}", request.Title],
                         Summary = S["{0} asks for your approval under {1}.", request.RequesterName ?? S["A workflow"].Value, request.PolicyTitle],
@@ -79,7 +104,10 @@ public sealed class ApprovalNotificationObserver : IApprovalObserver
                         Url = RequestUrl(request),
                         Type = ApprovalsConstants.ApprovalNotificationType,
                         ReferenceId = request.ItemId,
-                    }, cancellationToken);
+                    };
+
+                    await AddDecisionLinksAsync(message, request, userId);
+                    await notifications.SendAsync(user, message, cancellationToken);
                 }
             }
 

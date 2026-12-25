@@ -1,7 +1,15 @@
 @model EstimatePublicViewModel
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var estimate = Model.Estimate;
+    var options = estimate.Lines.Where(line => line.EstimateOptions?.Optional == true).ToList();
+    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2") : MoneyFormatter.Format(amount, estimate.Currency);
+}
 
 <zone Name="Title">
-    <breadcrumb name="InvoicingEstimateView" title="@T["Estimate {0}", Model.Estimate.Number]" />
+    <breadcrumb name="InvoicingEstimateView" title="@T["Estimate {0}", estimate.Number]" />
 </zone>
 
 <style>
@@ -35,15 +43,36 @@
             <div class="card-body">
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Accept")" asp-route-token="@Model.Token" class="mb-3">
                     <input type="hidden" name="shown" value="@Model.DocumentSha256" />
-                    <label for="estimate-accept-name" class="form-label">@T["To accept this estimate, type your name:"]</label>
-                    <div class="input-group">
-                        <input id="estimate-accept-name" name="name" class="form-control" maxlength="255" required autocomplete="name" />
-                        <button type="submit" class="btn btn-success">@T["Accept"]</button>
-                    </div>
-                    @if (!string.IsNullOrEmpty(Model.AcceptanceStatement))
+                    @if (options.Count > 0)
                     {
-                        <span class="hint">@Model.AcceptanceStatement</span>
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6">@T["Choose your options:"]</legend>
+                            @foreach (var option in options)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="selected" value="@option.Id" id="estimate-option-@option.Id" checked="@option.EstimateOptions.Selected" />
+                                    <label class="form-check-label" for="estimate-option-@option.Id">
+                                        @option.Name
+                                        @if (option.HasAmount)
+                                        {
+                                            <span class="text-muted">(@Money(option.Total))</span>
+                                        }
+                                    </label>
+                                </div>
+                            }
+                            <button type="submit" class="btn btn-sm btn-outline-secondary mt-2" formnovalidate formaction="@Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Choose", new { token = Model.Token })">@T["Update totals"]</button>
+                            <span class="hint d-block">@T["The estimate below shows the totals for the options as they were last updated."]</span>
+                        </fieldset>
                     }
+                    <label for="estimate-accept-name" class="form-label">@T["To accept this estimate, type your full name. It is your signature."]</label>
+                    <input id="estimate-accept-name" name="name" class="form-control" maxlength="255" required autocomplete="name" />
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="agree" value="true" id="estimate-accept-agree" required />
+                        <label class="form-check-label" for="estimate-accept-agree">
+                            @Model.AcceptanceStatement
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-success mt-2">@T["Accept and sign"]</button>
                 </form>
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Decline")" asp-route-token="@Model.Token">
                     <label for="estimate-decline-reason" class="form-label">@T["Not for you? Tell us why (optional):"]</label>
@@ -54,6 +83,10 @@
                 </form>
             </div>
         </div>
+    }
+    else if (estimate.Acceptance is { } acceptance)
+    {
+        <div class="alert alert-success no-print">@T["Accepted and signed by {0} on {1}.", acceptance.Name, (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(acceptance.AcceptedUtc, DateTimeKind.Utc))).DateTime.ToString("g")]</div>
     }
     else if (Model.IsExpired)
     {

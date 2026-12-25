@@ -34,6 +34,10 @@ Enabling a feature of this module enables the features it depends on:
 - `IOrderEmailTemplates` (CrestApps.OrchardCore.Orders.Core): The store's own templates for the emails about orders: each email's subject and body can be written over, with the email the store would send as `{{ Content }}`, and a layout around them all.
 - and 9 more contracts in the same projects.
 
+## Integrations
+
+- **Invoicing Estimates.** With Estimates on, `EstimatesStartup` registers the `Order` estimate conversion target: a section of products of an accepted estimate becomes a draft order through `DraftOrderService`, for the estimate's account, at the accepted prices, with `Order.Source` naming the estimate.
+
 ## Documentation
 
 See [Carts and Orders](../../CrestApps.Docs/docs/modules/carts-and-orders.md) in the technical manual.

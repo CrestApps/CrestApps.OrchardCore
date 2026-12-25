@@ -62,6 +62,21 @@ public sealed class StockItem : CatalogItem
     public DateTime? ReleaseDateUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets how the units are told apart, from the product's inventory settings.
+    /// </summary>
+    public StockTracking Tracking { get; set; }
+
+    /// <summary>
+    /// Gets or sets the asset type a serialized unit becomes when delivered to a customer, from the product.
+    /// </summary>
+    public string AssetTypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the supplier account the product is usually bought from, from the product.
+    /// </summary>
+    public string PreferredSupplierAccountId { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the product or variant counted is gone or no longer tracked. Its history is kept.
     /// </summary>
     public bool Archived { get; set; }

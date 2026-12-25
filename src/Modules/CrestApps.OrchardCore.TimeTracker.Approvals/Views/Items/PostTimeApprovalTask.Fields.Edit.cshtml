@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+
+@model TimeApprovalTaskViewModel
+
+<p class="hint">@T["Posts an approved time approval again, such as after posting failed."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="ApprovalId" class="ocat-label">@T["Time approval"]</label>
+    <div class="ocat-end">
+        <input asp-for="ApprovalId" class="form-control code" />
+        <span class="hint">@T["The time approval's id. Liquid."]</span>
+    </div>
+</div>

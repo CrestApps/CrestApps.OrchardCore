@@ -97,6 +97,18 @@ public interface ITicketService
     Task<TicketResult> DeleteAsync(string ticketId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records, under the ticket's lock, that a piece of work keyed by <paramref name="key"/> is done on the ticket
+    /// (<see cref="Models.TicketPart.RunKeys"/>), so it is done once however often it is asked for: an escalation step
+    /// for a service-level timer, a category's fulfilment. It changes nothing else and tells nobody.
+    /// </summary>
+    /// <param name="ticketId">The ticket.</param>
+    /// <param name="key">The work's key.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when this call recorded it; <see langword="false"/> when it was done before, or the
+    /// ticket is gone or held by someone else.</returns>
+    Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Changes a ticket's own fields (the ticket type's fields and its title) under the ticket's lock, and records the
     /// change on its timeline. The ticket's values (status, priority, desk, team, assignee) change through
     /// <see cref="UpdateAsync"/>.

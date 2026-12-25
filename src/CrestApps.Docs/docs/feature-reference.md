@@ -27,6 +27,7 @@ turns them on, and they disappear again when nothing needs them.
 | `CrestApps.OrchardCore.AI.ConnectionManagement` | AI Connection Management | [AI Providers](ai/providers/index.md) |
 | `CrestApps.OrchardCore.AI.ToolInstances` | AI Tool Instances | [AI Tool Instances](ai/tool-instances.md) |
 | `CrestApps.OrchardCore.AI.Personas` | AI Personas | [AI Personas](ai/personas.md) |
+| `CrestApps.OrchardCore.AI.Suggestions` | AI Suggestions | [AI Suggestions](ai/suggestions.md) |
 | `CrestApps.OrchardCore.AI.Chat.Core` | AI Chat Services (dependency only) | [AI Services](ai/overview.md) |
 | `CrestApps.OrchardCore.AI.Chat.Api` | AI Chat WebAPI | [AI Services](ai/overview.md) |
 | `CrestApps.OrchardCore.AI.Chat` | AI Chat | [AI Chat](ai/chat.md) |
@@ -108,6 +109,9 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Omnichannel.Messaging` | Omnichannel Messaging Workspace | [Messaging Workspace](omnichannel/messaging-workspace.md) |
 | `CrestApps.OrchardCore.Omnichannel.Messaging.Sms` | SMS Messaging Channel | [Messaging Workspace](omnichannel/messaging-workspace.md#setting-up-sms) |
 | `CrestApps.OrchardCore.Omnichannel.Messaging.Email` | Email Messaging Channel | [Email](omnichannel/email.md) |
+| `CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth` | Email Mailbox Sign-In (OAuth) | [Mailbox sign-in and push](omnichannel/email-sign-in-and-push.md#oauth-mailbox-sign-in) |
+| `CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph` | Email from Microsoft Graph | [Mailbox sign-in and push](omnichannel/email-sign-in-and-push.md#microsoft-graph) |
+| `CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail` | Email from Gmail | [Mailbox sign-in and push](omnichannel/email-sign-in-and-push.md#gmail) |
 | `CrestApps.OrchardCore.ContactCenter` | Contact Center | [Contact Center](contact-center/index.md) |
 | `CrestApps.OrchardCore.ContactCenter.AgentServices` | Contact Center Agent Services (dependency only) | [Agents, Queues & Dialer](contact-center/agents-queues-dialer.md) |
 | `CrestApps.OrchardCore.ContactCenter.Agents` | Contact Center Agents | [Agents, Queues & Dialer](contact-center/agents-queues-dialer.md) |
@@ -237,9 +241,16 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.FollowUps` | Follow-ups | [Follow-ups](modules/follow-ups.md) |
 | `CrestApps.OrchardCore.Tickets` | Tickets | [Tickets](modules/tickets.md) |
 | `CrestApps.OrchardCore.Tickets.Api` | Tickets API | [Tickets](modules/tickets/api.md) |
+| `CrestApps.OrchardCore.Tickets.Assets` | Tickets Assets | [Tickets and assets](modules/tickets/assets.md) |
+| `CrestApps.OrchardCore.Tickets.Changes` | Tickets Changes | [Changes](modules/tickets/changes.md) |
+| `CrestApps.OrchardCore.Tickets.Email` | Tickets E-mail | [E-mail to tickets](modules/tickets/email.md) |
+| `CrestApps.OrchardCore.Tickets.Templates` | Ticket Templates | [Ticket templates](modules/tickets/templates.md) |
+| `CrestApps.OrchardCore.Tickets.Recurring` | Recurring Tickets | [Recurring tickets](modules/tickets/recurring-tickets.md) |
+| `CrestApps.OrchardCore.Boards` | Boards | [Boards](modules/boards.md) |
 | `CrestApps.OrchardCore.Tickets.Portal` | Tickets Portal | [Tickets](modules/tickets/portal-and-web-form.md#portal) |
 | `CrestApps.OrchardCore.Tickets.WebForm` | Ticket Web Form | [Tickets](modules/tickets/portal-and-web-form.md#web-form) |
 | `CrestApps.OrchardCore.KnowledgeBase` | Knowledge Base | [Knowledge Base](modules/knowledge-base.md) |
+| `CrestApps.OrchardCore.KnowledgeBase.Lifecycle` | Knowledge Base Lifecycle | [Article lifecycle](modules/knowledge-base/lifecycle.md) |
 | `CrestApps.OrchardCore.Attachments` | Attachments | [Attachments](modules/attachments.md) |
 | `CrestApps.OrchardCore.Workforce` | Workforce | [Workforce](modules/workforce.md) |
 | `CrestApps.OrchardCore.Workforce.ShiftPlanning` | Workforce Shift Planning | [Workforce](modules/workforce.md#shift-planning) |
@@ -249,6 +260,23 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Workforce.Forecasting` | Workforce Forecasting | [Workforce for Contact Center](modules/workforce-contact-center.md#forecasting) |
 | `CrestApps.OrchardCore.Workforce.Intraday` | Workforce Intraday | [Workforce for Contact Center](modules/workforce-contact-center.md#intraday) |
 | `CrestApps.OrchardCore.Workforce.Adherence` | Workforce Adherence | [Workforce for Contact Center](modules/workforce-contact-center.md#adherence) |
+| `CrestApps.OrchardCore.Rates` | Rates | [Rates](modules/rates.md) |
+| `CrestApps.OrchardCore.Rates.Api` | Rates API | [Rates](modules/rates.md#api) |
+| `CrestApps.OrchardCore.ResourcePlanning` | Resource Planning | [Resource Planning](modules/resource-planning.md) |
+
+## PSA and Projects
+
+| Feature ID | Name | Docs |
+| --- | --- | --- |
+| `CrestApps.OrchardCore.Psa` | PSA | [PSA](modules/psa.md) |
+| `CrestApps.OrchardCore.Psa.Portal` | PSA Portal | [PSA Portal](modules/psa-portal.md) |
+| `CrestApps.OrchardCore.Psa.Analytics` | PSA Analytics | [PSA Analytics](modules/psa-analytics.md) |
+| `CrestApps.OrchardCore.Projects` | Projects | [Projects](modules/projects.md) |
+| `CrestApps.OrchardCore.Projects.Templates` | Project Templates | [Projects](modules/projects.md#templates-and-quotes) |
+| `CrestApps.OrchardCore.Projects.Billing` | Project Billing | [Projects](modules/projects.md#milestone-billing) |
+| `CrestApps.OrchardCore.Projects.Portal` | Project Portal | [PSA Portal](modules/psa-portal.md) |
+| `CrestApps.OrchardCore.Integrations.Rmm` | RMM Integration | [RMM](modules/rmm.md) |
+| `CrestApps.OrchardCore.Integrations.Rmm.NinjaOne` | RMM Integration - NinjaOne | [RMM](modules/rmm.md) |
 
 ## Finance
 
@@ -286,8 +314,12 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Assets` | Assets | [Assets](modules/assets.md) |
 | `CrestApps.OrchardCore.Assets.Fleet` | Fleet | [Assets](modules/assets.md#fleet) |
+| `CrestApps.OrchardCore.Assets.Relationships` | Asset Relationships | [Assets](modules/assets.md#configuration-items) |
+| `CrestApps.OrchardCore.Assets.Software` | Software Licenses | [Assets](modules/assets.md#software-licenses) |
+| `CrestApps.OrchardCore.Assets.Discovery` | Asset Discovery | [Assets](modules/assets.md#discovery) |
 | `CrestApps.OrchardCore.Dispatch` | Dispatch | [Dispatch](modules/dispatch.md) |
 | `CrestApps.OrchardCore.TimeTracker` | Time Tracker | [Time Tracker](modules/time-tracker.md) |
+| `CrestApps.OrchardCore.TimeTracker.Approvals` | Time Approval | [Time Approval](modules/time-approval.md) |
 | `CrestApps.OrchardCore.WorkOrders` | Work Orders | [Work Orders](modules/work-orders.md) |
 | `CrestApps.OrchardCore.WorkOrders.Agreements` | Service Agreements | [Work Orders](modules/work-orders.md#service-agreements) |
 
@@ -396,6 +428,13 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Transactions.Notification` | Transaction Reminders | [Transactions](modules/transactions.md) |
 | `CrestApps.OrchardCore.Transactions.Receipts` | Send Payment Receipts | [Transactions](modules/transactions.md#payment-receipts) |
 | `CrestApps.OrchardCore.Transactions.PaymentTerms` | Payment Terms | [Transactions](modules/transactions.md#payment-terms) |
+| `CrestApps.OrchardCore.AccountingSync` | Accounting Sync | [Accounting Sync](modules/accounting-sync.md) |
+| `CrestApps.OrchardCore.AccountingSync.QuickBooksOnline` | Accounting Sync - QuickBooks Online | [Accounting Sync](modules/accounting-sync.md#providers) |
+| `CrestApps.OrchardCore.AccountingSync.Xero` | Accounting Sync - Xero | [Accounting Sync](modules/accounting-sync.md#providers) |
+| `CrestApps.OrchardCore.Expenses` | Expenses | [Expenses](modules/expenses.md) |
+| `CrestApps.OrchardCore.Expenses.Billing` | Expense Billing | [Expenses](modules/expenses.md#outputs) |
+| `CrestApps.OrchardCore.Inventory.Requisitions` | Purchase Requisitions | [Inventory](modules/inventory.md#purchase-requisitions) |
+| `CrestApps.OrchardCore.Inventory.Tracking` | Serial and Lot Tracking | [Inventory](modules/inventory.md#serial-and-lot-tracking) |
 
 ## Payment Providers
 
@@ -436,6 +475,8 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Users.Avatars` | User Avatar | [Users](modules/users.md) |
 | `CrestApps.OrchardCore.Users.Audiences` | User Audiences | [Users](modules/users.md#user-audiences) |
 | `CrestApps.OrchardCore.Users.Cohorts` | Cohorts | [Users](modules/users.md#cohorts) |
+| `CrestApps.OrchardCore.Users.SessionPolicy` | Session Policy | [Users](modules/users.md#session-policy) |
+| `CrestApps.OrchardCore.Users.AccessReview` | Access Review | [Users](modules/users.md#access-review) |
 
 ## Multi-Tenancy
 

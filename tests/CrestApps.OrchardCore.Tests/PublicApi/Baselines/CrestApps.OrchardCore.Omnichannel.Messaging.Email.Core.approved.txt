@@ -295,6 +295,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
         public const string DeliverabilityCollectionName = "EmailDelivery";
         public const string DeliveryEventsInboxHandlerName = "email-delivery-events";
         public const string DeliveryEventsRoute = "api/omnichannel/email/events/{provider}";
+        public const string GmailPushRoute = "api/omnichannel/email/gmail/push";
         public const string InboundWebhookRoute = "api/omnichannel/email/inbound/{provider}";
         public const string InboxHandlerName = "email-inbound";
         public const int MaxBodyLength = 50000;
@@ -302,6 +303,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
         public const string SecretProtectorPurpose = "CrestApps.Omnichannel.Messaging.Email.Secrets";
         public const string UnsubscribeScopeKind = "AllEmail";
         public const string WebhookKeyHeaderName = "X-Webhook-Key";
+        public static class Features
+        {
+            public const string Gmail = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail";
+            public const string MicrosoftGraph = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph";
+            public const string OAuth = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth";
+        }
         public static class Providers
         {
             public const string AmazonSes = "ses";
@@ -342,17 +349,27 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
     public sealed class EmailInboundReceiver : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver
     {
         public const string InboxProviderName = "email";
-        public EmailInboundReceiver(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentStore attachmentStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Webhooks.IProviderWebhookInbox> inboxes, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Webhooks.IProviderWebhookInboxHandler> inboxHandlers, CrestApps.OrchardCore.Omnichannel.Messaging.Email.DeliveryEvents.IEmailDeliveryEventProcessor deliveryEvents, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.IEmailSentMessageFinder sentMessages, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.IEmailDeliveryLog deliveryLog, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundReceiver> logger) { }
+        public EmailInboundReceiver(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentStore attachmentStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Webhooks.IProviderWebhookInbox> inboxes, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Webhooks.IProviderWebhookInboxHandler> inboxHandlers, CrestApps.OrchardCore.Omnichannel.Messaging.Email.DeliveryEvents.IEmailDeliveryEventProcessor deliveryEvents, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.IEmailSentMessageFinder sentMessages, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.IEmailDeliveryLog deliveryLog, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IInboundSenderThrottle senderThrottle, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine quarantine, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundReceiver> logger) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult> ReceiveAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail email, string source, bool dispatch = true, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult> ReceiveReleasedAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail email, string source, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class EmailInboundResult
     {
         public EmailInboundResult() { }
         public string AddressId { get; set; }
         public string InboxMessageId { get; set; }
+        public string QuarantineItemId { get; set; }
         public string Reason { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundStatus Status { get; set; }
         public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult Of(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundStatus status, string reason = null) { }
+    }
+    public sealed class EmailInboundSenderWindowStore : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundSenderWindowStore, System.IAsyncDisposable
+    {
+        public EmailInboundSenderWindowStore(YesSql.ISession session, YesSql.IStore store) { }
+        public System.Threading.Tasks.Task<int> DeleteOlderThanAsync(System.DateTime beforeUtc, int batchSize, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow> FindAsync(string id, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task SaveAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow window, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public enum EmailInboundStatus
     {
@@ -361,6 +378,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
         Ignored = 2,
         UnknownAddress = 3,
         Busy = 4,
+        Quarantined = 5,
     }
     public static class EmailInboxBackgroundDispatch
     {
@@ -368,7 +386,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
     }
     public sealed class EmailReceivedMessagingEventHandler : CrestApps.OrchardCore.Omnichannel.Core.IOmnichannelEventHandler
     {
-        public EmailReceivedMessagingEventHandler(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingInboundProcessor inboundProcessor) { }
+        public EmailReceivedMessagingEventHandler(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingInboundProcessor inboundProcessor, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundConsumer> consumers) { }
         public System.Threading.Tasks.Task HandleAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelEvent omnichannelEvent, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class EmailReplyText
@@ -378,9 +396,25 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
                 "Quoted"})]
         public static System.ValueTuple<string, string> Split(string body) { }
     }
+    public interface IEmailInboundConsumer
+    {
+        System.Threading.Tasks.Task<bool> ConsumeAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> TakesAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface IEmailInboundReceiver
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult> ReceiveAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail email, string source, bool dispatch = true, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult> ReceiveReleasedAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail email, string source, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailInboundSenderWindowStore
+    {
+        System.Threading.Tasks.Task<int> DeleteOlderThanAsync(System.DateTime beforeUtc, int batchSize, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow> FindAsync(string id, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task SaveAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow window, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IInboundSenderThrottle
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundSenderThrottleDecision> CheckAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, string sender, System.Threading.CancellationToken cancellationToken = default);
     }
     public sealed class InboundEmail
     {
@@ -437,6 +471,21 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
         public string ReportType { get; set; }
         public string Status { get; set; }
     }
+    public sealed class InboundSenderThrottle : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IInboundSenderThrottle
+    {
+        public InboundSenderThrottle(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundSenderWindowStore windows, OrchardCore.Locking.Distributed.IDistributedLock distributedLock, OrchardCore.Modules.IClock clock) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundSenderThrottleDecision> CheckAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, string sender, System.Threading.CancellationToken cancellationToken = default) { }
+        public static string WindowId(string addressId, string normalizedSender) { }
+    }
+    public sealed class InboundSenderThrottleDecision : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundSenderThrottleDecision>
+    {
+        public InboundSenderThrottleDecision(bool IsThrottled, int Count, int MaxMessages, int WindowMinutes) { }
+        public int Count { get; init; }
+        public bool IsThrottled { get; init; }
+        public int MaxMessages { get; init; }
+        public int WindowMinutes { get; init; }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundSenderThrottleDecision NotThrottled { get; }
+    }
     public static class MimeInboundEmailParser
     {
         public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail Parse(MimeKit.MimeMessage message) { }
@@ -471,6 +520,35 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Indexes
         public EmailDeliveryLogIndexProvider() { }
         public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailDeliveryLogEntry> context) { }
     }
+    public sealed class EmailInboundSenderWindowIndex : YesSql.Indexes.MapIndex
+    {
+        public EmailInboundSenderWindowIndex() { }
+        public string ItemId { get; set; }
+        public System.DateTime LastReceivedUtc { get; set; }
+    }
+    public sealed class EmailInboundSenderWindowIndexProvider : YesSql.Indexes.IndexProvider<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow>
+    {
+        public EmailInboundSenderWindowIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow> context) { }
+    }
+    public sealed class EmailQuarantineIndex : YesSql.Indexes.MapIndex
+    {
+        public const int NameLength = 64;
+        public const int SubjectLength = 255;
+        public EmailQuarantineIndex() { }
+        public string AddressId { get; set; }
+        public string Cause { get; set; }
+        public string ItemId { get; set; }
+        public System.DateTime QuarantinedUtc { get; set; }
+        public string Sender { get; set; }
+        public int Status { get; set; }
+        public string Subject { get; set; }
+    }
+    public sealed class EmailQuarantineIndexProvider : YesSql.Indexes.IndexProvider<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem>
+    {
+        public EmailQuarantineIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem> context) { }
+    }
     public sealed class EmailSendingStateIndex : YesSql.Indexes.MapIndex
     {
         public EmailSendingStateIndex() { }
@@ -498,8 +576,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox
 {
     public sealed class EmailMailboxPoller : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.IEmailMailboxPoller
     {
-        public EmailMailboxPoller(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.IEmailMailboxReader reader, OrchardCore.Locking.Distributed.IDistributedLock distributedLock, OrchardCore.Environment.Shell.IShellHost shellHost, OrchardCore.Environment.Shell.ShellSettings shellSettings, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxPoller> logger) { }
+        public static readonly System.TimeSpan PushFallbackInterval;
+        public EmailMailboxPoller(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.IEmailMailboxReader reader, OrchardCore.Locking.Distributed.IDistributedLock distributedLock, OrchardCore.Environment.Shell.IShellHost shellHost, OrchardCore.Environment.Shell.ShellSettings shellSettings, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxPoller> logger, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailInboundSource> sources) { }
         public System.Threading.Tasks.Task<int> PollAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<int> ReadAddressAsync(string addressId, System.Threading.CancellationToken cancellationToken = default) { }
         public static bool IsDue(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.DateTime utcNow) { }
     }
     public sealed class EmailMailboxReadResult
@@ -514,6 +594,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox
     public interface IEmailMailboxPoller
     {
         System.Threading.Tasks.Task<int> PollAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<int> ReadAddressAsync(string addressId, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IEmailMailboxReader
     {
@@ -524,7 +605,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox
     {
         public const int MaxMessagesPerRead = 50;
         public const int MaxReceiveAttempts = 5;
-        public ImapEmailMailboxReader(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, OrchardCore.Modules.IClock clock, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailConnectionFailures connectionFailures, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.ImapEmailMailboxReader> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.ImapEmailMailboxReader> stringLocalizer) { }
+        public ImapEmailMailboxReader(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, OrchardCore.Modules.IClock clock, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailConnectionFailures connectionFailures, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.ImapEmailMailboxReader> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.ImapEmailMailboxReader> stringLocalizer, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService> oauthTokens) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult> ReadAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<string> TestAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSettings mailbox, System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -535,10 +616,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
     {
         public EmailAddressSettings() { }
         public string DefaultSubject { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailGmailSettings Gmail { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode InboundMode { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundThrottleSettings InboundThrottle { get; set; }
         public bool IncludeUnsubscribeLink { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailSendingLimits Limits { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSettings Mailbox { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection OAuth { get; set; }
         public string ProviderName { get; set; }
         public string SenderName { get; set; }
         public string Signature { get; set; }
@@ -580,11 +664,25 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
         public string Recipient { get; set; }
         public string RecipientDomain { get; set; }
     }
+    public sealed class EmailGmailSettings
+    {
+        public EmailGmailSettings() { }
+        public string TopicName { get; set; }
+    }
     public enum EmailInboundMode
     {
         None = 0,
         Webhook = 1,
         Mailbox = 2,
+        MicrosoftGraph = 3,
+        Gmail = 4,
+    }
+    public sealed class EmailInboundSenderWindow : CrestApps.Core.Models.CatalogItem
+    {
+        public EmailInboundSenderWindow() { }
+        public string AddressId { get; set; }
+        public System.DateTime LastReceivedUtc { get; set; }
+        public System.Collections.Generic.List<System.DateTime> ReceivedUtc { get; set; }
     }
     public sealed class EmailInboundSettings
     {
@@ -593,6 +691,16 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
         public string MailgunSigningKey { get; set; }
         public string MailgunSigningKeySecretName { get; set; }
         public string WebhookKey { get; set; }
+    }
+    public sealed class EmailInboundThrottleSettings
+    {
+        public const int DefaultWindowMinutes = 15;
+        public const int MaxAllowed = 1000;
+        public const int MaxWindowMinutes = 1440;
+        public EmailInboundThrottleSettings() { }
+        public bool IsEnabled { get; }
+        public int MaxMessages { get; set; }
+        public int WindowMinutes { get; set; }
     }
     public enum EmailMailboxAfterProcessing
     {
@@ -614,13 +722,20 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
     {
         public EmailMailboxSyncState() { }
         public int ConsecutiveFailures { get; set; }
+        public string Cursor { get; set; }
+        public string CursorSource { get; set; }
         public string Folder { get; set; }
         public string Host { get; set; }
         public string LastError { get; set; }
         public System.DateTime? LastFailedUtc { get; set; }
         public System.DateTime? LastSucceededUtc { get; set; }
         public uint LastUid { get; set; }
+        public string OAuthDisabledReason { get; set; }
+        public System.DateTime? OAuthDisabledUtc { get; set; }
         public System.Collections.Generic.Dictionary<uint, int> RetryUids { get; set; }
+        public System.DateTime? SubscriptionExpiresUtc { get; set; }
+        public string SubscriptionId { get; set; }
+        public string SubscriptionSecret { get; set; }
         public uint UidValidity { get; set; }
     }
     public sealed class EmailMessageMetadata
@@ -630,6 +745,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
         public string FromName { get; set; }
         public string InReplyTo { get; set; }
         public bool IsAutoGenerated { get; set; }
+        public bool IsFromDomainAuthenticated { get; set; }
         public string MessageId { get; set; }
         public System.Collections.Generic.IList<string> References { get; set; }
         public string ReplyTo { get; set; }
@@ -638,6 +754,42 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
     {
         public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMessageMetadata GetEmailMetadata(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
         public static bool IsAutoGeneratedEmail(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
+    }
+    public static class EmailQuarantineCauses
+    {
+        public const string AutomaticMail = "AutomaticMail";
+        public const string Refused = "Refused";
+        public const string SenderThrottled = "SenderThrottled";
+    }
+    public static class EmailQuarantineHolders
+    {
+        public const string Receiver = "Receiver";
+    }
+    public sealed class EmailQuarantineItem : CrestApps.Core.Models.CatalogItem
+    {
+        public EmailQuarantineItem() { }
+        public string AddressId { get; set; }
+        public bool AttachmentsDropped { get; set; }
+        public string Cause { get; set; }
+        public string DecidedBy { get; set; }
+        public System.DateTime? DecidedUtc { get; set; }
+        public string Detail { get; set; }
+        public string Holder { get; set; }
+        public string MessageId { get; set; }
+        public string Payload { get; set; }
+        public System.DateTime QuarantinedUtc { get; set; }
+        public string Sender { get; set; }
+        public string SenderName { get; set; }
+        public string ServiceAddress { get; set; }
+        public string Source { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineStatus Status { get; set; }
+        public string Subject { get; set; }
+    }
+    public enum EmailQuarantineStatus
+    {
+        Held = 0,
+        Released = 1,
+        Dismissed = 2,
     }
     public sealed class EmailSendingLimits
     {
@@ -701,6 +853,292 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
         RepeatedSoftBounces = 1,
         Complaint = 2,
         Manual = 3,
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth
+{
+    public sealed class DataConnectionEmailOAuthAppCredentialsSource : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAppCredentialsSource
+    {
+        public DataConnectionEmailOAuthAppCredentialsSource(CrestApps.OrchardCore.DataConnectors.IDataConnectionResolver connections) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAppCredentials> GetAsync(string connectionId, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class EmailOAuthAccessTokenCache
+    {
+        public EmailOAuthAccessTokenCache() { }
+        public string Get(string key, System.DateTime utcNow) { }
+        public void RemoveByPrefix(string prefix) { }
+        public void Set(string key, string token, System.DateTime expiresUtc) { }
+    }
+    public sealed class EmailOAuthAppCredentials : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAppCredentials>
+    {
+        public EmailOAuthAppCredentials(string ClientId, string ClientSecret) { }
+        public string ClientId { get; init; }
+        public string ClientSecret { get; init; }
+    }
+    public sealed class EmailOAuthConnection
+    {
+        public EmailOAuthConnection() { }
+        public string Account { get; set; }
+        public string AddressId { get; set; }
+        public System.DateTime? ConnectedUtc { get; set; }
+        public string ConnectionId { get; set; }
+        public bool IsConfigured { get; }
+        public bool IsConnected { get; }
+        public string Provider { get; set; }
+        public string SecretName { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthStatus Status { get; set; }
+        public string TenantId { get; set; }
+        public bool UseForImap { get; set; }
+        public bool UseForSmtp { get; set; }
+        public static string SecretNameFor(string addressId) { }
+    }
+    public static class EmailOAuthProviders
+    {
+        public const string Google = "Google";
+        public const string Microsoft = "Microsoft";
+    }
+    public enum EmailOAuthResource
+    {
+        Imap = 0,
+        Smtp = 1,
+        MailApi = 2,
+    }
+    public sealed class EmailOAuthSignInException : System.Exception
+    {
+        public EmailOAuthSignInException() { }
+        public EmailOAuthSignInException(string message) { }
+        public EmailOAuthSignInException(string message, System.Exception innerException) { }
+        public bool IsDisabled { get; init; }
+    }
+    public sealed class EmailOAuthSignInResult : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthSignInResult>
+    {
+        public EmailOAuthSignInResult(bool Succeeded, string Account, string Error) { }
+        public string Account { get; init; }
+        public string Error { get; init; }
+        public bool Succeeded { get; init; }
+    }
+    public enum EmailOAuthStatus
+    {
+        NotConnected = 0,
+        Connected = 1,
+    }
+    public sealed class EmailOAuthTokenService : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService
+    {
+        public const string HttpClientName = "CrestApps.Email.OAuth";
+        public EmailOAuthTokenService(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthProvider> providers, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAppCredentialsSource credentials, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthRefreshTokenStore refreshTokens, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAlerts> alerts, System.Net.Http.IHttpClientFactory httpClientFactory, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAccessTokenCache accessTokens, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthTokenService> logger) { }
+        public System.Threading.Tasks.Task<string> CreateAuthorizationUrlAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, string redirectUri, string state, string codeVerifier, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthSignInResult> RedeemCodeAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, string code, string codeVerifier, string redirectUri, System.Threading.CancellationToken cancellationToken = default) { }
+        public static string CodeChallenge(string codeVerifier) { }
+        public static string NewCodeVerifier() { }
+    }
+    public sealed class GoogleEmailOAuthProvider : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthProvider
+    {
+        public const string MailScope = "https://mail.google.com/";
+        public const string ModifyScope = "https://www.googleapis.com/auth/gmail.modify";
+        public GoogleEmailOAuthProvider() { }
+        public string Name { get; }
+        public string GetAuthorizationEndpoint(string tenantId) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> GetAuthorizationParameters() { }
+        public string GetConsentScopes() { }
+        public string GetScopes(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource) { }
+        public string GetTokenEndpoint(string tenantId) { }
+    }
+    public interface IEmailOAuthAlerts
+    {
+        System.Threading.Tasks.Task SignInDisabledAsync(string addressId, string reason, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailOAuthAppCredentialsSource
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAppCredentials> GetAsync(string connectionId, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailOAuthProvider
+    {
+        string Name { get; }
+        string GetAuthorizationEndpoint(string tenantId);
+        System.Collections.Generic.IReadOnlyDictionary<string, string> GetAuthorizationParameters();
+        string GetConsentScopes();
+        string GetScopes(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource);
+        string GetTokenEndpoint(string tenantId);
+    }
+    public interface IEmailOAuthRefreshTokenStore
+    {
+        System.Threading.Tasks.Task<string> GetAsync(string secretName);
+        System.Threading.Tasks.Task SaveAsync(string secretName, string refreshToken, string description);
+    }
+    public interface IEmailOAuthTokenService
+    {
+        System.Threading.Tasks.Task<string> CreateAuthorizationUrlAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, string redirectUri, string state, string codeVerifier, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthSignInResult> RedeemCodeAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, string code, string codeVerifier, string redirectUri, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public sealed class MicrosoftEmailOAuthProvider : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthProvider
+    {
+        public const string DefaultTenant = "organizations";
+        public const string GraphScope = "https://graph.microsoft.com/Mail.ReadWrite";
+        public const string ImapScope = "https://outlook.office.com/IMAP.AccessAsUser.All";
+        public const string SmtpScope = "https://outlook.office.com/SMTP.Send";
+        public MicrosoftEmailOAuthProvider() { }
+        public string Name { get; }
+        public string GetAuthorizationEndpoint(string tenantId) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> GetAuthorizationParameters() { }
+        public string GetConsentScopes() { }
+        public string GetScopes(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource) { }
+        public string GetTokenEndpoint(string tenantId) { }
+    }
+    public sealed class SecretsEmailOAuthRefreshTokenStore : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthRefreshTokenStore
+    {
+        public SecretsEmailOAuthRefreshTokenStore(OrchardCore.Secrets.ISecretManager secretManager) { }
+        public System.Threading.Tasks.Task<string> GetAsync(string secretName) { }
+        public System.Threading.Tasks.Task SaveAsync(string secretName, string refreshToken, string description) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push
+{
+    public sealed class EmailPushNotificationUrls : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailPushNotificationUrls
+    {
+        public EmailPushNotificationUrls(OrchardCore.Settings.ISiteService siteService, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector) { }
+        public System.Threading.Tasks.Task<string> GetUrlAsync(string route, bool withKey) { }
+    }
+    public static class EmailPushReadDispatch
+    {
+        public static System.Threading.Tasks.Task RequestAsync(OrchardCore.Environment.Shell.IShellHost shellHost, OrchardCore.Environment.Shell.ShellSettings shellSettings, System.Collections.Generic.IEnumerable<string> addressIds) { }
+    }
+    public abstract class EmailPushSourceBase
+    {
+        public const int MaxMessagesPerRead = 50;
+        protected EmailPushSourceBase(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, System.Net.Http.IHttpClientFactory httpClientFactory, Microsoft.Extensions.Logging.ILogger logger) { }
+        protected abstract string HttpClientName { get; }
+        protected Microsoft.Extensions.Logging.ILogger Logger { get; }
+        protected abstract string SourceName { get; }
+        protected System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult> ReceiveRawAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, byte[] raw, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult result, System.Threading.CancellationToken cancellationToken) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Status",
+                "Body"})]
+        protected System.Threading.Tasks.Task<System.ValueTuple<int, byte[]>> SendAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, System.Net.Http.HttpMethod method, string url, object body, System.Threading.CancellationToken cancellationToken) { }
+        protected System.Threading.Tasks.Task<System.Text.Json.JsonElement> SendJsonAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, System.Net.Http.HttpMethod method, string url, object body, System.Threading.CancellationToken cancellationToken) { }
+        protected static void RecordFailure(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, string error, System.DateTime utcNow) { }
+        protected static void RecordSuccess(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.DateTime utcNow) { }
+    }
+    public sealed class EmailPushSourceException : System.Exception
+    {
+        public EmailPushSourceException() { }
+        public EmailPushSourceException(string message) { }
+        public EmailPushSourceException(int status, string code) { }
+        public EmailPushSourceException(string message, System.Exception innerException) { }
+        public string Code { get; }
+        public int Status { get; }
+    }
+    public sealed class GmailInboundSource : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.EmailPushSourceBase, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailInboundSource
+    {
+        public const string GmailHttpClientName = "CrestApps.Email.Gmail";
+        public const string PushRoute = "api/omnichannel/email/gmail/push";
+        public GmailInboundSource(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, System.Net.Http.IHttpClientFactory httpClientFactory, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.GmailInboundSource> logger) { }
+        protected override string HttpClientName { get; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode Mode { get; }
+        public string Name { get; }
+        protected override string SourceName { get; }
+        public System.Threading.Tasks.Task<string> EnsureSubscriptionAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult> ReadAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Collections.Generic.IEnumerable<string> AddedMessageIds(System.Text.Json.JsonElement page) { }
+    }
+    public sealed class GmailPushNotifications
+    {
+        public GmailPushNotifications(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.GmailPushNotifications> logger) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ValidateAsync(string body, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public interface IEmailInboundSource
+    {
+        CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode Mode { get; }
+        string Name { get; }
+        System.Threading.Tasks.Task<string> EnsureSubscriptionAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult> ReadAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailPushNotificationUrls
+    {
+        System.Threading.Tasks.Task<string> GetUrlAsync(string route, bool withKey);
+    }
+    public sealed class MicrosoftGraphInboundSource : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.EmailPushSourceBase, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailInboundSource
+    {
+        public const string GraphHttpClientName = "CrestApps.Email.MicrosoftGraph";
+        public const string GraphRoot = "https://graph.microsoft.com/v1.0";
+        public const string NotificationsRoute = "api/omnichannel/email/graph/notifications";
+        public const string SubscriptionResource = "me/mailFolders(\'inbox\')/messages";
+        public static readonly System.TimeSpan SubscriptionLifetime;
+        public MicrosoftGraphInboundSource(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, System.Net.Http.IHttpClientFactory httpClientFactory, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailPushNotificationUrls notificationUrls, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.MicrosoftGraphInboundSource> logger) { }
+        protected override string HttpClientName { get; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode Mode { get; }
+        public string Name { get; }
+        protected override string SourceName { get; }
+        public System.Threading.Tasks.Task<string> EnsureSubscriptionAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult> ReadAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public static string InitialDeltaUrl(int lookbackDays, System.DateTime utcNow) { }
+        public static System.Collections.Generic.IEnumerable<string> NewMessageIds(System.Text.Json.JsonElement page) { }
+    }
+    public sealed class MicrosoftGraphNotifications
+    {
+        public MicrosoftGraphNotifications(CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.MicrosoftGraphNotifications> logger) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ValidateAsync(string body, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine
+{
+    public sealed class EmailQuarantine : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine
+    {
+        public EmailQuarantine(YesSql.ISession session, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantineReleaseHandler> releaseHandlers, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantineObserver> observers, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.EmailQuarantine> logger) { }
+        public System.Threading.Tasks.Task<bool> DismissAsync(string id, string decidedBy, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem> FindAsync(string id, System.Threading.CancellationToken cancellationToken = default) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Items",
+                "Total"})]
+        public System.Threading.Tasks.Task<System.ValueTuple<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem>, int>> PageAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.EmailQuarantineQuery query, int page, int pageSize, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<int> PruneAsync(System.DateTime beforeUtc, int batchSize, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem> QuarantineAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<bool> ReleaseAsync(string id, string decidedBy, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class EmailQuarantinePayload
+    {
+        public const long MaxKeptAttachmentBytes = 5242880;
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem Create(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail email, string messageId, CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, string source, string cause, string detail) { }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.InboundEmail Read(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item) { }
+    }
+    public sealed class EmailQuarantineQuery
+    {
+        public EmailQuarantineQuery() { }
+        public string AddressId { get; set; }
+        public string Cause { get; set; }
+        public string Search { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineStatus? Status { get; set; }
+    }
+    public interface IEmailQuarantine
+    {
+        System.Threading.Tasks.Task<bool> DismissAsync(string id, string decidedBy, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem> FindAsync(string id, System.Threading.CancellationToken cancellationToken = default);
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Items",
+                "Total"})]
+        System.Threading.Tasks.Task<System.ValueTuple<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem>, int>> PageAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.EmailQuarantineQuery query, int page, int pageSize, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<int> PruneAsync(System.DateTime beforeUtc, int batchSize, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem> QuarantineAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> ReleaseAsync(string id, string decidedBy, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailQuarantineObserver
+    {
+        System.Threading.Tasks.Task DecidedAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task QuarantinedAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IEmailQuarantineReleaseHandler
+    {
+        string Holder { get; }
+        System.Threading.Tasks.Task<bool> ReleaseAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public sealed class ReceiverQuarantineReleaseHandler : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantineReleaseHandler
+    {
+        public ReceiverQuarantineReleaseHandler(System.Lazy<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver> receiver) { }
+        public string Holder { get; }
+        public System.Threading.Tasks.Task<bool> ReleaseAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services
@@ -824,6 +1262,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports
     {
         public static MimeKit.MimeMessage Build(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailTransportMessage message) { }
     }
+    public sealed class EmailOAuthServerSignIn : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailOAuthServerSignIn>
+    {
+        public EmailOAuthServerSignIn(string UserName, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string>> GetAccessTokenAsync) { }
+        public System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string>> GetAccessTokenAsync { get; init; }
+        public string UserName { get; init; }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailOAuthServerSignIn For(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings server, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService> tokens) { }
+    }
     public sealed class EmailPasswordNotStoredException : System.Exception
     {
         public EmailPasswordNotStoredException(string host) { }
@@ -837,6 +1282,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports
         public const int SmtpSubmissionPort = 587;
         public const int TimeoutMilliseconds = 30000;
         public static System.Threading.Tasks.Task ConnectAsync(MailKit.IMailService client, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings server, int port, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, System.Threading.CancellationToken cancellationToken) { }
+        public static System.Threading.Tasks.Task ConnectAsync(MailKit.IMailService client, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings server, int port, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailOAuthServerSignIn oauthSignIn, System.Threading.CancellationToken cancellationToken) { }
         public static bool IsSameAccount(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings stored, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings candidate, int defaultPort, int implicitTlsPort) { }
         public static string ProtectPassword(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings server, int defaultPort, int implicitTlsPort, string password) { }
         public static int ResolvePort(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailServerSettings server, int defaultPort, int implicitTlsPort) { }
@@ -892,7 +1338,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports
     }
     public sealed class SmtpEmailTransport : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.IEmailTransport
     {
-        public SmtpEmailTransport(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailConnectionFailures connectionFailures, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.SmtpEmailTransport> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.SmtpEmailTransport> stringLocalizer) { }
+        public SmtpEmailTransport(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.EmailConnectionFailures connectionFailures, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.SmtpEmailTransport> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports.SmtpEmailTransport> stringLocalizer, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService> oauthTokens) { }
         public Microsoft.Extensions.Localization.LocalizedString DisplayName { get; }
         public string Name { get; }
         public bool SupportsHeaders { get; }

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Deployments.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
+using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Deployments.Sources;
 using CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -34,6 +36,7 @@ public sealed class AgentEntitlementsStartup : StartupBase
         services.AddNavigationProvider<ContactCenterAgentEntitlementsAdminMenu>();
         services.AddDisplayDriver<AgentProfile, AgentEntitlementDisplayDriver>();
         services.AddDisplayDriver<AgentEntitlementViewModel, AgentEntitlementEditorDisplayDriver>();
+        services.AddDataMigration<AgentEntitlementsFeatureDependenciesMigrations>();
     }
 }
 

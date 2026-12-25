@@ -1,0 +1,43 @@
+@model AccountingSyncSettingsViewModel
+
+<p class="text-muted">@T["Prepaid work, such as a block of hours or a retainer, is billed before it is done. Its invoice lines post to a deferred revenue item, and each period the work used is released to revenue with a journal. The package keeps the books: the site recognizes no revenue itself."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="DeferredRevenueItemId" class="ocat-label">@T["Deferred revenue item"]</label>
+    <div class="ocat-end">
+        @if (Model.CanPickFromPackage)
+        {
+            @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.DeferredRevenueItemId).ToString(), inputName = Html.NameFor(m => m.DeferredRevenueItemId).ToString(), endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.PackageRouteName, new { kind = AccountingSyncConstants.MappingKinds.Item }), initialItemsJson = AccountingPickerItems.Json(Model.DeferredRevenueItemId), buttonText = T["Choose an item"].Value, searchPlaceholder = T["Search the package's items"].Value, emptyResultsText = T["The package has no item with this name."].Value, smallButton = false })
+        }
+        else
+        {
+            <input asp-for="DeferredRevenueItemId" class="form-control" autocomplete="off" readonly />
+            <span class="hint">@T["Choose the accounting package and set up its connection above, then save, to pick the item from the package."]</span>
+        }
+        <span class="hint">@T["The package's item, posting to a deferred revenue account, that prepaid invoice lines use."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="DeferredRevenueAccountId">
+    <label asp-for="DeferredRevenueAccountId" class="ocat-label">@T["Deferred revenue account"]</label>
+    <div class="ocat-end">
+        <input asp-for="DeferredRevenueAccountId" class="form-control" autocomplete="off" />
+        <span asp-validation-for="DeferredRevenueAccountId" class="text-danger"></span>
+        <span class="hint">@T["The id or code of the liability account the release takes the amount from."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="RevenueAccountId" class="ocat-label">@T["Revenue account"]</label>
+    <div class="ocat-end">
+        <input asp-for="RevenueAccountId" class="form-control" autocomplete="off" />
+        <span class="hint">@T["The id or code of the income account the release puts the amount in."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ExportPrepaidUsage" type="checkbox" class="form-check-input" />
+            <label asp-for="ExportPrepaidUsage" class="form-check-label">@T["Release prepaid usage each period"]</label>
+            <span class="hint dashed">@T["Once a day, each ended period of a prepaid agreement sends a journal for the work used and the allowance that expired."]</span>
+        </div>
+    </div>
+</div>

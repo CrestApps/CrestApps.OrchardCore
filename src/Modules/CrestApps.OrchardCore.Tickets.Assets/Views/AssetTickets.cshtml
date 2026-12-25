@@ -1,0 +1,36 @@
+@model AssetTicketsViewModel
+
+@{
+    string Category(TicketStatusCategory? category) => category switch
+    {
+        TicketStatusCategory.New => T["New"].Value,
+        TicketStatusCategory.Open => T["Open"].Value,
+        TicketStatusCategory.Pending => T["Pending"].Value,
+        TicketStatusCategory.OnHold => T["On hold"].Value,
+        TicketStatusCategory.Solved => T["Solved"].Value,
+        TicketStatusCategory.Closed => T["Closed"].Value,
+        _ => null,
+    };
+}
+
+<div class="card mb-3" id="asset-tickets">
+<h2 class="card-header fs-6 fw-normal">@T["Tickets"]</h2>
+<div class="card-body">
+    @if (Model.Tickets.Count == 0)
+    {
+        <p class="small text-muted mb-0">@T["No ticket affects this asset."]</p>
+    }
+    else
+    {
+        <ul class="list-unstyled small mb-0">
+            @foreach (var ticket in Model.Tickets)
+            {
+                var part = ticket.GetOrCreate<TicketPart>();
+                <li class="py-1">
+                    <a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@ticket.ContentItemId">@part?.Number @ticket.DisplayText</a>
+                    <span class="text-muted">@Category(part?.StatusCategory)</span>
+                </li>
+            }
+        </ul>
+    }
+</div></div>
