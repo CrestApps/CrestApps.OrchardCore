@@ -33,12 +33,20 @@ public sealed class RecordedAIFunction : DelegatingAIFunction
         _ran(new AIToolRun
         {
             Name = Name,
-            Arguments = ToText(new Dictionary<string, object>(arguments)),
+            Arguments = DescribeArguments(arguments),
             Result = ToText(result),
         });
 
         return result;
     }
+
+    /// <summary>
+    /// Gets the text a run keeps of the arguments a tool was called with, so a later call can be compared with it.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <returns>The arguments as JSON.</returns>
+    internal static string DescribeArguments(AIFunctionArguments arguments)
+        => ToText(new Dictionary<string, object>(arguments));
 
     private static string ToText(object value)
     {

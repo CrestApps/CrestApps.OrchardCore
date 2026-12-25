@@ -102,6 +102,64 @@ public sealed class AIConversationLayerTests
     }
 
     /// <summary>
+    /// A reply that is asked for again gets the results of the tools that already ran for it. Only a tool that changes
+    /// nothing runs again, and only when it is asked something else: the first attempt may have looked up one order and
+    /// the reply needs another.
+    /// </summary>
+    [Fact]
+    public async Task Replay_ReturnsTheFirstResultForTheSameArguments_AndRunsOnlyAReadingToolForOtherArguments()
+    {
+        // Arrange
+        var lookedUp = new List<string>();
+        var booked = new List<string>();
+        var lookup = AIFunctionFactory.Create((string order) =>
+        {
+            lookedUp.Add(order);
+
+            return $"Order {order} has shipped.";
+        }, "lookup");
+        var book = AIFunctionFactory.Create((string time) =>
+        {
+            booked.Add(time);
+
+            return $"Booked for {time}.";
+        }, "book");
+        var context = new AICompletionContext();
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry>
+        {
+            new() { Id = "lookup", Name = "lookup", Kind = AIToolKind.Read, CreateAsync = _ => ValueTask.FromResult<AITool>(lookup) },
+            new() { Id = "book", Name = "book", Kind = AIToolKind.Write, CreateAsync = _ => ValueTask.FromResult<AITool>(book) },
+        };
+
+        // Act: the first attempt looked up order A and booked 3pm.
+        AIConversationTools.Replay(context,
+        [
+            new AIToolRun { Name = "lookup", Arguments = """{"order":"A"}""", Result = "Order A has shipped." },
+            new AIToolRun { Name = "book", Arguments = """{"time":"3pm"}""", Result = "Booked for 3pm." },
+        ]);
+        var entries = (IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey];
+        var tools = new List<AIFunction>();
+
+        foreach (var entry in entries)
+        {
+            tools.Add((AIFunction)await entry.CreateAsync(null));
+        }
+
+        var sameLookup = await tools[0].InvokeAsync(new AIFunctionArguments { ["order"] = "A" }, TestContext.Current.CancellationToken);
+        var otherLookup = await tools[0].InvokeAsync(new AIFunctionArguments { ["order"] = "B" }, TestContext.Current.CancellationToken);
+        var sameBooking = await tools[1].InvokeAsync(new AIFunctionArguments { ["time"] = "3pm" }, TestContext.Current.CancellationToken);
+        var otherBooking = await tools[1].InvokeAsync(new AIFunctionArguments { ["time"] = "4pm" }, TestContext.Current.CancellationToken);
+
+        // Assert: only order B was looked up, and nothing was booked again.
+        Assert.Equal(["B"], lookedUp);
+        Assert.Empty(booked);
+        Assert.Contains("Order A has shipped.", sameLookup.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Order B has shipped.", otherLookup.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Booked for 3pm.", sameBooking.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Booked for 3pm.", otherBooking.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// CrestApps.Core reads the entry to decide whether a tool may run, for example whether a person must approve it, so a
     /// wrapped tool's entry that loses a property lets the tool run where it must not.
     /// </summary>
@@ -127,6 +185,7 @@ public sealed class AIConversationLayerTests
         [
             ("recorded", context => AIConversationTools.RecordRuns(context, _ => { })),
             ("mocked", context => AIConversationTools.Mock(context, new Dictionary<string, string> { ["book"] = "Booked." })),
+            ("replayed", context => AIConversationTools.Replay(context, [new AIToolRun { Name = "book", Arguments = "{}", Result = "Booked." }])),
             ("limited", context => AIConversationTools.LimitRunTime(context, TimeSpan.FromSeconds(1))),
         ];
 

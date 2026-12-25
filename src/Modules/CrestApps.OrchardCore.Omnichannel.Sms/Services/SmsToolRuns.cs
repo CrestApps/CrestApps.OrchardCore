@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Sms.Services;
 /// <summary>
 /// Stored on a customer's prompt in an automated SMS conversation: the tools that ran while a reply to it was composed.
 /// When that reply was never sent, the next attempt answers from these results instead of running the tools again, so a
-/// callback is not booked twice.
+/// callback is not booked twice. Only a tool that changes nothing runs again, when it is asked something else.
 /// </summary>
 internal sealed class SmsToolRuns
 {
@@ -43,25 +43,14 @@ internal sealed class SmsToolRuns
     }
 
     /// <summary>
-    /// Gets what each tool that already ran for a prompt returns when the model calls it again.
+    /// Gets the tools that already ran for a prompt, for <see cref="AIConversationTools.Replay"/>.
     /// </summary>
     /// <param name="prompt">The customer's prompt a reply is composed for.</param>
-    /// <returns>The results by tool name; empty when no tool ran for it.</returns>
-    public static Dictionary<string, string> GetResults(AIChatSessionPrompt prompt)
-    {
-        if (prompt is null || !prompt.TryGet<SmsToolRuns>(out var recorded))
-        {
-            return [];
-        }
-
-        return recorded.Runs
-            .GroupBy(run => run.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                runs => runs.Key,
-                runs => "This tool already ran for the customer's latest message, so it was not run again. Answer the customer from what it returned:"
-                    + string.Concat(runs.Select(run => $"\nCalled with {run.Arguments}, it returned: {run.Result}")),
-                StringComparer.OrdinalIgnoreCase);
-    }
+    /// <returns>The runs, oldest first; empty when no tool ran for it.</returns>
+    public static IReadOnlyList<AIToolRun> GetRuns(AIChatSessionPrompt prompt)
+        => prompt is not null && prompt.TryGet<SmsToolRuns>(out var recorded)
+            ? recorded.Runs
+            : [];
 
     private static string Shorten(string text)
         => text?.Length > MaxTextLength

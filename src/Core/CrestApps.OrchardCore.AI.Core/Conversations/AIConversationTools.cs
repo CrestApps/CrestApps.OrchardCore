@@ -178,8 +178,40 @@ public static class AIConversationTools
     }
 
     /// <summary>
-    /// Replaces the named tools the completion offers with ones that return a fixed result instead of running: for
-    /// simulation tests, and for a reply that is asked for again after its tools ran.
+    /// Answers the calls a reply already made from what its tools returned then, for a reply that is asked for again. A
+    /// tool called with the arguments of an earlier run returns that run's result without running. Called with other
+    /// arguments, a tool that only reads (<see cref="AIToolKind.Read"/>) runs, because the reply may need something the
+    /// first attempt did not look up. Any other tool that already ran returns what it returned before, so nothing is
+    /// booked, sent or changed twice.
+    /// </summary>
+    /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
+    /// <param name="runs">What the tools were asked and returned, as <see cref="RecordRuns"/> reported it.</param>
+    public static void Replay(AICompletionContext context, IEnumerable<AIToolRun> runs)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var earlier = (runs ?? [])
+            .Where(run => !string.IsNullOrEmpty(run?.Name))
+            .ToLookup(run => run.Name, StringComparer.OrdinalIgnoreCase);
+
+        if (earlier.Count == 0 ||
+            !context.AdditionalProperties.TryGetValue(FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey, out var value) ||
+            value is not IEnumerable<ToolRegistryEntry> current)
+        {
+            return;
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = current
+            .Where(entry => entry is not null)
+            .Select(entry => entry.CreateAsync is null || !earlier.Contains(entry.Name ?? string.Empty)
+                ? entry
+                : Wrap(entry, function => new ReplayedAIFunction(function, [.. earlier[entry.Name]], entry.Kind == AIToolKind.Read)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Replaces the named tools the completion offers with ones that return a fixed result instead of running, for
+    /// simulation tests.
     /// </summary>
     /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
     /// <param name="mockedTools">The result each tool returns, by tool name.</param>

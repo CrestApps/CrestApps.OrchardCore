@@ -557,7 +557,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
 
                             // What the tools did is kept with the customer's message, because a reply that is never sent is
                             // asked for again from a transcript that does not show it. The tools that already ran for this
-                            // message return what they returned then, so asking again never books a callback twice. The
+                            // message return what they returned then, so asking again never books a callback twice. A tool
+                            // that only reads still runs when it is asked something else, such as another order. The
                             // transfer tool only records a decision for this turn, so it always runs.
                             var toolRuns = new ConcurrentQueue<AIToolRun>();
 
@@ -568,7 +569,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                                     toolRuns.Enqueue(run);
                                 }
                             });
-                            AIConversationTools.Mock(context, SmsToolRuns.GetResults(answeredPrompt));
+                            AIConversationTools.Replay(context, SmsToolRuns.GetRuns(answeredPrompt));
 
                             // When a live agent is available, guide the model on when to escalate. Guidance is injected
                             // as a leading system message so it never leaks into the separate should-respond evaluation
