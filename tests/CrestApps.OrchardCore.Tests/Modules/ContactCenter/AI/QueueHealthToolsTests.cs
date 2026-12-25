@@ -160,19 +160,24 @@ public sealed class QueueHealthToolsTests
     }
 
     [Theory]
-    [InlineData(true, true, true)]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, true, true)]
+    [InlineData(false, true, false, false)]
+    [InlineData(false, false, true, false)]
     public async Task StuckWork_WhenAnOrphanedActivityIsOutsideACampaign_ListsItOnlyToWhoOverseesItsQueue(
         bool inAQueue,
+        bool hasACall,
         bool overseesTheQueue,
         bool listed)
     {
-        // Arrange: an inbound call belongs to no campaign. Its queue is its queue item's, and without one it is in no queue.
+        // Arrange: an inbound call belongs to no campaign. Its queue is its queue item's, or its call's once the queue item
+        // is gone, and without either it is in no queue.
         var host = StuckHost(
             expired: [],
             itemStatus: inAQueue ? QueueItemStatus.Assigned : null,
-            orphans: [new OrphanedActivity("act-7", null, "InProgress", null, WouldRequeue: false)]);
+            orphans: [new OrphanedActivity("act-7", null, "InProgress", null, WouldRequeue: false)],
+            callQueueId: hasACall ? QueueId : null);
 
         if (!overseesTheQueue)
         {
@@ -317,7 +322,8 @@ public sealed class QueueHealthToolsTests
         IReadOnlyList<ActivityReservation> expired,
         QueueItemStatus? itemStatus,
         IReadOnlyList<OrphanedActivity> orphans,
-        IReadOnlyList<AgentProfile> agents = null)
+        IReadOnlyList<AgentProfile> agents = null,
+        string callQueueId = null)
     {
         var host = new ContactCenterToolHost()
             .WithQueues(new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true })
@@ -345,9 +351,15 @@ public sealed class QueueHealthToolsTests
             .Setup(service => service.FindAsync(It.IsAny<TimeSpan>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(orphans);
 
+        var interactions = new Mock<IInteractionManager>();
+        interactions
+            .Setup(manager => manager.FindByActivityIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(callQueueId is null ? null : new Interaction { ItemId = "call", QueueId = callQueueId });
+
         host.Services.AddSingleton(reservations.Object);
         host.Services.AddSingleton(items.Object);
         host.Services.AddSingleton(recovery.Object);
+        host.Services.AddSingleton(interactions.Object);
 
         return host;
     }

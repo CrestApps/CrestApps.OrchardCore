@@ -199,14 +199,21 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         }
 
         var orphans = new List<OrphanedActivity>();
+        var interactions = services.GetRequiredService<IInteractionManager>();
 
         foreach (var activity in await services.GetRequiredService<IOrphanedActivityRecoveryService>().FindAsync(_orphanGrace, MaxExamined, cancellationToken))
         {
-            // An activity outside a campaign, such as an inbound call, is in the queue of its queue item. Nothing ties an
-            // orphan to an agent, so one in no queue at all is shown to nobody.
+            // An activity outside a campaign, such as an inbound call, is in the queue of its queue item, or of its call
+            // when the queue item is gone, as a stranded call's often is. Nothing ties an orphan to an agent, so one in no
+            // queue at all is shown to nobody.
             var queueId = string.IsNullOrEmpty(activity.CampaignId)
                 ? (await queueItems.FindByActivityIdAsync(activity.ActivityItemId, cancellationToken))?.QueueId
                 : ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId);
+
+            if (string.IsNullOrEmpty(queueId) && string.IsNullOrEmpty(activity.CampaignId))
+            {
+                queueId = (await interactions.FindByActivityIdAsync(activity.ActivityItemId, cancellationToken))?.QueueId;
+            }
 
             if (!string.IsNullOrEmpty(queueId) && overseen.Contains(queueId))
             {
