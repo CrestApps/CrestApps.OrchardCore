@@ -135,10 +135,21 @@ internal abstract class ContactCenterAIToolBase : AIFunction
     /// <summary>
     /// Writes a UTC time the way the tools do, to the second.
     /// </summary>
-    /// <param name="value">The time.</param>
+    /// <param name="value">The time. One with no kind is taken as UTC, since that is what is stored.</param>
     /// <returns>The time as ISO 8601 text in UTC, or <see langword="null"/>.</returns>
     internal static string Utc(DateTime? value)
-        => value?.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    {
+        if (value is not { } time)
+        {
+            return null;
+        }
+
+        // A time read from an index row has no kind, and ToUniversalTime would move it by the server's offset as if it
+        // were local. Only a time that says it is local is converted.
+        var utc = time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : time;
+
+        return utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>
     /// Keeps the first rows of a list and says how many there were.

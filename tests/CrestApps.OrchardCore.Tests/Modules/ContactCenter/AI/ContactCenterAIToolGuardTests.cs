@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
@@ -91,6 +92,36 @@ public sealed class ContactCenterAIToolGuardTests
         Assert.Equal(100, list.Total);
         Assert.True(list.Truncated);
         Assert.Equal(ContactCenterAIToolBase.MaxListItems, list.Items.Count);
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Utc)]
+    public void Utc_WhenTheTimeIsNotLocal_WritesItAsItIsStored(DateTimeKind kind)
+    {
+        // Arrange: a time read from an index row has no kind. Taking it for local time moves it by the server's offset,
+        // which shows on any server whose clock is not on UTC.
+        var stored = new DateTime(2026, 11, 6, 18, 0, 0, kind);
+
+        // Act
+        var text = ContactCenterAIToolBase.Utc(stored);
+
+        // Assert
+        Assert.Equal("2026-11-06T18:00:00Z", text);
+    }
+
+    [Fact]
+    public void Utc_WhenTheTimeIsLocal_ConvertsItToUtc()
+    {
+        // Arrange
+        var local = new DateTime(2026, 11, 6, 18, 0, 0, DateTimeKind.Local);
+
+        // Act
+        var text = ContactCenterAIToolBase.Utc(local);
+
+        // Assert
+        Assert.Equal(local.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), text);
+        Assert.Null(ContactCenterAIToolBase.Utc(null));
     }
 
     private static AIFunction Create(string toolName)

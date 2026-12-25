@@ -99,6 +99,24 @@ public sealed class DecisionLogToolTests
         Assert.Contains("No dialer decisions match", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task InvokeAsync_WhenADecisionsTimesHaveNoKindAsIndexRowsDo_WritesThemAsStored()
+    {
+        // Arrange: the database gives an index row's times back with no kind, though they were stored in UTC.
+        var entry = Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination).Single();
+        entry.OccurredUtc = DateTime.SpecifyKind(_start, DateTimeKind.Unspecified);
+        entry.LastSeenUtc = entry.OccurredUtc;
+        var host = HostFor([entry]);
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool());
+
+        // Assert
+        var decision = result.GetProperty("recent").GetProperty("items")[0];
+        Assert.Equal("2026-11-06T15:00:00Z", decision.GetProperty("firstUtc").GetString());
+        Assert.Equal("2026-11-06T15:00:00Z", decision.GetProperty("lastUtc").GetString());
+    }
+
     private static ContactCenterToolHost HostFor(DialerDecisionIndex[] entries)
         => new ContactCenterToolHost()
             .WithQueues()
