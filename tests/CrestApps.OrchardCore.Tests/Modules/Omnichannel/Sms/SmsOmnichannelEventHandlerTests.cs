@@ -25,6 +25,7 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -109,6 +110,105 @@ public sealed class SmsOmnichannelEventHandlerTests
         }
     }
 
+    /// <summary>
+    /// A reply that was never sent stays owed, and the recovery task asks the model for it again. The transcript does not
+    /// show the tool that ran, so the model calls it again: it gets the first run's result, and nothing is booked twice.
+    /// </summary>
+    [Fact]
+    public async Task ARetriedReply_AnswersWithoutRunningTheToolAgain()
+    {
+        // Arrange
+        var silent = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Remark = "Let me check that." };
+        var failing = new ToolCallingCompletion { ToolName = LookupTool.ToolName, FailsAfterTheTool = true };
+        var answering = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Answer = "It is $42." };
+
+        (string Case, ReplyHarness Harness, bool SendFails)[] replies =
+        [
+            ("the model said nothing", new ReplyHarness(requestUser: null) { ToolCall = silent }, false),
+            ("the provider failed after the tool ran", new ReplyHarness(requestUser: null) { ToolCall = failing }, false),
+            ("the text was refused", new ReplyHarness(requestUser: null) { ToolCall = answering }, true),
+        ];
+
+        // Act
+        await Task.WhenAll(replies.Select(async reply =>
+        {
+            reply.Harness.SendFails = reply.SendFails;
+            await reply.Harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+
+            Assert.Empty(reply.Harness.Sent);
+
+            reply.Harness.SendFails = false;
+            reply.Harness.ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Answer = "It is $42." };
+            await reply.Harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+        }));
+
+        // Assert
+        foreach (var (name, harness, _) in replies)
+        {
+            Assert.True(harness.Completions == 2, $"The model was asked {harness.Completions} times when {name}.");
+            Assert.True(harness.Lookup.Runs == 1, $"The tool ran {harness.Lookup.Runs} times when {name}.");
+            Assert.False(harness.SentBeforeCommit, $"A restart before the text was sent would have lost what the tool did when {name}.");
+            Assert.True(harness.Sent is ["It is $42."], $"The customer was sent [{string.Join(" | ", harness.Sent)}] when {name}.");
+
+            // The model still learns what the tool returned, so it can answer from it.
+            Assert.Contains("$42", Assert.Single(harness.ToolCall.ToolResults), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// Only a tool that already ran for the message is answered from its record: a tool the first attempt never reached
+    /// runs on the retry, and the customer's next message may run any of them again.
+    /// </summary>
+    [Fact]
+    public async Task ARetriedReply_RunsTheToolsThatHaveNotRunForTheMessage()
+    {
+        // Arrange
+        var harness = new ReplyHarness(requestUser: null)
+        {
+            ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, FailsAfterTheTool = true },
+        };
+
+        // Act
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+
+        harness.ToolCall = new ToolCallingCompletion { FirstToolName = LookupTool.ToolName, ToolName = CallerRecordingTool.ToolName, Answer = "It is $42." };
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+        var runsAfterRetry = (Lookup: harness.Lookup.Runs, Other: harness.Callers.Count);
+
+        harness.ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Answer = "Still $42." };
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken, "And now?");
+
+        // Assert
+        Assert.Equal((1, 1), runsAfterRetry);
+        Assert.Equal(2, harness.Lookup.Runs);
+        Assert.Equal(["It is $42.", "Still $42."], harness.Sent);
+    }
+
+    /// <summary>
+    /// A text that arrives while the reply is still owed is answered together with the first one, so the tool that ran for
+    /// the first text must not run again for the pair: the customer who writes "hello?" would get a second callback.
+    /// </summary>
+    [Fact]
+    public async Task AReplyOwedForTwoTexts_DoesNotRunAgainTheToolThatRanForTheFirst()
+    {
+        // Arrange
+        var harness = new ReplyHarness(requestUser: null)
+        {
+            ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, FailsAfterTheTool = true },
+        };
+
+        // Act: the reply to the first text is never sent, and the customer writes again.
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken);
+
+        harness.ToolCall = new ToolCallingCompletion { ToolName = LookupTool.ToolName, Answer = "It is $42." };
+        await harness.AnswerTextAsync(TestContext.Current.CancellationToken, "Hello?");
+
+        // Assert
+        Assert.Equal(1, harness.Lookup.Runs);
+        Assert.Equal(["It is $42."], harness.Sent);
+        Assert.Contains("$42", Assert.Single(harness.ToolCall.ToolResults), StringComparison.Ordinal);
+    }
+
     private static ReplyHarness Reply(string toolName, string remark, string answer)
         => new(requestUser: null)
         {
@@ -162,10 +262,20 @@ public sealed class SmsOmnichannelEventHandlerTests
         public List<ClaimsPrincipal> Callers { get; } = [];
 
         /// <summary>
-        /// Gets how the model answers when it calls one tool first, or <see langword="null"/> to call the profile's tools
-        /// and say nothing.
+        /// Gets or sets how the model answers when it calls one tool first, or <see langword="null"/> to call the profile's
+        /// tools and say nothing.
         /// </summary>
-        public ToolCallingCompletion ToolCall { get; init; }
+        public ToolCallingCompletion ToolCall { get; set; }
+
+        /// <summary>
+        /// Gets the tool of the profile that looks something up.
+        /// </summary>
+        public LookupTool Lookup { get; } = new();
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the provider refuses the texts it is given.
+        /// </summary>
+        public bool SendFails { get; set; }
 
         /// <summary>
         /// Gets the texts the customer was sent.
@@ -183,10 +293,17 @@ public sealed class SmsOmnichannelEventHandlerTests
         public int Completions { get; private set; }
 
         /// <summary>
-        /// Gives the handler the customer's text, as the request or the background task that received it does.
+        /// Gets a value indicating whether a text was given to the provider before what the tools did was committed.
+        /// </summary>
+        public bool SentBeforeCommit { get; private set; }
+
+        /// <summary>
+        /// Gives the handler the customer's text, as the request or the background task that received it does. The same
+        /// text again, while it is unanswered, is the recovery task asking for the owed reply.
         /// </summary>
         /// <param name="cancellationToken">The cancellation token.</param>
-        public async Task AnswerTextAsync(CancellationToken cancellationToken)
+        /// <param name="text">What the customer wrote.</param>
+        public async Task AnswerTextAsync(CancellationToken cancellationToken, string text = "Hi")
         {
             // Kept for this asynchronous flow only, so replies made side by side each have their own request.
             _httpContextAccessor.HttpContext = _requestUser is null
@@ -202,7 +319,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                         Channel = OmnichannelConstants.Channels.Sms,
                         CustomerAddress = Customer,
                         ServiceAddress = Number,
-                        Content = "Hi",
+                        Content = text,
                         IsInbound = true,
                     },
                 },
@@ -231,14 +348,30 @@ public sealed class SmsOmnichannelEventHandlerTests
                 .Setup(manager => manager.FindByIdAsync(chatSession.SessionId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(chatSession);
 
-            var prompts = new List<AIChatSessionPrompt>();
+            // Kept as documents, so only what is written to the store is read back.
+            var prompts = new List<(string ItemId, string Document)>();
             var promptStore = new Mock<IAIChatSessionPromptStore>();
             promptStore
                 .Setup(store => store.GetPromptsAsync(chatSession.SessionId))
-                .ReturnsAsync(() => [.. prompts]);
+                .ReturnsAsync(() => [.. prompts.Select(prompt => JsonSerializer.Deserialize<AIChatSessionPrompt>(prompt.Document))]);
             promptStore
                 .Setup(store => store.CreateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
-                .Callback<AIChatSessionPrompt, CancellationToken>((prompt, _) => prompts.Add(prompt));
+                .Callback<AIChatSessionPrompt, CancellationToken>((prompt, _) => prompts.Add((prompt.ItemId, JsonSerializer.Serialize(prompt))));
+
+            var uncommitted = false;
+            promptStore
+                .Setup(store => store.UpdateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
+                .Callback<AIChatSessionPrompt, CancellationToken>((prompt, _) =>
+                {
+                    prompts[prompts.FindIndex(stored => stored.ItemId == prompt.ItemId)] = (prompt.ItemId, JsonSerializer.Serialize(prompt));
+                    uncommitted = true;
+                });
+
+            var session = new Mock<ISession>();
+            session
+                .Setup(store => store.SaveChangesAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => uncommitted = false)
+                .Returns(Task.CompletedTask);
 
             var profileManager = new Mock<IAIProfileManager>();
             profileManager
@@ -289,7 +422,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                             visitorMayCallTheTool ? AIToolAccessRule.AnonymousSafe : AIToolAccessRule.SignedInUser),
                         CreateAsync = _ => ValueTask.FromResult<AITool>(new CallerRecordingTool(Callers)),
                     },
-                    new LookupTool().ToEntry(),
+                    Lookup.ToEntry(),
                 ]);
 
             var completionService = new Mock<IAICompletionService>();
@@ -323,8 +456,19 @@ public sealed class SmsOmnichannelEventHandlerTests
             var smsProviderRouter = new Mock<ISmsProviderRouter>();
             smsProviderRouter
                 .Setup(router => router.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
-                .Callback<SmsMessage, CancellationToken>((message, _) => Sent.Add(message.Body))
-                .ReturnsAsync(Result.Success());
+                .ReturnsAsync((SmsMessage message, CancellationToken _) =>
+                {
+                    SentBeforeCommit |= uncommitted;
+
+                    if (SendFails)
+                    {
+                        return Result.Failed(new ResultError { Message = new LocalizedString("Unreachable", "The number is unreachable.") });
+                    }
+
+                    Sent.Add(message.Body);
+
+                    return Result.Success();
+                });
 
             var localLock = new Mock<ILocalLock>();
             localLock
@@ -347,7 +491,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 flowSettings.Object,
                 Mock.Of<IContentManager>(),
                 new StubClock(),
-                Mock.Of<ISession>(),
+                session.Object,
                 smsProviderRouter.Object,
                 activityStore.Object,
                 [handoffService.Object],
