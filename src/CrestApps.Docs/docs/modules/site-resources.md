@@ -55,7 +55,7 @@ A published resource is served at `/site-resources/{name}.css` or `/site-resourc
 | --- | --- |
 | `ISiteResourceService` | Gets the resources a page gets, a resource's address, and prepares (minifies and versions) a resource. |
 | `ISiteResourcesHandler` | Changes the resources offered to the page being rendered (its `IsAdmin` and `ThemeId` are on the context): add, replace or remove `SiteResourceEntry` items. |
-| `SiteResourceValidator` | The rules every editor applies: name, uniqueness, names modules define, content, self-dependency. |
+| `SiteResourceValidator` | The rules every editor applies: name, uniqueness, names modules define, content, and no dependency on itself, directly or through other site resources. |
 | `SiteResourceResponses` | Parses a requested file name and writes a resource with the caching headers above, for another endpoint that serves resources. |
 
 ## Recipes and deployment
