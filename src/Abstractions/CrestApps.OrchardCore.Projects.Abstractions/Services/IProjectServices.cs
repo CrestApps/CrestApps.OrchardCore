@@ -45,6 +45,19 @@ public interface IProjectService
     Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Changes a project's own values and moves it to a status, saved together: a refused value or a refused move saves
+    /// nothing. The move takes the rules of <see cref="ChangeStatusAsync"/> and <see cref="CloseAsync"/>, checked on the
+    /// changed values.
+    /// </summary>
+    /// <param name="projectId">The project.</param>
+    /// <param name="change">The change, made on the fresh copy.</param>
+    /// <param name="status">The new status, or <see langword="null"/> to keep it.</param>
+    /// <param name="closeOverrideReason">Why the project closes despite its blockers, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The project, or why it was refused.</returns>
+    Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, ProjectStatus? status, string closeOverrideReason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Moves a project to a status its life cycle allows. Closing goes through <see cref="CloseAsync"/>.
     /// </summary>
     /// <param name="projectId">The project.</param>

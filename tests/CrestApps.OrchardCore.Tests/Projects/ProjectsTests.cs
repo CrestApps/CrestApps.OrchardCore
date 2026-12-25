@@ -202,6 +202,43 @@ public sealed class ProjectsTests
     }
 
     [Fact]
+    public async Task Update_WithAStatus_SavesBothOrNeither_AndChecksTheMoveOnTheChangedValues()
+    {
+        // Arrange: a completed project; a project of the agreement agr-unbilled can't close.
+        await using var kit = await ProjectsKit.CreateAsync(services => services.AddProjectCloseCheck<UnbilledAgreementCloseCheck>());
+        var project = await kit.AddProjectAsync();
+
+        await kit.RunAsync(services => services.GetRequiredService<IProjectService>().ChangeStatusAsync(project.ItemId, ProjectStatus.Active, "pm", TestContext.Current.CancellationToken));
+        await kit.RunAsync(services => services.GetRequiredService<IProjectService>().ChangeStatusAsync(project.ItemId, ProjectStatus.Completed, "pm", TestContext.Current.CancellationToken));
+        kit.Observer.Events.Clear();
+
+        // Act
+        var refused = await CloseWithAsync("agr-unbilled");
+        var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var toldOfRefusal = kit.Observer.Events.ToList();
+        var closed = await CloseWithAsync("agr-billed");
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.Equal((nameof(Project.Status), "Work is not billed."), (refused.Field, Assert.Single(refused.Errors)));
+        Assert.Equal(("Migration", null, ProjectStatus.Completed), (stored.Name, stored.AgreementId, stored.Status));
+        Assert.Empty(toldOfRefusal);
+
+        Assert.True(closed.Succeeded, string.Join(" ", closed.Errors));
+        Assert.Equal(("Renamed", "agr-billed", ProjectStatus.Closed), (closed.Value.Name, closed.Value.AgreementId, closed.Value.Status));
+        Assert.Equal(["status:Completed->Closed", "closed"], kit.Observer.Events);
+
+        Task<ProjectResult<Project>> CloseWithAsync(string agreementId)
+            => kit.RunAsync(services => services.GetRequiredService<IProjectService>().UpdateAsync(project.ItemId, fresh =>
+            {
+                fresh.Name = "Renamed";
+                fresh.AgreementId = agreementId;
+
+                return Task.CompletedTask;
+            }, ProjectStatus.Closed, null, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Milestone_AchievedOnce_ObserversToldOnce()
     {
         // Arrange
@@ -278,5 +315,11 @@ public sealed class ProjectsTests
         Assert.Equal(ProjectsConstants.MaxBaselines, stored.Baselines.Count);
         Assert.Equal("Baseline 1", stored.Baselines[0].Name);
         Assert.Single(stored.Baselines[0].Tasks);
+    }
+
+    private sealed class UnbilledAgreementCloseCheck : IProjectCloseCheck
+    {
+        public Task<IReadOnlyList<ProjectCloseBlocker>> GetBlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<ProjectCloseBlocker>>(project.AgreementId == "agr-unbilled" ? [new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, "Work is not billed.", 1)] : []);
     }
 }

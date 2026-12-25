@@ -165,6 +165,35 @@ public sealed class ProjectsApiTests
     }
 
     [Fact]
+    public async Task ARefusedStatusMove_SavesNothingOfTheChange()
+    {
+        // Arrange: a project in planning, and a completed one with an open task.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var planning = await CreateProjectAsync(tenant, new ProjectApiCreateRequest { Name = "Phone system", StartDate = "2027-01-04" });
+        var task = await CreateTaskAsync(tenant, planning.Id, new ProjectTaskApiCreateRequest { Title = "Port numbers" });
+        var completed = await CreateProjectAsync(tenant, new ProjectApiCreateRequest { Name = "Wireless survey", StartDate = "2027-01-04" });
+        await CreateTaskAsync(tenant, completed.Id, new ProjectTaskApiCreateRequest { Title = "Walk the site" });
+        Assert.IsType<Ok<ProjectApiModel>>((await PatchAsync(tenant, completed.Id, new ProjectApiUpdateRequest { Status = "Active" })).Result);
+        Assert.IsType<Ok<ProjectApiModel>>((await PatchAsync(tenant, completed.Id, new ProjectApiUpdateRequest { Status = "Completed" })).Result);
+
+        // Act
+        var skipped = await PatchAsync(tenant, planning.Id, new ProjectApiUpdateRequest { Name = "Renamed", StartDate = "2027-02-01", Status = "Completed" });
+        var closed = await PatchAsync(tenant, completed.Id, new ProjectApiUpdateRequest { Name = "Renamed", Health = "Red", Status = "Closed" });
+        var storedPlanning = await _host.InTenantAsync(tenant, services => Projects(services).FindAsync(planning.Id, TestContext.Current.CancellationToken));
+        var storedTask = await _host.InTenantAsync(tenant, services => Tasks(services).FindAsync(task.Id, TestContext.Current.CancellationToken));
+        var storedCompleted = await _host.InTenantAsync(tenant, services => Projects(services).FindAsync(completed.Id, TestContext.Current.CancellationToken));
+
+        // Assert: both are refused for their status.
+        Assert.Contains("A project can't go from Planning to Completed.", Problem(skipped.Result).Errors[nameof(ProjectApiUpdateRequest.Status)]);
+        Assert.Contains(Problem(closed.Result).Errors[nameof(ProjectApiUpdateRequest.Status)], error => error.Contains("neither completed nor cancelled", StringComparison.Ordinal));
+
+        // Nothing of either change is saved, the task's dates included.
+        Assert.Equal(("Phone system", new DateOnly(2027, 1, 4), ProjectStatus.Planning), (storedPlanning.Name, storedPlanning.StartDate, storedPlanning.Status));
+        Assert.Equal(new DateOnly(2027, 1, 4), DateOnly.FromDateTime(storedTask.StartUtc.Value));
+        Assert.Equal(("Wireless survey", ProjectHealth.Green, ProjectStatus.Completed), (storedCompleted.Name, storedCompleted.Health, storedCompleted.Status));
+    }
+
+    [Fact]
     public async Task TheLifeCycles_Hold_AndAClosedProjectTakesNoTasks()
     {
         // Arrange

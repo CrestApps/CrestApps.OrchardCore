@@ -94,7 +94,7 @@ The **Projects API** feature maps `api/projects/v1` with Orchard Core's `Api` au
 | `GET projects` | Lists projects, newest first: `q` (number or name), `status`, `accountId`, `manager` (`me` or a user id), `skip`, `take` (at most 200) | `ViewOwnProjects` or `ViewAllProjects` |
 | `GET projects/{id}` | A project by its id or number, with its phases, team and schedule | View |
 | `POST projects` | Creates a project in Planning: `name`, `description`, `typeId`, `accountId`, `startDate` and `targetEndDate` (`yyyy-MM-dd`), `hoursScheduleId`, `managerUserId` (the caller when left out), `team`, `agreementId`, `currency`, `billingMethod`, and `templateId` to copy a template (Project templates) | `ManageProjects` |
-| `PATCH projects/{id}` | Changes the values above and `health`, `healthComment`; `status` moves it through its life cycle, and `Closed` takes the close checks unless `closeOverrideReason` is given. A value left out is kept; an empty text clears an optional value | Edit (the manager, or `ManageProjects`) |
+| `PATCH projects/{id}` | Changes the values above and `health`, `healthComment`; `status` moves it through its life cycle, and `Closed` takes the close checks unless `closeOverrideReason` is given. The values and the status are saved together: a refused move saves nothing. A value left out is kept; an empty text clears an optional value | Edit (the manager, or `ManageProjects`) |
 | `GET projects/{id}/time` | The time on the project's tasks from Time Tracker: estimate, remaining, logged and approved minutes per task and in all, running timers and the budget's hours | View |
 | `GET projects/{id}/tasks` | The project's tasks and milestones in their order | View |
 | `GET projects/{id}/tasks/{taskId}` | A task by its id or number | View |

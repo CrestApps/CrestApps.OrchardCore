@@ -18,6 +18,12 @@ public sealed class ProjectResult<T>
     public IReadOnlyList<string> Errors { get; init; } = [];
 
     /// <summary>
+    /// Gets the value the command was refused for, such as <c>Status</c> for a move the project can't make, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string Field { get; init; }
+
+    /// <summary>
     /// Gets the warnings of a command that succeeded, such as a pin that conflicts.
     /// </summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
