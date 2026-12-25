@@ -49,19 +49,20 @@ public sealed class SiteResourceValidator
 
         var document = await _documentManager.GetOrCreateImmutableAsync();
 
-        return Validate(resource, document.Records.Values.Select(other => (other.ItemId, other.Name)));
+        return Validate(resource, document.Records.Values);
     }
 
     /// <summary>
-    /// Validates <paramref name="resource"/> against the names other resources already use.
+    /// Validates <paramref name="resource"/> against the names and dependencies of the other resources.
     /// </summary>
     /// <param name="resource">The resource to validate.</param>
-    /// <param name="others">The id and name of every other site resource.</param>
-    public IReadOnlyList<ValidationResult> Validate(SiteResource resource, IEnumerable<(string ItemId, string Name)> others)
+    /// <param name="stored">Every stored site resource. The stored copy of <paramref name="resource"/> is left out.</param>
+    public IReadOnlyList<ValidationResult> Validate(SiteResource resource, IEnumerable<SiteResource> stored)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        ArgumentNullException.ThrowIfNull(others);
+        ArgumentNullException.ThrowIfNull(stored);
 
+        var others = stored.Where(other => other is not null && other.ItemId != resource.ItemId).ToList();
         var errors = new List<ValidationResult>();
 
         if (string.IsNullOrWhiteSpace(resource.Name))
@@ -72,7 +73,7 @@ public sealed class SiteResourceValidator
         {
             errors.Add(new ValidationResult(S["Use up to {0} letters, digits, dots, dashes and underscores for the name, starting with a letter or a digit.", SiteResourceNames.MaxLength], [nameof(SiteResource.Name)]));
         }
-        else if (others.Any(other => other.ItemId != resource.ItemId && string.Equals(other.Name, resource.Name, StringComparison.OrdinalIgnoreCase)))
+        else if (others.Exists(other => string.Equals(other.Name, resource.Name, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add(new ValidationResult(S["Another site resource is already named '{0}'.", resource.Name], [nameof(SiteResource.Name)]));
         }
@@ -90,13 +91,68 @@ public sealed class SiteResourceValidator
             errors.Add(new ValidationResult(S["A site resource can hold up to {0:N0} characters.", MaxContentLength], [nameof(SiteResource.Content)]));
         }
 
-        if (resource.Dependencies?.Any(dependency => string.Equals(dependency, resource.Name, StringComparison.OrdinalIgnoreCase)) == true)
+        if (resource.Dependencies?.Any(dependency => IsNamed(dependency, resource.Name)) == true)
         {
             errors.Add(new ValidationResult(S["A site resource can't depend on itself."], [nameof(SiteResource.Dependencies)]));
+        }
+        else if (FindDependencyLeadingBack(resource, others) is { } dependency)
+        {
+            errors.Add(new ValidationResult(S["This resource can't depend on '{0}', because '{0}' depends on it, directly or through other site resources.", dependency], [nameof(SiteResource.Dependencies)]));
         }
 
         return errors;
     }
+
+    // The first dependency that leads back to the resource through the other site resources of its type. The resource
+    // manager refuses such a loop, so every page that loads one of its resources would fail, and the page to edit them too
+    // when one is on every admin page.
+    private static string FindDependencyLeadingBack(SiteResource resource, List<SiteResource> others)
+    {
+        if (string.IsNullOrWhiteSpace(resource.Name) || resource.Dependencies is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var byName = new Dictionary<string, SiteResource>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var other in others.Where(other => other.Type == resource.Type && !string.IsNullOrWhiteSpace(other.Name)))
+        {
+            byName.TryAdd(other.Name.Trim(), other);
+        }
+
+        foreach (var dependency in resource.Dependencies)
+        {
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pending = new Stack<string>([dependency]);
+
+            while (pending.TryPop(out var name))
+            {
+                if (!visited.Add(NameOf(name)) || !byName.TryGetValue(NameOf(name), out var other))
+                {
+                    continue;
+                }
+
+                foreach (var next in other.Dependencies ?? [])
+                {
+                    if (IsNamed(next, resource.Name))
+                    {
+                        return NameOf(dependency);
+                    }
+
+                    pending.Push(next);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsNamed(string dependency, string name)
+        => string.Equals(NameOf(dependency), name?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // A dependency names a resource, and may ask for a version of it after a colon.
+    private static string NameOf(string dependency)
+        => (dependency ?? string.Empty).Split(':')[0].Trim();
 
     private bool IsDefinedByModuleOrTheme(SiteResource resource)
     {
