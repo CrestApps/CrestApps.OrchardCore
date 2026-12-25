@@ -6,9 +6,13 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Psa.Analytics;
 using CrestApps.OrchardCore.Psa.Analytics.BackgroundTasks;
 using CrestApps.OrchardCore.Psa.Analytics.Insights;
+using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.DataSources;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Users;
@@ -86,6 +90,67 @@ public sealed class PsaInsightsTests
 
         // Assert
         Assert.Equal(PsaInsightStatus.Cleared, (await CardAsync(tenant, agreementId)).Status);
+    }
+
+    [Fact]
+    public async Task ADataSetThatCannotBeRead_LeavesItsCardsAsTheyAre()
+    {
+        // Arrange: a dismissed card with two reasons: the agreement ends soon, and it lost money.
+        var tenant = await _host.CreateTenantAsync();
+        var (today, agreementId) = await SeedAsync(tenant);
+
+        await RunAsync(tenant, today);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var insights = services.GetRequiredService<PsaInsightService>();
+            var insight = await insights.FindAsync((await CardAsync(services, agreementId)).ItemId);
+
+            insight.Reasons.Add(new PsaInsightReason { Code = PsaInsightReasons.NegativeMargin, Severity = PsaInsightSeverity.High, Financial = true, Amount = -250m, Currency = "USD", Days = 90 });
+            insight.Severity = PsaInsightSeverity.High;
+            insight.Fingerprint = PsaInsightDetector.Fingerprint(insight);
+
+            Assert.True(await insights.SetStatusAsync(insight, PsaInsightStatus.Dismissed, "someone"));
+        });
+        var dismissed = await CardAsync(tenant, agreementId);
+
+        // Act: the agreements can't be read one night, and the invoices the next.
+        await RunAsync(tenant, today.AddDays(1), "AgreementRegister");
+        var withoutAgreements = await CardAsync(tenant, agreementId);
+        await RunAsync(tenant, today.AddDays(2), "Invoices");
+        var withoutInvoices = await CardAsync(tenant, agreementId);
+
+        // Assert: neither cleared nor opened again, with the reasons it had.
+        Assert.All([withoutAgreements, withoutInvoices], card =>
+        {
+            Assert.Equal((dismissed.ItemId, PsaInsightStatus.Dismissed, dismissed.Fingerprint, dismissed.AsOf), (card.ItemId, card.Status, card.Fingerprint, card.AsOf));
+            Assert.Equal([PsaInsightReasons.EndingWithoutRenewal, PsaInsightReasons.NegativeMargin], card.Reasons.Select(reason => reason.Code));
+        });
+
+        // Act: every data set reads again, and the agreement no longer loses money.
+        await RunAsync(tenant, today.AddDays(3));
+        var changed = await CardAsync(tenant, agreementId);
+
+        // Act: dismissed again, and a loss found only because the invoices couldn't be read.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var insights = services.GetRequiredService<PsaInsightService>();
+            var insight = await insights.FindAsync(changed.ItemId);
+            var found = new PsaInsight { Kind = insight.Kind, SubjectKind = insight.SubjectKind, SubjectId = insight.SubjectId, Severity = PsaInsightSeverity.High, Reasons = dismissed.Reasons, Fingerprint = dismissed.Fingerprint };
+
+            Assert.True(await insights.SetStatusAsync(insight, PsaInsightStatus.Dismissed, "someone"));
+            Assert.Equal(1, await insights.KeepAsync([found], [new KpiDataIssue("Invoicing", "Invoices", KpiDataIssueKind.Unreadable)], TestContext.Current.CancellationToken));
+            await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+        var falseLoss = await CardAsync(tenant, agreementId);
+
+        // Act: past its end, on a night the expenses, which its reason doesn't use, can't be read.
+        await RunAsync(tenant, today.AddDays(30), "ExpenseItems");
+        var ended = await CardAsync(tenant, agreementId);
+
+        // Assert: the card changes and clears as usual, and the false loss doesn't open it.
+        Assert.Equal((dismissed.ItemId, PsaInsightStatus.Open, today.AddDays(3)), (changed.ItemId, changed.Status, changed.AsOf));
+        Assert.Equal((PsaInsightStatus.Dismissed, changed.Fingerprint), (falseLoss.Status, falseLoss.Fingerprint));
+        Assert.Equal(PsaInsightStatus.Cleared, ended.Status);
     }
 
     [Fact]
@@ -177,11 +242,14 @@ public sealed class PsaInsightsTests
         Assert.Equal(PsaInsightStatus.Handled, (await CardAsync(tenant, agreementId)).Status);
     }
 
-    // Runs the detection on a day and returns how many cards are open.
-    private Task<int> RunAsync(PsaTenant tenant, DateOnly asOf)
+    // Runs the detection on a day, with a data set that can't be read if one is named, and returns how many cards are open.
+    private Task<int> RunAsync(PsaTenant tenant, DateOnly asOf, string unreadableDataSet = null)
         => _host.InTenantAsync(tenant, async services =>
         {
-            var open = await services.GetRequiredService<PsaInsightService>().RunAsync(asOf, TestContext.Current.CancellationToken);
+            var insights = unreadableDataSet is null
+                ? services.GetRequiredService<PsaInsightService>()
+                : ActivatorUtilities.CreateInstance<PsaInsightService>(services, ActivatorUtilities.CreateInstance<PsaKpiDataLoader>(services, new FailingDataSourceManager(services.GetRequiredService<IDataSourceManager>(), unreadableDataSet)));
+            var open = await insights.RunAsync(asOf, TestContext.Current.CancellationToken);
 
             Assert.NotNull(open);
 
@@ -250,5 +318,56 @@ public sealed class PsaInsightsTests
                 Assert.True((await users.AddToRoleAsync(await users.FindByNameAsync(userName), role.RoleName)).Succeeded);
             }
         });
+    }
+
+    // The tenant's data sources, with one data set that can't be read.
+    private sealed class FailingDataSourceManager : IDataSourceManager
+    {
+        private readonly IDataSourceManager _inner;
+        private readonly string _dataSet;
+
+        public FailingDataSourceManager(IDataSourceManager inner, string dataSet)
+        {
+            _inner = inner;
+            _dataSet = dataSet;
+        }
+
+        public IReadOnlyList<DataSourceDescriptor> GetDataSources()
+            => _inner.GetDataSources();
+
+        public DataSourceDescriptor GetDescriptor(string name)
+            => _inner.GetDescriptor(name);
+
+        public IDataSource GetDataSource(string name)
+            => _inner.GetDataSource(name) is { } dataSource ? new FailingDataSource(dataSource, _dataSet) : null;
+    }
+
+    private sealed class FailingDataSource : IDataSource
+    {
+        private readonly IDataSource _inner;
+        private readonly string _dataSet;
+
+        public FailingDataSource(IDataSource inner, string dataSet)
+        {
+            _inner = inner;
+            _dataSet = dataSet;
+        }
+
+        public static string Name => "Failing";
+
+        public static LocalizationSource DisplayName => LocalizationSource.Create<FailingDataSource>("Failing");
+
+        public static LocalizationSource Description => LocalizationSource.Create<FailingDataSource>("Fails to read one data set.");
+
+        public Task<IReadOnlyList<DataSetDescriptor>> GetDataSetsAsync(DataSourceContext context, CancellationToken cancellationToken = default)
+            => _inner.GetDataSetsAsync(context, cancellationToken);
+
+        public Task<DataSetSchema> GetSchemaAsync(string dataSet, DataSourceContext context, CancellationToken cancellationToken = default)
+            => _inner.GetSchemaAsync(dataSet, context, cancellationToken);
+
+        public IAsyncEnumerable<DataBatch> ReadAsync(DataSourceQuery query, CancellationToken cancellationToken = default)
+            => string.Equals(query.DataSet, _dataSet, StringComparison.Ordinal)
+                ? throw new InvalidOperationException("The store is down.")
+                : _inner.ReadAsync(query, cancellationToken);
     }
 }
