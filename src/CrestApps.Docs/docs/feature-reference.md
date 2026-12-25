@@ -452,6 +452,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Recipes` | CrestApps Recipes | [Recipes](modules/recipes.md) |
 | `CrestApps.OrchardCore.TimeZones` | Time Zones | [Time Zones](modules/time-zones.md) |
 | `CrestApps.OrchardCore.Resources` | CrestApps Resources | [Resources](modules/resources.md) |
+| `CrestApps.OrchardCore.SiteResources` | Site Resources | [Site Resources](modules/site-resources.md) |
 | `CrestApps.OrchardCore.Roles` | Enhanced Roles | [Roles](modules/roles.md) |
 | `CrestApps.OrchardCore.WebSockets` | WebSockets (dependency only) | [WebSockets](modules/websockets.md) |
 

@@ -1,0 +1,52 @@
+@model SiteResourceViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Target">
+    <label asp-for="Target" class="ocat-label">@T["Pages"]</label>
+    <div class="ocat-end">
+        <select asp-for="Target" asp-items="Model.TargetOptions" class="form-select"></select>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Themes">
+    <label class="ocat-label">@T["Themes"]</label>
+    <div class="ocat-end">
+        <div>
+            @foreach (var option in Model.ThemeOptions)
+            {
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="@Html.NameFor(m => m.Themes)" value="@option.Value" id="@Html.IdFor(m => m.Themes)-@option.Value" checked="@option.Selected" />
+                    <label class="form-check-label" for="@Html.IdFor(m => m.Themes)-@option.Value">@option.Text</label>
+                </div>
+            }
+        </div>
+        <span class="hint">@T["Only pages rendered by one of these themes get the resource, so a stylesheet can restyle one theme and stay out of the others. Tick none for every theme."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Placement">
+    <label asp-for="Placement" class="ocat-label">@T["Added to"]</label>
+    <div class="ocat-end">
+        <select asp-for="Placement" asp-items="Model.PlacementOptions" class="form-select"></select>
+        <span class="hint">@T["An on-demand resource is added only where a template asks for it, such as <code>{{% script name: \"{0}\" %}}</code> or <code>{{% style name: \"{0}\" %}}</code> in Liquid, or <code>&lt;script asp-name=\"{0}\"&gt;</code> in Razor.", string.IsNullOrEmpty(Model.Name) ? "my-resource" : Model.Name]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Location" data-site-resource-script-only>
+    <label asp-for="Location" class="ocat-label">@T["Location"]</label>
+    <div class="ocat-end">
+        <select asp-for="Location" asp-items="Model.LocationOptions" class="form-select"></select>
+        <span class="hint">@T["Where the script goes. Stylesheets always go in the head."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Dependencies">
+    <label asp-for="Dependencies" class="ocat-label">@T["Depends on"]</label>
+    <div class="ocat-end">
+        <input asp-for="Dependencies" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Dependencies" class="text-danger"></span>
+        <span class="hint">@T["The names of the resources that must be on the page first, separated by commas, such as <code>jQuery</code>, <code>bootstrap</code> or another site resource."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Position">
+    <label asp-for="Position" class="ocat-label">@T["Order"]</label>
+    <div class="ocat-end">
+        <input asp-for="Position" class="form-control" type="number" step="1" />
+        <span class="hint">@T["Resources added to every page are added smallest first."]</span>
+    </div>
+</div>
