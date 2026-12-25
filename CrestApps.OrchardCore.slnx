@@ -94,6 +94,7 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Subscriptions.Abstractions/CrestApps.OrchardCore.Subscriptions.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/CrestApps.OrchardCore.Taxation.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Telephony.Abstractions/CrestApps.OrchardCore.Telephony.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.ThemeDesigner.Abstractions/CrestApps.OrchardCore.ThemeDesigner.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Webhooks.Abstractions/CrestApps.OrchardCore.Webhooks.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Transactions.Abstractions/CrestApps.OrchardCore.Transactions.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions/CrestApps.OrchardCore.TenantHierarchy.Abstractions.csproj" />
@@ -384,6 +385,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/CrestApps.OrchardCore.Omnichannel.Messaging.Email.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Omnichannel.Voice/CrestApps.OrchardCore.Omnichannel.Voice.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Telnyx/CrestApps.OrchardCore.Telnyx.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.ThemeDesigner/CrestApps.OrchardCore.ThemeDesigner.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.WebSockets/CrestApps.OrchardCore.WebSockets.csproj" />
   </Folder>
   <Folder Name="/src/Themes/">

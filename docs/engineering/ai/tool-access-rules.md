@@ -211,6 +211,7 @@
 | `disableTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `discardChildTenant` | TenantHierarchy | Security | Policy `CreateOrManageChildTenantPolicy` |
 | `discardContentItemDraft` | AI.Agent | Destructive | Policy `DeleteContentItemPolicy` |
+| `discardThemeDesign` | AI.Agent | Destructive | Policy `DesignThemePolicy` |
 | `disconnectStripe` | Stripe | Security | Permission `ManageStripeSettings` |
 | `dispatchFindTechnician` | Dispatch | Read | Permission `ViewDispatch` |
 | `dispatchOptimizeAndExplain` | Dispatch | Write | Permission `ManageDispatch` |
@@ -350,9 +351,11 @@
 | `getSchemaOrgOptions` | Seo | Read | Permission `ViewContentTypes` |
 | `getServiceAgreement` | WorkOrders | Read | Permission `ViewAgreements` |
 | `getServiceLevelTimers` | ServiceLevels | Read | Policy `ServiceLevelTimersPolicy` |
+| `getShapeTemplate` | AI.Agent | Read | Policy `ManageThemeTemplatesPolicy` |
 | `getShiftSchedule` | Workforce | Read | Policy `TeamSchedulesPolicy` |
 | `getShipmentLabelRates` | Shipping | Read | Permission `FulfillOrders` |
 | `getSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
+| `getSiteResource` | AI.Agent | Read | Permission `ManageSiteResources` |
 | `getSiteSeoOverview` | Seo | Read | Permission `ViewSeoReports` |
 | `getSiteSettings` | AI.Agent | Read | Policy `ManageSiteSettingsGroupPolicy` |
 | `getStaffMember` | Staff | Read | Policy `ViewStaffRecordPolicy` |
@@ -368,6 +371,8 @@
 | `getTelnyxConnectionStatus` | Telnyx | Read | Permission `ManageTelephonySettings` |
 | `getTenant` | AI.Agent | Read | Permission `ManageTenants` |
 | `getTenantHierarchyOverview` | TenantHierarchy | Read | Permission `ManageTenantHierarchy` |
+| `getThemeDesignOverview` | AI.Agent | Read | Policy `DesignThemePolicy` |
+| `getThemeShapeSource` | AI.Agent | Read | Policy `ManageThemeTemplatesPolicy` |
 | `getTicket` | Tickets | Read | Policy `TicketPolicy` |
 | `getTimeTotals` | TimeTracker | Read | Permission `ViewTimeEntries` |
 | `getTimeline` | Timeline | Read | Policy `TimelineRecordPolicy` |
@@ -520,6 +525,7 @@
 | `listServiceLevelRisks` | ServiceLevels | Read | Policy `ListServiceLevelRisksPolicy` |
 | `listServiceTerritories` | Geo | Read | Permission `ManageGeoTerritories` |
 | `listShapeAlternates` | AI.Agent | Read | Permission `ViewContentTypes` |
+| `listShapeTemplates` | AI.Agent | Read | Policy `ManageThemeTemplatesPolicy` |
 | `listSharedLinks` | AI.Agent | Read | Permission `ManageSharedLinks` |
 | `listSharedVoicemails` | ContactCenter | Read | Policy `SharedVoicemailPolicy` |
 | `listShiftSchedules` | Workforce | Read | Policy `TeamSchedulesPolicy` |
@@ -527,6 +533,7 @@
 | `listShortcodes` | AI.Agent | Read | Any signed-in user |
 | `listSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
 | `listSiteProvisioningJobs` | Subscriptions | Read | Permission `ManageSubscriptions` |
+| `listSiteResources` | AI.Agent | Read | Permission `ManageSiteResources` |
 | `listSiteSettingsGroups` | AI.Agent | Read | Permission `AccessAdminPanel` |
 | `listSitemaps` | AI.Agent | Read | Permission `ManageSitemaps` |
 | `listSkills` | Skills | Read | Permission `ViewSkills` |
@@ -540,6 +547,7 @@
 | `listTelnyxNumbers` | Telnyx | Read | Permission `ManageTelephonySettings` |
 | `listTenant` | AI.Agent | Read | Permission `ManageTenants` |
 | `listTenantFeatureProfiles` | AI.Agent | Read | Permission `ManageTenantFeatureProfiles` |
+| `listThemeShapes` | AI.Agent | Read | Policy `ManageThemeTemplatesPolicy` |
 | `listTicketOptions` | Tickets | Read | Policy `TicketDeskPolicy` |
 | `listTimeEntries` | TimeTracker | Read | Permission `ViewTimeEntries` |
 | `listTimeOffRequests` | Workforce | Read | Policy `TeamTimeOffPolicy` |
@@ -597,6 +605,7 @@
 | `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
+| `previewThemeDraftPage` | AI.Agent | Read | Policy `DesignThemePolicy` |
 | `previewTransactionAction` | Transactions | Read | Permission `ManageTransactions` |
 | `preview_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -606,6 +615,7 @@
 | `protect_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `publishContentItem` | AI.Agent | Write | Policy `PublishContentItemDraftPolicy` |
 | `publishShiftSchedule` | Workforce | External | Policy `TeamSchedulesPolicy` |
+| `publishThemeDesign` | AI.Agent | Security | Policy `DesignThemePolicy` |
 | `purgeOmnichannelActivities` | Omnichannel.Managements | Destructive | Permission `PurgeActivity` |
 | `pushAgentFeeds` | AgenticCommerce | External | Permission `ManageAgentFeeds` |
 | `queryChatSessionMetrics` | AI.Agent | Read | Permission `ViewChatAnalytics` |
@@ -638,6 +648,8 @@
 | `removeFromAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
 | `removeNestedContentItem` | AI.Agent | Destructive | Policy `EditNestedContentItemPolicy` |
 | `removeParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
+| `removeShapeTemplate` | AI.Agent | Write | Policy `ManageThemeTemplatesPolicy` |
+| `removeSiteResource` | AI.Agent | Write | Permission `ManageSiteResources` |
 | `removeTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `removeTimesheetLine` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
 | `removeTimesheetPunch` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
@@ -660,6 +672,7 @@
 | `retryChildTenantSetup` | TenantHierarchy | Security | Permission `CreateChildTenants` |
 | `retryPhoneNumberVerifications` | PhoneNumbers.Verifications | External | Permission `VerifyPhoneNumbers` |
 | `reverseTransactionEntry` | Transactions | External | Permission `ManageTransactions` |
+| `revertThemeDesignChange` | AI.Agent | Write | Policy `DesignThemePolicy` |
 | `revokeChildTenantAccess` | TenantHierarchy | Security | Permission `ManageChildAccess` |
 | `revokeSharedLink` | AI.Agent | Security | Permission `ManageSharedLinks` |
 | `rotateWebhookSecret` | Webhooks | Security | Permission `ManageCommerceWebhooks` |
@@ -731,6 +744,8 @@
 | `saveRole` | AI.Agent | Security | Permission `ManageRoles` |
 | `saveServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
 | `saveServiceTerritory` | Geo | Write | Permission `ManageGeoTerritories` |
+| `saveShapeTemplate` | AI.Agent | Security | Policy `ManageThemeTemplatesPolicy` |
+| `saveSiteResource` | AI.Agent | Security | Permission `ManageSiteResources` |
 | `saveSitemap` | AI.Agent | Write | Permission `ManageSitemaps` |
 | `saveSkill` | Skills | Write | Permission `ManageSkills` |
 | `saveSkillAssignment` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |
@@ -807,6 +822,7 @@
 | `setReportShareLink` | Reports | Security | Policy `ChangeReportDesignPolicy` |
 | `setSubscriptionPaused` | Subscriptions | External | Permission `ManageSubscriptions` |
 | `setTelnyxNumberCallerName` | Telnyx | External | Permission `ManageTelephonySettings` |
+| `setThemeDesignPreview` | AI.Agent | Write | Policy `DesignThemePolicy` |
 | `setUserAccountState` | AI.Agent | Security | Policy `EditUserAccountsPolicy` |
 | `setUserAvatar` | Users | Write | Policy `EditUserProfilePolicy` |
 | `setUserDisplayName` | Users | Write | Policy `EditUserProfilePolicy` |

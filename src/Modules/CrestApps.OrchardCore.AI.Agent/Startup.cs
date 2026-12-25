@@ -14,11 +14,15 @@ using CrestApps.OrchardCore.AI.Agent.Roles;
 using CrestApps.OrchardCore.AI.Agent.Services;
 using CrestApps.OrchardCore.AI.Agent.System;
 using CrestApps.OrchardCore.AI.Agent.Tenants;
+using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
+using CrestApps.OrchardCore.AI.Agent.ThemeDesign.Access;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
 using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.SiteResources;
+using CrestApps.OrchardCore.ThemeDesigner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -836,6 +840,162 @@ public sealed class ChatAnalyticsToolsStartup : StartupBase
             .WithCategory(S["AI analytics"])
             .AsRead()
             .RequirePermission(AIModulePermissions.ViewChatAnalytics)
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the theme design tools, which design the front-end and admin themes in the signed-in user's theme draft,
+/// when the Theme Designer feature is on.
+/// </summary>
+[RequireFeatures(ThemeDesignerConstants.Features.ThemeDesigner)]
+public sealed class ThemeDesignToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ThemeDesignToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ThemeDesignToolsStartup(IStringLocalizer<ThemeDesignToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<GetThemeDesignOverviewTool>(GetThemeDesignOverviewTool.TheName)
+            .WithTitle(S["Get theme design overview"])
+            .WithDescription(S["Returns the active themes, what the user may change, the changes in their theme draft and how templates and site resources work."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<ListThemeShapesTool>(ListThemeShapesTool.TheName)
+            .WithTitle(S["List theme shapes"])
+            .WithDescription(S["Lists the shapes the active front-end or admin theme renders, which templates can replace."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<GetThemeShapeSourceTool>(GetThemeShapeSourceTool.TheName)
+            .WithTitle(S["Get theme shape source"])
+            .WithDescription(S["Reads the template the active theme renders a shape with."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<ListShapeTemplatesTool>(ListShapeTemplatesTool.TheName)
+            .WithTitle(S["List shape templates"])
+            .WithDescription(S["Lists the published and drafted front-end or admin templates."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<GetShapeTemplateTool>(GetShapeTemplateTool.TheName)
+            .WithTitle(S["Get shape template"])
+            .WithDescription(S["Reads a template as it is published and as the theme draft has it."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<SaveShapeTemplateTool>(SaveShapeTemplateTool.TheName)
+            .WithTitle(S["Save shape template to draft"])
+            .WithDescription(S["Adds or changes a Liquid template in the user's theme draft, after checking it parses."])
+            .WithCategory(S["Theme design"])
+
+            // The designer's own pages render the draft, so a template is code that runs as them: a person approves it.
+            .AsSecurity()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<RemoveShapeTemplateTool>(RemoveShapeTemplateTool.TheName)
+            .WithTitle(S["Remove shape template in draft"])
+            .WithDescription(S["Removes a template in the user's theme draft."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
+            .RequirePolicy<ManageThemeTemplatesPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<ListSiteResourcesTool>(ListSiteResourcesTool.TheName)
+            .WithTitle(S["List site resources"])
+            .WithDescription(S["Lists the published and drafted site stylesheets and scripts."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
+            .Selectable();
+
+        services.AddCoreAITool<GetSiteResourceTool>(GetSiteResourceTool.TheName)
+            .WithTitle(S["Get site resource"])
+            .WithDescription(S["Reads a site stylesheet or script as it is published and as the theme draft has it."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
+            .Selectable();
+
+        services.AddCoreAITool<SaveSiteResourceTool>(SaveSiteResourceTool.TheName)
+            .WithTitle(S["Save site resource to draft"])
+            .WithDescription(S["Adds or changes a stylesheet or script in the user's theme draft, minified."])
+            .WithCategory(S["Theme design"])
+
+            // A script in the draft runs in the designer's browser, on the admin too: a person approves it.
+            .AsSecurity()
+            .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
+            .Selectable();
+
+        services.AddCoreAITool<RemoveSiteResourceTool>(RemoveSiteResourceTool.TheName)
+            .WithTitle(S["Remove site resource in draft"])
+            .WithDescription(S["Removes a stylesheet or script in the user's theme draft."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
+            .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
+            .Selectable();
+
+        services.AddCoreAITool<PreviewThemeDraftPageTool>(PreviewThemeDraftPageTool.TheName)
+            .WithTitle(S["Preview page with theme draft"])
+            .WithDescription(S["Renders a page as the user sees it with their theme draft: status, errors, stylesheets, scripts and markup."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<RevertThemeDesignChangeTool>(RevertThemeDesignChangeTool.TheName)
+            .WithTitle(S["Drop theme draft change"])
+            .WithDescription(S["Drops one change from the user's theme draft."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<SetThemeDesignPreviewTool>(SetThemeDesignPreviewTool.TheName)
+            .WithTitle(S["Preview theme draft"])
+            .WithDescription(S["Turns on or off whether the user sees their theme draft while browsing."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<PublishThemeDesignTool>(PublishThemeDesignTool.TheName)
+            .WithTitle(S["Publish theme draft"])
+            .WithDescription(S["Publishes every change in the user's theme draft for everyone."])
+            .WithCategory(S["Theme design"])
+            .AsSecurity()
+            .RequirePolicy<DesignThemePolicy>()
+            .RequireApproval()
+            .Selectable();
+
+        services.AddCoreAITool<DiscardThemeDesignTool>(DiscardThemeDesignTool.TheName)
+            .WithTitle(S["Discard theme draft"])
+            .WithDescription(S["Deletes the user's theme draft without publishing it."])
+            .WithCategory(S["Theme design"])
+            .AsDestructive()
+            .RequirePolicy<DesignThemePolicy>()
+            .RequireApproval()
             .Selectable();
     }
 }
