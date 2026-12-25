@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Claims;
+using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
@@ -96,6 +97,69 @@ public sealed class ChatHubsAfterTheRequestEndedTests
 
         // Assert
         Assert.Equal(isAllowed, isAuthorized);
+    }
+
+    [Fact]
+    public async Task AIChatHub_FindsTheCallersSession_WhenTheRequestIsOver()
+    {
+        // The session manager finds a session for the caller of the request, so it finds nothing here. A message that
+        // waited for an earlier answer while its page went away has to reach the caller's chat all the same.
+        var session = new AIChatSession { SessionId = "session-1", ProfileId = "profile-1", UserId = "user-1" };
+        using var services = CreateSessionServices(session, httpContextAccessor: null);
+        using var hub = CreateAIChatHub(CreateUser());
+
+        var found = await Invoke<Task<AIChatSession>>(hub, "FindSessionAfterTheRequestEndedAsync", services, "session-1", new AIProfile { ItemId = "profile-1" });
+
+        Assert.Same(session, found);
+    }
+
+    [Theory]
+    [InlineData("someone-else", null, "profile-1")]
+    [InlineData(null, "visitor-1", "profile-1")]
+    [InlineData(null, null, "profile-1")]
+    [InlineData("user-1", null, "another-profile")]
+    public async Task AIChatHub_DoesNotFindASessionOfSomeoneElseOrAnotherProfile_WhenTheRequestIsOver(string userId, string clientId, string profileId)
+    {
+        var session = new AIChatSession { SessionId = "session-1", ProfileId = profileId, UserId = userId, ClientId = clientId };
+        using var services = CreateSessionServices(session, httpContextAccessor: null);
+        using var hub = CreateAIChatHub(CreateUser());
+
+        var found = await Invoke<Task<AIChatSession>>(hub, "FindSessionAfterTheRequestEndedAsync", services, "session-1", new AIProfile { ItemId = "profile-1" });
+
+        Assert.Null(found);
+    }
+
+    [Fact]
+    public async Task AIChatHub_LeavesTheSessionToTheSessionManager_WhileTheRequestCanBeRead()
+    {
+        var session = new AIChatSession { SessionId = "session-1", ProfileId = "profile-1", UserId = "user-1" };
+        var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        using var services = CreateSessionServices(session, httpContextAccessor);
+        using var hub = CreateAIChatHub(CreateUser());
+
+        var found = await Invoke<Task<AIChatSession>>(hub, "FindSessionAfterTheRequestEndedAsync", services, "session-1", new AIProfile { ItemId = "profile-1" });
+
+        Assert.Null(found);
+    }
+
+    // The session manager as it answers once the request is over: the lookup for the caller finds nothing, and the
+    // lookup by id alone finds the session.
+    private static ServiceProvider CreateSessionServices(AIChatSession session, IHttpContextAccessor httpContextAccessor)
+    {
+        var sessionManager = new Mock<IAIChatSessionManager>();
+
+        sessionManager
+            .Setup(manager => manager.FindByIdAsync(session.SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session);
+
+        var services = new ServiceCollection().AddSingleton(sessionManager.Object);
+
+        if (httpContextAccessor is not null)
+        {
+            services.AddSingleton(httpContextAccessor);
+        }
+
+        return services.BuildServiceProvider();
     }
 
     private static ClaimsPrincipal CreateUser()

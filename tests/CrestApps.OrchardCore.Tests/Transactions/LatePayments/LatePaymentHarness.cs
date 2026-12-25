@@ -146,6 +146,7 @@ internal sealed class LatePaymentHarness
             distributedLock,
             [],
             Clock,
+            session,
             sp,
             NullLogger<DefaultCheckoutRefundService>.Instance));
         services.AddSingleton<ICheckoutEngine>(sp => new DefaultCheckoutEngine(

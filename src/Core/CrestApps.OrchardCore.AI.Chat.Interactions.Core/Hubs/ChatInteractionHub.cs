@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -219,16 +220,20 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             interaction.Title,
             interaction.ConnectionName,
             DeploymentId = interaction.ChatDeploymentName,
-            Messages = prompts.Select(message => new AIChatResponseMessageDetailed
-            {
-                Id = message.ItemId,
-                Role = message.Role.Value,
-                IsGeneratedPrompt = message.IsGeneratedPrompt,
-                Title = message.Title,
-                Content = message.Text,
-                References = message.References,
-                Appearance = message.GetOrCreate<AssistantMessageAppearance>(),
-            }),
+            // The part of an answer before a message that joined it can have only called tools: it has nothing to show.
+            Messages = prompts
+                .Where(message => message.Role != ChatRole.Assistant || message.IsStopped || !string.IsNullOrEmpty(message.Text))
+                .Select(message => new AIChatResponseMessageDetailed
+                {
+                    Id = message.ItemId,
+                    Role = message.Role.Value,
+                    IsGeneratedPrompt = message.IsGeneratedPrompt,
+                    IsStopped = message.IsStopped,
+                    Title = message.Title,
+                    Content = message.Text,
+                    References = message.References,
+                    Appearance = message.GetOrCreate<AssistantMessageAppearance>(),
+                }),
         };
     }
 

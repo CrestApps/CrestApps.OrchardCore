@@ -203,6 +203,7 @@ public sealed class TestPaymentsEndToEndTests
                 distributedLock.Object,
                 [],
                 Clock,
+                new Mock<ISession>().Object,
                 serviceProvider,
                 NullLogger<DefaultCheckoutRefundService>.Instance);
 

@@ -18,9 +18,9 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "ai-chat.min.js",
                 AIChatUiCdn.DistUrl + "ai-chat.js")
             .SetCdnIntegrity(
-                "sha384-5dqbw9dA22X6tp3S7JtgtpeeBgbpPPAJmE47psRH/QuAs5Du7g9mQ15PcevFxxCD",
-                "sha384-a6CPwBWymR14YpfEfZjRTvEx52X96wI64dN70z8GZi0VHkGlnM7g+8nOZ0AD5uFY")
-            .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
+                "sha384-fI+Fg2WKa+YxI2oiXqHlx1sGAq71xe7cAm32bbwe1I21jYlA2ToR+sLLOSEz0M2D",
+                "sha384-wjdckG6GMr1Qw28oe1WTtwje23eWtw1cP2oiwOukW7e02M3P6OoGdtRCxUL2Dfvd")
+            .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "chat-queue", "medium-zoom")
             .SetVersion("2.0.0");
 
         _manifest
@@ -44,8 +44,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "ai-chat.min.css",
                 AIChatUiCdn.DistUrl + "ai-chat.css")
             .SetCdnIntegrity(
-                "sha384-8FMKNJ8DRLoLdS6rvWWvtnIKBIkTA9B3BDTZ7ZZnNbetYhmvTcDa9azbBdF7Sm4U",
-                "sha384-VtagbNjT0EwOn17k3AkcJIim+TTueiqUwTwAO5d1gk7pP0HMJAfT44iGDwwRRuFu")
+                "sha384-XFcWvlKAlJ1Ckozxc/Q7YIqd94P+lJL/cObweCOaS9TCczYGdxtr2SU2OYYEiQoP",
+                "sha384-K9zOYO2E7d+6x4TxG4P0GUjQvKhx3dd+4YOjCWTZ2p7gCv9JZ6VGV9s/ENJIGXKx")
             .SetDependencies("chat-image-carousel")
             .SetVersion("2.0.0");
 
@@ -56,8 +56,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-widget.min.css",
                 AIChatUiCdn.DistUrl + "chat-widget.css")
             .SetCdnIntegrity(
-                "sha384-uqAA2iuOXnW6nVvO+Jr4okDINLxD5KXZNuZs0ft/SbOwzP9NJTlXPPnHVPxSZpdr",
-                "sha384-hhOmB8dyGHsNIHxnJwngxG8ZEgmNj1FLnOrX4N4IckTVHQm0dRY1Q3LdlgfQV1f8")
+                "sha384-punDt8StSctpK4icwJMoQj2b7goFl/1EBG8YDzSjRukOS6bAE97JdQ0WVGMsFFdS",
+                "sha384-4x/Bn88tW/0EiSarePF1Fw9uEGCMaU7hzUQFRvBAIF2MMT6fZad0zJUHH8bopBan")
             .SetVersion("2.0.0");
 
         _manifest

@@ -40,6 +40,8 @@ public sealed class BookingSeriesTests : IDisposable
     private readonly List<BookingSlot> _slots = [];
     private readonly List<Booking> _bookings = [];
     private readonly List<decimal> _refunds = [];
+    private readonly Mock<IOrderService> _orderService = new();
+    private (decimal Refunded, string Error)? _stoppedRefund;
     private readonly List<decimal> _waived = [];
     private readonly Transaction _balanceTransaction = new() { ItemId = "tx1", Currency = "USD" };
     private readonly LocalLock _lock = new(NullLogger<LocalLock>.Instance);
@@ -398,6 +400,54 @@ public sealed class BookingSeriesTests : IDisposable
         Assert.Equal([100m, 100m], _refunds);
     }
 
+    [Theory]
+    [InlineData(40, true)]
+    [InlineData(0, false)]
+    public async Task Canceling_WhenItsRefundStops_SaysWhy(int refunded, bool canceled)
+    {
+        // Arrange: one time at 100, paid with two cards, and one of them declines its refund.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 100m, repeat: null);
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        Pay(100m);
+        _stoppedRefund = (refunded, "The card was declined.");
+
+        // Act
+        var (succeeded, errors) = await service.CancelAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: nothing back keeps the booking; a part back cancels it with only that part, and staff hear of the rest.
+        Assert.Equal(canceled, succeeded);
+        Assert.Equal(["The card was declined."], errors);
+        Assert.Equal(canceled ? BookingStatus.Canceled : BookingStatus.Confirmed, _bookings[0].Status);
+        Assert.Equal(canceled ? refunded : null, _bookings[0].Refunded);
+    }
+
+    [Fact]
+    public async Task Canceling_NotesIt_OnTheOrderAsItsRefundLeftIt()
+    {
+        // Arrange: the refund is recorded on the order as it is then, not on the copy the cancellation read before it.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 100m, repeat: null);
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        Pay(100m);
+
+        var refunded = NewOrder(lineTotal: 100m, repeat: null);
+        _whileRefunding = () =>
+        {
+            _order = refunded;
+
+            return Task.CompletedTask;
+        };
+
+        // Act
+        await service.CancelAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: the note saves the order it is given, so an older copy would drop the refund.
+        _orderService.Verify(orders => orders.AddNoteAsync(refunded, It.IsAny<string>(), OrderNoteKind.Event, "admin", It.IsAny<CancellationToken>()), Times.Once());
+    }
+
     [Fact]
     public async Task ABooking_IsNotCanceled_WhileAPaymentOfItsBalanceIsBeingProcessed()
     {
@@ -682,6 +732,11 @@ public sealed class BookingSeriesTests : IDisposable
         refunder.Setup(service => service.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(async (Order order, decimal amount, string reason, string _, CancellationToken _) =>
             {
+                if (_stoppedRefund is { } stopped)
+                {
+                    return (stopped.Refunded, (IReadOnlyList<string>)[stopped.Error]);
+                }
+
                 if (_whileRefunding is not null)
                 {
                     await _whileRefunding();
@@ -738,7 +793,7 @@ public sealed class BookingSeriesTests : IDisposable
             CreateCapacity(),
             contentManager.Object,
             orders.Object,
-            Mock.Of<IOrderService>(),
+            _orderService.Object,
             emails,
             CreateClock(),
             NullLogger<BookingService>.Instance,

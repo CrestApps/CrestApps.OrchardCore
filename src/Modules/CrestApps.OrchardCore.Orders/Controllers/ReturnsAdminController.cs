@@ -193,7 +193,7 @@ public sealed class ReturnsAdminController : Controller
             Order = order,
             Locations = locations,
             Refundable = refundable,
-            SuggestedRefund = Math.Min(refundable, OrderReturnPolicy.GetItemsValue(orderReturn)),
+            SuggestedRefund = OrderReturnPolicy.GetSuggestedRefund(orderReturn, refundable),
             Instructions = (await _siteService.GetSettingsAsync<ReturnSettings>()).Instructions,
         });
     }
@@ -213,6 +213,13 @@ public sealed class ReturnsAdminController : Controller
             if (string.IsNullOrWhiteSpace(message))
             {
                 await _notifier.ErrorAsync(H["Tell the buyer why the return is declined."]);
+
+                return null;
+            }
+
+            if (orderReturn.Status == OrderReturnStatus.Approved && !OrderReturnPolicy.CanDecline(orderReturn))
+            {
+                await _notifier.ErrorAsync(H["Part of this return was already refunded, so it can't be declined."]);
 
                 return null;
             }
@@ -249,7 +256,7 @@ public sealed class ReturnsAdminController : Controller
             }
 
             return problems.Count == 0 ? H["Return {0} refunded, and the buyer was emailed.", orderReturn.Number] : null;
-        });
+        }, H["The money may already have gone back, but it wasn't recorded because the return or order changed at the same moment. Check the payment provider before trying again."]);
 
     [HttpPost]
     [Admin("returns/{returnId}/exchanged", "ReturnsExchanged")]
@@ -258,8 +265,9 @@ public sealed class ReturnsAdminController : Controller
             ? H["Return {0} exchanged, and the buyer was emailed.", orderReturn.Number]
             : null);
 
-    // Runs a step and commits it here, so a step that raced another (two staff at once) fails cleanly.
-    private async Task<IActionResult> ActAsync(string returnId, Func<OrderReturn, Task<LocalizedHtmlString>> step)
+    // Runs a step and commits it here, so a step that raced another (two staff at once) fails cleanly. A step that moves
+    // money says so itself in onConflict: letting go of its record doesn't take back what the provider already did.
+    private async Task<IActionResult> ActAsync(string returnId, Func<OrderReturn, Task<LocalizedHtmlString>> step, LocalizedHtmlString onConflict = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, OrderPermissions.ManageOrders))
         {
@@ -273,27 +281,30 @@ public sealed class ReturnsAdminController : Controller
             return NotFound();
         }
 
-        var done = await step(orderReturn);
-
-        if (done is null)
-        {
-            await _session.CancelAsync();
-
-            if (_notifier.List().Count == 0)
-            {
-                await _notifier.WarningAsync(H["That can't be done to this return now."]);
-            }
-
-            return RedirectToAction(nameof(Detail), new { returnId });
-        }
+        LocalizedHtmlString done;
 
         try
         {
+            // A refund that stops part way commits what went back inside its step.
+            done = await step(orderReturn);
+
+            if (done is null)
+            {
+                await _session.CancelAsync();
+
+                if (_notifier.List().Count == 0)
+                {
+                    await _notifier.WarningAsync(H["That can't be done to this return now."]);
+                }
+
+                return RedirectToAction(nameof(Detail), new { returnId });
+            }
+
             await _session.SaveChangesAsync(HttpContext.RequestAborted);
         }
         catch (ConcurrencyException)
         {
-            await _notifier.ErrorAsync(H["The return or its stock changed at the same moment. Nothing was recorded; try again."]);
+            await _notifier.ErrorAsync(onConflict ?? H["The return or its stock changed at the same moment. Nothing was recorded; try again."]);
 
             return RedirectToAction(nameof(Detail), new { returnId });
         }

@@ -8,6 +8,7 @@
 @using CrestApps.OrchardCore.AI.Chat.Interactions.Hubs
 @using CrestApps.OrchardCore.AI.Chat.Interactions.Settings
 @using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels
+@using Microsoft.Extensions.AI
 @using OrchardCore.DisplayManagement.ModelBinding
 @using OrchardCore.Settings
 
@@ -17,6 +18,7 @@
 @inject ISiteService SiteService
 @inject IAIDeploymentManager AIDeploymentManager
 @inject IAIDeploymentCapabilityService CapabilityService
+@inject CrestApps.OrchardCore.AI.Core.Services.ChatQueueTexts ChatQueueTexts
 @{
     var baseId = Html.IdForModel();
     var chatAppHtmlId = $"{baseId}_ChatApp";
@@ -162,6 +164,12 @@
     {
         foreach (var prompt in Model.Prompts)
         {
+            // The part of an answer before a message that joined it can have only called tools: it has nothing to show.
+            if (prompt.Role == ChatRole.Assistant && !prompt.IsStopped && string.IsNullOrEmpty(prompt.Text))
+            {
+                continue;
+            }
+
             prompts.Add(new
             {
                 Id = prompt.ItemId,
@@ -169,6 +177,7 @@
                 Content = prompt.Text,
                 prompt.Title,
                 prompt.IsGeneratedPrompt,
+                prompt.IsStopped,
                 prompt.References,
             });
         }
@@ -214,6 +223,9 @@
         realtimeVoiceGroupElementSelector = $"#{realtimeVoiceGroupHtmlId}",
         realtimeVoicesUrl,
     }, JOptions.CamelCase);
+
+    // The cards of the messages sent while the AI is still answering, and the line under a stopped answer.
+    ChatQueueTexts.AddTo(chatInteractionConfig.AsObject());
 
     if (!string.IsNullOrEmpty(clientOverrides?.MessageTemplate))
     {

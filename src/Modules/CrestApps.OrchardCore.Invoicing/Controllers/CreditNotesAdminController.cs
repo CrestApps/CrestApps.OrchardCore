@@ -206,6 +206,7 @@ public sealed class CreditNotesAdminController : Controller
             CreditNote = creditNote,
             CanEdit = canManage && CreditNoteLifecycle.CanEdit(creditNote),
             CanIssue = canManage && creditNote.Status == CreditNoteStatus.Draft,
+            CanDelete = canManage && CreditNoteLifecycle.CanDelete(creditNote),
             CanViewInvoice = !string.IsNullOrEmpty(creditNote.InvoiceId),
         });
     }
@@ -273,7 +274,7 @@ public sealed class CreditNotesAdminController : Controller
     }
 
     /// <summary>
-    /// Deletes a draft credit note. An issued one is never deleted.
+    /// Deletes a draft credit note. An issued one, or one part of which was refunded, is never deleted.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> Delete(string itemId)
@@ -290,7 +291,14 @@ public sealed class CreditNotesAdminController : Controller
             return NotFound();
         }
 
-        if (creditNote.Status != CreditNoteStatus.Draft || !await _creditNotes.DeleteAsync(creditNote, HttpContext.RequestAborted))
+        if (CreditNoteLifecycle.CanEdit(creditNote) && !CreditNoteLifecycle.CanDelete(creditNote))
+        {
+            await _notifier.WarningAsync(H["Part of this credit note was already refunded, so it can't be deleted. Refund the rest, or lower it to what was refunded, and issue it."]);
+
+            return RedirectToAction(nameof(Detail), new { itemId });
+        }
+
+        if (!CreditNoteLifecycle.CanDelete(creditNote) || !await _creditNotes.DeleteAsync(creditNote, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["Only a draft credit note can be deleted."]);
 
@@ -327,14 +335,18 @@ public sealed class CreditNotesAdminController : Controller
     {
         var credit = HttpContext.RequestServices.GetService<ICustomerCreditService>();
 
-        model.CanIssue = true;
-        model.Dispositions =
-        [
-            new(S["Lower what is owed on the invoice"], nameof(CreditNoteDisposition.ReduceBalance), model.Disposition == CreditNoteDisposition.ReduceBalance),
-            new(S["Refund what was paid"], nameof(CreditNoteDisposition.Refund), model.Disposition == CreditNoteDisposition.Refund),
-        ];
+        // Once part of it was refunded, the rest is refunded too.
+        var isRefundStarted = creditNote.AmountRefunded > 0m;
 
-        if (credit is not null)
+        model.CanIssue = true;
+        model.Dispositions = [new(S["Refund what was paid"], nameof(CreditNoteDisposition.Refund), model.Disposition == CreditNoteDisposition.Refund)];
+
+        if (!isRefundStarted)
+        {
+            model.Dispositions.Insert(0, new SelectListItem(S["Lower what is owed on the invoice"], nameof(CreditNoteDisposition.ReduceBalance), model.Disposition == CreditNoteDisposition.ReduceBalance));
+        }
+
+        if (credit is not null && !isRefundStarted)
         {
             model.Dispositions.Add(new SelectListItem(S["Keep it as the customer's credit"], nameof(CreditNoteDisposition.CustomerCredit), model.Disposition == CreditNoteDisposition.CustomerCredit));
         }

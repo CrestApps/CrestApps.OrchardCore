@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -31,6 +33,11 @@ public sealed class OrderReturnService
 
     private const int ReturnCodeLength = 5;
 
+    private const string RefundLockPrefix = "ORDER_RETURN_REFUND_";
+
+    private static readonly TimeSpan _refundLockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _refundLockExpiration = TimeSpan.FromMinutes(5);
+
     private readonly IOrderReturnStore _returns;
     private readonly IOrderStore _orders;
     private readonly IOrderService _orderService;
@@ -40,6 +47,8 @@ public sealed class OrderReturnService
     private readonly INumberSequence _numberSequence;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
+    private readonly ISession _session;
+    private readonly IDistributedLock _distributedLock;
 
     internal readonly IStringLocalizer S;
 
@@ -53,6 +62,8 @@ public sealed class OrderReturnService
         INumberSequence numberSequence,
         ISiteService siteService,
         IClock clock,
+        ISession session,
+        IDistributedLock distributedLock,
         IStringLocalizer<OrderReturnService> stringLocalizer)
     {
         _returns = returns;
@@ -64,6 +75,8 @@ public sealed class OrderReturnService
         _numberSequence = numberSequence;
         _siteService = siteService;
         _clock = clock;
+        _session = session;
+        _distributedLock = distributedLock;
         S = stringLocalizer;
     }
 
@@ -214,7 +227,7 @@ public sealed class OrderReturnService
 
     public async Task<bool> RejectAsync(OrderReturn orderReturn, string message, string actorName, CancellationToken cancellationToken = default)
     {
-        if (orderReturn.Status is not (OrderReturnStatus.Requested or OrderReturnStatus.Approved) || string.IsNullOrWhiteSpace(message))
+        if (!OrderReturnPolicy.CanDecline(orderReturn) || string.IsNullOrWhiteSpace(message))
         {
             return false;
         }
@@ -283,27 +296,70 @@ public sealed class OrderReturnService
     /// <summary>
     /// Gives the buyer <paramref name="amount"/> back for the return and closes it. Returns the problems, if any.
     /// </summary>
+    /// <remarks>
+    /// It is committed before it returns, on the return as it is then rather than on <paramref name="orderReturn"/>: read
+    /// the return again to show it.
+    /// </remarks>
     public async Task<IReadOnlyList<string>> RefundAsync(OrderReturn orderReturn, decimal amount, string actorName, CancellationToken cancellationToken = default)
     {
-        if (orderReturn.Status is not (OrderReturnStatus.Approved or OrderReturnStatus.Received) ||
-            await _orders.FindByIdAsync(orderReturn.OrderId, cancellationToken) is not { } order)
+        ArgumentNullException.ThrowIfNull(orderReturn);
+
+        // One refund of a return at a time: the one that closes it leaves nothing for the next to give back again.
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(RefundLockPrefix + orderReturn.ItemId, _refundLockTimeout, _refundLockExpiration);
+
+        if (!locked)
         {
-            return [S["This return can't be refunded now."]];
+            return [S["Another refund of this return is in progress. Try again in a moment."]];
         }
 
-        var result = await _operations.RefundAsync(order, amount, S["Return {0}", orderReturn.Number], restock: false, actorName, cancellationToken);
-
-        if (result.Errors.Count > 0)
+        await using (locker)
         {
-            return [.. result.Errors];
+            orderReturn = await ReadAgainAsync(orderReturn, cancellationToken);
+
+            if (orderReturn.Status is not (OrderReturnStatus.Approved or OrderReturnStatus.Received) ||
+                await _orders.FindByIdAsync(orderReturn.OrderId, cancellationToken) is not { } order)
+            {
+                return [S["This return can't be refunded now."]];
+            }
+
+            var result = await _operations.RefundAsync(order, amount, S["Return {0}", orderReturn.Number], restock: false, actorName, cancellationToken);
+
+            // The refund saved the session, which let go of the return. From here on the money may have moved, so what went
+            // back is recorded even when whoever asked for it is gone.
+            orderReturn = await ReadAgainAsync(orderReturn, CancellationToken.None);
+            orderReturn.RefundedAmount += result.Refunded;
+
+            if (result.Errors.Count > 0)
+            {
+                // Part of the money may have gone back before the refund stopped: the return then stays open for the rest.
+                // The callers let go of the session when there are problems, so it is committed here: without it a retry
+                // would give the same money back again.
+                if (result.Refunded > 0m)
+                {
+                    orderReturn.ModifiedUtc = _clock.UtcNow;
+
+                    await _returns.UpdateAsync(orderReturn, CancellationToken.None);
+                    await _session.SaveChangesAsync(CancellationToken.None);
+                }
+
+                return [.. result.Errors];
+            }
+
+            await CloseAsync(orderReturn, OrderReturnStatus.Completed, S["Return {0} refunded: {1}.", orderReturn.Number, ProductPriceFormatter.Format(result.Refunded, order.Currency)], actorName, CancellationToken.None);
+            await _session.SaveChangesAsync(CancellationToken.None);
         }
 
-        orderReturn.RefundedAmount += result.Refunded;
-
-        await CloseAsync(orderReturn, OrderReturnStatus.Completed, S["Return {0} refunded: {1}.", orderReturn.Number, ProductPriceFormatter.Format(result.Refunded, order.Currency)], actorName, cancellationToken);
         await _emails.SendAsync(orderReturn, OrderReturnEmailKind.Refunded, cancellationToken);
 
         return [];
+    }
+
+    // Saves what the session holds and reads the return as it is now, not as this request read it earlier.
+    private async Task<OrderReturn> ReadAgainAsync(OrderReturn orderReturn, CancellationToken cancellationToken)
+    {
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return await _returns.FindByIdAsync(orderReturn.ItemId, cancellationToken) ?? orderReturn;
     }
 
     /// <summary>
