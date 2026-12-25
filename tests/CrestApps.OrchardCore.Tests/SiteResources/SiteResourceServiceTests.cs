@@ -123,6 +123,32 @@ public sealed class SiteResourceServiceTests
         Assert.Equal(["every-theme"], unknown.Select(entry => entry.Resource.Name));
     }
 
+    /// <summary>
+    /// A template may still ask by name for a resource the page is not offered. The resource manager fails the page for a
+    /// name nobody defines, so the page defines these with nothing in them.
+    /// </summary>
+    [Fact]
+    public async Task GetWithheld_ReturnsTheStoredResourcesThePageIsNotOffered()
+    {
+        // Arrange
+        var documentManager = new InMemoryDocumentManager<DictionaryDocument<SiteResource>>();
+        var document = Document(
+            new SiteResource { ItemId = "1", Name = "offered", Placement = SiteResourcePlacement.OnDemand },
+            new SiteResource { ItemId = "2", Name = "turned-off", Placement = SiteResourcePlacement.OnDemand, Enabled = false },
+            new SiteResource { ItemId = "3", Name = "admin-only", Target = SiteResourceTarget.Admin },
+            new SiteResource { ItemId = "4", Name = "blog-only", Themes = ["TheBlogTheme"] },
+            new SiteResource { ItemId = "5", Name = "OFFERED", Type = SiteResourceType.Script, Enabled = false });
+        await documentManager.UpdateAsync(document);
+        var offered = await CreateService(documentManager).GetPageResourcesAsync(isAdmin: false, "TheAgencyTheme");
+
+        // Act
+        var withheld = SiteResourceService.GetWithheld(document.Records.Values, offered);
+
+        // Assert: the script named like the offered stylesheet is another resource, so it is withheld too.
+        Assert.Equal(["offered"], offered.Select(entry => entry.Resource.Name));
+        Assert.Equal(["2", "3", "4", "5"], withheld.Select(resource => resource.ItemId).Order());
+    }
+
     [Fact]
     public async Task GetPageResourcesAsync_LetsAHandlerReplaceAResource()
     {

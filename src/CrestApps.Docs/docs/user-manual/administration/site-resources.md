@@ -29,7 +29,7 @@ Saving changes the published site straight away.
 | Field | What it does |
 | --- | --- |
 | **Minify** | Serve it without comments and extra spaces. On at first. When it can't be made smaller, it is served as you wrote it. |
-| **Enabled** | Turn it off to take it off every page without removing it. |
+| **Enabled** | Turn it off to take it off every page without removing it. A template that asks for it by name gets nothing. Don't remove a resource a template still asks for: its pages fail until the template stops asking. |
 | **Pages** | The front end, the admin, or both. |
 | **Themes** | Tick themes to add the resource only to the pages they render, so a stylesheet written for one theme stays out of the others, even after you switch themes. Tick none for every theme. |
 | **Added to** | **Every page**, or **Only pages whose templates ask for it by name**. |
