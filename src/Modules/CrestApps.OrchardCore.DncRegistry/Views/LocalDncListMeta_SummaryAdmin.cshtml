@@ -3,6 +3,7 @@
 @using System.Globalization
 
 @model LocalDncListViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var entry = Model.LocalDncList;
@@ -26,11 +27,9 @@
         <i class="fa-solid fa-globe text-secondary" aria-hidden="true"></i> @entry.CountryCode
     </span>
 
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: entry.CreatedUtc, Format: "g"))">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(entry.CreatedUtc)).ToString("g", CultureInfo.CurrentUICulture))">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-        <time datetime="@entry.CreatedUtc.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)">
-            @await DisplayAsync(await New.Timespan(Utc: entry.CreatedUtc))
-        </time>
+        @await DisplayAsync(await New.Timespan(Utc: entry.CreatedUtc))
     </span>
 
     <span class="badge ta-badge fw-normal @statusClass" data-bs-toggle="tooltip" title="@T["Status"]">
@@ -79,9 +78,7 @@
     {
         <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last processed at"]">
             <i class="fa-solid fa-clock text-secondary" aria-hidden="true"></i>
-            <time datetime="@entry.ProcessSaveUtc.Value.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)">
-                @await DisplayAsync(await New.Timespan(Utc: entry.ProcessSaveUtc.Value))
-            </time>
+            @await DisplayAsync(await New.Timespan(Utc: entry.ProcessSaveUtc.Value))
         </span>
     }
 </div>

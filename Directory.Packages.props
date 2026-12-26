@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19273</OrchardCoreVersion>
+    <OrchardCoreVersion>4.0.0-preview-19276</OrchardCoreVersion>
     <CrestAppsCoreVersion>2.0.0-preview.430</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.5.0</ModelContextProtocolVersion>
   </PropertyGroup>
@@ -83,6 +83,7 @@
     <PackageVersion Include="OrchardCore.Lists" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Liquid" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Liquid.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageVersion Include="OrchardCore.Jobs.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Localization.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Logging.NLog" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Markdown" Version="$(OrchardCoreVersion)" />

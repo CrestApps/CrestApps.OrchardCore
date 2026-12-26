@@ -8,6 +8,6 @@
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last run"]">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-        <time datetime="@lastRun.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: lastRun))</time>
+        @await DisplayAsync(await New.Timespan(Utc: lastRun))
     </span>
 }

@@ -2,6 +2,7 @@
 @using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
 
 @model OmnichannelContactPartViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
 @{
     var timeZoneRequired = !Model.AutoDetectTimeZone && Model.RequireTimeZone;
@@ -44,9 +45,9 @@
                         @T["Do not call"]
                         @if (Model.DoNotCallUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: Model.DoNotCallUtc.Value, Format: "g"))">
+                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotCallUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-                                <time datetime="@Model.DoNotCallUtc.Value.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: Model.DoNotCallUtc.Value))</time>
+                                @await DisplayAsync(await New.Timespan(Utc: Model.DoNotCallUtc.Value))
                             </span>
                         }
                     </label>
@@ -61,9 +62,9 @@
                         @T["Do not SMS"]
                         @if (Model.DoNotSmsUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: Model.DoNotSmsUtc.Value, Format: "g"))">
+                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotSmsUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-                                <time datetime="@Model.DoNotSmsUtc.Value.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: Model.DoNotSmsUtc.Value))</time>
+                                @await DisplayAsync(await New.Timespan(Utc: Model.DoNotSmsUtc.Value))
                             </span>
                         }
                     </label>
@@ -78,9 +79,9 @@
                         @T["Do not email"]
                         @if (Model.DoNotEmailUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: Model.DoNotEmailUtc.Value, Format: "g"))">
+                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotEmailUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-                                <time datetime="@Model.DoNotEmailUtc.Value.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture)">@await DisplayAsync(await New.Timespan(Utc: Model.DoNotEmailUtc.Value))</time>
+                                @await DisplayAsync(await New.Timespan(Utc: Model.DoNotEmailUtc.Value))
                             </span>
                         }
                     </label>

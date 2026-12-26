@@ -13,7 +13,6 @@
 @inject IClock Clock
 
 @{
-    var completedAt = Model.Value.Activity.CompletedUtc.Value.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture);
     var leadTimeZone = !string.IsNullOrEmpty(Model.Value.LeadTimeZoneId)
         ? Clock.GetTimeZones().FirstOrDefault(timeZone => string.Equals(timeZone.TimeZoneId, Model.Value.LeadTimeZoneId, StringComparison.OrdinalIgnoreCase))
         : null;
@@ -34,7 +33,7 @@
 
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Completed at"]">
     <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-    <time datetime="@completedAt">@await DisplayAsync(await New.DateTime(Utc: Model.Value.Activity.CompletedUtc, Format: "g"))</time>
+    @await DisplayAsync(await New.DateTime(Utc: Model.Value.Activity.CompletedUtc, Format: "g"))
 </span>
 
 @if (!string.IsNullOrEmpty(Model.Value.Activity.DispositionId))

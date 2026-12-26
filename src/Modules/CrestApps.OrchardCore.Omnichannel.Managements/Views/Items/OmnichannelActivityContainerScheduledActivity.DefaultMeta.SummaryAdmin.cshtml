@@ -11,7 +11,6 @@
 @inject IClock Clock
 @inject ICatalog<OmnichannelDisposition> DispositionCatalog
 @{
-    var scheduledAt = Model.Value.Activity.ScheduledUtc.ToString(DateTimeFormatConstants.HtmlDateTimeOffset, CultureInfo.InvariantCulture);
     var leadTimeZone = !string.IsNullOrEmpty(Model.Value.LeadTimeZoneId)
         ? Clock.GetTimeZones().FirstOrDefault(timeZone => string.Equals(timeZone.TimeZoneId, Model.Value.LeadTimeZoneId, StringComparison.OrdinalIgnoreCase))
         : null;
@@ -46,7 +45,7 @@
 
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Scheduled at"]">
     <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
-    <time datetime="@scheduledAt">@await DisplayAsync(await New.DateTime(Utc: Model.Value.Activity.ScheduledUtc, Format: "g"))</time>
+    @await DisplayAsync(await New.DateTime(Utc: Model.Value.Activity.ScheduledUtc, Format: "g"))
 </span>
 
 @* The assigned user is shown with the other handler badges, in OmnichannelActivityContainer.Handler.SummaryAdmin. *@
