@@ -1,12 +1,11 @@
-using CrestApps.OrchardCore.Workforce.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Drivers;
+using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Navigation;
 using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -51,7 +50,7 @@ public sealed class ShiftPlanningStartup : StartupBase
         services.AddDisplayDriver<OpenShiftEditViewModel, OpenShiftEditDisplayDriver>();
         services.AddDisplayDriver<ShiftTradeRowViewModel, ShiftTradeRowDisplayDriver>();
         services.AddDisplayDriver<ShiftTradeCreateViewModel, ShiftTradeEditDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, OpenShiftAwardBackgroundTask>();
+        services.AddJob<OpenShiftAwardJob>(OpenShiftAwardJob.Name, OpenShiftAwardJob.Describe);
         services.AddPermissionProvider<ShiftPlanningPermissionsProvider>();
         services.AddNavigationProvider<ShiftPlanningAdminMenu>();
         services.AddDisplayDriver<CrestApps.OrchardCore.Calendars.Models.Calendar, WorkforceCalendarRowDisplayDriver>();

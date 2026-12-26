@@ -25,7 +25,7 @@ public class FileSourceFieldsViewModel
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets how often, in minutes, the background task re-reads this source. Empty uses the default.
+    /// Gets or sets how often, in minutes, the background job re-reads this source. Empty uses the default.
     /// </summary>
     public int? ReindexIntervalMinutes { get; set; }
 

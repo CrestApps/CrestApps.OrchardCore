@@ -15,8 +15,8 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// </summary>
 public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
 {
-    private const string ReminderTask = "TransactionReminderBackgroundTask";
-    private const string ChargeTask = "SavedPaymentMethodChargeBackgroundTask";
+    private const string ReminderTask = "TransactionReminderJob";
+    private const string ChargeTask = "SavedPaymentMethodChargeJob";
 
     private readonly LatePaymentsFixture _site;
 
@@ -34,8 +34,8 @@ public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
 
         // Act 1: charged, and the hourly and daily work runs while the bank settles it.
         var charged = await ChargeAsync(invoice);
-        await _site.RunTaskAsync(ReminderTask);
-        await _site.RunTaskAsync(ChargeTask);
+        await _site.RunJobAsync(ReminderTask);
+        await _site.RunJobAsync(ChargeTask);
         await AssessLateFeesAsync();
 
         // Assert 1: nothing is paid, chased or charged extra, and the charge keeps its schedule.
@@ -73,7 +73,7 @@ public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
 
         // Act
         var reported = await ReportAsync((resolution, payment) => resolution.FailedAsync(payment, TestContext.Current.CancellationToken), attemptId);
-        await _site.RunTaskAsync(ChargeTask);
+        await _site.RunJobAsync(ChargeTask);
 
         // Assert: scheduled for tomorrow, so the task charges nothing now.
         Assert.Equal(PaymentResolutionStatus.Applied, reported.Status);
@@ -103,8 +103,8 @@ public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
 
         // Act
         await ReportAsync((resolution, payment) => resolution.FailedAsync(payment, TestContext.Current.CancellationToken), attemptId);
-        await _site.RunTaskAsync(ChargeTask);
-        await _site.RunTaskAsync(ReminderTask);
+        await _site.RunJobAsync(ChargeTask);
+        await _site.RunJobAsync(ReminderTask);
         await AssessLateFeesAsync();
 
         // Assert: the customer is asked for another payment method, and the invoice is overdue like any other.

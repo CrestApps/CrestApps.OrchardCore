@@ -2,15 +2,15 @@ using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications;
-using CrestApps.OrchardCore.PhoneNumbers.Verifications.BackgroundTasks;
+using CrestApps.OrchardCore.PhoneNumbers.Verifications.Jobs;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Reports;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Services;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data.Migration;
 using OrchardCore.Navigation;
@@ -45,9 +45,7 @@ public sealed class PhoneNumberVerificationsStartupTests
             descriptor.ServiceType == typeof(IDataMigration) &&
             descriptor.ImplementationType?.Name == "PhoneNumberVerificationsMigrations");
 
-        Assert.Contains(services, descriptor =>
-            descriptor.ServiceType == typeof(IBackgroundTask) &&
-            descriptor.ImplementationType == typeof(PhoneNumberRevalidationBackgroundTask));
+        Assert.Contains(services.GetJobs(), job => job.JobType == typeof(PhoneNumberRevalidationJob));
 
         Assert.Contains(services, descriptor =>
             descriptor.ServiceType == typeof(IPhoneNumberVerificationQueueProcessor) &&

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Drivers;
+using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Navigation;
@@ -61,7 +62,7 @@ public sealed class TimeClockStartup : StartupBase
         services.AddDisplayDriver<PayCode, WorkforcePayCodeDisplayDriver>();
         services.AddScoped<PayrollCsvPipelineImporter>();
         services.AddScoped<IModularTenantEvents, PayrollCsvColumnsRetry>();
-        services.AddSingleton<IBackgroundTask, TimesheetRefreshBackgroundTask>();
+        services.AddJob<TimesheetRefreshJob>(TimesheetRefreshJob.Name, TimesheetRefreshJob.Describe);
         services.AddSingleton<IBackgroundTask, TimeClockTrackerBackfillBackgroundTask>();
         services.AddPermissionProvider<TimeClockPermissionsProvider>();
         services.AddNavigationProvider<TimeClockAdminMenu>();

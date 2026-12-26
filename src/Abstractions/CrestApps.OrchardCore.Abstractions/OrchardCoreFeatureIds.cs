@@ -96,6 +96,8 @@ public static class OrchardCoreFeatureIds
 
     public const string Indexing = "OrchardCore.Indexing";
 
+    public const string Jobs = "OrchardCore.Jobs";
+
     public const string Layers = "OrchardCore.Layers";
 
     public const string Liquid = "OrchardCore.Liquid";

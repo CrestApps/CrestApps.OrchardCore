@@ -139,7 +139,7 @@ Call `CancelAllAsync` where your module deletes a record, so its follow-ups end 
 
 ## When a step is sent
 
-The **Follow-ups** background task runs every minute. Each due follow-up is claimed for five minutes and its step is handled in a unit of work of its own:
+The **Follow-ups** background job runs every minute. Each due follow-up is claimed for five minutes and its step is handled in a unit of work of its own:
 
 1. The handler sends the step.
 2. What the handler saved through the tenant's session is committed.

@@ -18,5 +18,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         TimelineConstants.Features.Timeline,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

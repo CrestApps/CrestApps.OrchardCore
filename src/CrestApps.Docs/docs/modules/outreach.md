@@ -38,7 +38,7 @@ progress made before it existed. `CancelAsync(runId)` stops a run; batches still
 ## How a run is sent
 
 Each page of the audience is an `OutreachBatch` on the [leased work queue](commerce-extensions.md#the-rest-of-the-store)
-(`ILeasedWorkQueue<T>`). The **Outreach** background task runs every minute and processes the due batches, each in its own
+(`ILeasedWorkQueue<T>`). The **Outreach** background job runs every minute and processes the due batches, each in its own
 scope. A batch:
 
 1. Is claimed for five minutes, so only one node sends it.

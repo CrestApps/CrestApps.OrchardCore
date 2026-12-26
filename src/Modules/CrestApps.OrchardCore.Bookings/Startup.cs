@@ -1,8 +1,8 @@
-using CrestApps.OrchardCore.Bookings.BackgroundTasks;
 using CrestApps.OrchardCore.Bookings.Deployments;
 using CrestApps.OrchardCore.Bookings.Drivers;
 using CrestApps.OrchardCore.Bookings.Handlers;
 using CrestApps.OrchardCore.Bookings.Indexes;
+using CrestApps.OrchardCore.Bookings.Jobs;
 using CrestApps.OrchardCore.Bookings.Migrations;
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Navigation;
@@ -24,7 +24,6 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -96,7 +95,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Booking, BookingDisplayDriver>();
         services.AddDisplayDriver<BookingWaitlistEntry, BookingWaitlistEntryDisplayDriver>();
 
-        services.AddSingleton<IBackgroundTask, BookingsBackgroundTask>();
+        services.AddJob<BookingsJob>(BookingsJob.Name, BookingsJob.Describe);
         services.AddPermissionProvider<BookingsPermissionProvider>();
         services.AddNavigationProvider<BookingsAdminMenu>();
 

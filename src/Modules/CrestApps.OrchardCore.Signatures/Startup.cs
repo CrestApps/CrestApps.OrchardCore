@@ -16,7 +16,6 @@ using CrestApps.OrchardCore.Timeline;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -45,7 +44,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<SignatureRequestIndexProvider>();
         services.AddDataMigration<SignaturesMigrations>();
         services.AddAttachmentAccessProvider<SignatureRequestAttachmentAccessProvider>();
-        services.AddSingleton<IBackgroundTask, SignatureFollowUpBackgroundTask>();
+        services.AddJob<SignatureFollowUpJob>(SignatureFollowUpJob.Name, SignatureFollowUpJob.Describe);
 
         services.AddPermissionProvider<SignaturesPermissionProvider>();
         services.AddNavigationProvider<SignaturesAdminMenu>();

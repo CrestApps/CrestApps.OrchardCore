@@ -80,6 +80,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Contents,
         OrchardCoreFeatureIds.Title,
         OrchardCoreFeatureIds.Autoroute,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

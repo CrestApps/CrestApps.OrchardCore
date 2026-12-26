@@ -69,7 +69,7 @@ public static partial class MessagingTelemetry
     }
 
     /// <summary>
-    /// The results of a re-engagement nudge, counted as its background task's items.
+    /// The results of a re-engagement nudge, counted as its background job's items.
     /// </summary>
     public static class ReEngagementResults
     {

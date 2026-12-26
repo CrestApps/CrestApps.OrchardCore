@@ -25,11 +25,10 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
-using OrchardCore.ContentTypes.Events;
 using OrchardCore.Contents;
+using OrchardCore.ContentTypes.Events;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -148,7 +147,7 @@ public sealed class MembersStartup : StartupBase
         services.TryAddScoped<IAccountInvitationService, DefaultAccountInvitationService>();
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
-        services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();
+        services.AddJob<AccountInvitationExpiryJob>(AccountInvitationExpiryJob.Name, AccountInvitationExpiryJob.Describe);
     }
 }
 

@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Handlers;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Drivers;
@@ -306,8 +307,8 @@ public sealed class Startup : StartupBase
             .AddDataMigration<CallQualityRecordIndexMigrations>();
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, OutboxDispatchBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ContactCenterRetentionBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ContactCenterMetricRollupBackgroundTask>());
+        services.AddJob<ContactCenterRetentionJob>(ContactCenterRetentionJob.Name, ContactCenterRetentionJob.Describe);
+        services.AddJob<ContactCenterMetricRollupJob>(ContactCenterMetricRollupJob.Name, ContactCenterMetricRollupJob.Describe);
         services.AddPermissionProvider<ContactCenterPermissionProvider>();
 
         // The base feature adds no tab to the Contact Center settings screen. Each startup that adds one registers

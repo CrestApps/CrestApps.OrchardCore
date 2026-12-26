@@ -11,11 +11,11 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
-using CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
 using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Drivers;
 using CrestApps.OrchardCore.AI.DataSources.Endpoints;
 using CrestApps.OrchardCore.AI.DataSources.Handlers;
+using CrestApps.OrchardCore.AI.DataSources.Jobs;
 using CrestApps.OrchardCore.AI.DataSources.Migrations;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.AI.DataSources.Services;
@@ -27,7 +27,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -86,7 +85,7 @@ public sealed class Startup : StartupBase
         // This source reads an index it did not shape, so it has to ask which field carries the content.
         services.Configure<AIDataSourceFieldMappingOptions>(options => options.Require(AIDataSourceSourceTypes.SearchIndexProfile));
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, DataSourceAlignmentBackgroundTask>());
+        services.AddJob<DataSourceAlignmentJob>(DataSourceAlignmentJob.Name, DataSourceAlignmentJob.Describe);
         services.AddScoped<IDocumentIndexHandler, AIDataSourceDocumentIndexNotificationHandler>();
         services.AddIndexProfileHandler<DataSourceIndexProfileHandler>();
         services.AddIndexProfileHandler<DataSourceSourceIndexProfileHandler>();

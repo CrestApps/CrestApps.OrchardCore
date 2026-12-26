@@ -33,6 +33,7 @@ using OrchardCore.Modules.Manifest;
     [
         ReportsConstants.Feature,
         OrchardCoreFeatureIds.Email,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -45,5 +46,6 @@ using OrchardCore.Modules.Manifest;
     [
         ReportsConstants.Feature,
         OrchardCoreFeatureIds.DataPipelinesCore,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

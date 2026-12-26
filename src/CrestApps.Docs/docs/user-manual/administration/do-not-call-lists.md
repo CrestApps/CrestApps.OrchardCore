@@ -70,7 +70,7 @@ Each list shows its file name, country, status, how many records were imported, 
 The **Actions** menu on each list offers:
 
 - **Download errors** downloads the rejected rows, with the reason for each, as a CSV file.
-- **Process now** starts or continues a list that is pending, paused, failed or stalled, without waiting for the background task.
+- **Process now** starts or continues a list that is pending, paused, failed or stalled, without waiting for the background job.
 - **Pause import** stops a list that is importing.
 - **Delete** removes the list and all its phone numbers in the background.
 
@@ -80,7 +80,7 @@ A list is used for checking only once its status is **Completed** or **Completed
 
 **Replace a list each month:** upload the new file first, wait until it is completed, then delete the old list. That way your numbers are never unprotected in between.
 
-A background task checks every 10 minutes for lists that are waiting or stuck, for example after the site restarted, and continues them where they stopped.
+A background job checks every 10 minutes for lists that are waiting or stuck, for example after the site restarted, and continues them where they stopped.
 
 ## Check every import
 

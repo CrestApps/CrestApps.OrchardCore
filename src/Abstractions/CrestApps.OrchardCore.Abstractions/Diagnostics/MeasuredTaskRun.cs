@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Diagnostics;
 
 /// <summary>
-/// One run of a background task measured by <see cref="BackgroundTaskTelemetry"/>. The work reports on it what it did:
+/// One run of a background task or a job measured by <see cref="BackgroundTaskTelemetry"/>. The work reports on it what it did:
 /// the items it processed, that it skipped its work, or a failure it logged and swallowed.
 /// </summary>
 public sealed class MeasuredTaskRun
@@ -27,6 +27,11 @@ public sealed class MeasuredTaskRun
     /// Gets the items the run processed, by what became of them.
     /// </summary>
     public IReadOnlyDictionary<string, long> Items => _items;
+
+    /// <summary>
+    /// Gets the last exception the run logged and swallowed, or <see langword="null"/>.
+    /// </summary>
+    public Exception Error { get; private set; }
 
     /// <summary>
     /// Adds items the run processed.
@@ -81,6 +86,7 @@ public sealed class MeasuredTaskRun
     {
         if (exception is not null)
         {
+            Error = exception;
             SetOutcomeFromException(exception);
 
             return;

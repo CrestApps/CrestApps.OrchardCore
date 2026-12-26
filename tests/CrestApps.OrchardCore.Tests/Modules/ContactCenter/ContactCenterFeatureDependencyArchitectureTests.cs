@@ -55,7 +55,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
         // SMS Portal, which reuses Contact Center. So the base feature composes the headless Activities feature;
         // a tenant that wants the CRM experience enables Omnichannel Management explicitly.
         Assert.Equal(
-            ["CrestApps.OrchardCore.Omnichannel.Activities"],
+            ["CrestApps.OrchardCore.Omnichannel.Activities", "OrchardCore.Jobs"],
             baseDependencies);
     }
 
@@ -578,6 +578,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
             [
                 "CrestApps.OrchardCore.ContactCenter.Recording.Core",
                 "CrestApps.OrchardCore.ContactCenter.Voice",
+                "OrchardCore.Jobs",
             ],
             dependencies);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Recording", recordingOwner.FeatureId);
@@ -650,7 +651,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
         Assert.False(
             asteriskFeatures.ContainsKey("CrestApps.OrchardCore.Asterisk.ContactCenterMedia"),
             "The Asterisk Contact Center media adapter is integration glue and must not be a selectable feature.");
-        Assert.Equal(["CrestApps.OrchardCore.Telephony"], asteriskBaseDependencies);
+        Assert.Equal(["CrestApps.OrchardCore.Telephony", "OrchardCore.Jobs"], asteriskBaseDependencies);
         Assert.Equal("CrestApps.OrchardCore.Asterisk", asteriskVoiceOwner.FeatureId);
         // The adapter is owned by the Asterisk module's default feature, so it only requires the Contact Center
         // capability it composes; requiring the Asterisk feature it already belongs to would be redundant.

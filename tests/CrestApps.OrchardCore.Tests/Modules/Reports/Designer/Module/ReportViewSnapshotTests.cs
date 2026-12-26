@@ -3,12 +3,13 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Designer;
-using CrestApps.OrchardCore.Reports.Designer.BackgroundTasks;
 using CrestApps.OrchardCore.Reports.Designer.Indexes;
+using CrestApps.OrchardCore.Reports.Designer.Jobs;
 using CrestApps.OrchardCore.Reports.Designer.Migrations;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -427,7 +428,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     {
         await using var scope = services.CreateAsyncScope();
 
-        await new ReportViewSnapshotBackgroundTask().DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
+        await new ReportViewSnapshotJob().RunAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private static async Task<ReportViewRefreshResult> RefreshAsync(ServiceProvider services, string viewId)

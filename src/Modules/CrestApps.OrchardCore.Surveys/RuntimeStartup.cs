@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -44,8 +43,8 @@ public sealed class RuntimeStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ILogoutFormEvent, SurveyResumeCookiesLogoutEvent>());
         services.TryAddScoped<SurveyResponseRowActions>();
         services.AddDisplayDriver<SurveyResponse, SurveyResponseDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SurveyDeadlineBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SurveyMaintenanceBackgroundTask>());
+        services.AddJob<SurveyDeadlineJob>(SurveyDeadlineJob.Name, SurveyDeadlineJob.Describe);
+        services.AddJob<SurveyMaintenanceJob>(SurveyMaintenanceJob.Name, SurveyMaintenanceJob.Describe);
     }
 
     /// <inheritdoc />

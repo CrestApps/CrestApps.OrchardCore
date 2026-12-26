@@ -3,8 +3,8 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Learning.Certifications.Models;
 using CrestApps.OrchardCore.Skills.Models;
@@ -223,7 +223,7 @@ public sealed class CompetenciesPagesTests
         // The import runs in a scope of its own, as the deferred task the upload starts runs it.
         await _fixture.InTenantAsync(services =>
         {
-            var method = typeof(ImportFilesBackgroundTask).GetMethod("ProcessEntriesAsync", BindingFlags.NonPublic | BindingFlags.Static, [typeof(IServiceProvider), typeof(string), typeof(CancellationToken)]);
+            var method = typeof(ImportFilesJob).GetMethod("ProcessEntriesAsync", BindingFlags.NonPublic | BindingFlags.Static, [typeof(IServiceProvider), typeof(string), typeof(CancellationToken)]);
 
             return (Task)method.Invoke(null, [services, entryId, CancellationToken.None]);
         });

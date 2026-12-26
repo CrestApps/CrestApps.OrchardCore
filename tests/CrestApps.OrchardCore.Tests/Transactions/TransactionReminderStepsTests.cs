@@ -1,10 +1,11 @@
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
+using CrestApps.OrchardCore.Transactions.Jobs;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using CrestApps.OrchardCore.Transactions.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
@@ -136,11 +137,11 @@ public sealed class TransactionReminderStepsTests
             .AddLogging()
             .BuildServiceProvider();
 
-        var task = new TransactionReminderBackgroundTask();
+        var task = new TransactionReminderJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
+        await task.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["owed:transaction-1", "upcoming:transaction-4"], reminded.Order(StringComparer.Ordinal));
@@ -167,7 +168,7 @@ public sealed class TransactionReminderStepsTests
             .BuildServiceProvider();
 
         // Act
-        await new TransactionReminderBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await new TransactionReminderJob().RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert: the strict mock was never called.
         Assert.Equal(0, (await store.FindByIdAsync("transaction-1", TestContext.Current.CancellationToken)).ReminderStepsSent);

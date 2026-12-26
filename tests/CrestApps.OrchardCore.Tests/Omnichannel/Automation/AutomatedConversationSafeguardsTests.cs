@@ -5,7 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Automation;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Email.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
@@ -233,5 +233,5 @@ public sealed class AutomatedConversationSafeguardsTests
     [InlineData("SMS", "The automated SMS activity failed because the contact stopped responding.")]
     [InlineData(null, "The automated activity failed because the contact stopped responding.")]
     public void BuildNoResponseNote_NamesTheActivitysOwnChannel(string channel, string expected)
-        => Assert.Equal(expected, AutomatedActivitiesProcessorBackgroundTask.BuildNoResponseNote(channel));
+        => Assert.Equal(expected, AutomatedActivitiesProcessorJob.BuildNoResponseNote(channel));
 }

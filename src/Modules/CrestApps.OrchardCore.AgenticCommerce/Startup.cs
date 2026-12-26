@@ -2,22 +2,21 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
-using CrestApps.OrchardCore.AgenticCommerce.Services;
-using CrestApps.OrchardCore.AgenticCommerce.BackgroundTasks;
 using CrestApps.OrchardCore.AgenticCommerce.Deployments;
 using CrestApps.OrchardCore.AgenticCommerce.Drivers;
 using CrestApps.OrchardCore.AgenticCommerce.Handlers;
 using CrestApps.OrchardCore.AgenticCommerce.Indexes;
+using CrestApps.OrchardCore.AgenticCommerce.Jobs;
 using CrestApps.OrchardCore.AgenticCommerce.Migrations;
 using CrestApps.OrchardCore.AgenticCommerce.Navigation;
 using CrestApps.OrchardCore.AgenticCommerce.Payments;
 using CrestApps.OrchardCore.AgenticCommerce.Recipes;
+using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.SigningKeys;
 using CrestApps.OrchardCore.Stripe.Core;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -65,7 +64,7 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(AgenticCommerceSettingsDisplayDriver.GroupId, AgenticCommercePermissions.ManageAgenticCommerceSettings);
         services.AddNavigationProvider<AgenticCommerceAdminMenu>();
 
-        services.AddSingleton<IBackgroundTask, AgentCheckoutExpiryBackgroundTask>();
+        services.AddJob<AgentCheckoutExpiryJob>(AgentCheckoutExpiryJob.Name, AgentCheckoutExpiryJob.Describe);
         // The store's signing keys are a key set of the shared signing keys, in Orchard Core Secrets; its rotation task
         // replaces the store's own.
         services.AddSigningKeys();

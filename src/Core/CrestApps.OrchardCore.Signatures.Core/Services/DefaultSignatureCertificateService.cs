@@ -255,7 +255,7 @@ public sealed class DefaultSignatureCertificateService : ISignatureCertificateSe
     internal async Task<BusinessDocument> BuildAsync(SignatureRequest request, CancellationToken cancellationToken)
         => await BuildAsync(request, await GetSiteCultureAsync(), canShow: null, cancellationToken);
 
-    // Built in one culture whoever or whatever asks for it: a signer, staff who try again, or the background task. Without
+    // Built in one culture whoever or whatever asks for it: a signer, staff who try again, or the background job. Without
     // canShow everything is on it; with it, what it refuses is left out, unless it was signed, is a name or is evidence.
     private async Task<BusinessDocument> BuildAsync(SignatureRequest request, string cultureName, Func<string, bool> canShow, CancellationToken cancellationToken)
     {

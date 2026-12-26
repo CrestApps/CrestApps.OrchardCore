@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Checkout.BankDebits.Services;
 
 /// <summary>
 /// Asks a person to look at a refund the bank returned after it was recorded as paid: a refund that ended stays as it is. The
-/// others are told to Checkout by <see cref="BankDebitRefundsBackgroundTask"/>, because a change of a whole batch must not
+/// others are told to Checkout by <see cref="BankDebitRefundsJob"/>, because a change of a whole batch must not
 /// save a refund in its middle.
 /// </summary>
 internal sealed class BankDebitRefundObserver : IDisbursementObserver

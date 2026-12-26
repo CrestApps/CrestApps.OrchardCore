@@ -1,6 +1,6 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Reports.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Reports.Providers;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
@@ -67,7 +66,7 @@ public sealed class AnalyticsStartup : StartupBase
         // keeps them up to date.
         services.AddScoped<IAgentTimeSummaryReader, AgentTimeSummaryReader>();
         services.AddScoped<AgentTimeSummaryRoller>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgentTimeSummaryBackgroundTask>());
+        services.AddJob<AgentTimeSummaryJob>(AgentTimeSummaryJob.Name, AgentTimeSummaryJob.Describe);
 
         services
             .AddReport<CallInsightsReportProvider>()

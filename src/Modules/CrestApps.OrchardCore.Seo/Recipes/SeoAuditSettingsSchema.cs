@@ -18,7 +18,7 @@ internal sealed class SeoAuditSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 (nameof(SeoAuditSettings.AuditOnPublish), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether a page is audited a few minutes after it is published.")),
                 (nameof(SeoAuditSettings.ReauditDays), new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(SeoAuditSettings.DefaultReauditDays).Minimum(1).Maximum(365).Description("How many days an audit stays current.")),
-                (nameof(SeoAuditSettings.PagesPerRun), new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(20).Minimum(1).Maximum(200).Description("The most pages the background task audits each time it runs, every five minutes.")),
+                (nameof(SeoAuditSettings.PagesPerRun), new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(20).Minimum(1).Maximum(200).Description("The most pages the background job audits each time it runs, every five minutes.")),
                 (nameof(SeoAuditSettings.ContentTypes), new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The content types audited; empty audits every content type whose items have pages.")),
                 (nameof(SeoAuditSettings.DisabledChecks), new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The ids of the checks turned off, such as content.readability.")),
                 (nameof(SeoAuditSettings.MinimumWords), new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(300).Minimum(0).Description("The fewest words of a page.")),

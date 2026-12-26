@@ -119,7 +119,7 @@ Commerce, Payments lists every attempt to take money, successful or not, and why
 
 ### Settings and recipes \{#settings-and-recipes}
 
-The plan defaults are site settings: how a new plan collects its payments, and the days after which a declined card is tried again. A recipe sets them with the Settings step. Set the site's Base URL, so the links in reminders point at your public address. A background task collects the scheduled payments every fifteen minutes, and on several servers, a distributed lock, such as Redis, keeps each plan safe.
+The plan defaults are site settings: how a new plan collects its payments, and the days after which a declined card is tried again. A recipe sets them with the Settings step. Set the site's Base URL, so the links in reminders point at your public address. A background job collects the scheduled payments every fifteen minutes, and on several servers, a distributed lock, such as Redis, keeps each plan safe.
 
 ### For developers \{#for-developers}
 

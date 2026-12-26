@@ -35,6 +35,7 @@ using OrchardCore.Modules.Manifest;
     [
         TransactionsConstants.Features.Area,
         OrchardCoreFeatureIds.Notifications,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

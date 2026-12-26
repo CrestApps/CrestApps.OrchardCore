@@ -88,7 +88,7 @@ The `CrestApps.OrchardCore.Platform` meter and activity source hold the instrume
 
 | Instrument | Type | Unit | Tags | What it measures |
 | --- | --- | --- | --- | --- |
-| `crestapps.background_task.outcomes` | Counter | `{run}` | `task`, `outcome` (`error`, `skipped`, `skipped_lease`, `cancelled`, `timeout`, `budget_exceeded`) | Background task runs that did not end `ok`, including failures a task logged and swallowed, which Orchard Core sees as successful runs. Every run, `ok` ones included, is counted by Orchard Core's `orchardcore.background_task.duration`. |
+| `crestapps.background_task.outcomes` | Counter | `{run}` | `task`, `outcome` (`error`, `skipped`, `skipped_lease`, `cancelled`, `timeout`, `budget_exceeded`) | Runs of background tasks and [jobs](./background-jobs.md) that did not end `ok`, including failures a task logged and swallowed, which Orchard Core sees as successful runs. Every run, `ok` ones included, of a background task is counted by Orchard Core's `orchardcore.background_task.duration`; the runs of jobs are under **Tools** → **Jobs**. |
 | `crestapps.background_task.items` | Counter | `{item}` | `task`, `result` | Items a run processed, by what became of them. |
 | `crestapps.background_task.last_success` | Gauge | `s` | `task` | The Unix time a task last finished a run without an error, including a run that found nothing to do (`skipped`). Alert when it falls too far behind the clock. |
 | `crestapps.background_task.lock.utilization` | Histogram | `1` | `task` | A run's duration divided by its task's lock expiration. Near or above 1, the lock can expire while the run still works. |
@@ -97,7 +97,7 @@ The `CrestApps.OrchardCore.Platform` meter and activity source hold the instrume
 | `crestapps.background.pacer.gate_wait` | Histogram | `s` | `result` (`acquired`, `timeout`) | The time a bulk batch waited for the shared pacing gate: the best measure of how busy bulk work keeps the database. `result=timeout` counts the batches that ran without it. |
 | `crestapps.background.pacer.pause` | Histogram | `s` | | The pause a batch held the gate through after it ran. |
 
-Orchard Core already starts a span (`Run background task {name}`) and records `orchardcore.background_task.duration` for every background task run, so the CrestApps background task helper adds metrics only.
+Orchard Core already starts a span (`Run background task {name}`) and records `orchardcore.background_task.duration` for every background task run, so the CrestApps background task helper adds metrics only. Jobs that derive from `ExclusiveJob` report on the same metrics, with `task` = class name of the job.
 
 | Span | What it covers |
 | --- | --- |
@@ -155,7 +155,7 @@ Log scope: `POST api/ai/completion/chat` adds `ProfileId` and `SessionId` to eve
 ### Behavior notes
 
 - AI usage metrics (`crestapps.core.ai.usage.requests` / `.tokens` / `.duration`) are emitted by CrestApps.Core only while the **AI Usage Analytics** feature is enabled, because that feature is the only one that calls `AddCoreAIUsageTracking()`, and metering (and its observer) is off without it. With it off, only `gen_ai.client.token.usage` (chat only, `EnableOpenTelemetry` on) is available. Chart one or the other, not both.
-- `AIChatSessionCloseBackgroundTask` has a 30 s lock expiration; expect `crestapps.background_task.lock.utilization` above 1 on large tenants.
+- `AIChatSessionCloseJob` has a 30 s lock expiration; expect `crestapps.background_task.lock.utilization` above 1 on large tenants.
 
 ## Reports and Report Builder
 
@@ -196,9 +196,9 @@ The report and query identifiers (`crestapps.report.id`, `crestapps.report.query
 | `report.coded.run` | Run of a coded report | `crestapps.report.name`, `crestapps.report.mode`, `outcome` |
 | `report.export` | File an export format writes | `format`, `crestapps.report.source`, `crestapps.report.export.size`, `crestapps.report.export.rows`, `outcome` |
 | `report.view.refresh` | Refresh of a scheduled view that runs the view | `crestapps.report.view.id`, `trigger`, `crestapps.report.view.snapshot.rows`, `outcome` (`refreshed`, `failed`) |
-| `report.view.sweep` | Run of the **Report view refresh** background task | `crestapps.report.views.due`, `.refreshed`, `.failed`, `.skipped` |
+| `report.view.sweep` | Run of the **Report view refresh** job | `crestapps.report.views.due`, `.refreshed`, `.failed`, `.skipped` |
 | `report.subscription.send` | Run of a subscription | `crestapps.report.subscription.id`, `trigger`, `reason`, `outcome` |
-| `report.subscription.sweep` | Run of the **Report subscriptions** background task | `crestapps.report.subscriptions.due`, `.sent`, `.not_sent` |
+| `report.subscription.sweep` | Run of the **Report subscriptions** job | `crestapps.report.subscriptions.due`, `.sent`, `.not_sent` |
 
 The designed run spans carry `crestapps.report.id`, `crestapps.report.title`, `crestapps.report.source` and `crestapps.report.query.id` (empty for the main query). Rows stream through a query, so the read, join and calculation of one query overlap: `report.read` lasts while its rows are consumed, and `crestapps.report.calculate_ms` adds up the time spent on calculated fields.
 
@@ -244,7 +244,7 @@ Coded reports, exports, views and subscriptions:
 | `crestapps.report.view.refresh.duration` | Histogram | s | `trigger` (`schedule`, `manual`), `outcome` (`refreshed`, `failed`) | Refreshes that ran a view |
 | `crestapps.report.view.refreshes` | Counter | `{refresh}` | `trigger`, `outcome` (`refreshed`, `failed`, `busy`, `not_due`, `not_scheduled`, `not_found`) | Refresh attempts |
 | `crestapps.report.view.snapshot.rows` | Histogram | `{row}` | | Rows a refresh stored |
-| `crestapps.report.view.snapshot.age` | Gauge | s | | Age of the oldest stored rows of a scheduled view, at each run of the background task. Alert when it grows well past the longest refresh interval. |
+| `crestapps.report.view.snapshot.age` | Gauge | s | | Age of the oldest stored rows of a scheduled view, at each run of the job. Alert when it grows well past the longest refresh interval. |
 | `crestapps.report.view.reads` | Counter | `{read}` | `crestapps.report.view.mode` (`snapshot`, `live`, `stale_snapshot`, `first_run`) | Reads of views by other reports |
 | `crestapps.report.view.rejected` | Counter | `{read}` | `reason` (`loop`, `depth`) | View reads refused |
 | `crestapps.report.subscription.sends` | Counter | `{email}` | `trigger`, `outcome` (`ok`, `skipped`, `error`), `reason` (`no_email`, `no_recipients`, `report_unavailable`, `export_denied`, `send_failed`, `exception`) | Subscription runs |
@@ -262,7 +262,7 @@ The builder and the widgets:
 | `crestapps.report.widget.requests` | Counter | `{request}` | `crestapps.report.kind` (`design`, `coded`), `crestapps.report.cache` (`hit`, `miss`, `off`), `outcome` | Dashboard widget renders |
 | `crestapps.report.hub.denied` | Counter | `{call}` | `operation` | Presence hub calls refused |
 
-Both background tasks also report `crestapps.background_task.items` (`refreshed`, `failed`, `skipped` for views; `sent`, `not_sent` for subscriptions), and the builder notifications run as the deferred task `report_design_notify`.
+Both jobs also report `crestapps.background_task.items` (`refreshed`, `failed`, `skipped` for views; `sent`, `not_sent` for subscriptions), and the builder notifications run as the deferred task `report_design_notify`.
 
 ### Logs
 
@@ -325,7 +325,7 @@ No metric carries a data set, connection or refresh id, a data set name, a URL, 
 Shared platform instruments the area also feeds:
 
 - `crestapps.retry.attempts` with `area=dataconnectors`, `reason` = `network|timeout|status_429|status_5xx|token_refresh`, `attempt` (redirects are not counted there, only on `http.retries`).
-- `crestapps.background_task.outcomes` / `.items` / `.last_success` / `.lock.utilization` for `task=DataSetRefreshBackgroundTask` (`skipped` when nothing ran; items `result=processed` = refreshes run, succeeded or failed).
+- `crestapps.background_task.outcomes` / `.items` / `.last_success` / `.lock.utilization` for `task=DataSetRefreshJob` (`skipped` when nothing ran; items `result=processed` = refreshes run, succeeded or failed).
 - `crestapps.deferred_task.duration` and span `crestapps.deferred.dataconnectors_refresh` for the refresh an administrator asks for from the admin (runs after the request through `HttpBackgroundJob`, linked to the request's trace).
 
 ### Spans
@@ -408,7 +408,7 @@ Spans:
 - `crestapps.contenttransfer.export.run` (linked to the request that queued it), `crestapps.contenttransfer.export.inline`, `crestapps.contenttransfer.export.page`
 - `crestapps.deferred.contenttransfer_import`, `crestapps.deferred.contenttransfer_export`, `crestapps.deferred.contenttransfer_delete` (the jobs started after a request, linked to it)
 
-Also feeds: `crestapps.background_task.*` (`ImportFilesBackgroundTask`, `ExportFilesBackgroundTask`), `crestapps.deferred_task.duration`, and `crestapps.retry.attempts` (`area=contenttransfer`, `reason=failed_run`).
+Also feeds: `crestapps.background_task.*` (`ImportFilesJob`, `ExportFilesJob`), `crestapps.deferred_task.duration`, and `crestapps.retry.attempts` (`area=contenttransfer`, `reason=failed_run`).
 
 EventIds (`ContentTransferLog`, module):
 
@@ -448,7 +448,7 @@ Meter and activity source: `CrestApps.OrchardCore.DncRegistry` (class `DncRegist
 
 Spans: `crestapps.dnc.screening` (numbers checked/listed as span tags), `crestapps.dnc.import.run` (list id, resuming, total rows as span tags), `crestapps.deferred.dnc_local_import`, `crestapps.deferred.dnc_local_delete`.
 
-Also feeds: `crestapps.background_task.*` (`LocalDncImportBackgroundTask`, no lock utilization), `crestapps.retry.attempts` (`area=dnc`, `reason=failed_import`), `crestapps.deferred_task.duration`.
+Also feeds: `crestapps.background_task.*` (`LocalDncImportJob`, no lock utilization), `crestapps.retry.attempts` (`area=dnc`, `reason=failed_import`), `crestapps.deferred_task.duration`.
 
 EventIds (`DncRegistryLog`): 16400 ImportRunEnded (Information). The import run opens a `DncListId` log scope.
 
@@ -516,7 +516,7 @@ Meter and activity source: `CrestApps.OrchardCore.Inventory` (class `InventoryTe
 
 Spans: `crestapps.inventory.stock_count.import` (row totals as span tags), `crestapps.deferred.inventory_stock_level_dispatch`, `crestapps.deferred.inventory_product_sync`, `crestapps.deferred.inventory_sync_all`, `crestapps.deferred.inventory_import_counts`.
 
-Also feeds: `crestapps.background_task.*` (`ExpiredStockHoldsBackgroundTask`: `skipped` when nothing expired, `budget_exceeded` on a full 500-hold batch), `crestapps.deferred_task.duration`.
+Also feeds: `crestapps.background_task.*` (`ExpiredStockHoldsJob`: `skipped` when nothing expired, `budget_exceeded` on a full 500-hold batch), `crestapps.deferred_task.duration`.
 
 Behavior notes: inventory changes run in the caller's unit of work, so movements and holds are counted when made; a unit of work rolled back or retried later still counts (approximate).
 
@@ -863,7 +863,7 @@ No metric carries a phone number, a conversation, activity, message or session i
 |---|---|---|---|---|
 | `crestapps.eventgrid.event` | Counter | `{event}` | `type`, `result` | Events the deliveries carried. |
 
-Shared platform instruments recorded by these modules: `crestapps.background_task.outcomes` / `.items` / `.last_success` / `.lock.utilization` for `MessagingOutboxBackgroundTask` (items `accepted`), `MessagingRoutedReassignmentBackgroundTask` (items `reassigned`), `MessagingFirstResponseSlaBackgroundTask`, `MessagingBroadcastBackgroundTask`, `SmsReEngagementBackgroundTask` (items by re-engagement result; `budget_exceeded` when it stops on its time or item budget) and `SmsOwedReplyRecoveryBackgroundTask` (items `redriven`/`error`; `skipped` when the AI SMS handler is off); `crestapps.deferred_task.duration` with `task=sms_conversation_conclusion`.
+Shared platform instruments recorded by these modules: `crestapps.background_task.outcomes` / `.items` / `.last_success` / `.lock.utilization` for `MessagingOutboxJob` (items `accepted`), `MessagingRoutedReassignmentJob` (items `reassigned`), `MessagingFirstResponseSlaJob`, `MessagingBroadcastJob`, `SmsReEngagementJob` (items by re-engagement result; `budget_exceeded` when it stops on its time or item budget) and `SmsOwedReplyRecoveryJob` (items `redriven`/`error`; `skipped` when the AI SMS handler is off); `crestapps.deferred_task.duration` with `task=sms_conversation_conclusion`.
 
 ### Spans
 
@@ -989,31 +989,31 @@ Spans: `crestapps.subscriptions.transition` (tags `operation`, `result`, `cresta
 
 Spans: `crestapps.products.search.rebuild`.
 
-### Background tasks
+### Background tasks and jobs
 
-Every `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTelemetry.RunAsync` (`crestapps.background_task.outcomes/items/last_success/lock.utilization`, `task` = class name). Items by `result`:
+Every job and `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTelemetry.RunAsync` (`crestapps.background_task.outcomes/items/last_success/lock.utilization`, `task` = class name). Items by `result`:
 
 | Task | Items (`result`) | Skip / budget |
 |---|---|---|
-| `CheckoutReconciliationBackgroundTask` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API inside a 60 s lock |
-| `AbandonedOrdersBackgroundTask` | `cancelled` | |
-| `CheckoutRecoveryBackgroundTask` | `sent` | |
-| `ExpiredCartsBackgroundTask` | `deleted` | |
-| `TenantProvisioningBackgroundTask` | `succeeded`, `failed`, `abandoned`, `busy`, `error` | `skipped` when nothing is due; `budget_exceeded` when more than 3 jobs are due |
-| `SubscriptionLifecycleBackgroundTask` | `expired`, `renewed`, `skipped` (gateway-billed), `error` | |
-| `InstallmentPlanBackgroundTask` | `processed`, `not_processed`, `error` | |
-| `PayLaterRenewalBackgroundTask` | `renewed`, `skipped`, `error` | `skipped` when nothing is due |
-| `TransactionReminderBackgroundTask` | `became_overdue`, `reminded`, `reminded_upcoming`, `error` | |
-| `MarketplaceBackgroundTask` | `released` (payouts are on `crestapps.marketplace.payouts`) | |
-| `BookingsBackgroundTask` | `released`, `charged`, `charge_failed`, `error` | |
-| `MembershipsBackgroundTask` | `ended` | |
-| `ClassifiedsBackgroundTask` | `expired` | |
-| `CustomerRetentionBackgroundTask` | `guests_erased`, `orders_anonymized` | swallowed failure reported as `error` |
+| `CheckoutReconciliationJob` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API inside a 60 s lock |
+| `AbandonedOrdersJob` | `cancelled` | |
+| `CheckoutRecoveryJob` | `sent` | |
+| `ExpiredCartsJob` | `deleted` | |
+| `ProvisionTenantsJob` | `succeeded`, `failed`, `abandoned`, `busy`, `error` | `skipped` when nothing is due; `budget_exceeded` when more than 3 jobs are due |
+| `SubscriptionLifecycleJob` | `expired`, `renewed`, `skipped` (gateway-billed), `error` | |
+| `InstallmentPlanJob` | `processed`, `not_processed`, `error` | |
+| `PayLaterRenewalJob` | `renewed`, `skipped`, `error` | `skipped` when nothing is due |
+| `TransactionReminderJob` | `became_overdue`, `reminded`, `reminded_upcoming`, `error` | |
+| `MarketplaceJob` | `released` (payouts are on `crestapps.marketplace.payouts`) | |
+| `BookingsJob` | `released`, `charged`, `charge_failed`, `error` | |
+| `MembershipsJob` | `ended` | |
+| `ClassifiedsJob` | `expired` | |
+| `CustomerRetentionJob` | `guests_erased`, `orders_anonymized` | swallowed failure reported as `error` |
 | `MarketingBackgroundTask` | `started`, `not_started` (campaigns) | `skipped` without a site base URL |
 | `ReviewRequestBackgroundTask` | `sent` | |
-| `ProductSearchIndexBackgroundTask` | `indexed` | `skipped` when the fingerprint is unchanged |
-| `ProductSaleScheduleBackgroundTask` | `indexed` | |
-| `OutreachBackgroundTask` | `batches` | `budget_exceeded` when it used all 100 batches of a run |
+| `ProductSearchIndexJob` | `indexed` | `skipped` when the fingerprint is unchanged |
+| `ProductSaleScheduleJob` | `indexed` | |
+| `OutreachJob` | `batches` | `budget_exceeded` when it used all 100 batches of a run |
 
 Deferred work (`DeferredWork.Add`, span `crestapps.deferred.<name>` linked to the request, `crestapps.deferred_task.duration`): `product_search_refresh`, `loyalty_award`, `referral_reward`, `order_webhooks`, `booking_payment_workflow`, `booking_workflow`, `stripe_request_failed`, `account_detach_children`, `account_list_sync`.
 
@@ -1036,7 +1036,7 @@ New log scopes: `CheckoutSessionId` (reconciliation sweep, per session), `Stripe
 
 - No existing commerce instrument was renamed (there were none).
 - `DefaultCheckoutEngine` public methods are now thin wrappers over private `*CoreAsync` methods so every return is measured; behavior is unchanged.
-- `TransactionReminderBackgroundTask.RaiseOverdueAsync` now returns the number of transactions that became overdue (was `Task`); `PayLaterRenewalBackgroundTask.RenewAsync` (private) returns whether it created a cycle.
+- `TransactionReminderJob.RaiseOverdueAsync` now returns the number of transactions that became overdue (was `Task`); `PayLaterRenewalJob.RenewAsync` (private) returns whether it created a cycle.
 - Not deferred-work wrapped on purpose: the number series lock release (`DocumentNumberSequence` releases it when the caller's unit of work is saved, for every series, financial documents included), and the `BookingMigrations`/`PosMigrations` index backfills (migrations).
 
 ## Scheduling, workforce, field service, geo and tenant hierarchy

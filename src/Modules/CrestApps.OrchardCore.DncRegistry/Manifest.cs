@@ -52,5 +52,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         DncRegistryConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

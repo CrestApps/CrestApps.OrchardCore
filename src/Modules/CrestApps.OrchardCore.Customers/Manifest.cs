@@ -22,6 +22,7 @@ using OrchardCore.Modules.Manifest;
         CommerceConstants.Features.Foundation,
         OrchardCoreFeatureIds.Users,
         AddressConstants.Feature.ModuleId,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -1,6 +1,6 @@
 using System.Data;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,7 +31,7 @@ public sealed class ImportRowFailureTests
         var row = table.NewRow();
 
         // Act
-        await ImportFilesBackgroundTask.ProcessRowAsync(
+        await ImportFilesJob.ProcessRowAsync(
             new ContentTransferEntry { EntryId = "entry" },
             new ContentItem { ContentType = "Question" },
             3,

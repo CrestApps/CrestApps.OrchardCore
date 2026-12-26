@@ -12,7 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services.Models;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data.Migration;
@@ -34,7 +33,7 @@ public sealed class WorkflowsStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketWorkflowObserver>());
         services.TryAddScoped<ITicketActionSource, WorkflowTicketActionSource>();
         services.AddScoped<TicketTimeElapsedScanner>();
-        services.AddSingleton<IBackgroundTask, TicketTimeElapsedBackgroundTask>();
+        services.AddJob<TicketTimeElapsedJob>(TicketTimeElapsedJob.Name, TicketTimeElapsedJob.Describe);
 
         services.AddActivity<TicketCreatedEvent, TicketEventDisplayDriver<TicketCreatedEvent>>();
         services.AddActivity<TicketUpdatedEvent, TicketEventDisplayDriver<TicketUpdatedEvent>>();

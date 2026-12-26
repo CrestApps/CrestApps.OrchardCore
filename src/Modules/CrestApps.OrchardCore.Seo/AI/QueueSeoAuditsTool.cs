@@ -34,7 +34,7 @@ internal sealed class QueueSeoAuditsTool : SeoAIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Queues an SEO audit of every page, or of the pages of one content type. A background task audits them over the next minutes, a few pages a minute; pages never audited are audited too. Use auditSeoPage to audit one page now.";
+    public override string Description => "Queues an SEO audit of every page, or of the pages of one content type. A background job audits them over the next minutes, a few pages a minute; pages never audited are audited too. Use auditSeoPage to audit one page now.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

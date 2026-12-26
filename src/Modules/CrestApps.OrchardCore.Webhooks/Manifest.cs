@@ -15,7 +15,11 @@ using OrchardCore.Modules.Manifest;
     Id = WebhooksConstants.Feature.Webhooks,
     Name = "Webhooks",
     Description = "Tells other systems when something happens on the site, such as an order being paid or an AI conversation ending, by posting signed JSON to the URLs you subscribe, retried with backoff until they answer, with a log of every delivery. Modules declare the events they publish.",
-    Category = "Webhooks"
+    Category = "Webhooks",
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]
 
 [assembly: Feature(

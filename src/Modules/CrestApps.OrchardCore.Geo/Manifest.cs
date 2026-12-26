@@ -18,5 +18,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

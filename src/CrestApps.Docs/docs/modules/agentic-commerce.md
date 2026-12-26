@@ -83,7 +83,7 @@ Requests for one checkout are taken one at a time, under a distributed lock (`ag
 | `Expired` | `canceled` | `expired` | It ran out of time. |
 | `AuthenticationRequired` | (not used) | `authentication_required` | The bank asks for 3-D Secure and the agent runs it itself. See [Delegated 3-D Secure](#delegated-3-d-secure-acp). |
 
-A checkout lasts **Checkout lifetime (hours)** (1 to 72, 6 by default) unless it is completed. The **Agent checkout expiry** background task runs every five minutes, expires the checkouts whose time ran out, and releases the stock they held. One platform may keep at most **Open checkouts per platform** (1,000 by default) open at once; one more gets `429`.
+A checkout lasts **Checkout lifetime (hours)** (1 to 72, 6 by default) unless it is completed. The **Agent checkout expiry** background job runs every five minutes, expires the checkouts whose time ran out, and releases the stock they held. One platform may keep at most **Open checkouts per platform** (1,000 by default) open at once; one more gets `429`.
 
 ## Endpoints
 
@@ -321,7 +321,7 @@ The platform's signing secret is made with **New secret** (`whsec_...`), shown o
 
 ### The store's signing keys
 
-`IMerchantSigningKeyService` gives the store's ES256 (P-256) keys from the shared signing keys (`CrestApps.OrchardCore.SigningKeys`, key set `AgenticCommerce.Merchant`): each key pair is a secret of Orchard Core **Secrets** (a `TextSecret` named `SigningKeys.AgenticCommerce.Merchant.{kid}` that holds the private JSON Web Key; Secrets has no elliptic curve key type), so the feature depends on Secrets. The first key is made when it is first needed. The **Signing key rotation** background task runs once a day and makes a new key when the current one is 90 days old. A retired key stays in the profile's `keys` for 7 days, so a platform can still verify what it signed, and its secret is removed after 28 days. The keys sign the UCP order webhooks, the AP2 merchant authorizations and the AP2 receipts.
+`IMerchantSigningKeyService` gives the store's ES256 (P-256) keys from the shared signing keys (`CrestApps.OrchardCore.SigningKeys`, key set `AgenticCommerce.Merchant`): each key pair is a secret of Orchard Core **Secrets** (a `TextSecret` named `SigningKeys.AgenticCommerce.Merchant.{kid}` that holds the private JSON Web Key; Secrets has no elliptic curve key type), so the feature depends on Secrets. The first key is made when it is first needed. The **Signing key rotation** background job runs once a day and makes a new key when the current one is 90 days old. A retired key stays in the profile's `keys` for 7 days, so a platform can still verify what it signed, and its secret is removed after 28 days. The keys sign the UCP order webhooks, the AP2 merchant authorizations and the AP2 receipts.
 
 A site that used Agentic Commerce before the keys moved to Secrets keeps its keys: before the shared signing keys make the store's first key, they import the keys of the old `MerchantSigningKeysDocument` (protected with the tenant's data protection keys) with their ids and dates, so the published keys stay the same, and the current key keeps signing and rotates when it would have. The old document is left in place.
 
@@ -719,7 +719,7 @@ A field without a value is left out of a JSON line and empty in a CSV cell. In C
 
 ### The SFTP push
 
-When **Push the full feed over SFTP every day** is on, `AgentFeedPushBackgroundTask` (daily at 02:30) has `AgentFeedSftpPusher` write the whole catalog to the SFTP folder in shards of at most 500,000 items, ordered by item id, with stable names (`products-00001.jsonl.gz`, `products-00002.jsonl.gz`, …) that each push overwrites. Shards a smaller catalog no longer needs, and files of the other format, are deleted. The push signs in with the password, the private key (OpenSSH or PEM, with its passphrase), or both, all stored protected with the tenant's data protection keys, and checks the server's SHA-256 host key fingerprint when one is entered. The result is kept in the `AgentFeedStatusDocument`.
+When **Push the full feed over SFTP every day** is on, `AgentFeedPushJob` (daily at 02:30) has `AgentFeedSftpPusher` write the whole catalog to the SFTP folder in shards of at most 500,000 items, ordered by item id, with stable names (`products-00001.jsonl.gz`, `products-00002.jsonl.gz`, …) that each push overwrites. Shards a smaller catalog no longer needs, and files of the other format, are deleted. The push signs in with the password, the private key (OpenSSH or PEM, with its passphrase), or both, all stored protected with the tenant's data protection keys, and checks the server's SHA-256 host key fingerprint when one is entered. The result is kept in the `AgentFeedStatusDocument`.
 
 ### ACP feed APIs
 

@@ -27,7 +27,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
@@ -74,7 +73,7 @@ public sealed class Startup : StartupBase
         services.TryAddScoped(provider => new Lazy<Microsoft.AspNetCore.Authorization.IAuthorizationService>(provider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>));
         services.AddNavigationProvider<StaffAdminMenu>();
         services.AddPersonalDataContributor<StaffPersonalDataContributor>();
-        services.AddSingleton<IBackgroundTask, StaffTerminationBackgroundTask>();
+        services.AddJob<StaffTerminationJob>(StaffTerminationJob.Name, StaffTerminationJob.Describe);
         services.AddSiteDisplayDriver<StaffSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(StaffSettingsDisplayDriver.GroupId, StaffPermissions.ManageStaff);
     }

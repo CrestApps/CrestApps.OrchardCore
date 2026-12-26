@@ -22,7 +22,7 @@ user_manual: user-manual/service-desk/index
 | --- | --- |
 | `CrestApps.OrchardCore.Tickets.Abstractions` | `TicketPart`, `TicketStatus`, `TicketPriority`, `TicketDesk`, `TicketView`, `TicketBoard`, `TicketBacklogDay`, the requests and results of the ticket service, `ITicketService`, `ITicketAccessService`, `ITicketBoardService`, `ITicketObserver`, `ITicketActionSource`, `ITicketReplyTemplateSource`, `TicketsPermissions` and `TicketsConstants` |
 | `CrestApps.OrchardCore.Tickets.Core` | `TicketIndex` and `TicketBacklogIndex`, `DefaultTicketService`, `DefaultTicketAccessService`, `DefaultTicketBoardService`, `TicketBoardColumns`, `TicketScopeFilter`, `TicketLifecycle`, the auto closer, the backlog recorder, the e-mail observer and template source, the team load source, the timeline, record and service-level timer access, and the API models (`TicketApiModel`, `TicketApiMessages`) |
-| `CrestApps.OrchardCore.Tickets` (module) | The pages, the display drivers, the background tasks, the workflow activities, the webhooks and audit trail, the data sets and reports, the API, the account tab, the personal data contributor, the AI tools, the migrations and the recipe and deployment steps |
+| `CrestApps.OrchardCore.Tickets` (module) | The pages, the display drivers, the background jobs, the workflow activities, the webhooks and audit trail, the data sets and reports, the API, the account tab, the personal data contributor, the AI tools, the migrations and the recipe and deployment steps |
 
 ## The Tickets pages
 
@@ -30,7 +30,7 @@ user_manual: user-manual/service-desk/index
 | --- | --- |
 | [Desks and settings records](tickets/desks-and-settings.md) | Desks and their settings, statuses and status categories, priorities and the priority matrix, saved views, **Settings** → **Service Desk** |
 | [Ticket types and categories](tickets/ticket-types-and-categories.md) | Ticket types and `TicketPartSettings`, the New ticket page, the Details card, categories and the questions that follow them |
-| [Assignment and life cycle](tickets/assignment-and-life-cycle.md) | The ticket service, assignment and availability, the background tasks, planning values, presence, problems and incidents |
+| [Assignment and life cycle](tickets/assignment-and-life-cycle.md) | The ticket service, assignment and availability, the background jobs, planning values, presence, problems and incidents |
 | [Permissions](tickets/permissions.md) | Desk permissions and view scopes, the other permissions, `TicketScopeFilter` |
 | [Boards](tickets/boards.md) | Boards, columns, moves, pins and their permissions |
 | [Protected information](tickets/protected-information.md) | Encrypted secrets on a ticket, showing them, requesters and life cycle |

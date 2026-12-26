@@ -33,5 +33,6 @@ using OrchardCore.Modules.Manifest;
     [
         WorkOrdersConstants.Features.WorkOrders,
         AgreementsConstants.Features.Agreements,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

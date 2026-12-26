@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     [
         LearningConstants.Features.Learning,
         SchedulingConstants.Features.Scheduling,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

@@ -32,6 +32,7 @@ using OrchardCore.Modules.Manifest;
     [
         ProgramsConstants.Features.Paths,
         UsersConstants.Feature.Audiences,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

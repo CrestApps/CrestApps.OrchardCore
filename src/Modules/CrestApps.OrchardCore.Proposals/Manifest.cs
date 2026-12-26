@@ -24,5 +24,6 @@ using OrchardCore.Modules.Manifest;
         InvoicingConstants.Features.Estimates,
         SignaturesConstants.Features.Signatures,
         WaiversConstants.Features.SigningLinks,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

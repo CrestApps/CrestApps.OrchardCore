@@ -50,7 +50,7 @@ An **automatic** activity load creates activities that an **AI profile** works b
 5. Set the AI options (below), the record filters, and **Save**. For a lead type you can also let the AI convert the leads it qualifies; see [Let the AI convert leads](leads-accounts-opportunities.md#let-the-ai-convert-leads).
 6. Choose **Actions** → **Load activities**.
 
-A background task picks up due automated activities every five minutes and sends the opening message. Replies are answered by the AI after the reply delay. Each time the task starts a text or a call, it checks the contact's opt-out first. A workflow that starts the conversation with the **Place Call or Send Message** task begins it at once and runs none of these checks; see [Workflows](workflows.md).
+A background job picks up due automated activities every five minutes and sends the opening message. Replies are answered by the AI after the reply delay. Each time the task starts a text or a call, it checks the contact's opt-out first. A workflow that starts the conversation with the **Place Call or Send Message** task begins it at once and runs none of these checks; see [Workflows](workflows.md).
 
 While the conversation runs:
 
@@ -70,7 +70,7 @@ An outbound subject shows only the **Live agent handoff** card (**Allow the AI t
 
 ### When the call starts and what is checked
 
-The background task runs every five minutes, so the first call can start up to five minutes after the load. Each time it starts an activity it checks, in this order, that the number is not known to be out of service (the activity is *Cancelled*), that the contact has not asked not to be reached on the channel, and then the screeners the site has: the do-not-call lists, which need the **Contact Center Outbound Dialer** feature, and a calling window, which is checked only when your administrator has turned it on for automated calls. The first reason that refuses a call is written to the activity's notes, and the activity is *Cancelled*.
+The background job runs every five minutes, so the first call can start up to five minutes after the load. Each time it starts an activity it checks, in this order, that the number is not known to be out of service (the activity is *Cancelled*), that the contact has not asked not to be reached on the channel, and then the screeners the site has: the do-not-call lists, which need the **Contact Center Outbound Dialer** feature, and a calling window, which is checked only when your administrator has turned it on for automated calls. The first reason that refuses a call is written to the activity's notes, and the activity is *Cancelled*.
 
 ### Before and after the call
 

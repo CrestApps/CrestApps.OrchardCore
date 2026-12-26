@@ -5,12 +5,14 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Deployments;
 using CrestApps.OrchardCore.Agreements.Drivers;
 using CrestApps.OrchardCore.Agreements.Migrations;
+using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Navigation;
 using CrestApps.OrchardCore.Agreements.Recipes;
-using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ContentTransfer;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
@@ -18,12 +20,12 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Jobs;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -78,8 +80,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Agreement, AgreementHoursDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementsBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementNoticesBackgroundTask>());
+        services.AddJob<AgreementsJob>(AgreementsJob.Name, AgreementsJob.Describe);
+        services.AddJob<AgreementNoticesJob>(AgreementNoticesJob.Name, AgreementNoticesJob.Describe);
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
 
         services.AddRecipeExecutionStep<AgreementsRecipeStep>();
@@ -169,32 +171,59 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
 /// Keeps agreements current: renews or expires the ones past their end, closes their periods that ended, and tells when
 /// one is about to end or passes 80% and 100% of its hours.
 /// </summary>
-[BackgroundTask(
-    Title = "Agreements",
-    Schedule = "10 * * * *",
-    Description = "Renews or expires agreements past their end, closes their periods that ended, and tells when one is about to end or passes 80% and 100% of its hours.",
-    LockTimeout = 1_000,
-    LockExpiration = 900_000)]
-public sealed class AgreementsBackgroundTask : IBackgroundTask
+public sealed class AgreementsJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "Agreements";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<AgreementsJob>("Agreements");
+        job.Description = LocalizationSource.Create<AgreementsJob>("Renews or expires agreements past their end, closes their periods that ended, and tells when one is about to end or passes 80% and 100% of its hours.");
+        job.Schedule = "10 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementLifecycle>().RunAsync(cancellationToken);
 }
 
 /// <summary>
 /// Every two minutes: tells the features that listen to agreements what they couldn't be told at the time.
 /// </summary>
-[BackgroundTask(
-    Title = "Agreement notices",
-    Schedule = "*/2 * * * *",
-    Description = "Tells the features that follow agreements about changes they couldn't be told of at the time.",
-    LockTimeout = 3_000,
-    LockExpiration = 600_000)]
-internal sealed class AgreementNoticesBackgroundTask : IBackgroundTask
+internal sealed class AgreementNoticesJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "AgreementNotices";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<AgreementNoticesJob>("Agreement notices");
+        job.Description = LocalizationSource.Create<AgreementNoticesJob>("Tells the features that follow agreements about changes they couldn't be told of at the time.");
+        job.Schedule = "*/2 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementNotices>().TellDueAsync(cancellationToken);
 }
 

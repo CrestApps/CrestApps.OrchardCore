@@ -7,10 +7,10 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI.Access;
-using CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Handlers;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Indexes;
+using CrestApps.OrchardCore.Workforce.ContactCenter.Jobs;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Migrations;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Navigation;
@@ -28,7 +28,6 @@ using CrestApps.OrchardCore.Workforce.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -99,8 +98,8 @@ public sealed class AdherenceStartup : StartupBase
         services.AddDisplayDriver<AdherenceRuleSetEditViewModel, AdherenceRuleSetEditDisplayDriver>();
         services.AddDisplayDriver<AdherenceExceptionEditViewModel, AdherenceExceptionEditDisplayDriver>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceAlertsBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceHistoryBackgroundTask>());
+        services.AddJob<AdherenceAlertsJob>(AdherenceAlertsJob.Name, AdherenceAlertsJob.Describe);
+        services.AddJob<AdherenceHistoryJob>(AdherenceHistoryJob.Name, AdherenceHistoryJob.Describe);
         services.AddNavigationProvider<AdherenceAdminMenu>();
     }
 }

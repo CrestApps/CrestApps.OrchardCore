@@ -172,7 +172,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
         }
     }
 
-    // Written down before anything else changes, so that a crash after it is finished by the background task.
+    // Written down before anything else changes, so that a crash after it is finished by the background job.
     private Task<ProposalConversionResult> NoteClosingAsync(string estimateId, string reason, string userId, CancellationToken cancellationToken)
         => ChangeAsync(estimateId, async (services, estimate) =>
         {
@@ -308,7 +308,7 @@ internal sealed class ProposalConversionService : IProposalConversionService
     private sealed record Begun(ProposalConversionResult Result, AssentEvidence Signature, bool MustGoOn);
 
     // Notes that the proposal is being converted, and when to try again, before anything is made: a crash after this is
-    // picked up by the background task.
+    // picked up by the background job.
     private Task<Begun> BeginAsync(string estimateId, CancellationToken cancellationToken)
         => ChangeAsync(estimateId, async (services, estimate) =>
         {

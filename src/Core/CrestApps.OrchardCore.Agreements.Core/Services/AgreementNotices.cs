@@ -144,7 +144,7 @@ internal sealed class AgreementNotices
 
     private string[] TakePending()
     {
-        // After an import of many agreements, the rest waits for the background task.
+        // After an import of many agreements, the rest waits for the background job.
         var ids = _pending.Take(BatchSize).ToArray();
         _pending.Clear();
         _saved.Clear();
@@ -163,7 +163,7 @@ internal sealed class AgreementNotices
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // The change is saved; what it tells of waits for the background task.
+            // The change is saved; what it tells of waits for the background job.
             _logger.LogError(exception, "The agreement notice {NoticeId} couldn't be told and waits.", id);
         }
     }

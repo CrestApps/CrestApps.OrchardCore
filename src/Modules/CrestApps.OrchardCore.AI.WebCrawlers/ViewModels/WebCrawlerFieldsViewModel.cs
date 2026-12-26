@@ -24,7 +24,7 @@ public class WebCrawlerFieldsViewModel
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets how often, in minutes, the background task re-crawls this site. Empty uses the default.
+    /// Gets or sets how often, in minutes, the background job re-crawls this site. Empty uses the default.
     /// </summary>
     public int? ReindexIntervalMinutes { get; set; }
 

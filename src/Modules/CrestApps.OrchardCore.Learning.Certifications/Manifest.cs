@@ -20,6 +20,7 @@ using OrchardCore.Modules.Manifest;
     [
         LearningConstants.Features.Learning,
         SkillsConstants.Features.IssuedCertificates,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

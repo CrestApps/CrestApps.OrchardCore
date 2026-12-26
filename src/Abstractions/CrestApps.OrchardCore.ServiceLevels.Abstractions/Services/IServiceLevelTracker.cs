@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.ServiceLevels.Services;
 
 /// <summary>
 /// Keeps the service level timers of records. The module that owns a record tells the tracker what happens to it
-/// (created, waiting, answered, resolved); the tracker counts the time on the policy's hours, and a background task
+/// (created, waiting, answered, resolved); the tracker counts the time on the policy's hours, and a background job
 /// raises the warning and the breach through the registered <see cref="IServiceLevelObserver"/>s.
 /// </summary>
 /// <remarks>

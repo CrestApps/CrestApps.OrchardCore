@@ -3,7 +3,7 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
-<p class="hint">@T["The audit opens each published page as a crawler does and scores it for search engines and AI answers. See the results under Content › SEO. The 'SEO page audits' background task audits pages never audited and audits older than the interval below; disable that task to stop the audits."]</p>
+<p class="hint">@T["The audit opens each published page as a crawler does and scores it for search engines and AI answers. See the results under Content › SEO. The 'SEO page audits' background job audits pages never audited and audits older than the interval below; disable that task to stop the audits."]</p>
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
@@ -27,7 +27,7 @@
     <label asp-for="PagesPerRun" class="ocat-label">@T["Pages per run"]</label>
     <div class="ocat-end">
         <input asp-for="PagesPerRun" type="number" min="1" max="200" class="form-control" />
-        <span class="hint">@T["The background task runs every five minutes and audits at most this many pages each time."]</span>
+        <span class="hint">@T["The background job runs every five minutes and audits at most this many pages each time."]</span>
     </div>
 </div>
 

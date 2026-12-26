@@ -125,7 +125,7 @@ When the account is verified, all of it goes on, and the payer signs nothing. Wh
 
 Waiting is only right while nothing is known against the account. A module that learns that a number no longer works, such as [Plaid](plaid.md#webhooks) after the account holder took back its access, sets the account to **Failed**, never to **Unverified**.
 
-Two things are looked after every hour by the **Bank account checks** background task:
+Two things are looked after every hour by the **Bank account checks** background job:
 
 - A payment method whose account changed while **Pay by Bank Account** was off is brought in line with it. When the account got other numbers, that includes a new ID, so what the payer signed for the old numbers no longer counts and a new authorization is found.
 - A debit whose account got no further in its check for a week is recorded as a payment issue, once for each debit. A scheduled charge that waits for a suspended payment method has [its own](transactions.md).

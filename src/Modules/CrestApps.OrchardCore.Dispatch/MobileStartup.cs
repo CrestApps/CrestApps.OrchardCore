@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
@@ -41,7 +40,7 @@ public sealed class MobileStartup : StartupBase
         services.AddScoped<IFieldFileStore, MediaFieldFileStore>();
         services.AddScoped<IMyWorkLinkProvider, FieldLinkProvider>();
         services.Configure<MyWorkOfflineOptions>(options => options.Pages.Add("~/Admin/my-work/field"));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, FieldRetentionBackgroundTask>());
+        services.AddJob<FieldRetentionJob>(FieldRetentionJob.Name, FieldRetentionJob.Describe);
     }
 
     /// <inheritdoc/>

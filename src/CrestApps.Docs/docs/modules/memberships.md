@@ -51,7 +51,7 @@ This video shows the Membership part and the Memberships list:
 - **`EndAsync`** revokes the membership's role grants, for the buyer and every person on it who is a user. A person leaves a role only when the membership put them in it and nothing else, such as another membership or a subscription, still grants it. Their security stamp is then updated, so a sign-in that still carries the role is checked again.
 
 Roles go through `IRoleGrantService` (`CrestApps.OrchardCore.Users.Abstractions`, registered with `services.AddRoleGrants()` from `CrestApps.OrchardCore.Users.Core`), which records each grant on the user by source (`Membership`) and source ID (the membership). `MembershipRoleGrantSource` reports the grants of memberships made before grants were recorded, the first time the service touches a member, so their roles are kept and removed as before.
-- **`ExpireAsync`** ends memberships past their end date. `MembershipsBackgroundTask` calls it, and `RemindAsync`, hourly.
+- **`ExpireAsync`** ends memberships past their end date. `MembershipsJob` calls it, and `RemindAsync`, hourly.
 
 `MembershipOrderEventHandler` derives from `OrderLineGrantHandlerBase<MembershipPart>` (Orders.Core), which reads each line's roles and length from the product version the order bought, and does the following on each order event:
 

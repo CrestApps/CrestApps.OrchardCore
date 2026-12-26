@@ -28,6 +28,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Roles,
         UsersConstants.Feature.Area,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -51,6 +52,7 @@ using OrchardCore.Modules.Manifest;
     [
         LearningConstants.Features.Learning,
         UsersConstants.Feature.Cohorts,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -32,6 +32,7 @@ using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Drivers;
 using CrestApps.OrchardCore.AI.Endpoints;
 using CrestApps.OrchardCore.AI.Endpoints.Api;
+using CrestApps.OrchardCore.AI.Filters;
 using CrestApps.OrchardCore.AI.Handlers;
 using CrestApps.OrchardCore.AI.Migrations;
 using CrestApps.OrchardCore.AI.Prompting;
@@ -47,12 +48,11 @@ using CrestApps.OrchardCore.AI.Workflows.Flows;
 using CrestApps.OrchardCore.AI.Workflows.Models;
 using CrestApps.OrchardCore.AI.Workflows.Services;
 using CrestApps.OrchardCore.AI.Workflows.Tools;
-using CrestApps.OrchardCore.AI.Filters;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Migrations;
-using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Webhooks.Core;
 using Fluid;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
@@ -486,13 +486,13 @@ public sealed class ChatCoreStartup : StartupBase
         // Closing a session, after inactivity or as soon as its call ends.
         services.AddScoped<AIChatSessionCloser>();
         services.AddScoped<IAIChatSessionCloser>(sp => sp.GetRequiredService<AIChatSessionCloser>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AIChatSessionCloseBackgroundTask>());
+        services.AddJob<AIChatSessionCloseJob>(AIChatSessionCloseJob.Name, AIChatSessionCloseJob.Describe);
 
         // Privacy: redacting or stripping ended conversations, and deleting those past the profile's retention.
         services.AddCoreAIConversationPrivacy();
         services.AddScoped<IAIConversationPrivacyHandler, AIConversationEvaluationPrivacyHandler>();
         services.AddScoped<IAIConversationPrivacyHandler, AISiteNamePrivacyHandler>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AIConversationPrivacyBackgroundTask>());
+        services.AddJob<AIConversationPrivacyJob>(AIConversationPrivacyJob.Name, AIConversationPrivacyJob.Describe);
 
         services.AddDisplayDriver<AIProfile, AIProfileResponseHandlerDisplayDriver>();
 

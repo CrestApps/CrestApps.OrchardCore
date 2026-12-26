@@ -1,5 +1,3 @@
-using OrchardCore.Localization;
-using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Dispatch.Controllers;
 using CrestApps.OrchardCore.Dispatch.Core.Indexes;
@@ -12,16 +10,17 @@ using CrestApps.OrchardCore.Dispatch.ViewModels;
 using CrestApps.OrchardCore.Dispatch.Workflows;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Scheduling;
+using CrestApps.OrchardCore.Staff;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.ResourceManagement;
@@ -64,8 +63,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<Geo.Services.ITerritoryMemberSource, TeamTerritoryMemberSource>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, DispatchResourceConfiguration>();
         services.AddScoped<Core.Services.IDispatchSiteInfo, Integrations.SiteDispatchSiteInfo>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, Integrations.VisitRiskBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, Integrations.VisitReminderBackgroundTask>());
+        services.AddJob<Integrations.VisitRiskJob>(Integrations.VisitRiskJob.Name, Integrations.VisitRiskJob.Describe);
+        services.AddJob<Integrations.VisitReminderJob>(Integrations.VisitReminderJob.Name, Integrations.VisitReminderJob.Describe);
     }
 }
 

@@ -38,7 +38,7 @@ public static class WebhookServiceCollectionExtensions
 
     /// <summary>
     /// Registers outbound webhooks: the subscription and delivery stores, the event catalog, the publisher and the
-    /// outbox dispatcher. The Webhooks feature calls it; it adds the schema, the background task and the admin.
+    /// outbox dispatcher. The Webhooks feature calls it; it adds the schema, the background job and the admin.
     /// </summary>
     /// <param name="services">The tenant service collection.</param>
     /// <returns>The service collection.</returns>

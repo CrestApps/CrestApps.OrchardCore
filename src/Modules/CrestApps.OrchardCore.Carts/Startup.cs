@@ -5,9 +5,9 @@ using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Carts.Drivers;
 using CrestApps.OrchardCore.Carts.Handlers;
+using CrestApps.OrchardCore.Carts.Jobs;
 using CrestApps.OrchardCore.Carts.Migrations;
 using CrestApps.OrchardCore.Carts.Services;
-using CrestApps.OrchardCore.Carts.Tasks;
 using CrestApps.OrchardCore.Carts.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
@@ -17,13 +17,12 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
+using OrchardCore.Admin.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.Admin.Models;
 using OrchardCore.Modules;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Users.Events;
@@ -44,7 +43,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<ExpiredCartCleaner>();
-        services.AddSingleton<IBackgroundTask, ExpiredCartsBackgroundTask>();
+        services.AddJob<ExpiredCartsJob>(ExpiredCartsJob.Name, ExpiredCartsJob.Describe);
         services.AddScoped<ILoginFormEvent, CartLoginFormEvent>();
 
         services.AddContentPart<ProductPart>()

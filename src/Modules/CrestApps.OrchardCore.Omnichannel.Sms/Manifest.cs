@@ -26,5 +26,6 @@ using OrchardCore.Modules.Manifest;
         // Every SMS webhook commits an inbound text to the durable provider webhook inbox before it is answered, so the
         // text survives a restart and a redelivery is absorbed on any node.
         WebhooksConstants.Feature.ProviderInbox,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

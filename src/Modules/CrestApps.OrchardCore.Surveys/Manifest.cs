@@ -20,6 +20,7 @@ using OrchardCore.Modules.Manifest;
     [
         OrchardCoreFeatureIds.Users,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -33,6 +34,7 @@ using OrchardCore.Modules.Manifest;
         SurveysConstants.Features.Surveys,
         OrchardCoreFeatureIds.Notifications,
         OutreachConstants.Feature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

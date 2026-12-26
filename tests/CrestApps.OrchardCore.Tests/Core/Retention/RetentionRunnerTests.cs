@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Retention;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.YesSql.Core.Retention;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.BackgroundTasks;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Core.Retention;
@@ -55,7 +55,7 @@ public sealed class RetentionRunnerTests
     }
 
     [Fact]
-    public void AddRetentionPolicy_RegistersTheRetentionTaskOnce()
+    public void AddRetentionPolicy_RegistersTheRetentionJobOnce()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -66,7 +66,7 @@ public sealed class RetentionRunnerTests
 
         // Assert
         Assert.Equal(2, services.Count(descriptor => descriptor.ServiceType == typeof(IRetentionPolicy)));
-        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IBackgroundTask) && descriptor.ImplementationType == typeof(RetentionBackgroundTask));
+        Assert.Single(services.GetJobs(), job => job.JobType == typeof(RetentionJob));
     }
 
     private class FakePolicy : IRetentionPolicy

@@ -1,5 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Core.Services;
@@ -13,11 +15,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -107,7 +110,7 @@ public sealed class EFilingStartup : StartupBase
             .AddIndexProvider<EFileSubmissionIndexProvider>();
         services.AddDisplayDriver<TaxReturn, TaxReturnEFilingDisplayDriver>();
         services.AddDisplayDriver<EFileSubmissionRequest, EFileSubmissionRequestDisplayDriver>();
-        services.AddSingleton<IBackgroundTask, EFileAcknowledgementBackgroundTask>();
+        services.AddJob<EFileAcknowledgementJob>(EFileAcknowledgementJob.Name, EFileAcknowledgementJob.Describe);
     }
 }
 
@@ -154,17 +157,32 @@ public sealed class EFilingRecipesSchemaStartup : StartupBase
 /// Every 15 minutes: asks the filing channels that are not manual for the agency's answers to the submissions waiting
 /// for one, and marks the accepted documents as filed.
 /// </summary>
-[BackgroundTask(
-    Title = "Tax e-filing acknowledgements",
-    Schedule = "*/15 * * * *",
-    Description = "Asks the filing channels for the agency's answers to the tax returns filed electronically.",
-    LockTimeout = 3_000,
-    LockExpiration = 600_000)]
-internal sealed class EFileAcknowledgementBackgroundTask : IBackgroundTask
+internal sealed class EFileAcknowledgementJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "EFileAcknowledgement";
+
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
     private const int BatchSize = 50;
 
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<EFileAcknowledgementJob>("Tax e-filing acknowledgements");
+        job.Description = LocalizationSource.Create<EFileAcknowledgementJob>("Asks the filing channels for the agency's answers to the tax returns filed electronically.");
+        job.Schedule = "*/15 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var submissions = serviceProvider.GetRequiredService<IEFileSubmissionManager>();
         var eFiling = serviceProvider.GetRequiredService<IEFilingService>();

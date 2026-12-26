@@ -1677,7 +1677,7 @@ Maps are created, changed and deleted on the Time Zones page.
 | `listPhoneNumberVerifications` | Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. |
 | `retryPhoneNumberVerifications` | Re-queues phone verifications for the given content item ids, or for all failed ones, for the enabled lookup provider. Asks for approval. |
 
-Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone number revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
+Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone number revalidation** background job at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
 
@@ -1791,7 +1791,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 | --- | --- |
 | `getStaffMember` | Returns one staff member's record with their id, found by id, employee number or name: employment details, manager, direct reports, team memberships, capabilities, linked user, employment history, date of birth and pay (pay basis, currency, hourly rates and salaries with the dates they start, annual salary, hourly cost and commission rate). |
 | `saveStaffMember` | Creates a staff member or updates one: job title, employment type, status (Active, OnLeave or Suspended), dates, manager, time zone, locations, contracted hours, capabilities and team memberships; can link a user account once. It refuses the Terminated status and a last working day (that is `terminateStaffMember`); it can cancel a planned last working day with an empty `terminationDate`. |
-| `terminateStaffMember` | Ends a staff member's employment. It needs the staff member's id, or an exact e-mail address or employee number that matches one person; a name only lists who matches, with their ids, and changes nothing. Without a last working day, or with one already past, the person is terminated now and the other modules offboard them as when the staff editor sets the status to Terminated: published shifts after their last day come off the schedule, visits not started go back to the dispatch board, the Contact Center signs them out and their phone extension is freed. A last working day still to come is only recorded; the **Staff upkeep** background task terminates the person once it has passed. Asks for approval. |
+| `terminateStaffMember` | Ends a staff member's employment. It needs the staff member's id, or an exact e-mail address or employee number that matches one person; a name only lists who matches, with their ids, and changes nothing. Without a last working day, or with one already past, the person is terminated now and the other modules offboard them as when the staff editor sets the status to Terminated: published shifts after their last day come off the schedule, visits not started go back to the dispatch board, the Contact Center signs them out and their phone extension is freed. A last working day still to come is only recorded; the **Staff upkeep** background job terminates the person once it has passed. Asks for approval. |
 | `deleteStaffMember` | Deletes a staff record. It is refused while people still report to them; to keep their history, end their employment with `terminateStaffMember` instead. Asks for approval. |
 | `listStaffCapabilities` | Lists the kinds of work staff can be given, built-in and custom, with whether each is enabled. |
 | `saveStaffCapability` | Creates a custom capability or changes the display name, description, position and enabled flag of any capability. |
@@ -1996,13 +1996,13 @@ Each request is returned with:
 
 The order's address, email and phone are never returned. For the carrier and tracking of the shipment, use `getOrderFulfillment` (Shipping).
 
-`sendOrderToFulfillmentPartners` does what the order's **Send** button and the list's **Send again** button do, but it does not call the partner itself. It queues the work: it records a request for each connected partner that has none, and makes due now every request that is waiting, needs attention or had nothing to send. The **Send orders to fulfillment partners** background task then sends the due requests within about a minute, so a chat never waits on a partner. The answer says the order is queued, not sent, and to check the outcome with `listFulfillmentRequests`. Background tasks must be running on the site, as they must for automatic sending.
+`sendOrderToFulfillmentPartners` does what the order's **Send** button and the list's **Send again** button do, but it does not call the partner itself. It queues the work: it records a request for each connected partner that has none, and makes due now every request that is waiting, needs attention or had nothing to send. The **Send orders to fulfillment partners** background job then sends the due requests within about a minute, so a chat never waits on a partner. The answer says the order is queued, not sent, and to check the outcome with `listFulfillmentRequests`. Background jobs must be running on the site, as they must for automatic sending.
 
 The tool:
 
 - refuses an order that is not paid, also when it is given one request (stricter than the list page's **Send again**);
 - leaves alone requests that were sent or are being sent;
-- works under the order's lock, so it never queues while another person or the background task is sending the order;
+- works under the order's lock, so it never queues while another person or the background job is sending the order;
 - queues a request the partner may already have (the partner did not answer clearly, or sending was interrupted) only with `checkedWithPartner: true`. The page asks the person to confirm in that case. The model passes the flag only after the user says they checked the partner's dashboard and the partner does not have the order.
 
 It asks for approval because the order leaves the site: the partner makes, ships and bills it.
@@ -2188,7 +2188,7 @@ The tools act through the agreement's lifecycle service with the caller recorded
 | `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, and whether each can be retried or marked created. |
 | `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). |
 
-A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
+A retry resets the job and queues it: the Tenant Provisioning background job, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
 
 ### Installment plan tools
 
@@ -2554,7 +2554,7 @@ AI calls are not scoped: with the permission, every live AI call can be listed a
 | Function | Description |
 | --- | --- |
 | `getIntervalStatisticsStatus` | Returns the days of the last 30 computed and final, today's totals so far, the last run and whether a rebuild is running or stalled. |
-| `rebuildIntervalStatistics` | Queues a range of days to be computed again by the background task, a few days every five minutes; the result says it was queued, not run. |
+| `rebuildIntervalStatistics` | Queues a range of days to be computed again by the background job, a few days every five minutes; the result says it was queued, not run. |
 
 ### Contact Center health tool
 

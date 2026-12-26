@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.AI;
 /// Re-queues phone number verifications as the queue page's Retry, Retry selected and Retry all failed actions do,
 /// through the same records service, and refuses when no provider is enabled. The page also verifies the records at the
 /// end of its request; a chat call would wait for every billable lookup there, so the tool leaves them to the Phone
-/// Number Revalidation background task, which picks re-queued records up at its next run with the configured delay.
+/// Number Revalidation background job, which picks re-queued records up at its next run with the configured delay.
 /// </summary>
 internal sealed class RetryPhoneNumberVerificationsTool : PhoneNumberVerificationsAIToolBase
 {
@@ -114,7 +114,7 @@ internal sealed class RetryPhoneNumberVerificationsTool : PhoneNumberVerificatio
             cappedAt = allFailed && ids.Count >= PhoneNumberVerificationRecordsService.MaxRetryAllFailedRecords ? PhoneNumberVerificationRecordsService.MaxRetryAllFailedRecords : (int?)null,
             message = requeued.Count == 0
                 ? "Nothing was queued: none of the ids is a record with phone number verification. Use listPhoneNumberVerifications for the ids."
-                : $"{requeued.Count} record(s) were marked pending with their failure counts cleared. The Phone Number Revalidation background task verifies them with the enabled provider at its next run (every five minutes), one billable lookup each, with the configured delay between requests. Check the results with listPhoneNumberVerifications.",
+                : $"{requeued.Count} record(s) were marked pending with their failure counts cleared. The Phone Number Revalidation background job verifies them with the enabled provider at its next run (every five minutes), one billable lookup each, with the configured delay between requests. Check the results with listPhoneNumberVerifications.",
         });
     }
 }

@@ -15,12 +15,13 @@ using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Drivers;
 using CrestApps.OrchardCore.Subscriptions.Endpoints;
+using CrestApps.OrchardCore.Subscriptions.Jobs;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Navigation;
 using CrestApps.OrchardCore.Subscriptions.Reports;
 using CrestApps.OrchardCore.Subscriptions.Services;
-using CrestApps.OrchardCore.Subscriptions.Tasks;
+using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using CrestApps.OrchardCore.Subscriptions.Workflows.Drivers;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -30,22 +31,20 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.ContentTypes.Events;
-using OrchardCore.Localization;
-using OrchardCore.Navigation;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentTypes.Editors;
+using OrchardCore.ContentTypes.Events;
 using OrchardCore.Data;
 using OrchardCore.Data.Documents;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Workflows.Helpers;
-using CrestApps.OrchardCore.Subscriptions.ViewModels;
 
 namespace CrestApps.OrchardCore.Subscriptions;
 
@@ -117,7 +116,7 @@ public sealed class Startup : StartupBase
         // A cancellation that never reaches the gateway keeps billing the customer, so this is registered
         // wherever agreements are, not only where a gateway happens to be configured.
         services.AddScoped<ISubscriptionLifecycleHandler, GatewayBillingSubscriptionLifecycleHandler>();
-        services.AddSingleton<IBackgroundTask, SubscriptionLifecycleBackgroundTask>();
+        services.AddJob<SubscriptionLifecycleJob>(SubscriptionLifecycleJob.Name, SubscriptionLifecycleJob.Describe);
 
         // The gateway is authoritative for a recurring agreement, so its notifications are what keep the
         // local record honest about renewals, failures, and cancellations made outside this application.
@@ -256,7 +255,7 @@ public sealed class TenantProvisioningStartup : StartupBase
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
 
-        services.AddSingleton<IBackgroundTask, TenantProvisioningBackgroundTask>();
+        services.AddJob<ProvisionTenantsJob>(ProvisionTenantsJob.Name, ProvisionTenantsJob.Describe);
         services.AddNavigationProvider<TenantProvisioningAdminMenu>();
 
         // The rows of the site provisioning list and of the customer's own sites.
@@ -330,7 +329,7 @@ public sealed class InstallmentPlansStartup : StartupBase
         // Lets a role that holds only the installment plans permission open Settings > Installment Plans.
         services.AddSiteSettingsPermission(SubscriptionConstants.InstallmentPlans.SettingsGroupId, SubscriptionPermissions.ManageInstallmentPlans);
 
-        services.AddSingleton<IBackgroundTask, InstallmentPlanBackgroundTask>();
+        services.AddJob<InstallmentPlanJob>(InstallmentPlanJob.Name, InstallmentPlanJob.Describe);
     }
 
     /// <inheritdoc/>

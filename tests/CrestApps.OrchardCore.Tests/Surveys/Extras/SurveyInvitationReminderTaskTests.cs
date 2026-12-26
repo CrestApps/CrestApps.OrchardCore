@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Surveys.Core.Invitations;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -37,7 +38,7 @@ public sealed class SurveyInvitationReminderTaskTests
         harness.Clock.UtcNow = RuntimeTestHarness.Now.AddDays(2);
         await harness.RunInShellAsync(async services =>
         {
-            await new SurveyInvitationReminderBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+            await new SurveyInvitationReminderJob().RunAsync(services, TestContext.Current.CancellationToken);
 
             return true;
         });
@@ -73,7 +74,7 @@ public sealed class SurveyInvitationReminderTaskTests
         // Act
         await harness.RunInShellAsync(async services =>
         {
-            await new SurveyInvitationReminderBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+            await new SurveyInvitationReminderJob().RunAsync(services, TestContext.Current.CancellationToken);
 
             return true;
         });

@@ -15,7 +15,6 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -32,7 +31,7 @@ using OrchardCore.Workflows.Helpers;
 namespace CrestApps.OrchardCore.FollowUps;
 
 /// <summary>
-/// Registers the follow-ups queue and its background task, the settings, the list, the timeline, the permissions, how long
+/// Registers the follow-ups queue and its background job, the settings, the list, the timeline, the permissions, how long
 /// ended follow-ups are kept and what a personal data request finds in them.
 /// </summary>
 public sealed class Startup : StartupBase
@@ -58,7 +57,7 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(FollowUpsConstants.SettingsGroupId, FollowUpsPermissions.ManageFollowUpSettings);
         services.AddDisplayDriver<FollowUp, FollowUpDisplayDriver>();
         services.AddNavigationProvider<FollowUpsAdminMenu>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, FollowUpBackgroundTask>());
+        services.AddJob<FollowUpJob>(FollowUpJob.Name, FollowUpJob.Describe);
     }
 }
 

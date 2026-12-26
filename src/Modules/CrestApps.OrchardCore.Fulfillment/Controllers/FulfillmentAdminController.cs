@@ -254,7 +254,7 @@ public sealed class FulfillmentAdminController : Controller
 
         if (result.TakenByAnotherWorker)
         {
-            await _notifier.InformationAsync(H["{0}: someone else, or the background task, is sending it right now. Refresh in a moment.", partner]);
+            await _notifier.InformationAsync(H["{0}: someone else, or the background job, is sending it right now. Refresh in a moment.", partner]);
 
             return;
         }

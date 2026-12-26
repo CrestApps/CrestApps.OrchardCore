@@ -22,7 +22,7 @@ public sealed class PortalStartup : StartupBase
         services.AddScoped<TicketPortalAccess>();
         services.AddScoped<ITicketRequesterLinks, TicketPortalLinks>();
         services.AddNavigationProvider<TicketsAccountMenu>();
-        services.AddSingleton<IBackgroundTask, BackgroundTasks.TicketRatingRequestBackgroundTask>();
+        services.AddJob<Jobs.TicketRatingRequestJob>(Jobs.TicketRatingRequestJob.Name, Jobs.TicketRatingRequestJob.Describe);
         services.AddScoped<IShapePlacementProvider, TicketCustomerPlacementProvider>();
         services.AddScoped<IContentPartFieldDefinitionDisplayDriver, TicketFieldCustomerSettingsDisplayDriver>();
     }

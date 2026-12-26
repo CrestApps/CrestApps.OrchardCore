@@ -11,7 +11,7 @@ public sealed class LeasedWorkRunnerOptions<T>
     where T : CatalogItem, ILeasedWorkItem
 {
     /// <summary>
-    /// Gets or sets how many items one run takes at most, so a long backlog never holds the background task.
+    /// Gets or sets how many items one run takes at most, so a long backlog never holds the background job.
     /// </summary>
     public int MaxPerRun { get; set; } = 200;
 

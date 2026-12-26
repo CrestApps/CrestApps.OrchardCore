@@ -24,5 +24,6 @@ using OrchardCore.Modules.Manifest;
         WebhooksConstants.Feature.ProviderInbox,
         ConsentConstants.Features.Consent,
         OrchardCoreFeatureIds.Email,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

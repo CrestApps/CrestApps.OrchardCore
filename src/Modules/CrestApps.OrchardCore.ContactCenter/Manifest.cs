@@ -24,6 +24,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         OmnichannelConstants.Features.Activities,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -91,6 +92,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ContactCenterConstants.Feature.Queues,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -195,6 +197,7 @@ using OrchardCore.Modules.Manifest;
     [
         ContactCenterConstants.Feature.Voice,
         ContactCenterConstants.Feature.RecordingCore,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

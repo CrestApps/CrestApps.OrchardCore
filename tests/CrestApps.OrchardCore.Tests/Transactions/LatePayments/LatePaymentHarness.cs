@@ -4,12 +4,13 @@ using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Jobs;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -344,7 +345,7 @@ internal sealed class LatePaymentHarness
     /// What the task that runs every five minutes does for payments and checkouts nobody finished.
     /// </summary>
     public Task SweepAsync()
-        => new CheckoutReconciliationBackgroundTask(Clock).DoWorkAsync(_services, TestContext.Current.CancellationToken);
+        => new CheckoutReconciliationJob(Clock).RunAsync(_services, TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Counts the entries of a type on the transaction's timeline.

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
@@ -9,16 +10,16 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.DisplayManagement.Views;
 using OrchardCore.DisplayManagement.Shapes;
+using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.Core.Utilities;
 using OrchardCore.Navigation;
-using OrchardCore.Localization;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Reports.Subscriptions;
@@ -39,7 +40,7 @@ public sealed class SubscriptionsStartup : StartupBase
 
         // A subscription that attaches an export checks the export permission of the person who saved it.
         services.TryAddScoped<ReportOwnerPrincipalResolver>();
-        services.AddSingleton<IBackgroundTask, ReportSubscriptionsBackgroundTask>();
+        services.AddJob<ReportSubscriptionsJob>(ReportSubscriptionsJob.Name, ReportSubscriptionsJob.Describe);
         services.AddPermissionProvider<ReportSubscriptionPermissionProvider>();
         services.AddNavigationProvider<ReportSubscriptionsAdminMenu>();
         services.AddDisplayDriver<ReportSubscription, ReportSubscriptionDisplayDriver>();
@@ -96,22 +97,32 @@ public sealed class ReportSubscriptionsAdminMenu : AdminNavigationProvider
 /// <summary>
 /// Every five minutes, emails the subscriptions whose time has come, and schedules each one's next.
 /// </summary>
-[BackgroundTask(
-    Title = "Report subscriptions",
-    Schedule = "*/5 * * * *",
-    Description = "Emails scheduled reports for the period before.",
-    LockTimeout = 3_000,
-    LockExpiration = 600_000)]
-public sealed class ReportSubscriptionsBackgroundTask : IBackgroundTask
+public sealed class ReportSubscriptionsJob : ExclusiveJob
 {
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "ReportSubscriptions";
+
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
     {
-        return this.RunAsync(run => SweepAsync(serviceProvider, run, cancellationToken));
+        job.Title = LocalizationSource.Create<ReportSubscriptionsJob>("Report subscriptions");
+        job.Description = LocalizationSource.Create<ReportSubscriptionsJob>("Emails scheduled reports for the period before.");
+        job.Schedule = "*/5 * * * *";
+        job.KeepSucceededRuns = false;
     }
 
-    private static async Task SweepAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var logger = serviceProvider.GetRequiredService<ILogger<ReportSubscriptionsBackgroundTask>>();
+        var logger = serviceProvider.GetRequiredService<ILogger<ReportSubscriptionsJob>>();
         using var activity = ReportTelemetry.Start("report.subscription.sweep");
         var sent = 0;
         var notSent = 0;

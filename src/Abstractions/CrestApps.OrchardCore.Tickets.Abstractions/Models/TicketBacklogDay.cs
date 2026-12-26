@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.Tickets.Models;
 
 /// <summary>
 /// The open tickets of one desk at the start of one day, kept so the backlog can be read back for any past day: history
-/// is never worked out again from the tickets as they are now. Taken once a day by the backlog background task.
+/// is never worked out again from the tickets as they are now. Taken once a day by the backlog background job.
 /// </summary>
 public sealed class TicketBacklogDay
 {

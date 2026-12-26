@@ -59,7 +59,7 @@ The estimate's link opens `/proposals/view/{token}`: the same signed token as th
 
 ## The conversion
 
-`IProposalConversionService.ConvertAsync(estimateId)` runs after the client signs, from whichever page, and again from the **Signed proposals** background task (every two minutes) while something is due. It holds a distributed lock of the proposal, saves its next try before it makes anything, and gives each step its own unit of work. Each step finds what an earlier try made:
+`IProposalConversionService.ConvertAsync(estimateId)` runs after the client signs, from whichever page, and again from the **Signed proposals** background job (every two minutes) while something is due. It holds a distributed lock of the proposal, saves its next try before it makes anything, and gives each step its own unit of work. Each step finds what an earlier try made:
 
 1. Check that the proposal, and the master agreement when it needs one, are signed, that the signed document is the frozen one, and that the fingerprint matches.
 2. For a renewal, `IAgreementRenewalService.RenewWithAsync` saves the frozen agreement as the next version. The agreement's id was chosen when the proposal was sent, so asking again finds it, whatever its state. A renewal that staff canceled, suspended or deleted before the rest was finished isn't made again (`ProposalConversion.RenewedUtc`).
@@ -69,7 +69,7 @@ The estimate's link opens `/proposals/view/{token}`: the same signed token as th
 6. Issue the first invoice when the proposal says so and its total is the one the client signed. Otherwise it stays a draft, and the estimate's page says why.
 7. Tell the `IProposalObserver`s, each of which must do nothing the second time.
 
-The site makes all of this, not the client or the background task: staff decided it with their own permissions when they sent the proposal (`AgreementScopes.RunForSiteAsync`).
+The site makes all of this, not the client or the background job: staff decided it with their own permissions when they sent the proposal (`AgreementScopes.RunForSiteAsync`).
 
 A step that fails is tried again after 2, 4, 8 minutes and so on, up to every 6 hours. The **Proposal** card of the estimate shows the reason, and **Try again now** runs it at once. One that can't even be begun waits its turn as well, and keeps no other proposal waiting.
 

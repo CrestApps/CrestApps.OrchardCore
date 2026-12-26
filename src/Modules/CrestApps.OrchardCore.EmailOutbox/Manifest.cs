@@ -14,5 +14,9 @@ using OrchardCore.Modules.Manifest;
     Name = "E-mail Outbox",
     Description = "Stores the e-mails a person waits for (a confirmation link, a requester notice), tries each one at once and tries again the ones the e-mail service didn't take. Tickets and Mailing Lists send through it.",
     Category = "Communication",
-    EnabledByDependencyOnly = true
+    EnabledByDependencyOnly = true,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]

@@ -43,7 +43,7 @@ An A.I. voice agent can call your contacts, ask its questions, leave a message, 
 
 ### Not a dialer mode \{#not-a-dialer-mode}
 
-An A.I. call is not a dialer mode, and it does not use a dialer profile. It is an automated activity: a contact, a subject, and an A.I. profile. The agent calls the contact, talks, and records the outcome like a person would. It works with Telnyx only. The Asterisk provider cannot place or answer A.I. calls. Timing matters. A background task starts due automated activities every five minutes, so the first call can wait up to five minutes.
+An A.I. call is not a dialer mode, and it does not use a dialer profile. It is an automated activity: a contact, a subject, and an A.I. profile. The agent calls the contact, talks, and records the outcome like a person would. It works with Telnyx only. The Asterisk provider cannot place or answer A.I. calls. Timing matters. A background job starts due automated activities every five minutes, so the first call can wait up to five minutes.
 
 A workflow task that places the call starts it at once, and skips the checks you will see later.
 
@@ -61,11 +61,11 @@ The subject flow decides what each outcome does. Every action has a disposition,
 
 ### The automatic load \{#the-automatic-load}
 
-Open Load Activities, and add an Automatic load. Pick the Subject and the Campaign. The A.I. profile is chosen here, because an outbound subject cannot hold one. Channel is Phone. Address is the number the customer sees. Without an address, the Telnyx default outbound caller ID is used. Schedule at holds the first call until a time you choose. Save and load the activities. They wait as automated activities, and the background task starts each one when it is due.
+Open Load Activities, and add an Automatic load. Pick the Subject and the Campaign. The A.I. profile is chosen here, because an outbound subject cannot hold one. Channel is Phone. Address is the number the customer sees. Without an address, the Telnyx default outbound caller ID is used. Schedule at holds the first call until a time you choose. Save and load the activities. They wait as automated activities, and the background job starts each one when it is due.
 
 ### Before the call \{#before-the-call}
 
-Before each call from the background task, the activity is checked. A number known to be out of service cancels the activity. So does a contact who opted out of calls on this channel. With Contact Center Outbound Dialer on, the do-not-call lists are checked too. A calling window is checked only when your administrator has turned it on for automated calls. The first reason is written to the activity's notes, and the activity is cancelled, so it is never dialed.
+Before each call from the background job, the activity is checked. A number known to be out of service cancels the activity. So does a contact who opted out of calls on this channel. With Contact Center Outbound Dialer on, the do-not-call lists are checked too. A calling window is checked only when your administrator has turned it on for automated calls. The first reason is written to the activity's notes, and the activity is cancelled, so it is never dialed.
 
 A workflow that places the call starts it directly, and skips all of these checks.
 

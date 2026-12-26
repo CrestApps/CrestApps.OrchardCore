@@ -1,9 +1,9 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.MailingLists.BackgroundTasks;
 using CrestApps.OrchardCore.MailingLists.Core;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Drivers;
+using CrestApps.OrchardCore.MailingLists.Jobs;
 using CrestApps.OrchardCore.MailingLists.Migrations;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Navigation;
@@ -15,7 +15,6 @@ using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -86,8 +85,8 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachRecipientPolicy, MailingListMembershipRecipientPolicy>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceProvider, MailingListOutreachAudienceProvider>());
 
-        services.AddSingleton<IBackgroundTask, MailingListSyncBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, MailingListReconciliationBackgroundTask>();
+        services.AddJob<MailingListSyncJob>(MailingListSyncJob.Name, MailingListSyncJob.Describe);
+        services.AddJob<MailingListReconciliationJob>(MailingListReconciliationJob.Name, MailingListReconciliationJob.Describe);
     }
 }
 

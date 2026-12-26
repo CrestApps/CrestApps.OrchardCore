@@ -256,7 +256,7 @@ public sealed class AgreementBillingTests
 
             try
             {
-                await new AgreementsBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+                await new AgreementsJob().RunAsync(services, TestContext.Current.CancellationToken);
             }
             finally
             {

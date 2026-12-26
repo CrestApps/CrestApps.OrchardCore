@@ -67,7 +67,7 @@ capability.
 | DI + features | `src/Modules/CrestApps.OrchardCore.Telnyx/Startup.cs`, `Manifest.cs`, `TelnyxConstants.cs` |
 | Webhook (signed + durable + backpressure) | `src/Modules/CrestApps.OrchardCore.Telnyx/Endpoints/TelnyxWebhookEndpoint.cs`, `.../Services/TelnyxWebhookInboxHandler.cs`, `TelnyxWebhookSignatureValidator.cs` |
 | Credentials + soft-phone registration | `TelnyxTelephonyCredentialIssuer.cs`, `TelnyxSoftPhoneRegistrationConfigContributor.cs`, `TelnyxAgentCredentialStore.cs`, `TelnyxSoftPhoneCredentialRegistrar.cs`, `TelnyxSoftPhoneCredentialRevoker.cs` |
-| Recording ingest | `TelnyxRecordingIngestService.cs`, `TelnyxRecordingIngestEnqueuer.cs`, `TelnyxRecordingIngestJobStore.cs`, `BackgroundTasks/TelnyxRecordingIngestBackgroundTask.cs` |
+| Recording ingest | `TelnyxRecordingIngestService.cs`, `TelnyxRecordingIngestEnqueuer.cs`, `TelnyxRecordingIngestJobStore.cs`, `Jobs/TelnyxRecordingIngestionJob.cs` |
 | Settings/options | `Models/TelnyxSettings.cs`, `Services/TelnyxOptions.cs` + `TelnyxOptionsConfigurations.cs`, `Drivers/TelnyxSettingsDisplayDriver.cs` |
 
 ## The capability map (the heart of the design)

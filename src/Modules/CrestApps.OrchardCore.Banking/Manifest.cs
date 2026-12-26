@@ -82,5 +82,6 @@ using OrchardCore.Modules.Manifest;
     [
         DisbursementsConstants.Features.DirectDeposit,
         PaymentAuthorizationsConstants.Features.PaymentAuthorizations,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

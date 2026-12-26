@@ -25,5 +25,6 @@ using OrchardCore.Modules.Manifest;
         AIFeatureIds.Area,
         AIConstants.Feature.ChatCore,
         OmnichannelConstants.Features.Managements,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

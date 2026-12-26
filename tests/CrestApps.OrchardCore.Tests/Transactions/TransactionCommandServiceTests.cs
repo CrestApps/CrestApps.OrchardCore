@@ -11,9 +11,9 @@ using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.FinancialDocuments;
+using CrestApps.OrchardCore.Transactions.Jobs;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using CrestApps.OrchardCore.Transactions.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -219,7 +219,7 @@ public sealed class TransactionCommandServiceTests
         Assert.Equal([("transaction-1", TransactionStatus.Outstanding, TransactionStatus.Paid)], context.Events.StatusChanges);
         Assert.Empty(context.Payments);
         Assert.False(TransactionStateMachine.CanSendReminder(result.Transaction));
-        Assert.False(TransactionReminderBackgroundTask.IsReminderDue(result.Transaction, new TransactionReminderSettings(), _now));
+        Assert.False(TransactionReminderJob.IsReminderDue(result.Transaction, new TransactionReminderSettings(), _now));
         Assert.Empty(await context.Manager.GetOutstandingDueAsync(_now, TestContext.Current.CancellationToken));
     }
 
@@ -271,7 +271,7 @@ public sealed class TransactionCommandServiceTests
 
         // It is the first notice, so the sweep does not send another one the same day.
         result.Transaction.DueUtc = _now.AddDays(-1);
-        Assert.False(TransactionReminderBackgroundTask.IsReminderDue(result.Transaction, new TransactionReminderSettings(), _now));
+        Assert.False(TransactionReminderJob.IsReminderDue(result.Transaction, new TransactionReminderSettings(), _now));
     }
 
     [Fact]

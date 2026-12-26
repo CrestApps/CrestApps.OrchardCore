@@ -35,6 +35,7 @@ using OrchardCore.Modules.Manifest;
     [
         AccountsConstants.Feature,
         OrchardCoreFeatureIds.Users,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

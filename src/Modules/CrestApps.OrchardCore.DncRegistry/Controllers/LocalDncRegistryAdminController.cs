@@ -196,7 +196,7 @@ public sealed class LocalDncRegistryAdminController : Controller
         }
 
         // Commit the status change synchronously so the user sees "Processing"
-        // immediately on redirect and the background task sees the committed state.
+        // immediately on redirect and the background job sees the committed state.
         await _listManager.ResumeImportAsync(listId);
 
         TriggerImportProcessing(listId);
@@ -363,7 +363,7 @@ public sealed class LocalDncRegistryAdminController : Controller
         // Captured in the request, so the import that runs after it links back to the upload that queued it.
         var traceParent = TraceContextPropagation.Capture();
 
-        // Defer the background job until after the request has completed to ensure the user sees the updated status and any status changes are committed before the background task runs.
+        // Defer the background job until after the request has completed to ensure the user sees the updated status and any status changes are committed before the background job runs.
         ShellScope.AddDeferredTask(async scope =>
         {
             await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
@@ -375,7 +375,7 @@ public sealed class LocalDncRegistryAdminController : Controller
                     ImportJobName,
                     id,
                     jobTraceParent,
-                    static (jobScope, jobListId) => BackgroundTasks.LocalDncImportBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, jobListId, CancellationToken.None)));
+                    static (jobScope, jobListId) => Jobs.LocalDncImportJob.ProcessEntriesAsync(jobScope.ServiceProvider, jobListId, CancellationToken.None)));
         });
     }
 

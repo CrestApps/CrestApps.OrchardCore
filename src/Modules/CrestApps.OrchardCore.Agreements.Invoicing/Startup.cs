@@ -18,7 +18,6 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -72,7 +71,7 @@ public sealed class Startup : StartupBase
         services.AddAgreementPartDescriber<AgreementBillingPartDescriber>();
         services.AddIndexProvider<AgreementBillingIndexProvider>();
         services.AddDataMigration<AgreementBillingMigrations>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementBillingBackgroundTask>());
+        services.AddJob<AgreementBillingJob>(AgreementBillingJob.Name, AgreementBillingJob.Describe);
 
         services.AddDisplayDriver<Agreement, AgreementBillingDisplayDriver>();
         services.AddSiteDisplayDriver<AgreementBillingSettingsDisplayDriver>();

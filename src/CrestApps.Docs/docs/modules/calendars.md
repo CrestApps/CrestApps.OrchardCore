@@ -26,10 +26,10 @@ The **Calendars** module is a calendar foundation that other modules build on. I
 | Team Calendars | `CrestApps.OrchardCore.Calendars.Teams` | Calendars | The **Team** type and the **Team availability** page |
 | Resource Calendars | `CrestApps.OrchardCore.Calendars.Resources` | Calendars | The **Room** and **Equipment** types, with location, seats and equipment fields; rooms and equipment can be invited to events |
 | Office Calendars | `CrestApps.OrchardCore.Calendars.Office` | Calendars | The **Office** type: in office, desk bookings up to the desk count, visitors, office closed |
-| Calendar Reminders | `CrestApps.OrchardCore.Calendars.Reminders` | Calendars | The **Remind** setting on events and the reminders that stay on people's admin pages until dismissed; a background task that raises "starting soon" and "completed" once per occurrence for workflows |
+| Calendar Reminders | `CrestApps.OrchardCore.Calendars.Reminders` | Calendars | The **Remind** setting on events and the reminders that stay on people's admin pages until dismissed; a background job that raises "starting soon" and "completed" once per occurrence for workflows |
 | Calendar Invitations | `CrestApps.OrchardCore.Calendars.Invitations` | Calendars, `OrchardCore.Email` | Invitation, update and cancellation emails with an `.ics` attachment, and answer links |
 | Calendar Feeds | `CrestApps.OrchardCore.Calendars.Feeds` | Calendars | A private iCalendar feed address per calendar, and `.ics` import and export |
-| External Calendars | `CrestApps.OrchardCore.Calendars.External` | Calendars | Subscriptions to external calendars, the sync background task and the built-in iCalendar address provider |
+| External Calendars | `CrestApps.OrchardCore.Calendars.External` | Calendars | Subscriptions to external calendars, the sync background job and the built-in iCalendar address provider |
 | Calendars API | `CrestApps.OrchardCore.Calendars.Api` | Calendars | The `/api/calendars/v1` endpoints |
 
 Workflow activities need no feature of their own: they are registered when `OrchardCore.Workflows` is enabled. The [AI tools](#ai-tools) need none either: Calendars registers them when `CrestApps.OrchardCore.AI` is enabled. The **Starting Soon** and **Completed** workflow events also need Calendar Reminders. The `Calendars` recipe step needs `OrchardCore.Recipes.Core`, and the deployment step needs `OrchardCore.Deployment`.
@@ -294,7 +294,7 @@ See the `crestapps-calendar-types` agent skill (`.agents/skills/crestapps-calend
 
 ## Reminders
 
-Calendar Reminders runs `CalendarReminderBackgroundTask` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar event starting soon** activity's **Minutes before the start**.
+Calendar Reminders runs `CalendarReminderJob` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar event starting soon** activity's **Minutes before the start**.
 
 ## Invitations
 
@@ -320,7 +320,7 @@ Calendar Feeds adds:
 
 External Calendars keeps a calendar in step with an external calendar. The subscription is a `CalendarSubscription` in the calendar's properties: `Provider` (`ics` by default), `Url`, `IntervalMinutes` (60 by default, 5 to 10,080), `Enabled`, `TwoWay`, `ConflictPolicy`, and what synchronization keeps for itself: `SyncToken`, `PendingPush`, `PendingDeletes`, `NeedsReconnect`, `LastSyncedUtc`, `LastAttemptUtc`, `LastError`, `Failures` and `LastResult`.
 
-`CalendarSyncBackgroundTask` runs every five minutes. It asks `CalendarSyncService.ListDueAsync` which calendars are due and synchronizes each one in its own scope, so a calendar whose provider fails, or whose save conflicts, never stops the others. A calendar is due when its interval has passed since the last attempt, or at the next run when it has local changes to write back.
+`CalendarSyncJob` runs every five minutes. It asks `CalendarSyncService.ListDueAsync` which calendars are due and synchronizes each one in its own scope, so a calendar whose provider fails, or whose save conflicts, never stops the others. A calendar is due when its interval has passed since the last attempt, or at the next run when it has local changes to write back.
 
 One run:
 

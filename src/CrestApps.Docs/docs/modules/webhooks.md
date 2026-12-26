@@ -37,7 +37,7 @@ This one shows the AI side of it: adding a webhook, the AI events, the deliverie
 | Publish | `IWebhookPublisher.PublishAsync(eventName, payload[, eventId])` | `WebhookPublisher` queues one `WebhookDelivery` per subscription that takes the event, and sends them once the request's work is saved |
 | Sign | `IWebhookSigner` | `HmacSha256WebhookSigner`: `v1=` and the hex HMAC-SHA256 of `{timestamp}.{body}` |
 | Send once | `IWebhookSender` | `WebhookSender`: one signed POST through the egress-guarded `CrestApps.Webhooks` client |
-| Retry | the delivery outbox | `WebhookDispatcher` and the **Webhook deliveries** background task: 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h, then failed; a host the egress guard refuses fails at once |
+| Retry | the delivery outbox | `WebhookDispatcher` and the **Webhook deliveries** background job: 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h, then failed; a host the egress guard refuses fails at once |
 
 The publisher sends only events an enabled feature declares, so a subscription to every event (`*`) never receives
 events of a feature that is off. An event is published from a startup gated on the feature that raises it:
@@ -71,7 +71,7 @@ Some receivers aren't subscriptions: an AI agent platform that asked for a proto
 | --- | --- | --- |
 | Queue | `IWebhookOutbox.EnqueueAsync(WebhookDirectDelivery)` | Keeps a `WebhookDelivery` for the receiver and sends it in a deferred task, after the work that raised it is saved. |
 | Sign | `IWebhookDeliveryFormatter` (`Name`, `FormatAsync`) | At every attempt, returns the headers to send (`WebhookFormattedRequest.Headers`), or an error that fails the delivery (`WebhookFormattedRequest.Fail`). |
-| Retry | the delivery outbox | The same `WebhookDispatcher`, backoff, background task and 30-day retention as subscription deliveries. |
+| Retry | the delivery outbox | The same `WebhookDispatcher`, backoff, background job and 30-day retention as subscription deliveries. |
 
 `WebhookDirectDelivery` has the receiver's `Url`, the `EventName`, the JSON `Body` (sent exactly as it is), an optional `EventId` (`evt_` and a new id when empty), the `FormatterName`, an `OwnerId` the deliveries are kept under (such as the platform's id), and `Data` for the formatter. `Data` holds ids only, never a secret: the formatter reads secrets itself when it sends, so a rotated secret is used by the next retry. `WebhookFormatContext` gives the formatter the `Url`, `EventId`, `EventName`, `Body`, `Data` and the attempt's Unix `Timestamp`.
 
@@ -149,7 +149,7 @@ AI Webhooks:
 
 ### Delivery log retention
 
-`WebhookDeliveriesBackgroundTask` deletes delivered and failed deliveries older than
+`WebhookDeliveriesJob` deletes delivered and failed deliveries older than
 `WebhookDeliveryRetentionOptions.DeliveryRetention` (30 days by default; zero or less keeps them all). Pending deliveries
 are never deleted, and neither are the deliveries of the events in `WebhookDeliveryRetentionOptions.KeptEventNames`.
 The AI Webhooks feature adds every AI event (`AIWebhookEvents.All`) to it, so AI deliveries, the ones copied from the

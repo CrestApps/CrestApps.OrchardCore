@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Telnyx.BackgroundTasks;
 using CrestApps.OrchardCore.Telnyx.Drivers;
 using CrestApps.OrchardCore.Telnyx.Endpoints;
 using CrestApps.OrchardCore.Telnyx.Indexes;
+using CrestApps.OrchardCore.Telnyx.Jobs;
 using CrestApps.OrchardCore.Telnyx.Migrations;
 using CrestApps.OrchardCore.Telnyx.Services;
 using CrestApps.OrchardCore.Webhooks;
@@ -133,7 +134,7 @@ public sealed class Startup : StartupBase
         // Orphaned-call reconciliation: the only path that can see a call placed immediately before a restart,
         // for which no interaction was ever written and which no local sweep can therefore reach.
         services.AddScoped<TelnyxOrphanedCallReconciler>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, TelnyxOrphanedCallReconciliationBackgroundTask>());
+        services.AddJob<TelnyxOrphanedCallReconciliationJob>(TelnyxOrphanedCallReconciliationJob.Name, TelnyxOrphanedCallReconciliationJob.Describe);
 
         services.AddSingleton<ISoftPhoneHealthMetrics, SoftPhoneHealthMetrics>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SoftPhoneHealthCanaryBackgroundTask>());
@@ -195,7 +196,7 @@ public sealed class DialerStartup : StartupBase
 
         services.AddIndexProvider<TelnyxRecordingIngestJobIndexProvider>();
         services.AddDataMigration<TelnyxRecordingIngestJobMigrations>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, TelnyxRecordingIngestBackgroundTask>());
+        services.AddJob<TelnyxRecordingIngestionJob>(TelnyxRecordingIngestionJob.Name, TelnyxRecordingIngestionJob.Describe);
     }
 }
 

@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.Emails;
 
 /// <summary>
 /// Sends a templated e-mail that must not be lost: the e-mail is rendered (with the site's template for its kind),
-/// kept in the caller's unit of work and sent; when the e-mail service does not take it, a background task retries it
+/// kept in the caller's unit of work and sent; when the e-mail service does not take it, a background job retries it
 /// with backoff until it is sent or given up. Use it for e-mails a person waits for (a confirmation link, a requester
 /// notice); use <see cref="ITemplatedEmailSender"/> for e-mails that may be skipped.
 /// </summary>

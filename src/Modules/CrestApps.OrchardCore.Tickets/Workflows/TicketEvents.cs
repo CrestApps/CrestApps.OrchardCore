@@ -301,7 +301,7 @@ public sealed class TicketActionRequestedEvent : TicketEventActivity
 /// <summary>
 /// Starts once a time has passed since a moment in a ticket's life (created, the requester's last reply, the last agent
 /// reply, the last status change), in clock hours or in the desk's business hours, for tickets in chosen status
-/// categories. A background task checks every 15 minutes and starts the event once per ticket and moment.
+/// categories. A background job checks every 15 minutes and starts the event once per ticket and moment.
 /// </summary>
 public sealed class TicketTimeElapsedEvent : TicketEventActivity
 {

@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Fulfillment.Core.Handlers;
 
 /// <summary>
 /// When automatic sending is on, records a request for each connected partner as an order is paid. Nothing is sent
-/// here: the request is saved with the payment, and a background task sends it.
+/// here: the request is saved with the payment, and a background job sends it.
 /// </summary>
 public sealed class FulfillmentOrderEventHandler : OrderEventHandlerBase
 {

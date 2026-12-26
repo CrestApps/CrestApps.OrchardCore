@@ -1,11 +1,11 @@
+using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Customers.PersonalData;
-using CrestApps.OrchardCore.Banking.Disbursements.Services;
-using CrestApps.OrchardCore.Marketplace.BackgroundTasks;
 using CrestApps.OrchardCore.Marketplace.Deployments;
 using CrestApps.OrchardCore.Marketplace.Drivers;
 using CrestApps.OrchardCore.Marketplace.Handlers;
 using CrestApps.OrchardCore.Marketplace.Indexes;
+using CrestApps.OrchardCore.Marketplace.Jobs;
 using CrestApps.OrchardCore.Marketplace.Migrations;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Navigation;
@@ -17,7 +17,6 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -48,7 +47,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IVendorPayoutStore, VendorPayoutStore>();
         services.AddScoped<MarketplaceService>();
         services.AddScoped<IOrderEventHandler, MarketplaceOrderEventHandler>();
-        services.AddSingleton<IBackgroundTask, MarketplaceBackgroundTask>();
+        services.AddJob<MarketplaceJob>(MarketplaceJob.Name, MarketplaceJob.Describe);
 
         services.AddContentPart<VendorPart>()
             .UseDisplayDriver<VendorPartDisplayDriver>();

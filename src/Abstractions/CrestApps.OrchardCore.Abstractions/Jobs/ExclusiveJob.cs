@@ -1,0 +1,127 @@
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Locking;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Jobs;
+using OrchardCore.Locking.Distributed;
+
+namespace CrestApps.OrchardCore.Jobs;
+
+/// <summary>
+/// The base class of the scheduled jobs of CrestApps modules: work the site has to do once, whatever the number of
+/// servers, and never twice at the same time.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Orchard Core queues a single run for each occurrence of a schedule, on whichever server takes it first. A run
+/// someone starts from the admin while the scheduled one executes would still execute next to it, which most of this
+/// work can't stand: it charges cards, sends e-mails and closes periods. A run therefore holds a lock, and a run that
+/// finds it taken does nothing.
+/// </para>
+/// <para>
+/// The work executes in a scope of its own that is committed before the lock is released, so the next run always reads
+/// what this one saved. Resolve services from the provider that is passed, not in the constructor of the job.
+/// </para>
+/// <para>
+/// A run that reports an error (<see cref="MeasuredTaskRun.ReportError"/>) fails once its work is saved, so the admin
+/// shows the failure.
+/// </para>
+/// <para>
+/// Every run is measured as the background tasks are (<see cref="BackgroundTaskTelemetry"/>), and its log and result
+/// under <b>Tools</b> > <b>Jobs</b> tell what became of the items it processed.
+/// </para>
+/// </remarks>
+public abstract class ExclusiveJob : IJob
+{
+    /// <summary>
+    /// Gets how long the lock lives when its server stops without releasing it. A run that takes longer can be
+    /// joined by another one.
+    /// </summary>
+    public abstract TimeSpan LockExpiration { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the duration of a run is measured against <see cref="LockExpiration"/>. Turn it
+    /// off for a job that locks each item it processes, and may outlive its own lock.
+    /// </summary>
+    protected virtual bool MeasuresLockUtilization => true;
+
+    /// <inheritdoc/>
+    public async Task ExecuteAsync(JobExecutionContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        MeasuredTaskRun measured = null;
+
+        await BackgroundTaskTelemetry.RunAsync(
+            GetType().Name,
+            run =>
+            {
+                measured = run;
+
+                return ExecuteLockedAsync(context, run, cancellationToken);
+            },
+            MeasuresLockUtilization ? LockExpiration : null);
+
+        if (measured.Error is null && measured.Outcome != CrestAppsOrchardCoreTelemetry.OutcomeError)
+        {
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // The work logged a failure and went on. What it did is saved and the lock is released by now, so failing the run
+        // loses nothing. As a success it would hide the failure, and a job that keeps no succeeded runs would delete it.
+        throw new InvalidOperationException(
+            measured.Error?.Message ?? "Some of the work failed. The application log has the details.",
+            measured.Error);
+    }
+
+    /// <summary>
+    /// Does the work of a run.
+    /// </summary>
+    /// <param name="serviceProvider">The services of the scope the work executes in.</param>
+    /// <param name="run">Where the work reports the items it processed, that it had nothing to do, or a failure it logged.</param>
+    /// <param name="cancellationToken">A token that is canceled when the run is canceled, or its server stops.</param>
+    /// <returns>A task that completes when the work is done. An exception fails the run.</returns>
+    protected abstract Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken);
+
+    private async Task ExecuteLockedAsync(JobExecutionContext context, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        var distributedLock = context.ServiceProvider.GetRequiredService<IDistributedLock>();
+        var (locker, locked) = await distributedLock.TryAcquireLockWithoutWaitingAsync($"Job:{GetType().FullName}", LockExpiration);
+
+        if (!locked)
+        {
+            run.SkipForLease();
+            context.LogWarning("Another run of this job is still executing, so this one did nothing.");
+
+            return;
+        }
+
+        await using var acquiredLock = locker;
+
+        if (ShellScope.Current is null)
+        {
+            await ExecuteAsync(context.ServiceProvider, run, cancellationToken);
+        }
+        else
+        {
+            await ShellScope.UsingChildScopeAsync(scope => ExecuteAsync(scope.ServiceProvider, run, cancellationToken));
+        }
+
+        foreach (var (result, count) in run.Items)
+        {
+            context.LogInformation($"{result}: {count}");
+        }
+
+        if (run.Items.Count > 0)
+        {
+            context.SetResult(run.Items);
+        }
+
+        if (run.Outcome == BackgroundTaskTelemetry.OutcomeBudgetExceeded)
+        {
+            context.LogWarning("The run reached its limit before the work was done. The next one goes on with it.");
+        }
+    }
+}

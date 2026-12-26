@@ -151,7 +151,7 @@ var result = await billing.StartAsync(agreement.ItemId);
 | `StartAsync(agreementId, start)` | Starts the billing of an agreement in force and brings it up to date. Repeating it bills nothing more |
 | `SyncAsync(agreementId)` | Brings it up to date: plans, what is due, credits, payment |
 | `BillAgainAsync(agreementId, invoiceId)` | Bills again what a void invoice asked for, once |
-| `SyncDueAsync()` | Every agreement that needs it; the **Agreement billing** background task runs it hourly |
+| `SyncDueAsync()` | Every agreement that needs it; the **Agreement billing** background job runs it hourly |
 | `FindAsync(agreementId)` | The billing record, or `null` |
 
 ### What an agreement will be billed

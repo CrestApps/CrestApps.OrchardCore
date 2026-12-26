@@ -17,7 +17,7 @@ src/Modules/CrestApps.OrchardCore.<Provider>/            # the Orchard module
   Manifest.cs
   Startup.cs                                              # + feature-gated sub-startups
   <Provider>Constants partial / uses Core constants
-  Controllers/, Drivers/, Endpoints/, ViewModels/, Views/, Migrations/, BackgroundTasks/
+  Controllers/, Drivers/, Endpoints/, ViewModels/, Views/, Migrations/, Jobs/, BackgroundTasks/
   Services/<Provider>OptionsConfigurations.cs, <Provider>ProviderOptionsConfigurations.cs,
            <Provider>SmsProvider.cs, <Provider>SettingsDisplayDriver.cs, ...
 ```
@@ -139,7 +139,7 @@ public sealed class Startup : StartupBase
         // 4. Inbound-router fallback via TryAddScoped so the Contact Center router wins when Voice is enabled.
         services.TryAddScoped<ITwilioInboundCallRouter, TwilioDirectInboundCallRouter>();
 
-        // 5. Indexes/migrations for persisted credentials / ingest jobs, background tasks, health metrics.
+        // 5. Indexes/migrations for persisted credentials / ingest jobs, jobs and background tasks, health metrics.
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider sp)

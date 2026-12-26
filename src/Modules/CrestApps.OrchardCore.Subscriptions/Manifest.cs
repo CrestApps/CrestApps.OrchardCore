@@ -31,6 +31,7 @@ using OrchardCore.Modules.Manifest;
         // only path that takes a payment and the only ledger that records one.
         CheckoutConstants.Features.Area,
         ReceiptsConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -46,6 +47,7 @@ using OrchardCore.Modules.Manifest;
 
         // Tenants brings the setup services that create a site.
         OrchardCoreFeatureIds.Tenants,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -65,5 +67,6 @@ using OrchardCore.Modules.Manifest;
 
         // A plan belongs to a customer account, and a new customer can be created with the plan.
         OrchardCoreFeatureIds.Users,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

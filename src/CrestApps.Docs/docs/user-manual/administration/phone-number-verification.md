@@ -28,7 +28,7 @@ Phone number verification asks an outside service whether a contact's phone numb
 <YouTube video="phone-number-verification" title="Video of when numbers are checked" start={58} end={103} />
 
 - **When a contact is saved with a new or changed phone number.** The number is marked as not yet verified right away, and the check runs just after the save. The site checks the contact's preferred number: cell first, then home, office, work and other.
-- **When a check is due again.** A verified number is checked again after the **Revalidation interval**. A background task looks for due numbers every five minutes.
+- **When a check is due again.** A verified number is checked again after the **Revalidation interval**. A background job looks for due numbers every five minutes.
 - **When someone retries it** from the queue.
 
 The services charge per check, so a number is only checked when it is new, changed, due again or retried. If no provider is set up yet, new numbers wait and are checked once a provider is available.

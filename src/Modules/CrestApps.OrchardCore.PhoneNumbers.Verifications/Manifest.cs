@@ -22,6 +22,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Contents,
         ResourcesConstants.Feature.Area,
         PhoneNumberVerificationsConstants.Features.PhoneNumbers,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

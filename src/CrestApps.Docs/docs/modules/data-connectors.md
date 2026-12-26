@@ -35,7 +35,7 @@ The admin screens are described in the [User Manual](../user-manual/data-connect
 | `ConnectedData` data source | Lists and reads the live data sets, through their connectors. |
 | `ImportedData` data source | Lists and reads the imported data sets, from the row store. |
 | `IDataSetRowStore` | Keeps the rows of imported data sets in the table `{prefix}DataConnectors_Rows` of the tenant's database, by version. |
-| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected data set refresh** background task calls it every minute. |
+| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected data set refresh** background job calls it every minute. |
 
 Connections, data sets and refreshes are YesSql documents in the `DataConnectors` collection of the tenant's database, so each tenant has its own.
 
@@ -137,7 +137,7 @@ The connection holds the server (`host`, `host,port`, `host\instance`), the data
 | `LiveReadTimeout` | `00:05:00` | The longest a live read, a check or a listing of resources runs. |
 | `ImportBatchSize` | `1000` | The rows a refresh reads and writes at a time. |
 | `RefreshRunsKept` | `25` | The refreshes kept in each data set's history. |
-| `MaxRefreshesPerRun` | `10` | The most refreshes one run of the background task does. |
+| `MaxRefreshesPerRun` | `10` | The most refreshes one run of the background job does. |
 | `PreviewRows` | `20` | The rows the preview shows. |
 | `Network:AllowPrivateNetworks` | `false` | Let connectors reach the site's own network. |
 | `Network:AllowedHosts` | none | Hosts connectors may reach on any network. |
@@ -300,4 +300,4 @@ var dataSet = await dataSetStore.FindByNameAsync("Customers");
 var run = await refreshService.RefreshAsync(dataSet, DataSetRefreshTrigger.Manual, User.Identity?.Name);
 ```
 
-`IDataSetRefreshService.RefreshDueAsync` refreshes the data sets that are due or that someone asked to refresh, as the background task does.
+`IDataSetRefreshService.RefreshDueAsync` refreshes the data sets that are due or that someone asked to refresh, as the background job does.

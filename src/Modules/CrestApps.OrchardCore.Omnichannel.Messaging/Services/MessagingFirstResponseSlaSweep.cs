@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 /// minute background runs.
 /// </summary>
 /// <remarks>
-/// Cron cannot run a background task more often than once a minute, so the SLA task used to loop inside its run,
+/// Cron cannot run a background job more often than once a minute, so the SLA task used to loop inside its run,
 /// sweeping every thirty seconds, and held the tenant's background loop — and every task queued behind it — while it
 /// waited. A run now makes one pass and holds a deadline for the next one: the soonest target still ahead, and no
 /// later than the thirty seconds the loop used to keep. Each pass takes a lock and commits before letting it go, so
@@ -26,7 +26,7 @@ internal sealed class MessagingFirstResponseSlaSweep
     internal const string DeadlineKey = "messaging-first-response-sla";
 
     /// <summary>
-    /// The longest a pass waits for the next one: the cadence the background task's loop used to keep.
+    /// The longest a pass waits for the next one: the cadence the background job's loop used to keep.
     /// </summary>
     internal static readonly TimeSpan MaximumInterval = TimeSpan.FromSeconds(30);
 

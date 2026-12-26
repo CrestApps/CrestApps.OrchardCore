@@ -22,5 +22,6 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         AttachmentsConstants.Features.Attachments,
         BusinessDocumentsConstants.Features.Pdf,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

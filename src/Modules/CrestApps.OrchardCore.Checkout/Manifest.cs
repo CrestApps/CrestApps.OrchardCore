@@ -18,6 +18,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CommerceConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -29,6 +30,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         CheckoutConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -1,7 +1,6 @@
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
-using CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
@@ -14,6 +13,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Deployments.Steps;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Indexes;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Recipes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
@@ -21,7 +21,6 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Teams;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -64,7 +63,7 @@ public sealed class RoutingRulesStartup : StartupBase
             .AddScoped<IMessagingInboundRouter, RoutingRulesRouter>()
             .AddScoped<MessagingRoutingRulesSweep>();
 
-        services.AddSingleton<IBackgroundTask, MessagingRoutingRulesBackgroundTask>();
+        services.AddJob<MessagingRoutingRulesJob>(MessagingRoutingRulesJob.Name, MessagingRoutingRulesJob.Describe);
 
         services.AddDisplayDriver<MessagingRoutingRule, MessagingRoutingRuleDisplayDriver>();
         services.AddNavigationProvider<MessagingRoutingRulesAdminMenu>();

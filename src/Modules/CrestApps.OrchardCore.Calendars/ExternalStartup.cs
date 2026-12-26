@@ -1,11 +1,10 @@
-using CrestApps.OrchardCore.Calendars.BackgroundTasks;
 using CrestApps.OrchardCore.Calendars.Core.External;
 using CrestApps.OrchardCore.Calendars.Drivers;
 using CrestApps.OrchardCore.Calendars.External;
 using CrestApps.OrchardCore.Calendars.HealthChecks;
+using CrestApps.OrchardCore.Calendars.Jobs;
 using CrestApps.OrchardCore.Calendars.Models;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 
@@ -22,7 +21,7 @@ public sealed class ExternalStartup : StartupBase
     {
         services.AddHttpClient(nameof(ICalendarUrlProvider));
         services.AddCalendarProvider<ICalendarUrlProvider>();
-        services.AddSingleton<IBackgroundTask, CalendarSyncBackgroundTask>();
+        services.AddJob<CalendarSyncJob>(CalendarSyncJob.Name, CalendarSyncJob.Describe);
         services.AddDisplayDriver<Calendar, CalendarSubscriptionDisplayDriver>();
         services.AddHealthChecks().AddCheck<CalendarSyncHealthCheck>(CalendarSyncHealthCheck.Name, tags: ["calendars"]);
     }

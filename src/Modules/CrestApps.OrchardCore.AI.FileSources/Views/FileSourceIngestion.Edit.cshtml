@@ -16,7 +16,7 @@
     <div class="ocat-end">
         <input asp-for="ReindexIntervalMinutes" class="form-control" type="number" min="1" />
         <span asp-validation-for="ReindexIntervalMinutes" class="text-danger"></span>
-        <span class="hint">@T["How often the background task re-reads this source and ingests what changed. Leave empty to use the default ({0} minutes). The task evaluates sources hourly, so intervals are honored to the nearest hour.", defaults.DefaultRunIntervalMinutes]</span>
+        <span class="hint">@T["How often the background job re-reads this source and ingests what changed. Leave empty to use the default ({0} minutes). The job evaluates sources hourly, so intervals are honored to the nearest hour.", defaults.DefaultRunIntervalMinutes]</span>
     </div>
 </div>
 

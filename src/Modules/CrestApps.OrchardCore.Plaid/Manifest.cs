@@ -34,5 +34,6 @@ using OrchardCore.Modules.Manifest;
     [
         PlaidConstants.Features.Plaid,
         DisbursementsConstants.Features.Disbursements,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

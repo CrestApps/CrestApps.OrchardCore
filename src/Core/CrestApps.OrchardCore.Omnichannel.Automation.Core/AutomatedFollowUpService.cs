@@ -139,7 +139,7 @@ public sealed class AutomatedFollowUpService
     /// <summary>
     /// Sends the follow-ups that are due, until the deadline passes.
     /// </summary>
-    /// <param name="deadlineUtc">When to stop, so the background task's lock does not expire mid-pass.</param>
+    /// <param name="deadlineUtc">When to stop, so the background job's lock does not expire mid-pass.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>How many follow-ups were sent.</returns>
     public async Task<int> SendDueAsync(DateTime deadlineUtc, CancellationToken cancellationToken = default)

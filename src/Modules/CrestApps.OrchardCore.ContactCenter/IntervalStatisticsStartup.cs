@@ -1,13 +1,12 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.IntervalStatistics;
 using CrestApps.OrchardCore.ContactCenter.IntervalStatistics;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Reports.DataSources;
 using CrestApps.OrchardCore.ContactCenter.Reports.DataSources.DataSets;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Configuration;
@@ -54,7 +53,7 @@ public sealed class IntervalStatisticsStartup : StartupBase
         services.AddScoped<IIntervalStatisticsReader, IntervalStatisticsReader>();
         services.AddScoped<IAgentStateHistory, AgentStateHistory>();
         services.AddScoped<IntervalStatisticsRoller>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, IntervalStatisticsBackgroundTask>());
+        services.AddJob<IntervalStatisticsJob>(IntervalStatisticsJob.Name, IntervalStatisticsJob.Describe);
         services.AddNavigationProvider<IntervalStatisticsAdminMenu>();
     }
 }

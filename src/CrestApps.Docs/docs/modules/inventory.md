@@ -126,7 +126,7 @@ With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties
 
 **Before the buyer pays**, `InventoryHoldPaymentGate` (an `ICheckoutPaymentGate`, with Checkout on) renews the order's holds for `HoldMinutes` with `RenewHoldsAsync`, before any provider is charged. When a hold ran out and its units are gone, the payment is refused with *The time we held your items for ran out, and they're no longer all available. Mug is out of stock. You weren't charged.* A paid or canceled order is left alone.
 
-`ExpiredStockHoldsBackgroundTask` releases expired holds every five minutes, up to 500 per run. The cart's **Checkout** commits the order, and what it holds, before the checkout starts, and turns a concurrency conflict into *Someone else is buying the same items right now.* An item's admin page lists the orders holding it.
+`ExpiredStockHoldsJob` releases expired holds every five minutes, up to 500 per run. The cart's **Checkout** commits the order, and what it holds, before the checkout starts, and turns a concurrency conflict into *Someone else is buying the same items right now.* An item's admin page lists the orders holding it.
 
 ## Ask an assistant
 

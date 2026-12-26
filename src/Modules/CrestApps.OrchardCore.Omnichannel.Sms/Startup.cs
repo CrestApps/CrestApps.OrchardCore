@@ -7,10 +7,10 @@ using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Twilio;
-using CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks;
 using CrestApps.OrchardCore.Omnichannel.Sms.Drivers;
 using CrestApps.OrchardCore.Omnichannel.Sms.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Sms.Indexes;
+using CrestApps.OrchardCore.Omnichannel.Sms.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Sms.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
 using CrestApps.OrchardCore.Webhooks;
@@ -19,7 +19,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -52,11 +51,11 @@ public sealed class Startup : StartupBase
 
         // Re-drives automated SMS conversations whose in-memory reply generation was lost (for example on a restart),
         // so an owed reply is not left stranded and the no-response timeout does not wrongly fail the conversation.
-        services.AddSingleton<IBackgroundTask, SmsOwedReplyRecoveryBackgroundTask>();
+        services.AddJob<SmsOwedReplyRecoveryJob>(SmsOwedReplyRecoveryJob.Name, SmsOwedReplyRecoveryJob.Describe);
 
         // Proactively re-engages automated SMS contacts who have gone quiet (when the campaign enabled it), gated by
         // the campaign's business-hours calendar so nudges are never sent after hours.
-        services.AddSingleton<IBackgroundTask, SmsReEngagementBackgroundTask>();
+        services.AddJob<SmsReEngagementJob>(SmsReEngagementJob.Name, SmsReEngagementJob.Describe);
 
         services.AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet));
 

@@ -66,7 +66,7 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 ## Import processing
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
-**Pending** status, and processing is triggered right away. The **Imported files processor** background task
+**Pending** status, and processing is triggered right away. The **Imported files processor** background job
 (every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones.
 
 Large files are supported. When a file exceeds the configured chunk size it is uploaded to the server in chunks, and the import UI reports a clear, specific message when an upload is rejected (for example when a file exceeds the maximum allowed size). See [Large file uploads](#large-file-uploads) to tune the limits.
@@ -85,7 +85,7 @@ A watchdog checks each run so that one row that never finishes cannot hold the i
 
 - A row that takes longer than a minute is named in a warning in the log.
 - A row still running after 10 minutes, or a run past 28 minutes, is abandoned. Its lock is released, and the import
-  resumes from its last saved row on the next run of the background task.
+  resumes from its last saved row on the next run of the background job.
 - A run that was abandoned cannot save progress if it wakes up later.
 - A row that stops two runs is skipped. It is recorded in the error file as a row that stopped responding, so it can
   be fixed and imported again.

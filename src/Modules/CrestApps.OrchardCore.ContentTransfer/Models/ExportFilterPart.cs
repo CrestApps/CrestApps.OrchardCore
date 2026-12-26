@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.ContentTransfer.Models;
 
 /// <summary>
 /// Stores export filter criteria on a <see cref="ContentTransferEntry"/> for queued exports.
-/// This allows the background task to apply the same filters the user selected.
+/// This allows the background job to apply the same filters the user selected.
 /// </summary>
 public sealed class ExportFilterPart
 {

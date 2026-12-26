@@ -28,6 +28,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.SignalR,
         TeamsConstants.Features.Teams,
         OutreachConstants.Feature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -40,6 +41,7 @@ using OrchardCore.Modules.Manifest;
     [
         MessagingConstants.Feature.Workspace,
         ContactCenterConstants.Feature.Queues,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

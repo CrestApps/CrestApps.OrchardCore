@@ -1,12 +1,12 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
-using CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
+using CrestApps.OrchardCore.AI.DataSources.Jobs;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.AzureAI;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Indexing.Core;
 using OrchardCore.Settings;
 
@@ -54,10 +54,7 @@ public sealed class AIDataSourceOptionsRegistrationTests
             descriptor => descriptor.ServiceType == typeof(IAIDataSourceIndexingQueue) &&
                 descriptor.ImplementationType?.Name == "OrchardAIDataSourceIndexingQueue" &&
                 descriptor.Lifetime == ServiceLifetime.Scoped);
-        Assert.Contains(
-            services,
-            descriptor => descriptor.ServiceType == typeof(IBackgroundTask) &&
-                descriptor.ImplementationType == typeof(DataSourceAlignmentBackgroundTask));
+        Assert.Contains(services.GetJobs(), job => job.JobType == typeof(DataSourceAlignmentJob));
 
         using var serviceProvider = services.BuildServiceProvider();
 

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data;
 using CrestApps.OrchardCore.ContentTransfer;
-using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
+using CrestApps.OrchardCore.ContentTransfer.Jobs;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.ContentTransfer.Telemetry;
@@ -80,7 +80,7 @@ public sealed class ContentTransferTelemetryTests
         var runTelemetry = new ImportRunTelemetry(NullLogger.Instance, "telemetry-entry", firstRowOfRun: 0);
 
         // Act
-        await ImportFilesBackgroundTask.FilterPendingRowsAsync(
+        await ImportFilesJob.FilterPendingRowsAsync(
             pendingRows,
             [new SkipRowFilter(skippedRowIndex: 2, reasonCode)],
             contentTypeDefinition: null,
@@ -143,7 +143,7 @@ public sealed class ContentTransferTelemetryTests
         using var capture = new TelemetryCapture();
 
         // Act
-        ExportFilesBackgroundTask.RecordPage(ContentTransferDiagnostics.ModeInline, written: 3, excluded: 1);
+        ExportFilesJob.RecordPage(ContentTransferDiagnostics.ModeInline, written: 3, excluded: 1);
 
         // Assert
         Assert.NotEmpty(capture.Find("crestapps.contenttransfer.export.pages", ContentTransferDiagnostics.ModeTag, ContentTransferDiagnostics.ModeInline));

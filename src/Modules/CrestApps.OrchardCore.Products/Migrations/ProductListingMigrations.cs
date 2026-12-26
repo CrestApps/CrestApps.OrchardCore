@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Products.Migrations;
 /// Creates the product search index tables and the Product Listing content type.
 /// </summary>
 /// <remarks>
-/// The tables start empty. The indexing background task fills them after the feature is enabled, because a
+/// The tables start empty. The indexing background job fills them after the feature is enabled, because a
 /// rebuild reads every product and must not run inside a migration.
 /// </remarks>
 internal sealed class ProductListingMigrations : DataMigration

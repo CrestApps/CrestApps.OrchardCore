@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Subscriptions.AI;
 /// created actions now call too).
 /// </summary>
 /// <remarks>
-/// A retry is queued, not run inline: the job is reset and saved, and the Tenant Provisioning background task, which runs
+/// A retry is queued, not run inline: the job is reset and saved, and the Tenant Provisioning background job, which runs
 /// every minute, creates the site. The page runs the setup inside its request; a chat call shares one service scope for
 /// the whole message and a tenant setup can take minutes, so the tool leaves it to the task and says so.
 /// </remarks>
@@ -114,7 +114,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
                 id = job.ItemId,
                 tenantName = job.TenantName,
                 status = "queued",
-                message = $"The job for '{job.TenantName}' was reset and queued. The Tenant Provisioning background task tries to create the site within about a minute; check the outcome with listSiteProvisioningJobs.",
+                message = $"The job for '{job.TenantName}' was reset and queued. The Tenant Provisioning background job tries to create the site within about a minute; check the outcome with listSiteProvisioningJobs.",
             });
         }
 

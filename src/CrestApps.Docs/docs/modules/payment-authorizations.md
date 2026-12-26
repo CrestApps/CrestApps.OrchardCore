@@ -13,7 +13,7 @@ It is three projects:
 | --- | --- |
 | `CrestApps.OrchardCore.PaymentAuthorizations.Abstractions` | `PaymentAuthorization`, `PaymentAuthorizationScope`, `PaymentAuthorizationQuery`, `PaymentAuthorizationReservation`, `IPaymentAuthorizationService`, `IPaymentAuthorizationTextService`, `IPaymentAuthorizationObserver`, `AddPaymentAuthorizationRail()`, `AddPaymentAuthorizationObserver<T>()`, the permissions and constants |
 | `CrestApps.OrchardCore.PaymentAuthorizations.Core` | The YesSql stores and indexes, the service, the rules that match a charge, the built-in texts, the queue of observers, the retention policy, `AddPaymentAuthorizationsCore()` |
-| `CrestApps.OrchardCore.PaymentAuthorizations` | The **Payment Authorizations** feature: the admin pages, the payer's pages, the settings, the copies, the background tasks, the workflow events and the recipe and deployment steps |
+| `CrestApps.OrchardCore.PaymentAuthorizations` | The **Payment Authorizations** feature: the admin pages, the payer's pages, the settings, the copies, the background jobs, the workflow events and the recipe and deployment steps |
 
 The feature depends on [Signatures](signatures.md), the templated e-mail outbox, **Email**, Resources and Users. Set up an e-mail provider: without one, the copies wait in the outbox and are given up after about 17 hours.
 
@@ -161,7 +161,7 @@ A changed text gets the next version, and a version is never used again. The ver
 
 ## Withdraw one that waits
 
-`RevokeAsync` on a waiting authorization closes its signature request first, so a withdrawn authorization never has a link that works. When that fails, the result has an error and the authorization still waits: try again. When it was signed at that very moment, it is revoked instead. A background task closes those left unsigned and tells the authorization of an answer it missed; one that fails is logged and tried again an hour later, and the others go on.
+`RevokeAsync` on a waiting authorization closes its signature request first, so a withdrawn authorization never has a link that works. When that fails, the result has an error and the authorization still waits: try again. When it was signed at that very moment, it is revoked instead. A background job closes those left unsigned and tells the authorization of an answer it missed; one that fails is logged and tried again an hour later, and the others go on.
 
 ## Copies
 

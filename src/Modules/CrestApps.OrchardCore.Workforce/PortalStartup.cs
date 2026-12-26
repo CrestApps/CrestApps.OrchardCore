@@ -32,7 +32,7 @@ public sealed class PortalStartup : StartupBase
     {
         services.AddWorkforcePortalCore();
         services.AddStaffHomeLinkProvider<WorkforceStaffHomeLinks>();
-        services.AddSingleton<IBackgroundTask, BackgroundTasks.ShiftReminderBackgroundTask>();
+        services.AddJob<Jobs.ShiftReminderJob>(Jobs.ShiftReminderJob.Name, Jobs.ShiftReminderJob.Describe);
         services.AddDataMigration<PortalMigrations>()
             .AddIndexProvider<WorkforceInboxIndexProvider>()
             .AddIndexProvider<WebPushSubscriptionIndexProvider>()

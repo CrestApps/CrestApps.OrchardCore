@@ -23,7 +23,7 @@ public sealed class SeoAuditSettings
     public int ReauditDays { get; set; } = DefaultReauditDays;
 
     /// <summary>
-    /// Gets or sets the most pages the background task audits each time it runs, every five minutes.
+    /// Gets or sets the most pages the background job audits each time it runs, every five minutes.
     /// </summary>
     public int PagesPerRun { get; set; } = 20;
 

@@ -2,14 +2,16 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.WorkOrders.Agreements.Drivers;
 using CrestApps.OrchardCore.WorkOrders.Migrations;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Workflows.Helpers;
@@ -30,7 +32,7 @@ public sealed class AgreementsStartup : StartupBase
         services.AddDataMigration<ServiceAgreementsMigrations>();
         services.AddResumableStep<ServiceAgreementsMoveStep>();
         services.AddDisplayDriver<Agreement, WorkOrderAgreementTermsDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ServiceAgreementBackgroundTask>());
+        services.AddJob<ServiceAgreementJob>(ServiceAgreementJob.Name, ServiceAgreementJob.Describe);
         services.AddNavigationProvider<AgreementsAdminMenu>();
     }
 }
@@ -53,17 +55,32 @@ public sealed class AgreementsWorkflowsStartup : StartupBase
 /// <summary>
 /// Makes the work orders of agreements ahead of their visits.
 /// </summary>
-[BackgroundTask(
-    Title = "Service agreement visits",
-    Schedule = "5 * * * *",
-    Description = "Makes the work orders of the visits of active agreements ahead of time, once each.",
-    LockTimeout = 1_000,
-    LockExpiration = 900_000)]
-public sealed class ServiceAgreementBackgroundTask : IBackgroundTask
+public sealed class ServiceAgreementJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "ServiceAgreement";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<CrestApps.OrchardCore.WorkOrders.Core.Services.ServiceAgreementScheduler>().RunAsync(cancellationToken), "created"));
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<ServiceAgreementJob>("Service agreement visits");
+        job.Description = LocalizationSource.Create<ServiceAgreementJob>("Makes the work orders of the visits of active agreements ahead of time, once each.");
+        job.Schedule = "5 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        run.AddItems(await serviceProvider.GetRequiredService<CrestApps.OrchardCore.WorkOrders.Core.Services.ServiceAgreementScheduler>().RunAsync(cancellationToken), "created");
+    }
 }
 
 /// <summary>

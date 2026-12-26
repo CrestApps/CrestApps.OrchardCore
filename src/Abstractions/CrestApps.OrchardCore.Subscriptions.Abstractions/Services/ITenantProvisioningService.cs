@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Services;
 /// Creates the site recorded by a <see cref="TenantProvisioningJob"/>.
 /// </summary>
 /// <remarks>
-/// It is a service rather than only a background task so the work can also be triggered on demand, for
+/// It is a service rather than only a background job so the work can also be triggered on demand, for
 /// example by an operator retrying a job that failed for a reason they have since fixed.
 /// </remarks>
 public interface ITenantProvisioningService

@@ -79,7 +79,7 @@ internal sealed class SetLocalDncListImportStateTool : DncToolBase
 
             note = LocalDncListJobs.QueueImport(listId)
                 ? "The import was resumed and continues in the background when this reply ends."
-                : "The import was resumed; the background task continues it within about 20 minutes.";
+                : "The import was resumed; the background job continues it within about 20 minutes.";
         }
         else
         {

@@ -2,17 +2,20 @@
         "CrestApps.OrchardCore.Telephony",
         "CrestApps.OrchardCore.AI",
         "CrestApps.OrchardCore.AI.Chat.Core",
-        "CrestApps.OrchardCore.Omnichannel.Managements"}, Description=@"Runs an automated voice conversation driven by an AI chat profile: the call is answered, the assistant speaks and listens through whichever telephony provider is carrying it, the caller can be escalated to a live agent, and the activity is settled with a summary and a disposition. A telephony provider supplies the audio; enable the provider's own automated voice feature alongside this one.", Id="CrestApps.OrchardCore.Omnichannel.Voice", Name="Automated Voice")]
+        "CrestApps.OrchardCore.Omnichannel.Managements",
+        "OrchardCore.Jobs"}, Description=@"Runs an automated voice conversation driven by an AI chat profile: the call is answered, the assistant speaks and listens through whichever telephony provider is carrying it, the caller can be escalated to a live agent, and the activity is settled with a summary and a disposition. A telephony provider supplies the audio; enable the provider's own automated voice feature alongside this one.", Id="CrestApps.OrchardCore.Omnichannel.Voice", Name="Automated Voice")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description="Runs an automated AI voice conversation over any telephony provider.", Name="Automated Voice", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Voice", "Module")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
-namespace CrestApps.OrchardCore.Omnichannel.Voice.BackgroundTasks
+namespace CrestApps.OrchardCore.Omnichannel.Voice.Jobs
 {
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Concludes automated voice calls whose end the telephony provider never reported.", LockExpiration=120000, LockTimeout=5000, Schedule="*/5 * * * *", Title="Stranded automated voice call recovery")]
-    public sealed class StrandedVoiceCallRecoveryBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    public sealed class StrandedVoiceCallRecoveryJob : CrestApps.OrchardCore.Jobs.ExclusiveJob
     {
-        public StrandedVoiceCallRecoveryBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+        public const string Name = "StrandedVoiceCallRecovery";
+        public StrandedVoiceCallRecoveryJob() { }
+        public override System.TimeSpan LockExpiration { get; }
+        protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
+        public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Voice

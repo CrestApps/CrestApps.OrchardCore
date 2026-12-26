@@ -4,17 +4,16 @@ using CrestApps.OrchardCore.Learning.Commerce.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Commerce.Drivers;
 using CrestApps.OrchardCore.Learning.Commerce.Handlers;
 using CrestApps.OrchardCore.Learning.Commerce.Migrations;
-using CrestApps.OrchardCore.Learning.Programs;
 using CrestApps.OrchardCore.Learning.Commerce.Models;
 using CrestApps.OrchardCore.Learning.Commerce.Reports;
 using CrestApps.OrchardCore.Learning.Commerce.Services;
 using CrestApps.OrchardCore.Learning.Commerce.Workflows;
+using CrestApps.OrchardCore.Learning.Programs;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -56,7 +55,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderEventHandler, LearningOrderEventHandler>();
         services.AddScoped<LearningPurchaseFulfillment>();
         services.AddScoped<LearningPurchaseProcessor>();
-        services.AddSingleton<IBackgroundTask, LearningFulfillmentBackgroundTask>();
+        services.AddJob<LearningFulfillmentJob>(LearningFulfillmentJob.Name, LearningFulfillmentJob.Describe);
         services.AddNavigationProvider<LearningSeatsAccountMenu>();
         services.AddPersonalDataContributor<LearningCommercePersonalDataContributor>();
     }

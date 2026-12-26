@@ -25,22 +25,21 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
-using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Contents;
+using OrchardCore.ContentTypes.Editors;
+using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.Seo;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Seo;
 using OrchardCore.Settings;
-using OrchardCore.Data;
 
 namespace CrestApps.OrchardCore.Seo;
 
@@ -99,7 +98,7 @@ public sealed class Startup : StartupBase
             .AddScoped<SeoAuditService>()
             .AddScoped<IContentHandler, SeoAuditContentHandler>()
             .AddScoped<IContentDisplayDriver, SeoAuditContentDriver>()
-            .AddSingleton<IBackgroundTask, SeoAuditBackgroundTask>()
+            .AddJob<SeoAuditJob>(SeoAuditJob.Name, SeoAuditJob.Describe)
             .AddIndexProvider<SeoPageAuditIndexProvider>()
             .AddDisplayDriver<SeoPageAudit, SeoPageAuditDisplayDriver>()
             .AddSiteDisplayDriver<SeoAuditSettingsDisplayDriver>();

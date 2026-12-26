@@ -38,7 +38,7 @@ Read first; they are authoritative:
   `CanRemove`, `Applied`).
 - The module: `src/Modules/CrestApps.OrchardCore.Calendars/ExternalStartup.cs`, `External/ICalendarUrlProvider.cs`
   (the reference provider), `Drivers/CalendarSubscriptionDisplayDriver.cs`, `Views/CalendarSubscription.Edit.cshtml`,
-  `BackgroundTasks/CalendarSyncBackgroundTask.cs`, `HealthChecks/CalendarSyncHealthCheck.cs`.
+  `Jobs/CalendarSyncJob.cs`, `HealthChecks/CalendarSyncHealthCheck.cs`.
 - Tests to copy: `tests/CrestApps.OrchardCore.Tests/Calendars/CalendarSyncTests.cs` (a fake remote calendar with
   versions and change tokens that drives every path of the loop).
 - Docs: `src/CrestApps.Docs/docs/modules/calendars.md` ("External calendars"). The general calendar extension rules
@@ -48,7 +48,7 @@ Read first; they are authoritative:
 
 ## 1. What the feature does, and what the provider does
 
-`CalendarSyncBackgroundTask` runs every five minutes. It asks `CalendarSyncService.ListDueAsync` which calendars are
+`CalendarSyncJob` runs every five minutes. It asks `CalendarSyncService.ListDueAsync` which calendars are
 due and runs `SyncAsync(calendarId)` for each **in its own child scope**, so one calendar failing (a provider error, a
 concurrency exception on save) never stops the others. A calendar is due when its interval has passed since the last
 attempt (twice as long after each failure in a row, up to 32 times), or right away when it has local changes waiting
@@ -196,7 +196,7 @@ Google watch channels and Microsoft Graph subscriptions can tell you a calendar 
 interval read must keep working without them. When you add them, validate the request (channel token / `clientState`,
 then answer Graph's validation handshake), map it to the calendar, and make the calendar due (set
 `CalendarSubscription.LastAttemptUtc = null` and save with `ICalendarService.UpdateAsync`). Never synchronize inside
-the webhook request. Renew channels before they expire from a background task.
+the webhook request. Renew channels before they expire from a job (`ExclusiveJob`).
 
 ## 7. Tests
 

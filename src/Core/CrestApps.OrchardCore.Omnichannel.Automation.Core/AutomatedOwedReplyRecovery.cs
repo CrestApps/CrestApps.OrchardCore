@@ -82,7 +82,7 @@ public sealed class AutomatedOwedReplyRecovery
     /// <summary>
     /// Re-drives the owed replies, until the deadline passes.
     /// </summary>
-    /// <param name="deadlineUtc">When to stop, so the background task's lock does not expire mid-pass.</param>
+    /// <param name="deadlineUtc">When to stop, so the background job's lock does not expire mid-pass.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>How many conversations were re-driven.</returns>
     public async Task<int> RecoverAsync(DateTime deadlineUtc, CancellationToken cancellationToken = default)

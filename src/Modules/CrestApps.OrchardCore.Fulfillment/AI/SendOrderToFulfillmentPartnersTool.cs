@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Fulfillment.AI;
 
 /// <summary>
 /// Puts a paid order in line for its fulfillment partners, as the order's Send button would send it, or one request,
-/// as the Fulfillment requests page's Send again would. The background task sends what is queued within about a minute,
+/// as the Fulfillment requests page's Send again would. The background job sends what is queued within about a minute,
 /// so a chat never waits on a partner. It refuses an order that is not paid, leaves requests sent or being sent alone,
 /// works under the order's lock, and queues a request the partner may already have (the partner did not answer clearly,
 /// or sending was interrupted) only when the user says they checked with the partner, as the page asks them to confirm.
@@ -26,7 +26,7 @@ internal sealed class SendOrderToFulfillmentPartnersTool : FulfillmentAIToolBase
 
     private const string CheckHint = "Check the outcome in a minute or two with listFulfillmentRequests.";
 
-    private const string BusyMessage = "Nothing was queued: someone else, or the background task, is sending this order right now. Read it again with listFulfillmentRequests in a moment.";
+    private const string BusyMessage = "Nothing was queued: someone else, or the background job, is sending this order right now. Read it again with listFulfillmentRequests in a moment.";
 
     private static readonly JsonElement _jsonSchema = Schema("""
     {
@@ -212,7 +212,7 @@ internal sealed class SendOrderToFulfillmentPartnersTool : FulfillmentAIToolBase
         var unsure = skipped.Where(FulfillmentReasons.MayAlreadyBeMade).ToList();
         var names = string.Join(", ", queued.Select(request => PartnerName(providers, request.ProviderName)));
         var summary = queued.Count > 0
-            ? $"Order {order.OrderNumber} is queued for {names}. The background task sends it within about a minute; it has not been sent yet. {CheckHint}"
+            ? $"Order {order.OrderNumber} is queued for {names}. The background job sends it within about a minute; it has not been sent yet. {CheckHint}"
             : unsure.Count > 0
                 ? $"Nothing was queued for order {order.OrderNumber}."
                 : $"Nothing was queued: every partner already has order {order.OrderNumber} or is being sent it.";

@@ -22,5 +22,6 @@ using OrchardCore.Modules.Manifest;
         CheckoutConstants.Features.Area,
         BankDebitsConstants.Features.BankDebits,
         TransactionsConstants.Features.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

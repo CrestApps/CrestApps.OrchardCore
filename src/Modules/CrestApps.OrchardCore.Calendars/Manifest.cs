@@ -53,7 +53,11 @@ using OrchardCore.Modules.Manifest;
     Name = "Calendar Reminders",
     Description = "Reminds people of their events on screen, at the time each event asks for, until they dismiss it; and raises the 'starting soon' and 'completed' moments of events, exactly once each, for workflows and other modules.",
     Category = "Calendar",
-    Dependencies = [CalendarsConstants.Features.Calendars]
+    Dependencies =
+    [
+        CalendarsConstants.Features.Calendars,
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]
 
 [assembly: Feature(
@@ -81,7 +85,11 @@ using OrchardCore.Modules.Manifest;
     Name = "External Calendars",
     Description = "Keeps a calendar in step with an external calendar through a provider. Includes a provider that subscribes to an iCalendar address.",
     Category = "Calendar",
-    Dependencies = [CalendarsConstants.Features.Calendars]
+    Dependencies =
+    [
+        CalendarsConstants.Features.Calendars,
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]
 
 [assembly: Feature(

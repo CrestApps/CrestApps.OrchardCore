@@ -180,7 +180,7 @@ public sealed class SendOrderToFulfillmentPartnersToolTests : IAsyncLifetime
         var result = await SendAsync(new() { ["orderId"] = _harness.Order.ItemId });
 
         // Assert
-        Assert.StartsWith("Nothing was queued: someone else, or the background task, is sending this order", result);
+        Assert.StartsWith("Nothing was queued: someone else, or the background job, is sending this order", result);
         Assert.Empty(await _harness.LoadRequestsAsync());
     }
 

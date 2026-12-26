@@ -282,7 +282,7 @@ Only active on a tenant the platform made a parent (`ShellSettings.IsParentTenan
 **Implementation notes:**
 
 - Everything is inside `RecordsController` today (query building on `PhoneNumberVerificationPartIndex`, status filter, counts, `RequeueContentItemsAsync`, the deferred `ProcessRequeuedRecordsAsync`). Extract a service first. Provider check: `IPhoneNumberVerificationManager.GetEnabledProvidersAsync()`.
-- Background task `PhoneNumberRevalidationBackgroundTask` re-verifies due numbers; no tool.
+- Background task `PhoneNumberRevalidationJob` re-verifies due numbers; no tool.
 - An ad hoc "verify this number now" (`IPhoneNumberVerificationManager.VerifyAsync`) is not a UI action; see Open questions.
 
 **Test prompts:**

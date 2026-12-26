@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.SigningKeys;
 using CrestApps.OrchardCore.SigningKeys.Core.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,7 @@ public static class SigningKeysCoreServiceCollectionExtensions
 
         services.AddOptions<SigningKeyOptions>();
         services.TryAddScoped<ISigningKeyRing, SigningKeyRing>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SigningKeyRotationBackgroundTask>());
+        services.AddJob<SigningKeyRotationJob>(SigningKeyRotationJob.Name, SigningKeyRotationJob.Describe);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IModularTenantEvents, SigningKeysTenantEvents>());
 
         return services;

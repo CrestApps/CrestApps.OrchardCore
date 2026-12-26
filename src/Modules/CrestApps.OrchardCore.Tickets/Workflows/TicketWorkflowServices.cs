@@ -2,14 +2,16 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.Data.Documents;
 using OrchardCore.Documents;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
@@ -313,15 +315,31 @@ internal sealed class TicketTimeElapsedScanner
 /// <summary>
 /// Starts the ticket time-elapsed workflows every 15 minutes.
 /// </summary>
-[BackgroundTask(
-    Title = "Ticket time elapsed",
-    Schedule = "*/15 * * * *",
-    Description = "Starts the workflows that wait for a time to pass in a ticket's life.",
-    LockTimeout = 1_000,
-    LockExpiration = 600_000)]
-public sealed class TicketTimeElapsedBackgroundTask : IBackgroundTask
+public sealed class TicketTimeElapsedJob : ExclusiveJob
 {
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "TicketTimeElapsed";
+
     /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<TicketTimeElapsedScanner>().ScanAsync(cancellationToken), "started"));
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<TicketTimeElapsedJob>("Ticket time elapsed");
+        job.Description = LocalizationSource.Create<TicketTimeElapsedJob>("Starts the workflows that wait for a time to pass in a ticket's life.");
+        job.Schedule = "*/15 * * * *";
+        job.KeepSucceededRuns = false;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        run.AddItems(await serviceProvider.GetRequiredService<TicketTimeElapsedScanner>().ScanAsync(cancellationToken), "started");
+    }
 }

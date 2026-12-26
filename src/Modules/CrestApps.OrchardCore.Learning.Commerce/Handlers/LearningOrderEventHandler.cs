@@ -100,7 +100,7 @@ internal sealed class LearningOrderEventHandler : OrderLineGrantHandlerBase<Lear
     }
 
     // The work joins the caller's unit of work, so it exists only when the payment or the refund committed; it is run
-    // right after the request, and the background task runs whatever is still due.
+    // right after the request, and the background job runs whatever is still due.
     private async Task EnqueueAsync(LearningFulfillmentWork work, CancellationToken cancellationToken)
     {
         work.ItemId = IdGenerator.GenerateId();

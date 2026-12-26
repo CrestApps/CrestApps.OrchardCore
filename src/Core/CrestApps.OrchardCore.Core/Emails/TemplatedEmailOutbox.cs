@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Core.Emails;
 /// <summary>
 /// The default <see cref="ITemplatedEmailOutbox"/>. An email is built in its culture and rendered once with the site's
 /// template of its kind, then tried at once through Orchard Core's <see cref="IEmailService"/> and kept, in the caller's
-/// unit of work, as sent or as waiting. A waiting email is tried again by the <see cref="TemplatedEmailOutboxBackgroundTask"/>
+/// unit of work, as sent or as waiting. A waiting email is tried again by the <see cref="TemplatedEmailOutboxJob"/>
 /// after 5 minutes, 15 minutes, an hour, 4 hours and 12 hours, then given up. Each attempt is told to the
 /// <see cref="ITemplatedEmailOutboxObserver"/>s; sent and given-up emails are removed after
 /// <see cref="TemplatedEmailOutboxRetentionPolicy.RetentionDays"/> days.
@@ -149,7 +149,7 @@ public sealed class TemplatedEmailOutbox : ITemplatedEmailOutbox
             };
         }
 
-        // The first attempt counts: the background task tries it again after the first wait.
+        // The first attempt counts: the background job tries it again after the first wait.
         item.AttemptCount = 1;
         item.LastError = error;
         item.NextAttemptUtc = now.Add(GetRetryDelay(1));

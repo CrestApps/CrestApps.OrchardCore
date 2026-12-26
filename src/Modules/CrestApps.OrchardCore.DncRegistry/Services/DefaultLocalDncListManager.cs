@@ -1,8 +1,8 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.BackgroundWork;
 using CrestApps.OrchardCore.Diagnostics;
-using CrestApps.OrchardCore.DncRegistry.BackgroundTasks;
 using CrestApps.OrchardCore.DncRegistry.Indexes;
+using CrestApps.OrchardCore.DncRegistry.Jobs;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Telemetry;
 using CrestApps.OrchardCore.PhoneNumbers;
@@ -235,7 +235,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
             {
                 SaveListFailure(list, S["The uploaded DNC file no longer exists."]);
 
-                // Retrying cannot bring the file back, so the background task leaves this list alone.
+                // Retrying cannot bring the file back, so the background job leaves this list alone.
                 list.FailedAttempts = LocalDncListRecoveryPolicy.MaxAutomaticImportAttempts;
                 await initSession.SaveAsync(list, false, DncRegistryConstants.CollectionName, cancellationToken);
                 await initSession.SaveChangesAsync(cancellationToken);
@@ -505,7 +505,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
         list.Error = null;
         list.ProcessSaveUtc = _clock.UtcNow;
 
-        // A manual resume gives the background task a fresh set of automatic retries.
+        // A manual resume gives the background job a fresh set of automatic retries.
         list.FailedAttempts = 0;
 
         await _session.SaveAsync(list, false, DncRegistryConstants.CollectionName, cancellationToken);
@@ -546,9 +546,9 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
         // A running import stops at its next batch once the list is marked as deleting, so wait long enough
         // for it to let go. This used to give up after one second and throw from the after-request job,
         // which left the list in Deleting with nothing to ever finish it. Now the list stays in Deleting
-        // and the background task resumes the deletion.
+        // and the background job resumes the deletion.
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
-            LocalDncImportBackgroundTask.GetImportLockKey(listId),
+            LocalDncImportJob.GetImportLockKey(listId),
             _deleteLockTimeout,
             _deleteLockExpiration);
 
@@ -557,7 +557,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning(
-                    "Could not delete local DNC list '{ListId}' yet because another worker holds its lock. The background task will resume the deletion.",
+                    "Could not delete local DNC list '{ListId}' yet because another worker holds its lock. The background job will resume the deletion.",
                     listId);
             }
 
@@ -626,7 +626,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
                 afterDocumentId = deleted.LastDocumentId;
                 deletedCount += deleted.Count;
 
-                // The heartbeat keeps the background task from starting a second deletion of this list
+                // The heartbeat keeps the background job from starting a second deletion of this list
                 // while a long one is still running.
                 if (++batchCount % DeleteHeartbeatInterval == 0)
                 {
@@ -673,7 +673,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
             {
                 _logger.LogError(
                     ex,
-                    "Deleting local DNC list '{ListId}' stopped after {DeletedCount} entries. The background task will resume it.",
+                    "Deleting local DNC list '{ListId}' stopped after {DeletedCount} entries. The background job will resume it.",
                     listId,
                     deletedCount);
             }
@@ -835,7 +835,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
     /// <summary>
     /// Records a failed import attempt without overwriting a status set while the import ran.
     /// This save can fail too (a full database refuses updates); the list then stays in Processing
-    /// and the background task resumes it once its progress goes stale.
+    /// and the background job resumes it once its progress goes stale.
     /// </summary>
     private async Task TrySaveImportFailureAsync(LocalDncList list, CancellationToken cancellationToken)
     {
@@ -891,7 +891,7 @@ internal sealed class DefaultLocalDncListManager : ILocalDncListManager
             {
                 _logger.LogError(
                     ex,
-                    "Could not record the failure of local DNC list '{ListId}'. It stays in Processing and the background task will resume it.",
+                    "Could not record the failure of local DNC list '{ListId}'. It stays in Processing and the background job will resume it.",
                     list.ListId);
             }
         }

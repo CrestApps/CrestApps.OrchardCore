@@ -1,8 +1,8 @@
-using CrestApps.OrchardCore.Fulfillment.BackgroundTasks;
 using CrestApps.OrchardCore.Fulfillment.Core.Indexes;
 using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Core.Services;
 using CrestApps.OrchardCore.Fulfillment.Drivers;
+using CrestApps.OrchardCore.Fulfillment.Jobs;
 using CrestApps.OrchardCore.Fulfillment.Migrations;
 using CrestApps.OrchardCore.Fulfillment.Navigation;
 using CrestApps.OrchardCore.Fulfillment.Recipes;
@@ -12,7 +12,6 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -48,7 +47,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Order, OrderFulfillmentDisplayDriver>();
         services.AddDisplayDriver<FulfillmentRequest, FulfillmentRequestDisplayDriver>();
         services.AddNavigationProvider<FulfillmentAdminMenu>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, FulfillmentBackgroundTask>());
+        services.AddJob<FulfillmentJob>(FulfillmentJob.Name, FulfillmentJob.Describe);
     }
 }
 

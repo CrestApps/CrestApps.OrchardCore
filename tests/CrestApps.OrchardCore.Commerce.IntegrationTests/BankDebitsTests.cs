@@ -458,7 +458,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
     private async Task PassAsync(TimeSpan time)
     {
         _site.Clock.Ahead += time;
-        await _site.RunTaskAsync("BankDebitClearingBackgroundTask");
+        await _site.RunJobAsync("BankDebitClearingJob");
         await TellAsync();
     }
 
@@ -480,7 +480,7 @@ public sealed class BankDebitsTests : IClassFixture<BankDebitsFixture>
     {
         for (var round = 0; round < 3; round++)
         {
-            await _site.RunTaskAsync("BankDebitWorkBackgroundTask");
+            await _site.RunJobAsync("BankDebitWorkJob");
         }
     }
 }

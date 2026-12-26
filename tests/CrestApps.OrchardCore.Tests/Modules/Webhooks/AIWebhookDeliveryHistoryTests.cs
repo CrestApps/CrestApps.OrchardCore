@@ -1,18 +1,18 @@
 using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.Core.Webhooks;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Utilities;
-using CrestApps.OrchardCore.Webhooks.BackgroundTasks;
 using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Webhooks.Core.Indexes;
 using CrestApps.OrchardCore.Webhooks.Core.Models;
 using CrestApps.OrchardCore.Webhooks.Core.Services;
+using CrestApps.OrchardCore.Webhooks.Jobs;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -113,7 +113,7 @@ public sealed class AIWebhookDeliveryHistoryTests
                     .AddSingleton(Options.Create(options))
                     .BuildServiceProvider();
 
-                await new WebhookDeliveriesBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken);
+                await new WebhookDeliveriesJob().RunAsync(services, TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
@@ -148,9 +148,7 @@ public sealed class AIWebhookDeliveryHistoryTests
 
         // Assert
         Assert.All(AIWebhookEvents.All, name => Assert.Contains(name, options.KeptEventNames));
-        Assert.DoesNotContain(services, descriptor =>
-            descriptor.ServiceType == typeof(IBackgroundTask) &&
-            descriptor.ImplementationType?.Namespace?.StartsWith("CrestApps.OrchardCore.AI", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain(services.GetJobs(), job => job.JobType.Namespace.StartsWith("CrestApps.OrchardCore.AI", StringComparison.Ordinal));
     }
 
     private static void ConfigureAIWebhooks(WebhookDeliveryRetentionOptions options)

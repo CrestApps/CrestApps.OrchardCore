@@ -9,7 +9,7 @@ metadata:
 
 # Building on Follow-ups
 
-Follow-ups owns "do something about this record again after some time". Never add a background task that looks for records to remind about, a "last reminded" column, or a cache of what was sent. Reference `CrestApps.OrchardCore.FollowUps.Abstractions` only (`.Core` when you test with the real queue), never the module.
+Follow-ups owns "do something about this record again after some time". Never add a job or background task that looks for records to remind about, a "last reminded" column, or a cache of what was sent. Reference `CrestApps.OrchardCore.FollowUps.Abstractions` only (`.Core` when you test with the real queue), never the module.
 
 The authoritative description is `src/CrestApps.Docs/docs/modules/follow-ups.md`. The engine is in `src/Core/CrestApps.OrchardCore.FollowUps.Core/Services/`: `DefaultFollowUpService` (people and modules change a follow-up), `FollowUpProcessor` (claims and settles), `FollowUpStepRunner` (sends one step and records it).
 

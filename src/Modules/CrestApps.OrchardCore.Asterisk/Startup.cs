@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Asterisk.BackgroundTasks;
 using CrestApps.OrchardCore.Asterisk.Drivers;
 using CrestApps.OrchardCore.Asterisk.Indexes;
+using CrestApps.OrchardCore.Asterisk.Jobs;
 using CrestApps.OrchardCore.Asterisk.Migrations;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
@@ -131,7 +132,7 @@ public sealed class Startup : StartupBase
 
         services.AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet));
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AsteriskPjsipCredentialCleanupBackgroundTask>());
+        services.AddJob<AsteriskPjsipCredentialCleanupJob>(AsteriskPjsipCredentialCleanupJob.Name, AsteriskPjsipCredentialCleanupJob.Describe);
 
         services
             .AddSingleton<IAsteriskAriApplicationOwnershipRegistry, AsteriskAriApplicationOwnershipRegistry>()
@@ -188,7 +189,7 @@ public sealed class AsteriskContactCenterVoiceStartup : StartupBase
         services.AddIndexProvider<AsteriskRecordingIngestJobIndexProvider>();
         services.AddDataMigration<AsteriskRecordingIngestJobMigrations>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AsteriskInboundReconciliationBackgroundTask>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AsteriskRecordingIngestBackgroundTask>());
+        services.AddJob<AsteriskRecordingIngestionJob>(AsteriskRecordingIngestionJob.Name, AsteriskRecordingIngestionJob.Describe);
     }
 }
 

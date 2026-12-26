@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Banking.BankDebits.Navigation;
 using CrestApps.OrchardCore.Banking.BankDebits.Services;
 using CrestApps.OrchardCore.Banking.BankDebits.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -37,8 +36,8 @@ public sealed class Startup : StartupBase
 
         services.AddBankDebitsCore();
         services.AddHttpContextAccessor();
-        services.AddSingleton<IBackgroundTask, BankDebitWorkBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, BankDebitClearingBackgroundTask>();
+        services.AddJob<BankDebitWorkJob>(BankDebitWorkJob.Name, BankDebitWorkJob.Describe);
+        services.AddJob<BankDebitClearingJob>(BankDebitClearingJob.Name, BankDebitClearingJob.Describe);
 
         services.AddDisplayDriver<BankDebit, BankDebitDisplayDriver>();
         services.AddDisplayDriver<BankDebitFileViewModel, BankDebitFileDisplayDriver>();

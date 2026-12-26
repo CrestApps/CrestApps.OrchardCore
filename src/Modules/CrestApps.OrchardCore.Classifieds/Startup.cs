@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Carts.Core.Services;
-using CrestApps.OrchardCore.Classifieds.BackgroundTasks;
 using CrestApps.OrchardCore.Classifieds.Controllers;
 using CrestApps.OrchardCore.Classifieds.Drivers;
 using CrestApps.OrchardCore.Classifieds.Handlers;
 using CrestApps.OrchardCore.Classifieds.Indexes;
+using CrestApps.OrchardCore.Classifieds.Jobs;
 using CrestApps.OrchardCore.Classifieds.Migrations;
 using CrestApps.OrchardCore.Classifieds.Models;
 using CrestApps.OrchardCore.Classifieds.Services;
@@ -16,7 +16,6 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentTypes.Editors;
@@ -44,7 +43,7 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<ClassifiedPersonalDataContributor>();
         services.AddScoped<ICartLineHandler, ClassifiedUpgradeLineHandler>();
         services.AddScoped<IOrderEventHandler, ClassifiedUpgradeOrderHandler>();
-        services.AddSingleton<IBackgroundTask, ClassifiedsBackgroundTask>();
+        services.AddJob<ClassifiedsJob>(ClassifiedsJob.Name, ClassifiedsJob.Describe);
 
         services.AddContentPart<ClassifiedPart>()
             .UseDisplayDriver<ClassifiedPartDisplayDriver>();

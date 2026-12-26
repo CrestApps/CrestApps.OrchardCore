@@ -1,12 +1,12 @@
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
-using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Indexes;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Deployments;
 using CrestApps.OrchardCore.TenantHierarchy.Drivers;
 using CrestApps.OrchardCore.TenantHierarchy.Handlers;
+using CrestApps.OrchardCore.TenantHierarchy.Jobs;
 using CrestApps.OrchardCore.TenantHierarchy.Migrations;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Recipes;
@@ -20,7 +20,6 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin.Models;
 using OrchardCore.AuditTrail.Models;
 using OrchardCore.AuditTrail.Services.Models;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -90,7 +89,7 @@ public sealed class ParentStartup : StartupBase
 
         services.AddScoped<IUserClaimsProvider, ParentSessionClaimsProvider>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, ParentCookieEventsSetup>();
-        services.AddSingleton<IBackgroundTask, ChildTenantMaintenanceBackgroundTask>();
+        services.AddJob<ChildTenantMaintenanceJob>(ChildTenantMaintenanceJob.Name, ChildTenantMaintenanceJob.Describe);
 
         services.AddPermissionProvider<ParentPermissionProvider>();
         services.AddNavigationProvider<ParentAdminMenu>();

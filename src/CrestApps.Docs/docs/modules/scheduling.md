@@ -124,7 +124,7 @@ Who counts as self-service:
 
 A group session (`Capacity` > 1) shares one calendar event per time, with `SourceId = session:...`. A new booking is `Confirmed`, or `Requested` when the type asks for confirmation. Cancelling or moving an appointment frees its time: the oldest waiting `WaitlistEntry` whose range covers that time is marked `Notified` and the **Waitlist slot available** change is raised.
 
-`AppointmentHoldsBackgroundTask` runs every minute and calls `ExpireHoldsAsync`: each expired hold is set to `Expired` and its calendar event is cancelled (for a group session, the customer is taken off the shared event).
+`AppointmentHoldsJob` runs every minute and calls `ExpireHoldsAsync`: each expired hold is set to `Expired` and its calendar event is cancelled (for a group session, the customer is taken off the shared event).
 
 ## Dated sessions
 
@@ -163,7 +163,7 @@ A registration is an `Appointment` with `SessionId` set; one registration covers
 | `LeaveWaitlistAsync(waitlistEntryId)` | Leaves the waitlist. |
 | `ListRegistrationsAsync(sessionId)`, `ListRegistrationsForUserAsync(userId)`, `ListWaitlistAsync(sessionId)`, `CountTakenAsync(sessionId)` | Read the registrations (cancelled ones included), the waitlist (first come first) and the places taken (held offers included). |
 | `RecordAttendanceAsync(sessionId, marks, actor)` | Marks the attendance of several registrations at once (`SessionAttendanceMark`: the appointment, the attendance and the minutes), as from a roster. Saving the same marks again changes nothing. |
-| `ExpireOffersAsync()` | Passes the offers that ran out to the next people waiting. The appointment holds background task calls it every minute. |
+| `ExpireOffersAsync()` | Passes the offers that ran out to the next people waiting. The appointment holds background job calls it every minute. |
 
 Changes reach `IAppointmentObserver` after they commit, as for any appointment, with `WaitlistSlotAvailable` when a place frees up for someone waiting; a module reacts there (Learning Classes completes the class item on attendance and sends its notices).
 

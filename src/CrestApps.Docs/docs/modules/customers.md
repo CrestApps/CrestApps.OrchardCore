@@ -153,7 +153,7 @@ The event handlers resolve the merge service when they run: Orchard Core's user 
 
 Each export and erasure appends a `CustomerPrivacyEntry` (`Utc`, `Action`: `Exported`, `Erased` or `Expired`, `By`) to `Customer.PrivacyLog`.
 
-**Retention.** `CustomerRetentionBackgroundTask` runs daily at 03:30 under the background-task lock and reads `CustomerPrivacySettings` (**Settings** → **Commerce** → **Customers**; zero turns a window off):
+**Retention.** `CustomerRetentionJob` runs daily at 03:30 under the background-task lock and reads `CustomerPrivacySettings` (**Settings** → **Commerce** → **Customers**; zero turns a window off):
 
 - `InactiveGuestMonths` (24): guests (`HasAccount = false`, merged ones included) whose `LastActivityUtc` is older are expired. Customers with an account are not, since the account holds the same data; erase them on request.
 - `GuestOrderMonths` (12): guest records other modules keep, created before the window, are anonymized through each module's **`IGuestRetentionHandler`** (`CrestApps.OrchardCore.Customers.Abstractions`). Orders implements it (`OrderGuestRetentionHandler`): orders placed without an account (`OrderQuery.GuestsOnly`), `Paid` or `Canceled`, are anonymized with the checkout sessions behind them, and orders awaiting payment keep their contact. The order handlers live in the Orders module and are registered when Customers is enabled, so Customers does not own order code.

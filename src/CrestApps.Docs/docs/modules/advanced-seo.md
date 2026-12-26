@@ -327,7 +327,7 @@ The audit's **The page has breadcrumbs** check passes when the page has this tra
 
 <YouTube video="seo-page-scores" title="Video overview of page scores: the overview, the list of pages, a page's report, the editor panel and raising a score" />
 
-The video covers the Search Optimization part, how the checks change, the **Audits** settings, the background task and the permissions.
+The video covers the Search Optimization part, how the checks change, the **Audits** settings, the background job and the permissions.
 
 <YouTube video="seo-search-optimization-and-audits" title="Video of Search Optimization and SEO audits: the part, the checks, breadcrumbs, the Audits settings, the background task and the permissions" />
 
@@ -352,7 +352,7 @@ Each check names its source: Lighthouse, Google Search Central, Schema.org, the 
 | Generative engines | Cited sources, statistics, quotations, sections that stand on their own, a visible date |
 | AI access | AI crawlers allowed, a Markdown version, listed in llms.txt |
 
-When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. A page that is unpublished, removed or marked **Exclude from audits** drops its audit, so the reports stop counting it. The audit follows redirects only while they stay on the site's own host. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
+When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background job runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background jobs admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. A page that is unpublished, removed or marked **Exclude from audits** drops its audit, so the reports stop counting it. The audit follows redirects only while they stay on the site's own host. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
 
 The pages are under **Content** › **SEO**:
 
@@ -360,7 +360,7 @@ The pages are under **Content** › **SEO**:
 - **Pages**: every audited page with its grade and lens scores, filtered by content type, grade or issue, in the admin's list or grid layout.
 - **Report**: a page's lens scores, every check with its message, recommendation, evidence and source, and its history, with **Audit now**.
 
-The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits. Only the focus keyphrase, the target questions and the cornerstone flag are read by the checks; related keyphrases are kept with the page. The audit of an item with **Do not audit this page** is removed when the background task next picks the item, and **Audit now** (`SeoAdminController.AuditNow`) audits it anyway.
+The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits. Only the focus keyphrase, the target questions and the cornerstone flag are read by the checks; related keyphrases are kept with the page. The audit of an item with **Do not audit this page** is removed when the background job next picks the item, and **Audit now** (`SeoAdminController.AuditNow`) audits it anyway.
 
 The **Audits** tab of the settings (`SeoAuditSettings`) sets when audits run, which content types and checks are used, and the thresholds of the content checks.
 

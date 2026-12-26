@@ -1,9 +1,8 @@
-using CrestApps.OrchardCore.Outreach.BackgroundTasks;
 using CrestApps.OrchardCore.Outreach.Core.Indexes;
 using CrestApps.OrchardCore.Outreach.Core.Services;
+using CrestApps.OrchardCore.Outreach.Jobs;
 using CrestApps.OrchardCore.Outreach.Migrations;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
@@ -25,6 +24,6 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<OutreachBatchIndexProvider>();
         services.AddOutreachEngine();
         services.AddRetentionPolicy<OutreachBatchRetentionPolicy>();
-        services.AddSingleton<IBackgroundTask, OutreachBackgroundTask>();
+        services.AddJob<OutreachJob>(OutreachJob.Name, OutreachJob.Describe);
     }
 }

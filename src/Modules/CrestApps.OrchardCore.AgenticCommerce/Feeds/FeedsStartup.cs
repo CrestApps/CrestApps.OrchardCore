@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -28,7 +27,7 @@ public sealed class FeedsStartup : StartupBase
         services.AddScoped<AgentFeedChangeTracker>();
         services.AddEgressGuardedHttpClient(AcpFeedApiClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IContentHandler, AgentFeedProductHandler>();
-        services.AddSingleton<IBackgroundTask, AgentFeedPushBackgroundTask>();
+        services.AddJob<AgentFeedPushJob>(AgentFeedPushJob.Name, AgentFeedPushJob.Describe);
         services.AddSiteDisplayDriver<AgentFeedSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(AgentFeedSettingsDisplayDriver.GroupId, AgentFeedPermissions.ManageAgentFeeds);
         services.AddPermissionProvider<AgentFeedPermissionProvider>();

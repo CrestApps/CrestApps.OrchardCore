@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Signatures.Core.FollowUps;
 /// <summary>
 /// Does what follows a change of a signature request: makes the certificate of a signed document and tells each
 /// <see cref="ISignatureObserver"/>. Each piece of work is saved in a leased queue together with the change, tried right
-/// after the change is saved, in a scope of its own, and tried again by the background task while it fails. So a failure
+/// after the change is saved, in a scope of its own, and tried again by the background job while it fails. So a failure
 /// never undoes an answer, never holds up the other work, and is never forgotten.
 /// </summary>
 public sealed class SignatureFollowUps
@@ -271,7 +271,7 @@ public sealed class SignatureFollowUps
         }
         catch (ConcurrencyException)
         {
-            // The background task, or someone else on this page, took the work meanwhile and does it.
+            // The background job, or someone else on this page, took the work meanwhile and does it.
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("The follow-up work '{WorkId}' of a signature request is being done elsewhere, so it was not tried again here.", workId.SanitizeLogValue());
@@ -312,7 +312,7 @@ public sealed class SignatureFollowUps
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            // The work is still in the queue, so the background task does it.
+            // The work is still in the queue, so the background job does it.
             _logger.LogError(ex, "The follow-up work '{WorkId}' of a signature request could not be run; it is tried again later.", workId.SanitizeLogValue());
         }
     }

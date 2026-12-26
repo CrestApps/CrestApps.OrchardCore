@@ -113,7 +113,7 @@ public static class PhoneNumberVerificationPartExtensions
             {
                 // The number has never completed verification, so surface the failure as the current
                 // status and keep the failed payload available for diagnostics. The record stays due
-                // (no next-due date) so the background task retries it until the attempt cap is reached.
+                // (no next-due date) so the background job retries it until the attempt cap is reached.
                 part.PhoneNumber = result.PhoneNumber ?? part.PhoneNumber;
                 part.NormalizedPhoneNumber = result.NormalizedPhoneNumber ?? result.PhoneNumber ?? part.NormalizedPhoneNumber;
                 part.VerificationStatus = PhoneNumberVerificationStatus.Failed;
@@ -126,7 +126,7 @@ public static class PhoneNumberVerificationPartExtensions
     /// <summary>
     /// Re-queues a content item for verification by clearing the failure counters and due date and
     /// marking the record as pending (<see cref="PhoneNumberVerificationStatus.Unverified"/>) so it
-    /// leaves the failed bucket immediately and is picked up by the background task again. The stored
+    /// leaves the failed bucket immediately and is picked up by the background job again. The stored
     /// phone number is preserved.
     /// </summary>
     /// <param name="contentItem">The content item to re-queue.</param>

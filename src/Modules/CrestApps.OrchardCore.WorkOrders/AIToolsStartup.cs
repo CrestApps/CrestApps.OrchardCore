@@ -166,7 +166,7 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
 
         services.AddCoreAITool<RunServiceAgreementTool>(RunServiceAgreementTool.ToolName)
             .WithTitle(S["Run service agreement"])
-            .WithDescription(S["Makes the work orders of an active agreement that are due now, once each, and returns how many were made. The background task does this hourly; use it to avoid waiting. With 'Dispatch' set to create visits for new work orders, each one gets a visit."])
+            .WithDescription(S["Makes the work orders of an active agreement that are due now, once each, and returns how many were made. The background job does this hourly; use it to avoid waiting. With 'Dispatch' set to create visits for new work orders, each one gets a visit."])
             .WithCategory(S["Field service"])
             .RequirePermission(AgreementsPermissions.ManageAgreements)
             .Selectable()

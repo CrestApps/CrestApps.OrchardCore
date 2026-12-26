@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         TelephonyConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

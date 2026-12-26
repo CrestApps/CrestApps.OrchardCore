@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 /// Drains a leased work queue: it claims each item, hands it to the queue's <see cref="ILeasedWorkHandler{T}"/> in a scope
 /// of its own, saves that scope, and settles the claim. Use it for work that must follow a saved change, such as telling
 /// the observers of a record: enqueue the work in the same unit of work as the change, commit, then call
-/// <see cref="RunAsync"/>. A background task that calls <see cref="RunDueAsync"/> does what failed or never ran.
+/// <see cref="RunAsync"/>. A background job that calls <see cref="RunDueAsync"/> does what failed or never ran.
 /// </summary>
 /// <typeparam name="T">The work item type.</typeparam>
 public sealed class LeasedWorkRunner<T>
@@ -45,7 +45,7 @@ public sealed class LeasedWorkRunner<T>
     }
 
     /// <summary>
-    /// Does the work just saved, now. Never throws for work that fails: it stays in the queue for the background task.
+    /// Does the work just saved, now. Never throws for work that fails: it stays in the queue for the background job.
     /// </summary>
     /// <param name="workIds">The ids of the items, saved already.</param>
     /// <returns>A task that ends when every item was tried once.</returns>
@@ -64,7 +64,7 @@ public sealed class LeasedWorkRunner<T>
             }
             catch (Exception exception)
             {
-                // The item is still in the queue, so the background task does it.
+                // The item is still in the queue, so the background job does it.
                 _logger.LogError(exception, "The {WorkType} '{WorkId}' could not be run; it is tried again later.", typeof(T).Name, workId);
             }
         }

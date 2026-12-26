@@ -27,5 +27,6 @@ using OrchardCore.Modules.Manifest;
         // Follow-ups are sent only within the campaign's business hours, so the feature that registers the gate and the
         // calendars comes with this one.
         ContactCenterConstants.Feature.BusinessHours,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

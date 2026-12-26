@@ -27,5 +27,6 @@ using OrchardCore.Modules.Manifest;
         // The outbox keeps nothing while this is off, and a signer without an account would never get their copy.
         OrchardCoreFeatureIds.Email,
         UsersConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

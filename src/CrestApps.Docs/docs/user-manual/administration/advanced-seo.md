@@ -184,7 +184,7 @@ The settings' **Audits** tab has two cards. The audit opens each page by its add
 - **When pages are audited**: **Audit pages after they are published** (a page is audited in the background a few minutes after publishing), **Audit again after (days)** (7 at first), **Pages per run** (20) and **Content types**. Leave **Content types** empty to audit every type whose items have pages of their own. Pick only the types you want scored: each audit opens the page like a visitor does.
 - **Checks**: **Checks that run** lists every check; untick one to leave it out of the scores (saved audits remember which checks they ran). **Fewest words of a page** (300), **Fewest words of a cornerstone page** (900), **Most words without a subheading** (300) and **Lowest reading ease** (60) are the limits the content checks use.
 
-A background task named **SEO page audits** (**Tools** → **Background tasks**) runs every five minutes. It audits pages that were never audited and pages whose last audit is older than **Audit again after (days)**, at most **Pages per run** each time. **Run now**, in the task's **Actions** menu, starts it at once. No setting turns the audits off: disable the task to stop them.
+A background job named **SEO page audits** (**Tools** → **Jobs**) runs every five minutes. It audits pages that were never audited and pages whose last audit is older than **Audit again after (days)**, at most **Pages per run** each time. **Run now**, in the task's **Actions** menu, starts it at once. No setting turns the audits off: disable the task to stop them.
 
 <YouTube video="seo-search-optimization-and-audits" title="Video of the Audits settings tab and the SEO page audits background task" start={261} end={347} />
 

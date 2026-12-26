@@ -31,6 +31,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Users,
         TimeZonesConstants.Features.Area,
         UsersConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

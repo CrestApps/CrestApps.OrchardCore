@@ -1,12 +1,11 @@
-using CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routers;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 
@@ -41,6 +40,6 @@ public sealed class RoutedDistributionStartup : StartupBase
             .Replace(ServiceDescriptor.Scoped<IMessagingRoutingStrategy, LeastLoadedMessagingRoutingStrategy>())
             .AddScoped<IMessagingRoutedReassignmentService, MessagingRoutedReassignmentService>();
 
-        services.AddSingleton<IBackgroundTask, MessagingRoutedReassignmentBackgroundTask>();
+        services.AddJob<MessagingRoutedReassignmentJob>(MessagingRoutedReassignmentJob.Name, MessagingRoutedReassignmentJob.Describe);
     }
 }

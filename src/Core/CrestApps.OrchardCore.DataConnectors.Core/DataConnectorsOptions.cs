@@ -26,7 +26,7 @@ public sealed class DataConnectorsOptions
     public int RefreshRunsKept { get; set; } = 25;
 
     /// <summary>
-    /// Gets or sets the most refreshes one run of the background task does; the rest wait for its next run.
+    /// Gets or sets the most refreshes one run of the background job does; the rest wait for its next run.
     /// </summary>
     public int MaxRefreshesPerRun { get; set; } = 10;
 

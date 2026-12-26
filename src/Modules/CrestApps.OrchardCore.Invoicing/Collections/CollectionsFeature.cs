@@ -1,6 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Invoicing.Core.Services;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using CrestApps.OrchardCore.BusinessDocuments;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Core.Controllers;
@@ -10,10 +8,12 @@ using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
@@ -24,11 +24,11 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -38,6 +38,7 @@ using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Jobs;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -74,30 +75,42 @@ public sealed class CollectionsStartup : StartupBase
                 LocalizationSource.Create<CollectionsStartup>("Statement e-mailed to a customer"),
                 LocalizationSource.Create<CollectionsStartup>("{{ CustomerName }}, {{ BalanceDue }} and {{ StoreName }}. The statement's PDF is attached."));
 
-        services.AddSingleton<IBackgroundTask, LateFeeBackgroundTask>();
+        services.AddJob<LateFeeJob>(LateFeeJob.Name, LateFeeJob.Describe);
     }
 }
 
 /// <summary>
 /// Charges the late fees due on overdue invoices, on the site's date.
 /// </summary>
-[BackgroundTask(
-    Title = "Invoice late fees",
-    Schedule = "15 * * * *",
-    Description = "Charges the late fees due on overdue invoices as debit notes, under the late-fee policies.",
-    LockTimeout = 5_000,
-    LockExpiration = 600_000)]
-public sealed class LateFeeBackgroundTask : IBackgroundTask
+public sealed class LateFeeJob : ExclusiveJob
 {
-    /// <inheritdoc/>
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run =>
-        {
-            var localClock = serviceProvider.GetRequiredService<ILocalClock>();
-            var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "LateFee";
 
-            run.AddItems(await serviceProvider.GetRequiredService<ILateFeeService>().AssessDueAsync(today, cancellationToken), "debit_notes");
-        });
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<LateFeeJob>("Invoice late fees");
+        job.Description = LocalizationSource.Create<LateFeeJob>("Charges the late fees due on overdue invoices as debit notes, under the late-fee policies.");
+        job.Schedule = "15 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        var localClock = serviceProvider.GetRequiredService<ILocalClock>();
+        var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+
+        run.AddItems(await serviceProvider.GetRequiredService<ILateFeeService>().AssessDueAsync(today, cancellationToken), "debit_notes");
+    }
 }
 
 /// <summary>

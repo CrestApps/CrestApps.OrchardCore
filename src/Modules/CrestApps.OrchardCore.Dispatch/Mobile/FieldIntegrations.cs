@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Dispatch.Controllers;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -14,8 +15,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.Jobs;
+using OrchardCore.Localization;
 using OrchardCore.Media;
 using OrchardCore.Modules;
 
@@ -194,9 +196,30 @@ internal sealed class AssetsFieldAssetSource : IFieldAssetSource
 /// <summary>
 /// Removes technicians' positions and the records of their commands once they are kept long enough.
 /// </summary>
-[BackgroundTask(Title = "Dispatch: location retention", Schedule = "15 * * * *", Description = "Removes technicians' positions and the records of their app's commands after their retention.")]
-internal sealed class FieldRetentionBackgroundTask : IBackgroundTask
+internal sealed class FieldRetentionJob : ExclusiveJob
 {
-    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<IWorkerLocationService>().PruneAsync(cancellationToken), "removed"));
+    /// <summary>
+    /// The unique name of the job, which its runs and schedules refer to.
+    /// </summary>
+    public const string Name = "FieldRetention";
+
+    /// <inheritdoc/>
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
+    /// </summary>
+    /// <param name="job">The descriptor of the job.</param>
+    public static void Describe(JobDescriptor job)
+    {
+        job.Title = LocalizationSource.Create<FieldRetentionJob>("Dispatch: location retention");
+        job.Description = LocalizationSource.Create<FieldRetentionJob>("Removes technicians' positions and the records of their app's commands after their retention.");
+        job.Schedule = "15 * * * *";
+    }
+
+    /// <inheritdoc/>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        run.AddItems(await serviceProvider.GetRequiredService<IWorkerLocationService>().PruneAsync(cancellationToken), "removed");
+    }
 }

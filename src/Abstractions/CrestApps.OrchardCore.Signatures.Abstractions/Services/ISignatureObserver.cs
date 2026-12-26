@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Signatures.Services;
 /// <remarks>
 /// Each method runs after the change is saved, in a service scope of its own whose session is saved when the method
 /// returns. What each observer still has to be told is saved together with the change, so an observer that throws, or
-/// whose own writes fail, is told again later by a background task, and never undoes the answer or holds up the others.
+/// whose own writes fail, is told again later by a background job, and never undoes the answer or holds up the others.
 /// Throw to be told again. An observer can therefore be told the same thing twice (the site stopped between its writes
 /// and the note that it was told), so one whose work must happen once checks for it, such as by the request's id.
 /// </remarks>

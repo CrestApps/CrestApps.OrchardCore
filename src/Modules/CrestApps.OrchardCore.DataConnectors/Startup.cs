@@ -1,16 +1,15 @@
-using CrestApps.OrchardCore.DataConnectors.BackgroundTasks;
 using CrestApps.OrchardCore.DataConnectors.Connectors.Elasticsearch;
 using CrestApps.OrchardCore.DataConnectors.Connectors.Files;
 using CrestApps.OrchardCore.DataConnectors.Connectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Deployments;
 using CrestApps.OrchardCore.DataConnectors.Drivers;
 using CrestApps.OrchardCore.DataConnectors.Indexes;
+using CrestApps.OrchardCore.DataConnectors.Jobs;
 using CrestApps.OrchardCore.DataConnectors.Migrations;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Recipes;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -67,7 +66,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ConnectedDataSet, RelationalDataSetDisplayDriver>();
         services.AddDisplayDriver<DataSetRefreshRun, DataSetRefreshRunDisplayDriver>();
 
-        services.AddSingleton<IBackgroundTask, DataSetRefreshBackgroundTask>();
+        services.AddJob<DataSetRefreshJob>(DataSetRefreshJob.Name, DataSetRefreshJob.Describe);
     }
 }
 

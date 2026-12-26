@@ -21,5 +21,6 @@ using OrchardCore.Modules.Manifest;
         AgreementsConstants.Features.Agreements,
         InvoicingConstants.Features.Area,
         InvoicingConstants.Features.Recurring,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

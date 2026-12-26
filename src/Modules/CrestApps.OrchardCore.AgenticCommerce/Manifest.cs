@@ -1,7 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AgenticCommerce;
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Webhooks;
@@ -28,6 +28,7 @@ using OrchardCore.Modules.Manifest;
         ProductConstants.Feature.ModuleId,
         WebhooksConstants.Feature.Webhooks,
         OrchardCoreFeatureIds.Secrets,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -119,6 +120,7 @@ using OrchardCore.Modules.Manifest;
     [
         AgenticCommerceConstants.Features.AgenticCommerce,
         ProductConstants.Feature.Feeds,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

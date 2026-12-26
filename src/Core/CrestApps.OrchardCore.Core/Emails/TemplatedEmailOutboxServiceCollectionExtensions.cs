@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Emails;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using YesSql.Indexes;
@@ -15,7 +14,7 @@ public static class TemplatedEmailOutboxServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="ITemplatedEmailOutbox"/> and <see cref="ITemplatedEmailOutboxStore"/>, the outbox's
-    /// collection, index provider and migration, the background task that tries again the emails the email service
+    /// collection, index provider and migration, the background job that tries again the emails the email service
     /// didn't take, and the retention of sent and given-up emails. Only the E-mail Outbox feature
     /// (<see cref="TemplatedEmailOutboxConstants.Feature"/>) calls it; a feature that sends through the outbox
     /// depends on that feature instead. Orchard Core gives each type one feature in a map the whole host shares and
@@ -42,7 +41,7 @@ public static class TemplatedEmailOutboxServiceCollectionExtensions
         services.TryAddScoped<ITemplatedEmailOutboxStore, TemplatedEmailOutboxStore>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIndexProvider, TemplatedEmailOutboxIndexProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataMigration, TemplatedEmailOutboxMigrations>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, TemplatedEmailOutboxBackgroundTask>());
+        services.AddJob<TemplatedEmailOutboxJob>(TemplatedEmailOutboxJob.Name, TemplatedEmailOutboxJob.Describe);
         services.AddRetentionPolicy<TemplatedEmailOutboxRetentionPolicy>();
 
         return services;

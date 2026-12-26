@@ -14,5 +14,6 @@ using OrchardCore.Modules.Manifest;
     [
         AIFeatureIds.Area,
         OrchardCoreFeatureIds.Indexing,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
