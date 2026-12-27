@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -17,6 +18,9 @@ using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Psa.Portal;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -36,7 +40,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// pages or the services behind them, and never sees prices, costs or budgets that are internal.
 /// </summary>
 [Collection(PsaCollection.Name)]
-public sealed class PortalSectionsTests
+public sealed partial class PortalSectionsTests
 {
     private const string InternalAdditionPrice = "4321.09";
     private const string InternalChangeOrderAmount = "1234.56";
@@ -176,6 +180,124 @@ public sealed class PortalSectionsTests
             .DecideAsync(ann, "ann", a.ProjectId, a.ChangeOrderId, approve: false, note: null, TestContext.Current.CancellationToken));
         Assert.False(again.Succeeded);
     }
+
+    [Fact]
+    public async Task PortalApprovals_CountAndListEveryRequestWaitingForTheAdministrator()
+    {
+        // Arrange: Ann administers Contoso with Cam, and Bob administers Fabrikam. Ann's oldest approvals come first: one in
+        // the usual waiting status and one in an open status, which a ticket type may name instead.
+        const int newerForAnn = 105;
+        const int newerForCam = 60;
+        var tenant = await _host.CreateTenantAsync(PsaPortalConstants.Feature);
+
+        await CreateUserAsync(tenant, "ann");
+        await CreateUserAsync(tenant, "bob");
+        await CreateUserAsync(tenant, "cam");
+        var contoso = await CreateAccountAsync(tenant, "Contoso", ("ann", AccountMemberRole.Admin), ("cam", AccountMemberRole.Admin));
+        var fabrikam = await CreateAccountAsync(tenant, "Fabrikam", ("bob", AccountMemberRole.Admin));
+        var ann = await UserIdAsync(tenant, "ann");
+        var bob = await UserIdAsync(tenant, "bob");
+        var cam = await UserIdAsync(tenant, "cam");
+        var openStatusId = await _host.InTenantAsync(tenant, async services =>
+            (await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(TestContext.Current.CancellationToken)).First(status => status.Category == TicketStatusCategory.Open).ItemId);
+
+        var waiting = await CreateWaitingTicketAsync(tenant, contoso, null, [ann]);
+        var waitingInOpen = await CreateWaitingTicketAsync(tenant, contoso, openStatusId, [ann]);
+
+        // Not Ann's to decide: a step before hers is waited for, or it is another account's.
+        await CreateWaitingTicketAsync(tenant, contoso, null, [cam], [ann]);
+        var fabrikams = await CreateWaitingTicketAsync(tenant, fabrikam, null, [bob]);
+
+        // More than a page of newer requests waits for Ann, among others that wait for Cam.
+        await SeedWaitingTicketsAsync(tenant, waiting.Id, "ANN-", ann, newerForAnn);
+        await SeedWaitingTicketsAsync(tenant, waiting.Id, "CAM-", cam, newerForCam);
+
+        // Act
+        var portal = await GetAsync(tenant, "ann", "portal");
+        var approvals = await GetAsync(tenant, "ann", "portal/approvals");
+        var bobs = await GetAsync(tenant, "bob", "portal/approvals");
+
+        // Assert: the count and the list agree, and hold every request that waits for Ann and no other.
+        Assert.Equal(HttpStatusCode.OK, portal.Status);
+        Assert.Equal(HttpStatusCode.OK, approvals.Status);
+        var expected = Enumerable.Range(0, newerForAnn).Select(index => $"ANN-{index:000}").Append(waiting.Number).Append(waitingInOpen.Number);
+        var numbers = ApprovalNumber().Matches(approvals.Body).Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal(expected.Order(StringComparer.Ordinal), numbers.Order(StringComparer.Ordinal));
+        Assert.Contains($"Requests waiting for your approval: {numbers.Count}.", portal.Body, StringComparison.Ordinal);
+        Assert.Equal([fabrikams.Number], ApprovalNumber().Matches(bobs.Body).Select(match => match.Groups[1].Value));
+    }
+
+    [GeneratedRegex("psa-portal-approval\" data-number=\"([^\"]+)\"")]
+    private static partial Regex ApprovalNumber();
+
+    // A request that waits for its first step's approvers, made and held as the service desk does.
+    private async Task<(string Id, string Number)> CreateWaitingTicketAsync(PsaTenant tenant, string accountId, string waitingStatusId, params string[][] steps)
+    {
+        var ticketId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken);
+            var result = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest
+            {
+                Subject = "New laptop",
+                Body = "For a new colleague.",
+                DeskId = desks.First(desk => desk.Audience == TicketDeskAudience.Customers).ItemId,
+                Channel = TicketsConstants.Channels.Portal,
+                AccountId = accountId,
+            }, TestContext.Current.CancellationToken);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Ticket.ContentItemId;
+        });
+
+        return await _host.InTenantAsync(tenant, async services =>
+        {
+            var result = await services.GetRequiredService<ITicketService>().StartApprovalAsync(
+                ticketId,
+                [.. steps.Select(approverIds => new TicketApprovalStep { Name = "Customer", ApproverIds = [.. approverIds] })],
+                waitingStatusId,
+                cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return (ticketId, result.Ticket.GetOrCreate<TicketPart>().Number);
+        });
+    }
+
+    // Many newer requests like one already waiting, for one approver, saved straight to the store.
+    private Task SeedWaitingTicketsAsync(PsaTenant tenant, string likeTicketId, string prefix, string approverId, int count)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var session = services.GetRequiredService<global::YesSql.ISession>();
+            var ids = services.GetRequiredService<IContentItemIdGenerator>();
+            var like = await services.GetRequiredService<ITicketService>().GetAsync(likeTicketId);
+            var part = like.GetOrCreate<TicketPart>();
+
+            for (var index = 0; index < count; index++)
+            {
+                var ticket = new ContentItem
+                {
+                    ContentType = like.ContentType,
+                    DisplayText = "New laptop",
+                    Latest = true,
+                    Published = true,
+                    CreatedUtc = like.CreatedUtc.Value.AddMinutes(1 + index),
+                    ModifiedUtc = like.CreatedUtc.Value.AddMinutes(1 + index),
+                };
+                ticket.ContentItemId = ids.GenerateUniqueId(ticket);
+                ticket.ContentItemVersionId = ids.GenerateUniqueId(ticket);
+                ticket.Apply(new TicketPart
+                {
+                    Number = $"{prefix}{index:000}",
+                    DeskId = part.DeskId,
+                    StatusId = part.StatusId,
+                    StatusCategory = part.StatusCategory,
+                    PriorityId = part.PriorityId,
+                    PriorityRank = part.PriorityRank,
+                    AccountId = part.AccountId,
+                    Approval = new TicketApproval { State = TicketApprovalState.Pending, Steps = [new TicketApprovalStep { Name = "Customer", ApproverIds = [approverId] }] },
+                });
+                await session.SaveAsync(ticket, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        });
 
     private async Task<Seeded> SeedAsync(PsaTenant tenant, string accountId, string name)
     {
