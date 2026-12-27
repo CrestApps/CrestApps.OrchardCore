@@ -81,7 +81,7 @@ The three products reviewed are the most widely used PSA products for managed IT
 - **Procurement (all three, one natively deep).** Requisitions from quotes and projects, purchase orders, receiving with serial numbers, distributor ordering through companion products.
 - **Projects (all three).** Templates, phases, tasks, Gantt and Kanban views; critical-path scheduling and capacity what-if are sold as add-ons by one product and not documented by the others.
 - **Resource planning (two of three).** A planner that combines tickets, service calls and calendar availability; one product released it in 2026.
-- **AI (all three).** Ticket triage (category, priority, routing), summaries, suggested resolutions from past tickets, drafted replies; one adds sentiment scoring.
+- **AI (all three).** Ticket triage (category, priority, routing), summaries, suggested resolutions from past tickets, drafted replies; one adds sentiment scoring. By 2026 they also ship agent protocol servers and triage agents, while agents that take a request from intake to resolution are mostly announced or in early access. Approving, overseeing and marking the work an agent does without a person is a gap of this plan (section 20).
 
 ### 2.2 Functional anatomy of the shared PSA spine
 
@@ -140,7 +140,7 @@ Prevalence: **3/3** all three leading products document it · **2/3** two do · 
 | Accounting package sync | 3/3 | — |
 | RMM and security alerts to tickets | 3/3 | Vendor integrations |
 | Assets / configuration items with relationships | 3/3 | — |
-| AI triage, summary, suggestions | 3/3 | Sentiment (1/3) |
+| AI triage, summary, suggestions | 3/3 | Sentiment (1/3); oversight of unattended agents is a gap of this plan (section 20) |
 | Dashboards and reports | 3/3 | — |
 | REST API and webhooks | 3/3 | — |
 | Documented per-customer data separation | 1/3 | — |
@@ -1375,6 +1375,7 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 | Project plan draft | Draft phases and tasks from a quote's scope | AI agent with Projects tools | Draft project in Planning only |
 | Natural-language reporting | Ask questions over data sets | Reports + AI tools | Runs as the user; financial data sets need permissions |
 | Agentic operations | MCP/A2A tools for external agents (e.g. RMM remediation agents updating tickets) | MCP, A2A modules | Client scopes; rate limits; audit every tool call |
+| Unattended agent work: approval, oversight and marking | **Gap, not planned here** (section 27; open: OD-6) | Approval of single tool calls in the AI suite; a suggestion records that it was applied automatically | Missing: approval for runs without a person, an oversight report, "changed by an agent" on the record |
 
 **Data and model governance \[Dec\].** Provider choice per tenant (OpenAI, Azure OpenAI, Ollama, Azure AI Inference, Claude are existing provider modules \[V-Repo\]); tenant setting to disable AI or restrict to self-hosted models; no customer data used for training by contract with the provider; prompts stored as templates (`Templates/Prompts/*.md`) with version history; evaluation sets per use case (triage accuracy, summary faithfulness) run in CI with recorded baselines; cost metering per tenant through existing AI usage analytics.
 
