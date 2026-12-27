@@ -24,4 +24,9 @@ public enum TicketEmailSenderRole
     /// A user who may reply on the ticket and is not its requester.
     /// </summary>
     Agent,
+
+    /// <summary>
+    /// An agent whose account is disabled or locked out, who writes nothing on the ticket.
+    /// </summary>
+    BlockedAgent,
 }

@@ -6,4 +6,5 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// <param name="UserId">The user's id.</param>
 /// <param name="IsConfirmed">Whether the user confirmed the address. One who only typed it in may have typed somebody
 /// else's, so their account stands for nobody's e-mail.</param>
-public sealed record TicketEmailUser(string UserId, bool IsConfirmed);
+/// <param name="CanSignIn">Whether the account is enabled and not locked out.</param>
+public sealed record TicketEmailUser(string UserId, bool IsConfirmed, bool CanSignIn);

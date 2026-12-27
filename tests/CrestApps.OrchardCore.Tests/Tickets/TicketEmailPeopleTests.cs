@@ -55,6 +55,21 @@ public sealed class TicketEmailPeopleTests
         Assert.Null(bob);
     }
 
+    [Fact]
+    public async Task FindUserAsync_ADisabledOrLockedOutUser_CannotSignIn()
+    {
+        // Arrange
+        var people = People(
+            new User { UserId = "user-ann", Email = "ann@example.com", EmailConfirmed = true, IsEnabled = true },
+            new User { UserId = "user-off", Email = "off@example.com", EmailConfirmed = true, IsEnabled = false },
+            new User { UserId = "user-out", Email = "out@example.com", EmailConfirmed = true, IsEnabled = true, IsLockoutEnabled = true, LockoutEndUtc = DateTime.UtcNow.AddMinutes(5) });
+
+        // Act and assert
+        Assert.True((await people.FindUserAsync("ann@example.com")).CanSignIn);
+        Assert.False((await people.FindUserAsync("off@example.com")).CanSignIn);
+        Assert.False((await people.FindUserAsync("out@example.com")).CanSignIn);
+    }
+
     private static TicketEmailPeople People(params User[] users)
     {
         var store = new FakeUserStore();

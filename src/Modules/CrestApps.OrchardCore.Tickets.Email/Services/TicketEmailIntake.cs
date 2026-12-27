@@ -31,8 +31,8 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// <c>In-Reply-To</c> and <c>References</c> headers, never by its subject; the id of an e-mail the site did not send counts
 /// only for somebody the ticket knows. A new thread opens a ticket for the sender. Only the requester, the participants
 /// and the people of the ticket's account write a public reply, and only its agents an agent reply, each when the
-/// receiving side authenticated their domain (<see cref="TicketEmailSenders"/>); any other mail that names the ticket is
-/// an internal note with a warning, which
+/// receiving side authenticated their domain (<see cref="TicketEmailSenders"/>); any other mail that names the ticket,
+/// that of an agent whose account is disabled or locked out included, is an internal note with a warning, which
 /// reopens nothing. A public reply to a ticket closed past its reopen window opens a follow-up (the ticket service's
 /// rule). A new thread whose From domain was not authenticated opens a ticket with an unverified requester, never as
 /// the user or contact the address belongs to. Copied addresses become participants only when they are people of the
@@ -385,9 +385,14 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return S["Unverified sender: this address isn't on the ticket"].Value;
         }
 
-        return metadata.IsFromDomainAuthenticated
-            ? null
-            : S["Unverified sender: the check of the sending domain didn't pass"].Value;
+        if (!metadata.IsFromDomainAuthenticated)
+        {
+            return S["Unverified sender: the check of the sending domain didn't pass"].Value;
+        }
+
+        return writer.Role == TicketEmailSenderRole.BlockedAgent
+            ? S["The agent's account is disabled or locked out"].Value
+            : null;
     }
 
     // The address an inbound e-mail was sent to and its enabled desk mapping, or null when the e-mail isn't the desk's.
@@ -553,8 +558,8 @@ public enum TicketEmailKind
     AgentReply,
 
     /// <summary>
-    /// It named the ticket, but came from an address the ticket doesn't know or the receiving side did not vouch for, so it
-    /// became an internal note with a warning.
+    /// It named the ticket, but came from an address the ticket doesn't know or the receiving side did not vouch for, or
+    /// from an agent whose account is disabled or locked out, so it became an internal note with a warning.
     /// </summary>
     Note,
 

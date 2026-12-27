@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tickets.Email.Services;
 
@@ -91,7 +92,10 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
 
         return user is null
             ? null
-            : new TicketEmailUser(await users.GetUserIdAsync(user), await users.IsEmailConfirmedAsync(user));
+            : new TicketEmailUser(
+                await users.GetUserIdAsync(user),
+                IsConfirmed: await users.IsEmailConfirmedAsync(user),
+                CanSignIn: user is not User { IsEnabled: false } && !await users.IsLockedOutAsync(user));
     }
 
     /// <inheritdoc/>

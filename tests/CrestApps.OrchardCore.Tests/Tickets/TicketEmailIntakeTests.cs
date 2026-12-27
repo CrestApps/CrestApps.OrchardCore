@@ -183,6 +183,43 @@ public sealed class TicketEmailIntakeTests
         Assert.Equal([TicketEmailKind.AgentReply, TicketEmailKind.Note], kit.Observed.Select(observed => observed.Kind));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AnAgentWhoseAccountIsDisabledOrLockedOut_WritesOnlyANote(bool isParticipant, bool isRequester)
+    {
+        // Arrange: an account closed when its owner left, whose mailbox still works, passes the domain check.
+        var pat = new PartyRef(PartyKinds.User, "user-pat");
+        var kit = new Kit();
+        var ticket = isRequester
+            ? kit.Ticket("ticket-1", requester: pat, requesterEmail: "pat@contoso.com", category: TicketStatusCategory.Solved)
+            : kit.Ticket("ticket-1", requester: _contactAnn, requesterEmail: "ann@example.com", category: TicketStatusCategory.Solved);
+
+        if (isParticipant)
+        {
+            var part = ticket.GetOrCreate<TicketPart>();
+            part.Participants.Add(pat);
+            ticket.Apply(part);
+        }
+
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+        kit.People.Users["pat@contoso.com"] = "user-pat";
+        kit.People.Agents.Add("user-pat");
+        kit.People.Blocked.Add("user-pat");
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("PAT3@contoso.com", "Re: Laptop", "It is done.", from: "pat@contoso.com", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        var note = Assert.Single(kit.Replies).Reply;
+        Assert.True(note.IsInternal);
+        Assert.False(note.FromRequester);
+        Assert.True(note.Author.IsEmpty);
+        Assert.Equal("The agent's account is disabled or locked out", note.Properties[TimelineConstants.Properties.Notice]);
+        Assert.Equal(TicketEmailKind.Note, Assert.Single(kit.Observed).Kind);
+    }
+
     [Fact]
     public async Task ClosedBeyondWindow_FollowUp()
     {
@@ -761,12 +798,14 @@ public sealed class TicketEmailIntakeTests
 
         public HashSet<string> Unconfirmed { get; } = new(StringComparer.Ordinal);
 
+        public HashSet<string> Blocked { get; } = new(StringComparer.Ordinal);
+
         public Dictionary<string, string> Contacts { get; } = new(StringComparer.Ordinal);
 
         public Dictionary<(string AccountId, string Email), PartyRef> AccountPeople { get; } = [];
 
         public Task<TicketEmailUser> FindUserAsync(string email)
-            => Task.FromResult(Users.TryGetValue(email, out var userId) ? new TicketEmailUser(userId, !Unconfirmed.Contains(userId)) : null);
+            => Task.FromResult(Users.TryGetValue(email, out var userId) ? new TicketEmailUser(userId, !Unconfirmed.Contains(userId), !Blocked.Contains(userId)) : null);
 
         public Task<bool> CanReplyAsync(string userId, ContentItem ticket, CancellationToken cancellationToken = default)
             => Task.FromResult(Agents.Contains(userId));

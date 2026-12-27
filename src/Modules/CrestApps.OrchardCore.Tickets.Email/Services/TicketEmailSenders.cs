@@ -46,6 +46,12 @@ public sealed class TicketEmailSenders
             ? new PartyRef(PartyKinds.Contact, contactId)
             : default;
 
+        // Asked first, so an agent who may no longer sign in is not let in as a participant or a person of the account.
+        if (mayReply && !user.CanSignIn)
+        {
+            return new TicketEmailSender(TicketEmailSenderRole.BlockedAgent, userParty);
+        }
+
         // An account whose address nobody confirmed may name somebody else's address, so it makes the sender nobody. The
         // address on the ticket itself is the one its e-mails go to, whoever the requester is to the site.
         List<PartyRef> parties = [];
