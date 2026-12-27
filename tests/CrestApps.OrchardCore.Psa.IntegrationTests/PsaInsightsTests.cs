@@ -1,13 +1,18 @@
 using System.Net;
+using System.Security.Claims;
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.AI.Suggestions.Models;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Psa.Analytics;
 using CrestApps.OrchardCore.Psa.Analytics.BackgroundTasks;
 using CrestApps.OrchardCore.Psa.Analytics.Insights;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Psa.Analytics.Services;
+using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -15,6 +20,7 @@ using OrchardCore.DataSources;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using YesSql;
@@ -25,7 +31,8 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// The insight cards on a tenant set up from the Psa recipe: the nightly detection finds an active agreement that ends
 /// soon with no renewal and keeps its card; a dismissed card stays dismissed until its signal changes; the Insights
 /// page and the dashboard widget show the cards with no AI model set up, each to the people who may see it, financial
-/// reasons only to those who may see the PSA's money.
+/// reasons only to those who may see the PSA's money, and only a person who manages insights and sees every reason of a
+/// card changes it.
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class PsaInsightsTests
@@ -185,6 +192,16 @@ public sealed class PsaInsightsTests
             RoleClaims = [RoleClaim.Create("AccessAdminPanel"), RoleClaim.Create(PsaAnalyticsPermissions.ViewPsaAnalytics.Name)],
         });
         await UserAsync(tenant, "insight-nobody", null);
+        await UserAsync(tenant, "insight-part-manager", new Role
+        {
+            RoleName = "Insight part manager",
+            RoleClaims = [RoleClaim.Create("AccessAdminPanel"), RoleClaim.Create(PsaAnalyticsPermissions.ViewPsaAnalytics.Name), RoleClaim.Create(PsaAnalyticsPermissions.ManagePsaInsights.Name), RoleClaim.Create(AgreementsPermissions.ViewAgreements.Name)],
+        });
+        await UserAsync(tenant, "insight-manager", new Role
+        {
+            RoleName = "Insight manager",
+            RoleClaims = [RoleClaim.Create("AccessAdminPanel"), RoleClaim.Create(PsaAnalyticsPermissions.ViewPsaFinancials.Name), RoleClaim.Create(PsaAnalyticsPermissions.ManagePsaInsights.Name), RoleClaim.Create(AgreementsPermissions.ViewAgreements.Name)],
+        });
 
         // Act
         using var admin = await PsaAdminSession.SignInAsync(_host, tenant);
@@ -223,10 +240,36 @@ public sealed class PsaInsightsTests
         Assert.DoesNotContain(AgreementName, plannerPage.Html, StringComparison.Ordinal);
         Assert.NotEqual(HttpStatusCode.OK, nobodyPage.Status);
 
-        // Act: the viewer marks the card handled.
+        // Act: a manager who doesn't see the loss, and a manager who sees the whole card.
+        using var partManager = await PsaAdminSession.SignInAsync(_host, tenant, "insight-part-manager");
+        using var manager = await PsaAdminSession.SignInAsync(_host, tenant, "insight-manager");
+        var partManagerPage = await partManager.GetAsync("Admin/psa/insights");
+        var managerPage = await manager.GetAsync("Admin/psa/insights");
         var cardId = (await CardAsync(tenant, agreementId)).ItemId;
-        var (action, fields) = PsaAdminSession.ReadForm(viewerPage.Html, $"/psa/insights/{cardId}/handle");
-        var handled = await viewer.PostAsync(action, fields);
+        var (action, fields) = PsaAdminSession.ReadForm(managerPage.Html, $"/psa/insights/{cardId}/handle");
+
+        // Assert: only the second has the buttons.
+        Assert.Contains(AgreementName, partManagerPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mark handled", viewerPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mark handled", partManagerPage.Html, StringComparison.Ordinal);
+        Assert.Contains("Mark handled", managerPage.Html, StringComparison.Ordinal);
+
+        // Act: the other two post the button's form with a valid token of their own.
+        foreach (var verb in new[] { "/handle", "/dismiss" })
+        {
+            foreach (var (session, page) in new[] { (viewer, viewerPage), (partManager, partManagerPage) })
+            {
+                var (_, token) = PsaAdminSession.ReadForm(page.Html, "/psa/insights");
+                var refused = await session.PostAsync(action.Replace("/handle", verb, StringComparison.Ordinal), token);
+
+                // Assert: refused for the person, not for the form (400); a view permission changes nothing, nor does managing a card seen in part.
+                Assert.NotEqual(HttpStatusCode.BadRequest, refused.Status);
+                Assert.Equal(PsaInsightStatus.Open, (await CardAsync(tenant, agreementId)).Status);
+            }
+        }
+
+        // Act: the manager marks the card handled.
+        var handled = await manager.PostAsync(action, fields);
 
         // Assert
         Assert.Equal(HttpStatusCode.Redirect, handled.Status);
@@ -234,13 +277,78 @@ public sealed class PsaInsightsTests
         Assert.DoesNotContain(AgreementName, (await admin.GetAsync("Admin/psa/insights")).Html, StringComparison.Ordinal);
         Assert.Contains(AgreementName, (await admin.GetAsync("Admin/psa/insights?Options.Status=Handled")).Html, StringComparison.Ordinal);
 
-        // Act: the planner may not open again a card it may not see, even with a valid form token of its own.
-        var (_, plannerFields) = PsaAdminSession.ReadForm(plannerPage.Html, "/psa/insights");
-        await planner.PostAsync(action.Replace("/handle", "/reopen", StringComparison.Ordinal), plannerFields);
+        // Act: neither the planner, who may not see the card, nor the viewer opens it again, even with a valid form token
+        // of their own.
+        foreach (var (session, page) in new[] { (planner, plannerPage), (viewer, viewerPage) })
+        {
+            var (_, token) = PsaAdminSession.ReadForm(page.Html, "/psa/insights");
+            await session.PostAsync(action.Replace("/handle", "/reopen", StringComparison.Ordinal), token);
+        }
 
         // Assert
         Assert.Equal(PsaInsightStatus.Handled, (await CardAsync(tenant, agreementId)).Status);
     }
+
+    [Fact]
+    public async Task AcceptedExplanation_ChangesTheSharedCard_SoItNeedsTheRightToManageIt()
+    {
+        // Arrange: a card with a reason about money, and a draft that explains it.
+        var tenant = await _host.CreateTenantAsync();
+        var (today, agreementId) = await SeedAsync(tenant);
+
+        await RunAsync(tenant, today);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var insight = await CardAsync(services, agreementId);
+
+            insight.Reasons.Add(new PsaInsightReason { Code = PsaInsightReasons.NegativeMargin, Severity = PsaInsightSeverity.High, Financial = true, Amount = -250m, Currency = "USD", Days = 90 });
+            await session.SaveAsync(insight, collection: PsaAnalyticsConstants.CollectionName);
+            await session.SaveChangesAsync();
+        });
+        var cardId = (await CardAsync(tenant, agreementId)).ItemId;
+        var draft = new AISuggestion
+        {
+            ItemId = "draft-1",
+            Subject = new RecordRef(PsaInsightExplanationKind.SubjectKindName, cardId),
+            Text = "It ends soon.",
+            Result = new JsonObject { ["explanation"] = "It ends soon." },
+        };
+        string[] sees = [PsaAnalyticsPermissions.ViewPsaFinancials.Name, AgreementsPermissions.ViewAgreements.Name];
+        string[] manages = [PsaAnalyticsPermissions.ManagePsaInsights.Name, AgreementsPermissions.ViewAgreements.Name];
+
+        // Act: AI Suggestions needs a model, which the tenant hasn't, so the kind is asked itself.
+        async Task<(bool Asked, bool Accepted, bool Undone, string Explanation)> TryAsync(params string[] permissions)
+        {
+            var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "someone"), .. permissions.Select(name => new Claim(Permission.ClaimType, name))], "Test"));
+            var (asked, accepted) = await _host.InTenantAsync(tenant, async services =>
+            {
+                var kind = Kind(services);
+                var may = await kind.CanSuggestAsync(new AISuggestionContext { SubjectId = cardId, User = user }, TestContext.Current.CancellationToken);
+                var result = await kind.AcceptAsync(draft, user, null, TestContext.Current.CancellationToken);
+
+                await services.GetRequiredService<ISession>().SaveChangesAsync();
+
+                return (may, result.Succeeded);
+            });
+            var explanation = (await CardAsync(tenant, agreementId)).Explanation;
+            var undone = await _host.InTenantAsync(tenant, async services => await Kind(services).UndoAsync(draft, user, TestContext.Current.CancellationToken) is null);
+
+            return (asked, accepted, undone, explanation);
+        }
+
+        var viewer = await TryAsync(sees);
+        var partManager = await TryAsync([PsaAnalyticsPermissions.ViewPsaAnalytics.Name, .. manages]);
+        var manager = await TryAsync([.. sees, .. manages]);
+
+        // Assert
+        Assert.Equal((false, false, false, null), viewer);
+        Assert.Equal((false, false, false, null), partManager);
+        Assert.Equal((true, true, true, "It ends soon."), manager);
+    }
+
+    private static PsaInsightExplanationKind Kind(IServiceProvider services)
+        => ActivatorUtilities.CreateInstance<PsaInsightExplanationKind>(services, new NoSuggestions());
 
     // Runs the detection on a day, with a data set that can't be read if one is named, and returns how many cards are open.
     private Task<int> RunAsync(PsaTenant tenant, DateOnly asOf, string unreadableDataSet = null)
@@ -318,6 +426,22 @@ public sealed class PsaInsightsTests
                 Assert.True((await users.AddToRoleAsync(await users.FindByNameAsync(userName), role.RoleName)).Succeeded);
             }
         });
+    }
+
+    // AI Suggestions without a model: accepting and undoing a draft ask nothing of it.
+    private sealed class NoSuggestions : IAISuggestionService
+    {
+        public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
+        public Task<AISuggestionResult> SuggestAsync(AISuggestionRequest request, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<AISuggestion> FindAsync(string suggestionId, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<AISuggestionResult> DecideAsync(string suggestionId, AISuggestionDecision decision, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
     }
 
     // The tenant's data sources, with one data set that can't be read.

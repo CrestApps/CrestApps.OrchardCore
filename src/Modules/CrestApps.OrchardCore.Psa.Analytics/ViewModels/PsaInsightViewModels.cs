@@ -28,6 +28,9 @@ public class PsaInsightListViewModel
     public PsaInsightListOptions Options { get; set; } = new();
 
     public AdminListContext<PsaInsight> List { get; set; }
+
+    /// <summary>Gets or sets whether the person may change the cards they see with every reason.</summary>
+    public bool CanManage { get; set; }
 }
 
 /// <summary>The insights dashboard widget.</summary>

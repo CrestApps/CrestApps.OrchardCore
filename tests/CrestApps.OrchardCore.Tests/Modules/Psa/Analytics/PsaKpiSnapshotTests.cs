@@ -15,7 +15,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Modules.Psa.Analytics;
 
 /// <summary>
-/// The nightly KPI snapshots: what a snapshot keeps, and that money is only read with View PSA financial KPIs.
+/// The nightly KPI snapshots: what a snapshot keeps, that they are only read with View PSA trends for the whole site, and
+/// money only with View PSA financial KPIs too.
 /// </summary>
 public sealed class PsaKpiSnapshotTests
 {
@@ -60,9 +61,12 @@ public sealed class PsaKpiSnapshotTests
 
     [Theory]
     [InlineData(null, false, false)]
-    [InlineData("ViewPsaAnalytics", true, false)]
-    [InlineData("ViewPsaFinancials", true, true)]
-    public async Task SnapshotDataSets_NeedTheirPermission(string permission, bool readsOperations, bool readsFinancial)
+    [InlineData("ViewPsaAnalytics", false, false)]
+    [InlineData("ViewPsaFinancials", false, false)]
+    [InlineData("ViewSiteWidePsaTrends", false, false)]
+    [InlineData("ViewPsaAnalytics ViewSiteWidePsaTrends", true, false)]
+    [InlineData("ViewPsaFinancials ViewSiteWidePsaTrends", true, true)]
+    public async Task SnapshotDataSets_NeedTheirPermissionAndTheWholeSites(string permissions, bool readsOperations, bool readsFinancial)
     {
         // Arrange
         var authorization = new Mock<IAuthorizationService>();
@@ -76,7 +80,7 @@ public sealed class PsaKpiSnapshotTests
                     ? AuthorizationResult.Success()
                     : AuthorizationResult.Failed());
 
-        var claims = permission is null ? [] : new[] { new Claim(Permission.ClaimType, permission) };
+        var claims = (permissions?.Split(' ') ?? []).Select(permission => new Claim(Permission.ClaimType, permission));
         var context = new DataSourceContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")) };
         var operations = new PsaKpiSnapshotsDataSet(Mock.Of<ISession>(), authorization.Object, RecipeRoundTrip.Localizer<PsaKpiSnapshotsDataSet>());
         var financial = new PsaFinancialKpiSnapshotsDataSet(Mock.Of<ISession>(), authorization.Object, RecipeRoundTrip.Localizer<PsaFinancialKpiSnapshotsDataSet>());

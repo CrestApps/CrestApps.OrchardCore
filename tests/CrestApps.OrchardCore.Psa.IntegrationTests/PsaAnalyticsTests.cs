@@ -1,19 +1,24 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Psa.Analytics;
 using CrestApps.OrchardCore.Psa.Analytics.BackgroundTasks;
 using CrestApps.OrchardCore.Psa.Analytics.Reports;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataSources;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
 /// PSA Analytics on a tenant set up from the Psa recipe: the KPI reports run on the blocks' data sets, and the nightly
-/// snapshot is kept and published, its money only to a person who may see it.
+/// snapshot is kept and published, its money only to a person who may see it, and the trends drawn from the snapshots only
+/// to a person who may see the whole site's figures.
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class PsaAnalyticsTests
@@ -89,6 +94,49 @@ public sealed class PsaAnalyticsTests
             Assert.DoesNotContain(PsaFinancialKpiSnapshotsDataSet.DataSetName, nobodySets);
             Assert.DoesNotContain(PsaKpiSnapshotsDataSet.DataSetName, nobodySets);
         });
+    }
+
+    [Fact]
+    public async Task Trend_CountsTheWholeSite_SoOnlyAPersonWhoMaySeeItGetsIt()
+    {
+        // Arrange: two nights of snapshots.
+        var tenant = await _host.CreateTenantAsync();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var snapshots = services.GetRequiredService<PsaKpiSnapshotService>();
+            var today = await services.GetRequiredService<PsaKpiService>().GetTodayAsync();
+
+            await snapshots.TakeAsync(today.AddDays(-2), cancellationToken);
+            await snapshots.TakeAsync(today.AddDays(-1), cancellationToken);
+            await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+        });
+
+        // Act
+        async Task<IReadOnlyList<bool>> HasTrendAsync(params Permission[] permissions)
+            => await _host.InTenantAsync(tenant, async services =>
+            {
+                var user = new ClaimsPrincipal(new ClaimsIdentity(permissions.Select(permission => new Claim(Permission.ClaimType, permission.Name)), "Test"));
+                var reports = services.GetRequiredService<IReportManager>();
+                var found = new List<bool>();
+
+                foreach (var name in new[] { "psa-kpis", "psa-financial-kpis" })
+                {
+                    var document = await reports.GetReport(name).RunAsync(new ReportContext(new ReportFilter { ReportName = name }) { User = user }, cancellationToken);
+
+                    found.Add(document.Sections.Any(section => section.Title == "Trend"));
+                }
+
+                return (IReadOnlyList<bool>)found;
+            });
+
+        var narrow = await HasTrendAsync(PsaAnalyticsPermissions.ViewPsaFinancials);
+        var wide = await HasTrendAsync(PsaAnalyticsPermissions.ViewPsaFinancials, PsaAnalyticsPermissions.ViewSiteWidePsaTrends);
+
+        // Assert
+        Assert.Equal([false, false], narrow);
+        Assert.Equal([true, true], wide);
     }
 
     private static async Task<ClaimsPrincipal> AdminAsync(IServiceProvider services)

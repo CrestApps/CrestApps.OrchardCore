@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Psa.Analytics.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -162,10 +164,17 @@ internal abstract class PsaKpiReportBase
     }
 
     /// <summary>
-    /// A line chart of KPIs over the snapshots of the period.
+    /// A line chart of KPIs over the snapshots of the period; <see langword="null"/> without
+    /// <see cref="PsaAnalyticsPermissions.ViewSiteWidePsaTrends"/>, as a snapshot counts the whole site while the rest of
+    /// the report counts only what the viewer may see.
     /// </summary>
-    protected async Task<ReportSection> TrendAsync(string title, KpiPeriod period, IReadOnlyList<(string Name, string Label)> kpis, CancellationToken cancellationToken)
+    protected async Task<ReportSection> TrendAsync(ClaimsPrincipal user, string title, KpiPeriod period, IReadOnlyList<(string Name, string Label)> kpis, CancellationToken cancellationToken)
     {
+        if (!await Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, PsaAnalyticsPermissions.ViewSiteWidePsaTrends))
+        {
+            return null;
+        }
+
         var snapshots = await Snapshots.ListAsync(period, cancellationToken);
 
         if (snapshots.Count < 2)
@@ -173,12 +182,16 @@ internal abstract class PsaKpiReportBase
             return null;
         }
 
-        return ReportSection.ForChart(title, new ReportChart
+        var section = ReportSection.ForChart(title, new ReportChart
         {
             Type = ReportChartType.Line,
             Labels = [.. snapshots.Select(snapshot => snapshot.Date.ToString("d", CultureInfo.CurrentCulture))],
             Datasets = [.. kpis.Select(kpi => new ReportChartDataset(kpi.Label, snapshots.Select(snapshot => (double)(snapshot.Values.GetValueOrDefault(kpi.Name) ?? 0))))],
         }, width: 12);
+
+        section.Description = S["The whole site, from the KPIs kept every night. The rest of the report counts what you may see."].Value;
+
+        return section;
     }
 }
 
@@ -280,7 +293,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
             .Add(ReportSection.ForBars(S["Open tickets by age (days)"].Value,
                 backlog.Buckets.Select(bucket => new ReportBar(bucket.Bucket, ReportFormat.Number(bucket.Count), backlog.OpenTickets == 0 ? 0 : (double)bucket.Count / backlog.OpenTickets))));
 
-        if (await TrendAsync(S["Trend"].Value, period,
+        if (await TrendAsync(context.User, S["Trend"].Value, period,
             [
                 (PsaKpiNames.UtilizationPercent, S["Utilization %"].Value),
                 (PsaKpiNames.SlaAttainmentPercent, S["Service level attainment %"].Value),
@@ -410,7 +423,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
             ],
             wip.Buckets.Select(bucket => new ReportRow([bucket.Bucket, ReportFormat.Number(bucket.Count), Money(bucket.Amount)]))));
 
-        if (await TrendAsync(S["Trend"].Value, period,
+        if (await TrendAsync(context.User, S["Trend"].Value, period,
             [
                 (PsaKpiNames.RealizationPercent, S["Realization %"].Value),
                 (PsaKpiNames.ChurnPercent, S["Churn %"].Value),

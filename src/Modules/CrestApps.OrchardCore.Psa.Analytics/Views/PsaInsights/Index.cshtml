@@ -9,7 +9,13 @@
     <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
 </form>
 
-<p class="hint">@T["Spikes in ticket volume and agreements at risk, found every night from the records you may see. Dismiss a card that needs nothing, or mark it handled; it stays so until its signal changes."]</p>
+<p class="hint">
+    @T["Spikes in ticket volume and agreements at risk, found every night. You see the cards about records you may see."]
+    @if (Model.CanManage)
+    {
+        @T["Dismiss a card that needs nothing, or mark it handled; it stays so for everyone until its signal changes. A card with a reason you may not see has no buttons."]
+    }
+</p>
 
 <admin-list name="PsaInsights" context="Model.List" show-select-all="false"
             empty-message="@T["<strong>Nothing here!</strong> No insight matches the current filter."]">

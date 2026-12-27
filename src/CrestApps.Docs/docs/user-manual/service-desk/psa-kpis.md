@@ -11,7 +11,7 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 | | |
 | --- | --- |
 | **Menu** | **Reports** → **Executive** → **PSA KPIs** and **PSA financial KPIs**, **Reports** → **PSA insights**, and the tiles on the admin dashboard |
-| **Permission** | View PSA KPIs; View PSA financial KPIs for the money |
+| **Permission** | View PSA KPIs; View PSA financial KPIs for the money; View PSA trends for the whole site for the trends; Manage PSA insights to dismiss or handle an insight card |
 | **Feature** | PSA Analytics |
 
 <AskYourAdmin />
@@ -21,7 +21,7 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 1. Go to **Reports** → **Executive** and open **PSA KPIs** (or **PSA financial KPIs**).
 2. Choose the dates. The report opens on the last 30 days.
 3. Read the figures at the top. Select a figure to open the list behind it: the tickets, the time approvals, the billing review, the invoices or the changes.
-4. Scroll down for the tables behind the figures (service levels per priority, utilization per person, the hours each agreement grants and how many are used, the profit of each agreement, the margin of each project, the age of what is owed and of unbilled work) and the trend since the snapshots began.
+4. Scroll down for the tables behind the figures (service levels per priority, utilization per person, the hours each agreement grants and how many are used, the profit of each agreement, the margin of each project, the age of what is owed and of unbilled work) and, if you may see the whole site's figures, the trend since the snapshots began.
 
 If the report starts with **Incomplete data**, some records were left out: a list couldn't be read, had too many records, or had amounts in a currency with no exchange rate. The figures below it may be too low until that is fixed; ask your administrator, or add the missing exchange rate.
 
@@ -53,6 +53,8 @@ A figure that says **No data** had nothing to measure, such as no tickets solved
 
 Every night the site keeps a snapshot of the month's KPIs so far. The trend charts and the **PSA analytics** data source in the Report Builder use these snapshots, so you can chart utilization or DSO over months. The snapshots start the night after PSA Analytics is turned on.
 
+A snapshot counts the whole site, while the rest of the report counts the records you may see. So the trends show only to people with the **View PSA trends for the whole site** permission; without it the report has no trend chart.
+
 ## Insight cards
 
 Every night the site looks for two kinds of trouble and puts a card for each on **Reports** → **PSA insights** and on the **Insights** tile of the admin dashboard:
@@ -64,7 +66,7 @@ The cards are found by fixed rules, not by AI, so the same records always give t
 
 1. Go to **Reports** → **PSA insights**. The open cards come first, most severe at the top.
 2. Read the reasons. You only see the cards and reasons over the records you may see; the money reasons need the financial permission.
-3. When you've dealt with a card, select **Mark handled**. If it needs nothing, select **Dismiss**. Either way it stays out of the open list until its signal changes, such as an agreement that now ends in a week; then it opens again. Pick **Handled** or **Dismissed** in the state filter to see them, and **Open again** to bring one back.
-4. If AI is set up, select **Explain with AI** for a draft of what the reasons mean and a next step. Check it in AI Suggestions and accept it to put it on the card for everyone who sees all its reasons.
+3. When you've dealt with a card (you need the **Manage PSA insights** permission, and must see all its reasons, because everyone shares the card), select **Mark handled**. If it needs nothing, select **Dismiss**. Either way it stays out of the open list until its signal changes, such as an agreement that now ends in a week; then it opens again. Pick **Handled** or **Dismissed** in the state filter to see them, and **Open again** to bring one back.
+4. If AI is set up and you may change the card, select **Explain with AI** for a draft of what the reasons mean and a next step. Check it in AI Suggestions and accept it to put it on the card for everyone who sees all its reasons.
 
 Your administrator sets how big a spike must be, how soon an end date counts and the other thresholds under **Settings** → **PSA analytics**.

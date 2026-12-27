@@ -27,6 +27,25 @@ public static class PsaAnalyticsPermissions
         [ViewPsaFinancials]);
 
     /// <summary>
+    /// Sees the KPIs of the whole site: the nightly snapshots and the trends drawn from them, which are computed over every
+    /// record whatever the person may see. It opens nothing on its own: the service and delivery KPIs also need
+    /// <see cref="ViewPsaAnalytics"/>, the financial ones <see cref="ViewPsaFinancials"/>.
+    /// </summary>
+    public static readonly Permission ViewSiteWidePsaTrends = new(
+        "ViewSiteWidePsaTrends",
+        LocalizationSource.Create("View PSA trends for the whole site", typeof(PsaAnalyticsPermissions)),
+        isSecurityCritical: true);
+
+    /// <summary>
+    /// Dismisses the insight cards, marks them handled, opens them again and explains them with AI. The cards are shared,
+    /// so it changes what everyone sees; it reaches only the cards the person sees with every reason, and seeing cards
+    /// needs <see cref="ViewPsaAnalytics"/>.
+    /// </summary>
+    public static readonly Permission ManagePsaInsights = new(
+        "ManagePsaInsights",
+        LocalizationSource.Create("Manage PSA insights", typeof(PsaAnalyticsPermissions)));
+
+    /// <summary>
     /// Sets the thresholds of the insight cards under Settings &gt; PSA analytics.
     /// </summary>
     public static readonly Permission ManagePsaAnalyticsSettings = new(
@@ -40,6 +59,8 @@ internal sealed class PsaAnalyticsPermissionProvider : IPermissionProvider
     [
         PsaAnalyticsPermissions.ViewPsaAnalytics,
         PsaAnalyticsPermissions.ViewPsaFinancials,
+        PsaAnalyticsPermissions.ViewSiteWidePsaTrends,
+        PsaAnalyticsPermissions.ManagePsaInsights,
         PsaAnalyticsPermissions.ManagePsaAnalyticsSettings,
     ];
 
