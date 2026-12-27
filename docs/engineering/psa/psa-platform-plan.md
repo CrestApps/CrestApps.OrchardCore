@@ -639,15 +639,15 @@ Exceptions: a failed automatic top-up records a payment issue through Checkout's
 
 **A. Identity.** Invoicing Estimates · `CrestApps.OrchardCore.Invoicing.Estimates` · Shared building block. Objective: a PSA-grade quote and proposal that converts into the records that deliver it.
 
-**B. Existing \[V-Repo\].** `IEstimateCommandService`: send, accept, decline, revise, cancel, convert to invoice or deposit invoice, partial invoicing by percent, expiry; public accept page `estimates/view/{token}`; e-mail; workflow events; webhooks; data set; Orders quotes are sent as estimates. Products for items; Taxation for tax.
+**B. Existing \[V-Repo\].** `IEstimateCommandService`: send, accept, decline, revise, cancel, convert to invoice or deposit invoice, partial invoicing by percent, expiry; public accept page `estimates/view/{token}`; e-mail; workflow events; webhooks; data set; Orders quotes are sent as estimates. Products for items; Taxation for tax. **Signatures** owns the proof that someone agreed (`ISignatureRequestService`, `IAssentEvidenceFactory`, one `AssentEvidence` record), and **Proposals** owns an estimate the client signs online: its frozen terms (`ProposalTerms`), its conversion to an active agreement and a first invoice (`IProposalConversionService`) and renewal by a proposal (`IProposalRenewalService`). Must not duplicate: signing, evidence, or that conversion.
 
 **C. Missing.** Sections and optional/alternative lines; recurring lines (monthly/annual) separate from one-time totals; labor lines priced by Rates (role × type × hours); margin view (cost from products and rates) with approval when margin or discount crosses a threshold (Approvals type `Estimate`); e-signature capture on accept (typed name, signed timestamp, IP, document hash); opportunity link; `IEstimateConversionTarget` extension point; proposal templates (cover, terms) via Business Documents.
 
 **D. Functional.** Rules: totals are shown as one-time and recurring separately; accepting creates conversions selected per section (e.g. hardware → order or requisitions, services → agreement additions, labor → project from template, deposit → deposit invoice); conversions run once per estimate version and are idempotent; an expired estimate cannot be accepted; a revised estimate supersedes the old one.
 
-**E. Domain.** `Estimate` (existing) + `Sections[] {Title, Lines[], Optional, Selected}`, line `Kind` adds `Labor`, `Recurring {Frequency, TermMonths}`, `CostSnapshot`; `Signature {Name, SignedUtc, IpHash, DocumentSha256}`; `OpportunityId`; `Conversions[] {TargetKind, TargetRef, CreatedUtc}`. Events: EstimateAccepted (existing), EstimateConverted.
+**E. Domain.** `Estimate` (existing) + `Sections[] {Title, Lines[], Optional, Selected}`, line `Kind` adds `Labor`, `Recurring {Frequency, TermMonths}`, `CostSnapshot`; the acceptance as an `AssentEvidence` of Signatures (`Estimate.AcceptanceEvidence`: signer, time, method, SHA-256 of the text, network address), not a signature record of its own; `OpportunityId`; `Conversions[] {TargetKind, TargetRef, CreatedUtc}`. Events: EstimateAccepted (existing), EstimateConverted.
 
-**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders and Inventory (status: the Orders target is not built and is deferred); `IEstimateMarginService`.
+**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders, Inventory and Proposals (status: all built); `IEstimateMarginService`.
 
 **G. Workflows.** Draft → (Approval if thresholds) → Sent → Viewed → Accepted → Converted; Declined, Expired, Superseded as terminals.
 
@@ -1282,6 +1282,7 @@ All other routes require authentication and a named permission.
 | --- | --- | --- |
 | Sign-in, password reset, e-mail code | Authentication | Rate limited, lockout, generic errors |
 | `estimates/view/{token}` | Accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
+| `proposals/view`, `sign`, `decline` and `signed` with `/{token}` | Read, sign or decline a proposal, and get the signed copy | The estimate's share link, rate limited with the estimate pages, antiforgery on the posts \[V-Repo\] |
 | `invoices/view/{token}` | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
 | Ticket web form widget | Anonymous ticket submission where enabled | CAPTCHA, rate limit, unverified requester flag \[V-Repo\] |
 | `help` center and suggest API | Public knowledge articles only | Content Access Control filters \[V-Repo\] |
