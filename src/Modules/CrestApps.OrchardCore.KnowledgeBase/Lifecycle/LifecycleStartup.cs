@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.KnowledgeBase.Recipes;
 using CrestApps.OrchardCore.KnowledgeBase.Reports;
@@ -26,6 +27,7 @@ using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
@@ -92,6 +94,7 @@ public sealed class LifecycleApprovalsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<IKnowledgeArticleApprovalGateway, KnowledgeArticleApprovalGateway>();
+        services.AddDisplayDriver<ApprovalRequest, KnowledgeArticleApprovalDisplayDriver>();
         services.AddApprovalType<KnowledgeArticleApprovalHandler>(KnowledgeLifecycleConstants.ApprovalType, type =>
         {
             type.DisplayName = LocalizationSource.Create<LifecycleApprovalsStartup>("Knowledge article");
@@ -208,14 +211,25 @@ internal sealed class KnowledgeLifecyclePermissionProvider : IPermissionProvider
 /// </summary>
 internal sealed class KnowledgeArticleLifecyclePartDisplayDriver : ContentPartDisplayDriver<KnowledgeArticleLifecyclePart>
 {
+    private readonly IServiceProvider _services;
+
+    // The approval gateway is there only with Approvals on.
+    public KnowledgeArticleLifecyclePartDisplayDriver(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     public override IDisplayResult Edit(KnowledgeArticleLifecyclePart part, BuildPartEditorContext context)
-        => Initialize<KnowledgeArticleLifecycleViewModel>(GetEditorShapeType(context), model =>
+        => Initialize<KnowledgeArticleLifecycleViewModel>(GetEditorShapeType(context), async model =>
         {
             model.Owner = string.IsNullOrEmpty(part.OwnerId) ? [] : [part.OwnerId];
             model.ReviewDate = part.ReviewDate;
             model.KnownError = part.KnownError;
             model.KnownErrorTicketId = part.KnownErrorTicketId;
             model.State = part.State;
+            model.ChangedSinceRequest = part.State == KnowledgeArticleState.InReview
+                && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
+                && await gateway.HasChangedSinceRequestAsync(part.ContentItem);
         });
 
     public override async Task<IDisplayResult> UpdateAsync(KnowledgeArticleLifecyclePart part, UpdatePartEditorContext context)
@@ -248,6 +262,9 @@ public class KnowledgeArticleLifecycleViewModel
 
     [BindNever]
     public KnowledgeArticleState State { get; set; }
+
+    [BindNever]
+    public bool ChangedSinceRequest { get; set; }
 }
 
 /// <summary>
