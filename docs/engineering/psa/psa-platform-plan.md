@@ -10,7 +10,7 @@ This is a planning and architecture blueprint. It is written for an AI coding ag
 
 | Label | Meaning |
 | --- | --- |
-| **\[V-Repo\]** | Verified by reading the CrestApps.OrchardCore source at commit `9b276b34` (main, 25 Nov 2026), the engineering plans under `docs/engineering`, and open pull requests #817 and #1379. |
+| **\[V-Repo\]** | Verified by reading the CrestApps.OrchardCore source at commit `9b276b34` (main, 25 Nov 2026), the engineering plans under `docs/engineering`, and open pull requests #817 and #1379. Status notes, the table of planned names, what section 18 calls built, and section 27 were verified on the implementation branch in December 2026. |
 | **\[V-Ind\]** | Industry practice: verified in the public documentation of the leading PSA products reviewed (named only in the private research notes, see section 2), or a published standard named in the text. |
 | **\[Dec\]** | A decision taken in this plan (section 25 lists every one, with its industry basis and the alternatives rejected). |
 
@@ -1677,7 +1677,7 @@ The task-by-task checklist, with what to read, steps, tests and completion crite
 
 ## 27. Next: capabilities not planned here
 
-**The review of the plan (December 2026) found capabilities the leading products have that this plan does not cover. They are recorded here with their home, so that nobody builds them twice; none has a work package, and a row is not a decision to build it.** \[Dec\]
+**The review of the plan (December 2026) found capabilities the leading products have that this plan does not cover. They are recorded here with their home, so that nobody builds them twice; none has a work package, and a row is not a decision to build it.**
 
 The first column is the finding's number in that review. "Home" is the building block that owns the concept; the `Psa*` modules only compose. Rows with an open decision name it (section 25.3).
 
