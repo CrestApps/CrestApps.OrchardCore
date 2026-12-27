@@ -22,8 +22,8 @@ public interface ITicketEmailPeople
     /// Finds the user with an e-mail address.
     /// </summary>
     /// <param name="email">The address, in its canonical form.</param>
-    /// <returns>The user's id, or <see langword="null"/>.</returns>
-    Task<string> FindUserIdAsync(string email);
+    /// <returns>The user, or <see langword="null"/>.</returns>
+    Task<TicketEmailUser> FindUserAsync(string email);
 
     /// <summary>
     /// Determines whether a user may reply on a ticket, which makes them one of its agents.
@@ -52,7 +52,8 @@ public interface ITicketEmailPeople
     Task<string> CreateContactAsync(string email, string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the person of an account with an e-mail address: one of its contacts, or a user who is a member of it.
+    /// Finds the person of an account with an e-mail address: one of its contacts, or a user who is a member of it and
+    /// confirmed the address.
     /// </summary>
     /// <param name="accountId">The account.</param>
     /// <param name="email">The address.</param>
@@ -79,7 +80,7 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
     }
 
     /// <inheritdoc/>
-    public async Task<string> FindUserIdAsync(string email)
+    public async Task<TicketEmailUser> FindUserAsync(string email)
     {
         if (string.IsNullOrEmpty(email) || _services.GetService<UserManager<IUser>>() is not { } users)
         {
@@ -88,7 +89,9 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
 
         var user = await users.FindByEmailAsync(email);
 
-        return user is null ? null : await users.GetUserIdAsync(user);
+        return user is null
+            ? null
+            : new TicketEmailUser(await users.GetUserIdAsync(user), await users.IsEmailConfirmedAsync(user));
     }
 
     /// <inheritdoc/>
@@ -152,10 +155,10 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
         }
 
         if (_services.GetService<IPartyMembershipService>() is { } membership
-            && await FindUserIdAsync(email) is { } userId
-            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), userId, cancellationToken))
+            && await FindUserAsync(email) is { IsConfirmed: true } user
+            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), user.UserId, cancellationToken))
         {
-            return new PartyRef(PartyKinds.User, userId);
+            return new PartyRef(PartyKinds.User, user.UserId);
         }
 
         return null;

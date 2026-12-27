@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -29,10 +30,13 @@ namespace CrestApps.OrchardCore.Tests.Tickets;
 /// E-mail to ticket (WP05-T05): an address mapped to a desk opens a ticket for a new thread; a reply joins its ticket by
 /// the signed reference or the thread headers; an agent's authenticated address writes an agent reply; a reply the
 /// ticket service turns into a follow-up continues the thread there; copied addresses join only when they are people of
-/// the ticket's account; automatic mail opens nothing and is quarantined.
+/// the ticket's account; automatic mail opens nothing and is quarantined. Mail that names a ticket but comes from nobody
+/// it knows, or from an address the receiving side did not vouch for, is only an internal note with a warning.
 /// </summary>
 public sealed class TicketEmailIntakeTests
 {
+    private static readonly PartyRef _contactAnn = new(PartyKinds.Contact, "contact-ann");
+
     [Fact]
     public async Task NewThread_CreatesTicket()
     {
@@ -315,6 +319,205 @@ public sealed class TicketEmailIntakeTests
         Assert.False(kit.Threads.Messages.ContainsKey("CAF11@mail.example.com"));
     }
 
+    [Theory]
+    [InlineData(TicketStatusCategory.Solved)]
+    [InlineData(TicketStatusCategory.Closed)]
+    public async Task AForgedReplyFromTheRequestersAddress_IsAnUnverifiedNote_NeverTheRequestersReply(TicketStatusCategory category)
+    {
+        // Arrange: someone who holds the signed reference types the requester's address into From; the receiving side did
+        // not vouch for its domain.
+        const string TicketId = "4hq1k2m3n4p5r6s7t8v9w0x1y2";
+
+        var kit = new Kit();
+        kit.Ticket(TicketId, requester: _contactAnn, requesterEmail: "ann@example.com", category: category);
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("FORGED2@mail.example.com", "Re: Laptop", $"Reopen it. {kit.References.Create(TicketId)}", authenticated: false), TestContext.Current.CancellationToken);
+
+        // Assert: only an internal note can't reopen the ticket or open a follow-up, and it is nobody's.
+        AssertUnverifiedNote(kit, TicketId, "ann@example.com");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AStrangerWhoHoldsTheReference_WritesOnlyAnUnverifiedNote(bool byHeader)
+    {
+        // Arrange: one of the ticket's e-mails was forwarded to somebody who is not on the ticket.
+        const string TicketId = "4hq1k2m3n4p5r6s7t8v9w0x1y2";
+
+        var kit = new Kit();
+        kit.Ticket(TicketId, requester: _contactAnn, requesterEmail: "ann@example.com", category: TicketStatusCategory.Solved);
+        kit.Threads.Messages["out-1@contoso.com"] = TicketId;
+        var body = byHeader ? "Let me in." : $"Let me in. {kit.References.Create(TicketId)}";
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("STR1@other.example", "Re: Laptop", body, from: "sam@other.example", inReplyTo: byHeader ? "out-1@contoso.com" : null), TestContext.Current.CancellationToken);
+
+        // Assert
+        AssertUnverifiedNote(kit, TicketId, "sam@other.example");
+    }
+
+    [Fact]
+    public async Task ACustomerWhoRepliesToTheirOwnFirstMessage_JoinsTheTicket()
+    {
+        // Arrange: the customer's first e-mail opened the ticket; they add to it before anybody answered.
+        var kit = new Kit();
+        kit.People.Contacts["ann@example.com"] = "contact-ann";
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF1@mail.example.com", "Laptop", "It is broken."), TestContext.Current.CancellationToken);
+        var ticketId = Assert.Single(kit.Created).Ticket.ContentItemId;
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF2@mail.example.com", "Re: Laptop", "It also beeps.", inReplyTo: "CAF1@mail.example.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(kit.Created);
+        var (repliedTo, reply) = Assert.Single(kit.Replies);
+        Assert.Equal(ticketId, repliedTo);
+        Assert.True(reply.FromRequester);
+        Assert.False(reply.IsInternal);
+        Assert.Equal(_contactAnn, reply.Author);
+    }
+
+    [Fact]
+    public async Task AStrangerWhoNamesOnlyTheCustomersOwnMessage_OpensATicketOfTheirOwn()
+    {
+        // Arrange: the Message-ID is one the customer's e-mail had, not one the site sent, so it proves nothing.
+        var kit = new Kit();
+        kit.People.Contacts["ann@example.com"] = "contact-ann";
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF1@mail.example.com", "Laptop", "It is broken."), TestContext.Current.CancellationToken);
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("STR2@other.example", "Re: Laptop", "Mine too.", from: "sam@other.example", inReplyTo: "CAF1@mail.example.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(kit.Replies);
+        Assert.Equal(2, kit.Created.Count);
+        Assert.True(kit.Created[1].Requester.IsEmpty);
+    }
+
+    [Fact]
+    public async Task ParticipantsAndPeopleOfTheAccount_WritePublicReplies_AsThemselves()
+    {
+        // Arrange
+        var lee = new PartyRef(PartyKinds.Contact, "contact-lee");
+        var kim = new PartyRef(PartyKinds.User, "user-kim");
+        var kit = new Kit();
+        var ticket = kit.Ticket("ticket-1", requester: _contactAnn, requesterEmail: "ann@example.com");
+        var part = ticket.GetOrCreate<TicketPart>();
+        part.AccountId = "account-acme";
+        part.Participants.Add(lee);
+        ticket.Apply(part);
+        kit.People.Contacts["lee@acme.example"] = lee.Id;
+        kit.People.AccountPeople[("account-acme", "kim@acme.example")] = kim;
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+
+        // Act: each once with the domain check passed, once without.
+        foreach (var (sender, authenticated) in new[] { ("lee@acme.example", true), ("kim@acme.example", true), ("lee@acme.example", false), ("kim@acme.example", false) })
+        {
+            await kit.Intake.ConsumeAsync(Kit.Email($"{sender}-{authenticated}", "Re: Laptop", "Me too.", from: sender, inReplyTo: "out-1@contoso.com", authenticated: authenticated), TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        Assert.Equal([lee, kim, default, default], kit.Replies.Select(reply => reply.Reply.Author));
+        Assert.Equal([false, false, true, true], kit.Replies.Select(reply => reply.Reply.IsInternal));
+        Assert.Equal([true, true, false, false], kit.Replies.Select(reply => reply.Reply.FromRequester));
+    }
+
+    [Fact]
+    public async Task AnAccountWhoseAddressNobodyConfirmed_IsNeitherTheRequesterNorAPersonOfTheTicket()
+    {
+        // Arrange: somebody signed up with Ann's address and never confirmed it; the real Ann, a contact, writes.
+        var kit = new Kit();
+        kit.People.Users["ann@example.com"] = "user-impostor";
+        kit.People.Unconfirmed.Add("user-impostor");
+        kit.People.Contacts["ann@example.com"] = "contact-ann";
+
+        // And a ticket where that account is a participant, and one it asked for from another address.
+        var impostor = new PartyRef(PartyKinds.User, "user-impostor");
+        var ticket = kit.Ticket("ticket-1", requester: new PartyRef(PartyKinds.Contact, "contact-bob"), requesterEmail: "bob@example.com");
+        var part = ticket.GetOrCreate<TicketPart>();
+        part.Participants.Add(impostor);
+        ticket.Apply(part);
+        kit.Ticket("ticket-2", requester: impostor, requesterEmail: "other@example.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+        kit.Threads.Messages["out-2@contoso.com"] = "ticket-2";
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF1@mail.example.com", "Laptop", "It is broken."), TestContext.Current.CancellationToken);
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF2@mail.example.com", "Re: Printer", "Hello", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF3@mail.example.com", "Re: Screen", "Hello", inReplyTo: "out-2@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(_contactAnn, Assert.Single(kit.Created).Requester);
+        Assert.Equal(["ticket-1", "ticket-2"], kit.Replies.Select(reply => reply.TicketId));
+        Assert.All(kit.Replies, reply => Assert.True(reply.Reply.IsInternal));
+    }
+
+    [Fact]
+    public async Task AnAgentWhoAskedForTheTicket_WritesOnItAsItsRequester()
+    {
+        // Arrange: the agent's own problem; their address is confirmed.
+        var pat = new PartyRef(PartyKinds.User, "user-pat");
+        var kit = new Kit();
+        kit.Ticket("ticket-1", requester: pat, requesterEmail: "pat@contoso.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+        kit.People.Users["pat@contoso.com"] = "user-pat";
+        kit.People.Agents.Add("user-pat");
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("PAT1@contoso.com", "Re: Laptop", "Still broken.", from: "pat@contoso.com", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        var reply = Assert.Single(kit.Replies).Reply;
+        Assert.True(reply.FromRequester);
+        Assert.False(reply.IsInternal);
+        Assert.Equal(pat, reply.Author);
+    }
+
+    [Fact]
+    public async Task AGuestWhoseTicketWasMerged_StillWritesOnTheTicketItWentInto()
+    {
+        // Arrange: a merge takes a requester along as a participant, but a guest is only a name and an address.
+        var kit = new Kit();
+        var merged = kit.Ticket("ticket-1", requesterEmail: "ann@example.com");
+        var part = merged.GetOrCreate<TicketPart>();
+        part.MergedIntoId = "ticket-2";
+        merged.Apply(part);
+        kit.Ticket("ticket-2", requester: new PartyRef(PartyKinds.Contact, "contact-bob"), requesterEmail: "bob@example.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF2@mail.example.com", "Re: Laptop", "Any news?", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        var (repliedTo, reply) = Assert.Single(kit.Replies);
+        Assert.Equal("ticket-2", repliedTo);
+        Assert.True(reply.FromRequester);
+        Assert.False(reply.IsInternal);
+    }
+
+    [Fact]
+    public async Task AnUnverifiedNote_AddsNoParticipants_AndLeavesTheThreadAsItWas()
+    {
+        // Arrange: whoever becomes a participant may write public replies, so a forged copy line must add nobody.
+        var kit = new Kit();
+        var ticket = kit.Ticket("ticket-1", requester: _contactAnn, requesterEmail: "ann@example.com");
+        var part = ticket.GetOrCreate<TicketPart>();
+        part.AccountId = "account-acme";
+        ticket.Apply(part);
+        kit.People.AccountPeople[("account-acme", "lee@acme.example")] = new PartyRef(PartyKinds.Contact, "contact-lee");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("FORGED3@mail.example.com", "Re: Laptop", "Hello", inReplyTo: "out-1@contoso.com", authenticated: false, cc: ["lee@acme.example"]), TestContext.Current.CancellationToken);
+
+        // Assert: the next answer still threads under the ticket's real e-mails, and the forged id leads nowhere.
+        Assert.True(Assert.Single(kit.Replies).Reply.IsInternal);
+        Assert.Empty(kit.Tickets["ticket-1"].GetOrCreate<TicketPart>().Participants);
+        Assert.False(kit.Threads.Messages.ContainsKey("FORGED3@mail.example.com"));
+    }
+
     [Fact]
     public async Task MailToAnAddressNoDeskTakes_StaysInTheWorkspace()
     {
@@ -327,6 +530,21 @@ public sealed class TicketEmailIntakeTests
         // Assert
         Assert.False(taken);
         Assert.Empty(kit.Created);
+    }
+
+    private static void AssertUnverifiedNote(Kit kit, string ticketId, string sender)
+    {
+        Assert.Empty(kit.Created);
+
+        var (repliedTo, note) = Assert.Single(kit.Replies);
+        Assert.Equal(ticketId, repliedTo);
+        Assert.True(note.IsInternal);
+        Assert.False(note.FromRequester);
+        Assert.True(note.Author.IsEmpty);
+        Assert.Equal(sender, note.AuthorName);
+        Assert.StartsWith($"(Unverified sender {sender})", note.Body, StringComparison.Ordinal);
+        Assert.StartsWith("Unverified sender", note.Properties[TimelineConstants.Properties.Notice], StringComparison.Ordinal);
+        Assert.Equal(TicketEmailKind.Note, Assert.Single(kit.Observed).Kind);
     }
 
     private sealed class Kit
@@ -427,7 +645,10 @@ public sealed class TicketEmailIntakeTests
                 .AddSingleton(observer.Object)
                 .BuildServiceProvider();
 
-            Intake = new TicketEmailIntake(mappings, endpoints.Object, tickets.Object, Threads, References, Quarantine, People, services, NullLogger<TicketEmailIntake>.Instance);
+            var localizer = new Mock<IStringLocalizer<TicketEmailIntake>>();
+            localizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
+
+            Intake = new TicketEmailIntake(mappings, endpoints.Object, tickets.Object, Threads, References, Quarantine, People, new TicketEmailSenders(People), services, NullLogger<TicketEmailIntake>.Instance, localizer.Object);
         }
 
         public TicketEmailIntake Intake { get; }
@@ -508,8 +729,12 @@ public sealed class TicketEmailIntakeTests
 
         public Dictionary<string, string> Messages { get; } = new(StringComparer.Ordinal);
 
-        public Task<string> FindTicketIdAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default)
-            => Task.FromResult(messageIds.Select(TicketEmailThreads.Key).Where(key => key is not null).Select(key => Messages.GetValueOrDefault(key)).FirstOrDefault(id => id is not null));
+        // The site's own e-mails have an id that starts with "out-".
+        public Task<IReadOnlyList<TicketEmailMessage>> FindMessagesAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<TicketEmailMessage>>([.. messageIds
+                .Select(TicketEmailThreads.Key)
+                .Where(key => key is not null && Messages.ContainsKey(key))
+                .Select(key => new TicketEmailMessage { MessageId = key, TicketId = Messages[key], IsOutbound = key.StartsWith("out-", StringComparison.Ordinal) })]);
 
         public Task<TicketEmailThread> GetThreadAsync(string ticketId, CancellationToken cancellationToken = default)
             => Task.FromResult(Threads.GetValueOrDefault(ticketId));
@@ -534,12 +759,14 @@ public sealed class TicketEmailIntakeTests
 
         public HashSet<string> Agents { get; } = new(StringComparer.Ordinal);
 
+        public HashSet<string> Unconfirmed { get; } = new(StringComparer.Ordinal);
+
         public Dictionary<string, string> Contacts { get; } = new(StringComparer.Ordinal);
 
         public Dictionary<(string AccountId, string Email), PartyRef> AccountPeople { get; } = [];
 
-        public Task<string> FindUserIdAsync(string email)
-            => Task.FromResult(Users.GetValueOrDefault(email));
+        public Task<TicketEmailUser> FindUserAsync(string email)
+            => Task.FromResult(Users.TryGetValue(email, out var userId) ? new TicketEmailUser(userId, !Unconfirmed.Contains(userId)) : null);
 
         public Task<bool> CanReplyAsync(string userId, ContentItem ticket, CancellationToken cancellationToken = default)
             => Task.FromResult(Agents.Contains(userId));

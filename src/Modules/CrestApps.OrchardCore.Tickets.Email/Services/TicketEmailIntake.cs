@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 
@@ -27,14 +28,18 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// <summary>
 /// Takes the e-mails sent to an address mapped to a desk (<see cref="TicketEmailAddress"/>) away from the messaging
 /// workspace and makes tickets of them. A reply joins its ticket by the signed reference it quotes, then by the
-/// <c>In-Reply-To</c> and <c>References</c> headers, never by its subject; a new thread opens a ticket for the sender. A
-/// reply from an agent's own address (its sending domain authenticated) is an agent reply; one to a ticket closed past
-/// its reopen window opens a follow-up (the ticket service's rule). A new thread whose From domain was not authenticated
-/// opens a ticket with an unverified requester, never as the user or contact the address belongs to. Copied addresses
-/// become participants only when they are people of the ticket's account. Automatic mail opens nothing and is quarantined
-/// with its cause. A reply to a merged ticket goes to the ticket it was merged into, and text longer than a ticket keeps
-/// is cut with a note. Mail the ticket service refuses is quarantined with the reason; mail refused only because the
-/// ticket was busy is tried again from the durable inbox.
+/// <c>In-Reply-To</c> and <c>References</c> headers, never by its subject; the id of an e-mail the site did not send counts
+/// only for somebody the ticket knows. A new thread opens a ticket for the sender. Only the requester, the participants
+/// and the people of the ticket's account write a public reply, and only its agents an agent reply, each when the
+/// receiving side authenticated their domain (<see cref="TicketEmailSenders"/>); any other mail that names the ticket is
+/// an internal note with a warning, which
+/// reopens nothing. A public reply to a ticket closed past its reopen window opens a follow-up (the ticket service's
+/// rule). A new thread whose From domain was not authenticated opens a ticket with an unverified requester, never as
+/// the user or contact the address belongs to. Copied addresses become participants only when they are people of the
+/// ticket's account. Automatic mail opens nothing and is quarantined with its cause. A reply to a merged ticket goes
+/// to the ticket it was merged into, and text longer than a ticket keeps is cut with a note. Mail the ticket service
+/// refuses is quarantined with the reason; mail refused only because the ticket was busy is tried again from the
+/// durable inbox.
 /// </summary>
 public sealed class TicketEmailIntake : IEmailInboundConsumer
 {
@@ -45,8 +50,11 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     private readonly TicketEmailReferences _references;
     private readonly IEmailQuarantine _quarantine;
     private readonly ITicketEmailPeople _people;
+    private readonly TicketEmailSenders _senders;
     private readonly IServiceProvider _services;
     private readonly ILogger _logger;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketEmailIntake"/> class.
@@ -59,8 +67,10 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         TicketEmailReferences references,
         IEmailQuarantine quarantine,
         ITicketEmailPeople people,
+        TicketEmailSenders senders,
         IServiceProvider services,
-        ILogger<TicketEmailIntake> logger)
+        ILogger<TicketEmailIntake> logger,
+        IStringLocalizer<TicketEmailIntake> stringLocalizer)
     {
         _mappings = mappings;
         _endpoints = endpoints;
@@ -69,8 +79,10 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         _references = references;
         _quarantine = quarantine;
         _people = people;
+        _senders = senders;
         _services = services;
         _logger = logger;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -129,9 +141,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         var sender = EmailAddresses.Normalize(message.CustomerAddress);
         var subject = message.GetSubject();
         var body = message.Content;
-        var ticketId = _references.Find(body, message.GetQuotedText(), subject)
-            ?? await _threads.FindTicketIdAsync(new[] { metadata.InReplyTo }.Concat((metadata.References ?? []).Reverse()), cancellationToken);
-        var ticket = await FollowMergesAsync(string.IsNullOrEmpty(ticketId) ? null : await _tickets.GetAsync(ticketId));
+        var (ticket, writer) = await FindTicketAsync(_references.Find(body, message.GetQuotedText(), subject), metadata, sender, cancellationToken);
 
         // A ticket keeps no more text than the timeline does; the rest of a longer e-mail is cut with a note, so the
         // e-mail still reaches its ticket.
@@ -140,7 +150,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         // Mail that names a ticket of another desk's address is still that ticket's.
         var (made, kind, refusal) = ticket is null
             ? await OpenTicketAsync(message, mapping, endpoint, metadata, sender, subject, body, cancellationToken)
-            : await ReplyAsync(message, ticket, metadata, sender, body, cancellationToken);
+            : await ReplyAsync(message, ticket, metadata, sender, writer, body, cancellationToken);
 
         if (refusal is not null)
         {
@@ -171,8 +181,13 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return true;
         }
 
-        await _threads.RecordAsync(made.ContentItemId, endpoint.ItemId, message.ProviderMessageId, subject, outbound: false, cancellationToken);
-        await AddParticipantsAsync(made, metadata, sender, endpoint.Value, cancellationToken);
+        // A note from nobody the ticket trusts is not part of its thread: the next answer does not reply to it, its id
+        // leads nobody to the ticket, and whom it copies does not join (participants may write public replies).
+        if (kind != TicketEmailKind.Note)
+        {
+            await _threads.RecordAsync(made.ContentItemId, endpoint.ItemId, message.ProviderMessageId, subject, outbound: false, cancellationToken);
+            await AddParticipantsAsync(made, metadata, sender, endpoint.Value, cancellationToken);
+        }
 
         foreach (var observer in _services.GetServices<ITicketEmailObserver>())
         {
@@ -199,21 +214,67 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         return string.Concat(body.Trim().AsSpan(0, TimelineConstants.MaxBodyLength - note.Length), note);
     }
 
-    // A reply to a ticket merged into another goes to the ticket it was merged into, as the ticket pages send people.
-    private async Task<ContentItem> FollowMergesAsync(ContentItem ticket)
+    // The ticket an e-mail names and who its sender is there: by the signed reference, then by the thread headers. The id
+    // of an e-mail the site sent leads to its ticket like the reference. The id of one it received was chosen by its
+    // sender and is known to whoever they copied, so it counts only for somebody the ticket knows, such as a customer who
+    // replies to their own first message.
+    private async Task<(ContentItem Ticket, TicketEmailSender Writer)> FindTicketAsync(string referencedId, EmailMessageMetadata metadata, string sender, CancellationToken cancellationToken)
     {
-        for (var hops = 0; ticket is not null && hops < 10; hops++)
-        {
-            if (ticket.GetOrCreate<TicketPart>()?.MergedIntoId is not { Length: > 0 } targetId
-                || await _tickets.GetAsync(targetId) is not { } target)
-            {
-                return ticket;
-            }
+        var referenced = await OpenThreadAsync(referencedId, sender, cancellationToken);
 
+        if (referenced.Ticket is not null)
+        {
+            return referenced;
+        }
+
+        var messageIds = new[] { metadata.InReplyTo }.Concat((metadata.References ?? []).Reverse());
+
+        foreach (var message in await _threads.FindMessagesAsync(messageIds, cancellationToken))
+        {
+            var found = await OpenThreadAsync(message.TicketId, sender, cancellationToken);
+
+            if (found.Ticket is not null && (message.IsOutbound || found.Writer.Role != TicketEmailSenderRole.Unknown))
+            {
+                return found;
+            }
+        }
+
+        return default;
+    }
+
+    // A reply to a ticket merged into another goes to the ticket it was merged into, as the ticket pages send people. A
+    // merge takes the requester along as a participant, but not one kept by name only, so whoever wrote on a merged
+    // ticket still does on the one it went into.
+    private async Task<(ContentItem Ticket, TicketEmailSender Writer)> OpenThreadAsync(string ticketId, string sender, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(ticketId) || await _tickets.GetAsync(ticketId) is not { } ticket)
+        {
+            return default;
+        }
+
+        List<ContentItem> merged = [];
+
+        while (merged.Count < 10
+            && ticket.GetOrCreate<TicketPart>()?.MergedIntoId is { Length: > 0 } targetId
+            && await _tickets.GetAsync(targetId) is { } target)
+        {
+            merged.Add(ticket);
             ticket = target;
         }
 
-        return ticket;
+        var writer = await _senders.FindAsync(ticket, sender, cancellationToken);
+
+        for (var index = merged.Count - 1; index >= 0 && writer.Role == TicketEmailSenderRole.Unknown; index--)
+        {
+            var before = await _senders.FindAsync(merged[index], sender, cancellationToken);
+
+            if (before.Role is TicketEmailSenderRole.Requester or TicketEmailSenderRole.Person)
+            {
+                writer = before with { Role = TicketEmailSenderRole.Person };
+            }
+        }
+
+        return (ticket, writer);
     }
 
     private async Task<(ContentItem Ticket, TicketEmailKind Kind, TicketResult Refusal)> OpenTicketAsync(
@@ -263,19 +324,18 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         ContentItem ticket,
         EmailMessageMetadata metadata,
         string sender,
+        TicketEmailSender writer,
         string body,
         CancellationToken cancellationToken)
     {
-        var part = ticket.GetOrCreate<TicketPart>();
-        var agent = await FindAgentAsync(ticket, part, sender, cancellationToken);
-
-        // An agent's own address writes an agent reply only when the receiving side vouched for the sender's domain;
-        // anybody can type an agent's address into From, so an unvouched one becomes an internal note for the agents.
-        var isAgent = agent is not null;
-        var isNote = isAgent && !metadata.IsFromDomainAuthenticated;
-        var author = isAgent
-            ? agent.Value
-            : string.Equals(EmailAddresses.Normalize(part?.RequesterContact?.Email), sender, StringComparison.Ordinal) ? part.Requester : default;
+        // Somebody the ticket knows writes on it only when the receiving side vouched for the sender's domain: anybody can
+        // type a customer's or an agent's address into From, and anybody may hold the reference of a forwarded e-mail.
+        // The rest is an internal note under the address alone, with a warning, so it never reopens the ticket, reaches
+        // the requester or passes for the person it names.
+        var warning = Warn(writer, metadata);
+        var isNote = warning is not null;
+        var isAgent = !isNote && writer.Role == TicketEmailSenderRole.Agent;
+        var author = isNote ? default : writer.Party;
 
         var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, author, cancellationToken);
         var reply = new TicketReply
@@ -283,14 +343,19 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             Body = isNote ? Fit($"(Unverified sender {sender}) {body}") : body,
             IsInternal = isNote,
             Author = author,
-            AuthorName = string.IsNullOrWhiteSpace(metadata.FromName) ? sender : metadata.FromName,
-            FromRequester = !isAgent,
+            AuthorName = isNote || string.IsNullOrWhiteSpace(metadata.FromName) ? sender : metadata.FromName,
+            FromRequester = !isNote && !isAgent,
             Channel = TicketsEmailConstants.Channel,
             AttachmentIds = attachmentIds,
             Properties = string.IsNullOrEmpty(message.ProviderMessageId)
                 ? []
                 : new Dictionary<string, string> { [TicketsEmailConstants.MessageIdProperty] = message.ProviderMessageId },
         };
+
+        if (isNote)
+        {
+            reply.Properties[TimelineConstants.Properties.Notice] = warning;
+        }
 
         var result = await _tickets.ReplyAsync(ticket.ContentItemId, reply, cancellationToken);
 
@@ -307,13 +372,24 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         // A reply to a ticket closed past its reopen window opened a follow-up, which the thread continues on.
         var kind = !string.Equals(result.Ticket.ContentItemId, ticket.ContentItemId, StringComparison.Ordinal)
             ? TicketEmailKind.FollowUp
-            : isAgent ? (isNote ? TicketEmailKind.Note : TicketEmailKind.AgentReply) : TicketEmailKind.Reply;
+            : isNote ? TicketEmailKind.Note : isAgent ? TicketEmailKind.AgentReply : TicketEmailKind.Reply;
 
         return (result.Ticket, kind, null);
     }
 
-    // The requester is whoever the sender is to the site: a user, else a contact, else a new contact when the address
-    // allows it, else only a name and an address, unverified, which the ticket's e-mails treat with care.
+    // Why an e-mail that names a ticket is not a reply to it, for the agents, or null when it is one.
+    private string Warn(TicketEmailSender writer, EmailMessageMetadata metadata)
+    {
+        if (writer.Role == TicketEmailSenderRole.Unknown)
+        {
+            return S["Unverified sender: this address isn't on the ticket"].Value;
+        }
+
+        return metadata.IsFromDomainAuthenticated
+            ? null
+            : S["Unverified sender: the check of the sending domain didn't pass"].Value;
+    }
+
     // The address an inbound e-mail was sent to and its enabled desk mapping, or null when the e-mail isn't the desk's.
     private async Task<(OmnichannelChannelEndpoint Endpoint, TicketEmailAddress Mapping)?> FindMappingAsync(OmnichannelMessage message, CancellationToken cancellationToken)
     {
@@ -330,6 +406,9 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         return mapping is null ? null : (endpoint, mapping);
     }
 
+    // The requester is whoever the sender is to the site: a user who confirmed the address, else a contact, else a new
+    // contact when the address allows it, else only a name and an address, unverified, which the ticket's e-mails treat
+    // with care. An account whose address nobody confirmed may name somebody else's address, so it is nobody's.
     // Mail whose From domain the receiving side did not vouch for (DMARC, or the domain's DKIM signature, failed or was
     // not reported) may come from anyone who typed a customer's address: it names nobody, files under no account and
     // makes no contact, and the ticket shows the agents it is unverified.
@@ -340,9 +419,9 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return (default, true);
         }
 
-        if (await _people.FindUserIdAsync(sender) is { } userId)
+        if (await _people.FindUserAsync(sender) is { IsConfirmed: true } user)
         {
-            return (new PartyRef(PartyKinds.User, userId), false);
+            return (new PartyRef(PartyKinds.User, user.UserId), false);
         }
 
         if (await _people.FindContactIdAsync(sender, cancellationToken) is { Length: > 0 } contactId)
@@ -356,20 +435,6 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         }
 
         return (default, true);
-    }
-
-    // An agent is a user with this address who may reply on the ticket and is not its requester.
-    private async Task<PartyRef?> FindAgentAsync(ContentItem ticket, TicketPart part, string sender, CancellationToken cancellationToken)
-    {
-        if (await _people.FindUserIdAsync(sender) is not { } userId
-            || (part?.Requester is { Kind: PartyKinds.User } requester && string.Equals(requester.Id, userId, StringComparison.Ordinal)))
-        {
-            return null;
-        }
-
-        return await _people.CanReplyAsync(userId, ticket, cancellationToken)
-            ? new PartyRef(PartyKinds.User, userId)
-            : null;
     }
 
     // Copied addresses join the ticket only when they are people of its account, so a reply copying an outsider never
@@ -478,7 +543,7 @@ public enum TicketEmailKind
     NewTicket,
 
     /// <summary>
-    /// It was a public reply from the requester's side.
+    /// It was a public reply from the requester's side: the requester, a participant or a person of the account.
     /// </summary>
     Reply,
 
@@ -488,7 +553,8 @@ public enum TicketEmailKind
     AgentReply,
 
     /// <summary>
-    /// It came from an agent's address the receiving side did not vouch for, so it became an internal note.
+    /// It named the ticket, but came from an address the ticket doesn't know or the receiving side did not vouch for, so it
+    /// became an internal note with a warning.
     /// </summary>
     Note,
 

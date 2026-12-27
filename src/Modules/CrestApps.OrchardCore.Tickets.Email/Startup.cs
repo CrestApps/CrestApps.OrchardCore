@@ -55,6 +55,7 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ITicketEmailThreads, TicketEmailThreads>();
         services.AddScoped<ITicketEmailPeople, TicketEmailPeople>();
+        services.AddScoped<TicketEmailSenders>();
         services.AddScoped<TicketEmailReferences>();
         services.AddScoped<TicketEmailIntake>();
         services.AddScoped<IEmailInboundConsumer>(sp => sp.GetRequiredService<TicketEmailIntake>());

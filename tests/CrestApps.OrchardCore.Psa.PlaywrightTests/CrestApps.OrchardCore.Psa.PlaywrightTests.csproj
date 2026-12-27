@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <!-- The shared browser pieces: viewports, page checks and screenshots. -->
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +32,7 @@
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaTenant.cs" Link="Hosting/PsaTenant.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaTestHost.cs" Link="Hosting/PsaTestHost.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/IntegrationAccountingProvider.cs" Link="Hosting/IntegrationAccountingProvider.cs" />
+    <Compile Include="../CrestApps.OrchardCore.PlaywrightTests/Infrastructure/PageAssert.cs" Link="Infrastructure/PageAssert.cs" />
   </ItemGroup>
 
   <ItemGroup>
