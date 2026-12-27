@@ -315,6 +315,17 @@ public interface IChangeOrderService
     Task<ProjectResult<ChangeOrder>> SubmitAsync(string changeOrderId, ClaimsPrincipal requester, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds why a submitted change order can't be decided by a person now: something else decides it first, such as a
+    /// pending approval request, or the person wrote it. A page asks before it offers the decision and before it takes
+    /// one; <see cref="ApproveAsync"/> and <see cref="RejectAsync"/> refuse while something else decides it, whoever asks.
+    /// </summary>
+    /// <param name="changeOrder">The change order.</param>
+    /// <param name="userId">The person, or <see langword="null"/> when nobody is asking for themselves.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why, or <see langword="null"/> when nothing holds the decision.</returns>
+    Task<string> GetDecisionBlockerAsync(ChangeOrder changeOrder, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Approves a submitted change order and applies it to the project's budget.
     /// </summary>
     /// <param name="changeOrderId">The change order.</param>

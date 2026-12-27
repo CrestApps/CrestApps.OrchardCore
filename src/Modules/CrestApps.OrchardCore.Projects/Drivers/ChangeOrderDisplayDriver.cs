@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -15,7 +17,7 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 
 /// <summary>
 /// Shows a change order in the project's list (List and Grid layouts), and its editor. The amount is shown and edited
-/// only by people who may see the project's money.
+/// only by people who may see the project's money, and the row offers a decision only to who may take it now.
 /// </summary>
 internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
 {
@@ -23,14 +25,24 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
 
     private readonly ProjectStore _projects;
     private readonly IProjectAccessService _access;
+    private readonly IChangeOrderService _changeOrders;
+    private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
-    public ChangeOrderDisplayDriver(ProjectStore projects, IProjectAccessService access, IHttpContextAccessor httpContextAccessor, IStringLocalizer<ChangeOrderDisplayDriver> stringLocalizer)
+    public ChangeOrderDisplayDriver(
+        ProjectStore projects,
+        IProjectAccessService access,
+        IChangeOrderService changeOrders,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<ChangeOrderDisplayDriver> stringLocalizer)
     {
         _projects = projects;
         _access = access;
+        _changeOrders = changeOrders;
+        _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -48,9 +60,22 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
         }
 
         var financials = await CanViewFinancialsAsync(changeOrder.ProjectId);
+        var approver = changeOrder.Status == ChangeOrderStatus.Submitted
+            && _httpContextAccessor.HttpContext?.User is { } user
+            && await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ApproveChangeOrders)
+                ? user
+                : null;
+        var blocker = approver is null
+            ? null
+            : await _changeOrders.GetDecisionBlockerAsync(changeOrder, approver.FindFirstValue(ClaimTypes.NameIdentifier));
+        var canDecide = approver is not null && blocker is null;
 
         return Combine(
-            View("ChangeOrder_Fields_SummaryAdmin", changeOrder)
+            Initialize<ChangeOrderSummaryViewModel>("ChangeOrder_Fields_SummaryAdmin", model =>
+            {
+                model.ChangeOrder = changeOrder;
+                model.DecisionBlocker = blocker;
+            })
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),
             View("ChangeOrder_Status_SummaryAdmin", changeOrder)
@@ -64,7 +89,14 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Change:5"),
             View("ChangeOrder_Buttons_SummaryAdmin", changeOrder).Location("Actions:5"),
-            View("ChangeOrder_ActionsMenu_SummaryAdmin", changeOrder).Location("ActionsMenu:10"));
+            Initialize<ChangeOrderSummaryViewModel>("ChangeOrder_ActionsMenu_SummaryAdmin", model =>
+            {
+                model.ChangeOrder = changeOrder;
+                model.CanDecide = canDecide;
+            })
+                .Location("ActionsMenu:10")
+                // Without an action there is no menu to open.
+                .RenderWhen(() => Task.FromResult(canDecide || changeOrder.Status == ChangeOrderStatus.Draft)));
     }
 
     public override IDisplayResult Edit(ChangeOrder changeOrder, BuildEditorContext context)
@@ -160,4 +192,10 @@ public class ChangeOrderSummaryViewModel
 
     /// <summary>Gets or sets whether its amount is shown.</summary>
     public bool ShowAmount { get; set; }
+
+    /// <summary>Gets or sets why the viewer can't decide it now, or <see langword="null"/>.</summary>
+    public string DecisionBlocker { get; set; }
+
+    /// <summary>Gets or sets whether the viewer may approve or reject it now.</summary>
+    public bool CanDecide { get; set; }
 }

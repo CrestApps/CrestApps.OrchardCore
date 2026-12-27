@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
@@ -17,7 +18,8 @@ namespace CrestApps.OrchardCore.Projects.ChangeOrders;
 /// <summary>
 /// The <c>ChangeOrder</c> approval type: who sees a request is who sees its project; approving the last stage approves
 /// the change order and adds its budget line, rejecting it rejects the change order. The decision's hooks run in the
-/// decision's unit of work, so the change order moves after it is saved, in its own.
+/// decision's unit of work, so the change order moves after it is saved, in its own. Who wrote the change order never
+/// decides it, whatever the policy allows.
 /// </summary>
 internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 {
@@ -25,11 +27,18 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
     private readonly ProjectStore _projects;
     private readonly IProjectAccessService _access;
 
-    public ChangeOrderApprovalTypeHandler(ChangeOrderStore changeOrders, ProjectStore projects, IProjectAccessService access)
+    internal readonly IStringLocalizer S;
+
+    public ChangeOrderApprovalTypeHandler(
+        ChangeOrderStore changeOrders,
+        ProjectStore projects,
+        IProjectAccessService access,
+        IStringLocalizer<ChangeOrderApprovalTypeHandler> stringLocalizer)
     {
         _changeOrders = changeOrders;
         _projects = projects;
         _access = access;
+        S = stringLocalizer;
     }
 
     public override async Task<bool> CanAccessAsync(ApprovalRequest request, ClaimsPrincipal user, CancellationToken cancellationToken = default)
@@ -37,6 +46,16 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
             && await _changeOrders.FindByIdAsync(request.SubjectId, cancellationToken) is { } changeOrder
             && await _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken) is { } project
             && await _access.CanViewAsync(user, project, cancellationToken);
+
+    public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
+    {
+        if (context.User?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+            && await _changeOrders.FindByIdAsync(context.Request.SubjectId, cancellationToken) is { } changeOrder
+            && string.Equals(changeOrder.OwnerId, userId, StringComparison.Ordinal))
+        {
+            context.Refuse(S["You wrote this change order, so someone else decides it."]);
+        }
+    }
 
     public override Task ApprovedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => DecideLaterAsync(request, approve: true);
@@ -70,10 +89,33 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 }
 
 /// <summary>
+/// Holds the decision of a change order while its approval request is pending: its approvers decide it, not the project's
+/// page, the customer's portal or a workflow. Their own decision closes the request before the change order moves.
+/// </summary>
+internal sealed class PendingApprovalDecisionCheck : IChangeOrderDecisionCheck
+{
+    private readonly IApprovalRequestManager _requests;
+
+    internal readonly IStringLocalizer S;
+
+    public PendingApprovalDecisionCheck(IApprovalRequestManager requests, IStringLocalizer<PendingApprovalDecisionCheck> stringLocalizer)
+    {
+        _requests = requests;
+        S = stringLocalizer;
+    }
+
+    public async Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default)
+        => await _requests.FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: cancellationToken) is null
+            ? null
+            : S["This change order is waiting for review, so it can't be approved or rejected here."].Value;
+}
+
+/// <summary>
 /// Asks Approvals for a decision when a change order is submitted. Without a matching policy, someone with
-/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page. A change order decided
-/// anywhere else (the project's page, or the customer in the portal) withdraws its pending request through Approvals,
-/// so no approver is left deciding something already decided.
+/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page. Nobody decides a change order
+/// anywhere else while its request is pending (<see cref="PendingApprovalDecisionCheck"/>); one that was decided in the
+/// moment before its request was made, or imported decided, withdraws the request, so no approver is left deciding
+/// something already decided.
 /// </summary>
 internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 {
@@ -112,6 +154,8 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
             Title = $"{changeOrder.Number} {changeOrder.Title} ({project.Number} {project.Name})",
             Amount = changeOrder.AmountDelta,
             Currency = project.Currency,
+            // Who wrote it isn't asked to decide it.
+            SubjectUserIds = string.IsNullOrEmpty(changeOrder.OwnerId) ? [] : [changeOrder.OwnerId],
         }, _httpContextAccessor.HttpContext?.User ?? new ClaimsPrincipal(), cancellationToken);
 
         if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
@@ -158,6 +202,7 @@ public sealed class ApprovalsStartup : StartupBase
             // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
             type.RequireSignedInDecision = true;
         });
+        services.AddChangeOrderDecisionCheck<PendingApprovalDecisionCheck>();
         services.AddProjectObserver<ChangeOrderApprovalRequestObserver>();
     }
 }
