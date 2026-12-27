@@ -53,8 +53,6 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
             model.CloseDate = part.CloseDate?.Value;
             model.Probability = part.Probability;
             model.ForecastCategory = part.ForecastCategory;
-            model.OneTimeAmount = part.OneTimeAmount;
-            model.RecurringAmount = part.RecurringAmount;
         }).Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:4")
         .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Status:15");
     }

@@ -125,11 +125,11 @@ public sealed class ChangesController : Controller
     /// Moves a change: submits, schedules, starts, completes, backs out, reviews or closes it.
     /// </summary>
     /// <param name="id">The change's ticket.</param>
-    /// <param name="state">The state.</param>
+    /// <param name="move">The state it moves to.</param>
     /// <returns>The ticket page.</returns>
     [HttpPost]
     [Admin("ticket/{id}/change/move", "TicketChangeMove")]
-    public async Task<IActionResult> Move(string id, ChangeState state)
+    public async Task<IActionResult> Move(string id, ChangeState move)
     {
         if (await _tickets.GetAsync(id) is not { } ticket)
         {
@@ -142,9 +142,9 @@ public sealed class ChangesController : Controller
             return Forbid();
         }
 
-        var result = await _changes.MoveAsync(id, state, User, HttpContext.RequestAborted);
+        var result = await _changes.MoveAsync(id, move, User, HttpContext.RequestAborted);
 
-        await NotifyAsync(result, H["The change is now {0}.", state]);
+        await NotifyAsync(result, H["The change is now {0}.", move]);
 
         return RedirectToAction("Display", "Tickets", new { area = TicketsConstants.Features.Tickets, id });
     }

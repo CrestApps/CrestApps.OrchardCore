@@ -83,10 +83,10 @@ public sealed class PsaKpiLoaderTests
         Assert.Contains(calculator.Issues, issue => issue.Kind == KpiDataIssueKind.NoExchangeRate && issue.Currency == "GBP" && issue.DataSet == "BillingReviewItems");
 
         // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today. What is owed
-        // today is what Agreement Billing invoiced today, when the agreements were activated.
+        // today is what Agreement Billing invoiced today, when A1 was activated.
         Assert.Equal(1100m, pastDso.Receivables);
         Assert.Equal(1100m, pastDso.CreditSales);
-        Assert.True(billedToday > 0m);
+        Assert.True(billedToday >= 810m, $"Agreement Billing invoiced {billedToday} today.");
         Assert.Equal(billedToday, dsoToday.Receivables);
 
         // Every line Agreement Billing invoiced is counted, though it makes no billable item.
@@ -214,8 +214,9 @@ public sealed class PsaKpiLoaderTests
             await staff.CreateAsync(member, cancellationToken);
         });
 
-        // A1: active, 10 workstations at 75 and a line per contact of the account at 20 (3 contacts).
-        var managed = await AgreementAsync(tenant, "Managed services A1", accountId, "USD", today.AddDays(-60), null,
+        // A1: active, 10 workstations at 75 and a line per contact of the account at 20 (3 contacts). It began recently
+        // enough for Agreement Billing to invoice it from its start; the others began longer ago, and are billed from today.
+        var managed = await AgreementAsync(tenant, "Managed services A1", accountId, "USD", today.AddDays(-25), null,
             new AgreementAddition { Id = "ws", Description = "Workstations", Quantity = 10, UnitPrice = 75m },
             new AgreementAddition { Id = "users", Description = "Users", Quantity = 0, QuantitySource = "AccountContacts", UnitPrice = 20m });
         await ApplyAsync(tenant, managed, AgreementAction.Activate);

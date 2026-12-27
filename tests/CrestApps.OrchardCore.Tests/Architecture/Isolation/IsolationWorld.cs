@@ -345,9 +345,11 @@ internal sealed class IsolationWorld : IAsyncDisposable
             CreatedUtc = CalendarTestHarness.Now,
         };
     }
+
     private Agreement Agreement(string id, string side, AgreementStatus status)
     {
         _owners[id] = side;
+        _owners["milestone-" + id] = side;
 
         return new Agreement
         {

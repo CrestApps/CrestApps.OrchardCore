@@ -128,7 +128,7 @@ public sealed class TicketReportsTests
 
         // Assert
         var row = Assert.Single(levels.Sections.Single(section => section.Title == "By policy, target and priority").Rows);
-        Assert.Equal(["Gold", "FirstResponse", "Any priority", "2", "1", ReportFormat.Percent(0.5), ReportFormat.Percent(goal / 100d), reached], row.Cells);
+        Assert.Equal(["Gold", "First response", "Any priority", "2", "1", ReportFormat.Percent(0.5), ReportFormat.Percent(goal / 100d), reached], row.Cells);
         Assert.Equal(ReportFormat.Percent(0.5), Metrics(levels)["Met"]);
     }
 

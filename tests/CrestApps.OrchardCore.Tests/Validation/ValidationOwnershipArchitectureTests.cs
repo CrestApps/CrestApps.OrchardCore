@@ -162,6 +162,10 @@ public class ValidationOwnershipArchitectureTests
             "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
             "nameof(grid.Cells)",
             "The grid's rates and multipliers are typed as text and read in the user's culture or with a dot; a recipe carries the lines' numbers, which the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Drivers/RmmDisplayDrivers.cs",
+            "nameof(model.WebhookKey)",
+            "The webhook key is a secret of the data connection, not of the RMM connection: only the editor takes both at once. A recipe sets the key on the data connection, and never carries it here."),
     ];
 
     private static readonly Regex _typeNameRegex = new(
