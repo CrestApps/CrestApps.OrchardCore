@@ -1,4 +1,15 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Boards.Services;
+using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.Dispatch;
+using CrestApps.OrchardCore.Omnichannel.Messaging;
+using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Workforce.ContactCenter;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +31,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// sign-in cookie made for the case.
 /// </summary>
 [Collection(PsaCollection.Name)]
-public sealed class SessionPolicyTests
+public sealed partial class SessionPolicyTests
 {
     private const string AgentRole = "Service Desk Agent";
     private const string FinanceRole = "Finance";
@@ -47,6 +58,88 @@ public sealed class SessionPolicyTests
         // Assert
         Assert.Equal(HttpStatusCode.OK, active.StatusCode);
         AssertSignIn(idle);
+    }
+
+    [Fact]
+    public async Task AnOpenBoard_AsksForItsCards_WithoutKeepingAnIdleSessionAlive()
+    {
+        // Arrange: the board page, opened by someone last active 20 minutes ago, and what its script asks for on its own.
+        var tenant = await _host.CreateTenantAsync(OrchardCoreFeatureIds.SignalR);
+        var boardId = await CreateBoardAsync(tenant);
+        var now = DateTimeOffset.UtcNow;
+        var signedIn = now.AddMinutes(-60);
+
+        // Act
+        using var page = await SendAsync(tenant, HttpMethod.Get, $"/Admin/board/{boardId}", signedIn, now.AddMinutes(-20));
+        var html = await page.Response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var dataUrl = ReadAttribute(html, "data-data-url");
+        var negotiateUrl = $"{ReadAttribute(html, "data-hub-url")}/negotiate?negotiateVersion=1";
+
+        using var cards = await SendAsync(tenant, HttpMethod.Get, dataUrl, signedIn, now.AddMinutes(-20));
+        using var connection = await SendAsync(tenant, HttpMethod.Post, negotiateUrl, signedIn, now.AddMinutes(-20));
+        using var lateCards = await SendAsync(tenant, HttpMethod.Get, dataUrl, signedIn, now.AddMinutes(-31));
+        using var latePage = await SendAsync(tenant, HttpMethod.Get, $"/Admin/board/{boardId}", signedIn, now.AddMinutes(-31));
+
+        // Assert: opening the page counts as activity; the script's requests are answered but don't.
+        Assert.Equal(HttpStatusCode.OK, page.Response.StatusCode);
+        Assert.True(page.CountsAsActivity);
+        Assert.Equal(HttpStatusCode.OK, cards.Response.StatusCode);
+        Assert.False(cards.CountsAsActivity);
+        Assert.Equal(HttpStatusCode.OK, connection.Response.StatusCode);
+        Assert.False(connection.CountsAsActivity);
+
+        // So 31 minutes after the person's last activity the session has ended, however often the board asked.
+        AssertSignIn(lateCards.Response);
+        AssertSignIn(latePage.Response);
+    }
+
+    [Fact]
+    public async Task WhatOpenPagesAskForOnTheirOwn_NeverCountsAsActivity()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(
+            CalendarsConstants.Features.Reminders,
+            TelephonyConstants.Feature.SoftPhone,
+            DispatchConstants.Features.Mobile,
+            MessagingConstants.Feature.Workspace,
+            ContactCenterConstants.Feature.InboundVoice,
+            ContactCenterConstants.Feature.Supervision,
+            WorkforceContactCenterConstants.Features.Adherence);
+        var now = DateTimeOffset.UtcNow;
+        string[] paths =
+        [
+            "/Admin/api/calendars/reminders",
+            "/Admin/dispatch/board/data",
+            "/my-work/field/api/pack",
+            "/my-work/field/api/token",
+            "/Admin/messaging/attention",
+            "/Admin/messaging/inbox",
+            "/Admin/messaging/conversation/none/messages?afterTicks=0",
+            "/Admin/contact-center/workspace/state",
+            "/Admin/contact-center/dashboard/state",
+            "/Admin/contact-center/dashboard/dispatch",
+            "/Admin/contact-center/dashboard/dialer",
+            "/Admin/contact-center/shared-voicemail/count",
+            "/Admin/workforce/adherence/rows",
+        ];
+
+        // Act: the control is a page a person opens.
+        using var page = await SendAsync(tenant, HttpMethod.Get, "/Admin/dispatch/board", now.AddMinutes(-60), now.AddMinutes(-20));
+        var activity = new List<string>();
+
+        foreach (var path in paths)
+        {
+            using var poll = await SendAsync(tenant, HttpMethod.Get, path, now.AddMinutes(-60), now.AddMinutes(-20));
+
+            if (poll.CountsAsActivity)
+            {
+                activity.Add($"{path} ({(int)poll.Response.StatusCode})");
+            }
+        }
+
+        // Assert: a path that no endpoint answers would count as activity too, so each of these is a real endpoint.
+        Assert.True(page.CountsAsActivity);
+        Assert.Empty(activity);
     }
 
     [Fact]
@@ -187,11 +280,46 @@ public sealed class SessionPolicyTests
             return await services.GetRequiredService<ITwoFactorAuthenticationHandlerCoordinator>().IsRequiredAsync(user);
         });
 
+    private Task<string> CreateBoardAsync(PsaTenant tenant)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var boards = services.GetRequiredService<ICatalogManager<Board>>();
+            var statuses = await services.GetRequiredService<IBoardService>().GetSource(TicketsConstants.RecordKind).GetStatusesAsync(TestContext.Current.CancellationToken);
+            var board = await boards.NewAsync();
+
+            board.Name = "Open work";
+            board.Source = TicketsConstants.RecordKind;
+            board.Columns = [new BoardColumn { Name = "New", StatusIds = [statuses[0].Id] }];
+            await boards.CreateAsync(board);
+
+            return board.ItemId;
+        });
+
+    private static string ReadAttribute(string html, string name)
+    {
+        var value = AttributeValue().Matches(html).FirstOrDefault(match => match.Groups["name"].Value == name)?.Groups["value"].Value;
+
+        Assert.False(string.IsNullOrEmpty(value), $"The page has no {name}.");
+
+        return WebUtility.HtmlDecode(value);
+    }
+
     // Signs in as the user with a cookie stamped as the session policy stamps it, and asks for the admin dashboard.
     private async Task<HttpResponseMessage> GetAdminAsync(PsaTenant tenant, string userName, DateTimeOffset? signedIn, DateTimeOffset? lastSeen, DateTimeOffset? issuedUtc = null)
+        => (await SendAsync(tenant, HttpMethod.Get, "/Admin", signedIn, lastSeen, userName, issuedUtc)).Response;
+
+    // Sends a request as the site's administrator, or another user, with a cookie stamped as the session policy stamps it.
+    private async Task<SessionResponse> SendAsync(
+        PsaTenant tenant,
+        HttpMethod method,
+        string path,
+        DateTimeOffset? signedIn,
+        DateTimeOffset? lastSeen,
+        string userName = PsaTestHost.AdminUserName,
+        DateTimeOffset? issuedUtc = null)
     {
         var settings = _host.GetSettings(tenant.Name);
-        var cookies = await _host.InTenantAsync(tenant, async services =>
+        var (cookieName, cookies) = await _host.InTenantAsync(tenant, async services =>
         {
             var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
             var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
@@ -219,17 +347,31 @@ public sealed class SessionPolicyTests
             var context = new DefaultHttpContext();
             options.CookieManager.AppendResponseCookie(context, options.Cookie.Name, value, new CookieOptions());
 
-            return context.Response.Headers.SetCookie
+            return (options.Cookie.Name, context.Response.Headers.SetCookie
                 .Select(header => header.Split(';', 2)[0])
-                .ToList();
+                .ToList());
         });
 
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
         using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress };
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"{settings.RequestUrlPrefix}/Admin");
+        using var request = new HttpRequestMessage(method, path.StartsWith($"/{settings.RequestUrlPrefix}/", StringComparison.OrdinalIgnoreCase) ? path : $"/{settings.RequestUrlPrefix}{path}");
 
         request.Headers.Add("Cookie", string.Join("; ", cookies));
 
-        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // The policy writes the cookie again when it records the request as the session's last use.
+        var countsAsActivity = response.Headers.TryGetValues("Set-Cookie", out var written)
+            && written.Any(header => header.StartsWith(cookieName, StringComparison.Ordinal) && !header.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase));
+
+        return new SessionResponse(response, countsAsActivity);
     }
+
+    private sealed record SessionResponse(HttpResponseMessage Response, bool CountsAsActivity) : IDisposable
+    {
+        public void Dispose() => Response.Dispose();
+    }
+
+    [GeneratedRegex("(?<name>data-[a-z-]+)=\"(?<value>[^\"]*)\"")]
+    private static partial Regex AttributeValue();
 }

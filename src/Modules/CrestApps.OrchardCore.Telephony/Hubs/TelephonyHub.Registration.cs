@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.SignalR.Core;
+using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -15,6 +16,7 @@ namespace CrestApps.OrchardCore.Telephony.Hubs;
 /// registered last. Closing that window left the server dialing a credential nothing was listening on until another
 /// window happened to register again; now its closing connection is reported, and a window still open takes the calls.
 /// </remarks>
+[NotUserActivity]
 public sealed partial class TelephonyHub
 {
     /// <inheritdoc/>

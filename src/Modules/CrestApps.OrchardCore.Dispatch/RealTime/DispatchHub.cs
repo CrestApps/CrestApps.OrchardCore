@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Dispatch.Core.Telemetry;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.SignalR.Core;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ namespace CrestApps.OrchardCore.Dispatch.RealTime;
 /// Tells open dispatch boards when visits change, so they refresh.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed class DispatchHub : Hub
 {
     private readonly IAuthorizationService _authorizationService;

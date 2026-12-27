@@ -1156,6 +1156,7 @@ public sealed class ActivitiesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("omnichannel/activities/keep-alive/{id}")]
+    [NotUserActivity]
     public async Task<IActionResult> KeepAlive(string id)
     {
         var activity = await _omnichannelActivityManager.FindByIdAsync(id);

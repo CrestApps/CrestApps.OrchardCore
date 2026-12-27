@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -64,6 +65,7 @@ internal static class FieldEndpoints
         group.MapPost("pings", (Delegate)PingsAsync).WithSummary("Keeps the caller's positions while they work, when they agreed.");
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> PackAsync(HttpContext httpContext)
     {
         var (worker, denied) = await WorkerAsync(httpContext);
@@ -126,6 +128,7 @@ internal static class FieldEndpoints
         return Results.Json(new { consented = consent.NoticeVersion is not null, noticeVersion = consent.NoticeVersion }, JsonOptions);
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> PingsAsync(HttpContext httpContext)
     {
         var (worker, denied) = await WorkerAsync(httpContext);
@@ -151,6 +154,7 @@ internal static class FieldEndpoints
     }
 
     // The page asks for a token before each sync, so a page kept offline overnight still sends a fresh one.
+    [NotUserActivity]
     internal static IResult Token(HttpContext httpContext)
     {
         var tokens = httpContext.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(httpContext);

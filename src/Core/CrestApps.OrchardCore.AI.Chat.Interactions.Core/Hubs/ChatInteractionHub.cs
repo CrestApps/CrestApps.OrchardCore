@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Settings;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
 /// OrchardCore's scoping, authorization, localization, analytics, and citation systems.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed class ChatInteractionHub : ChatInteractionHubBase
 {
     private readonly IStringLocalizer S;

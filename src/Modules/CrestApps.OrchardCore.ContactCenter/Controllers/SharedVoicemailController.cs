@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -269,6 +270,7 @@ public sealed class SharedVoicemailController : Controller
     /// <returns>The count, as <c>{ count }</c>.</returns>
     [HttpGet]
     [Admin("contact-center/shared-voicemail/count", "ContactCenterSharedVoicemailCount")]
+    [NotUserActivity]
     public async Task<IActionResult> Count()
     {
         var page = await _sharedVoicemailService.ListAsync(User, new SharedVoicemailQuery

@@ -54,6 +54,7 @@ internal static partial class SupervisorDashboardEndpoints
         return builder;
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> HandleStateAsync(
         IAuthorizationService authorizationService,
         IActivityQueueManager queueManager,

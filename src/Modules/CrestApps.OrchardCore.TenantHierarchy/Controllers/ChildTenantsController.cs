@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using CrestApps.OrchardCore.TenantHierarchy.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -550,6 +551,7 @@ public sealed class ChildTenantsController : Controller
     /// <param name="id">The registry entry identifier.</param>
     [HttpGet]
     [Admin("children/{id}/status", "TenantHierarchyChildrenStatus")]
+    [NotUserActivity]
     public async Task<IActionResult> Status(string id)
     {
         if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ViewChildTenants))

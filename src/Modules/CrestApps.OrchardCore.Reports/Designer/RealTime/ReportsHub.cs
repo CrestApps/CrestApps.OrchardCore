@@ -3,6 +3,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.SignalR.Core;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ namespace CrestApps.OrchardCore.Reports.Designer.RealTime;
 /// only relays these presence messages and keeps no list, so it works on several nodes behind a backplane.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed class ReportsHub : Hub
 {
     // The reports this connection subscribed to, so leaving tells their groups.

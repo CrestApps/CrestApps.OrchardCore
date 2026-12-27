@@ -19,6 +19,7 @@ using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Users;
 using Cysharp.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -49,6 +50,7 @@ namespace CrestApps.OrchardCore.AI.Chat.Hubs;
 /// future change that secures hubs globally does not silently re-break anonymous access.
 /// </remarks>
 [AllowAnonymous]
+[NotUserActivity]
 public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
     private readonly IStringLocalizer S;
