@@ -201,6 +201,29 @@ public sealed class ApprovalDelegationAndLinkTests
         Assert.Equal(ApprovalDecisionKind.Reject, Assert.Single(request.Decisions).Kind);
     }
 
+    [Theory]
+    [InlineData("PayRun", false)]
+    [InlineData("payrun", false)]
+    [InlineData("Vendor contract", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    public async Task RequiresSignIn_KindWithNoRegisteredType_IsTrue(string subjectKind, bool expected)
+    {
+        // Arrange: only the PayRun type is registered, and this one lets a link alone decide.
+        var (context, links, _) = LinkContext();
+        context.Policy();
+        var request = await context.RequestAsync();
+
+        request.SubjectKind = subjectKind;
+
+        // Act
+        var required = links.RequiresSignIn(request);
+
+        // Assert: nobody said a link alone may decide a kind no module registered, such as one a workflow asks for.
+        Assert.Equal(expected, required);
+        Assert.False(links.RequiresSignIn(null));
+    }
+
     [Fact]
     public void ChangesAndKnowledgeArticles_RequireASignedInDecision()
     {
