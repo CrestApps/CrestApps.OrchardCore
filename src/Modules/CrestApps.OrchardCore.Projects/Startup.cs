@@ -58,6 +58,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ChangeOrderIndexProvider>();
         services.AddDataMigration<ProjectsMigrations>();
         services.AddScoped<ProjectReferenceCheck>();
+        services.AddScoped<ProjectTimeAccess>();
         services.AddDisplayDriver<Project, ProjectDisplayDriver>();
         services.AddDisplayDriver<ProjectTask, ProjectTaskDisplayDriver>();
         services.AddDisplayDriver<ProjectType, ProjectTypeDisplayDriver>();
