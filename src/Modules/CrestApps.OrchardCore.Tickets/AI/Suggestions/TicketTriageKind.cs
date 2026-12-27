@@ -58,8 +58,10 @@ public abstract class TicketSuggestionKind : AISuggestionKindBase
 
 /// <summary>
 /// Ticket triage: the category, priority and desk a model suggests for a ticket, with its confidence. A person accepts
-/// it, or, when the desk sets a threshold and the model is at least that sure, a rule applies it on its own; either way
-/// the suggestion records what was changed so it can be undone.
+/// it, or, when the desk sets a threshold and the model is at least that sure, a rule applies the category and the priority
+/// on its own: without a person a ticket never moves to another desk and never gets the top priority, as a ticket's own
+/// words could otherwise send it where the wrong people read it or ahead of every other. Either way the suggestion records
+/// what was changed so it can be undone.
 /// </summary>
 public sealed class TicketTriageKind : TicketSuggestionKind
 {
@@ -138,7 +140,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
 
     /// <summary>
     /// Triages a ticket for a rule, such as a workflow when a ticket arrives: with every desk to choose from, kept under
-    /// the site, and applied on its own when the desk's threshold allows.
+    /// the site, and applied on its own, without its desk or the top priority, when the desk's threshold allows.
     /// </summary>
     /// <param name="ticketId">The ticket.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -179,7 +181,16 @@ public sealed class TicketTriageKind : TicketSuggestionKind
             return result;
         }
 
-        var applied = await ApplyAsync(result.Suggestion, ticket.ContentItemId, deskUser, TicketActor.Site, S["Applied by AI triage ({0:P0} sure).", confidence], cancellationToken);
+        var (update, left) = await UnattendedAsync(result.Suggestion, ticket.ContentItemId, cancellationToken);
+
+        // Nothing a rule may set: the suggestion waits for a person.
+        if (update is null)
+        {
+            return result;
+        }
+
+        var reason = Sentence(S["Applied by AI triage ({0:P0} sure).", confidence], left);
+        var applied = await ApplyAsync(result.Suggestion, ticket.ContentItemId, update, TicketActor.Site, reason, cancellationToken);
 
         if (!applied.Succeeded)
         {
@@ -189,7 +200,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         return await _suggestions.DecideAsync(result.Suggestion.ItemId, new AISuggestionDecision
         {
             Status = AISuggestionStatus.AutoApplied,
-            Note = S["Applied on its own: the model was {0:P0} sure; the desk applies at {1:P0}.", confidence, threshold.Value],
+            Note = Sentence(S["Applied on its own: the model was {0:P0} sure; the desk applies at {1:P0}.", confidence, threshold.Value], left),
             Result = WithApplied(result.Suggestion.Result, applied.Result),
         }, cancellationToken);
     }
@@ -204,7 +215,23 @@ public sealed class TicketTriageKind : TicketSuggestionKind
             return AISuggestionApplyResult.Fail(S["The ticket doesn't exist, or you may not change it."]);
         }
 
-        return await ApplyAsync(suggestion, ticket.ContentItemId, user, TicketActor.User(AISuggestionUsersOf(user), user.Identity?.Name), S["Triage suggested by AI, accepted."], cancellationToken);
+        var deskId = AISuggestionGuards.String(suggestion.Result, "desk");
+
+        // A person may move the ticket only to a desk they may file in.
+        if (deskId is not null
+            && (await _desks.FindByIdAsync(deskId, cancellationToken) is not { } desk || !await _authorizationService.AuthorizeAsync(user, TicketsPermissions.ForDesk(TicketOperation.Reply, desk))))
+        {
+            deskId = null;
+        }
+
+        var update = new TicketUpdate
+        {
+            CategoryId = AISuggestionGuards.String(suggestion.Result, "category"),
+            PriorityId = AISuggestionGuards.String(suggestion.Result, "priority"),
+            DeskId = deskId,
+        };
+
+        return await ApplyAsync(suggestion, ticket.ContentItemId, update, TicketActor.User(AISuggestionUsersOf(user), user.Identity?.Name), S["Triage suggested by AI, accepted."], cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -224,7 +251,8 @@ public sealed class TicketTriageKind : TicketSuggestionKind
 
         var result = await _tickets.UpdateAsync(suggestion.Subject.Id, new TicketUpdate
         {
-            CategoryId = AISuggestionGuards.String(previous, "category"),
+            // Only what the triage changed is recorded, and a ticket that had no category gets none again (empty clears it).
+            CategoryId = previous.ContainsKey("category") ? AISuggestionGuards.String(previous, "category") ?? string.Empty : null,
             PriorityId = AISuggestionGuards.String(previous, "priority"),
             DeskId = AISuggestionGuards.String(previous, "desk"),
             Reason = S["AI triage undone."],
@@ -260,34 +288,67 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         return options;
     }
 
-    private async Task<AISuggestionApplyResult> ApplyAsync(AISuggestion suggestion, string ticketId, ClaimsPrincipal user, TicketActor actor, string reason, CancellationToken cancellationToken)
+    // What a rule may set of a triage, null when that changes nothing, and what it leaves for a person: the desk, and the
+    // top priority of the site.
+    private async Task<(TicketUpdate Update, IReadOnlyList<string> Left)> UnattendedAsync(AISuggestion suggestion, string ticketId, CancellationToken cancellationToken)
     {
-        var ticket = await _tickets.GetAsync(ticketId);
-        var part = ticket.GetOrCreate<TicketPart>();
-        var value = suggestion.Result ?? [];
-        var deskId = AISuggestionGuards.String(value, "desk");
+        var part = (await _tickets.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        var categoryId = Changed("category", part.CategoryId);
+        var priorityId = Changed("priority", part.PriorityId);
+        var deskId = Changed("desk", part.DeskId);
+        var left = new List<string>();
 
-        // A person may move the ticket only to a desk they may file in.
-        if (user is not null && deskId is not null
-            && (await _desks.FindByIdAsync(deskId, cancellationToken) is not { } desk || !await _authorizationService.AuthorizeAsync(user, TicketsPermissions.ForDesk(TicketOperation.Reply, desk))))
+        if (deskId is not null)
         {
-            deskId = null;
+            left.Add(S["The desk {0} waits for a person.", AISuggestionGuards.String(suggestion.Result, "deskName") ?? deskId]);
         }
 
-        var previous = new JsonObject
+        if (priorityId is not null)
         {
-            ["category"] = part.CategoryId,
-            ["priority"] = part.PriorityId,
-            ["desk"] = part.DeskId,
-        };
+            var priorities = await _priorities.GetAllAsync(cancellationToken);
+            var priority = priorities.FirstOrDefault(candidate => candidate.ItemId == priorityId);
 
-        var result = await _tickets.UpdateAsync(ticketId, new TicketUpdate
+            if (priority is null || priority.Rank >= priorities.Max(candidate => candidate.Rank))
+            {
+                left.Add(S["The priority {0} waits for a person.", AISuggestionGuards.String(suggestion.Result, "priorityName") ?? priorityId]);
+                priorityId = null;
+            }
+        }
+
+        return (categoryId is null && priorityId is null ? null : new TicketUpdate { CategoryId = categoryId, PriorityId = priorityId }, left);
+
+        // What the triage suggests for a field, null when the ticket has it already.
+        string Changed(string name, string current)
+            => AISuggestionGuards.String(suggestion.Result, name) is { } value && value != current ? value : null;
+    }
+
+    private static string Sentence(string first, IReadOnlyList<string> others)
+        => string.Join(" ", [first, .. others]);
+
+    private async Task<AISuggestionApplyResult> ApplyAsync(AISuggestion suggestion, string ticketId, TicketUpdate update, TicketActor actor, string reason, CancellationToken cancellationToken)
+    {
+        var part = (await _tickets.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        var previous = new JsonObject();
+
+        // Undo puts back only what this changes, so it never moves what a person set.
+        if (update.CategoryId is not null && update.CategoryId != part.CategoryId)
         {
-            CategoryId = AISuggestionGuards.String(value, "category"),
-            PriorityId = AISuggestionGuards.String(value, "priority"),
-            DeskId = deskId,
-            Reason = reason,
-        }, actor, cancellationToken);
+            previous["category"] = part.CategoryId;
+        }
+
+        if (update.PriorityId is not null && update.PriorityId != part.PriorityId)
+        {
+            previous["priority"] = part.PriorityId;
+        }
+
+        if (update.DeskId is not null && update.DeskId != part.DeskId)
+        {
+            previous["desk"] = part.DeskId;
+        }
+
+        update.Reason = reason;
+
+        var result = await _tickets.UpdateAsync(ticketId, update, actor, cancellationToken);
 
         if (!result.Succeeded)
         {

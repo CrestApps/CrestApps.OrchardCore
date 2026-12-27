@@ -201,6 +201,11 @@ public sealed class AISuggestionsController : Controller
             return NotFound();
         }
 
+        if (!await _access.CanRequestAsync(User))
+        {
+            return Forbid();
+        }
+
         var context = new AISuggestionContext { SubjectId = id, User = User };
 
         foreach (var value in values ?? [])

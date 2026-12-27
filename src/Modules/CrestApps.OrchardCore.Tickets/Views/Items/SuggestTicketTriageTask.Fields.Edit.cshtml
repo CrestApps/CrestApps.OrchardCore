@@ -3,4 +3,4 @@
 @model TicketTaskViewModel
 
 <partial name="_TicketTaskFields" model="Model" />
-<p class="hint">@T["The suggestion waits for a person, unless the ticket's desk applies AI triage on its own from a confidence the model reached."]</p>
+<p class="hint">@T["The suggestion waits for a person, unless the ticket's desk applies AI triage on its own from a confidence the model reached. Applied on its own, it sets the category and the priority, never another desk or the highest priority."]</p>

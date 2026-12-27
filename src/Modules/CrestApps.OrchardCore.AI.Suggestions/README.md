@@ -3,9 +3,11 @@
 One AI answer about one record that a person accepts or rejects: a ticket triage, summary, suggested resolution or draft
 reply, the day's time entries, an expense read from a receipt, a knowledge article from a solved ticket, a project plan
 from an estimate. Each suggestion is made for the signed-in user and, asked from a record's page, reads only what they
-can see. The AI tools make the same check before every call and read the same. It is kept with the
+can see. Asking needs the `RequestAISuggestions` permission and is limited per user (the feature depends on Orchard
+Core's Rate Limits). The AI tools make the same check before every call and read the same. It is kept with the
 model, the prompt template and the confidence until it is decided. Only a ticket triage can apply itself, above its
-desk's confidence threshold, and that is recorded and can be undone.
+desk's confidence threshold; it sets the category and a priority under the top one, never another desk or the top
+priority, and that is recorded and can be undone.
 
 | Feature | ID |
 | --- | --- |

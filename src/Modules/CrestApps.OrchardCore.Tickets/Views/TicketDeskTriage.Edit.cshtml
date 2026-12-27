@@ -4,7 +4,7 @@
     <div class="form-check">
         <input type="checkbox" class="form-check-input" asp-for="AutoApply" />
         <label class="form-check-label" asp-for="AutoApply">@T["Apply an AI triage on its own when the model is sure enough"]</label>
-        <span class="hint dashed">@T["A triage asked for by a workflow sets the category, priority and desk itself when the model is at least as sure as below. Each one is recorded under 'Artificial intelligence' › 'Suggestions' with the model and its confidence, noted on the ticket, and can be undone. Otherwise every triage waits for an agent to accept it."]</span>
+        <span class="hint dashed">@T["A triage asked for by a workflow sets the category and the priority itself when the model is at least as sure as below. It never moves the ticket to another desk or sets the highest priority: those wait for an agent. Each one is recorded under 'Artificial intelligence' › 'Suggestions' with the model and its confidence, noted on the ticket, and can be undone. Otherwise every triage waits for an agent to accept it."]</span>
     </div>
 </div>
 

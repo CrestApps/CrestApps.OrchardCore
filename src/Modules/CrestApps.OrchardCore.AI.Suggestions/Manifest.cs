@@ -20,5 +20,6 @@ using OrchardCore.Modules.Manifest;
         AIFeatureIds.Area,
         AIFeatureIds.Prompting,
         ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]

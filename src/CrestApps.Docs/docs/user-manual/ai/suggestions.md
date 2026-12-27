@@ -11,7 +11,7 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 | | |
 | --- | --- |
 | **Menu** | The **AI suggestions** panel on a ticket, an expense report or an estimate; **Artificial intelligence** → **Suggestions** for the list |
-| **Permission** | On a record's page, the permissions of the record itself (you can only ask about what you can see and change); View all AI suggestions to see everyone's. The AI suggestion tools in a chat don't check permissions: anyone who can chat with the profile can ask about any record. |
+| **Permission** | Ask for AI suggestions, and the permissions of the record itself (you can only ask about what you can see and change, on its page and in a chat); View all AI suggestions to see everyone's |
 
 <AskYourAdmin />
 
@@ -31,7 +31,7 @@ To have your time entries suggested for a day, ask the AI assistant (for example
 
 ## Automatic triage
 
-A desk can let the AI triage its new tickets on its own. In the desk's editor, tick **Apply an AI triage on its own when the model is sure enough** and set **Confidence it needs, in percent**. A workflow with the **Suggest Ticket Triage** task asks for the triage. When the model is at least that sure, the triage is applied, noted on the ticket and listed under **Artificial intelligence** → **Suggestions** as **Applied by a rule**, where **Undo** reverts it. Otherwise it waits for an agent to accept it.
+A desk can let the AI triage its new tickets on its own. In the desk's editor, tick **Apply an AI triage on its own when the model is sure enough** and set **Confidence it needs, in percent**. A workflow with the **Suggest Ticket Triage** task asks for the triage. When the model is at least that sure, the ticket's category and priority are set without a person. The rule never moves a ticket to another desk or gives it the top priority: the note on the ticket says what it left for you. What it set is noted on the ticket and listed under **Artificial intelligence** → **Suggestions** as **Applied by a rule**, where **Undo** reverts it. Otherwise it waits for an agent to accept it.
 
 ## The list
 

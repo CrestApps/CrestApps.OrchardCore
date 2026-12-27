@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -17,7 +18,7 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.AISuggestions;
 
 /// <summary>
-/// The access rule of the AI suggestion tools: a signed-in caller who may ask about the record the call names, with the
+/// The access rule of the AI suggestion tools: a signed-in caller who may ask for suggestions, and may ask about the record the call names, with the
 /// check the record's page makes.
 /// </summary>
 public sealed class AISuggestionToolPolicyTests
@@ -101,7 +102,22 @@ public sealed class AISuggestionToolPolicyTests
     }
 
     [Fact]
-    public async Task CanOfferAsync_OffersTheToolToThoseWhoHoldTheKindsPermission()
+    public async Task AuthorizeAsync_WithoutTheRightToAskForSuggestions_RefusesWithoutAskingTheKind()
+    {
+        // Arrange
+        var kind = new FakeKind(allowed: "report-1");
+        var policy = CreatePolicy(kind, [FakeKind.Permission.Name]);
+
+        // Act
+        var decision = await policy.AuthorizeAsync(CreateContext(SignedIn(), new() { ["id"] = "report-1" }), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+        Assert.Null(kind.Asked);
+    }
+
+    [Fact]
+    public async Task CanOfferAsync_OffersTheToolToThoseWhoMayAskAndHoldTheKindsPermission()
     {
         // Arrange
         var granted = new List<string>();
@@ -110,21 +126,27 @@ public sealed class AISuggestionToolPolicyTests
         // Act
         var without = await policy.CanOfferAsync(SignedIn());
         granted.Add(FakeKind.Permission.Name);
+        var withTheKindsOnly = await policy.CanOfferAsync(SignedIn());
+        granted.Add(AISuggestionsPermissions.RequestAISuggestions.Name);
         var with = await policy.CanOfferAsync(SignedIn());
 
         // Assert
         Assert.Same(FakeKind.Permission, policy.Permission);
         Assert.False(without);
+        Assert.False(withTheKindsOnly);
         Assert.True(with);
     }
 
     private static AISuggestionToolPolicy<FakeKind> CreatePolicy(FakeKind kind, List<string> granted = null)
     {
+        // Without a list, the caller may ask for suggestions.
+        granted ??= [AISuggestionsPermissions.RequestAISuggestions.Name];
+
         var authorization = new Mock<IAuthorizationService>();
         authorization
             .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
             .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().All(requirement => granted?.Contains(requirement.Permission.Name) == true)
+                requirements.OfType<PermissionRequirement>().All(requirement => granted.Contains(requirement.Permission.Name))
                     ? AuthorizationResult.Success()
                     : AuthorizationResult.Failed());
 

@@ -10,18 +10,19 @@ user_manual:
 | --- | --- |
 | **Feature Name** | AI Suggestions |
 | **Feature ID** | `CrestApps.OrchardCore.AI.Suggestions` |
-| **Depends on** | AI, AI Prompting, Resources (its admin list filters) |
+| **Depends on** | AI, AI Prompting, Rate Limits, Resources (its admin list filters) |
 
 AI Suggestions is the building block for one AI answer about one record that a person then accepts or rejects. It owns the `AISuggestion` record, the **Artificial intelligence** → **Suggestions** list, the panel shown on a record's page and the rules every suggestion follows. Modules add the **kinds**: what is asked, how the answer is read and what accepting it does.
 
 ## Rules
 
-- **The caller's rights.** Asked from a record's page, a kind reads only what the signed-in user can see and checks their permission inline before it reads anything (for example, a ticket kind uses the ticket's desk permissions and the user's ticket scope). There is no per-kind permission list. The AI tool of a kind declares `AISuggestionToolPolicy<TKind>` as its [access rule](./tools.md#who-may-call-a-tool): before every call it asks the kind's `CanSuggestAsync`, which makes the check the record's page makes, so only a signed-in person who may use the record can call it. The kind then reads only what that person can see, and keeps its own rules, such as a solved ticket for an article or a draft or rejected expense report for a receipt. A kind implements `CanSuggestAsync` with the same check its `SuggestAsync` makes. A suggestion asked for by a workflow runs as the site and is limited to what the kind allows the site to do.
+- **Who may ask.** Every request calls a model, so asking for a suggestion needs `RequestAISuggestions`, on a record's page and through an AI tool. Without it the panel shows the suggestions the person already has and no buttons. A workflow asks as the site.
+- **The caller's rights.** Asked from a record's page, a kind reads only what the signed-in user can see and checks their permission inline before it reads anything (for example, a ticket kind uses the ticket's desk permissions and the user's ticket scope). There is no per-kind permission list: `RequestAISuggestions` lets a person ask, and the kind decides about which records. The AI tool of a kind declares `AISuggestionToolPolicy<TKind>` as its [access rule](./tools.md#who-may-call-a-tool): before every call it checks `RequestAISuggestions` and asks the kind's `CanSuggestAsync`, which makes the check the record's page makes, so only a signed-in person who may use the record can call it. The kind then reads only what that person can see, and keeps its own rules, such as a solved ticket for an article or a draft or rejected expense report for a receipt. A kind implements `CanSuggestAsync` with the same check its `SuggestAsync` makes. A suggestion asked for by a workflow runs as the site and is limited to what the kind allows the site to do.
 - **A draft.** Nothing is applied, sent or published when a suggestion is made. Accepting it applies the (possibly edited) text through the owning module's own service, as the person who accepted it, with that person's permissions checked again. A suggestion is applied once: **Accept** and **Undo** take the suggestion's lock, read it again and check it may still move (pending or applied for Accept; accepted or applied for Undo) before anything is applied, and save inside the lock, so a second click or an Accept on a rejected suggestion changes nothing.
-- **Auto-apply.** Only ticket triage can apply itself, and only when its desk turns it on and the model's confidence is at least the desk's threshold. The suggestion is then `AutoApplied`, noted on the ticket and can be undone.
+- **Auto-apply.** Only ticket triage can apply itself, and only when its desk turns it on and the model's confidence is at least the desk's threshold. A ticket's text comes from outside, so what it can change without a person is limited: the category, and a priority under the top one. A suggested move to another desk or the top priority is left out and named in the note on the ticket, and when nothing else is left the whole triage waits for a person. The suggestion is then `AutoApplied`, noted on the ticket and can be undone.
 - **Kept.** Each suggestion records its kind, record, user, model, prompt template, confidence, the text, the parsed result, the records it used (`Sources`), and who decided it and when.
 - **Audited.** With Orchard Core's Audit Trail on, each decision (accepted, rejected, undone or applied on its own) is an **AI suggestions** Audit Trail event, as the person who decided, without the suggestion's text.
-- **Limited per user.** With Orchard Core's Rate Limits on, asking for a suggestion is in the per-user rate-limit group `ai-suggestions-suggest`: 30 requests in ten minutes. A failing model gives a message and stores nothing.
+- **Limited per user.** Asking for a suggestion is in the per-user rate-limit group `ai-suggestions-suggest`: 30 requests in ten minutes. AI Suggestions depends on Orchard Core's Rate Limits, so the limit is always on. A failing model gives a message and stores nothing.
 - **Templates.** Every prompt is an AI template (`Templates/Prompts/*.md` of the owning module), rendered with the record's data. Prompts are never string literals.
 - **The model.** `IAISuggestionModel` (`DeploymentAISuggestionModel`) uses the site's utility AI deployment, else its default one. Each call is metered under the `Suggestions` usage purpose.
 
@@ -43,7 +44,7 @@ Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, 
 
 ## Ticket triage per desk
 
-Each desk has **Apply an AI triage on its own when the model is sure enough** and **Confidence it needs, in percent** (50 to 100) on its editor. The **Suggest Ticket Triage** workflow task asks for a triage; it applies itself above the threshold, otherwise it waits for an agent.
+Each desk has **Apply an AI triage on its own when the model is sure enough** and **Confidence it needs, in percent** (50 to 100) on its editor. The **Suggest Ticket Triage** workflow task asks for a triage; above the threshold it sets the category and a priority under the top one, and leaves another desk or the top priority to an agent; otherwise the whole triage waits for an agent.
 
 ## Extending
 
@@ -63,6 +64,7 @@ Add a kind with `services.AddAISuggestionKind<TKind>()`, deriving from `AISugges
 
 | Permission | Grants |
 | --- | --- |
+| `RequestAISuggestions` | Ask for a suggestion about a record they may see and change. Security critical, since each request calls the AI model. The PSA recipe gives it to its staff roles, but not to Security Administrator or the portal roles. |
 | `ViewAllAISuggestions` | See every suggestion under **Artificial intelligence** → **Suggestions**. Others see their own. |
 | `ManageAISuggestions` | Decide or undo any suggestion. |
 

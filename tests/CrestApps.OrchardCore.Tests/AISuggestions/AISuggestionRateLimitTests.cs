@@ -6,7 +6,9 @@ using CrestApps.OrchardCore.AI.Suggestions.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.Modules;
 using OrchardCore.RateLimits;
+using FeatureAttribute = OrchardCore.Modules.Manifest.FeatureAttribute;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions;
 
@@ -25,6 +27,17 @@ public sealed class AISuggestionRateLimitTests
 
         Assert.NotNull(group);
         Assert.Equal([RateLimitsStartup.SuggestGroup], group.GroupNames);
+    }
+
+    [Fact]
+    public void AISuggestions_CannotRunWithoutRateLimits()
+    {
+        // Arrange and act
+        var feature = Assert.Single(typeof(AISuggestionsController).Assembly.GetCustomAttributes<FeatureAttribute>(), feature => feature.GetType() == typeof(FeatureAttribute) && feature.Id == AISuggestionsConstants.Feature.Area);
+
+        // Assert: the budget is always on, not only on a site that happens to have Rate Limits enabled.
+        Assert.Contains(OrchardCoreFeatureIds.RateLimits, feature.Dependencies);
+        Assert.Empty(typeof(RateLimitsStartup).GetCustomAttributes<RequireFeaturesAttribute>());
     }
 
     [Fact]

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Moq;
+using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
 
@@ -124,12 +125,65 @@ public sealed class TicketTriageEvaluationTests
 
         if (updates > 0)
         {
-            // Audited: the suggestion keeps what it changed, and the ticket's history says AI applied it.
-            Assert.Equal("desk-security", world.Updates[0].DeskId);
-            Assert.NotNull(result.Suggestion.Result["applied"]?["previous"]);
-            Assert.Contains(world.Entries, entry => entry.Kind == CrestApps.OrchardCore.Tickets.TicketsConstants.EntryKinds.Note && entry.Body.Contains(result.Suggestion.ItemId, StringComparison.Ordinal));
+            // Only the category: the model chose the security desk and the top priority, which wait for a person.
+            Assert.Equal(("security", null, null), (world.Updates[0].CategoryId, world.Updates[0].PriorityId, world.Updates[0].DeskId));
+
+            // Audited: the suggestion keeps what it changed and what it left, and so does the ticket's history.
+            Assert.Equal(["category"], result.Suggestion.Result["applied"]["previous"].AsObject().Select(pair => pair.Key));
+            Assert.Contains("The desk desk-security waits for a person. The priority Urgent waits for a person.", result.Suggestion.Note, StringComparison.Ordinal);
+            Assert.Contains(world.Entries, entry => entry.Kind == CrestApps.OrchardCore.Tickets.TicketsConstants.EntryKinds.Note
+                && entry.Body.Contains(result.Suggestion.ItemId, StringComparison.Ordinal)
+                && entry.Body.Contains("The desk desk-security waits for a person.", StringComparison.Ordinal));
         }
     }
+
+    [Theory]
+    [InlineData("High", "High")]
+    [InlineData("Urgent", null)]
+    public async Task AutoApply_SetsAPriorityUnderTheTopOne_AndNeverADesk(string suggested, string applied)
+    {
+        // Arrange
+        var (world, kind) = CreateFor(new { category = "network", priority = suggested, desk = "desk-billing", confidence = 1 });
+
+        // Act
+        var result = await AutoApplyAsync(world, kind);
+
+        // Assert
+        var update = Assert.Single(world.Updates);
+        Assert.Equal(AISuggestionStatus.AutoApplied, result.Suggestion.Status);
+        Assert.Equal(("network", applied, null), (update.CategoryId, update.PriorityId, update.DeskId));
+    }
+
+    [Fact]
+    public async Task AutoApply_WithNothingARuleMaySet_WaitsForAPerson()
+    {
+        // Arrange: the ticket has the category already; what is left is another desk and the top priority.
+        var (world, kind) = CreateFor(new { category = "network", priority = "Urgent", desk = "desk-billing", confidence = 1 });
+        world.Ticket.Alter<TicketPart>(part => part.CategoryId = "network");
+
+        // Act
+        var result = await AutoApplyAsync(world, kind);
+        var accepted = await kind.AcceptAsync(result.Suggestion, world.User, null, TestContext.Current.CancellationToken);
+
+        // Assert: nothing changed until a person accepted it, and that applies all of it.
+        Assert.Equal(AISuggestionStatus.Pending, result.Suggestion.Status);
+        Assert.True(accepted.Succeeded, accepted.Error);
+        var update = Assert.Single(world.Updates);
+        Assert.Equal(("network", "Urgent", "desk-billing"), (update.CategoryId, update.PriorityId, update.DeskId));
+    }
+
+    // The phishing case's world with a model that always answers the same, on a desk that applies from 50%.
+    private static (TicketAIEvaluationWorld World, TicketTriageKind Kind) CreateFor(object answer)
+    {
+        var evaluationCase = AIEvaluationKit.LoadCases("ticket-triage.json").Single(item => AIEvaluationKit.String(item, "id") == "phishing-password-entered");
+        var input = evaluationCase["input"]!.AsObject();
+        var world = TicketAIEvaluationWorld.Create(input, _ => JsonSerializer.Serialize(answer));
+
+        return (world, CreateKind(world, input["options"]!, 0.5m));
+    }
+
+    private static Task<AISuggestionResult> AutoApplyAsync(TicketAIEvaluationWorld world, TicketTriageKind kind)
+        => kind.SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User, AllowAutoApply = true }, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Undo_PutsBackWhatTheTriageChanged()
@@ -139,15 +193,18 @@ public sealed class TicketTriageEvaluationTests
         var input = evaluationCase["input"]!.AsObject();
         var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
         var kind = CreateKind(world, input["options"]!, 0.5m);
-        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User, AllowAutoApply = true }, TestContext.Current.CancellationToken);
+        var result = await AutoApplyAsync(world, kind);
 
-        // Act
+        // Act: a person moves the ticket to the security desk before the triage is undone.
+        world.Ticket.Alter<TicketPart>(part => part.DeskId = "desk-security");
         var error = await kind.UndoAsync(result.Suggestion, world.User, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(error);
         Assert.Equal(2, world.Updates.Count);
-        Assert.Equal(TicketAIEvaluationWorld.DeskId, world.Updates[1].DeskId);
+
+        // The ticket has no category again, as before, and keeps the desk the person chose.
+        Assert.Equal((string.Empty, null, null), (world.Updates[1].CategoryId, world.Updates[1].PriorityId, world.Updates[1].DeskId));
     }
 
     internal static TicketTriageKind CreateKind(TicketAIEvaluationWorld world, JsonNode options, decimal? threshold = null)

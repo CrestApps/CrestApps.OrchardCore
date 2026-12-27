@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
 /// <summary>
 /// Asks AI Suggestions for a ticket's triage, such as when a ticket arrives: the suggestion waits for a person, or, when
-/// the ticket's desk sets a threshold and the model is at least that sure, it is applied on its own and recorded so it
-/// can be audited and undone. Output: SuggestionId, Triage, Confidence and Applied.
+/// the ticket's desk sets a threshold and the model is at least that sure, its category and priority are applied on their
+/// own (never another desk or the top priority) and recorded so it can be audited and undone. Output: SuggestionId, Triage, Confidence and Applied.
 /// </summary>
 public sealed class SuggestTicketTriageTask : TicketTaskActivity
 {
