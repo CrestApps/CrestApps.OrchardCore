@@ -1297,6 +1297,8 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 | ISO/IEC 27001:2022 | Annex A support: access control, logging and monitoring, secure development, supplier (integration) management, cryptography, backup; the PSA itself can be the ISMS's asset and incident register |
 | GDPR / UK GDPR / CCPA | Data subject export and erasure, retention policies, consent, records of processing, data residency by tenant database location, sub-processor list for AI providers |
 
+**Known gaps.** Two controls an assessor may ask for are not covered by this plan, and no work package builds them: automatic de-provisioning of leavers from the identity provider (SCIM), and sign-in limited to known networks.
+
 ## 17. Multi-Tenancy and Data Isolation Strategy
 
 **Two isolation layers: Orchard tenants separate service providers physically or by prefix; inside a tenant, scope filters separate the provider's customers logically, and both are tested on every data path.** \[Dec\]
