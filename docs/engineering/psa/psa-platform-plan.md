@@ -74,7 +74,7 @@ The three products reviewed are the most widely used PSA products for managed IT
 - **Recurring billing with quantity sync (all three).** Recurring lines take quantities from device or license counts, pro-rate mid-period changes, bill some lines in advance and others in arrears, and apply yearly price increases.
 - **Prepaid revenue (one of three documents it).** Prepaid amounts are invoiced to a deferred-revenue item and drawn down as work is approved; recognition itself happens in the accounting package.
 - **SLAs with business hours (all three).** Targets per priority for first response and resolution; one product adds a "resolution plan" event; goal percentages are reported against actuals.
-- **ITIL processes (two of three document them).** Change requests are tickets of a change type with risk, plans, linked incidents and problems, and approval by a change advisory board (CAB) that can need every member or one; approvals can be given by e-mail.
+- **ITIL processes (two of three document them).** The terms are those of ITIL 4; ITIL (Version 5), published in 2026, runs beside it. Change requests are tickets of a change type with risk, plans, linked incidents and problems, and approval by a change advisory board (CAB) that can need every member or one; approvals can be given by e-mail.
 - **E-mail is first-class intake (all three).** Mailboxes turn e-mail into tickets and notes, thread replies by a ticket token and message headers, ignore automatic mail and stop loops.
 - **Event-condition-action workflow rules (all three).**
 - **Approve and post (two of three).** Finance reviews every billable item before it becomes an invoice.
@@ -1705,9 +1705,10 @@ The first column is the finding's number in that review. "Home" is the building 
 
 - [OWASP ASVS](https://github.com/OWASP/ASVS) (5.0.0, May 2025)
 - NIST SP 800-63B (Digital Identity Guidelines, authentication and lifecycle)
-- ITIL 4 change enablement and problem management practices
+- ITIL 4 change enablement and problem management practices; ITIL (Version 5), published in 2026, runs beside it
 - ASC 606 / IFRS 15 (revenue from contracts with customers), referenced for D-09
 - RFC 3834 (automatic responses to e-mail), RFC 5322 (message format and threading headers)
-- Critical path method and earned value management (ANSI/EIA-748) for project scheduling and reporting
+- Critical path method and earned value management (EIA-748, revision E, February 2026) for project scheduling and reporting
+- PMBOK Guide, eighth edition (November 2025), whose seven performance domains include risk and finance; a project risk and issue log is in section 27
 
 Product research on the three leading PSA products is kept outside the repository (D-28).
