@@ -175,7 +175,7 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
             Message = message,
             Error = limit is null
                 ? who
-                : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{who}: {limit.PermitLimit} declines within {limit.Window}, blocked for {limit.BlockDuration}."),
+                : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{who}: {limit.PermitLimit} declines within {limit.Window.TotalMinutes:0.##} minutes, blocked for {limit.BlockDuration.TotalMinutes:0.##} minutes."),
             ReferenceType = CheckoutReferenceType,
             ReferenceId = session.SessionId,
             ProviderKey = attempt.ProviderKey,

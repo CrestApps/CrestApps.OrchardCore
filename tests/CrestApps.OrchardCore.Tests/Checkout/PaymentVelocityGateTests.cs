@@ -299,7 +299,7 @@ public sealed class PaymentVelocityGateTests
         var issue = Assert.Single(_issues, issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting);
         Assert.Contains("203.0.113.0/24", issue.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("203.0.113.7", issue.Error, StringComparison.Ordinal);
-        Assert.Contains("5 declines", issue.Error, StringComparison.Ordinal);
+        Assert.EndsWith(": 5 declines within 30 minutes, blocked for 30 minutes.", issue.Error, StringComparison.Ordinal);
     }
 
     /// <summary>

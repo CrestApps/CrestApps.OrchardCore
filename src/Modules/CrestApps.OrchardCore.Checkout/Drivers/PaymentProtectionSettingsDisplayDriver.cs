@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Checkout.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Checkout.Drivers;
 /// </summary>
 public sealed class PaymentProtectionSettingsDisplayDriver : SiteDisplayDriver<PaymentProtectionSettings>
 {
+    private static readonly LocalizationSource _protectionSource = LocalizationSource.Create<PaymentProtectionSettingsDisplayDriver>("Payment protection");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -39,7 +42,7 @@ public sealed class PaymentProtectionSettingsDisplayDriver : SiteDisplayDriver<P
         => Initialize<PaymentProtectionSettingsViewModel>("PaymentProtectionSettings_Edit", model =>
         {
             model.OnDeclineSpike = settings.OnDeclineSpike;
-        }).Location("Content:5")
+        }).Location(l => l.Zone("Content", "5").Card(_protectionSource, "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CheckoutPermissions.ManageCheckoutSettings))
         .OnGroup(SettingsGroupId);
 
