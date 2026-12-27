@@ -104,6 +104,20 @@ internal sealed class ProjectTasksRecipeStep : CatalogRecipeStep<ProjectTask>
             : null;
     }
 
+    protected override async ValueTask<ProjectTask> NewEntryAsync(JsonObject data)
+    {
+        var task = await base.NewEntryAsync(data);
+
+        // As for a task added by hand, all of the estimate is still to do unless the recipe says otherwise. Left at zero, a
+        // task nobody started would count as finished in the project's progress.
+        if (!data.ContainsKey(nameof(ProjectTask.RemainingMinutes)) && task.Status != ProjectTaskStatus.Completed)
+        {
+            task.RemainingMinutes = task.EstimateMinutes;
+        }
+
+        return task;
+    }
+
     protected override async ValueTask CreateAsync(ProjectTask entry)
     {
         if (string.IsNullOrEmpty(entry.Number))
@@ -258,7 +272,7 @@ internal sealed class ProjectTasksRecipeStepSchema : RecipeStepSchemaBase
                             ("WorkRoleId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The work role the task needs.")),
                             ("DurationMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The working minutes it takes; 0 makes a milestone.")),
                             ("EstimateMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The effort estimated, in minutes.")),
-                            ("RemainingMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The effort still to do, in minutes.")),
+                            ("RemainingMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The effort still to do, in minutes; omit it on a new task that is not completed to use the estimate.")),
                             ("Dependencies", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(ProjectsRecipeSchemas.Dependency()).Description("The tasks it depends on.")),
                             ("PinnedStartUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The start it is pinned to, in UTC.")),
                             ("BillingTrigger", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether an achieved milestone bills its agreement milestone.")))
