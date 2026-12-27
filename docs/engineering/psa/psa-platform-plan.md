@@ -939,7 +939,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M19 Integration connectors
 
-**A. Identity.** `CrestApps.OrchardCore.Integrations.Rmm` (abstractions + providers per vendor, e.g. `...Rmm.<Vendor>` per tool) and `CrestApps.OrchardCore.AccountingSync` (+ `...QuickBooksOnline`, `...Xero`) · Infrastructure. Objective: bring device inventory and alerts in, push invoices and payments out.
+**A. Identity.** `CrestApps.OrchardCore.Integrations.Rmm` (abstractions + providers per vendor, e.g. `...Rmm.<Vendor>` per tool) and `CrestApps.OrchardCore.AccountingSync` (+ `...QuickBooksOnline`, `...Xero`) · Infrastructure. Objective: bring device inventory and alerts in, push invoices and payments out. Status: each accounting provider is a module of its own, as planned; the one RMM provider that ships is a feature of the RMM module (a provider feature per tool, as `building-blocks.md` says). A module per RMM provider stays the plan, so that a site installs only the tool it uses.
 
 **D.** RMM: device sync to Assets via `IAssetDiscoverySource`; alerts to tickets through the provider webhook inbox (`IProviderWebhookInbox`) with alert-key de-duplication, auto-resolve when the alert clears (configurable), account mapping table; device counts as agreement quantity sources. Accounting: customer and item mapping, invoice and credit note export on issue, payment import, sync log with retry through the leased work queue, never two-way edits of issued invoices. Credentials: Data Connectors and Secrets; outbound calls through `EgressNetwork` \[V-Repo\].
 
