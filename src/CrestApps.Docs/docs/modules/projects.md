@@ -35,10 +35,13 @@ The project life cycle is Planning → Active ⇄ OnHold → Completed → Close
 | --- | --- |
 | `ViewAllProjects` | See every project. |
 | `ViewOwnProjects` | See the projects they manage or are on the team of (the `ProjectMemberIndex` rows). |
-| `ManageProjects` | Change the projects they see (the manager of a project changes it with `ViewOwnProjects`). |
+| `ManageProjects` | Change the projects they see (the manager of a project changes it with `ViewOwnProjects`). A changed account or agreement must be one they may view. |
 | `ManageProjectTemplates` | Manage project types and templates. |
-| `ApproveChangeOrders` | Approve or reject change orders on the projects they see. |
+| `ApproveChangeOrders` | Approve or reject change orders on the projects they see, except the ones they wrote. |
 | `ViewProjectFinancials` | See and edit budget amounts, actuals, forecasts and change order amounts. |
+| `TrackOwnTime` (Time Tracker) | Log time on a task of an open project they see, as the task's assignee, one of the team or the manager, in a stage people choose for themselves. |
+
+The project editor and `api/projects/v1` check a changed account and agreement in the same way: the person may view each one, the account is of an account content type, and the refusal is the same for a record that doesn't exist. With Agreements on, a project can be charged only to an agreement of its own account, whoever saves it (`ProjectAgreementHandler`); the editor, the API, recipes and the services all validate through it.
 
 ## The scheduler
 
@@ -57,7 +60,7 @@ The calendar is the project's Business Hours schedule (its weekly windows, close
 
 `IProjectBudgetService.GetSummaryAsync` adds up the budget lines and the costs every `IProjectCostSource` gives (costs in another currency than the project's are counted apart). Time Tracker's Time Approval feature registers the time source: approved and posted time on the project's tasks at the cost rate of its rate snapshot, else the cost rate `IRateResolver` gives. `CheckThresholdsAsync` tells `IProjectObserver.OnBudgetThresholdReachedAsync` once per threshold (the project's percent, then 100%); it runs after a time approval is approved or posted.
 
-`IChangeOrderService` submits a draft (with Approvals on, an approval request of type `ChangeOrder`, with the amount as its condition), approves it (adding a budget line marked with the change order once, under the project's lock) or rejects it. Every change of a project under its lock (status, close, baseline, budget thresholds, change orders, schedule, the project editor) goes through `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`: it reads the project fresh and commits before the lock is released, so two change orders approved at once both add their line. The project editor keeps a change order's budget line as stored: it is shown read-only and a form opened before the change order was approved can't drop it. Approving in Approvals approves the change order after the decision is saved.
+`IChangeOrderService` submits a draft (with Approvals on, an approval request of type `ChangeOrder`, with the amount as its condition), approves it (adding a budget line marked with the change order once, under the project's lock) or rejects it. While an approval request is pending, only its approvers decide: `ApproveAsync` and `RejectAsync` refuse on the project's page, in the portal and in the **Decide Change Order** workflow task, whoever asks. The person who wrote a change order never decides it, on the page, in the portal or in Approvals. `GetDecisionBlockerAsync` says why a person can't decide now, so a page can show it instead of the buttons. A withdrawn request returns the submission it asked about to draft in the same commit, so it can be changed and submitted again; a request of an earlier submission, or of a change order already decided, changes nothing. Every change of a project under its lock (status, close, baseline, budget thresholds, change orders, schedule, the project editor) goes through `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`: it reads the project fresh and commits before the lock is released, so two change orders approved at once both add their line. The project editor keeps a change order's budget line as stored: it is shown read-only and a form opened before the change order was approved can't drop it. Approving in Approvals approves the change order after the decision is saved.
 
 ## Extension points
 
@@ -65,6 +68,7 @@ The calendar is the project's Business Hours schedule (its weekly windows, close
 | --- | --- | --- |
 | `IProjectCostSource` | `services.AddProjectCostSource<T>()` | Actual costs of a project's work. |
 | `IProjectCloseCheck` | `services.AddProjectCloseCheck<T>()` | What keeps a project from closing; closing needs a reason, kept on the project, to pass over the blockers. Built in: open tasks; with Time Tracker, time not approved; with Project Billing, achieved milestones not billed. |
+| `IChangeOrderDecisionCheck` | `services.AddChangeOrderDecisionCheck<T>()` | What decides a submitted change order before anyone here may. It is asked under the project's lock before each approval and rejection. Built in, with Approvals on: a pending approval request. |
 | `IProjectObserver` | `services.AddProjectObserver<T>()` | Created, status changed, closed, task status changed, rescheduled, milestone achieved, budget threshold, baseline captured, change order changed. |
 
 Projects also registers record sources `Project` and `ProjectTask` (so tickets can link to tasks), timeline and attachment access for `Project`, the Rates scope `Project`, the board source `ProjectTask`, the Time Tracker charge resolver (time on a task is charged to the project's agreement, else to the agreement `IAgreementCoverageService` finds for the account), and with Time Approval the project-manager approver rule (`ITimeApprovalApproverSource`). Time logged on a task has source `ProjectTask` and source ref `ProjectTask:{taskId}` (`ProjectTime`); its `ITimeEntryValidator` refuses such time on a closed or cancelled project wherever it is entered (the task's Log Time page, My Week, the timesheet or the API).

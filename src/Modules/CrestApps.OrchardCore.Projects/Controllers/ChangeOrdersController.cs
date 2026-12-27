@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Projects.Models;
@@ -15,7 +16,7 @@ namespace CrestApps.OrchardCore.Projects.Controllers;
 /// <summary>
 /// The change orders of a project: write a draft, submit it for approval, approve or reject it. Writing one takes the
 /// right to change the project; deciding one takes <see cref="ProjectsPermissions.ApproveChangeOrders"/> on a project one
-/// may see.
+/// may see, of someone else's change order that no approval request still decides.
 /// </summary>
 [Admin]
 public sealed class ChangeOrdersController : Controller
@@ -211,6 +212,11 @@ public sealed class ChangeOrdersController : Controller
             return Forbid();
         }
 
+        if (await IsHeldAsync(changeOrder))
+        {
+            return RedirectToAction(nameof(ProjectsController.Display), "Projects", new { id = changeOrder.ProjectId, tab = "changes" });
+        }
+
         var result = await _changeOrders.ApproveAsync(id, User.Identity?.Name, note, HttpContext.RequestAborted);
 
         await NotifyAsync(result, H["The change order has been approved and added to the budget."]);
@@ -230,6 +236,11 @@ public sealed class ChangeOrdersController : Controller
         if (await DecidableAsync(id) is not { } changeOrder)
         {
             return Forbid();
+        }
+
+        if (await IsHeldAsync(changeOrder))
+        {
+            return RedirectToAction(nameof(ProjectsController.Display), "Projects", new { id = changeOrder.ProjectId, tab = "changes" });
         }
 
         var result = await _changeOrders.RejectAsync(id, User.Identity?.Name, note, HttpContext.RequestAborted);
@@ -277,6 +288,19 @@ public sealed class ChangeOrdersController : Controller
             && await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ApproveChangeOrders)
                 ? changeOrder
                 : null;
+
+    // Tells the user why someone else decides the change order, when that is so.
+    private async Task<bool> IsHeldAsync(ChangeOrder changeOrder)
+    {
+        if (await _changeOrders.GetDecisionBlockerAsync(changeOrder, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted) is not { } blocker)
+        {
+            return false;
+        }
+
+        await _notifier.WarningAsync(H["{0}", blocker]);
+
+        return true;
+    }
 
     private async Task<Project> EditableProjectAsync(string projectId)
         => await _projects.FindAsync(projectId, HttpContext.RequestAborted) is { } project && await _access.CanEditAsync(User, project, HttpContext.RequestAborted)

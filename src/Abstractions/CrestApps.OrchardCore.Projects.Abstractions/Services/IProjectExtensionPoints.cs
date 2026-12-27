@@ -36,6 +36,24 @@ public interface IProjectCloseCheck
 }
 
 /// <summary>
+/// Finds what keeps a submitted change order from being decided now, such as an approval request its approvers have not
+/// answered. <see cref="IChangeOrderService"/> asks every check under the project's lock before it approves or rejects,
+/// so the project's page, the customer's portal and a workflow are held alike. Register one with
+/// <c>services.AddChangeOrderDecisionCheck&lt;T&gt;()</c>.
+/// </summary>
+public interface IChangeOrderDecisionCheck
+{
+    /// <summary>
+    /// Finds why a submitted change order can't be decided now.
+    /// </summary>
+    /// <param name="changeOrder">The change order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why, in words the provider and the customer may both read, or <see langword="null"/> when this check
+    /// doesn't hold it.</returns>
+    Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Hears about projects after each change is saved, such as to start workflows or bill a milestone. Register one with
 /// <c>services.AddProjectObserver&lt;T&gt;()</c>.
 /// </summary>

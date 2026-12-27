@@ -159,7 +159,7 @@ public sealed class ProjectTemplateTask
 
 /// <summary>
 /// A change of a project's scope, effort and budget, approved before it changes the budget.
-/// Draft → Submitted → Approved or Rejected; Approved → Applied.
+/// Draft → Submitted → Approved or Rejected; Approved → Applied. Submitted → Draft when its approval request is withdrawn.
 /// </summary>
 public sealed class ChangeOrder : CatalogItem, IAuditedModel
 {

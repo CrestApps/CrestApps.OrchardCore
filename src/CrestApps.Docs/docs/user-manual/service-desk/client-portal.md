@@ -30,7 +30,7 @@ A portal administrator also sees:
 - **People**: the account's portal users, to invite, make an admin or a member, or remove. The account always keeps one admin: make someone else an admin before the last one steps down or leaves.
 - **My invoices**: the account's invoices, to read, download and pay.
 - **Quotes**: the quotes sent to the account, each opening on its page to accept and sign or decline, with Estimates on.
-- On a project, the **Approve** and **Reject** buttons of a change order waiting for approval. The decision is final: an approved change order is added to the project's budget at once.
+- On a project, the **Approve** and **Reject** buttons of a change order waiting for approval. The decision is final: an approved change order is added to the project's budget at once. While your own approvers still review it, the customer sees **Waiting for review** instead of the buttons.
 
 Customers never see your prices on agreements, your costs, a project's budget or a change order's amount, or anything of another account.
 

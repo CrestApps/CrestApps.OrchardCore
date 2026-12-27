@@ -90,7 +90,9 @@ public class ValidationOwnershipArchitectureTests
     /// <summary>
     /// Editor inputs that exist only in the editor, keyed by the driver that reads them. A problem with such an input is
     /// reported where it is read, because no other write path ever carries it, so there is no rule for a recipe to skip.
-    /// Each entry names the input and why no other write path has it.
+    /// An entry may also name a check of what the signed-in person may do, which a recipe has no equivalent of; an API
+    /// that takes the same input from a signed-in caller runs the same check itself.
+    /// Each entry names the input and why its problem is reported in the driver.
     /// </summary>
     private static readonly (string DriverPath, string InputMarker, string Justification)[] _editorOnlyInputs =
     [
@@ -162,6 +164,14 @@ public class ValidationOwnershipArchitectureTests
             "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
             "nameof(grid.Cells)",
             "The grid's rates and multipliers are typed as text and read in the user's culture or with a dot; a recipe carries the lines' numbers, which the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AccountId)",
+            "Whether the signed-in person may view the account they name is about that person, and a recipe has none; api/projects/v1 runs the same ProjectReferenceCheck for its caller."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AgreementId)",
+            "Whether the signed-in person may view the agreement they name is about that person, and a recipe has none; api/projects/v1 runs the same ProjectReferenceCheck for its caller."),
     ];
 
     private static readonly Regex _typeNameRegex = new(

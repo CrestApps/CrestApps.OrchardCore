@@ -15,7 +15,8 @@ namespace CrestApps.OrchardCore.Projects.Core.Services;
 /// <summary>
 /// The life cycle of change orders: a draft is submitted (Approvals asks its approvers when it is on), then approved or
 /// rejected; an approved change order adds its budget line to the project once, under the project's lock, and is then
-/// applied. A change order of a closed or cancelled project can't move.
+/// applied. A change order of a closed or cancelled project can't move, and one something else decides first, such as a
+/// pending approval request (<see cref="IChangeOrderDecisionCheck"/>), can't be approved or rejected here.
 /// </summary>
 public sealed class ChangeOrderService : IChangeOrderService
 {
@@ -30,6 +31,7 @@ public sealed class ChangeOrderService : IChangeOrderService
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
+    private readonly IEnumerable<IChangeOrderDecisionCheck> _decisionChecks;
     private readonly IEnumerable<IProjectObserver> _observers;
 
     internal readonly IStringLocalizer S;
@@ -46,6 +48,7 @@ public sealed class ChangeOrderService : IChangeOrderService
         IDistributedLock locks,
         ISession session,
         IClock clock,
+        IEnumerable<IChangeOrderDecisionCheck> decisionChecks,
         IEnumerable<IProjectObserver> observers,
         IStringLocalizer<ChangeOrderService> stringLocalizer)
     {
@@ -57,6 +60,7 @@ public sealed class ChangeOrderService : IChangeOrderService
         _locks = locks;
         _session = session;
         _clock = clock;
+        _decisionChecks = decisionChecks;
         _observers = observers;
         S = stringLocalizer;
     }
@@ -107,6 +111,21 @@ public sealed class ChangeOrderService : IChangeOrderService
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public async Task<string> GetDecisionBlockerAsync(ChangeOrder changeOrder, string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changeOrder);
+
+        if (await FindHoldAsync(changeOrder, cancellationToken) is { } hold)
+        {
+            return hold;
+        }
+
+        return !string.IsNullOrEmpty(userId) && string.Equals(changeOrder.OwnerId, userId, StringComparison.Ordinal)
+            ? S["You wrote this change order, so someone else decides it."].Value
+            : null;
+    }
+
+    /// <inheritdoc/>
     public async Task<ProjectResult<ChangeOrder>> ApproveAsync(string changeOrderId, string actor, string note, CancellationToken cancellationToken = default)
         => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, async (project, changeOrder) =>
         {
@@ -140,7 +159,7 @@ public sealed class ChangeOrderService : IChangeOrderService
 
             changeOrder.Status = ChangeOrderStatus.Applied;
             changeOrder.AppliedUtc = now;
-        }, cancellationToken);
+        }, cancellationToken, decides: true);
 
     /// <inheritdoc/>
     public async Task<ProjectResult<ChangeOrder>> RejectAsync(string changeOrderId, string actor, string note, CancellationToken cancellationToken = default)
@@ -152,11 +171,25 @@ public sealed class ChangeOrderService : IChangeOrderService
             changeOrder.DecisionNote = note;
 
             return Task.CompletedTask;
-        }, cancellationToken);
+        }, cancellationToken, decides: true);
+
+    // What decides the change order before anyone here may.
+    private async Task<string> FindHoldAsync(ChangeOrder changeOrder, CancellationToken cancellationToken)
+    {
+        foreach (var check in _decisionChecks)
+        {
+            if (await check.GetBlockerAsync(changeOrder, cancellationToken) is { Length: > 0 } hold)
+            {
+                return hold;
+            }
+        }
+
+        return null;
+    }
 
     // Each move runs under the project's lock, reads the change order and its project again from the database (the
     // session may track copies loaded before the lock), and commits both before the lock is released.
-    private async Task<ProjectResult<ChangeOrder>> MoveAsync(string changeOrderId, ChangeOrderStatus from, Func<Project, ChangeOrder, Task> move, CancellationToken cancellationToken)
+    private async Task<ProjectResult<ChangeOrder>> MoveAsync(string changeOrderId, ChangeOrderStatus from, Func<Project, ChangeOrder, Task> move, CancellationToken cancellationToken, bool decides = false)
     {
         if (await _store.FindByIdAsync(changeOrderId, cancellationToken) is not { } found)
         {
@@ -168,6 +201,15 @@ public sealed class ChangeOrderService : IChangeOrderService
 
         var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + found.ProjectId], _lockTimeout, _lockExpiration, async work =>
         {
+            // Asked before the change order is read: a request withdrawn in between returns it to draft in the same
+            // commit, so the fresh copy below is then no longer submitted and the decision is refused.
+            var hold = decides ? await FindHoldAsync(found, cancellationToken) : null;
+
+            if (hold is not null)
+            {
+                return ProjectResult<ChangeOrder>.Failure(hold);
+            }
+
             var changeOrder = await work.ReadFreshAsync(() => _store.FindByIdAsync(changeOrderId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
 
             if (changeOrder is null)
