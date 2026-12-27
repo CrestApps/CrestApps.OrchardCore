@@ -1284,6 +1284,7 @@ All other routes require authentication and a named permission.
 | `estimates/view/{token}` | Accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
 | `proposals/view`, `sign`, `decline` and `signed` with `/{token}` | Read, sign or decline a proposal, and get the signed copy | The estimate's share link, rate limited with the estimate pages, antiforgery on the posts \[V-Repo\] |
 | `invoices/view/{token}` | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
+| `approvals/decision/{token}` | Approve or reject from the e-mailed link, without signing in | Signed, expiring, single-use token; opening it decides nothing, the approver confirms with a post (antiforgery); types that move money ask for sign-in; rate limited per address when Rate Limits is on \[V-Repo\] |
 | Ticket web form widget | Anonymous ticket submission where enabled | CAPTCHA, rate limit, unverified requester flag \[V-Repo\] |
 | `help` center and suggest API | Public knowledge articles only | Content Access Control filters \[V-Repo\] |
 | Provider webhook endpoints (mail push, RMM, payments) | Inbound events | Signature validation, durable inbox, replay protection \[V-Repo\] |
