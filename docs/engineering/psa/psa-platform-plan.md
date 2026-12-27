@@ -1574,7 +1574,7 @@ flowchart TB
 
 ## 25. Risks and Decisions
 
-**All 28 decisions are taken; none is left to the implementing agent. Each follows established industry practice or a published standard, and each names what was rejected.** \[Dec\]
+**All 28 decisions are taken; none is left to the implementing agent, and the questions raised about them since are open in section 25.3. Each follows established industry practice or a published standard, and each names what was rejected.** \[Dec\]
 
 ### 25.1 Architecture decisions
 
@@ -1622,9 +1622,67 @@ flowchart TB
 | Scope creep toward ERP | High | Medium | Exclusions in section 11; D-09 |
 | AI cost and quality variance | Medium | Medium | Metering; evaluation baselines; thresholds |
 
+### 25.3 Open decisions
+
+The review of the plan and of its implementation raised questions that would change an approved decision, a public name, a golden result or the size of the program. **They are open: the maintainer decides, and the decisions above stand until then.** OD-9, OD-10 and OD-11 of that review are about how its pull requests are delivered, not about the platform, and are left out.
+
+| ID | Question | Touches |
+| --- | --- | --- |
+| OD-1 | Does `Integrations.Rmm` keep its name? | M19 |
+| OD-2 | Do record links stay in Resources and the solution-wide `Abstractions`? | D-15, M01 |
+| OD-3 | Is there a money value type beside `CurrencyScale`? | Section 12 |
+| OD-4 | May a time entry override its billing, and may a charge move before it is posted? | D-11, M13 |
+| OD-5 | Is co-managed IT planned next? | Section 27 |
+| OD-6 | How is unattended AI work approved and overseen? | D-10, section 20 |
+| OD-7 | Do purchase orders, requisitions, suppliers and supplier prices leave Inventory for a module of their own? | M16 |
+| OD-8 | Are work roles a feature of Rates or a module? | D-25, M05 |
+| OD-12 | Which staff roles must use two-factor sign-in, are passkeys offered, and do the password rules follow NIST SP 800-63B-4? | D-20 |
+| OD-13 | Which moves may a project task make between its statuses? | M11 |
+| OD-14 | Is time with no stage, or an unknown one, billable? | D-11, M13 |
+| OD-15 | In which order do the provider and the customer approve a change order? | M11 |
+| OD-16 | Does the project page keep its tabs, or use the side list of the account and staff pages? | M11 |
+| OD-17 | What happens to an expense report or estimate that no approval policy covers? | M03, M10, M14 |
+| OD-18 | Who issues structured e-invoices: Invoicing or the accounting package? | D-09 |
+| OD-19 | Where do escalations live, and do ticket templates and recurring tickets become modules? | M07 |
+| OD-20 | Are the deferred APIs and webhooks built, and when? | Section 18 |
+
 ## 26. Final Implementation Checklist
 
 The task-by-task checklist, with what to read, steps, tests and completion criteria for every task of every work package, is [`psa-implementation-guide.md`](psa-implementation-guide.md). Its progress table is the single place where implementation status is recorded.
+
+## 27. Next: capabilities not planned here
+
+**The review of the plan (December 2026) found capabilities the leading products have that this plan does not cover. They are recorded here with their home, so that nobody builds them twice; none has a work package, and a row is not a decision to build it.** \[Dec\]
+
+The first column is the finding's number in that review. "Home" is the building block that owns the concept; the `Psa*` modules only compose. Rows with an open decision name it (section 25.3).
+
+| Review | Capability | What exists today \[V-Repo\] | Home | Priority |
+| --- | --- | --- | --- | --- |
+| P-10 | A billing override on one time entry: billable, no charge (shown at zero on the invoice) or do not bill, with a reason | The stage decides (D-11); a reviewer can mark a billable item non-billable, but covered time never becomes a billable item | Time Tracker: an audited, permissioned override on the entry; the stage stays the default. Open: OD-4 | High |
+| P-11 | Co-managed IT: the customer's own IT staff work their account's tickets as restricted agents | Nothing | Accounts (a member role), Tickets (a scope in `ITicketAccessService`), a role template in the `Psa` recipe. Open: OD-5 | High |
+| P-12 | Moving a charge to another agreement before it is posted | Time is charged when it is logged and never moved | Time Tracker: an audited command for entries not posted yet, with pending and approved usage shown apart. Open: OD-4 | High |
+| P-13 | Supervised autonomy for AI: approval of what an unattended agent does, an oversight report, a mark on the changed record | Approval of single tool calls; a suggestion records that it was applied automatically (`AISuggestionStatus.AutoApplied`) | AI suite with an Approvals queue, and Timeline for the mark. Open: OD-6 | Medium |
+| P-14 | Licence and consumption reconciliation: cloud subscription quantities compared with what the agreement bills | `IAdditionQuantitySource` for contacts, assets and RMM devices | An integration block that registers one more quantity source; a variance data set in Agreement Billing | Medium |
+| P-15 | Revenue schedules: recognized, billed and deferred revenue per period for fixed-price and prepaid work | Prepaid usage is exported (`IPrepaidRevenueSource`); fixed-price progress is not | A schedule per agreement or project, exported by Accounting Sync; D-09 stays | Medium |
+| P-16 | One revenue and margin forecast from backlog and the weighted pipeline; the pipeline as soft demand | The opportunity pipeline report (weighted amounts) and the agreement billing forecast, not joined | One forecast data set; soft demand from the labor lines of estimates, through `IWorkItemSource` | Medium |
+| P-17 | Covered time in the billing review, as lines at zero | Only uncovered or overage time becomes a billable item (M13, M17) | Invoicing Billing | Medium |
+| P-18 | Chat intake from the collaboration tools customers use | Nothing | A channel provider in Omnichannel Messaging and a Tickets bridge shaped like `Tickets.Email` | Low |
+| P-19 | A project risk and issue log; earned value by method, since percent of effort overstates fixed-price progress | Earned value from effort only | Projects | Low |
+| P-20 | A cap on time and materials (not to exceed), and a rate for one person | Rates are keyed by role and stage | A cap on the agreement's billing terms or the project budget, applied at posting; an optional staff member on a rate line in Rates | Low |
+| P-21 | A customer-facing AI assistant that gathers details and resolves or files the request | Section 20 covers staff only | An AI chat profile on the portal with portal-safe ticket and knowledge tools scoped by party; it says that it is an AI | Low |
+| P-22 | Customer documentation and a credential store linked to accounts, assets and tickets | Knowledge Base articles restricted by role; no stored credentials | Knowledge Base articles with an account audience (PN-8), and a small block for stored credentials on `ISensitiveValueProtector` | Low |
+| P-23 | Business reviews: a roadmap, asset life cycle and costed recommendations per account | Account health | Accounts: a review record whose recommendations become opportunities, and a report template | Low |
+| P-24 | Distributor catalog: live price and stock, electronic orders | Supplier price lists | Inventory: a catalog source, together with the purchase order transmitter of M16 (7), which is not built | Low |
+| P-25 | Automatic payment of recurring agreements | Built (`AgreementCollectionMode`), not set up by the `Psa` recipe or offered on the portal | The `Psa` recipe and the portal's agreement page | Low |
+| PN-2 | Rules for monitoring and backup alerts that arrive by e-mail: match, de-duplicate, close when clear | Nothing | `Tickets.Email`: rules per sender on `ConditionRule`, feeding the alerts of RMM Integration (`IRmmAlertService`) | — |
+| PN-3 | Structured e-invoices, which some countries require | Nothing | Invoicing (a format and a transmission provider), or the accounting package. Open: OD-18 | — |
+| PN-4 | A customer's purchase order number carried from the agreement, project or ticket to the invoice | A field on the invoice (`PurchaseOrderNumber`) that nothing fills from them | Agreements, Projects and Tickets hold it; Agreement Billing and Invoicing Billing carry it over | — |
+| PN-5 | True-up of counted quantities after a charge in advance | Quantities are read once, at the billing run | An optional true-up line in Agreement Billing | — |
+| PN-6 | Escalation to whoever is on call | An on-call event type in Calendars; escalation steps can't use it | One more action kind of the escalation chain | — |
+| PN-7 | The APIs and webhooks section 18 marks as deferred | See section 18 | Each owner, with `MapModuleApi` and `AddWebhookEvent`. Open: OD-20 | — |
+| PN-8 | An account audience for knowledge articles | Audience by role only | Content Access Control (M08 already names it) | — |
+| D-12 | A desk setting that posts a ticket's time when the ticket is solved, instead of waiting for the period's approval | Billing waits for the time approval | Tickets and Time Tracker | — |
+| D-24, D-27 | Acceptance criteria for the installable web app: push for assignments, service level warnings and approvals; time entry offline; the camera for receipts and serial numbers | The offline Field page and the installable My Work portal, without written criteria | Dispatch, Workforce portal | — |
 
 ## Appendix: Sources
 
