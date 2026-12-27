@@ -4,7 +4,7 @@ Generated from the tool tables in the catalog files (10 to 26). Every row is a t
 
 Kinds: Read; Write; Destructive (deletes or cannot be undone); External (sends something outside the site, calls a paid service or costs money); Security (changes who can access what, secrets or sign-in). Destructive, External and Security tools ask for approval.
 
-Total: 807 tools. Read: 292, Write: 206, Destructive: 140, External: 86, Security: 83. Approval required: 309.
+Total: 809 tools. Read: 293, Write: 206, Destructive: 141, External: 86, Security: 83. Approval required: 310.
 
 ## Orchard Core: content management
 
@@ -174,6 +174,8 @@ Total: 807 tools. Read: 292, Write: 206, Destructive: 140, External: 86, Securit
 | `exportDeploymentPlanToRemote` | External | yes | DeploymentAgent | Runs a deployment plan and sends the package to a remote instance, where it is imported immediately. Confirm the plan and the target with the user first; it cannot be undone from this site. | [Remote Deployment](13-orchard-site-administration.md#remote-deployment--orchardcoredeploymentremote) |
 | `listDynamicTranslations` | Read | no | SiteConfigurationAgent | Lists the translatable dynamic strings for one culture with their current translation, filterable by context, search text and "untranslated only", and returns translation progress per culture. Use it to find what is missing before translating. | [Data Localization](13-orchard-site-administration.md#data-localization--orchardcoredatalocalization) |
 | `saveDynamicTranslations` | Write | no | SiteConfigurationAgent | Adds or changes translations of dynamic strings for one culture; strings not sent keep their current translation. The culture must be one of the site's supported cultures. | [Data Localization](13-orchard-site-administration.md#data-localization--orchardcoredatalocalization) |
+| `listJobs` | Read | no | SiteConfigurationAgent | Lists the site's jobs, which do most of its background work, with their schedules, next start and last run; pass a job name or a run ID to also get the result and log of that run. Use it to answer why a job did not run or failed. | [Jobs](13-orchard-site-administration.md#jobs--orchardcorejobs) |
+| `runJob` | Destructive | yes | SiteConfigurationAgent | Queues a run of one of the site's jobs now, outside its schedule. It returns once the run is queued, with its run ID; use `listJobs` with that ID afterwards to see the result. | [Jobs](13-orchard-site-administration.md#jobs--orchardcorejobs) |
 | `listBackgroundTasks` | Read | no | SiteConfigurationAgent | Lists the site's background tasks with schedule, enabled state, current status, next start, and run and failure counts; pass a task name to also get its recent runs and errors. Use it to answer why a task did not run or failed. | [Background Tasks](13-orchard-site-administration.md#background-tasks--orchardcorebackgroundtasks) |
 | `saveBackgroundTaskSettings` | Write | no | SiteConfigurationAgent | Changes one background task's settings: enabled, cron schedule, description, lock timeout, lock expiration and use pipeline. Fields left out keep their value. | [Background Tasks](13-orchard-site-administration.md#background-tasks--orchardcorebackgroundtasks) |
 | `runBackgroundTask` | Write | no | SiteConfigurationAgent | Queues one or more background tasks to run now, outside their schedule. It returns once the run is requested; use `listBackgroundTasks` afterwards to see the result. | [Background Tasks](13-orchard-site-administration.md#background-tasks--orchardcorebackgroundtasks) |

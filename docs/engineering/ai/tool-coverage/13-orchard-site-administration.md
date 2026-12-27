@@ -402,6 +402,28 @@ No new tools.
 
 ---
 
+## Jobs — `OrchardCore.Jobs`
+
+**What an admin can do in the UI:**
+
+- Tools → Jobs → Jobs (`Admin/Jobs`): list with search, schedules and last run. Run now, and Run with parameters.
+- Tools → Jobs → Runs: list and details with the log and result. Cancel, run again, delete.
+- Tools → Jobs → Schedules: create, edit, turn on or off, delete.
+
+| Tool | Kind | Approval | Permission | Description | Agent |
+| --- | --- | --- | --- | --- | --- |
+| `listJobs` | Read | no | `ViewJobs` | Lists the site's jobs, which do most of its background work, with their schedules, next start and last run; pass a job name or a run ID to also get the result and log of that run. Use it to answer why a job did not run or failed. | SiteConfigurationAgent |
+| `runJob` | Destructive | yes | `ManageJobs`, and `JobDescriptor.Permission` | Queues a run of one of the site's jobs now, outside its schedule. It returns once the run is queued, with its run ID; use `listJobs` with that ID afterwards to see the result. | SiteConfigurationAgent |
+
+**Implementation notes:** `JobOptions`, `IJobManager` and `IJobScheduleManager` are in `OrchardCore.Jobs.Abstractions`, so no module reference is needed. `IJobManager` finds a run by its ID or its deduplication key only; the index of the runs is in the module assembly. The last run is therefore `JobSchedule.LastRunId` or the last run with the key `runJob` queues with, whichever is later. A run started with Run now isn't seen.
+
+**Test prompts:**
+
+- "Which jobs failed recently and why?"
+- "Run the transaction reminders now and tell me how it went."
+
+---
+
 ## Background Tasks — `OrchardCore.BackgroundTasks`
 
 **What an admin can do in the UI:**

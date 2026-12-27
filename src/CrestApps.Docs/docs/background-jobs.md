@@ -18,6 +18,7 @@ Every feature that has a job depends on **Jobs**, so it is turned on with the fe
 - **Tools** → **Jobs** → **Runs** lists the runs, with their status, server, duration, log and result. A run that is kept counts what it processed, such as `reminded: 12`.
 - **Tools** → **Jobs** → **Jobs** lists the jobs of the features that are on. **Run now** starts one at once.
 - **Tools** → **Jobs** → **Schedules** changes when a job runs, or turns it off.
+- **By chat:** with the AI Agent feature on, an assistant can list the jobs with their last run and start one. See [Job tools](./ai/tools.md#job-tools).
 
 A job that runs more than once an hour doesn't keep the runs that succeeded, or they would hide everything else. The runs that failed are always kept, for 30 days by default (`RunRetentionDays`).
 
