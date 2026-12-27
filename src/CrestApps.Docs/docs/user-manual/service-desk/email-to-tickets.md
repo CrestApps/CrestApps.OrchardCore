@@ -31,15 +31,29 @@ The address must already exist under **Interaction center** with the **Email** c
 | The e-mail | What happens |
 | --- | --- |
 | Starts a new conversation | A new ticket opens, with the sender as its requester |
-| Answers one of the ticket's e-mails | It is added to the ticket as the requester's reply |
-| Comes from an agent's own address | It is added as the agent's reply (or as an internal note when the receiving mail server could not confirm the sender) |
+| Answers one of the ticket's e-mails, from the requester, a participant or somebody of the requester's company | It is added to the ticket as their reply, and reopens a solved ticket |
+| Comes from an agent's own address | It is added as the agent's reply |
+| Answers a ticket from any other address, or the receiving mail server could not confirm the sender | It is added as an internal note with an **Unverified sender** warning, and the ticket's status stays as it was |
+| Comes from an agent whose account is disabled or locked out | It is added as an internal note with a warning |
 | Answers a ticket that was closed some time ago | A follow-up ticket opens, linked to the closed one |
 | Copies people of the requester's company | They become participants of the ticket; anyone else copied does not |
 | Is an automatic reply (an out-of-office, a newsletter) | Nothing opens; the e-mail waits in **Email quarantine** |
 
 An e-mail joins its ticket by the reference at the bottom of the ticket's e-mails, or by the e-mail thread, never by its subject. Two e-mails with the same subject from different people open two tickets.
 
-A sender who is neither a user nor a contact becomes a contact when the address allows it. Otherwise the ticket keeps only their name and address and is marked as from an unverified requester, and the e-mails the requester gets do not repeat what they wrote.
+## Notes from an unverified sender
+
+Anyone can type a customer's address into an e-mail, and an e-mail about a ticket can be forwarded to anyone. An e-mail that names a ticket but may not come from one of its people is therefore kept as an internal note. Only agents see it, and its warning says why it is not a reply:
+
+- **This address isn't on the ticket.** If the sender should be able to write on it, add them as a participant.
+- **The check of the sending domain didn't pass.** The e-mail may be forged. Make sure who wrote it, for example by answering the requester on the ticket, before you act on it.
+- **The agent's account is disabled or locked out.**
+
+If all your customers' replies arrive this way, the address receives its mail through a service that does not check senders. Ask your administrator to receive it through the mailbox itself, Amazon SES or SendGrid.
+
+## Who becomes the requester
+
+The requester is the user or the contact with the sender's address. A user counts only once their address is confirmed: an administrator can choose **Confirm email** for them in the list of users. A sender who is neither a user nor a contact becomes a contact when the address allows it. Otherwise the ticket keeps only their name and address and is marked as from an unverified requester, and the e-mails the requester gets do not repeat what they wrote.
 
 The same happens to an e-mail whose sending domain failed its check (the receiving mail system did not confirm the sender's domain), even when the address is a customer's: anyone can type a customer's address into an e-mail. The ticket is not filed as that customer's, and its **Requester** card warns you that the requester is unverified. Make sure who they are before you act on what they ask.
 
