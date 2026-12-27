@@ -307,6 +307,9 @@ public static class TimeApprovalErrors
     /// <summary>The person may not do it.</summary>
     public const string Forbidden = "forbidden";
 
+    /// <summary>The period waits for its approval request, so only the request's approvers decide it.</summary>
+    public const string RequestPending = "request-pending";
+
     /// <summary>Approvals refused the request.</summary>
     public const string RequestRefused = "request-refused";
 

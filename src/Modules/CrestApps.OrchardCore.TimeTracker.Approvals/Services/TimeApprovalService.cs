@@ -445,7 +445,14 @@ internal sealed class TimeApprovalService : ITimeApprovalService
                 return new TimeApprovalResult { Approval = approval };
             }
 
-            var pendingRequestId = approval.Status == TimeApprovalStatus.Submitted ? approval.ApprovalRequestId : null;
+            // A submitted period is decided by the approvers of its request, through every stage of its policy.
+            if (approval.Status == TimeApprovalStatus.Submitted
+                && !string.IsNullOrEmpty(approval.ApprovalRequestId)
+                && await _requests.FindByIdAsync(approval.ApprovalRequestId, cancellationToken) is not null)
+            {
+                return TimeApprovalResult.Fail(TimeApprovalErrors.RequestPending, S["This period waits for its approval request, so the request's approvers decide it."], approval);
+            }
+
             var entries = await EntriesOfAsync(approval, cancellationToken);
 
             approval.UserName ??= (entries.Count > 0 ? entries[0].UserName : null);
@@ -453,14 +460,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             approval.SubmittedUtc ??= _clock.UtcNow;
             approval.SubmittedBy ??= actor;
 
-            var result = await ApproveLockedAsync(approval, source, actor, null, cancellationToken);
-
-            if (pendingRequestId is not null && await _requests.FindByIdAsync(pendingRequestId, cancellationToken) is { Status: ApprovalStatus.Pending } request)
-            {
-                await _approvalService.CancelAsync(request, S["Approved through {0}.", source], cancellationToken);
-            }
-
-            return result;
+            return await ApproveLockedAsync(approval, source, actor, null, cancellationToken);
         }
     }
 

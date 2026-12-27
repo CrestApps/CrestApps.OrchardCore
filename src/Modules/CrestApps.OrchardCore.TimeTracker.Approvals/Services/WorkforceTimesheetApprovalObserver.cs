@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
 /// <summary>
 /// With the Workforce Time Clock on, approving a worker's timesheet approves the same period of their time (decision
-/// D-12: one approval per person and period, no second timesheet record).
+/// D-12: one approval per person and period, no second timesheet record). A period that waits for its approval request
+/// is skipped: the request's approvers decide it, through every stage of its policy.
 /// </summary>
 internal sealed class WorkforceTimesheetApprovalObserver : ITimesheetObserver
 {
@@ -36,6 +37,16 @@ internal sealed class WorkforceTimesheetApprovalObserver : ITimesheetObserver
         }
 
         var result = await _approvals.ApprovePeriodAsync(worker.UserId, timesheet.PeriodStart, timesheet.PeriodEnd, TimeApprovalSources.Timesheet, actor, cancellationToken);
+
+        if (string.Equals(result.Code, TimeApprovalErrors.RequestPending, StringComparison.Ordinal))
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("The time of the period of timesheet '{TimesheetId}' waits for its approval request '{RequestId}', so the timesheet doesn't approve it.", timesheet.ItemId, result.Approval?.ApprovalRequestId);
+            }
+
+            return;
+        }
 
         if (!result.Succeeded)
         {
