@@ -973,7 +973,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M23 Psa.Analytics
 
-**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: the insight cards are not built and are deferred; the rest is built. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
+**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: the insight cards are not built and are deferred; the rest is built. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered; the snapshots count the whole site, so their trends and data sets also require `ViewSiteWidePsaTrends`; changing an insight card, which everyone shares, requires `ManagePsaInsights` and every reason of the card. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
 
 ## 13. Domain Entity and Relationship Catalog
 

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Psa.Analytics;
 using CrestApps.OrchardCore.Psa.Analytics.Insights;
@@ -10,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using YesSql;
@@ -20,7 +18,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.PsaAnalytics;
 /// <summary>
 /// The insights page as two people: a viewer, who reads the cards and finds no button on them, and a manager, who marks a
 /// card handled, opens it again and dismisses it. Their PSA KPIs report shows the trend of the whole site to the manager
-/// only. On a tenant of its own, whose list layout it changes.
+/// only. In both list layouts, on a tenant of its own.
 /// </summary>
 public sealed class PsaInsightsJourneyTests
 {
@@ -68,10 +66,9 @@ public sealed class PsaInsightsJourneyTests
 
         foreach (var layout in new[] { "List", "Grid" })
         {
-            await SetLayoutAsync(tenant, layout);
-
             // Act: the viewer.
             await viewer.GotoAsync("Admin/psa/insights");
+            await ChooseLayoutAsync(viewer, layout);
 
             // Assert: both cards, the second without its loss, and nothing to change them with.
             await Expect(Card(viewer, "card-contoso")).ToContainTextAsync("Contoso");
@@ -84,6 +81,7 @@ public sealed class PsaInsightsJourneyTests
 
             // Act: the manager, who sees the loss too.
             await manager.GotoAsync("Admin/psa/insights");
+            await ChooseLayoutAsync(manager, layout);
 
             // Assert
             await Expect(Card(manager, "card-fabrikam")).ToContainTextAsync("250");
@@ -92,10 +90,9 @@ public sealed class PsaInsightsJourneyTests
             await CheckAsync(manager, $"psa-insights-manager-{layout}");
         }
 
-        await SetLayoutAsync(tenant, "List");
-
         // Act: the manager marks one handled by keyboard, and dismisses the other.
         await manager.GotoAsync("Admin/psa/insights");
+        await ChooseLayoutAsync(manager, "List");
         var handle = Card(manager, "card-contoso").GetByRole(AriaRole.Button, new() { Name = "Mark handled" });
         await handle.FocusAsync();
         await manager.Page.Keyboard.PressAsync("Enter");
@@ -140,12 +137,14 @@ public sealed class PsaInsightsJourneyTests
     {
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        // The same page in dark mode, to look at.
+        await page.ScreenshotAsync(name);
+        PageAssert.NoFindings(name, page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync(), _filterFocus);
+
+        // The same page in dark mode, to look at, without the fade between the two color schemes.
+        await page.Page.AddStyleTagAsync(new() { Content = "*, *::before, *::after { transition: none !important; }" });
         await page.Page.EvaluateAsync("document.documentElement.setAttribute('data-bs-theme', 'dark')");
         await page.ScreenshotAsync($"{name}-dark");
         await page.Page.EvaluateAsync("document.documentElement.setAttribute('data-bs-theme', 'light')");
-        await page.ScreenshotAsync(name);
-        PageAssert.NoFindings(name, page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync(), _filterFocus);
     }
 
     // Two cards, one with a reason about money, and two nights of snapshots.
@@ -206,19 +205,12 @@ public sealed class PsaInsightsJourneyTests
         });
     }
 
-    private Task SetLayoutAsync(TestTenant tenant, string layout)
-        => _site.Host.InTenantAsync(tenant.Name, async services =>
-        {
-            var siteService = services.GetRequiredService<ISiteService>();
-            var site = await siteService.LoadSiteSettingsAsync();
+    // The list's own switch, which keeps the choice for the person.
+    private static async Task ChooseLayoutAsync(SitePage page, string layout)
+    {
+        var choice = page.Page.Locator(".admin-list-layout-selector").GetByRole(AriaRole.Link, new() { Name = layout, Exact = true });
 
-            if (site.Properties["AdminSettings"] is not JsonObject settings)
-            {
-                settings = [];
-                site.Properties["AdminSettings"] = settings;
-            }
-
-            settings["ListLayout"] = layout;
-            await siteService.UpdateSiteSettingsAsync(site);
-        });
+        await choice.ClickAsync();
+        await Expect(choice).ToHaveAttributeAsync("aria-current", "true");
+    }
 }

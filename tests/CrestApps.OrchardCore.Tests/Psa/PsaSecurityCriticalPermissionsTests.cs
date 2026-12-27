@@ -15,6 +15,8 @@ public sealed class PsaSecurityCriticalPermissionsTests
         { "ManageRates", global::CrestApps.OrchardCore.Rates.RatesPermissions.ManageRates },
         { "ViewCostRates", global::CrestApps.OrchardCore.Rates.RatesPermissions.ViewCostRates },
         { "ViewPsaFinancials", global::CrestApps.OrchardCore.Psa.Analytics.PsaAnalyticsPermissions.ViewPsaFinancials },
+        { "ViewSiteWidePsaTrends", global::CrestApps.OrchardCore.Psa.Analytics.PsaAnalyticsPermissions.ViewSiteWidePsaTrends },
+        { "RequestAISuggestions", global::CrestApps.OrchardCore.AI.Suggestions.AISuggestionsPermissions.RequestAISuggestions },
         { "ApproveChangeOrders", global::CrestApps.OrchardCore.Projects.ProjectsPermissions.ApproveChangeOrders },
         { "ManageAccountTeams", global::CrestApps.OrchardCore.Accounts.AccountsPermissions.ManageAccountTeams },
     };
