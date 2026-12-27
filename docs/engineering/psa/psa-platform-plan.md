@@ -39,7 +39,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 
 ## 1. Executive Summary
 
-**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that exist and are tested today; the work left is five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three thin PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
+**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that exist and are tested today; the work left is five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
 
 **What already exists \[V-Repo\].** CrestApps.OrchardCore is a building-block library: 119 modules and 331 features (per its November 2026 audit), a building-block catalog (`docs/engineering/building-blocks.md`), layering rules enforced by 36 architecture tests, and approved engineering plans for the areas a PSA needs. PSA-relevant blocks that are implemented and tested:
 
@@ -55,7 +55,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 
 **What is enhanced \[Dec\].** Agreements grows into the full contract model (recurring additions, block hours, retainer, per incident, time and materials, fixed price, unlimited) without changing how usage is counted today. Tickets gains change management, recurring tickets, ticket templates, configuration-item links, SLA attainment and escalation chains, and e-mail intake on the #817 channel; the service catalog extends the intake plan's categories instead of adding a parallel model. Time Tracker gains work roles and an approval step. Assets (after #1379) gains configuration-item relationships. Estimates become full quotes. Invoicing Billing gains one approve-and-post review.
 
-**What the PSA product itself is \[Dec\].** Three thin modules: `Psa` (setup recipe, role templates, Get Started page, settings), `Psa.Portal` (one client portal composed from existing portal pages) and `Psa.Analytics` (cross-module KPIs). PSA adds no admin menu groups: work goes under the existing menus (section 25, D-16). Nothing outside PSA may reference PSA.
+**What the PSA product itself is \[Dec\].** Three modules, the first two thin: `Psa` (setup recipe, role templates, Get Started page, settings), `Psa.Portal` (one client portal composed from existing portal pages) and `Psa.Analytics` (cross-module KPIs, their nightly snapshots, and the insight cards with their detector and dashboard widget; about 5,700 lines of C#). PSA adds no admin menu groups: work goes under the existing menus (section 25, D-16). Nothing outside PSA may reference PSA.
 
 **Key decisions \[Dec\].** Modular monolith on Orchard Core; one tenant per service provider, customers isolated by scope filters; YesSql catalogs with locks and idempotency keys; in-process observers plus webhooks; billable decided by Time Tracker stage categories; time charged to an agreement when logged; contacts reached through Parties; one branch and one pull request per work package with a commit per task; additive migrations with dual-read and a verification report; golden test data authored independently of the implementation. Section 25 lists all 28 decisions with their industry basis.
 
