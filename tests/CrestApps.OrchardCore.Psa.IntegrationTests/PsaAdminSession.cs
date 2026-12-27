@@ -103,7 +103,10 @@ internal sealed partial class PsaAdminSession : IDisposable
     /// Reads the form of a page whose action contains a text, as a browser would post it.
     /// </summary>
     /// <param name="html">The page.</param>
-    /// <param name="actionContains">A part of the form's action, such as <c>/agreements/edit/</c>.</param>
+    /// <param name="actionContains">
+    /// A part of the form's action, such as <c>/agreements/edit/</c>, or <see langword="null"/> for the first form that
+    /// posts to its own page, which has no action.
+    /// </param>
     /// <returns>The form's action and its fields in document order.</returns>
     public static (string Action, List<KeyValuePair<string, string>> Fields) ReadForm(string html, string actionContains)
     {
@@ -114,7 +117,12 @@ internal sealed partial class PsaAdminSession : IDisposable
         {
             var attributes = Attributes(form.Groups["tag"].Value);
 
-            if (!attributes.TryGetValue("action", out var action) || !action.Contains(actionContains, StringComparison.OrdinalIgnoreCase))
+            var hasAction = attributes.TryGetValue("action", out var action);
+            var found = actionContains is null
+                ? !hasAction && attributes.TryGetValue("method", out var method) && string.Equals(method, "post", StringComparison.OrdinalIgnoreCase)
+                : hasAction && action.Contains(actionContains, StringComparison.OrdinalIgnoreCase);
+
+            if (!found)
             {
                 continue;
             }
@@ -177,7 +185,9 @@ internal sealed partial class PsaAdminSession : IDisposable
             return (action, fields);
         }
 
-        throw new InvalidOperationException($"The page has no form whose action contains '{actionContains}'.");
+        throw new InvalidOperationException(actionContains is null
+            ? "The page has no form that posts to itself."
+            : $"The page has no form whose action contains '{actionContains}'.");
     }
 
     /// <inheritdoc/>

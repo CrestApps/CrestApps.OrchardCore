@@ -1,0 +1,498 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Approvals.Models;
+using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.Projects;
+using CrestApps.OrchardCore.Projects.Api;
+using CrestApps.OrchardCore.Projects.Core.Services;
+using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Projects.Templates;
+using CrestApps.OrchardCore.TimeTracker;
+using CrestApps.OrchardCore.TimeTracker.Models;
+using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
+using OrchardCore.Security;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
+
+namespace CrestApps.OrchardCore.Psa.IntegrationTests;
+
+/// <summary>
+/// Projects on a real tenant of the Psa recipe, through its pages, its API, the customer's portal and Approvals: a
+/// project points only at an account and an agreement the person may view, of the same account; a change order waits for
+/// its approval request wherever someone tries to decide it, and goes back to draft with a withdrawn one; and only the
+/// people of a project log time on it, in a stage they may choose.
+/// </summary>
+[Collection(PsaCollection.Name)]
+public sealed class ProjectReferencesAndDecisionsTests
+{
+    private const string OnboardingTemplate = "hhgv1zzn0c9637trmemydk2xe8";
+    private const string OtherAccountError = "The agreement belongs to another account.";
+    private const string HiddenAgreementError = "The agreement doesn't exist, or you may not view it.";
+
+    private static readonly string[] _editor =
+    [
+        "AccessAdminPanel",
+        "ViewContent",
+        ProjectsPermissions.ManageProjects.Name,
+        ProjectsPermissions.ViewAllProjects.Name,
+    ];
+
+    private readonly PsaTestHost _host;
+
+    public ProjectReferencesAndDecisionsTests(PsaTestHost host)
+    {
+        _host = host;
+    }
+
+    [Fact]
+    public async Task AnotherAccountsAgreement_IsRefusedByTheEditorAndTheApi()
+    {
+        // Arrange: two accounts with an agreement each; one person sees every agreement, the other none.
+        var tenant = await _host.CreateTenantAsync(ProjectsConstants.Features.Api, AgreementsConstants.Features.Agreements);
+        await UserAsync(tenant, "sees-agreements", [.. _editor, AgreementsPermissions.ViewAgreements.Name]);
+        await UserAsync(tenant, "sees-none", _editor);
+        var contoso = await AccountAsync(tenant, "Contoso");
+        var fabrikam = await AccountAsync(tenant, "Fabrikam");
+        var own = await AgreementAsync(tenant, contoso, "Contoso support");
+        var other = await AgreementAsync(tenant, fabrikam, "Fabrikam support");
+        var project = await ProjectAsync(tenant, item => item.AccountId = contoso);
+
+        // Act: the editor's form, with the agreement changed as a browser's tools could.
+        var editorOther = await SaveProjectAsync(tenant, "sees-agreements", project.ItemId, contoso, other);
+        var editorHidden = await SaveProjectAsync(tenant, "sees-none", project.ItemId, contoso, own);
+        var afterEditor = await FindProjectAsync(tenant, project.ItemId);
+
+        // The API, on a new project and on this one.
+        var createdOther = await CallAsync(tenant, "sees-agreements", (context, services) => CreateAsync(context, services, new ProjectApiCreateRequest { Name = "New", AccountId = contoso, AgreementId = other }));
+        var createdHidden = await CallAsync(tenant, "sees-none", (context, services) => CreateAsync(context, services, new ProjectApiCreateRequest { Name = "New", AccountId = contoso, AgreementId = own }));
+        var patchedOther = await CallAsync(tenant, "sees-agreements", (context, services) => UpdateAsync(context, services, project.ItemId, new ProjectApiUpdateRequest { AgreementId = other }));
+        var patchedHidden = await CallAsync(tenant, "sees-none", (context, services) => UpdateAsync(context, services, project.ItemId, new ProjectApiUpdateRequest { AgreementId = own }));
+        var patchedAccount = await CallAsync(tenant, "sees-agreements", (context, services) => UpdateAsync(context, services, project.ItemId, new ProjectApiUpdateRequest { AccountId = "no-such-account" }));
+        var afterApi = await FindProjectAsync(tenant, project.ItemId);
+        var count = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalogManager<Project>>().GetAllAsync(TestContext.Current.CancellationToken)).Count());
+
+        // The account's own agreement is saved, by both ways, and someone who can't see it may still save the project.
+        var editorOwn = await SaveProjectAsync(tenant, "sees-agreements", project.ItemId, contoso, own);
+        var editorUnchanged = await SaveProjectAsync(tenant, "sees-none", project.ItemId, contoso, own);
+        var patchedOwn = await CallAsync(tenant, "sees-agreements", (context, services) => UpdateAsync(context, services, project.ItemId, new ProjectApiUpdateRequest { AgreementId = own }));
+        var afterOwn = await FindProjectAsync(tenant, project.ItemId);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, editorOther.Status);
+        Assert.Contains(OtherAccountError, editorOther.Html, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, editorHidden.Status);
+        Assert.Contains(HiddenAgreementError, editorHidden.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Contoso support", editorHidden.Html, StringComparison.Ordinal);
+        Assert.Null(afterEditor.AgreementId);
+
+        // The API gives a rule of the project itself, which its service checks, on the whole request.
+        Assert.Contains(OtherAccountError, Error(createdOther.Result, string.Empty), StringComparison.Ordinal);
+        Assert.Equal(HiddenAgreementError, Error(createdHidden.Result, nameof(Project.AgreementId)));
+        Assert.Contains(OtherAccountError, Error(patchedOther.Result, string.Empty), StringComparison.Ordinal);
+        Assert.Equal(HiddenAgreementError, Error(patchedHidden.Result, nameof(Project.AgreementId)));
+        Assert.Contains("The account doesn't exist", Error(patchedAccount.Result, nameof(Project.AccountId)), StringComparison.Ordinal);
+        Assert.Equal((contoso, null), (afterApi.AccountId, afterApi.AgreementId));
+        Assert.Equal(1, count);
+
+        Assert.Equal(HttpStatusCode.Redirect, editorOwn.Status);
+        Assert.Equal(HttpStatusCode.Redirect, editorUnchanged.Status);
+        Assert.IsType<Ok<ProjectApiModel>>(patchedOwn.Result);
+        Assert.Equal(own, afterOwn.AgreementId);
+    }
+
+    [Fact]
+    public async Task AProjectMadeByAWorkflow_StillSaves()
+    {
+        // Arrange: nobody is signed in, and the account is known only by its id.
+        var tenant = await _host.CreateTenantAsync(ProjectsConstants.Features.Templates, AgreementsConstants.Features.Agreements);
+        var context = new WorkflowExecutionContext(new WorkflowType { WorkflowTypeId = "t1" }, new Workflow { WorkflowId = "w1" }, new Dictionary<string, object>(), new Dictionary<string, object>(), new Dictionary<string, object>(), [], null, []);
+
+        // Act
+        var outcomes = await _host.InTenantAsync(tenant, async services =>
+        {
+            var task = ActivatorUtilities.CreateInstance<CreateProjectFromTemplateTask>(services, new PlainExpressions());
+            task.Template = OnboardingTemplate;
+            task.ProjectName = "From a workflow";
+            task.Account = "acc-workflow";
+            task.StartDate = "2027-01-04";
+
+            return (await task.ExecuteAsync(context, null)).Outcomes.ToList();
+        });
+        var project = await FindProjectAsync(tenant, context.LastResult as string);
+
+        // Assert
+        Assert.Equal(["Done"], outcomes);
+        Assert.Equal(("From a workflow", "acc-workflow", null), (project.Name, project.AccountId, project.AgreementId));
+    }
+
+    [Fact]
+    public async Task AChangeOrderWaitingForReview_IsDecidedOnlyByItsApprovers_AndAWithdrawnOneGoesBackToDraft()
+    {
+        // Arrange: a policy for change orders, a customer who administers the account, and a submitted change order.
+        var tenant = await _host.CreateTenantAsync(ProjectsConstants.Features.Portal);
+        var staff = await UserAsync(tenant, "decides-changes", [.. _editor, ProjectsPermissions.ApproveChangeOrders.Name]);
+        var approver = await UserAsync(tenant, "approves-changes", ProjectsPermissions.ViewAllProjects.Name);
+        var customer = await UserAsync(tenant, "casey", "ViewContent");
+        var account = await AccountAsync(tenant, "Contoso", customer);
+        var project = await ProjectAsync(tenant, item => item.AccountId = account);
+        await PolicyAsync(tenant, approver);
+        var changeOrder = await SubmittedAsync(tenant, project.ItemId, staff.UserId);
+
+        // Act: the page, the portal and the service (which a workflow calls) while the request is pending.
+        using var staffSession = await PsaAdminSession.SignInAsync(_host, tenant, staff.UserName);
+        using var customerSession = await PsaAdminSession.SignInAsync(_host, tenant, customer.UserName);
+        var token = Token((await staffSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html);
+        var tab = await staffSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=changes");
+        var page = await staffSession.PostAsync($"Admin/projects/change-orders/{changeOrder.ItemId}/approve", [token]);
+        var afterPage = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        var portalPage = await customerSession.GetAsync($"account/projects/{project.ItemId}");
+        var portal = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectPortalService>().DecideAsync(customer.UserId, customer.UserName, project.ItemId, changeOrder.ItemId, approve: true, null, TestContext.Current.CancellationToken));
+        var service = await ApproveAsync(tenant, changeOrder.ItemId);
+        var afterRefusals = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+
+        // The request is withdrawn, so nothing is left to approve; submitted again, its approver decides it.
+        var first = await PendingAsync(tenant, changeOrder.ItemId);
+        var canceled = await _host.InTenantAsync(tenant, async services =>
+        {
+            var requests = services.GetRequiredService<IApprovalRequestManager>();
+
+            return await services.GetRequiredService<IApprovalService>().CancelAsync(await requests.FindByIdAsync(first.ItemId, TestContext.Current.CancellationToken), "Withdrawn by the test.", TestContext.Current.CancellationToken);
+        });
+        var withdrawn = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        var approvedDraft = await ApproveAsync(tenant, changeOrder.ItemId);
+        await SubmitAsync(tenant, changeOrder.ItemId);
+        var second = await PendingAsync(tenant, changeOrder.ItemId);
+        var decision = await _host.InTenantAsync(tenant, async services =>
+        {
+            var requests = services.GetRequiredService<IApprovalRequestManager>();
+
+            return await services.GetRequiredService<IApprovalService>().DecideAsync(await requests.FindByIdAsync(second.ItemId, TestContext.Current.CancellationToken), await PrincipalAsync(services, approver.UserName), ApprovalDecisionKind.Approve, "Fine.", TestContext.Current.CancellationToken);
+        });
+        var applied = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+
+        // Assert: refused everywhere, and told so.
+        Assert.Equal([staff.UserId], first.SubjectUserIds);
+        Assert.Equal(HttpStatusCode.OK, tab.Status);
+        Assert.Contains("waiting for review", tab.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("/approve", tab.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.Redirect, page.Status);
+        Assert.Contains("tab=changes", page.Location, StringComparison.Ordinal);
+        Assert.Equal(ChangeOrderStatus.Submitted, afterPage.Status);
+        Assert.Equal(HttpStatusCode.OK, portalPage.Status);
+        Assert.Contains("Waiting for review.", portalPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"approve\"", portalPage.Html, StringComparison.Ordinal);
+        Assert.Contains("waiting for review", Assert.Single(portal.Errors), StringComparison.Ordinal);
+        Assert.Contains("waiting for review", Assert.Single(service.Errors), StringComparison.Ordinal);
+        Assert.Equal(ChangeOrderStatus.Submitted, afterRefusals.Status);
+
+        Assert.True(canceled);
+        Assert.Equal((ChangeOrderStatus.Draft, null), (withdrawn.Status, withdrawn.SubmittedUtc));
+        Assert.False(approvedDraft.Succeeded);
+        Assert.NotEqual(first.ItemId, second.ItemId);
+        Assert.True(decision.Succeeded, string.Join(" ", decision.Errors));
+        Assert.Equal((ChangeOrderStatus.Applied, approver.UserName), (applied.Status, applied.DecidedBy));
+    }
+
+    [Fact]
+    public async Task TheAuthor_CantDecideTheirOwnChangeOrder_AndSomeoneElseCan()
+    {
+        // Arrange: no policy, so the project's page decides.
+        var tenant = await _host.CreateTenantAsync();
+        var author = await UserAsync(tenant, "writes-changes", [.. _editor, ProjectsPermissions.ApproveChangeOrders.Name]);
+        var other = await UserAsync(tenant, "reads-changes", [.. _editor, ProjectsPermissions.ApproveChangeOrders.Name]);
+        var project = await ProjectAsync(tenant);
+        var changeOrder = await SubmittedAsync(tenant, project.ItemId, author.UserId);
+        var path = $"Admin/projects/change-orders/{changeOrder.ItemId}/approve";
+
+        // Act
+        using var authorSession = await PsaAdminSession.SignInAsync(_host, tenant, author.UserName);
+        using var otherSession = await PsaAdminSession.SignInAsync(_host, tenant, other.UserName);
+        var refused = await authorSession.PostAsync(path, [Token((await authorSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var afterAuthor = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        var notice = await authorSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=changes");
+        await otherSession.PostAsync(path, [Token((await otherSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var afterOther = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, refused.Status);
+        Assert.Equal(ChangeOrderStatus.Submitted, afterAuthor.Status);
+        Assert.Contains("You wrote this change order", WebUtility.HtmlDecode(notice.Html), StringComparison.Ordinal);
+        Assert.Equal((ChangeOrderStatus.Applied, other.UserName), (afterOther.Status, afterOther.DecidedBy));
+    }
+
+    [Fact]
+    public async Task LoggingTime_IsForThePeopleOfTheProject_InAStageTheyMayChoose()
+    {
+        // Arrange: everyone here sees every project; one is on the project's team.
+        var tenant = await _host.CreateTenantAsync();
+        string[] permissions = ["AccessAdminPanel", ProjectsPermissions.ViewAllProjects.Name, TimeTrackerPermissions.TrackOwnTime.Name];
+        var member = await UserAsync(tenant, "logs-time", permissions);
+        var viewer = await UserAsync(tenant, "views-only", permissions);
+        var project = await ProjectAsync(tenant, item => item.Team = [new ProjectMember { UserId = member.UserId }]);
+        var taskId = await TaskAsync(tenant, project.ItemId);
+        var managersOnly = await StageAsync(tenant, "Adjustment", selfService: false);
+        var ownStage = await StageAsync(tenant, "Project work", selfService: true);
+        var path = $"Admin/projects/tasks/{taskId}/time";
+
+        // Act
+        using var memberSession = await PsaAdminSession.SignInAsync(_host, tenant, member.UserName);
+        using var viewerSession = await PsaAdminSession.SignInAsync(_host, tenant, viewer.UserName);
+        var memberTab = await memberSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=tasks");
+        var viewerTab = await viewerSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=tasks");
+        var form = PsaAdminSession.ReadForm((await memberSession.GetAsync(path)).Html, actionContains: null).Fields;
+        var viewerPage = await viewerSession.GetAsync(path);
+        var viewerPost = await viewerSession.PostAsync(path, With(form, ("StageId", ownStage)));
+        var wrongStage = await memberSession.PostAsync(path, With(form, ("StageId", managersOnly)));
+        var afterRefusals = await EntriesAsync(tenant, taskId);
+        var logged = await memberSession.PostAsync(path, With(form, ("StageId", ownStage)));
+        var entry = Assert.Single(await EntriesAsync(tenant, taskId));
+
+        // Assert
+        Assert.Contains($"/projects/tasks/{taskId}/time", memberTab.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, viewerTab.Status);
+        Assert.DoesNotContain($"/projects/tasks/{taskId}/time", viewerTab.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(HttpStatusCode.OK, viewerPage.Status);
+        Assert.NotEqual(HttpStatusCode.OK, viewerPost.Status);
+        Assert.DoesNotContain("tab=tasks", viewerPost.Location ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, wrongStage.Status);
+        Assert.Contains("Choose one of your stages.", wrongStage.Html, StringComparison.Ordinal);
+        Assert.Empty(afterRefusals);
+        Assert.Equal(HttpStatusCode.Redirect, logged.Status);
+        Assert.Equal((member.UserId, ownStage), (entry.UserId, entry.StageId));
+    }
+
+    private async Task<(HttpStatusCode Status, string Html, string Location)> SaveProjectAsync(PsaTenant tenant, string userName, string projectId, string accountId, string agreementId)
+    {
+        using var session = await PsaAdminSession.SignInAsync(_host, tenant, userName);
+        var page = await session.GetAsync($"Admin/projects/detail/{projectId}/edit");
+
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+
+        var form = PsaAdminSession.ReadForm(page.Html, actionContains: null);
+
+        // The pickers write their hidden fields with a script; a browser posts them with the form.
+        var prefix = form.Fields.Single(field => field.Key.EndsWith(".BillingMethod", StringComparison.Ordinal)).Key[..^nameof(Project.BillingMethod).Length];
+        var saved = await session.PostAsync($"Admin/projects/detail/{projectId}/edit", With(form.Fields, (prefix + nameof(Project.AccountId), accountId), (prefix + nameof(Project.AgreementId), agreementId)));
+
+        return (saved.Status, WebUtility.HtmlDecode(saved.Html), saved.Location);
+    }
+
+    private static List<KeyValuePair<string, string>> With(IEnumerable<KeyValuePair<string, string>> fields, params (string Name, string Value)[] changed)
+        => [.. fields.Where(field => !changed.Any(change => change.Name == field.Key)), .. changed.Select(change => new KeyValuePair<string, string>(change.Name, change.Value))];
+
+    private static KeyValuePair<string, string> Token(string html)
+        => PsaAdminSession.ReadForm(html, actionContains: null).Fields.First(field => field.Key == "__RequestVerificationToken");
+
+    private static string Error(IResult result, string field)
+        => Assert.Single(Assert.IsType<ValidationProblem>(result).ProblemDetails.Errors[field]);
+
+    private static Task<Results<Created<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> CreateAsync(HttpContext context, IServiceProvider services, ProjectApiCreateRequest request)
+        => ProjectsApiEndpoints.CreateAsync(request, context, services.GetRequiredService<IAuthorizationService>(), services.GetRequiredService<IProjectAccessService>(), services.GetRequiredService<ICatalogManager<Project>>(), services.GetRequiredService<IProjectService>(), services.GetRequiredService<ILocalClock>(), services);
+
+    private static Task<Results<Ok<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> UpdateAsync(HttpContext context, IServiceProvider services, string projectId, ProjectApiUpdateRequest request)
+        => ProjectsApiEndpoints.UpdateAsync(projectId, request, context, services.GetRequiredService<IProjectAccessService>(), services.GetRequiredService<ProjectStore>(), services.GetRequiredService<IProjectService>(), services.GetRequiredService<IProjectScheduleService>(), services.GetRequiredService<ProjectReferenceCheck>());
+
+    // Runs an endpoint in the tenant's scope as a request of the user would.
+    private Task<T> CallAsync<T>(PsaTenant tenant, string userName, Func<HttpContext, IServiceProvider, Task<T>> call)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var context = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+            context.User = await PrincipalAsync(services, userName);
+
+            return await call(context, services);
+        });
+
+    private static async Task<ClaimsPrincipal> PrincipalAsync(IServiceProvider services, string userName)
+        => await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName));
+
+    // A user with a role of their own that has the permissions; a second factor is set, so no page stops to ask for one.
+    private Task<User> UserAsync(PsaTenant tenant, string name, params string[] permissions)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var role = await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(new Role { RoleName = "Role of " + name, RoleClaims = [.. permissions.Select(permission => RoleClaim.Create(permission))] });
+            Assert.True(role.Succeeded, string.Join(" ", role.Errors.Select(error => error.Description)));
+
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = ["Role of " + name] }, PsaTestHost.AdminPassword);
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
+
+            var user = (User)await users.FindByNameAsync(name);
+            await users.SetTwoFactorEnabledAsync(user, true);
+
+            return user;
+        });
+
+    private Task<string> AccountAsync(PsaTenant tenant, string name, User administrator = null)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var account = await contentManager.NewAsync(AccountsConstants.ContentTypes.Account);
+
+            account.DisplayText = name;
+
+            if (administrator is not null)
+            {
+                account.Alter<AccountMembersPart>(part => part.Members = [new AccountMember { UserId = administrator.UserId, UserName = administrator.UserName, Email = administrator.Email, Role = AccountMemberRole.Admin }]);
+            }
+
+            await contentManager.CreateAsync(account, VersionOptions.Published);
+
+            return account.ContentItemId;
+        });
+
+    private Task<string> AgreementAsync(PsaTenant tenant, string accountId, string name)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var agreements = services.GetRequiredService<IAgreementManager>();
+            var agreement = await agreements.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            agreement.Name = name;
+            agreement.AccountId = accountId;
+            agreement.Kind = AgreementKinds.BlockHours;
+            agreement.Currency = "USD";
+            agreement.Status = AgreementStatus.Active;
+            agreement.TimeZoneId = "UTC";
+            agreement.StartDate = new DateOnly(2026, 1, 1);
+            await agreements.CreateAsync(agreement, TestContext.Current.CancellationToken);
+
+            return agreement.ItemId;
+        });
+
+    private Task<Project> ProjectAsync(PsaTenant tenant, Action<Project> configure = null)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            project.Name = "Office move";
+            project.StartDate = new DateOnly(2027, 1, 4);
+            project.Currency = "USD";
+            configure?.Invoke(project);
+
+            var result = await services.GetRequiredService<IProjectService>().CreateAsync(project, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Value;
+        });
+
+    private Task<string> TaskAsync(PsaTenant tenant, string projectId)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var task = await services.GetRequiredService<ICatalogManager<ProjectTask>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            task.ProjectId = projectId;
+            task.Title = "Pack the server room";
+            task.DurationMinutes = 480;
+
+            var result = await services.GetRequiredService<IProjectTaskService>().CreateAsync(task, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Value.ItemId;
+        });
+
+    private Task<string> StageAsync(PsaTenant tenant, string name, bool selfService)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var stages = services.GetRequiredService<ITimeStageManager>();
+            var stage = await stages.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            stage.Name = name;
+            stage.SelfService = selfService;
+            await stages.CreateAsync(stage, TestContext.Current.CancellationToken);
+
+            return stage.ItemId;
+        });
+
+    private Task<IReadOnlyList<TimeEntry>> EntriesAsync(PsaTenant tenant, string taskId)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { Source = ProjectsConstants.TimeSource, SourceRefs = [ProjectTime.SourceRefOf(taskId)] }, TestContext.Current.CancellationToken));
+
+    private Task PolicyAsync(PsaTenant tenant, User approver)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            policy.Name = "ChangeOrders";
+            policy.Title = "Change orders";
+            policy.Type = ProjectsConstants.ApprovalTypes.ChangeOrder;
+            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Users, Value = approver.UserId }];
+            await policies.CreateAsync(policy, TestContext.Current.CancellationToken);
+        });
+
+    private async Task<ChangeOrder> SubmittedAsync(PsaTenant tenant, string projectId, string authorId)
+    {
+        var changeOrder = await _host.InTenantAsync(tenant, async services =>
+        {
+            var item = await services.GetRequiredService<ICatalogManager<ChangeOrder>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            item.ProjectId = projectId;
+            item.Title = "Extra cabling";
+            item.Category = ProjectCostCategory.Labor;
+            item.EffortDeltaMinutes = 120;
+            item.AmountDelta = 250m;
+            item.OwnerId = authorId;
+
+            var created = await services.GetRequiredService<IChangeOrderService>().CreateAsync(item, TestContext.Current.CancellationToken);
+
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+            return created.Value;
+        });
+
+        await SubmitAsync(tenant, changeOrder.ItemId);
+
+        return changeOrder;
+    }
+
+    private Task SubmitAsync(PsaTenant tenant, string changeOrderId)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var submitted = await services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, null, TestContext.Current.CancellationToken);
+
+            Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+        });
+
+    private Task<ProjectResult<ChangeOrder>> ApproveAsync(PsaTenant tenant, string changeOrderId)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "Workflow", null, TestContext.Current.CancellationToken));
+
+    private async Task<ApprovalRequest> PendingAsync(PsaTenant tenant, string changeOrderId)
+    {
+        var pending = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrderId, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.NotNull(pending);
+
+        return pending;
+    }
+
+    private Task<Project> FindProjectAsync(PsaTenant tenant, string projectId)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken));
+
+    private Task<ChangeOrder> FindChangeOrderAsync(PsaTenant tenant, string changeOrderId)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<ChangeOrderStore>().FindByIdAsync(changeOrderId, TestContext.Current.CancellationToken).AsTask());
+
+    // Gives each setting of a workflow task as it is written, without running Liquid.
+    private sealed class PlainExpressions : IWorkflowExpressionEvaluator
+    {
+        public Task<T> EvaluateAsync<T>(WorkflowExpression<T> expression, WorkflowExecutionContext workflowContext, TextEncoder encoder)
+            => Task.FromResult((T)(object)expression.Expression);
+    }
+}
