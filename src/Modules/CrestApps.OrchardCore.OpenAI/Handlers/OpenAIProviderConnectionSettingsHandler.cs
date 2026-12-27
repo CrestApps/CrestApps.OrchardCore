@@ -131,9 +131,9 @@ internal sealed class OpenAIProviderConnectionSettingsHandler : CatalogEntryHand
 
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
-            var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
-
-            metadata.ApiKey = protector.Protect(apiKey);
+            // A migration gives the key as it was stored, which is protected already. A recipe can't: its step leaves a
+            // protected key out.
+            metadata.ApiKey = _dataProtectionProvider.ProtectSettingOnce(AIConstants.ConnectionProtectorName, apiKey);
 
             // A key the recipe brings is the one to use, not the secret the connection referenced before.
             connection.SetSecretName(nameof(metadata.ApiKey), null);
