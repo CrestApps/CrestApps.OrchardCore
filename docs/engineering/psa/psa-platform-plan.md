@@ -33,7 +33,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 | M10 Orders as a conversion target for quotes | Built. An accepted estimate's product section becomes a draft order through Orders' own service (stock holds, webhooks and workflows run), linked back to the estimate. Recurring sections and free-text lines are refused with the reason. |
 | M16 (4) serial numbers with stock | Built in the same pull request: serial numbers move with stock transfers, shipments and work order parts, and come back with returns. A delivered device becomes the customer's asset, and an RMM tool that later syncs the same serial number updates that asset instead of adding a second one. |
 | D-20 and WP04-T07 two-factor sign-in | Changed: two-factor sign-in comes only from Orchard Core's role setting (`RoleLoginSettings`), and account admins are put in the Portal Administrator role, which the PSA recipe lists there. There is no per-account flag and no CrestApps two-factor handler. |
-| M03 (2) signed-in decisions | Built as planned, and now used: the approval types that move money (pay runs, purchase orders, expense reports, estimates, change orders, time) ask the approver to sign in before deciding from the e-mailed link. |
+| M03 (2) signed-in decisions | Built as planned, and now used by every registered approval type: those that move money (pay runs, purchase orders, expense reports, estimates, change orders, time), changes and knowledge articles ask the approver to sign in before deciding from the e-mailed link. A request of a kind nothing registers, such as a workflow's own, asks too. |
 
 **Naming.** Module identifiers follow the repository convention `CrestApps.OrchardCore.<Name>` with `<Name>.Abstractions` and `<Name>.Core` projects. The PSA product modules use `CrestApps.OrchardCore.Psa.*`.
 
@@ -953,7 +953,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M03 Approvals enhancement
 
-**A.** Approvals · Shared building block. **C–D.** (1) `Team` approver rule (members of a Teams team, optionally a minimum number) so a CAB is a team plus a policy; (2) decision by signed e-mail link (`SignedTokenService`, single use, expiry, requires the approver to be signed in for high-risk types \[Dec\]); (3) delegation (approver out of office → delegate for a date range); (4) policy simulation ("who would approve this?": given a type, amount and scope, show the policy and approvers that would apply, without creating a request). Status: built. The high-risk types that ask for sign-in are the ones that move money: pay runs, purchase orders, expense reports, estimates, change orders and time (their approval type sets `RequireSignedInDecision`). **I.** Existing built-in rules stay: requester cannot approve; nobody decides about themselves \[V-Repo\]. **O.** A two-stage CAB policy routes to the right members and records each vote. WP01.
+**A.** Approvals · Shared building block. **C–D.** (1) `Team` approver rule (members of a Teams team, optionally a minimum number) so a CAB is a team plus a policy; (2) decision by signed e-mail link (`SignedTokenService`, single use, expiry, requires the approver to be signed in for high-risk types \[Dec\]); (3) delegation (approver out of office → delegate for a date range); (4) policy simulation ("who would approve this?": given a type, amount and scope, show the policy and approvers that would apply, without creating a request). Status: built. The types that ask for sign-in are pay runs, purchase orders, expense reports, estimates, change orders, time, changes and knowledge articles (their approval type sets `RequireSignedInDecision`), and any kind no module registers. **I.** Existing built-in rules stay: requester cannot approve; nobody decides about themselves \[V-Repo\]. **O.** A two-stage CAB policy routes to the right members and records each vote. WP01.
 
 ### M04 Accounts and CRM enhancement
 
@@ -1279,6 +1279,7 @@ All other routes require authentication and a named permission.
 | Sign-in, password reset, e-mail code | Authentication | Rate limited, lockout, generic errors |
 | `estimates/view/{token}` | Accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
 | `invoices/view/{token}` | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
+| `approvals/decision/{token}` | Approve or reject a request from an e-mailed link | Signed token, expiry, used once, rate limited; the approver signs in unless the approval type a module registers allows the link alone \[V-Repo\] |
 | Ticket web form widget | Anonymous ticket submission where enabled | CAPTCHA, rate limit, unverified requester flag \[V-Repo\] |
 | `help` center and suggest API | Public knowledge articles only | Content Access Control filters \[V-Repo\] |
 | Provider webhook endpoints (mail push, RMM, payments) | Inbound events | Signature validation, durable inbox, replay protection \[V-Repo\] |
