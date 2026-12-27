@@ -1492,7 +1492,7 @@ flowchart LR
 | P7 | WP13 Billing review and expenses | Approve-and-post, expenses | M17, M14 | WP08, WP09 | W9; month-end golden fixture | — |
 | P7 | WP14 Accounting and portal v2 | Accounting sync; invoices, agreements and projects in the portal | M19 (accounting), M22 | WP13 | Invoice export and payment import once | Provider limits → leased queue with backoff |
 | P8 | WP15 Analytics, AI, RMM | Data sets, role dashboards, KPIs, AI use cases, RMM connector | M20, M23, M19 (RMM) | WP14, WP10, WP11 | KPI golden values; alert → ticket once | AI drift → evaluation baselines |
-| P9 | WP16 Enterprise readiness | Threat models, ASVS 5.0 L2 verification, penetration test, load and soak, DR drill, evidence exports, localization and accessibility audit, migration toolkit | All, M21 (toolkit) | WP15 | W1–W9 on a fresh tenant | Late findings → security checklist in every work package |
+| P9 | WP16 Enterprise readiness | Threat models, ASVS 5.0 L2 verification, penetration test, load and soak, DR drill, evidence exports, localization audit, accessibility audit (WCAG 2.2 AA), migration toolkit | All, M21 (toolkit) | WP15 | W1–W9 on a fresh tenant | Late findings → security checklist in every work package |
 
 **Parallel lanes.** WP01 and WP02; WP04, WP05 and WP06 after WP03; WP07 and WP08 after WP06; WP10, WP11 and WP12 once their needs are merged; integration connectors by a separate person once their sources exist.
 
@@ -1511,6 +1511,7 @@ flowchart LR
 | Architecture | All 36 tests in `tests/CrestApps.OrchardCore.Tests/Architecture` plus the PSA guards | Existing | End of each work package |
 | Contract | API DTOs and webhook payloads per version | Snapshot tests and Public API baselines | When a contract changes |
 | Security | SAST, dependency audit, secret scan; ASVS 5.0 checklist items per work package; DAST and penetration test in WP16 | CI | Continuous; WP16 |
+| Accessibility | WCAG 2.2 level AA (ISO/IEC 40500:2025) for every page the PSA adds | `PsaAccessibilityTests`, a scripted subset of the criteria, with the PSA Playwright suite. The rest is checked by hand: keyboard access, focus order, focus not obscured, dragging, reflow and zoom, status messages. **These manual checks are open**; [`accessibility.md`](accessibility.md) lists them | With the PSA Playwright suite; the manual checks before a release |
 | Performance | Budgets below on the reference data set | `tests/CrestApps.OrchardCore.Benchmarks` | End of WP06, WP08, WP09, WP10 and in WP16 |
 | AI evaluation | Triage accuracy, summary faithfulness, no out-of-scope data | Evaluation sets with recorded baselines | WP15 and after model changes |
 
@@ -1706,6 +1707,7 @@ The first column is the finding's number in that review. "Home" is the building 
 - [OWASP ASVS](https://github.com/OWASP/ASVS) (5.0.0, May 2025)
 - NIST SP 800-63B (Digital Identity Guidelines, authentication and lifecycle)
 - ITIL 4 change enablement and problem management practices; ITIL (Version 5), published in 2026, runs beside it
+- WCAG 2.2, level AA (ISO/IEC 40500:2025)
 - ASC 606 / IFRS 15 (revenue from contracts with customers), referenced for D-09
 - RFC 3834 (automatic responses to e-mail), RFC 5322 (message format and threading headers)
 - Critical path method and earned value management (EIA-748, revision E, February 2026) for project scheduling and reporting
