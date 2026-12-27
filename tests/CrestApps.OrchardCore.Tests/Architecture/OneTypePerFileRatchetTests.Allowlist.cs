@@ -125,6 +125,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/Markdown/IContentMarkdownRenderer.cs"] = 2, // from main's #1609 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Seo.Abstractions/StructuredDataConstants.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Signatures.Abstractions/SignaturesConstants.cs"] = 4, // from main's #1650 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.SiteResources.Abstractions/SiteResourcesConstants.cs"] = 2, // from main's #1322 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Skills.Abstractions/SkillsConstants.cs"] = 3, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Staff.Abstractions/Models/StaffCapability.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Staff.Abstractions/Models/StaffCapabilityDefinition.cs"] = 2,

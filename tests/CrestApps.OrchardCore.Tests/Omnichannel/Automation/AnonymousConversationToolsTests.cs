@@ -86,7 +86,7 @@ public sealed class AnonymousConversationToolsTests
         };
 
     [Theory]
-    [InlineData("src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs")]
+    [InlineData("src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.Tools.cs")]
     [InlineData("src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Tools.cs")]
     [InlineData("src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.Tools.cs")]
     public void TextMessagingAndCallReplies_OfferTheSameVisitorTools(string path)
@@ -101,7 +101,7 @@ public sealed class AnonymousConversationToolsTests
             ? "src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.Completion.cs"
             : path.Contains("AutomatedConversationHandler", StringComparison.Ordinal)
                 ? "src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Compose.cs"
-                : path;
+                : "src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs";
         var turnSource = File.ReadAllText(Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), turnPath));
 
         // A visitor scope, not the user setter: a scope opened around the turn would win over the setter.
