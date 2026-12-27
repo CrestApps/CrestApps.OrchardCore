@@ -7,10 +7,11 @@
       $(CrestAppsDescription)
 
       Core services for bank accounts: the YesSql store and index, the account rules (protected numbers, routing
-      checks, status moves), the United States routing number check and the observers' notifications. Direct Deposit
-      writes and reads its bank files with the ACH library (CrestApps.OrchardCore.Ach.Core).
+      checks, status moves), the United States and Canadian routing number checks and the observers' notifications.
+      Direct Deposit writes and reads its bank files with the ACH library (CrestApps.OrchardCore.Ach.Core) in the
+      United States and the EFT library (CrestApps.OrchardCore.Eft.Core) in Canada.
     </Description>
-    <PackageTags>$(PackageTags) Banking BankAccounts ACH Core</PackageTags>
+    <PackageTags>$(PackageTags) Banking BankAccounts ACH EFT Core</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,6 +37,7 @@
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.PaymentAuthorizations.Abstractions\CrestApps.OrchardCore.PaymentAuthorizations.Abstractions.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Ach.Core\CrestApps.OrchardCore.Ach.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Core\CrestApps.OrchardCore.Core.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Eft.Core\CrestApps.OrchardCore.Eft.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Pdf.Core\CrestApps.OrchardCore.Pdf.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.YesSql.Core\CrestApps.OrchardCore.YesSql.Core.csproj" />
   </ItemGroup>

@@ -64,11 +64,22 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = DisbursementsConstants.Features.DirectDeposit,
     Name = "Direct Deposit",
-    Description = "Sends disbursements to US dollar bank accounts by ACH: a bank file in the Nacha format, the bank's return and change files, payee accounts verified with test entries (prenotes), and the Read a disbursement batch file step for Data Pipelines so a pipeline delivers the files. Other countries' bank file formats come as further providers.",
+    Description = "Sends disbursements to US dollar bank accounts by ACH: a bank file in the Nacha format, the bank's return and change files, payee accounts verified with test entries (prenotes), and the Read a disbursement batch file step for Data Pipelines so a pipeline delivers the files.",
     Category = "Finance",
     Dependencies =
     [
         AchOriginationConstants.Features.AchOrigination,
+        DisbursementsConstants.Features.Disbursements,
+    ]
+)]
+
+[assembly: Feature(
+    Id = DisbursementsConstants.Features.EftDirectDeposit,
+    Name = "Direct Deposit (EFT, Canada)",
+    Description = "Sends disbursements to Canadian dollar bank accounts by EFT (electronic funds transfer): a bank file in the Payments Canada format (CPA Standard 005), originators with the values the bank gave the business, payroll and other transaction codes, and returned payments and refused files recorded by hand.",
+    Category = "Finance",
+    Dependencies =
+    [
         DisbursementsConstants.Features.Disbursements,
     ]
 )]

@@ -1,0 +1,11 @@
+@model EftOriginatorProfileViewModel
+
+<p class="hint">@T["A file over the limit is not made. Enter what your agreement with the bank allows, and leave it empty for none."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxFileCredits">
+    <label asp-for="MaxFileCredits" class="ocat-label">@T["Most to send in a file"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxFileCredits" class="form-control" type="number" step="0.01" min="0.01" autocomplete="off" />
+        <span asp-validation-for="MaxFileCredits" class="text-danger"></span>
+        <span class="hint">@T["In Canadian dollars, such as 50000.00."]</span>
+    </div>
+</div>

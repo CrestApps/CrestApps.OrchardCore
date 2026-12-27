@@ -101,9 +101,12 @@ Here is how the slips are prepared:
 
 <YouTube video="payroll-canada" title="Video of the T4 and RL-1 slips" start={454} end={522} />
 
+## Pay by direct deposit
+
+Turn on **Direct Deposit (EFT, Canada)** and set up the file your bank accepts: see [EFT files (Canada)](./eft-files.md). Deposits of an approved pay run are then listed under **Banking** → **Disbursements**, ready to send.
+
 ## Not covered yet
 
 - The Record of Employment (ROE) is not prepared.
-- Direct deposit pays US dollar ACH files only: pay Canadian employees by check until a Canadian (CPA Standard 005) provider exists.
 - The commission (variable pay) methods of the T4127 and the TP-1015.F are not used: commissions are taxed as regular pay or as a bonus.
 - Quebec employer contributions to the labour standards and the workforce skills development fund are not worked out.

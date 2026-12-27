@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
+using CrestApps.OrchardCore.Banking.EftOrigination;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -213,6 +214,12 @@ public sealed class DisbursementBatchesController : Controller
             }
         }
 
+        // The Canadian file holds full account numbers too.
+        if (batch.Provider == DisbursementsConstants.Providers.Cpa005 && !await _authorizationService.AuthorizeAsync(User, EftOriginationPermissions.DownloadEftFiles))
+        {
+            return Forbid();
+        }
+
         if (await _files.ReadAsync(batch.ItemId, HttpContext.RequestAborted) is not { } file)
         {
             return NotFound();
@@ -278,6 +285,35 @@ public sealed class DisbursementBatchesController : Controller
         else
         {
             await _notifier.ErrorAsync(H["Only an open batch can be cancelled."]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Only for a provider whose bank answers outside the site: the others record a refused file from the bank's own answer.
+    [HttpPost]
+    [Admin("banking/disbursement-batches/reject/{id}", "DisbursementBatchesReject")]
+    public async Task<IActionResult> Reject(string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } batch)
+        {
+            return NotFound();
+        }
+
+        var byHand = _disbursementService.Providers.Any(provider => provider.Name == batch.Provider && provider.RecordsReturnsByHand);
+
+        if (byHand && await _disbursementService.RejectBatchAsync(batch, S["The bank refused the file."], HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The batch is recorded as refused by the bank. None of its disbursements are paid."]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["This batch can't be recorded as refused by the bank here."]);
         }
 
         return RedirectToAction(nameof(Index));

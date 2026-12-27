@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 public static class PayStatementSources
 {
     /// <summary>The source kind: a pay statement, scoped by its employer.</summary>
-    public const string Kind = "PayStatement";
+    public const string Kind = DisbursementsConstants.PayStatementSourceKind;
 }
 
 /// <summary>

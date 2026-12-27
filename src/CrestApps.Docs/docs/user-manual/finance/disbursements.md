@@ -12,7 +12,7 @@ Disbursements are the payments the business sends out: pay deposits, vendor paym
 | --- | --- |
 | **Menu** | **Banking** → **Disbursements**, **Banking** → **Disbursement batches** |
 | **Permission** | View disbursements; Manage disbursements |
-| **Feature** | Disbursements (Banking module); Direct Deposit for ACH bank files to US dollar accounts |
+| **Feature** | Disbursements (Banking module); Direct Deposit for ACH bank files to US dollar accounts; Direct Deposit (EFT, Canada) for bank files to Canadian dollar accounts |
 
 <AskYourAdmin />
 
@@ -20,7 +20,7 @@ Disbursements are the payments the business sends out: pay deposits, vendor paym
 
 ## Set up bank files
 
-Add an ACH originator for the business's account payments leave from, with what your bank gave you: see [ACH files and returns](./ach-files.md#add-an-ach-originator).
+Add an ACH originator for the business's account payments leave from, with what your bank gave you: see [ACH files and returns](./ach-files.md#add-an-ach-originator). In Canada, add an EFT originator: see [EFT files (Canada)](./eft-files.md), which also says how to send the file and what to do when the bank returns a payment.
 
 ## Record a payment
 

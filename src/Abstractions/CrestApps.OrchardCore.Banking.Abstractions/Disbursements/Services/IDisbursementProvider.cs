@@ -29,6 +29,12 @@ public interface IDisbursementProvider
     string Method { get; }
 
     /// <summary>
+    /// Gets a value indicating whether a person records the disbursements the bank returned and the batches it refused,
+    /// because no file or notice tells the provider.
+    /// </summary>
+    bool RecordsReturnsByHand => false;
+
+    /// <summary>
     /// Sends a batch.
     /// </summary>
     /// <param name="batch">The batch.</param>

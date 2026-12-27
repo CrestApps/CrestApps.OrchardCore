@@ -160,7 +160,8 @@ Since 2026-11-15 (section 13 "Banking in one module"), one module holds everythi
 | Bank Accounts | `CrestApps.OrchardCore.Banking` | This section |
 | Checks | `CrestApps.OrchardCore.Banking.Checks` | 4.3 |
 | Disbursements | `CrestApps.OrchardCore.Banking.Disbursements` | 4.4, with the paid-outside provider, and the printed check provider when Checks is on |
-| Direct Deposit | `CrestApps.OrchardCore.Banking.DirectDeposit` | 4.4's bank file (Nacha) provider for US dollar accounts, return and change files, prenotes, the Read a disbursement batch file step; other countries' formats (Canada's CPA 005) come as further providers |
+| Direct Deposit | `CrestApps.OrchardCore.Banking.DirectDeposit` | 4.4's bank file (Nacha) provider for US dollar accounts, return and change files, prenotes, the Read a disbursement batch file step; other countries' formats come as further providers |
+| Direct Deposit (EFT, Canada) | `CrestApps.OrchardCore.Banking.EftDirectDeposit` | 4.4's bank file (CPA Standard 005) provider for Canadian dollar accounts; returns are recorded by hand |
 
 Bank Accounts keeps one record for a bank account, for the business's own accounts and for the accounts of people it pays.
 

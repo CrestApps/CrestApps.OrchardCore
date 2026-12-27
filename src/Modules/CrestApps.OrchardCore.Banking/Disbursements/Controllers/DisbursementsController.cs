@@ -119,8 +119,8 @@ public sealed class DisbursementsController : Controller
         filter.MethodOptions =
         [
             new SelectListItem(S["All methods"], string.Empty),
-            // Several providers can send one method, such as a bank file and Plaid Transfer both sending ACH: one entry each.
-            .. _disbursementService.Providers.GroupBy(provider => provider.Method).Select(group => new SelectListItem(group.Count() > 1 && group.Key == DisbursementsConstants.Methods.Ach ? S["ACH"] : group.First().DisplayName, group.Key, group.Key == filter.Method)),
+            // Several providers can send one method, such as an ACH file, an EFT file and Plaid Transfer: one entry each.
+            .. _disbursementService.Providers.GroupBy(provider => provider.Method).Select(group => new SelectListItem(group.Count() > 1 && group.Key == DisbursementsConstants.Methods.Ach ? S["Bank transfer"] : group.First().DisplayName, group.Key, group.Key == filter.Method)),
         ];
         filter.Options.BulkActions = filter.CanManage
             ? _disbursementService.Providers.Select(provider => new SelectListItem(S["Batch to send by {0}", provider.DisplayName], provider.Name)).ToList()
@@ -183,11 +183,16 @@ public sealed class DisbursementsController : Controller
         {
             // No date chosen: the payments' own, such as a pay run's pay date, so nobody is paid early. A batch arrives
             // on one day: of payments due on different days, the last of them, never before the next day money can move,
-            // which for the bank network (ACH) is a day banks are open.
+            // which for the bank network (ACH) is a day banks are open. Its calendar is the American one, so a Canadian
+            // file takes the next weekday.
             var today = await GetLocalTodayAsync();
-            var next = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == filter?.Options?.BulkAction)?.Method == DisbursementsConstants.Methods.Ach
-                ? _calendar.NextBusinessDay(today)
-                : today.AddDays(1);
+            var chosen = _disbursementService.Providers.FirstOrDefault(provider => provider.Name == filter?.Options?.BulkAction);
+            var next = chosen switch
+            {
+                { Name: DisbursementsConstants.Providers.Cpa005 } => NextWeekday(today),
+                { Method: DisbursementsConstants.Methods.Ach } => _calendar.NextBusinessDay(today),
+                _ => today.AddDays(1),
+            };
             var dates = disbursements.Select(disbursement => disbursement.EffectiveDate).OfType<DateOnly>().Distinct().ToList();
 
             effectiveDate = dates.Count == 0 || dates.Max() < next ? next : dates.Max();
@@ -301,6 +306,40 @@ public sealed class DisbursementsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Only for a provider whose bank answers outside the site: the others record a return from the bank's own answer.
+    [HttpPost]
+    [Admin("banking/disbursements/return/{id}", "DisbursementsReturn")]
+    public async Task<IActionResult> MarkReturned(string id, string reason)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, DisbursementsPermissions.ManageDisbursements))
+        {
+            return Forbid();
+        }
+
+        if (await FindManagedAsync(id) is not { } disbursement)
+        {
+            return NotFound();
+        }
+
+        var byHand = _disbursementService.Providers.Any(provider => provider.Name == disbursement.Provider && provider.RecordsReturnsByHand);
+
+        if (byHand && await _disbursementService.MarkClosedAsync(
+            disbursement,
+            DisbursementStatus.Returned,
+            null,
+            string.IsNullOrWhiteSpace(reason) ? S["The bank returned the payment."] : reason.Trim(),
+            HttpContext.RequestAborted))
+        {
+            await _notifier.SuccessAsync(H["The disbursement to {0} is recorded as returned.", disbursement.PayeeName]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["The disbursement to {0} can't be recorded as returned here.", disbursement.PayeeName]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task<Disbursement> FindManagedAsync(string id)
     {
         if (string.IsNullOrEmpty(id) || await _manager.FindByIdAsync(id) is not { } disbursement)
@@ -313,6 +352,17 @@ public sealed class DisbursementsController : Controller
 
     private async Task<DateOnly> GetLocalTodayAsync()
         => DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+    private static DateOnly NextWeekday(DateOnly day)
+    {
+        do
+        {
+            day = day.AddDays(1);
+        }
+        while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+
+        return day;
+    }
 
     private List<SelectListItem> StatusOptions(string selected)
         =>

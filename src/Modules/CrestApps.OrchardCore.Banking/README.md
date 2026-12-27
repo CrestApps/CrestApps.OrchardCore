@@ -1,6 +1,6 @@
 # Banking
 
-Everything about banking in one module: bank accounts, printed checks, money sent out (disbursements), ACH bank files with their returns, and direct deposit, as five features.
+Everything about banking in one module: bank accounts, printed checks, money sent out (disbursements), ACH bank files with their returns, and direct deposit in the United States and Canada, as features of their own.
 
 ## Features
 
@@ -11,6 +11,7 @@ Everything about banking in one module: bank accounts, printed checks, money sen
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit (ACH, US dollar accounts) | Disbursements, ACH Origination |
+| `CrestApps.OrchardCore.Banking.EftDirectDeposit` | Direct Deposit (EFT, Canadian dollar accounts) | Disbursements |
 
 Projects: `CrestApps.OrchardCore.Banking.Abstractions`, `CrestApps.OrchardCore.Banking.Core` and `CrestApps.OrchardCore.Banking`, with the namespaces `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements`, `.AchOrigination` and `.DirectDeposit`.
 
@@ -105,6 +106,13 @@ What any module needs to send or collect US dollars by ACH bank file.
 - The **ACH return rates** report; the workflow events ACH File Transmitted, ACH Return Received and ACH Notice of Change Received and the Apply ACH Returns task; the `AchOriginatorProfiles` recipe step and its deployment step.
 
 See the [ACH Origination documentation](https://orchardcore.crestapps.com/docs/modules/ach-origination).
+
+## Direct Deposit (EFT, Canada)
+
+Sends disbursements in Canadian dollars by a bank file in the Payments Canada format (CPA Standard 005), with EFT originators for what the bank gave the business. Returned payments and refused files are recorded by hand. Send the bank a test file before the first real one.
+
+- Technical: `src/CrestApps.Docs/docs/modules/eft.md`
+- User manual: `src/CrestApps.Docs/docs/user-manual/finance/eft-files.md`
 
 ## Disbursements and Direct Deposit
 

@@ -24,6 +24,18 @@ public sealed class DirectDepositStartup : StartupBase
 }
 
 /// <summary>
+/// With Banking's Canadian direct deposit on, deposit rows of net pay become EFT disbursements.
+/// </summary>
+[Feature(PayrollConstants.Features.Payroll)]
+[RequireFeatures(DisbursementsConstants.Features.EftDirectDeposit)]
+public sealed class EftDirectDepositStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPayrollDirectDepositCore();
+}
+
+/// <summary>
 /// With Banking's Checks on, check rows of net pay become printed checks with the statement as their voucher.
 /// </summary>
 [Feature(PayrollConstants.Features.Payroll)]
@@ -51,6 +63,18 @@ public sealed class DirectDepositNotificationsStartup : StartupBase
             type => type.Description = LocalizationSource.Create<DirectDepositNotificationsStartup>("When the bank returns a deposit of your pay."));
         services.AddDisbursementObserver<DepositReturnedNotificationObserver>();
     }
+}
+
+/// <summary>
+/// Tells a person that the bank returned a Canadian deposit of their pay.
+/// </summary>
+[Feature(PayrollConstants.Features.Payroll)]
+[RequireFeatures(DisbursementsConstants.Features.EftDirectDeposit, OrchardCoreFeatureIds.Notifications)]
+public sealed class EftDirectDepositNotificationsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => new DirectDepositNotificationsStartup().ConfigureServices(services);
 }
 
 /// <summary>

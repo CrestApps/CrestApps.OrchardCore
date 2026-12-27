@@ -37,9 +37,15 @@ public static class DisbursementsConstants
 
         /// <summary>
         /// Direct Deposit: the bank file (Nacha) provider for US dollar accounts, with ACH files, prenotes, returns and
-        /// change notices. Other countries' bank file formats come as further providers of this feature.
+        /// change notices.
         /// </summary>
         public const string DirectDeposit = "CrestApps.OrchardCore.Banking.DirectDeposit";
+
+        /// <summary>
+        /// Direct Deposit (EFT, Canada): the bank file (CPA Standard 005) provider for Canadian accounts, with EFT
+        /// originators and returns recorded by hand.
+        /// </summary>
+        public const string EftDirectDeposit = "CrestApps.OrchardCore.Banking.EftDirectDeposit";
     }
 
     /// <summary>
@@ -48,7 +54,7 @@ public static class DisbursementsConstants
     public static class Methods
     {
         /// <summary>
-        /// An ACH credit through a bank file.
+        /// A bank transfer through a bank file: an ACH credit in the United States, an EFT credit in Canada.
         /// </summary>
         public const string Ach = "Ach";
 
@@ -79,6 +85,11 @@ public static class DisbursementsConstants
         public const string Nacha = "Nacha";
 
         /// <summary>
+        /// The Canadian bank file (CPA Standard 005) provider.
+        /// </summary>
+        public const string Cpa005 = "Cpa005";
+
+        /// <summary>
         /// The check provider.
         /// </summary>
         public const string Check = "Check";
@@ -88,6 +99,12 @@ public static class DisbursementsConstants
         /// </summary>
         public const string Manual = "Manual";
     }
+
+    /// <summary>
+    /// The source kind of the disbursements and checks that pay pay statements. A Canadian bank file gives them the
+    /// payroll transaction code.
+    /// </summary>
+    public const string PayStatementSourceKind = "PayStatement";
 
     /// <summary>
     /// The source kind of the zero-amount test entries that verify bank accounts.

@@ -12,7 +12,7 @@
     <div class="ocat-end">
         <input asp-for="Country" class="form-control" maxlength="2" />
         <span asp-validation-for="Country" class="text-danger"></span>
-        <span class="hint">@T["The bank's two-letter country code, such as US. It decides how the routing number is checked."]</span>
+        <span class="hint">@T["The bank's two-letter country code, such as US or CA. It decides how the routing number is checked."]</span>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="Currency">
@@ -28,7 +28,7 @@
         <input type="hidden" asp-for="ShownRoutingNumber" />
         <input asp-for="RoutingNumber" class="form-control" maxlength="40" inputmode="numeric" />
         <span asp-validation-for="RoutingNumber" class="text-danger"></span>
-        <span class="hint">@T["The bank's number, printed at the bottom left of a check. In the United States it has nine digits."]</span>
+        <span class="hint">@T["The bank's number, printed at the bottom left of a check. In the United States it has nine digits. In Canada, enter the five-digit transit number, then the three-digit institution number."]</span>
         @if (!Model.IsOwnAccount)
         {
             <span class="hint">@T["A payee's account needs both numbers. One of the business's own accounts can be saved without them until something needs them: printing the check line on blank stock, a bank file or a disbursement."]</span>

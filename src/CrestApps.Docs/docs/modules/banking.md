@@ -1,12 +1,13 @@
 ---
 sidebar_label: Banking
 title: Banking
-description: "Bank accounts, check printing and the check register, batched disbursements, ACH bank files with their returns, and direct deposit, in one module."
+description: "Bank accounts, check printing and the check register, batched disbursements, ACH bank files with their returns, and direct deposit in the United States and Canada, in one module."
 user_manual:
   - user-manual/finance/bank-accounts
   - user-manual/finance/checks
   - user-manual/finance/disbursements
   - user-manual/finance/ach-files
+  - user-manual/finance/eft-files
 ---
 
 The **Banking** module (`CrestApps.OrchardCore.Banking`) is everything about banking: the bank accounts money is paid from and to, printed checks, the money the business sends out, and direct deposit by bank file. Modules that pay people or businesses (Payroll, Marketplace) build on its features instead of keeping their own account numbers, checks or payouts.
@@ -18,10 +19,11 @@ The **Banking** module (`CrestApps.OrchardCore.Banking`) is everything about ban
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.AchOrigination` | [ACH Origination](./ach-origination.md) | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit | Disbursements, ACH Origination |
+| `CrestApps.OrchardCore.Banking.EftDirectDeposit` | [Direct Deposit (EFT, Canada)](./eft.md) | Disbursements |
 
-All five are in the Finance category and under the **Banking** admin menu. Projects: `CrestApps.OrchardCore.Banking.Abstractions` (models and contracts), `CrestApps.OrchardCore.Banking.Core` (stores, rules, the United States routing check and check line, English amounts in words, the PDF printer on [`CrestApps.OrchardCore.Pdf.Core`](./reports.md), the manual and check providers, the bank file provider, the prenote verifier, the encrypted file stores) and `CrestApps.OrchardCore.Banking` (the module). Direct Deposit writes and reads its bank files with the [ACH library](./ach.md) (`CrestApps.OrchardCore.Ach.Abstractions` and `.Core`), which Banking.Core references and registers. The namespaces are `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements`, `.AchOrigination` and `.DirectDeposit`.
+All six are in the Finance category and under the **Banking** admin menu. Projects: `CrestApps.OrchardCore.Banking.Abstractions` (models and contracts), `CrestApps.OrchardCore.Banking.Core` (stores, rules, the United States routing check and check line, English amounts in words, the PDF printer on [`CrestApps.OrchardCore.Pdf.Core`](./reports.md), the manual and check providers, the bank file provider, the prenote verifier, the encrypted file stores) and `CrestApps.OrchardCore.Banking` (the module). Direct Deposit writes and reads its bank files with the [ACH library](./ach.md) (`CrestApps.OrchardCore.Ach.Abstractions` and `.Core`), which Banking.Core references and registers. The namespaces are `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements`, `.AchOrigination` and `.DirectDeposit`.
 
-Direct Deposit writes ACH files for US dollar accounts. Other countries' bank file formats, such as Canada's CPA Standard 005, are further providers of the same feature (not built yet).
+Direct Deposit writes ACH files for US dollar accounts, and [Direct Deposit (EFT, Canada)](./eft.md) writes CPA Standard 005 files for Canadian dollar accounts. Another country's bank file format is a further `IDisbursementProvider`.
 
 ## Bank Accounts
 
@@ -86,7 +88,7 @@ The service checks no permission; the caller does. `IBankAccountManager` (a cata
 
 | Contract | Register with | Use |
 | --- | --- | --- |
-| `IBankRoutingValidator` | `AddBankRoutingValidator<T>()` | The routing and account number checks of one country. The United States check (nine-digit ABA number with its 3-7-1 check digit, account numbers of up to 17 letters and digits) is built in. A country without one gets letters and digits, up to 34 characters. |
+| `IBankRoutingValidator` | `AddBankRoutingValidator<T>()` | The routing and account number checks of one country. The United States check (nine-digit ABA number with its 3-7-1 check digit, account numbers of up to 17 letters and digits) and the [Canadian one](./eft.md#canadian-bank-accounts) (transit and institution number, account numbers of 5 to 12 digits) are built in. A country without one gets letters and digits, up to 34 characters. |
 | `IBankAccountVerifier` | `AddBankAccountVerifier<T>()` | A way to check an account, such as a zero-amount test entry. The account page offers one **Check with** button per verifier. |
 | `IBankAccountLinkProvider` | `AddBankAccountLinkProvider<T>()` | A way for a person to link their bank in the browser so the account is saved with the bank's own numbers, usually verified at once. [Plaid](plaid.md) is the first. See [Linking a bank](#linking-a-bank). |
 | `IBankAccountObserver` | `AddBankAccountObserver<T>()` | Told after each save (`Created`, `Updated`, `NumberChanged`, `StatusChanged`, `Deleted`) and after each reveal (`NumberRevealed`), with who did it and why. It never receives the number in clear text. Payroll uses it to send a security notice when a pay account changes. |
@@ -384,10 +386,11 @@ The service checks no permission; the caller does. Observers (`IDisbursementObse
 | Provider | Feature | Does |
 | --- | --- | --- |
 | **Bank file (ACH)** (`Nacha`, method `Ach`) | Direct Deposit | Makes the file with [ACH Origination](./ach-origination.md#making-a-file)'s `IAchFileService`, which records it and refuses to make it twice: a PPD batch for people and a CCD batch for businesses, prenotes (codes 23 and 33, no amount), an optional offset debit per batch, entry hashes, totals, trace numbers (originating bank and a sequence, one number of the series for every entry and every offset entry), and lines of nines to fill the block of ten. The file id modifier letters the files of the business's day (A, B...). United States dollars only. Each account number is read once per file, as a Banking reveal the Audit Trail records. |
+| **Bank file (EFT, Canada)** (`Cpa005`, method `Ach`) | Direct Deposit (EFT, Canada) | Makes a file in the Payments Canada format (CPA Standard 005) from an EFT originator: pay as payroll and other payments with the originator's transaction code, numbered files, and a reference per payment. Canadian dollars only. Returned payments and refused files are recorded by hand. See [EFT (Canada)](./eft.md). |
 | **Printed check** (`Check`) | Disbursements, when Checks is on | Issues one check per disbursement for the same record and access scope, dated the effective date. A cleared check settles the disbursement, a voided or stopped one cancels it, and a reissue moves it onto the new check. |
 | **Paid outside the system** (`Manual`) | Disbursements | Releasing records the payments as settled. |
 
-A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`, and the optional `CheckBatchAsync` and `CheckSettleAsync`, which say why a batch can't be made or recorded as paid, and `ListHeldAsync`, which names the disbursements to leave as they are). `CheckSettleAsync` gives a `DisbursementSettleCheck`, which also says when the batch was sent and which lock guards what the bank answers about it.
+A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`, and the optional `CheckBatchAsync` and `CheckSettleAsync`, which say why a batch can't be made or recorded as paid, `ListHeldAsync`, which names the disbursements to leave as they are, and `RecordsReturnsByHand`, which offers **The bank returned it** and **The bank refused the file** when the bank's answer does not come back into the site). `CheckSettleAsync` gives a `DisbursementSettleCheck`, which also says when the batch was sent and which lock guards what the bank answers about it.
 
 What the bank gave to send the files (immediate origin and destination, company name and identification, entry description, offset) is an ACH originator of the business's bank account: **Banking** → **ACH originators**. Settings kept on the account by an earlier version [move there by themselves](./ach-origination.md#upgrading-from-bank-file-settings).
 
@@ -407,9 +410,10 @@ Like Checks, Disbursements applies the shared source access seam (`ISourceAccess
 
 | Permission | Allows |
 | --- | --- |
-| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement batches** (release, mark paid, cancel). Without an arrival date, a batch arrives on its payments' own date, never before tomorrow, or before the next banking day when it is sent by ACH. Security critical. |
+| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement batches** (release, mark paid, cancel). Without an arrival date, a batch arrives on its payments' own date, never before tomorrow, or before the next banking day when it is sent by ACH, or the next weekday when it is sent by EFT. Security critical. |
 | `ManageAchReturns` | Also needed to import a return file from the batches. |
 | `DownloadAchFiles` | Also needed to download a batch's bank file. See the [permissions of ACH Origination](./ach-origination.md#permissions). |
+| `DownloadEftFiles` | Also needed to download a batch's Canadian bank file. See [EFT (Canada)](./eft.md#permissions). |
 | `ViewDisbursements` | **Banking** → **Disbursements**, filtered by method and status and searched by payee or trace number. |
 
 A bank file is downloaded by a post with the antiforgery token, never by a link, because the download is recorded and keeps the site from sending the file. It is sent with `Cache-Control: no-store`. A bank account money was sent from or to can't be deleted (`DisbursementBankAccountUsage`), nor can one an ACH originator sends files from.
