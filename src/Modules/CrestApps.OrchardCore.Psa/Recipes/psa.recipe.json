@@ -549,7 +549,7 @@
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewAccountAgreements", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Resource Manager",

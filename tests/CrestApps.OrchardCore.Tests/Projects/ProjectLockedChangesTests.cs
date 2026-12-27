@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Projects;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Projects.ResourcePlanning;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
 using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -337,6 +339,7 @@ public sealed class ProjectLockedChangesTests
             authorization.Object,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = ProjectsKit.User("pm", ProjectsPermissions.ViewProjectFinancials) } },
             Array.Empty<IProductCurrencyProvider>(),
+            new ProjectReferenceCheck(Mock.Of<IRecordDirectory>(), Mock.Of<IContentManager>(), Mock.Of<IAccountContentTypeProvider>(), RecipeRoundTrip.Localizer<ProjectReferenceCheck>()),
             RecipeRoundTrip.Localizer<ProjectDisplayDriver>());
     }
 

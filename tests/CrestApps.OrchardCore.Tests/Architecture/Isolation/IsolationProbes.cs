@@ -47,6 +47,7 @@ internal static class IsolationProbes
         yield return new AllocationsDataSetProbe();
         yield return new PortalAgreementsProbe();
         yield return new PortalProjectsProbe();
+        yield return new ProjectAgreementReferenceProbe();
 
         // WP15-T04 (PSA lane wp15a): the AI suggestion tools.
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketTriageKind.KindName);

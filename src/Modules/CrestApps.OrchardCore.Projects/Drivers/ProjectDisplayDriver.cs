@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
 
@@ -33,6 +34,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IProductCurrencyProvider _currencies;
+    private readonly ProjectReferenceCheck _references;
 
     internal readonly IStringLocalizer S;
 
@@ -43,6 +45,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IEnumerable<IProductCurrencyProvider> currencies,
+        ProjectReferenceCheck references,
         IStringLocalizer<ProjectDisplayDriver> stringLocalizer)
     {
         _types = types;
@@ -53,6 +56,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
 
         // The managed currencies come from Products, when it is on.
         _currencies = currencies.LastOrDefault();
+        _references = references;
         S = stringLocalizer;
     }
 
@@ -156,10 +160,9 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
         project.Name = general.Name;
         project.Description = string.IsNullOrWhiteSpace(general.Description) ? null : general.Description.Trim();
         project.TypeId = string.IsNullOrEmpty(general.TypeId) ? null : general.TypeId;
-        project.AccountId = string.IsNullOrEmpty(general.AccountId) ? null : general.AccountId;
+        await SetReferencesAsync(project, general, context);
         project.BillingMethod = general.BillingMethod;
         project.Currency = general.Currency;
-        project.AgreementId = string.IsNullOrWhiteSpace(general.AgreementId) ? null : general.AgreementId.Trim();
         project.Health = general.Health;
         project.HealthComment = string.IsNullOrWhiteSpace(general.HealthComment) ? null : general.HealthComment.Trim();
 
@@ -208,6 +211,33 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
             })];
 
         return Edit(project, context);
+    }
+
+    // An account or agreement the user may not view is refused on its field and never set, so the form that comes back
+    // can't show its name.
+    private async Task SetReferencesAsync(Project project, ProjectViewModel model, UpdateEditorContext context)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accountId = string.IsNullOrWhiteSpace(model.AccountId) ? null : model.AccountId.Trim();
+        var agreementId = string.IsNullOrWhiteSpace(model.AgreementId) ? null : model.AgreementId.Trim();
+
+        if (await _references.CheckAccountAsync(user, project.AccountId, accountId) is { } accountError)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AccountId), accountError);
+        }
+        else
+        {
+            project.AccountId = accountId;
+        }
+
+        if (await _references.CheckAgreementAsync(user, project.AgreementId, agreementId) is { } agreementError)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AgreementId), agreementError);
+        }
+        else
+        {
+            project.AgreementId = agreementId;
+        }
     }
 
     // The budget is money: only people who may see projects' money edit it.
