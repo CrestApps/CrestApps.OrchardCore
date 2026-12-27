@@ -144,6 +144,7 @@ Prevalence: **3/3** all three leading products document it · **2/3** two do · 
 | Dashboards and reports | 3/3 | — |
 | REST API and webhooks | 3/3 | — |
 | Documented per-customer data separation | 1/3 | — |
+| Co-managed IT (the customer's own IT staff work their account's tickets as restricted agents) | 1/3 | Not covered by this plan (section 27) |
 
 ### 3.1 Common, distinctive and missing
 
@@ -152,7 +153,7 @@ Prevalence: **3/3** all three leading products document it · **2/3** two do · 
 
 ### 3.2 Industry-standard capability set
 
-A complete PSA provides the 32 capabilities in the table plus three platform qualities: permissions by queue and customer, an audit trail of every change that affects money, and an API covering every entity. Section 21 traces these 35 items, split finer and extended with the brief's workforce, finance and platform items, as 55 rows.
+A complete PSA provides the 33 capabilities in the table plus three platform qualities: permissions by queue and customer, an audit trail of every change that affects money, and an API covering every entity. Section 21 traces 35 of these 36 items (all but co-managed IT, which section 27 lists), split finer and extended with the brief's workforce, finance and platform items, as 55 rows.
 
 ## 4. Orchard Core Architecture Assessment
 
@@ -1381,7 +1382,7 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 
 ## 21. Feature-to-Module Traceability Matrix
 
-**55 capabilities are traced: 17 are reused as they are, 25 are reused with an enhancement or extraction, 8 need a new building block, 2 are PSA-specific and 3 are optional future work; none is dropped.** \[Dec\]
+**55 capabilities are traced: 17 are reused as they are, 25 are reused with an enhancement or extraction, 8 need a new building block, 2 are PSA-specific and 3 are optional future work; none of the 55 is dropped. Co-managed IT is not among them: it is in section 27.** \[Dec\]
 
 Key — Prevalence: how many of the three leading products document the capability (section 3); "brief" = required by the project brief. Importance: **C** critical, **H** high, **M** medium. Priority = roadmap phase (section 22). OC = Orchard Core support. Acceptance = the module's criterion O in section 12 (or the workflow ID).
 
@@ -1443,7 +1444,7 @@ Key — Prevalence: how many of the three leading products document the capabili
 | T54 | Data import and export | 3/3 | Migration and onboarding | H | Recipes, deployment | ContentTransfer, recipe steps | Importers for new records | Each block | Psa | Reuse as-is | all | — | Section 18 |
 | T55 | Native mobile apps | 3/3 | Work on the move | M | — | Responsive admin, Technician Mobile, Workforce portal (installable) | Native apps later | — | — | Optional future enhancement | 9+ | APIs | — |
 
-**Intentional exclusions \[Dec\].** None of the competitive capabilities is excluded. Deferred items (T20, T25, T55) are deferred because they depend on an accounting decision (T20), are vendor-specific (T25), or are served first by responsive and installable web apps (T55).
+**Intentional exclusions \[Dec\].** None of the 55 capabilities is excluded. What the review of the plan added is in section 27. Deferred items (T20, T25, T55) are deferred because they depend on an accounting decision (T20), are vendor-specific (T25), or are served first by responsive and installable web apps (T55).
 
 ## 22. Implementation Roadmap
 
