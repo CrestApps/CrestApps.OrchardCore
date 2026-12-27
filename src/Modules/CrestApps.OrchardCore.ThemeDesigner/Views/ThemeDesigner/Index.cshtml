@@ -15,7 +15,8 @@
             <div class="col">
                 @if (hasChanges)
                 {
-                    <span>@T["{0} unpublished changes, started {1}.", draft.ChangeCount, await DisplayAsync(await New.Timespan(Utc: draft.CreatedUtc))]</span>
+                    Microsoft.AspNetCore.Html.IHtmlContent started = await DisplayAsync(await New.Timespan(Utc: draft.CreatedUtc));
+                    <span>@T.Plural(draft.ChangeCount, "1 unpublished change, started {1}.", "{0} unpublished changes, started {1}.", started)</span>
                     @if (draft.Preview)
                     {
                         <span class="badge text-bg-info ms-1">@T["You see it while you browse"]</span>

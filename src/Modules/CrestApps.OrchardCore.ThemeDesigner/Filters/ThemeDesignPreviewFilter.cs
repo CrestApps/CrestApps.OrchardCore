@@ -60,7 +60,7 @@ internal sealed class ThemeDesignPreviewFilter : IAsyncResultFilter
 
             var html = $"""
                 <div role="status" data-theme-draft-bar style="position:fixed;left:1rem;bottom:1rem;z-index:2147483000;display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;border-radius:.5rem;background:#1f2937;color:#f9fafb;font:500 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);">
-                    <span>{Encode(S["Previewing your theme draft ({0} changes)", draft.ChangeCount])}</span>
+                    <span>{Encode(S.Plural(draft.ChangeCount, "Previewing your theme draft (1 change)", "Previewing your theme draft ({0} changes)"))}</span>
                     <a href="{Encode(reviewUrl)}" style="color:#93c5fd;text-decoration:underline;">{Encode(S["Review"])}</a>
                     <form method="post" action="{Encode(previewUrl)}" style="margin:0;">
                         <input type="hidden" name="{Encode(token.FormFieldName)}" value="{Encode(token.RequestToken)}" />
