@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
@@ -18,12 +20,14 @@ namespace CrestApps.OrchardCore.Projects.ChangeOrders;
 /// <summary>
 /// The <c>ChangeOrder</c> approval type: who sees a request is who sees its project; approving the last stage approves
 /// the change order and adds its budget line, rejecting it rejects the change order. The decision's hooks run in the
-/// decision's unit of work, so the change order moves after it is saved, in its own. Who wrote the change order never
-/// decides it, whatever the policy allows.
+/// decision's unit of work, so the change order moves after it is saved, in its own. A withdrawn request returns the change
+/// order it asked about to draft in the same commit, so there is no moment in which it is submitted with nobody left to
+/// decide it. Who wrote the change order never decides it, whatever the policy allows.
 /// </summary>
 internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 {
     private readonly ChangeOrderStore _changeOrders;
+    private readonly ICatalogManager<ChangeOrder> _manager;
     private readonly ProjectStore _projects;
     private readonly IProjectAccessService _access;
 
@@ -31,11 +35,13 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
     public ChangeOrderApprovalTypeHandler(
         ChangeOrderStore changeOrders,
+        ICatalogManager<ChangeOrder> manager,
         ProjectStore projects,
         IProjectAccessService access,
         IStringLocalizer<ChangeOrderApprovalTypeHandler> stringLocalizer)
     {
         _changeOrders = changeOrders;
+        _manager = manager;
         _projects = projects;
         _access = access;
         S = stringLocalizer;
@@ -62,6 +68,49 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
     public override Task RejectedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => DecideLaterAsync(request, approve: false);
+
+    public override async Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
+    {
+        // Only the submission the request asked about goes back: a change order decided meanwhile, or withdrawn and
+        // submitted again since, stays as it is.
+        if (await _changeOrders.FindCommittedAsync(request.SubjectId, cancellationToken) is not { Status: ChangeOrderStatus.Submitted } changeOrder
+            || (!string.IsNullOrEmpty(request.SubjectVersion) && !string.Equals(request.SubjectVersion, VersionOf(changeOrder), StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        changeOrder.Status = ChangeOrderStatus.Draft;
+        changeOrder.SubmittedUtc = null;
+
+        await _manager.UpdateAsync(changeOrder, null, cancellationToken);
+
+        TellLater(changeOrder.ItemId);
+    }
+
+    /// <summary>
+    /// The version of a change order its approval request is about: the moment it was submitted, to the second.
+    /// </summary>
+    /// <param name="changeOrder">The change order.</param>
+    internal static string VersionOf(ChangeOrder changeOrder)
+        => changeOrder.SubmittedUtc?.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+
+    // The observers hear of the return to draft once it is saved.
+    private static void TellLater(string changeOrderId)
+        => ShellScope.AddDeferredTask(async scope =>
+        {
+            var services = scope.ServiceProvider;
+
+            if (await services.GetRequiredService<ChangeOrderStore>().FindByIdAsync(changeOrderId) is not { Status: ChangeOrderStatus.Draft } changeOrder
+                || await services.GetRequiredService<ProjectStore>().FindByIdAsync(changeOrder.ProjectId) is not { } project)
+            {
+                return;
+            }
+
+            foreach (var observer in services.GetServices<IProjectObserver>())
+            {
+                await observer.OnChangeOrderChangedAsync(project, changeOrder);
+            }
+        });
 
     private static Task DecideLaterAsync(ApprovalRequest request, bool approve)
     {
@@ -151,6 +200,7 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
             SubjectKind = ProjectsConstants.ApprovalTypes.ChangeOrder,
             SubjectId = changeOrder.ItemId,
             SubjectUrl = $"~/Admin/projects/detail/{project.ItemId}?tab=changes",
+            SubjectVersion = ChangeOrderApprovalTypeHandler.VersionOf(changeOrder),
             Title = $"{changeOrder.Number} {changeOrder.Title} ({project.Number} {project.Name})",
             Amount = changeOrder.AmountDelta,
             Currency = project.Currency,
