@@ -82,19 +82,18 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
             View("Project_ActionsMenu_SummaryAdmin", project).Location("ActionsMenu:10"));
     }
 
-    public override async Task<IDisplayResult> EditAsync(Project project, BuildEditorContext context)
+    public override IDisplayResult Edit(Project project, BuildEditorContext context)
         => Combine(
             Editor(project),
-            await CanEditBudgetAsync()
-                ? Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
-                {
-                    model.ShowThreshold = true;
-                    model.BudgetThresholdPercent = project.BudgetThresholdPercent;
-                    model.Currency = project.Currency;
-                    model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
-                    model.Lines = ProjectBudgetRows.From(project.BudgetLines);
-                }).Location(l => l.Zone("Content", "4").Card(_budgetSource, "40"))
-                : null);
+            Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
+            {
+                model.ShowThreshold = true;
+                model.BudgetThresholdPercent = project.BudgetThresholdPercent;
+                model.Currency = project.Currency;
+                model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
+                model.Lines = ProjectBudgetRows.From(project.BudgetLines);
+            }).Location(l => l.Zone("Content", "4").Card(_budgetSource, "40"))
+            .RenderWhen(CanEditBudgetAsync));
 
     private CombinedResult Editor(Project project)
         => Combine(
@@ -208,7 +207,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 return phase;
             })];
 
-        return await EditAsync(project, context);
+        return Edit(project, context);
     }
 
     // The budget is money: only people who may see projects' money edit it.
