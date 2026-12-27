@@ -33,7 +33,7 @@ AI Suggestions is the building block for one AI answer about one record that a p
 | `TicketSummary` | Tickets | Ticket | Adds the summary as an internal note. |
 | `TicketResolution` | Tickets | Ticket | Adds the steps as an internal note; the related solved tickets and articles shown are only those the user can see. |
 | `TicketDraftReply` | Tickets | Ticket | Puts the edited reply in the reply box; the agent sends it. |
-| `TimeEntries` | Time Tracker | A day of the user's own time | Logs the accepted entries for the user. Sources are `ITimeActivitySource`s (timeline activity when Timeline is on). |
+| `TimeEntries` | Time Tracker | A day of the user's own time | Logs the accepted entries for the user, on the ticket or project task each is for, as that module logs time ([`ITimeEntryRecordOwner`](../modules/time-tracker.md#behavior)): they count in its totals and are charged and billed like time logged by hand. When nothing can be logged, the suggestion stays open and says why. Sources are `ITimeActivitySource`s (timeline activity when Timeline is on). |
 | `ReceiptExtraction` | Expenses | An expense report | Adds an expense with the fields read from the receipt. Needs a vision-capable deployment. |
 | `ArticleFromTicket` | Knowledge Base | A solved ticket | Creates a draft knowledge article linked to the ticket. |
 | `ProjectPlan` | Projects | An estimate | Creates a draft project with the suggested phases and tasks. |

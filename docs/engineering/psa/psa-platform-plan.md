@@ -763,7 +763,7 @@ States: Project Planning → Active → OnHold → Active → Completed → Clos
 
 **E. Domain.** `TimeEntry` (existing) + `WorkRoleId`, `RateSnapshot?`, `ApprovalId?`, `PostedBillableItemId?`; aggregate `TimeApproval`. Events: TimeApprovalSubmitted, TimeApprovalApproved, TimeApprovalRejected, TimeEntryPosted.
 
-**F. Services.** `ITimeApprovalService` (open period, submit, recall, approve and reject through the Approvals handler), `ITimeEntryPostingService` (rating and billable items, idempotent by entry ID), `ITimeEntryDefaultsProvider` (subject modules supply the work role and stage defaults).
+**F. Services.** `ITimeApprovalService` (open period, submit, recall, approve and reject through the Approvals handler), `ITimeEntryPostingService` (rating and billable items, idempotent by entry ID), `ITimeEntryDefaultsProvider` (subject modules supply the work role and stage defaults), `ITimeEntryRecordOwner` (subject modules say how time on their records is saved, for time accepted from a suggestion).
 
 **G. Workflows.** Workflow W7 in section 15.
 

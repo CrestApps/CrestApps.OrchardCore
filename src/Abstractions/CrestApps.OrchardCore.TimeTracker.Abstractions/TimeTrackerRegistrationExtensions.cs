@@ -60,6 +60,22 @@ public static class TimeTrackerRegistrationExtensions
     }
 
     /// <summary>
+    /// Registers the owner of a record kind, which says how time on its records is saved.
+    /// </summary>
+    /// <typeparam name="TOwner">The owner.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryRecordOwner<TOwner>(this IServiceCollection services)
+        where TOwner : class, ITimeEntryRecordOwner
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryRecordOwner, TOwner>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers a check of each time entry the time tracker keeps.
     /// </summary>
     /// <typeparam name="TValidator">The validator.</typeparam>

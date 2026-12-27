@@ -187,6 +187,7 @@ public sealed class TimeEntryEvaluationTests
 
         return new TimeEntrySuggestionKind(
             [source.Object],
+            [],
             tracker.Object,
             stages.Object,
             authorization.Object,

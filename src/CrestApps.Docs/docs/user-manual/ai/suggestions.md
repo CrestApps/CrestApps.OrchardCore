@@ -27,7 +27,7 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 
 Accepting does what the suggestion is for: a triage sets the category, priority and desk; a summary or resolution is added as an internal note; a draft reply goes into the reply box for you to send; an expense is added to the report; an article or a project is created as a draft for you to finish.
 
-To have your time entries suggested for a day, ask the AI assistant (for example, "suggest my time entries for today"). It drafts them from the work you did that day, without the time you already logged.
+To have your time entries suggested for a day, ask the AI assistant (for example, "suggest my time entries for today"). It drafts them from the work you did that day, without the time you already logged. Accepting them logs the time on the tickets and project tasks you worked on, as if you had logged it there yourself.
 
 ## Automatic triage
 

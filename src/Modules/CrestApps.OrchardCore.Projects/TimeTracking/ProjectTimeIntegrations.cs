@@ -190,8 +190,8 @@ internal sealed class ClosedProjectTimeEntryValidator : ITimeEntryValidator
 }
 
 /// <summary>
-/// With Time Tracker on, time not approved yet keeps a project from closing, and no time is logged on the tasks of a
-/// closed or cancelled project.
+/// With Time Tracker on, time not approved yet keeps a project from closing, no time is logged on the tasks of a closed
+/// or cancelled project, and time accepted from a suggestion is saved as the task's own time.
 /// </summary>
 [RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
 public sealed class TimeTrackerStartup : StartupBase
@@ -201,6 +201,7 @@ public sealed class TimeTrackerStartup : StartupBase
     {
         services.AddProjectCloseCheck<ProjectUnapprovedTimeCloseCheck>();
         services.AddTimeEntryValidator<ClosedProjectTimeEntryValidator>();
+        services.AddTimeEntryRecordOwner<ProjectTaskTimeEntryRecordOwner>();
     }
 }
 

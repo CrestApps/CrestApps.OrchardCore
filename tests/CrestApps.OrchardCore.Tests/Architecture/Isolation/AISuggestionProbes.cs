@@ -254,6 +254,7 @@ internal sealed class AISuggestionTimeProbe : IIsolationProbe
         var recorder = new AISuggestionTicketProbe.RecordingSuggestions([]);
         var kind = new global::CrestApps.OrchardCore.TimeTracker.AI.Suggestions.TimeEntrySuggestionKind(
             [source.Object],
+            [],
             tracker.Object,
             stages.Object,
             services.GetRequiredService<IAuthorizationService>(),

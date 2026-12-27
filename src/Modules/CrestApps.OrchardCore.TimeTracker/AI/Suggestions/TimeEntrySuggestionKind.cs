@@ -18,7 +18,8 @@ namespace CrestApps.OrchardCore.TimeTracker.AI.Suggestions;
 
 /// <summary>
 /// Time entry suggestions: a person's day from their own activity (the replies they wrote, and any other activity
-/// source), minus what they already logged. Nothing is logged until they accept; accepting logs the entries as them.
+/// source), minus what they already logged. Nothing is logged until they accept; accepting logs the entries as them, on the
+/// records they worked on, as the modules that keep the records log time.
 /// </summary>
 public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 {
@@ -31,6 +32,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<TimeEntrySuggestionKind>("Time entries for the day");
 
     private readonly IEnumerable<ITimeActivitySource> _sources;
+    private readonly IEnumerable<ITimeEntryRecordOwner> _owners;
     private readonly ITimeTrackerService _tracker;
     private readonly ITimeStageManager _stages;
     private readonly IAuthorizationService _authorizationService;
@@ -45,6 +47,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     /// </summary>
     public TimeEntrySuggestionKind(
         IEnumerable<ITimeActivitySource> sources,
+        IEnumerable<ITimeEntryRecordOwner> owners,
         ITimeTrackerService tracker,
         ITimeStageManager stages,
         IAuthorizationService authorizationService,
@@ -54,6 +57,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
     {
         _sources = sources;
+        _owners = owners;
         _tracker = tracker;
         _stages = stages;
         _authorizationService = authorizationService;
@@ -120,7 +124,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         }
 
         var logged = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
-            .Select(entry => new LoggedTime(entry.ChargedTo.IsEmpty ? entry.SourceRef : entry.ChargedTo.ToString(), entry.StartUtc, entry.EndUtc));
+            .Select(entry => new LoggedTime(RecordOf(entry), entry.StartUtc, entry.EndUtc));
 
         var stages = (await _stages.GetAllAsync(cancellationToken))
             .Where(stage => stage.Enabled && stage.SelfService)
@@ -170,6 +174,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         }
 
         var created = new JsonArray();
+        var errors = new List<string>();
 
         foreach (var entry in (suggestion.Result?["entries"] as JsonArray ?? []).OfType<JsonObject>())
         {
@@ -181,7 +186,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 
             var subject = RecordRef.TryParse(AISuggestionGuards.String(entry, "subject"), out var parsed) ? parsed : default;
 
-            var result = await _tracker.AddAsync(new TimeEntry
+            var time = new TimeEntry
             {
                 UserId = userId,
                 UserName = user.Identity?.Name,
@@ -189,15 +194,33 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
                 StartUtc = startUtc,
                 EndUtc = endUtc,
                 Source = TimeTrackerConstants.Sources.Self,
-                SourceRef = suggestion.ItemId,
-                ChargedTo = subject,
+                SourceRef = subject.IsEmpty ? suggestion.ItemId : subject.ToString(),
                 Note = AISuggestionGuards.String(entry, "note"),
-            }, userId, S["Accepted from an AI time suggestion."], cancellationToken);
+            };
+
+            // The record's owner says how its time is saved, so it counts in the record's totals; what it is charged to is
+            // left to the charge resolvers, as for time logged by hand.
+            if (!subject.IsEmpty && _owners.FirstOrDefault(owner => string.Equals(owner.RecordKind, subject.Kind, StringComparison.Ordinal)) is { } owner)
+            {
+                await owner.FillAsync(time, subject.Id, cancellationToken);
+            }
+
+            var result = await _tracker.AddAsync(time, userId, S["Accepted from an AI time suggestion."], cancellationToken);
 
             if (result.Succeeded && result.Entry is { } added)
             {
                 created.Add(added.ItemId);
             }
+            else
+            {
+                errors.AddRange(result.Errors);
+            }
+        }
+
+        // When nothing could be logged, the suggestion stays open and says why.
+        if (created.Count == 0 && errors.Count > 0)
+        {
+            return AISuggestionApplyResult.Fail(string.Join(" ", errors.Distinct(StringComparer.Ordinal)));
         }
 
         return new AISuggestionApplyResult
@@ -215,6 +238,12 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             ["controller"] = "MyTime",
             ["action"] = "Index",
         };
+
+    // The record an entry was logged on: what its source ref names. What it is charged to, such as a ticket's agreement,
+    // is only used for an entry that names no record.
+    private static string RecordOf(TimeEntry entry)
+        => RecordRef.TryParse(entry.SourceRef, out var record) ? record.ToString()
+            : entry.ChargedTo.IsEmpty ? null : entry.ChargedTo.ToString();
 
     private async Task<TimeZoneInfo> ZoneAsync()
     {
