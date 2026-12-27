@@ -559,12 +559,12 @@
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Sales",
           "Description": "Wins and grows accounts.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Finance",

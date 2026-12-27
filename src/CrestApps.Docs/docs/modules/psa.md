@@ -48,8 +48,8 @@ The recipe adds these roles, each holding only permissions that exist. Change th
 | Field Technician | Working the tickets assigned to them. |
 | Project Manager | Running projects with their team's tickets and time, and reviewing the billing of the accounts they look after. |
 | Resource Manager | Staff and their time. |
-| Account Manager | Accounts, their tickets and rates, and reviewing the billing of the accounts they look after. |
-| Sales | Winning and growing accounts. |
+| Account Manager | Accounts, their tickets and rates, and reviewing the billing of the accounts they look after. Edits and publishes accounts, no other content. |
+| Sales | Winning and growing accounts. Edits and publishes accounts, no other content. |
 | Finance | Rates, costs, exchange rates, time and pay. |
 | Executive | Seeing how the business is doing. |
 | PSA Administrator | Setting the PSA up: settings, desks, service levels, rates, staff and account teams. It can't manage users or roles. |
