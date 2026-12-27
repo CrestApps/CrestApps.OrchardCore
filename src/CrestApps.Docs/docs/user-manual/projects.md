@@ -20,7 +20,7 @@ A project plans fixed-scope work, such as onboarding a customer or a migration, 
 
 1. Go to **Projects** → **All projects**.
 2. Select **Add project**, or **Add from template** and a template to start from its phases, tasks, work roles and budget.
-3. Enter a **Name**, the **Account** the project is for (leave it empty for an internal project), how it is billed, and, when its time is charged to an agreement, select **Choose an agreement** and search for it by number or name. When Products manages currencies, pick the project's **Currency** from the list.
+3. Enter a **Name**, the **Account** the project is for (leave it empty for an internal project), how it is billed, and, when its time is charged to an agreement, select **Choose an agreement** and search for it by number or name. You can choose only an account and an agreement you may view, and the agreement must be one of the project's account. When Products manages currencies, pick the project's **Currency** from the list.
 4. On the **Schedule and team** card, choose the day it **Starts**, the **Working hours** it follows, the **Project manager** and the **Team**.
 5. Select **Add phase** for each phase that groups the tasks, and on the **Budget** card **Add budget line** for the hours and amounts by phase and category. The trash button on a row removes it.
 6. Select **Save**. The project gets a number, such as PRJ-00001, and starts in **Planning**.
@@ -36,7 +36,7 @@ A milestone takes no time; it marks a point, such as sign-off. Each time a task 
 
 The **Schedule** tab shows the tasks as a Gantt chart, with critical tasks in red and milestones as diamonds.
 
-To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu (**Mark in progress**, **Mark blocked**, **Mark completed**), or on a board of project tasks (see [Boards](./boards.md)). Select **Log time** to record the time you spent on it; it is charged to the project's agreement and approved with your time.
+To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu (**Mark in progress**, **Mark blocked**, **Mark completed**), or on a board of project tasks (see [Boards](./boards.md)). Select **Log time** to record the time you spent on it; it is charged to the project's agreement and approved with your time. **Log time** is there for the task's assignee, the project's team and its manager while the project is open, when they may track their own time.
 
 ## Budget, baselines and change orders
 
@@ -44,7 +44,7 @@ The **Budget** tab compares the budget with the actual cost of the approved time
 
 On the **Baselines** tab, select **Capture Baseline** to keep the schedule, effort and budget as they are, and later see which tasks finish later than planned. A project keeps up to 10 baselines.
 
-On the **Change orders** tab, select **Add change order** to describe a change of scope with the hours and amount it adds. Select **Submit for approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
+On the **Change orders** tab, select **Add change order** to describe a change of scope with the hours and amount it adds. Select **Submit for approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. While it waits for its approvers in Approvals, its row says so and nobody can approve or reject it on the project or in the client portal. You can't approve a change order you wrote. If its approval request is withdrawn, it goes back to **Draft**, so you can change it and submit it again. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
 
 ## Status, milestone billing and closing
 

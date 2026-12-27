@@ -21,7 +21,10 @@ board, and milestone billing through the project's agreement.
   `IProjectScheduleService`, which recalculates under the project's lock, on fresh copies, and saves only the tasks
   that changed before the lock is released. Every change of a project under its lock goes through the shared
   `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`.
-- **Extension points:** `IProjectCostSource`, `IProjectCloseCheck`, `IProjectObserver`.
+- **Extension points:** `IProjectCostSource`, `IProjectCloseCheck`, `IProjectObserver`, `IChangeOrderDecisionCheck`.
+- **References, time and decisions:** a project's changed account and agreement are ones the person may view, and the
+  agreement is its account's; the people of a project log time on its tasks; a pending approval request holds a change
+  order's decision on every path.
 - **API:** `api/projects/v1` (Projects API feature): list, get, create and change projects; list, get, add and change
   their tasks and move them through their statuses; and the time on a project's tasks. Scoped by
   `IProjectAccessService`, writes through `IProjectService` and `IProjectTaskService`, money only with
