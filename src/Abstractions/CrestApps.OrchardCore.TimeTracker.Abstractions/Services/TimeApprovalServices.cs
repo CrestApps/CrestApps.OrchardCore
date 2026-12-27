@@ -7,7 +7,8 @@ namespace CrestApps.OrchardCore.TimeTracker.Services;
 /// <summary>
 /// The approval of people's time per period (feature Time Approval): submitting a period locks its time and asks its
 /// approvers through Approvals; approving it posts its billable time; recalling it gives it back; an approved entry is
-/// corrected by a reversal. Every command runs under a lock per person and period.
+/// corrected by a reversal. Every command runs under a lock per person and reads the period as it is stored inside it, so
+/// two decisions at once leave one result.
 /// </summary>
 public interface ITimeApprovalService
 {
@@ -52,7 +53,7 @@ public interface ITimeApprovalService
     /// <summary>
     /// Takes a submitted or approved period back to open: a pending request is withdrawn, the billable items of an
     /// approved period are withdrawn (its rate snapshots are kept) and its time unlocks. Refused once one of its items is
-    /// on an invoice.
+    /// on an invoice, and when the caller saw a submitted period that was approved since.
     /// </summary>
     /// <param name="approvalId">The approval.</param>
     /// <param name="actor">Who recalls it.</param>
@@ -84,8 +85,9 @@ public interface ITimeApprovalService
 
     /// <summary>
     /// Approves a person's period because the same period was approved elsewhere, such as their Workforce timesheet:
-    /// the period's time is locked and approved in one step, and a pending request is withdrawn. One approval per
-    /// person and period.
+    /// the period's time is locked and approved in one step. A submitted period that waits for its approval request is left
+    /// to the request's approvers (<see cref="TimeApprovalErrors.RequestPending"/>), so no stage of its policy is skipped.
+    /// One approval per person and period.
     /// </summary>
     /// <param name="userId">The person.</param>
     /// <param name="periodStart">The first day of the period approved elsewhere.</param>

@@ -49,6 +49,25 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
     }
 
     /// <summary>
+    /// Finds an approval as it is stored now: a copy the session read before, such as before a lock was taken, is let go
+    /// of first. A change queued on that copy is lost, so call it before changing the approval.
+    /// </summary>
+    /// <param name="approvalId">The approval.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approval, or <see langword="null"/>.</returns>
+    public async Task<TimeApproval> FindCommittedAsync(string approvalId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(approvalId) || await FindByIdAsync(approvalId, cancellationToken) is not { } tracked)
+        {
+            return null;
+        }
+
+        Session.Detach(tracked, CollectionName);
+
+        return await FindByIdAsync(approvalId, cancellationToken);
+    }
+
+    /// <summary>
     /// Finds the locked approval of a person whose period overlaps a span, if there is one.
     /// </summary>
     /// <param name="userId">The person.</param>
