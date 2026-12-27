@@ -20,7 +20,20 @@ The **Knowledge Base Lifecycle** feature (`CrestApps.OrchardCore.KnowledgeBase.L
 
 ## Governed categories
 
-A category whose **Publishing needs approval** is checked (`KnowledgeCategoryGovernancePart.RequiresApproval`) governs its articles and those of the categories under it (`KnowledgeArticleGovernance`). With [Approvals](../approvals.md) on, publishing such an article is cancelled and an approval request of the **Knowledge article** type (`KnowledgeArticle`) is asked about it through `IKnowledgeArticleApprovalGateway`; the article is In review meanwhile and the editor says so. Once the request is approved, the approval type's handler publishes the article's latest version (`KnowledgeArticlePublishGate` lets it through); refused or canceled, it is a Draft again. The policy that decides is the Approvals policy matching the Knowledge article type, as for any approval. Without Approvals, governed articles publish as any other.
+A category whose **Publishing needs approval** is checked (`KnowledgeCategoryGovernancePart.RequiresApproval`) governs its articles and those of the categories under it (`KnowledgeArticleGovernance`). With [Approvals](../approvals.md) on, publishing such an article is cancelled and an approval request of the **Knowledge article** type (`KnowledgeArticle`) is asked about it through `IKnowledgeArticleApprovalGateway`; the article is In review meanwhile and the editor says so. Once the request is approved, the approval type's handler publishes the article (`KnowledgeArticlePublishGate` lets it through); refused or canceled, it is a Draft again. The policy that decides is the Approvals policy matching the Knowledge article type, as for any approval. Without Approvals, governed articles publish as any other.
+
+### An approval is for the reviewed text
+
+An article can be edited while it is In review, and a draft edited in place keeps its version id. So the request keeps a fingerprint of the article in `ApprovalRequest.SubjectVersion`, and the handler's `DecidingAsync` compares it with the article as it is now:
+
+| Case | Result |
+| --- | --- |
+| Nothing changed | The decision is taken, and approving publishes the reviewed text |
+| The article changed | Approving and rejecting are refused on every way in (the request page, the e-mailed link, the workflow tasks and the AI tool), with the reason. The request stays pending |
+| Someone publishes the changed article again | The earlier request is withdrawn as replaced, and approval is asked for the text as it is now |
+| Someone publishes the unchanged article again | The pending request is kept |
+
+The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state, `ReviewReminderSentFor` and the counts of readers' answers. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
 
 ## Review reminders
 

@@ -865,7 +865,7 @@ stateDiagram-v2
 
 **C–D. Missing and requirements.** Article owner, review date and review reminders (Calendars reminder or background task); states Draft → In review → Published → Retired with Approvals for publishing in governed categories; audience presets (internal, all customers, specific accounts via Content Access Control roles or an account audience \[Dec: add an account-audience condition to Content Access Control\]); "create article from ticket" (prefilled from the solved ticket, linked both ways); known-error article type linked to problem tickets; article usage metrics (views, linked tickets, helpfulness, deflection: portal searches followed by no ticket within 24 h); AI draft from ticket thread (draft only, human publishes).
 
-**E–F.** `KnowledgeArticlePart` gains Owner, ReviewDate, KnownErrorFor (RecordRef), Audience; `IKnowledgeArticleService` (publish, retire, link to ticket); observer for article events.
+**E–F.** An approval is for the text that was reviewed: the request keeps a fingerprint of the article, no decision is taken once the article changed, and publishing it again asks about the new text. `KnowledgeArticlePart` gains Owner, ReviewDate, KnownErrorFor (RecordRef), Audience; `IKnowledgeArticleService` (publish, retire, link to ticket); observer for article events.
 
 **I. Security.** `PublishArticles`, `ManageArticles`; AI data source indexing obeys `IIndexedDocumentVisibility` so restricted articles never reach a public AI profile \[V-Repo\].
 

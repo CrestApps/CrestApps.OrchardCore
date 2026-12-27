@@ -1,5 +1,4 @@
-using System.Security.Cryptography;
-using System.Text.Json;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -42,9 +41,6 @@ public static class EstimateDocumentHash
             Charges = (estimate.Charges ?? []).Select(charge => new { charge.Id, charge.Amount, charge.Percent }),
         };
 
-        return Hash(content);
+        return JsonFingerprint.Compute(content);
     }
-
-    private static string Hash(object content)
-        => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(content)));
 }
