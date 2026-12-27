@@ -96,6 +96,9 @@ public sealed class LifecycleApprovalsStartup : StartupBase
         {
             type.DisplayName = LocalizationSource.Create<LifecycleApprovalsStartup>("Knowledge article");
             type.Description = LocalizationSource.Create<LifecycleApprovalsStartup>("Publishing an article of a governed knowledge base category.");
+
+            // A forwarded e-mail must not be enough to publish an article.
+            type.RequireSignedInDecision = true;
         });
     }
 }

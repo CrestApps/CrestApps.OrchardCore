@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -198,6 +199,25 @@ public sealed class ApprovalDelegationAndLinkTests
         Assert.True(rejected.Succeeded, string.Join(" ", rejected.Errors));
         Assert.Equal(ApprovalStatus.Rejected, request.Status);
         Assert.Equal(ApprovalDecisionKind.Reject, Assert.Single(request.Decisions).Kind);
+    }
+
+    [Fact]
+    public void ChangesAndKnowledgeArticles_RequireASignedInDecision()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        new global::CrestApps.OrchardCore.Tickets.Changes.Startup().ConfigureServices(services);
+        new global::CrestApps.OrchardCore.KnowledgeBase.Lifecycle.LifecycleApprovalsStartup().ConfigureServices(services);
+
+        using var provider = services.BuildServiceProvider();
+
+        // Act
+        var types = provider.GetRequiredService<IOptions<ApprovalTypeOptions>>().Value.Types;
+
+        // Assert
+        Assert.True(types[global::CrestApps.OrchardCore.Tickets.TicketsCmdbConstants.Changes.ApprovalType].RequireSignedInDecision);
+        Assert.True(types[global::CrestApps.OrchardCore.KnowledgeBase.Lifecycle.KnowledgeLifecycleConstants.ApprovalType].RequireSignedInDecision);
     }
 
     [Fact]
