@@ -51,7 +51,7 @@
     Model.List.ToolbarActions = await New.ChangesFilter(ViewModel: Model, FormId: "changes-filter");
 }
 
-<admin-list name="@(Model.Templates ? "ChangeTemplates" : "Changes")" context="Model.List" show-select-all="false" empty-message="@(Model.Templates ? T["<strong>Nothing here!</strong> Make a standard change and tick 'Standard change template' to keep it here."] : T["<strong>Nothing here!</strong> Open a change, or change the search and filters."])">
+<admin-list name="@(Model.Templates ? "ChangeTemplates" : "Changes")" context="Model.List" show-select-all="false" empty-message="@(Model.Templates ? T["<strong>Nothing here!</strong> Open an approved change and choose 'Make template', or have someone who may approve changes tick 'Standard change template' on a standard change they didn't write."] : T["<strong>Nothing here!</strong> Open a change, or change the search and filters."])">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Change"]" />
