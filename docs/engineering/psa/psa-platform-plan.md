@@ -1,10 +1,10 @@
 # PSA Platform Blueprint — Orchard Core + CrestApps
 
-Status: proposal, revision 3 (27 November 2026). Every architecture decision is now taken (section 25), the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Planning document only; no implementation is included. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
+Status: built, with the exceptions listed under "Built and changed", in section 18 and in section 27. Revision 3 of the plan (27 November 2026), corrected after a review of the plan and its implementation in December 2026. Every architecture decision is taken, and the questions raised since are open in section 25.3; the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Sections 5 to 8 and the "support today" column of section 21 describe the repository before the work, at commit `9b276b34`. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
 
 ## How to read this document
 
-This is a planning and architecture blueprint only: it adds no code and changes no module. It is written for an AI coding agent that will implement the platform work package by work package, and for the people reviewing that agent's work.
+This is a planning and architecture blueprint. It is written for an AI coding agent that will implement the platform work package by work package, and for the people reviewing that agent's work.
 
 **Evidence labels.** Every important claim carries one of these labels:
 
@@ -23,7 +23,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
-**Built and changed (after the review of the first implementation).** The plan is built. The review found five items not built; they were built in the same pull request, and two parts changed from the plan:
+**Built and changed (after the review of the first implementation).** The plan is built, except for what is marked as deferred in its text. The review found five items not built; they were built in the same pull request, and two parts changed from the plan:
 
 | Plan item | State |
 | --- | --- |
@@ -934,7 +934,7 @@ stateDiagram-v2
 
 **B. Existing \[V-Repo\].** Stock per product, variant and location with history; purchase orders and receiving; Work Orders parts; Fleet vans. Today the Inventory feature depends on `CommerceConstants.Features.Area` (the storefront Commerce feature) and its module references Orders.Core, Commerce.Core, Commerce.Api.Core and Commerce webhooks; order code sits in `InventoryOrderEventHandler`, `InventoryAvailabilityProvider`, `InventoryLocationService` and `Startup`.
 
-**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times (status: lead times built, price lists not built and deferred); (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering (deferred, not built).
+**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times (status: built); (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering (deferred, not built).
 
 **I.** `ManageRequisitions`; approval type `PurchaseOrder` by amount. **N.** Needs Products, Accounts, Commerce Foundation; M10 for quote demand. WP12. **O.** Inventory runs on a tenant without the storefront Commerce feature; a quote's hardware lines become requisitions, a purchase order, a receipt with serials and assets at the customer, linked by record links.
 
@@ -992,7 +992,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M23 Psa.Analytics
 
-**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: the insight cards are not built and are deferred; the rest is built. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
+**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: built, the insight cards too; their explanation is drafted when someone asks (see "Built and changed"). **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
 
 ## 13. Domain Entity and Relationship Catalog
 
