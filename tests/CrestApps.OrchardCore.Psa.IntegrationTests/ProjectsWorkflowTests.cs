@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Invoicing;
@@ -25,6 +27,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -142,21 +145,24 @@ public sealed class ProjectsWorkflowTests
         await LogHourAsync(ProjectBillingMethod.FixedPrice, "acc-hourly", 16);
         await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, null, 17);
 
+        // An hour on a project itself, as an accepted time suggestion about the project logs it.
+        var onProject = await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, "acc-whole", 18, onTask: false);
+        var source = await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IOptions<TimeEntryRecordSourceOptions>>().Value.SourceOf(new RecordRef(ProjectsConstants.RecordKinds.Project, "any"))));
+
         // Act
         var submitted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().SubmitAsync(technician.UserId, DateOnly.FromDateTime(day), null, TestContext.Current.CancellationToken));
         var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.Approval.ItemId, "manager", null, TestContext.Current.CancellationToken));
         var approval = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().FindAsync(technician.UserId, submitted.Approval.PeriodStart, TestContext.Current.CancellationToken));
         var items = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken)).ToList());
 
-        // Assert: the period is posted, and only the hour billed by time is charged, to the project's account.
+        // Assert: the period is posted, and only the hours billed by time are charged, to their project's account.
         Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
         Assert.True(approval.Status == TimeApprovalStatus.Posted, approval.PostingError);
 
-        var item = Assert.Single(items);
+        Assert.Equal(ProjectsConstants.TimeSource, source);
+        Assert.Equal([(hourly, 1m, "acc-hourly"), (onProject, 1m, "acc-whole")], items.Select(item => (item.SourceId, item.Quantity, item.Party.Id)).OrderBy(item => item.Item3, StringComparer.Ordinal));
 
-        Assert.Equal((hourly, 1m, "acc-hourly"), (item.SourceId, item.Quantity, item.Party.Id));
-
-        async Task<string> LogHourAsync(ProjectBillingMethod method, string accountId, int hour)
+        async Task<string> LogHourAsync(ProjectBillingMethod method, string accountId, int hour, bool onTask = true)
             => await _host.InTenantAsync(tenant, async services =>
             {
                 var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -190,7 +196,7 @@ public sealed class ProjectsWorkflowTests
                     StartUtc = DateTime.SpecifyKind(day.AddHours(hour), DateTimeKind.Utc),
                     EndUtc = DateTime.SpecifyKind(day.AddHours(hour + 1), DateTimeKind.Utc),
                     Source = ProjectsConstants.TimeSource,
-                    SourceRef = ProjectTime.SourceRefOf(added.Value.ItemId),
+                    SourceRef = onTask ? ProjectTime.SourceRefOf(added.Value.ItemId) : ProjectTime.SourceRefOfProject(created.Value.ItemId),
                 }, technician.UserName, "Work.", TestContext.Current.CancellationToken);
 
                 Assert.True(logged.Succeeded, string.Join(" ", logged.Errors));
@@ -462,6 +468,92 @@ public sealed class ProjectsWorkflowTests
         Assert.All(approvals, approval => Assert.True(approval.Succeeded, string.Join(" ", approval.Errors)));
         Assert.Equal(changeOrderIds.Order(StringComparer.Ordinal), stored.BudgetLines.Where(line => line.ChangeOrderId is not null).Select(line => line.ChangeOrderId).Order(StringComparer.Ordinal));
         Assert.Equal(1500m, stored.BudgetLines.Sum(line => line.Amount));
+    }
+
+    [Fact]
+    public async Task ChangeOrderUnderAnApprovalPolicy_IsDecidedByItsApprovers_AndWithdrawnToADraft()
+    {
+        // Arrange: change orders need an approval, and a project manager asks for one.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tenant = await _host.CreateTenantAsync([.. _features, ApprovalsConstants.Features.Approvals]);
+        var requester = await UserAsync(tenant, "pm-change");
+        var approver = await UserAsync(tenant, "finance-change");
+
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
+
+            policy.Name = "ChangeOrders";
+            policy.Title = "Change orders";
+            policy.Type = ProjectsConstants.ApprovalTypes.ChangeOrder;
+            policy.RequiredApprovals = 1;
+            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Users, Value = approver.UserId }];
+            await policies.CreateAsync(policy, cancellationToken);
+        });
+
+        var changeOrderId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: cancellationToken);
+
+            project.Name = "Network upgrade";
+            project.StartDate = new DateOnly(2027, 1, 4);
+            project.Currency = "USD";
+
+            var created = await services.GetRequiredService<IProjectService>().CreateAsync(project, cancellationToken);
+            var changeOrder = await services.GetRequiredService<ICatalogManager<ChangeOrder>>().NewAsync(cancellationToken: cancellationToken);
+
+            changeOrder.ProjectId = created.Value.ItemId;
+            changeOrder.Title = "Extra room";
+            changeOrder.AmountDelta = 900m;
+
+            var added = await services.GetRequiredService<IChangeOrderService>().CreateAsync(changeOrder, cancellationToken);
+
+            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+
+            return added.Value.ItemId;
+        });
+
+        // Act 1: it is submitted, someone tries to decide it elsewhere, and its request is withdrawn.
+        await SubmitAsync();
+        var elsewhere = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "customer", null, cancellationToken));
+        var withdrawn = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().CancelAsync(await PendingAsync(services), "Not yet.", cancellationToken));
+        var afterWithdrawal = await StatusAsync();
+
+        // Act 2: it is submitted again, and its approver approves the request.
+        await SubmitAsync();
+        var decided = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().DecideAsync(await PendingAsync(services), await PrincipalAsync(services, approver), ApprovalDecisionKind.Approve, null, cancellationToken));
+        var afterDecision = await StatusAsync();
+
+        // Assert
+        Assert.False(elsewhere.Succeeded);
+        Assert.True(withdrawn);
+        Assert.Equal(ChangeOrderStatus.Draft, afterWithdrawal);
+        Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
+        Assert.Equal(ChangeOrderStatus.Applied, afterDecision);
+
+        Task SubmitAsync()
+            => _host.InTenantAsync(tenant, async services =>
+            {
+                var submitted = await services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, await PrincipalAsync(services, requester), cancellationToken);
+
+                Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+            });
+
+        Task<ChangeOrderStatus> StatusAsync()
+            => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalogManager<ChangeOrder>>().FindByIdAsync(changeOrderId, cancellationToken)).Status);
+
+        async Task<ApprovalRequest> PendingAsync(IServiceProvider services)
+        {
+            var pending = await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrderId, cancellationToken: cancellationToken);
+
+            Assert.NotNull(pending);
+
+            return pending;
+        }
+
+        static async Task<System.Security.Claims.ClaimsPrincipal> PrincipalAsync(IServiceProvider services, User user)
+            => await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
     }
 
     private Task ChangeStatusAsync(TestTenant tenant, string projectId, ProjectStatus status)

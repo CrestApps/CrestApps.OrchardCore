@@ -425,7 +425,7 @@ public sealed class ChangeOrderApiModel
 }
 
 /// <summary>
-/// The time on a project's tasks, from Time Tracker: logged and approved minutes against the estimates. The cost of
+/// The time on a project and its tasks, from Time Tracker: logged and approved minutes against the estimates. The cost of
 /// the approved time is in it only for callers who may see the project's money.
 /// </summary>
 public sealed class ProjectTimeApiSummary
@@ -439,7 +439,7 @@ public sealed class ProjectTimeApiSummary
     public int RemainingMinutes { get; init; }
 
     /// <summary>
-    /// Gets the minutes of finished time logged on the project's tasks.
+    /// Gets the minutes of finished time logged on the project's tasks, and on the project itself.
     /// </summary>
     public int LoggedMinutes { get; init; }
 
@@ -449,7 +449,7 @@ public sealed class ProjectTimeApiSummary
     public int ApprovedMinutes { get; init; }
 
     /// <summary>
-    /// Gets how many timers are running on the project's tasks.
+    /// Gets how many timers are running on the project and its tasks.
     /// </summary>
     public int RunningEntries { get; init; }
 

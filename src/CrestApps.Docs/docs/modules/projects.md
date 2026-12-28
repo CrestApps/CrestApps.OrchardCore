@@ -75,7 +75,7 @@ Projects also registers record sources `Project` and `ProjectTask` (so tickets c
 
 ## Time billing
 
-With Time Tracker on, approved time on a project or its tasks is billed as the project is: by **Time and materials** or from a **Retainer** to its agreement or else to its account; time on a **Fixed price** or non-billable project, or on a project of no account, is never billed, by approval or by hand, and uses no agreement hours.
+With Time Tracker on, approved time on a project or its tasks is billed as the project is: by **Time and materials** or from a **Retainer** to its agreement or else to its account; time on a **Fixed price** or non-billable project, or on a project of no account, is never billed, by approval or by hand, and uses no agreement hours. The billing method is read when the time is billed, so changing it also applies to time logged before and not billed yet.
 
 ## Milestone billing
 
