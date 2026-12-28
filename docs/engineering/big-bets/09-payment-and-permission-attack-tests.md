@@ -129,7 +129,7 @@ These are missing test tools and missing lists. None of them is a statement abou
 | A3 | Every contract scenario gives the same answers, objects, search results and events on the fake provider and on Stripe's test mode, for every field that our code reads. Other differences are listed | Contract suite against test mode, run by whoever holds the key, at each Stripe.net or API version change and at least quarterly |
 | A4 | Systematic sweep: for every money operation in [5.6](#56-scenarios), each fault kind at each fault point the operation reaches, one at a time, breaks no rule of the oracle | Nightly; the fixed subset on every pull request |
 | A5 | 1,000,000 random operations on PostgreSQL and 100,000 on SQL Server, with 0 to 5 faults per scenario, break no rule. Counted over consecutive nightly runs on one commit range | Nightly totals (private) |
-| A6 | Rush: 2,000 buyers of one unit each, 500 units, 3 servers: never more than 500 units sold, and exactly 500 when buyers try again until told that it's sold out; 0 double charges, 0 holds left after the hold time, every refusal has a reason. The share of buyers refused while units remained, orders per second and the slowest 5% are recorded; the limit for refusals is set from the first measurement (question Q3) | Rush suite on the private runner, on a named machine for the figures |
+| A6 | Rush: 2,000 buyers of one unit each, 500 units, 3 servers: never more than 500 units sold, and exactly 500 when every buyer who gets a hold pays and the others try again until told that it's sold out; 0 double charges, 0 holds left after the hold time, every refusal has a reason. The share of buyers refused while units remained, orders per second and the slowest 5% are recorded; the limit for refusals is set from the first measurement (question Q3) | Rush suite on the private runner, on a named machine for the figures |
 | A7 | Every endpoint, hub method, AI tool, MCP resource and A2A skill the running sites expose has an entry in the matrix or the tool list, for every CrestApps feature that can be enabled in a test. Features that can't (they need hardware or an outside account) are reported to the maintainer | `AccessSurfaceCoverageTests`, every pull request |
 | A8 | Anonymous callers, signed-in callers without permissions, and callers with every permission except the needed ones are refused on 100% of the entries that need one, and a refused call writes nothing except allowed audit and counter records | Access suites |
 | A9 | Refusals are proven by a matching allowed call: 100% of entries in the money modules; at least 90% elsewhere. The list of the rest stays with the maintainer; the public run prints only the count | Same |
@@ -237,14 +237,17 @@ Two kinds of run use them. Every area gets every fault kind at every step; the l
 
 **Fake Stripe** is a small ASP.NET Core server with its own ledger. It speaks the part of the API that our code calls (found by script: payment intents and their search, payment methods, customers, refunds, subscriptions and schedules, invoices, prices, products, coupons, setup or checkout sessions, transfers, accounts, account links, terminal readers and locations). The calls of the store's own set-up pages (webhook endpoint, domains, connecting an account) aren't part of it: tests write those settings directly.
 
-- Idempotency keys as Stripe documents them for API v1: once an endpoint has started, its first status and body are stored and given again, a 500 included; nothing is stored for a request that failed validation or met another one with the same key in flight; other parameters with a known key are refused; keys lapse after 24 hours on the virtual clock.
+- Idempotency keys as Stripe documents them for API v1: once an endpoint has started, its first status and body are stored and given again, a 500 included; nothing is stored for a request that failed validation or met another one with the same key in flight; other parameters with a known key are refused; a key may be gone once it is 24 hours old on the virtual clock (the seed decides when the fake drops it).
 - Search results that arrive late, as documented, while reading by id is exact.
 - Payment intents with their states, client-side confirmation, 3-D Secure outcomes, declines by test card, partial and cancelled captures, processing states.
 - Refunds that succeed, wait, fail later, and refunds made at the provider without the site.
 - Disputes opened, updated, won and lost.
 - Subscriptions that bill, fail, retry and end on the virtual clock.
 - Notices signed the way Stripe signs them, with event ids, repeats and no promised order, in the API version that our Stripe.net package is pinned to.
-- Its own faults: refuse before processing, process and lose the answer, answer late, answer 409, 429 or 500.
+- Its own faults: refuse before processing, process and lose the answer, answer late, answer 409, 429 or 500, each with the `Stripe-Should-Retry` header as Stripe would send it, because Stripe.net decides by it whether to try again.
+- Amounts follow Stripe's currency rules, which differ from ISO 4217 for a few currencies and for three-decimal amounts.
+- Stripe.net checks a notice's age against the computer's clock, not the site's `IClock`. The fake signs every notice with the real time; only the event's own times and its arrival follow the virtual clock.
+- Shared payment tokens are sent as raw requests with a preview API version ([StripePaymentIntentService.cs](../../../src/Modules/CrestApps.OrchardCore.Stripe/Services/StripePaymentIntentService.cs)), and parts of the answers are read as JSON. The fake, the field list below and the contract suite cover them by hand.
 - `Customer` actions for the scenarios, standing in for Stripe's browser script: enter a card, confirm, close the tab, come back later, use two tabs. The script itself isn't tested here.
 
 A fake can be wrong in what it leaves out, so it follows two rules: an unknown path, parameter or combination is an error, never ignored; and a field is filled only where Stripe fills it. Its **calibration** is a contract suite: the same list of scenarios runs against the fake and against Stripe's test mode with Stripe.net, and compares states, amounts, error codes, search results, events and every field that our code reads. The list of those fields is made by script from our use of Stripe.net's types. Events are read from Stripe's event list, so the suite needs no public address; billing over time uses Stripe's test clocks. Test-mode answers are recorded, cleaned of account details and committed, so the suite also runs without a key. [stripe-mock](https://github.com/stripe/stripe-mock) is not enough: its own description says that it keeps no state.
@@ -273,7 +276,7 @@ Each area has a small model (what a correct shop would hold), a set of operation
 
 ### 5.7 Money oracle
 
-The oracle gets **facts** and returns broken **rules**. Facts come from both sides: what the fakes say happened outside (charges, refunds, transfers, bank postings) and what the site says through its records. A rule never calls product code. Each rule names the documentation sentence it comes from; where the documentation is unclear, the author asks the maintainer and the answer goes into the documentation first.
+The oracle gets **facts** and returns broken **rules**. Facts come from both sides: what the fakes say happened outside (charges, refunds, transfers, bank postings) and what the site says through its records. A rule never calls product code. Each rule names the documentation sentence it comes from; where the documentation is unclear, the author asks the maintainer and the answer goes into the documentation first. Each rule also states what it promises under each fault kind of 5.4: a promise that rests on something a fault takes away, such as a cached answer or a held lock, is stated for that case in writing, not skipped.
 
 | Rule | Must hold | Source |
 | --- | --- | --- |
@@ -428,7 +431,7 @@ Exit check: A1 holds, and both samples run in under a minute in the unit test jo
 Goal: real sites on several servers that can fail anywhere. Entry: 09-P0-2 decided the approach.
 
 - [ ] **09-P2-1 Options on the test host** (size S)
-  - Build: `OrchardTestHostOptions.SharedDataPath` (the owner deletes it), use of S1's PostgreSQL choice, and a documented set of production settings that a cluster passes through the existing `Configuration`; existing suites keep their defaults.
+  - Build: `OrchardTestHostOptions.SharedDataPath` (the owner deletes it, and the database: today each host on SQL Server creates and drops one of its own), use of S1's PostgreSQL choice, and a documented set of production settings that a cluster passes through the existing `Configuration`; existing suites keep their defaults.
   - Checks: every existing suite passes unchanged; a second host on the same folder and database serves the tenant the first one set up, and a user signed in on one is signed in on the other.
 - [ ] **09-P2-2 `TestCluster` in stepped mode** (size M; needs 09-P1-2, 09-P2-1)
   - Build: project `Testing.Cluster`; servers, clock per server, clients that pin or alternate servers, tenant templates and restore for PostgreSQL.
@@ -477,7 +480,7 @@ Goal: a provider and a bank that remember, and can disagree with the site. Entry
   - Build: accounts, a file reader and writer of its own, settlement by the banking calendar, returns by reason and time limit, corrections, returns after settlement, duplicate and malformed files. An EFT mode is a follow-up item after PR #1711 merges.
   - Checks: it reads every golden ACH file of the unit tests with the same totals; files it writes are read by the site without an error; money in all fake accounts together never changes.
 - [ ] **09-P3-7 Fake transfers and carriers of side effects** (size S; needs 09-P3-1, 09-P2-4)
-  - Build: the transfer calls of the Plaid path with its notices, and recorders for e-mail, text messages, outgoing webhooks and files that can fail.
+  - Build: the transfer calls of the Plaid path with its notices, stubs for the other outside calls of the money modules (carrier, tax and agent feed services), and recorders for e-mail, text messages, outgoing webhooks and files that can fail.
   - Checks: every named HTTP client of the money modules points at a fake in the cluster; a run without a fake for one fails with its name.
 
 Exit check: the existing Commerce and Banking journeys run against the fakes, and the fakes' ledgers agree with ten orders worked out by hand.
@@ -652,7 +655,7 @@ Exit check: A13, A14 and A15, and one month of nightly runs whose open failures 
 
 **The hardest part is repeatability.** A whole site has thread pools, caches and database waits that a seed doesn't control. The answer is to control only the boundaries, record the order that happened, replay the record, and measure the replay rate (09-P0-2, A2). If the rate stays low, the sweep still works, because it needs one actor and one fault at a time.
 
-**The second hard part is real time inside libraries.** A pause, a timeout, an expiry or a cookie's age inside a library doesn't always read our clock. In stepped mode the fakes answer such a wait at once instead of letting it run out, and 09-P0-2 lists what still waits in real time. What depends on those waits is tested in live mode only.
+**The second hard part is real time inside libraries.** A pause, a timeout, an expiry or a cookie's age inside a library doesn't always read our clock. In stepped mode the fakes answer such a wait at once instead of letting it run out, and 09-P0-2 lists what still waits in real time. One is known: between its retries Stripe.net waits 0.5 to 5 seconds on the real clock, and it always retries a lost connection, so sweeps and their time budget count that wait; an answered error can be kept from a retry with `Stripe-Should-Retry: false` where the retry isn't what is tested. What depends on those waits is tested in live mode only.
 
 | Risk | What we do |
 | --- | --- |
@@ -719,5 +722,6 @@ No licence, purchase, customer data or professional opinion is needed. An indepe
 - That status checks don't run in GitHub's temporary private forks comes from search results that quote GitHub's documentation on collaborating in a temporary private fork; to confirm there before 09-P0-1 is merged.
 - Return reasons, time limits and the limit on presenting a debit again are to be confirmed against the current Nacha Operating Rules before 09-P3-6. Only secondary summaries were found.
 - Time per scenario, runs per night and the size of the pull request subset are unknown until 09-P0-2 measures them. The 15 minutes in A14 is a limit we set, not an estimate.
+- That Stripe.net checks a notice's age against the computer's clock, which answers it retries and how long it waits were read from its v53.3.0 source.
 - One CI run was used for the job times in 5.9. Several runs should be averaged when 09-P7-1 starts.
 - CsCheck's licence was read from its NuGet listing (Apache-2.0).

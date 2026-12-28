@@ -41,7 +41,7 @@ What it is not:
 
 Two limits to state before any work starts:
 
-- Self-hosting replaces only the speech part of a minute. The carrier leg, media streaming and language model stay. If speech is a share `s` of the all-in cost, no design can save more than `s`. An 80% cut of the whole minute is impossible unless speech is at least 80% of it. P0 measures `s`.
+- Self-hosting replaces only the speech part of a minute. The carrier leg, media streaming and language model stay. If speech is a share `s` of the all-in cost, no design can save more than `s`. An 80% cut of the whole minute is impossible unless speech is at least 80% of it. A speech-to-speech model has no separate speech part: the whole realtime model is replaced and a chat model's cost comes in, so there `s` is the realtime cost less that chat cost (5.8). P0 measures `s`.
 - A server costs the same idle or busy. At low volume self-hosting is dearer than paying per minute. Section 5.8 has the formula, and gate 1 uses the operator's real load, not a full server.
 
 ## 2. What exists today
@@ -217,7 +217,7 @@ Speech-to-text:
 | Candidate | Licence reported | Why it is here | To confirm |
 | --- | --- | --- | --- |
 | [Nemotron Speech Streaming 0.6B](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) (English) and [Nemotron 3.5 ASR Streaming](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) (40 locales) | NVIDIA Open Model License for the English model; for the 40-locale one, copies of the card name OpenMDW 1.1 or the NVIDIA licence | Built for streaming, in chunks from 80 ms up | Which licence applies; the chunk sizes (1.12 s is reported as the largest); 8 kHz results; streams per GPU. NVIDIA's NIM container is licensed separately from the weights and needs an enterprise licence in production |
-| [Voxtral Realtime 4B](https://arxiv.org/abs/2602.11298) | Apache 2.0 | [vLLM serves it](https://docs.vllm.ai/en/v0.35.0/examples/speech_to_text/realtime/) over a realtime WebSocket | GPU need; vLLM's example relies on the client for turn ends and uses other event names, so it needs an adapter |
+| [Voxtral Realtime 4B](https://arxiv.org/abs/2602.11298) | Apache 2.0 | [vLLM serves it](https://docs.vllm.ai/en/v0.35.0/examples/speech_to_text/realtime/) over a realtime WebSocket | GPU need (its card says 16 GB or more); vLLM's example relies on the client for turn ends and uses other event names, so it needs an adapter |
 | [Kyutai STT 1B](https://github.com/kyutai-labs/delayed-streams-modeling) (English, French) | Weights CC BY 4.0, server Apache/MIT | 0.5 s delay, built-in semantic voice activity; its page claims 400 streams on one H100 | Phone audio; attribution duty |
 | [Parakeet and Canary](https://docs.nvidia.com/nemo/speech/nightly/asr/featured_models.html) | CC BY 4.0 reported for Parakeet TDT v3 | Accuracy reference | Streaming quality |
 | [Moonshine](https://github.com/moonshine-ai/moonshine) | MIT; some older non-English models are non-commercial | CPU streaming | Accuracy on phone audio |
@@ -266,6 +266,7 @@ All inputs are measured; none is assumed in this document.
 
 - `C = carrier + media streaming + detection per call / minutes per call + language model + speech`
 - Hosted cascade: `speech = p_stt × listening minutes + p_tts × characters`, per call minute.
+- Speech-to-speech baseline: the hosted speech figure is `realtime model cost − chat cost of the same calls on a cascade`, per call minute. The second term is measured on a hosted cascade, which needs no server.
 - Self-hosted: `speech = (Σ servers: hourly price × hours on) ÷ call minutes served`, plus storage, traffic and the fallback's own minutes.
 - `utilisation = call minutes served ÷ (hours on × 60 × safe streams per server × servers)`. "Safe streams" is the most that still meets A3, not the most that runs.
 - Break-even: `minutes per month = monthly cost of the smallest redundant setup ÷ (hosted speech − self-hosted cost that grows with minutes)`, both per call minute. The second term is traffic, storage and the fallback's share.
@@ -327,13 +328,13 @@ Goal: true numbers for today's engines, and the bench to repeat them. Entry: non
   - Build: the text-to-speech usage wrapper records the characters sent and the audio received also when the stream is stopped early or fails (G4); then the version update here.
   - Checks: a stream stopped after the first bytes leaves one record with the full character count; a finished one still leaves one; a refused request leaves none.
 - [ ] **08-P0-8 Cost and delay baseline, and gate 0** (size S; needs 08-P0-1, 08-P0-2, 08-P0-3, 08-P0-4)
-  - Build: at least 50 live test calls on each engine in use, held by people who agreed in writing to be recorded for this; reconcile the cost with the providers' usage records (A1); measure the delay from the recordings (A2); write the report to `docs/engineering/telephony/` with inputs, not with commercial terms. It states speech's share `s`, the operator's monthly minutes and busiest hour, and both volumes of section 5.8.
+  - Build: at least 50 live test calls on each engine in use, held by people who agreed in writing to be recorded for this; where the engine in use is speech-to-speech, run the same calls on a hosted cascade too, for the chat cost of 5.8; reconcile the cost with the providers' usage records (A1); measure the delay from the recordings (A2); write the report to `docs/engineering/telephony/` with inputs, not with commercial terms. It states speech's share `s`, the operator's monthly minutes and busiest hour, and both volumes of section 5.8.
   - Checks: another person repeats the calculation from the exports and gets the same result; A1 and A2 pass, or the report names the part that does not reconcile and by how much.
 - [ ] **08-P0-9 Quality baseline** (size S; needs 08-P0-5, 08-P0-6, 08-P0-7, 08-P0-8)
   - Build: run the recorded development set through each engine in use on the bench; fill in the baseline column of section 4 for A4 to A9. The voice row waits for 08-P1-3.
   - Checks: another person repeats one run and gets the same conclusions; every row has its interval and its number of calls.
 
-**Gate 0.** Continue to P1's large-model work only if speech is at least 35% of the all-in minute and the operator's monthly minutes, now or in a plan the maintainer accepts, are above the volume that saves 30% with the smallest redundant setup (section 5.8), at a quoted price per server. Otherwise: P1-4, P4 and the failover part of P3 go on, and P2 waits. If carrier or model cost dominates, the report says so, since that is where the money is.
+**Gate 0.** Continue to P1's large-model work only if speech is at least 35% of the all-in minute and the operator's monthly minutes, now or in a plan the maintainer accepts, are above the volume that saves 30% with the smallest redundant setup (section 5.8), at a quoted price per server. Safe streams and the cost that grows with minutes are not measured yet (08-P1-5 does that): take the growing cost as zero and two servers of the quoted GPU class. That favours self-hosting, so a pass is provisional until gate 1. Otherwise: 08-P1-4, 08-P2-1, 08-P3-1, 08-P3-2 and P4 go on, and the rest waits. If carrier or model cost dominates, the report says so, since that is where the money is.
 
 Exit: both baselines published, gate 0 decided in writing. Gate 0 does not wait for 08-P0-9.
 
@@ -360,7 +361,7 @@ Goal: a decision with numbers. Entry: gate 0, GPU access, development corpus. 08
   - Build: one page: winner, runner-up, rejected and why, cost at the real load, what would change the decision, date to look again.
   - Checks: someone who ran none of the tests recomputes the table from the raw files.
 
-**Gate 1.** Build P2 only if one pair passes A4, A5 and A8 on the development set, both licences are approved, and the modelled all-in saving at the measured load is at least 30%. If the pair passes on quality but not on cost, choose the open models on a third-party host (same provider contract, no servers) or stop. If nothing passes, stop P2, look again after six months, and keep P3 and P4.
+**Gate 1.** Build P2 only if one pair passes A4, A5 and A8 on the development set, both licences are approved, and the modelled all-in saving at the measured load is at least 30%. If the pair passes on quality but not on cost, choose the open models on a third-party host (no servers; this still needs 08-P2-5 and 08-P2-6, and a host that speaks the 5.4 subset or an adapter for it) or stop. If nothing passes, stop P2, look again after six months, and keep 08-P3-1, 08-P3-2 and P4.
 
 Exit: gate 1 decided in writing.
 

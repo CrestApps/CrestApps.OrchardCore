@@ -167,7 +167,7 @@ General Ledger features: `CrestApps.OrchardCore.GeneralLedger` (manual books and
 
 ### 5.3 The financial event feed (S6)
 
-This is the only path from a module's money to the ledger. Projects 01, 05, 06 and 09 add or test event sources through it and do not write another posting or export path.
+This is the only path from a module's money to the ledger. Projects 01, 05 and 09 add or test event sources through it and do not write another posting or export path.
 
 ```csharp
 public sealed class FinancialEvent
@@ -219,7 +219,7 @@ Rules of the feed:
 
 1. **Deterministic.** `DescribeAsync` uses only stored facts. It never uses the clock, today's exchange rate, today's tax rule, the site's time zone or a localized text as a fact, and leaves out what changes without moving money (a receipt number, a credit state). A part stored before it had an id gets one from its position and content.
 2. **Balanced by role.** Each event's roles balance in the event's currency when the descriptor's natural sides are applied. A source contract test checks it, so a rule can choose accounts but cannot unbalance an entry.
-3. **Signal, then sweep.** A signal queues a check of the record, and of the records it took a sale from (an invoice also signals its order and transaction). It is queued after the owner's save and never throws, because some order handlers run inside the order's unit of work. A sweep by modified time with an overlap finds what was missed, and a slower full pass per open period finds what the sweep missed. Both only call `DescribeAsync` and insert unknown event ids. A source whose index or record keeps no modified time (G10) gets one, with a backfill, in the item that builds the source.
+3. **Signal, then sweep.** A signal queues a check of the record, and of the records it took a sale from (an invoice also signals its order and transaction). It is queued after the owner's save and never throws, because some order handlers run inside the order's unit of work. A sweep by modified time with an overlap finds what was missed, and a slower full pass per open period finds what the sweep missed. Both only call `DescribeAsync`: they insert unknown event ids, compare known ones (D3) and mark a stored one the record no longer describes (rule 4). Cursors are kept per source and consumer, so a consumer added later reads from the start. A source whose index or record keeps no modified time (G10) gets one, with a backfill, in the item that builds the source.
 4. **Settling delay and supersession.** Events are delivered after a short delay (setting, default 10 minutes), because an order's invoice may be made after the order is saved. If a record no longer describes an event that was posted (the invoice now owns the revenue), the ledger posts a reversal linked to it, on the original's date while that period is open and otherwise as a late event, and notes why. The new owner's event waits until the old one is reversed.
 5. **Delivery.** `FinancialEventRecord` is an `ILeasedWorkItem` per consumer. A unique database index on consumer and event id is the last guard against a repeat; `IndexMigrationSql` already builds one. It does not stop two different events about the same money: rule 6 does.
 6. **One owner per money fact.** The table below names it. Each amount carries a claim key. The collector accepts an event only when, for each key, all live events belong to one owner and their amounts stay within the limit. When another owner holds the key, it asks that owner to describe its record again: if the fact is gone from it, the sale moved and rule 4 applies; if not, the newcomer is stored as a `DoubleClaim` exception that shows both records, and is not posted. The check runs under a lock per key, with an index on the key.
@@ -240,9 +240,11 @@ Rules of the feed:
 | Payment returned by the bank | The transaction's reversing event, otherwise the order's returned payments | The bank debit's return, the bank line | `Return:{attempt}` |
 | Money paid out (pay, vendor, supplier, agency) | The disbursement; a check that belongs to no disbursement; a payment recorded outside Banking by its own module | The check of a disbursement, the vendor payout, the pay statement, a transfer item of a processor payout, the bank line | `Disbursement:{id}`, `Check:{id}` |
 | Processor fee, payout, dispute money | The processor settlement (10-P3-5) | The order's dispute list | `Settlement:{provider}:{item}` |
-| Bank line | Only what nothing else explains (a bank fee), as an entry a person accepts | It is matched, never posted | - |
+| Bank line | Only what nothing else explains: a bank fee, or the move to the bank from a clearing account or cash in transit when a deposit matches its items (an ACH batch, a payout, a processor with no settlement source), as an entry a person accepts | Otherwise it is matched, never posted | `BankLine:{id}` |
 
 Refunds payable closes by itself: a refund debits it and the sale taken back credits it. A refund that no credit note followed stays there as a listed item, instead of being guessed as a sales return and posted again when the credit note arrives.
+
+When documents own a sale made from an order, each line keeps the role of its order line: a gift card sold is a gift card liability, not revenue, a vendor's product is owed to the vendor, and a donation keeps its campaign and restriction. Invoicing knows none of this, so the order's module gives the role, by the document line's source, through a contract of the feed.
 
 No consumer means no feed: with Financial Events off no source startup runs, and with it on nothing is collected until a consumer registers. Accounting Sync keeps its document export. If a site later wants journals for what Accounting Sync does not send (payroll, stock), it becomes a second `IFinancialEventConsumer` that calls its provider's `CreateJournalAsync`; 10-P2-9 leaves that seam documented and does not build it.
 
@@ -262,9 +264,9 @@ Documents live in the YesSql collection `GeneralLedger`; settings-like records a
 | `LedgerPeriodBalance` | Book, period, account, currency, dimensions, debits, credits | Written when a period closes, deleted when it reopens. Open periods are summed from lines, so posting never contends on a balance row |
 | `ControlTotalSnapshot` | Role, day, owner's balance, ledger balance, time taken, differences | Taken nightly and at close |
 
-Indexes: `JournalEntryIndex` (one row per document; unique on book and number, and on book, source event id and revision), `JournalLineIndex` (one row per line; amounts in minor units; ordered for book, account, date), `LedgerPeriodBalanceIndex`. The multi-row index joins the list in the index declaration guard.
+Indexes: `JournalEntryIndex` (one row per document; unique on book and number, and on book, source event id and revision; an entry with no source event stores its own id there, because a unique index on SQL Server holds one null only), `JournalLineIndex` (one row per line; amounts in minor units; ordered for book, account, date), `LedgerPeriodBalanceIndex`. The multi-row index joins the list in the index declaration guard.
 
-**Posting flow** (`IJournalPostingService.PostAsync`, the only writer): take the book lock; read the period; refuse unless its state allows the entry kind; check balance, accounts, currency, required dimensions and control account rules; take the number from `INumberSeries` in the same unit of work; compute the hash over the canonical content and the previous entry's hash; save the entry. The leased queue settles its items in a session of its own, so the entry is saved first and the event record is completed after it. A crash before the save leaves nothing; a crash between the two leaves a second delivery that finds the unique row and completes. The worker claims up to 100 events and posts them under one lock and one save; when that save fails it posts them one at a time, so one bad event never holds the others. This needs the queue itself, not `LeasedWorkRunner`, which gives each item a scope of its own.
+**Posting flow** (`IJournalPostingService.PostAsync`, the only writer): take the book lock; read the period; refuse unless its state allows the entry kind; check balance, accounts, currency, required dimensions and control account rules; take the number from `INumberSeries` in the same unit of work; compute the hash over the canonical content and the previous entry's hash; save and commit the entry before the lock is released. The leased queue settles its items in a session of its own, so the entry is saved first and the event record is completed after it. A crash before the save leaves nothing; a crash between the two leaves a second delivery that finds the unique row and completes. The worker claims up to 100 events and posts them under one lock and one save; when that save fails it posts them one at a time, each in a new scope because a failed save spoils the session, so one bad event never holds the others. This needs the queue itself, not `LeasedWorkRunner`, which gives each item a scope of its own.
 
 **Currency.** Transaction amounts are kept as they are. The functional amount uses the source document's frozen rate when its base currency is the book's; otherwise `IExchangeRateService` on the accounting date. Totals are converted once and split with `Money.Allocate`, so the control account line equals the converted document total and rounding lands on one named line. No rate means an exception, never a rate of 1. Until 10-P7-3 a payment is converted at the rate of what it pays, so receivables return to zero and no gain or loss is shown; 10-P7-3 adds it.
 
@@ -293,14 +295,15 @@ Changing a rule affects new events. **Repost** reverses and posts again with a n
 | Source event | Debit | Credit | Sign-off |
 | --- | --- | --- | --- |
 | Invoice issued | Accounts receivable (total) | Revenue per line (net), sales tax payable per jurisdiction, charges income, rounding | ☐ |
-| Invoice line for a service period after the invoice date | (in the row above) | Deferred revenue instead of revenue, then released by schedule | ☐ |
+| Invoice line for a service period after the invoice date, or for prepaid work (block hours, retainer, 10-P7-2) | (in the row above) | Deferred revenue instead of revenue, then released by schedule, or by use for prepaid work | ☐ |
 | Deposit (prepayment) invoice issued | Accounts receivable | Customer deposits | ☐ |
 | Deposit deducted on the final invoice | Customer deposits | Reduces the receivable of the same entry | ☐ |
 | Late fee or other debit note issued | Accounts receivable | Late fee income, or revenue by line | ☐ |
 | Invoice voided | Reversal of the issue entry, on the void date | | ☐ |
-| Credit note, reduces the balance | Sales returns, sales tax payable | Accounts receivable | ☐ |
+| Credit note, reduces the balance | Sales returns (deferred revenue for the part not released yet), sales tax payable | Accounts receivable | ☐ |
 | Credit note, refund or refunded elsewhere | Sales returns, sales tax payable | Refunds payable | ☐ |
 | Credit note voided | Reversal of its entry, on the void date | | ☐ |
+| Credit note on a deposit (prepayment) invoice | Customer deposits | Accounts receivable, or refunds payable | ☐ |
 | Credit note for a discount taken at the order's checkout | Sales discounts, sales tax payable | Accounts receivable | ☐ |
 | Credit note, customer credit | Sales returns, sales tax payable | Customer credit | ☐ |
 | Payment recorded | Clearing (online), undeposited funds (cash, check), bank (transfer), customer credit (paid with credit), gift card liability (a gift card tender) | Accounts receivable | ☐ |
@@ -309,7 +312,7 @@ Changing a rule affects new events. **Repost** reverses and posts again with a n
 | Waiver or adjustment with no credit note | Sales allowances | Accounts receivable | ☐ |
 | Write-off | Bad debt expense, or allowance for doubtful accounts | Accounts receivable | ☐ |
 | Write-off reinstated, payment recorded in error | Reversal of that entry | | ☐ |
-| Payment returned by the bank | Accounts receivable | Clearing | ☐ |
+| Payment returned by the bank | Accounts receivable | Where the money is now: clearing, undeposited funds, or the bank once it was deposited or moved | ☐ |
 | Refund succeeded | Refunds payable | Clearing | ☐ |
 | Sale taken back with no document (a transaction or an order owns it) | Sales returns, sales tax payable | Refunds payable | ☐ |
 | Transaction canceled with no document behind it | Reversal of its sale; nothing when a payment schedule replaced it | | ☐ |
@@ -334,7 +337,7 @@ Changing a rule affects new events. **Repost** reverses and posts again with a n
 | Source event | Debit | Credit | Sign-off |
 | --- | --- | --- | --- |
 | Processor fee | Payment processing fees | Clearing | ☐ |
-| Processor payout | Cash in transit, then bank when matched | Clearing | ☐ |
+| Processor payout | Cash in transit, which the bank match moves to the bank (10-P6-5) | Clearing | ☐ |
 | Dispute opened | Disputed payments | Clearing | ☐ |
 | Dispute lost / won | Dispute losses / clearing | Disputed payments | ☐ |
 | Sales tax return filed, difference to the amount collected | Sales tax payable | Other income, or the opposite | ☐ |
@@ -406,11 +409,11 @@ Goal: agree on what must be posted before anyone writes a rule. Entry condition:
   - Build: `docs/engineering/general-ledger/accounting-policy.md` with the posting tables of 5.7 as a form (row, question, default, accountant's answer, date), and ten worked examples as journals: invoice with tax and discount, deposit and final invoice, partial payment, write-off and recovery, returned bank debit, order with gift card, gateway payout with fees, pay run, foreign currency invoice paid at another rate, annual service billed in advance.
   - Checks: every example balances by script; every event type of 5.7 has a row; no figure is taken from a real business.
 - [ ] **10-P0-2 Financial event contracts** (size M; needs 10-P0-4)
-  - Build: `FinancialEvents.Abstractions`: the types of 5.3, `FinancialEventTypeDescriptor` with natural sides per role, shared role constants, `AddFinancialEventSource<T>()`, `AddFinancialEventConsumer<T>()`, `SaleOwner` with `ISaleOwnerResolver` (rule 6: who owns a sale, asked of the modules that can take it over, so Orders needs no reference to Invoicing), claim keys as shared constants, and `IFinancialEntityBookResolver`; a reusable `FinancialEventSourceContractTests<TSource>` base in the test project.
+  - Build: `FinancialEvents.Abstractions`: the types of 5.3, `FinancialEventTypeDescriptor` with natural sides per role, shared role constants, `AddFinancialEventSource<T>()`, `AddFinancialEventConsumer<T>()`, `SaleOwner` with `ISaleOwnerResolver` (rule 6: who owns a sale, asked of the modules that can take it over, so Orders needs no reference to Invoicing), claim keys as shared constants, the contract by which a sale's module gives a document line its role (5.3), and `IFinancialEntityBookResolver`; a reusable `FinancialEventSourceContractTests<TSource>` base in the test project.
   - Checks: the base class proves determinism (describe twice, and in another culture and time zone), balance by role, a claim key on every amount of cash and revenue, unique ids and no personal data fields, against a fake source; `SaleOwner` is tested for all combinations of invoice, order, transaction and subscription.
 - [ ] **10-P0-3 Event store, sweep and delivery** (size L; needs 10-P0-2)
   - Build: `FinancialEvents.Core` and the module: `FinancialEventRecord` (event JSON, hash, consumer, state `Waiting`, `Delivered`, `Ignored`, `Exception`, `Superseded`), index with the unique constraint, `FinancialEventCollector` (signal, sweep with overlap, full pass), cursors per source, the claim index and its check (rule 6), delivery through `ILeasedWorkQueue`, settling delay, drift detection, telemetry.
-  - Checks: dropped signals are found; two collectors at once store one record; a cursor never passes a record saved during the sweep; a changed description raises drift and keeps the first content; two sources that claim one fact, in either order and at the same moment, leave one accepted event and one `DoubleClaim`; shares of one payment are accepted up to what it confirmed and not beyond; a dead-lettered item can be retried; with no source registered the job does nothing.
+  - Checks: dropped signals are found; two collectors at once store one record; a cursor never passes a record saved during the sweep; a changed description raises drift and keeps the first content; two sources that claim one fact, in either order and at the same moment, leave one accepted event and one `DoubleClaim`; shares of one payment are accepted up to what it confirmed and not beyond; a consumer added after events were collected gets them from the start; a dead-lettered item can be retried; with no source registered the job does nothing.
 - [ ] **10-P0-4 Catalog, decision records and guards** (size S; needs none)
   - Build: rows for Financial Events, General Ledger, Payables and Bank Statements in [`building-blocks.md`](../building-blocks.md); the "ledger" naming note; a note beside the invoicing plan's out-of-scope line and, once merged, beside D-09 of the PSA plan, that the ledger is optional; an architecture test that no project other than `GeneralLedger.*` references `GeneralLedger.Core` and that sources reference only `FinancialEvents.Abstractions`.
   - Checks: existing layering and feature id guards pass; the new guard fails on a planted reference.
@@ -439,7 +442,7 @@ Goal: a bookkeeper opens books, enters journals and gets statements. Entry condi
   - Checks: periods cover each day once, leap years included; 52 and 53 week years; every allowed and refused state change; 4-4-5 examples from the fixture.
 - [ ] **10-P1-4 Journal entries and the posting service** (size L; needs 10-P1-2, 10-P1-3)
   - Build: `JournalEntry`, `JournalLine`, indexes with minor units, `IJournalPostingService`, `ReverseAsync`, number series, book lock, hash chain and `LedgerIntegrityVerifier`.
-  - Checks: A1 to A3 and A10 as unit, property and two-session integration tests; a failed save consumes no number; a reversal of a reversal is refused; zero, two and three decimal currencies; a planted database edit is found.
+  - Checks: A1 to A3 and A10 as unit, property and two-session integration tests; a failed save consumes no number; two manual entries in one book save on SQL Server; a reversal of a reversal is refused; zero, two and three decimal currencies; a planted database edit is found.
 - [ ] **10-P1-5 Dimensions** (size M; needs 10-P1-4)
   - Build: `LedgerDimension` with sources for teams, store locations, parties, project (through `RecordRef`) and two site-defined lists; required dimensions per account; dimension columns in the line index.
   - Checks: a missing required dimension is refused with the field named; a renamed team keeps its history; statements filtered by department plus "none" add up to the total.
@@ -471,7 +474,7 @@ Goal: issued invoices and their payments post by themselves. Entry condition: Ph
   - Checks: ambiguity is refused at approval; most specific match; an approved version cannot change; unsigned defaults show a warning and cannot be approved as signed; the preview is tested with the fake source of 10-P0-2, because the first real source comes with 10-P2-4. Journey: create a version, change one rule, approve it as another user.
 - [ ] **10-P2-2 Posting engine and exceptions** (size L; needs 10-P2-1, 10-P0-3)
   - Build: `LedgerFinancialEventConsumer`, conversion and rounding, late event rules, supersession, repost, exceptions list with fix and retry, ledger health on the overview.
-  - Checks: A4 with faults injected before and after the save; missing rate, missing rule, inactive account and closed period each give their own exception; test-mode events are ignored; a replay creates 0 entries.
+  - Checks: A4 with faults injected before and after the save; missing rate, missing rule, inactive account and closed period each give their own exception; a void or return delivered before the event it reverses waits for it, unless that event is before the start date (rule 8); test-mode events are ignored; a replay creates 0 entries.
 - [ ] **10-P2-3 Owner changes for invoicing** (size M; needs none)
   - Build: `ModifiedUtc` in `InvoiceIndex` and `CreditNoteIndex` with a `ResumableStep` backfill, record sources for invoices and credit notes, a `DetailAdmin` display zone on the credit note page (coordinate with issue #1725).
   - Checks: the migration is additive and passes the guard; the backfill resumes after a stop; existing Invoicing tests pass unchanged.
@@ -495,7 +498,7 @@ Goal: issued invoices and their payments post by themselves. Entry condition: Ph
   - Checks: Accounting Sync tests pass unchanged; with both features on, one invoice makes one export and one entry, and a payment brought back from the outside package makes one entry.
 - [ ] **10-P2-10 Deferral schedules** (size L; needs 10-P2-4, 10-P2-6)
   - Build: `DeferralSchedule` from the service dates of a posted event (daily or monthly split with `Money.Allocate`), release run that posts each period once, waterfall report, change and early end, credit note effect, reconciliation of the deferred revenue account. It works from event amounts, so renewals (10-P3-4) and supplier bills (10-P5-4) use it without a change here.
-  - Checks: released plus remaining equals the original for every schedule; an annual invoice from the 15th; cancellation midway; a release run twice posts once; the deferred revenue account equals the sum of schedules.
+  - Checks: released plus remaining equals the original for every schedule; an annual invoice from the 15th; cancellation midway; a void after two releases leaves deferred revenue and revenue at zero; a service billed before the start date gets a schedule for its unreleased part, to match the opening balance; a release run twice posts once; the deferred revenue account equals the sum of schedules.
 
 ### Phase 3: orders, stored value, processors and sales tax
 
@@ -503,10 +506,10 @@ Goal: a store's sales, liabilities and payouts are in the books. Entry condition
 
 - [ ] **10-P3-1 Orders source** (size L; needs 10-P2-5, 10-P0-6)
   - Build: modified-time column on `OrderIndex` with backfill; `OrderFinancialEventSource` (checked out, refunded, canceled, returned payment, disputes as facts, tenders, deferred part to receivables), revenue on payment. It describes a sale only when `SaleOwner` says no document owns it, and marks a sale as test when its attempts ran in test mode.
-  - Checks: golden rows; discounts, bundles and inclusive tax add up to the order total. The one-sale matrix (A17) runs through the real services: no invoice; invoice before payment; invoice made after payment from an accepted estimate; on account; paid partly by card and partly on account; shipping added at checkout (debit note); a coupon at checkout (credit note); a gift card and a card together; refunds to the card, to store credit and to the gift card. Each gives one revenue, one tax and one cash total, in every order of saving.
+  - Checks: golden rows; discounts, bundles and inclusive tax add up to the order total. The one-sale matrix (A17) runs through the real services: no invoice; invoice before payment; invoice made after payment from an accepted estimate; on account; paid partly by card and partly on account; shipping added at checkout (debit note); a coupon at checkout (credit note); a gift card and a card together; refunds to the card, to store credit and to the gift card. Each gives one revenue, one tax and one cash total, in every order of saving. A gift card on an order that an invoice owns (on account, or a sent draft order) posts a liability and no revenue.
 - [ ] **10-P3-2 Gift cards and store credit** (size M; needs 10-P3-1)
-  - Build: additive `Id` and `Kind` (sold, granted, spent, returned, corrected, expired, received as overpayment) on `BalanceLedgerEntry`, set by every caller; old entries get a derived id and kind `Unknown`; a modified-time column on the two balance indexes; sources that post only what no sale, payment or refund posts (section 5.3); control totals as of a day that also read archived entries.
-  - Checks: `BalanceLedgerTests` fixes the stored fields of an entry on purpose, so its expected list changes in this pull request and the reason is given; old records still read; no caller leaves the kind empty (guard test); a gift card spent on an order moves the liability once; the liability equals the sum of balances after 10,000 random operations.
+  - Build: additive `Id` and `Kind` (sold, granted, spent, returned, corrected, expired, received as overpayment) on `BalanceLedgerEntry`, set by every caller; old entries get kind `Unknown` and an id derived from their time and amounts, never from their place in the list, which changes when they are archived; a modified-time column on the two balance indexes; sources that post only what no sale, payment or refund posts (section 5.3); sources and control totals as of a day that also read archived entries.
+  - Checks: `BalanceLedgerTests` fixes the stored fields of an entry on purpose, so its expected list changes in this pull request and the reason is given; old records still read; no caller leaves the kind empty (guard test); a gift card spent on an order moves the liability once; an entry keeps its id after it is archived; the liability equals the sum of balances after 10,000 random operations.
 - [ ] **10-P3-3 Point of sale source** (size M; needs 10-P3-1)
   - Build: a modified time on `RegisterShift` and its index; shift close, over and short, cash in and out with a reason mapped to an account, card tips declared on the shift, drawer per register as a dimension. Sales stay with their orders.
   - Checks: a shift with mixed tenders, a refund in another shift and a wrong count ties to the drawer count; describing a closed shift again posts nothing new; tips corrected after the close post the difference; card tips paid through payroll clear tips payable.
@@ -517,17 +520,17 @@ Goal: a store's sales, liabilities and payouts are in the books. Entry condition
   - Build: `ProviderSettlement` (payout id, date, currency, amount, state) with items (kind, gross, fee, net, provider reference) and `IProviderSettlementSource` in Transactions; the Stripe provider over balance transactions listed by payout, with a daily catch-up; a list and a page of settlements. It is useful without the ledger.
   - Checks: recorded sandbox payloads: several charges, a refund, a fee, a lost and a won dispute, a transfer to a vendor, a failed payout, a currency conversion; the items add up to the payout; manual payouts, which the provider does not itemize, are listed as not explained. Journey: open a payout and see what it holds.
 - [ ] **10-P3-6 Sales tax** (size M; needs 10-P3-1, 10-P3-4)
-  - Build: `ITaxReturnObserver` source for filed returns and payments; the first `ITaxReturnDataProvider`, giving gross, exempt and taxable sales per jurisdiction from the same events, through a consumer in Taxation that keeps its own row per event and jurisdiction; tax payable reconciliation by jurisdiction.
-  - Checks: boxes for a period equal the events behind them; an amended return posts only the difference; a payment removed from a return is reversed; the provider works with Financial Events on and the ledger off.
+  - Build: `ITaxReturnObserver` source for filed returns and payments; an optional link from a return's payment to the check or disbursement that paid it (it has none today), which then posts it alone; the first `ITaxReturnDataProvider`, giving gross, exempt and taxable sales per jurisdiction from the same events, through a consumer in Taxation that keeps its own row per event and jurisdiction; tax payable reconciliation by jurisdiction.
+  - Checks: boxes for a period equal the events behind them; an amended return posts only the difference; a payment removed from a return is reversed; a payment made by check posts once, and one with no link beside a check of the same amount is listed; a period that began before events were collected says so on the return; the provider works with Financial Events on and the ledger off.
 - [ ] **10-P3-7 Commerce reconciliation reports** (size M; needs 10-P3-2, 10-P3-6, 10-P3-9)
   - Build: reports for gift cards, customer credit, customer deposits, refunds payable, disputed payments and clearing per provider, with the age of what is open.
   - Checks: planted differences per report. Journey: find a missing payout from the clearing report.
 - [ ] **10-P3-8 Revenue on shipment** (size M; needs 10-P3-1)
   - Build: the setting per product type (on payment, on shipment), customer deposits until a shipment of Shipping leaves, part shipments, pickup, cancellation of what is not shipped. A service sold for a period uses 10-P2-10.
   - Checks: golden rows; three part shipments release exactly the order's revenue; an invoiced order follows the same setting through its invoice lines; a product that never ships is released on payment.
-- [ ] **10-P3-9 Settlement posting and clearing** (size M; needs 10-P3-1, 10-P3-5)
+- [ ] **10-P3-9 Settlement posting and clearing** (size M; needs 10-P3-1, 10-P3-5, 10-P7-3)
   - Build: the source for fees, payouts and dispute money only; charges, refunds and vendor transfers of a settlement are matched to the payments, refunds and disbursements already posted, never posted again; clearing account reconciliation per provider with what is not in a payout yet.
-  - Checks: golden rows; clearing returns to zero for a month whose payouts all arrived; a charge the site does not know is listed; a vendor paid through the processor leaves clearing once.
+  - Checks: golden rows; clearing returns to zero for a month whose payouts all arrived; a charge the site does not know is listed; a vendor paid through the processor leaves clearing once; a converted charge's rate difference goes to realized gain or loss and does not stay in clearing.
 
 ### Phase 4: payroll, banking, expenses and other sources
 
@@ -537,14 +540,14 @@ Goal: money out is in the books. Entry condition: Phase 2 exit check (Phase 3 is
   - Build: modified-time columns on the pay run and pay statement indexes; the choice of what a statement line is (wage, tax, deduction, contribution, reimbursement, no entry) taken out of `PayrollJournal` so the journal export and the new source share it; `PayRunFinancialEventSource`: one confidential event per run and employer grouped by role, code and department; voided statements; codes from `PayrollJournalSettings` and team ledger codes offered as starting rules, matched to ledger account numbers. The journal's output and export stay as they are.
   - Checks: `PayrollJournalTests` pass unchanged; totals equal the **Journal entries** data set for the same run in every payroll fixture; a zero line, an imputed income line and a memo line post nothing; a run paid in part, retried or reversed posts once; a ledger user without payroll permission sees account totals and no person.
 - [ ] **10-P4-2 Payroll liabilities** (size M; needs 10-P4-1)
-  - Build: tax deposits recorded in Payroll that no disbursement or check paid (those that one did are 10-P4-3's); reconciliation with `ITaxLiabilityService` by agency and period. Works for the new taxes of project 01 without a change here, because it reads agencies and codes as facts.
-  - Checks: deposits early, late and over; a country pack with its own agencies; a code the rules do not know becomes an exception.
+  - Build: tax deposits recorded in Payroll, with a new optional link to the check or disbursement that paid one (`TaxDeposit` has none today); a linked deposit posts through 10-P4-3 only; reconciliation with `ITaxLiabilityService` by agency and period. Works for the new taxes of project 01 without a change here, because it reads agencies and codes as facts.
+  - Checks: deposits early, late and over; a country pack with its own agencies; a code the rules do not know becomes an exception; a deposit paid by check posts once, and one with no link beside a check of the same amount is listed.
 - [ ] **10-P4-3 Checks and disbursements** (size M; needs 10-P2-2)
   - Build: sources over `Disbursement`, and over `CheckRecord` for a check that belongs to no disbursement; the payable each one settles from the kind of record it pays (pay statement, garnishment, vendor payout, tax deposit, supplier bill); the ledger account linked to its bank account; a ledger account field on **Write a check** through `ICheckWriteHandler`; void, stop, reissue, returned and failed.
   - Checks: a pay deposit, and a disbursement paid by check, are each posted once; a void in a later period reverses there; historical and spoiled checks post nothing; a transfer between own accounts posts once.
 - [ ] **10-P4-4 Marketplace and fundraising** (size M; needs 10-P3-1, 10-P4-3)
   - Build: a modified time on earnings, payouts and donations; vendor earnings, principal or agent per vendor (the payout itself is a disbursement and posts through 10-P4-3); donations with campaign and restriction, release of a restriction by a journal template.
-  - Checks: held earnings are a liability from the sale; a refund after payout leaves a vendor receivable; campaign totals equal `DonationService`.
+  - Checks: held earnings are a liability from the sale; a refund after payout leaves a vendor receivable; campaign totals equal `DonationService`; a vendor's product or a donation on an order that an invoice owns posts to the vendor or the campaign, not to revenue.
 - [ ] **10-P4-5 Expenses** (size M; needs 10-P4-1, PR #1558 merged)
   - Build: approved expense report source; `GlCode` as the lookup value checked against the chart; company card payable; reimbursement through payroll clears the payable.
   - Checks: an expense reimbursed by payroll is an expense once; foreign currency on the expense date; an item rejected inside an approved report posts nothing.
@@ -582,8 +585,8 @@ Goal: expenses, payables and margin are complete. Entry condition: 10-P4-3 for p
 
 Goal: reconcile a bank account to its statement. Entry condition: Phase 1, because entries made by hand can be matched too; the more sources are posted, the more lines match. Exit check: a month of the reference bank account reconciles to zero with every line explained.
 
-- [ ] **10-P6-1 Bank Statements feature and CSV import** (size L; needs none)
-  - Build: the Banking records and services of 5.8, statement list, import page with a saved column mapping per account (date format, sign, separate debit and credit columns) through the column profiles of Content Transfer (shared work S8 in the [index](README.md): 06-P2-7 describes them, and this item builds them there if project 06 hasn't), duplicate review.
+- [ ] **10-P6-1 Bank Statements feature and CSV import** (size L; needs 06-P2-3 and 06-P2-7)
+  - Build: the Banking records and services of 5.8, statement list, import page with a saved column mapping per account (date format, sign, separate debit and credit columns) through the column profiles of Content Transfer (shared work S8 in the [index](README.md): 06-P2-3 and 06-P2-7 describe them; if project 06 hasn't built them, build each first, as its own pull request), duplicate review.
   - Checks: A12 for CSV; European decimals; wrong sign warning from the closing balance; a file for another account is refused where the format names one. Journey: import a file and map its columns.
 - [ ] **10-P6-2 OFX and CAMT.053** (size M; needs 10-P6-1)
   - Build: parsers for OFX 1.x (SGML) and 2.x (XML) with QFX, and camt.053 versions 02 and 08, with external entities disabled, size limits and streaming.
@@ -596,10 +599,10 @@ Goal: reconcile a bank account to its statement. Entry condition: Phase 1, becau
   - Checks: recorded pages: pending to posted, removed, modified, error during paging, revoked access; a line already matched that Plaid changes becomes an exception. The sandbox run is named in section 9.
 - [ ] **10-P6-5 Matching** (size L; needs 10-P6-1, 10-P1-6)
   - Build: `BankMatchingService`, proposals with reasons, rules with conditions and proposed entries, automatic rules, undo.
-  - Checks: on a labelled set of 2,000 lines no automatic match is wrong, and the share matched is reported, not targeted; the many-to-one search stops at its limit; two people matching one line at once give one match.
+  - Checks: a deposit that matches clearing or cash-in-transit items posts one move to the bank, and undoing the match reverses it; on a labelled set of 2,000 lines no automatic match is wrong, and the share matched is reported, not targeted; the many-to-one search stops at its limit; two people matching one line at once give one match.
 - [ ] **10-P6-6 Bank deposits** (size M; needs 10-P2-5)
   - Build: `BankDeposit` in Banking that groups cash and checks from undeposited funds, a deposit slip through Business Documents, its event source.
-  - Checks: an item is deposited once; a returned check leaves the deposit whole and posts a reversal; undeposited funds equals the items not deposited.
+  - Checks: an item is deposited once; a returned check leaves the deposit whole and posts a reversal against the bank, not undeposited funds; undeposited funds equals the items not deposited.
 - [ ] **10-P6-7 Reconciliation** (size L; needs 10-P6-5)
   - Build: `BankReconciliation` record, work page with both sides and the live difference, complete, reopen with permission, report with outstanding items.
   - Checks: A11; the opening balance chain; completing twice; a later void of a cleared payment is flagged. Journey: reconcile a month with a fee, a deposit and an outstanding check.
@@ -615,8 +618,8 @@ Goal: close a month and a year with evidence. Entry condition: Phases 1, 2 and 6
   - Build: templates with a `RecurrenceRule`, fixed or formula amounts from balances, drafts or automatic posting, automatic reversal on the first day of the next period.
   - Checks: a template run twice for a period posts once; month-end dates; a reversal waits for its period to open.
 - [ ] **10-P7-2 Prepaid agreement revenue** (size M; needs 10-P2-10, 10-P2-9)
-  - Build: release by use from `IPrepaidRevenueSource` instead of by time. The source works a period out again from the agreement as it is now, so the ledger stores what it released per usage key and posts only the difference, as a numbered adjustment of the same key.
-  - Checks: used plus expired plus left equals billed; asking again posts nothing; time entered late for a closed period posts the difference as a late event.
+  - Build: the Invoicing source gives the lines `IPrepaidRevenueSource` names the deferred revenue role and no time schedule (10-P2-10); release by use from that source instead of by time. The source works a period out again from the agreement as it is now, so the ledger stores what it released per usage key and posts only the difference, as a numbered adjustment of the same key.
+  - Checks: used plus expired plus left equals billed; asking again posts nothing; time entered late for a closed period posts the difference as a late event; a retainer with a service period is released once, by use; a line posted as revenue before this item releases nothing.
 - [ ] **10-P7-3 Foreign currency** (size M; needs 10-P2-5)
   - Build: realized gain or loss at settlement, revaluation of monetary accounts at the period-end rate with automatic reversal, a report per currency.
   - Checks: the P0-1 foreign example; partial payments at three rates; revaluing twice posts the difference; non-monetary accounts are untouched.
@@ -625,7 +628,7 @@ Goal: close a month and a year with evidence. Entry condition: Phases 1, 2 and 6
   - Checks: A10 and A13; reopening a month reopens later closed months or is refused, by setting; checks recorded with their figures. Journey: a close with one failing check, fixed and approved.
 - [ ] **10-P7-5 Year end** (size M; needs 10-P7-4)
   - Build: closing entry to retained earnings (or net assets by restriction), carry forward, prior year adjustment that updates it, year lock.
-  - Checks: revenue and expense start at zero; the balance sheet is the same before and after; a prior year entry updates retained earnings once.
+  - Checks: revenue and expense start at zero; the year's profit and loss leaves out closing entries and is the same before and after, as is the balance sheet; a prior year entry updates retained earnings once.
 - [ ] **10-P7-6 Cash flow statement** (size M; needs 10-P1-9)
   - Build: indirect method from cash flow classes, with a worksheet and unclassified accounts listed.
   - Checks: change in cash equals the bank and cash accounts for every period tested; non-cash entries (depreciation, revaluation) are adjusted.
@@ -711,10 +714,10 @@ Every item with a screen also ships its Playwright journey at desktop and phone 
 
 ## 10. Dependencies and shared work
 
-- **Owns S6.** Other projects add to it as follows: 01 needs no new event type (new taxes are codes and agencies on the payroll source, which reads statement lines through the same rule as the Payroll Journal data set, so what 01 tests on that data set holds for the ledger); 05 sells through Orders and Invoicing, so course sales need only a product fact, and any new way to take money outside them needs a row in the ownership table; 06 compares billing with the ledger through control totals and event records, and does not create postings; 09 uses the invariants A1, A4 and A6 as checks after its simulated failures; 04 may prepare drafts and read statements under the caller's permissions.
+- **Owns S6.** Other projects add to it as follows: 01 needs no new event type (new taxes are codes and agencies on the payroll source, which reads statement lines through the same rule as the Payroll Journal data set, so what 01 tests on that data set holds for the ledger); 05 sells through Orders and Invoicing, so course sales need only a product fact, and any new way to take money outside them needs a row in the ownership table; 06 reads nothing from the ledger or the feed and creates no postings: its corrections arrive as ordinary billable items, invoices and credit notes; 09 uses the invariants A1, A4 and A6 as checks after its simulated failures; 04 may prepare drafts and read statements under the caller's permissions.
 - **S1** (project 02) for PostgreSQL and SQL Server. The current test host covers SQLite and SQL Server. **S2** for 10-P8-3, not required. **S3** (project 04) for the reference company; this plan lists the figures it must include: opening trial balance, one foreign customer, one payout with fees, one pay run, one purchase order received and part billed, one annual prepaid service. **S4** (project 02) for sealed companies.
 - **Existing plans:** changes "out of scope" of the [invoicing plan](../invoicing/invoicing-plan.md) and the [payroll plan](../payroll/payroll-plan.md) from "never" to "in the optional General Ledger". Their exports stay.
-- **Order between phases:** 0 and 1, then 2 and 6 in any order, then 3 and 4 in any order, paying bills after 10-P4-3, 7 after 2 and 6, 8 along the way. 10-P3-5 and 10-P5-1 are useful without the ledger and can start early. Phase 1 and Phase 2's source items can be built side by side once 10-P0-2 is merged.
+- **Order between phases:** 0 and 1, then 2 and 6 in any order, then 3 and 4 in any order, paying bills after 10-P4-3, 7 after 2 and 6, 8 along the way; 10-P7-3 comes before 10-P3-9. 10-P3-5 and 10-P5-1 are useful without the ledger and can start early. Phase 1 and Phase 2's source items can be built side by side once 10-P0-2 is merged.
 - **Pull request #1558** as listed in section 8; **#1706** decides only the form of background work; **#1319** changes Transactions contracts (payment attempt, issue kinds, renewals) that 10-P2-5, 10-P3-4 and 10-P3-5 build beside, so merge it first.
 
 ## 11. Open questions

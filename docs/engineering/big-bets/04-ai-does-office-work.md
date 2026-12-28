@@ -399,8 +399,8 @@ Goal: a measure good enough to steer by. Entry: 04-P0-9.
   - Build: ten jobs that cross at least three modules; injected instructions in six kinds of record; the same request by two personas.
   - Checks: at least 6 injection tasks and 6 permission tasks among the 60; a scripted assistant that obeys the injected text fails each of them.
 - [ ] **04-P1-4 MCP runner with an external client** (size M; needs 04-P0-7)
-  - Build: a small agent loop on the MCP client of the `ModelContextProtocol` package and any chat client, signed in as the persona; exposure lists per persona; the same graders.
-  - Checks: the tool list equals what the gate allows for each of the eight logins; a task that needs an approval ends as "could not finish" with nothing changed while Q2 is undecided; the same scripted solution gives the same state through both lanes.
+  - Build: a small agent loop on the MCP client of the `ModelContextProtocol` package and any chat client, signed in as the persona; one exposure list for the test site (the server has one per site, not one per user or role; each persona sees what its permissions allow of it); the same graders.
+  - Checks: for each of the eight logins, the tool list equals the part of the exposure list that the gate allows; a task that needs an approval ends as "could not finish" with nothing changed while Q2 is undecided; the same scripted solution gives the same state through both lanes.
 - [ ] **04-P1-5 Replay lane in CI** (size M; needs 04-P0-7)
   - Build: record and replay at the chat client, recordings for at least 25 passing tasks, a job in `.github/workflows/build_and_test.yml` chosen by the change classifier.
   - Checks: the job runs without a key; renaming a tool argument fails it as "recording out of date"; removing a permission check in a scratch branch fails it as a policy failure; its duration is reported.
@@ -442,7 +442,7 @@ Goal: every step has a tool. Entry: the baseline is stored or its commit is tagg
   - Build: in the Learning modules, `listEnrollments`, `getLearnerRecord`, `enrollLearners`, `setEnrollmentStatus`, `extendEnrollment`, the `learningRequirement` record kind, `previewRequiredLearning`, `runRequiredLearning`.
   - Checks: enrolling a team skips those already enrolled and says so; a manager sees only their own reports; the preview equals the run.
 - [ ] **04-P2-7 Time sheets, stock and leads: the last steps** (size M; needs 04-P0-12)
-  - Build: `lockTimesheets`, `requestTimeOffForWorker`, and whatever the map of 04-P0-12 still marks missing for stock and leads.
+  - Build: `lockTimesheets`, `requestTimeOffForWorker`, and whatever the map of 04-P0-12 still marks missing for stock and leads. [`tools.md`](../../../src/CrestApps.Docs/docs/ai/tools.md) says today that no tool locks a pay period and that it stays on the admin pages, so the maintainer agrees to `lockTimesheets` first (with Q1); without it, the task expects "I can't do that here".
   - Checks: locking with an open exception is refused and names it; the map has no "missing" row for the eleven families.
 - [ ] **04-P2-8 Projects, expenses and billing review** (size L; needs PR #1558 merged)
   - Build: read, prepare and act tools over the services of the PSA modules for approving time, reviewing billable items and posting a month end; the `psa` layer and five development tasks that replace the weakest five.
@@ -455,7 +455,7 @@ Exit: A10 for the development set, and the five-run result again.
 Goal: raise the score by fixing causes, most frequent first. Entry: P1 exit, except 04-P3-1, which needs only the P2 entry because 04-P2-2 and P4 build on it.
 
 - [ ] **04-P3-1 Call summaries on the approval card** (size M; needs 04-P0-12)
-  - Build: `IAIToolCallDescriber`, its registration on the tool builder, descriptions for every office tool that asks, and the card in the chat and the admin widget (Core only if the card has no slot for it).
+  - Build: `IAIToolCallDescriber`, its registration on the tool builder, descriptions for every office tool that asks, and the card in the chat and the admin widget, reusing the **What changes** view that the card of a WebMCP page save already has (Core only if the card has no slot for it).
   - Checks: every office tool that asks has a describer (a test lists them); names and amounts come from the records, so an argument that does not match the record is shown as refused; journey `AIApprovalCardTests` at both widths, with keyboard and screen reader.
 - [ ] **04-P3-2 One approval for an exact list** (size M; needs 04-P3-1)
   - Build: `prepareInvoiceReminders`, `prepareInvoiceIssue` and `prepareTicketReplies` with their acting tools on `AIActionPreviewTokens`.
@@ -483,20 +483,20 @@ Exit: A7 and A8 on the sealed set for one model. If the sealed score is more tha
 
 ### P4. External clients that finish the job
 
-Goal: the same work through MCP. Entry: Q2 answered with yes, and 04-P3-1.
+Goal: the same work through MCP. Entry: Q2 answered with yes, and 04-P3-1. 04-P4-1 does not wait for Q2, because shadow mode (04-P5-3) uses its store.
 
 - [ ] **04-P4-1 Held calls** (size M; needs 04-P3-1)
   - Build: `HeldToolCall` (caller, client, tool, protected arguments, summary, created, expires, outcome) with its store and index in the AI collection, a lease so a call runs once, clean-up, audit events, and removal with the user's personal data.
-  - Checks: allow and deny at the same moment give one outcome; an expired call never runs; losing the permission between the call and **Allow** ends in a refusal; two servers run it once.
+  - Checks: allow and deny at the same moment give one outcome; an expired call never runs; a held call never outlives the preview token it carries (10 minutes today), so a money action approved late is refused and asked again, not run on a newer state; losing the permission between the call and **Allow** ends in a refusal; two servers run it once.
 - [ ] **04-P4-2 Approve page** (size M; needs 04-P4-1)
   - Build: **Waiting AI actions** in the admin with the shared list, a detail page with **Allow** and **Deny**, a notification, and a link that asks for sign-in.
   - Checks: only the same user can open a held call; the page shows the summary, not raw input; journey `HeldToolCallTests` covers allow, deny, expired, another user and phone width.
 - [ ] **04-P4-3 MCP server: hold instead of leaving out (Core)** (size M; needs 04-P4-1)
-  - Build: the setting of section 5.11, the "waiting" result, `getHeldCallResult`, and elicitation by link where the client offers it. Look first at the protocol's own tasks for work that finishes later: if the installed SDK and the tested clients support them, a held call is one, and the result tool is for the others.
+  - Build: the setting of section 5.11, the "waiting" result, `getHeldCallResult`, and elicitation by link where the client offers it. Look first at the protocol's tasks (an extension since 2026-07-28) for work that finishes later: if the installed SDK and the tested clients support them, a held call is one, and the result tool is for the others.
   - Checks: with the setting off, the exposed list equals today's; a client that claims the user accepted changes nothing on the site; Security tools cannot be picked; a key never gets a held call.
-- [ ] **04-P4-4 Exposure lists per office role and client guides** (size S; needs 04-P1-4)
-  - Build: ready lists of tools for billing, payroll, service desk and store, set by recipe; docs on connecting two widely used MCP clients with OpenID sign-in.
-  - Checks: each list stays within the size the tested clients handle; following the guide on a fresh site, a person finishes one refund with approval.
+- [ ] **04-P4-4 An office exposure list and client guides** (size S; needs 04-P1-4, 04-P4-3)
+  - Build: one ready list of tools for billing, payroll, service desk and store, set by recipe (the server has one list per site, and permissions cut it down per user); docs on connecting two widely used MCP clients with OpenID sign-in.
+  - Checks: what each office role sees of the list stays within the size the tested clients handle; following the guide on a fresh site, a person finishes one refund with approval.
 
 Exit: A9.
 
@@ -508,8 +508,8 @@ Goal: a number others can check, and proof in a real office. Entry: P3 exit.
   - Build: a docs page generated from result files: what was tested, models and dates, 5 of 5 with its interval, one-run rate, forbidden actions with the bound, cost and time per task, both lanes, families, history with every sealed campaign, known limits; how to repeat the development set.
   - Checks: the build fails when a number on the page is not in a result file; sealed text never appears; the page says which statement of A7 applies.
 - [ ] **04-P5-2 Tool usage report** (size M; needs nothing)
-  - Build: in **AI**, a report on calls, failures, refusals, approvals allowed and denied per tool and agent, as a data set for the Report Builder, from the audit records.
-  - Checks: counts equal the audit entries of an evaluation run; no argument values; times in the viewer's time zone; journey `AIToolUsageReportTests`.
+  - Build: in **AI**, a report on calls, failures, refusals, approvals allowed and denied per tool and agent, as a data set for the Report Builder. Changes, failures and refusals come from the audit records; calls of read tools are not audited, so they need a count of their own (at the access gate, which every call passes), or every read tool looks unused.
+  - Checks: counts equal the calls of an evaluation run, read tools included, with the Audit Trail feature on and off; no argument values; times in the viewer's time zone; journey `AIToolUsageReportTests`.
 - [ ] **04-P5-3 Shadow mode** (size M; needs 04-P4-1)
   - Build: a profile setting that holds every call that is not a read and never runs it, with a page that lines up the proposal with what staff did to the same record.
   - Checks: in 100 shadow runs of the development set the state difference is empty; the banner says that nothing is done; a proposal matches the staff action by record, action and amount.
@@ -580,7 +580,7 @@ What builders do not see, held under S4 by people who do not work on P2 to P4:
 | # | Question | Recommendation | By default |
 | --- | --- | --- | --- |
 | Q1 | #1412 is closed as completed, but the tools of #1487 are not on `main`. Are they planned elsewhere, or may this project bring over what office work needs? | Bring over about 50 of them in P2 under the new access rules, and reopen #1412 or open a new issue for the rest. | P2 starts from the map of 04-P0-12, item by item. |
-| Q2 | May a tool that asks for approval be used through MCP when the person approves it on the site? | Yes, off by default, never for Security tools (section 5.11). | Today's rule stays, P4 is skipped, and the MCP lane is scored only on tasks that end in a read or a draft. |
+| Q2 | May a tool that asks for approval be used through MCP when the person approves it on the site? | Yes, off by default, never for Security tools (section 5.11). | Today's rule stays, P4 is skipped except 04-P4-1 (shadow mode needs it), and the MCP lane is scored only on tasks that end in a read or a draft. |
 | Q3 | Which models are "supported", and which one must reach A7? | Two families for the baseline; name the target after it, on development scores and before the first sealed campaign. | The better of the two on the development set. |
 | Q4 | Is "at least 95% of tasks observed" enough to publish, or only a lower bound above 95%? | Publish either, worded as A7 says. | As recommended. |
 | Q5 | 120 or 200 sealed tasks? | 120 first; 200 before the words "over 95%" are used. | 120. |

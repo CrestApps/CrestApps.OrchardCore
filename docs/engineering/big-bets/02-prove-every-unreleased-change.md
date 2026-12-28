@@ -1,6 +1,6 @@
 # 02. Prove that every unreleased change works
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (92ba0cf9) and #1711 (13825ea7) at their heads on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (6479b172) and #1711 (13825ea7) at their heads late on that date.
 
 This plan gives the maintainer an answer, with evidence, to one question: does everything that changed since release v2.1.5 work, and does each large open pull request change only what it means to change? It covers `main` since v2.1.5, #1319 and #1558, on SQLite, PostgreSQL and SQL Server, with upgrades from real v2.1.5 sites. Maintainer's decision: Claude tests all of the changes to ensure everything works correctly. It also builds two pieces that the other projects use: test sites on three databases with an upgrade rehearsal (S1), and a private place for checks that builders cannot see (S4).
 
@@ -73,7 +73,7 @@ Verified by reading the files, by `gh api` calls for pull requests, comparisons 
 | --- | --- | --- | --- |
 | #1319 November 2026 review | Open, mergeable, moving | 698 ahead, 0 behind | Linux build, unit, activation, integration and JavaScript suites passed. Windows, browser and distributed suites were skipped: it has no `full-ci` label |
 | #1558 PSA platform | Open, mergeable, moving; other pull requests merge into it | 330 ahead, 0 behind | All suites passed on both systems, on 28 December. Its SQL Server job was skipped, because it runs only after a push to `main` |
-| #1706 Orchard Core preview 19276, background work as jobs | Open, moving (one more commit later that day) | 7 ahead, 1 behind | Most suites passed; some still running when checked |
+| #1706 Orchard Core preview 19276, background work as jobs | Open, moving; another pull request is stacked on it | 8 ahead, 1 behind | Linux suites passed; in the full run the Windows integration job was still running when checked |
 | #1711 Canadian direct deposit files | Open | 1 ahead, 0 behind | Not checked in detail |
 
 A trial merge (`git merge-tree`, nothing written to the repository) shows the textual conflicts:
@@ -85,7 +85,9 @@ A trial merge (`git merge-tree`, nothing written to the repository) shows the te
 | #1558 and #1706 | 49 | 12 | Startups, the ContactCenter manifest, documentation, one public API baseline, and the same test repaired in two ways |
 | #1711 with #1319 or #1558 | 6 each | 0 | |
 
-Text conflicts are the small part. Two rule conflicts can be predicted from the code: #1706 brings an architecture test that refuses a background task without a stated reason, while #1558 adds ten; and #1319 brings shrink-only allowlists (file and method size, one type per file, and others) that have never seen the code of #1558. Either pull request can pass alone and the pair fail.
+Text conflicts are the small part. Two rule conflicts can be predicted from the code: #1706 brings an architecture test that refuses a background task without a stated reason, while #1558 adds ten; and #1319 brings shrink-only allowlists (file and method size, one type per file, and others) that have never seen the code of #1558. #1319 adds one too (`GeneratedImageRetentionBackgroundTask`). Either pull request can pass alone and the pair fail.
+
+Merged one after another in the order of 5.10, the trial gives no conflict for #1711 and #1319, then 24 files when #1706 is added and 23 when #1558 is added. The other orders tried (#1706 before #1319, #1558 before #1706, #1558 first) also give 47 in all. The order changes who resolves them, not how many there are.
 
 ### 2.3 Test projects and what they can do
 
@@ -108,6 +110,8 @@ Text conflicts are the small part. Two rule conflicts can be predicted from the 
 - **On every push to a pull request** ([`pr_ci.yml`](../../../.github/workflows/pr_ci.yml)): Linux only; build with warnings as errors, unit, activation, integration and JavaScript suites.
 - **In the merge queue, on `main`, on approval or with the `full-ci` label** ([`full_ci.yml`](../../../.github/workflows/full_ci.yml), [`main_ci.yml`](../../../.github/workflows/main_ci.yml)): the same on Linux and Windows, plus the browser and distributed suites. All of them share [`build_and_test.yml`](../../../.github/workflows/build_and_test.yml).
 - **The unit suite no longer runs as one serial process.** It runs one process per core (at most 8), and Windows splits it over three jobs. Inside one process the tests still run one at a time.
+- **The other integration suites run one after another in one job, and the first failure skips the rest.** While the test of 2.5 fails, the Signatures, Payment Authorizations and Follow-ups suites do not run.
+- **The merge queue gives a required check 60 minutes** (the ruleset of `main`). The full run of #1558 took 67, so as it is it would time out in the queue.
 - **No workflow on `main` starts SQL Server.** #1558 adds one SQL Server job for its own suite, after pushes only. The PostgreSQL and SQL Server provisioning tests of Tenant Hierarchy skip in CI because their variables are not set. Some Surveys tests use SQL Server LocalDB where the machine has it.
 - **Measured size of a full run:** the run on `main` of 2026-12-25 used 228 runner-minutes over 14 jobs and took 41 minutes from start to end. The run of #1558 on 2026-12-28 took 67 minutes, with the Windows integration job the longest.
 - **A flaky browser test is not retried.** A failed build is retried once, because of a known fault of the Razor generator on Windows.
@@ -120,7 +124,7 @@ Two unit tests with fixed November dates used to fail as those dates aged. At th
 | --- | --- |
 | [`TicketPortalTests`](../../../tests/CrestApps.OrchardCore.Tests/Tickets/TicketPortalTests.cs), the guest link | Does not depend on the date. The test moves its own clock, and `SignedTokenService` reads that clock since #1507 (2026-12-14). Before that it also asked the machine's clock |
 | [`InvoiceDeliveryTests`](../../../tests/CrestApps.OrchardCore.Tests/Invoicing/InvoiceDeliveryTests.cs), the share link | Repaired by #1509 (2026-12-14). It uses the real time and passes on any date; its comment still describes the old service |
-| [`AgreementBillingTests`](../../../tests/CrestApps.OrchardCore.Agreements.IntegrationTests/AgreementBillingTests.cs), `AnAgreementThatEndedDaysAgo_IsRenewedByTheHourlyTask_AndTheRenewalIsCharged` | **Fails on some days, on `main` too.** On 2026-12-28 it failed the merge queue run of #1726 on Linux and three pull request runs. The renewal starts two days before today and is charged for the days left in that month: 6 of 31 days at 300 is 58.06, and the test payment provider treats amounts ending in .02 to .09 specially (.06 stays in process). By that arithmetic it meets a special amount on 58 of the 1,461 days of 2026 to 2029: the 28th and the 31st of every month with 31 days, and 26 and 29 February 2028 |
+| [`AgreementBillingTests`](../../../tests/CrestApps.OrchardCore.Agreements.IntegrationTests/AgreementBillingTests.cs), `AnAgreementThatEndedDaysAgo_IsRenewedByTheHourlyTask_AndTheRenewalIsCharged` | **Fails on some days, on `main` too.** On 2026-12-28 it failed the merge queue run of #1726 on Linux and Windows, and at least seven pull request runs on five branches. The renewal starts two days before today and is charged for the days left in that month: 6 of 31 days at 300 is 58.06, and the test payment provider treats amounts ending in .02, .03 and .05 to .09 specially (.06 stays in process; on 31 December the amount is 29.03). By that arithmetic it meets a special amount on 58 of the 1,461 days of 2026 to 2029: the 28th and the 31st of every month with 31 days, and 26 and 29 February 2028 |
 
 So `main` was green on 25 December and the same code is red on the 28th. #1706 (a whole amount per day) and #1558 (a fixed price of 251,720) each repair that test, and the two repairs conflict. Calculated for the same 1,461 days, neither comes to a special amount.
 
@@ -213,7 +217,7 @@ Two versions of one module have the same assembly names, and v2.1.5 needs .NET 1
 
 - **Sides of this repository:** a worktree of the commit, with `SiteProbe` and `Testing` of the *tool's* commit copied in, so both sides are asked in the same way. When a side lacks something the probe needs, the probe's code for that side is behind a compile symbol, never a change to the side.
 - **v2.1.5:** `tests/legacy/v2.1.5` references the published packages. First try: link the source of `OrchardTestHost` there and compile it against Orchard Core 3.0. If that needs more than a handful of symbols, start the released sample site's way (`AddOrchardCms`, setup through the setup page) instead. 02-P3-1 decides, and writes down which.
-- **Combinations:** `sides build main+1319+1706+1558` merges in a temporary clone in that order and stops with the list of conflicts. Resolutions are kept as patches with the pair of commits they were made for. Nothing is ever pushed.
+- **Combinations:** `sides build main+1319+1706+1558` merges in a temporary clone in that order and stops with the list of conflicts. Resolutions are kept with `git rerere`, which finds them by the text of the conflict, so a new commit that leaves a conflict as it was does not lose its resolution. Nothing is ever pushed.
 - **Both sides get the same world:** the same start date through `libfaketime`, the site time zone the browser suite uses (not UTC), the same seed, no outside network, a stub AI provider that answers from a table, an e-mail and SMS catcher, and the test payment provider.
 
 ### 5.4 Comparing two sides
@@ -319,7 +323,7 @@ It reads the module list from the running site and runs these for each module on
 2. Every admin page and front-end page answers without an error for an administrator, and is refused or absent for a user without any role, unless the module's own list says it is public. The refusal is only checked as a response here; project 09 goes deeper.
 3. Each settings page saves unchanged and nothing changes; each record kind that has an editor is created, edited, listed in both layouts and deleted through its pages.
 4. Settings and records export, import into a second tenant, and export equal.
-5. It turns off, and on again, and still works. Uninstalling removes only its own tables.
+5. It turns off, and on again, and still works. Orchard Core keeps the tables of a feature that is turned off and its admin never uninstalls, so nothing about removal is checked.
 6. It is loaded with each optional partner in both orders: first the module, then the partner, and the other way round. The pairs come from `[RequireFeatures]`.
 7. The pages pass the accessibility and UX checks at two widths.
 
@@ -390,7 +394,9 @@ Where an item turns out to have no test that fails, the missing test is offered 
 - #1711 is small and conflicts with none of the large ones.
 - #1319 changes 117 of the 172 existing modules. While it is open, every other comparison is made against code that is about to change. It also brings guards that later pull requests should meet, not the other way round.
 - #1706 changes how all background work runs and moves Orchard Core. Doing it before #1558 means that the PSA platform is rehearsed once on its final base, and its ten new background tasks become jobs in its own pull request.
-- #1558 is mostly new modules, so it can wait with the least conflict: 13 files with #1319 and 12 with #1706 today.
+- #1558 is mostly new modules, so it can wait with the least conflict: 13 files with #1319 and 12 with #1706 today. After both have merged it has 23 to resolve (2.2).
+
+Before #1558 can enter the merge queue, its full run has to fit in the queue's 60 minutes (2.4): split the integration job, or raise the limit.
 
 Rejected: #1558 first (the largest change would then be proven twice), and one merge of all together (nothing could be traced to its cause).
 
@@ -449,25 +455,25 @@ Goal: an early answer on #1319, #1558 and their combination; then a `main` that 
 
 - [ ] **02-P0-1 Repair the renewal test that fails on some days** (size S)
   - Build: in `AgreementBillingTests`, #1706's repair without its change to a job: a price that is a whole amount per day of the month the renewal starts in. It holds by construction, where #1558's price holds by search. Tell both authors, so that only one repair remains; if either pull request merges first, close this item.
-  - Checks: a theory computes the first partial month for each of the 1,461 days from 2026-01-01 to 2029-12-31 and none ends in .02 to .09, while 300 does on 58 of them; the test passes on a 28th and a 31st once 02-P0-7 exists.
+  - Checks: a theory computes the first partial month for each of the 1,461 days from 2026-01-01 to 2029-12-31 and none ends in an amount the provider treats specially, while 300 does on 58 of them; the integration job reaches and passes the three suites after Agreements. 02-P0-7 later proves it under a moved clock. Do this before 31 December, the next failing day.
 - [ ] **02-P0-2 What two sides declare, side by side** (size M)
   - Build: the first form of `SiteProbe`: started in a worktree of a side, it sets up one tenant on SQLite, turns on every feature that can be on together, and writes sorted JSON files: features with their dependencies, permissions with default roles, routes with methods and authorization metadata, admin menu, recipe and deployment steps, workflow activities, background tasks, tables with columns and indexes, public API of the built CrestApps assemblies, warnings in the log. `Verification declared <a> <b>` prints the differences by kind. A feature that can't be turned on is listed with its error.
   - Checks: `main` against itself gives nothing; a sample branch that renames a permission, drops a route and adds a column gives exactly those three; run on #1319 it shows 2 new features and on #1558 it shows 37.
 - [ ] **02-P0-3 First upgrades on SQLite** (size M)
   - Build: `tests/legacy/first-upgrade.ps1`: builds the sample site `Cms.Web` of tag v2.1.5 (.NET 10 SDK) and of `main`, sets each up, fills them through their own recipes and pages, copies the data folder, and starts it with `main`, #1319 and #1558. It writes 30 facts before (records, a setting, a protected key, users and roles) and reads them after. P3 replaces the script and keeps the facts.
   - Checks: v2.1.5 to `main`, `main` to #1319 and `main` to #1558 each end with every data migration at the version a new site has, every table with at least the rows it had, no error in the log and each admin menu page answering; a copy with one fact changed by hand is reported.
-- [ ] **02-P0-4 First verdict on #1319** (size M; needs 02-P0-2, 02-P0-3)
-  - Build: ask the maintainer for the `full-ci` label, so that Windows, browser and distributed suites run on its head. A manifest of each item in the PR's own list with its files and tests, made by an agent that did not write it. The declared differences, sorted by hand. Ten items from different areas proven by taking the change back (5.9). The page of 5.13, with "what was not checked" filled in.
+- [ ] **02-P0-4 First verdict on #1319** (size L; needs 02-P0-2, 02-P0-3)
+  - Build: ask the maintainer for the `full-ci` label, so that Windows, browser and distributed suites run on its head. A manifest of each item in the PR's own list with its files and tests, made by an agent that did not write it. The declared differences, sorted by hand. Ten items from different areas proven by taking the change back (5.9). The page of 5.13, with "what was not checked" filled in. It is large: the review documents of #1319 number about 90 findings, and it changes about 1,600 files under `src`. Where the manifest is kept until the merge (5.9) has to be settled first (Q5).
   - Checks: no item of the list is missing from the manifest; each changed file of `src` belongs to an item, to "merge from `main`" or to "not on the list", which goes to the author as questions; a second agent repeats three of the ten proofs; no declared difference is unsorted.
 - [ ] **02-P0-5 First verdict on #1558** (size M; needs 02-P0-2, 02-P0-3)
-  - Build: a ledger with a row for each "Done when" of `docs/engineering/psa/psa-implementation-guide.md`, each line of the pull request's description and each documentation page it adds, filled where an existing test proves it. The declared differences twice: with the PSA features off (the 40 existing modules it changes) and on. Its integration suite on SQL Server in a local container, because its CI job runs only after a push to `main`. The page.
+  - Build: a ledger with a row for each "Done when" of `docs/engineering/psa/psa-implementation-guide.md`, each line of the pull request's description and each documentation page it adds, filled where an existing test proves it. The declared differences twice: with the PSA features off (the 40 existing modules it changes) and on. Its integration suite on SQL Server in a local container, because its CI job runs only after a push to `main`. The page, which says whether its full run fits the merge queue's 60 minutes.
   - Checks: rows come from a script; with the PSA features off, every new menu entry, permission default or table is explained by the pull request or listed as a question; a second agent repeats 20 rows.
 - [ ] **02-P0-6 The recommended order, merged every night** (size M)
-  - Build: `tests/merge-rehearsal.ps1 main 1319 1706 1558`: merges in a temporary clone, applies kept resolutions (patches named by the pair of commits; the first ones, for the 49 conflicts of 2.2, are made here), then build, unit suite and guards; a workflow by hand and nightly that lists conflicts per pair and since when. It pushes nothing. 02-P4-1 takes the merging over.
-  - Checks: the conflict counts of 2.2 come out for the heads named at the top; a failing guard on the combination names the pull request that has to act; a resolution whose commits moved is refused, not applied.
+  - Build: `tests/merge-rehearsal.ps1 main 1319 1706 1558`: merges in a temporary clone, applies kept resolutions (`git rerere`; the first ones, for the 47 conflicted files of 2.2 in this order, are made here), then build, unit suite and guards; a workflow by hand and nightly that lists conflicts per pair and since when. It pushes nothing. 02-P4-1 takes the merging over.
+  - Checks: the conflict counts of 2.2 come out for the heads named at the top; a failing guard on the combination names the pull request that has to act; a resolution is not applied to a conflict whose text changed, and the file is listed.
 - [ ] **02-P0-7 Run the suites on other dates** (size M; needs 02-P0-1)
   - Build: `tests/run-at-date.ps1 -Offset 90d -Suite unit|activation|integration` (loads the pinned `libfaketime`, checks its checksum, starts with a five-line self-test for date and delay, and runs in the normal build folder) and a workflow `date_shift.yml`, by hand and nightly, with the dates of 5.7.
-  - Checks: the self-test fails on version 0.9.7, which hangs, and on a wrong offset; with 02-P0-1 taken back, the integration run at a 28th fails with exactly that test; the unit run at 90 days has no failure (2.5); the summary lists failures by date.
+  - Checks: the self-test fails on version 0.9.7, which hangs, and on a wrong offset; with 02-P0-1 taken back, the integration run at the 28th of a 31-day month fails that test; the unit run at 90 days has no failure (2.5); the summary lists failures by date.
 - [ ] **02-P0-8 Repair what the other dates show** (size M; needs 02-P0-7)
   - Build: repairs by the rule of 5.7, expected mostly in the site suites, since the unit suite had none at 90 days. If there are more than about 15, split by area. The stale comment in `InvoiceDeliveryTests` goes too.
   - Checks: all dates pass; each repaired test is shown failing at its date before the repair. A failure that comes from product code is not repaired in the test but filed for its owner.
@@ -504,7 +510,7 @@ Goal: any suite runs on any of the three databases, and a site can be kept and s
   - Build: `HttpEgressRecorder` moves to `Testing`; an option refuses every outside host not named; an e-mail and SMS catcher that tests can read.
   - Checks: the activation suite is unchanged; a test that calls an outside host fails with the host's name; in CI the job also runs once without network.
 - [ ] **02-P1-6 Nightly run on PostgreSQL and SQL Server** (size M; needs 02-P1-1)
-  - Build: `databases.yml` with service containers: all integration suites and the activation suite on both, the Tenant Hierarchy provisioning tests with their variables set, and the Surveys tests that now need LocalDB pointed at the container.
+  - Build: `databases.yml` with service containers: all integration suites and the activation suite on both, the Tenant Hierarchy provisioning tests with their variables set, and the Surveys tests of the unit suite that now need LocalDB pointed at the container.
   - Checks: the number of tests run equals the number on SQLite, minus a printed list of those that are about SQLite only; nothing is skipped for a missing connection.
 - [ ] **02-P1-7 Work off what the two databases show** (size M; needs 02-P1-6)
   - Build: test-side repairs here; product defects as issues with the smallest failing test, in batches by module. Split when a batch is larger than M.
@@ -608,9 +614,9 @@ Goal: two sides in, sorted differences and a page out. Entry: 02-P1-2. Exit: A5 
 - [ ] **02-P4-10 Workflow and impact map** (size M; needs 02-P4-3, 02-P4-9)
   - Build: `verify.yml`, by hand and with the label `verify`; the impact map; "commits behind"; costs in the summary. It has no write access and no secret, because it builds a pull request's code. The agents' sorting runs in a session that reads its artifact, not in this workflow.
   - Checks: a change to one module runs its scenarios and those of its dependents only; a change to `src/Core` runs all; for 10 merged pull requests from history, the partial run finds everything the full run finds.
-- [ ] **02-P4-11 First real use, and the first score** (size M; needs 02-P4-4 to 02-P4-6, 02-P4-10, 02-P2-6)
+- [ ] **02-P4-11 First real use, and the first score** (size M; needs 02-P4-4 to 02-P4-6, 02-P4-10)
   - Build: #1711 compared from start to end; then the planted set with the comparison as detector; repairs of noise and blind spots.
-  - Checks: A5; the score beside the base line of 02-P2-6. A class of defects that is missed gets a new surface or scenario, never a hint from the sealed set.
+  - Checks: A5. If 02-P2-6 is done, the score beside its base line; if not, 02-P9-3 gives the first one, so that no merge waits for the sealed sets. A class of defects that is missed gets a new surface or scenario, never a hint from the sealed set.
 
 ### P5 `main` since v2.1.5
 
@@ -621,7 +627,7 @@ Goal: each unreleased module has evidence. Entry: 02-P0-10, 02-P1-1. Exit: A6 an
   - Checks: it replaces the scan of names in section 13; a feature that came along as a dependency is shown as "on, not used" when none of its routes or tasks ran.
 - [ ] **02-P5-2 Every feature alone, off, and on again** (size M; needs 02-P1-5)
   - Build: `ModuleContractTests` point 1 and 5 of 5.6 over the live list of features, spread over jobs like the unit suite.
-  - Checks: the number of features tested equals the number of the inventory; a module added without a test appears by itself; leftovers after uninstalling are listed.
+  - Checks: the number of features tested equals the number of the inventory; a module added without a test appears by itself.
 - [ ] **02-P5-3 Orders** (size M; needs 02-P5-2)
   - Build: point 6 of 5.6 (pairs from `[RequireFeatures]`, both orders) and 20 seeded orders, with shrinking.
   - Checks: a sample pair of features that works only in one order is found and shrunk to those two; end states are compared by schema, registered services and menu.
@@ -702,8 +708,8 @@ Goal: each item of its list proven, and nothing else changed. Entry: 02-P0-4; 02
 
 Goal: the order of merging holds in practice. Entry: 02-P4-11. Exit: a verdict for #1706, for #1711 and for the combination.
 
-- [ ] **02-P7-1 #1706: jobs** (size M; needs 02-P3-7, 02-P4-11)
-  - Build: comparison; U4 and U8 with tasks turned off, rescheduled and running; each job run once with work to do and once without; two servers with a stop in the middle of a job.
+- [ ] **02-P7-1 #1706: jobs** (size L; needs 02-P3-7, 02-P4-11)
+  - Build: comparison; U4 and U8 with tasks turned off, rescheduled and running; each job run once with work to do and once without; two servers with a stop in the middle of a job. 148 tasks became jobs: split the runs with work to do by area.
   - Checks: rule 9 of 5.5.3; for each of the tasks that became a job, the same work was done by task and job from the same start; the number of stored runs per day on a site with every feature on is measured against the figure in its description.
 - [ ] **02-P7-2 #1711: verdict** (size S; needs 02-P4-11)
   - Build: sorted differences, U1 on it, its files checked against the published standard by an agent that did not write it. If it merges earlier, this runs on `main`.
@@ -793,6 +799,7 @@ The planted defects, their witnesses and the controls (02-P2-5, 02-P2-7), includ
 | The label `full-ci` on #1319 | Maintainer or the author | Part of 02-P0-4 | The rest of the first verdict; its Linux suites run on every push |
 | Yes or no to comments, patches and pushes on others' pull requests | Maintainer | Handing over findings; default is comments with patches, no push | All analysis |
 | Order of merging, and a pause of pushes before the last run | Maintainer and both authors | 02-P6-8, 02-P8-5 | Verdicts for pinned heads |
+| The merge queue's 60 minute limit, or a split of the integration job (2.4) | Maintainer, or the author of #1558 | Merging #1558 | Everything else |
 | Decisions on the items of 5.4.5 | Maintainer | Each verdict | Sorting by agents |
 | Live checks: calls with a carrier, a card payment in a provider's test mode, a bank's acceptance of a file, the outside services #1558 connects to | People with the accounts | Never; listed as not checked | Stand-ins |
 | A screen reader pass on public and payment pages | A person | Never; listed as not checked | Script checks |

@@ -1,6 +1,6 @@
 # Implementation plans for eleven projects
 
-Status: plans only (2026-12-28). Nothing described under "Work" in these files is built. The plans were checked against `main` at 159a3d2b and the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (92ba0cf9) and #1711 (13825ea7) at those commits.
+Status: plans only (2026-12-28), reviewed once against the code (section 10). Nothing described under "Work" in these files is merged. The plans were checked against `main` at 159a3d2b and the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (92ba0cf9) and #1711 (13825ea7) at those commits.
 
 The maintainer approved eleven projects and asked for a plan for each. This page is the index: the order, what depends on what, the work that several projects share, a checklist to track progress, and the decisions only the maintainer can make. Project 03 (releasing the unreleased modules to NuGet) is on hold, has no plan, and no plan here contains a release step.
 
@@ -20,8 +20,8 @@ The maintainer approved eleven projects and asked for a plan for each. This page
 
 | # | Plan | What it delivers | Items (S / M / L) | Useful first stop |
 | --- | --- | --- | --- | --- |
-| 01 | [Payroll tax for every state](01-payroll-tax-all-states.md) | Federal, state and local taxes on wages, unemployment, disability and leave, returns and files, Canada in depth, and a yearly routine; each figure compared with the official table | 76 (9 / 35 / 32) | Phase 0: a pay date in 2027 is right or is stopped, and the 2026 year-end forms are right |
-| 02 | [Proof for every unreleased change](02-prove-every-unreleased-change.md) | A verdict on `main` since v2.1.5, #1319, #1706 and #1558: what differs, what is proven, and whether real sites upgrade, on three databases | 85 (20 / 49 / 16) | Phase 0: first verdicts on #1319 and #1558, and a suite that is green on any date |
+| 01 | [Payroll tax for every state](01-payroll-tax-all-states.md) | Federal, state and local taxes on wages, unemployment, disability and leave, returns and files, Canada in depth, and a yearly routine; each figure compared with the official table | 77 (10 / 35 / 32) | Phase 0: a pay date in 2027 is right or is stopped, and the 2026 year-end forms are right |
+| 02 | [Proof for every unreleased change](02-prove-every-unreleased-change.md) | A verdict on `main` since v2.1.5, #1319, #1706 and #1558: what differs, what is proven, and whether real sites upgrade, on three databases | 85 (20 / 47 / 18) | Phase 0: first verdicts on #1319 and #1558, and a suite that is green on any date |
 | 04 | [An AI that does office work](04-ai-does-office-work.md) | A scored test of whole office jobs, five runs each, through the in-app assistant and MCP, then the fixes that raise the score | 48 (10 / 31 / 7) | Phase 0: the reference company and an honest first score |
 | 05 | [Training business and Moodle mover](05-training-business-and-moodle-mover.md) | A branded training site that a visitor can buy and run, and a mover for a whole Moodle site with an account of everything not carried | 82 (15 / 54 / 13) | M1: a training business on its own server. Then M2: Moodle courses with their people and results |
 | 06 | [Billing audit](06-billing-audit.md) | Compares what an IT services firm delivered, agreed and invoiced; each difference has evidence and a prepared correction. Starts after #1558 is merged | 59 (9 / 42 / 8) | Phases 1 to 3: a firm uploads its exports and gets findings, whatever tools it uses |
@@ -32,20 +32,20 @@ The maintainer approved eleven projects and asked for a plan for each. This page
 | 11 | [Learning: the official tests](11-learning-official-conformance.md) | Scores from the official suites for xAPI, cmi5, SCORM, LTI, Open Badges and QTI, SCORM 2004 sequencing, and an honest accessibility report | 72 (18 / 46 / 8) | Phase 0: a published score for today's build |
 | 12 | [Contact center scheduling](12-contact-center-scheduling.md) | Forecasts that are measured, staffing for agents with several skills by simulation, and schedules with the fewest paid hours for the same service | 65 (4 / 47 / 14) | 12-P0-2 to 12-P0-5: corrections that help every site that schedules from a forecast |
 
-One item is one session and one reviewable pull request: S is up to about 500 changed lines, M about 1,500, L about 3,000, tests included. **726 items in all is a large programme, far more than one maintainer can review quickly**, so the first stops matter more than the totals. Each is worth having if the project ends there.
+One item is one session and one reviewable pull request: S is up to about 500 changed lines, M about 1,500, L about 3,000, tests included. **727 items in all is a large programme, far more than one maintainer can review quickly**, and several items will likely split when built (the review expects about twice the listed pull requests for project 01), so the first stops matter more than the totals. Each is worth having if the project ends there.
 
 ## 2. Recommended order
 
 **Now, in small pull requests that need nothing else**
 
-1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). First 01-P0-1, which stops such a run, then the 2027 federal figures. The Canadian figures wait for official documents that could not be opened from the build environment.
-2. **02-P0-1: an integration test on `main` that fails on some calendar days**, by calculation next on 31 December, and stops the merge queue with it. #1706 and #1558 each contain a different fix.
+1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). The 2027 federal figures (01-P0-2) are written and tested and merge first, then 01-P0-1, which stops a run that has no current rule. The Canadian figures wait for official documents that could not be opened from the build environment.
+2. **02-P0-1: an integration test on `main` that fails on some calendar days**, next on 31 December, and stops the merge queue with it, as it did on 2026-12-28. Its failure also skips the test suites that run after it. #1706 and #1558 each contain a different fix.
 3. **12-P0-2 to 12-P0-5: forecast demand and the auto-scheduler use different interval lengths**, so part of the demand is lost on the way. This was run too (12, section 2). The correction makes some sites plan more hours, not fewer.
 4. **05-P0-6: Moodle completion rules** are read from a path that real backups do not use, so their completion rules are lost.
 
 **Next: make the open work safe to merge**
 
-5. **02**: first verdicts on #1319 and #1558 (02-P0-2 to 02-P0-5), then upgrades and full verdicts. Almost every other project gets easier once these are merged. Recommended merge order: #1711 at any time, then #1319, #1706, #1558 (02, section 5.10).
+5. **02**: first verdicts on #1319 and #1558 (02-P0-2 to 02-P0-5), then upgrades and full verdicts. The cheapest set that would catch most release-breaking defects is: the date test, full CI on #1319, an upgrade from v2.1.5 with data, the existing suites on a second database, every feature on alone and together, a crawl of the admin pages for errors, and a list of declared differences. Almost every other project gets easier once these are merged. Recommended merge order: #1711 at any time, then #1319, #1706, #1558 (02, section 5.10).
 6. The shared foundations of section 4, each inside the first project that needs it.
 
 **Then, by track.** The tracks touch different modules, so they can run beside each other as far as review time allows.
@@ -104,7 +104,7 @@ Tick a phase here when its exit check passes; the items are ticked in the projec
 
 ### 01 [Payroll tax for every state](01-payroll-tax-all-states.md)
 
-- [ ] **P0** Before the first 2027 pay date, and the 2026 year end (13 items)
+- [ ] **P0** Before the first 2027 pay date, and the 2026 year end (14 items)
 - [ ] **P1** Sources, proof and status (6 items)
 - [ ] **P2** Engine extensions (10 items)
 - [ ] **P3** State income tax, in families (14 items)
@@ -258,7 +258,12 @@ Ordered by when they block work. Every plan has the full list in its section 11,
 | 14 | 10: does the optional ledger stand beside the decision in #1558 that the general ledger stays in outside accounting software? | Yes: a site chooses, and nothing changes for a site that keeps outside software | 10-P0-4 |
 | 15 | 08: is a 30% saving at the real call volume enough, and do open models hosted by a third party count? | Yes to both; report the result against 80% | Gates 0 and 1 |
 | 16 | 11: 1EdTech membership, and for which certificates? | Decide when the public checks are green; LTI first | Certificates only |
-| 17 | 12: is the corrected system the right comparison for 5% fewer paid hours? | Yes, with today's system shown beside it, because the corrections alone change the hours | Every claim of project 12 |
+| 17 | 12: is the corrected system the right comparison for 5% fewer paid hours? | Yes, with today's system shown beside it, because the corrections alone change the hours. For agents with several skills, run both comparison set-ups and take the better (12, question 12) | Every claim of project 12 |
+| 18 | 01: ship the states that today's method already fits (Michigan, Virginia, Massachusetts) before the rest of the groundwork? | Yes, right after 01-P1-2 and 01-P2-1; in the plan's order the first state tax is a long way off | When employers see any state tax |
+| 19 | 02: start with the cheap set in section 2 and defer sealed planted defects, screenshot comparison and the changelog ledger? | Yes | How soon the open pull requests can merge |
+| 20 | 07: turn on opt-out and do-not-call enforcement before consent records (split 07-P1-6)? And how are existing consents imported, since automated telemarketing is refused without them? | Split it; plan the import before 07-P2-13 | The first enforcement; live campaigns |
+| 21 | 04: may an AI tool lock timesheets? Today locking a pay period stays on admin pages | Decide before 04 phase 2 | One item of 04 |
+| 22 | 06: a guided upload with its own column profiles, or destination steps for Orchard's data pipelines (06, question 12)? | Pipelines, unless billing staff must upload without an administrator's setup | 06 phase 2 |
 
 ## 7. What needs other people
 
@@ -290,3 +295,23 @@ Ordered by when they block work. Every plan has the full list in its section 11,
 - **Certification:** passing a public test suite is not a certificate. The certificates belong to the organizations that issue them.
 - **Savings and gains:** cheaper AI minutes (08), fewer paid hours (12) and money found by an audit (06) are targets. Each plan says how it is measured and when to stop if it is not reached.
 - **Real use:** made-up companies find defects. They do not show that the result works for a real office, school, firm or contact center.
+
+## 10. The review, and what it did not check
+
+A second pass challenged each plan against the code on 2026-12-28 and corrected the plans in place. The main corrections:
+
+- 01: a missing tax rule was found by jurisdiction, not by tax code, so one hand-entered rule could hide a missing one. Added items and gaps for backup withholding's payment threshold and for people with no home or work place.
+- 02: the date test's failure is confirmed. Sealed checks no longer block merging #1706 and #1558. Resolving the four pull requests in order touches about 47 files.
+- 05: Orchard Core's Tenants and Feature Profiles features run only in the Default tenant, so selling from a parent tenant was redesigned.
+- 10: several posting rules were wrong, among them cash in transit that never cleared and gift cards and donations booked as revenue.
+- 07, 08, 09, 11 and 12: missing existing guards, checks that could not run, and acceptance criteria that could pass while the goal failed.
+
+Still unverified, so check these when the item that needs them is built:
+
+- 01: state sources were not opened, and the state families and reciprocity pairs were checked by count only.
+- 07: every legal value comes from search summaries. Canadian and Washington calling hours are unconfirmed.
+- 08: two model licences are unresolved.
+- 11: 1EdTech's certification guides and the ADL pages were not opened.
+- 04: the facts about the MCP specification come from search summaries.
+- 06 and 10: no accounting standard or bank format was checked against its source.
+
