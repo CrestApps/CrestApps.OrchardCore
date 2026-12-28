@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.ContentTransfer.Handlers;
@@ -11,6 +12,7 @@ using OrchardCore.Alias.Models;
 using OrchardCore.ArchiveLater.Models;
 using OrchardCore.Autoroute.Models;
 using OrchardCore.ContentFields.Fields;
+using OrchardCore.ContentFields.Settings;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Html.Models;
@@ -748,6 +750,95 @@ public class NumberFieldImportHandlerTests
         var field = part.Get<NumericField>("Price");
         Assert.NotNull(field);
         Assert.Equal(DecimalConversion.FromDouble(expected), field.Value);
+    }
+
+    [Theory]
+    [InlineData("el-GR", "3.14", 3.14)]
+    [InlineData("de-DE", "1.5", 1.5)]
+    [InlineData("fr-FR", "-42.75", -42.75)]
+    [InlineData("en-US", "1234.56", 1234.56)]
+    public async Task ImportAsync_ParsesInvariantDecimals_RegardlessOfCurrentCulture(
+        string cultureName,
+        string input,
+        double expected)
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+
+            var part = new ContentPart();
+            var dataTable = new DataTable();
+            dataTable.Columns.Add("MyPart_Price_Value");
+            var row = dataTable.NewRow();
+            row["MyPart_Price_Value"] = input;
+            dataTable.Rows.Add(row);
+
+            var context = new ContentFieldImportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = CreateFieldDefinition("Price", nameof(NumericField)),
+                ContentPart = part,
+                ContentItem = new ContentItem(),
+                Columns = dataTable.Columns,
+                Row = row,
+            };
+
+            await _handler.ImportAsync(context);
+
+            var field = part.Get<NumericField>("Price");
+            Assert.NotNull(field);
+            Assert.Equal(DecimalConversion.FromDouble(expected), field.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public async Task ImportAsync_ParsesInvariantDefaultValue_UnderCommaDecimalCulture()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+
+            var settings = new JsonObject
+            {
+                [nameof(NumericFieldSettings)] = new JsonObject
+                {
+                    [nameof(NumericFieldSettings.DefaultValue)] = "3.25",
+                },
+            };
+
+            var part = new ContentPart();
+            var dataTable = new DataTable();
+            dataTable.Columns.Add("MyPart_Price_Value");
+            var row = dataTable.NewRow();
+            row["MyPart_Price_Value"] = string.Empty;
+            dataTable.Rows.Add(row);
+
+            var context = new ContentFieldImportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = new ContentPartFieldDefinition(new ContentFieldDefinition(nameof(NumericField)), "Price", settings),
+                ContentPart = part,
+                ContentItem = new ContentItem(),
+                Columns = dataTable.Columns,
+                Row = row,
+            };
+
+            await _handler.ImportAsync(context);
+
+            var field = part.Get<NumericField>("Price");
+            Assert.NotNull(field);
+            Assert.Equal(3.25m, field.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Theory]
