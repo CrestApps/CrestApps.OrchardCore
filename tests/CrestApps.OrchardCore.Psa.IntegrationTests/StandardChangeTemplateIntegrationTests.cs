@@ -206,7 +206,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         });
 
     // The site's own approval, as the editor and 'Make template' give it.
-    private Task ApproveAsync(PsaTenant tenant, string id)
+    private Task ApproveAsync(TestTenant tenant, string id)
         => _host.InTenantAsync(tenant, async services =>
         {
             var plans = services.GetRequiredService<ChangePlanTracker>();
@@ -221,7 +221,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         });
 
     // Saves a ticket read with a query, which the content manager never loaded.
-    private Task SaveQueriedAsync(PsaTenant tenant, string id, Action<ChangePart> change)
+    private Task SaveQueriedAsync(TestTenant tenant, string id, Action<ChangePart> change)
         => _host.InTenantAsync(tenant, async services =>
         {
             var item = await services.GetRequiredService<ISession>()
