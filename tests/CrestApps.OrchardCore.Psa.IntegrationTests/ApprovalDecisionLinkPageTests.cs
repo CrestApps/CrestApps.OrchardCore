@@ -254,7 +254,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     private static async Task<string> RequestChangeAsync(IServiceProvider services)
     {
         var users = services.GetRequiredService<UserManager<IUser>>();
-        var admin = (User)await users.FindByNameAsync(PsaTestHost.AdminUserName);
+        var admin = (User)await users.FindByNameAsync(TestSiteLogin.UserName);
         var desk = (await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken)).OrderBy(item => item.Name, StringComparer.Ordinal).First();
         var item = await services.GetRequiredService<IContentManager>().NewAsync(TicketsCmdbConstants.Changes.ContentType);
         var start = DateTime.UtcNow.Date.AddDays(1).AddHours(22);

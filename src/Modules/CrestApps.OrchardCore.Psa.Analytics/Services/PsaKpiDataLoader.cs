@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
-using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -563,7 +562,7 @@ public sealed class PsaKpiDataLoader
                 },
                 StringComparer.Ordinal);
 
-        foreach (var row in projects)
+        foreach (var row in await ReadAsync(data, "Projects", "Projects", user, [], cancellationToken))
         {
             var id = row.Text("ProjectId");
             var (budget, actual, forecast) = budgets.GetValueOrDefault(id ?? string.Empty);
@@ -695,8 +694,6 @@ public sealed class PsaKpiDataLoader
             data.Issues.Add(issue);
         }
     }
-
-    private sealed record AgreementLine(string InvoiceId, string SourceId, string AgreementId, string ProjectId, decimal Amount);
 
     /// <summary>
     /// Converts amounts to the reporting currency at the rate of their day, and counts the amounts of each data set and

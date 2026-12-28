@@ -31,6 +31,17 @@ public interface IRecordSource
     Task<bool> CanSearchAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets whether a user may see one record, so a page that links to it can name it. By default a user who may search
+    /// the kind may see each of its records; a source whose records have permissions of their own checks the record.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <param name="id">The record's id.</param>
+    /// <param name="cancellationToken">A token to cancel the check.</param>
+    /// <returns><see langword="true"/> when the user may.</returns>
+    Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
+        => CanSearchAsync(user, cancellationToken);
+
+    /// <summary>
     /// Finds records the searching user may see.
     /// </summary>
     /// <param name="search">The text, the count and the user.</param>

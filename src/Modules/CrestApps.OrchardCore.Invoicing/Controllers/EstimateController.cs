@@ -62,7 +62,7 @@ public sealed class EstimateController : Controller
         // An estimate another module has signed opens on that module's page.
         foreach (var provider in HttpContext.RequestServices.GetServices<IEstimatePageProvider>())
         {
-            if (await provider.GetPageUrlAsync(stored, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
+            if (await provider.GetPageUrlAsync(estimate, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
             {
                 return LocalRedirect(pageUrl);
             }
@@ -71,18 +71,18 @@ public sealed class EstimateController : Controller
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
 
-        var document = await builder.BuildAsync(stored, HttpContext.RequestAborted);
+        var document = await builder.BuildAsync(estimate, HttpContext.RequestAborted);
 
         return View(new EstimatePublicViewModel
         {
             Estimate = estimate,
             Document = document,
-            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(stored, document)),
+            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
-            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !stored.RequiresSignature,
+            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !estimate.RequiresSignature,
             IsExpired = expired,
-            AcceptanceStatement = GetAcceptanceStatement(stored),
+            AcceptanceStatement = GetAcceptanceStatement(estimate),
         });
     }
 

@@ -126,13 +126,18 @@ public sealed class StandardChangeTemplateIntegrationTests
 
         async Task<(HttpStatusCode Status, string Location, bool ReachedTheAction)> PostAsync(string userName)
         {
-            using var session = await PsaAdminSession.SignInAsync(_host, tenant, userName);
-            var page = await session.GetAsync("Admin/ticket/" + changeId);
+            using var client = await _host.CreateClientAsync(tenant, userName);
+            using var page = await client.GetAsync("Admin/ticket/" + changeId, TestContext.Current.CancellationToken);
 
-            Assert.True(page.Status == HttpStatusCode.OK, $"{userName}: {page.Status}");
+            Assert.True(page.StatusCode == HttpStatusCode.OK, $"{userName}: {page.StatusCode}");
 
-            var token = PsaAdminSession.ReadForm(page.Html, "/ticket/" + changeId).Fields.Where(field => field.Key == "__RequestVerificationToken");
-            var (status, _, location) = await session.PostAsync($"Admin/ticket/{changeId}/change/template", token);
+            using var content = new FormUrlEncodedContent(
+            [
+                KeyValuePair.Create("__RequestVerificationToken", OrchardTestHost.AntiforgeryToken(await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))),
+            ]);
+            using var response = await client.PostAsync($"Admin/ticket/{changeId}/change/template", content, TestContext.Current.CancellationToken);
+            var status = response.StatusCode;
+            var location = response.Headers.Location?.ToString();
 
             return (status, location, status == HttpStatusCode.Redirect && location?.Contains("/ticket/", StringComparison.OrdinalIgnoreCase) == true && !location.Contains("ReturnUrl", StringComparison.OrdinalIgnoreCase));
         }

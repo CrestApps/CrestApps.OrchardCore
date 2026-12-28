@@ -32,7 +32,7 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// what is counted.</item>
 /// <item>Otherwise (time and materials) none is covered.</item>
 /// </list>
-/// An entry posted before its period closed keeps the cover it was posted with.
+/// Time drawn from a retainer and posted before its period closed keeps the cover it was posted with.
 /// </summary>
 internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvider
 {
@@ -125,7 +125,11 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
     // An entry that counts in the hours is the agreement's, overage included: Agreement Billing bills that.
     private async Task<Dictionary<string, int>> CoverHoursAsync(Agreement agreement, List<EntitlementBalance> hours, IReadOnlyList<TimeEntry> entries, int rounding, CancellationToken cancellationToken)
     {
-        var usage = CoverOf(agreement, hours).Where(counted => counted.Usage?.Unit == AgreementUsageUnit.Minutes).ToList();
+        var usage = hours
+            .SelectMany(balance => balance.Periods)
+            .SelectMany(period => period.Entries)
+            .Where(counted => counted.Usage is not null && counted.Usage.Unit == AgreementUsageUnit.Minutes)
+            .ToList();
         var covered = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var entry in entries)
@@ -166,6 +170,12 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
 
         return false;
     }
+
+    // What an entry was covered for when it was posted, or null for one that wasn't.
+    private static int? PostedCover(TimeEntry entry, int rounding)
+        => entry.ApprovalState == TimeEntryApprovalState.Posted && entry.TryGet<TimeEntryPosting>(out var posting)
+            ? Math.Max(0, TimeEntryPostingCalculator.RoundUp(TimeAgreementUsageProvider.MinutesOf(entry), rounding) - posting.BilledMinutes)
+            : null;
 
     // An entry the balance counts already (posted before) is covered for what it drew; the others draw what their period
     // has left, or the one open now when theirs closed, in start order, at their rate. Covered minutes are whole: what the
