@@ -412,6 +412,10 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
         {
             email.From = string.IsNullOrWhiteSpace(email.ReplyTo.Name) ? new InboundEmailAddress(email.ReplyTo.Address, email.From.Name) : email.ReplyTo;
             email.ReplyTo = null;
+
+            // The domain that was checked is the business's own; nothing vouches for the address the visitor typed. An
+            // email held back in the quarantine is kept this way, so it says the same once it is released.
+            email.IsFromDomainAuthenticated = false;
         }
     }
 

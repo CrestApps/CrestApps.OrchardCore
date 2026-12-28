@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -136,6 +137,33 @@ public sealed class InboundSenderThrottleTests
     }
 
     [Fact]
+    public async Task Released_AFormOnTheBusinessOwnSite_IsStillWithAnAddressNobodyChecked()
+    {
+        // Arrange: the visitor's second message through the website's form is held back.
+        var kit = new Kit(maxMessages: 1, windowMinutes: 15);
+        kit.Clock.UtcNow = _noon;
+
+        foreach (var messageId in new[] { "f1@contoso.com", "f2@contoso.com" })
+        {
+            var email = Kit.Email(messageId, from: Kit.FormAddress);
+            email.ReplyTo = new InboundEmailAddress("ann@example.com", "Ann Lee");
+            email.IsFromDomainAuthenticated = true;
+            await kit.Receiver.ReceiveAsync(email, "imap", dispatch: false, TestContext.Current.CancellationToken);
+        }
+
+        var held = Assert.Single(kit.Quarantine.Items);
+
+        // Act
+        var released = await kit.Receiver.ReceiveReleasedAsync(EmailQuarantinePayload.Read(held), held.Source, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(EmailInboundStatus.Accepted, released.Status);
+        var message = JsonSerializer.Deserialize<OmnichannelMessage>(kit.Inbox.Accepted[1].Payload);
+        Assert.Equal("ann@example.com", message.CustomerAddress);
+        Assert.False(message.GetEmailMetadata().IsFromDomainAuthenticated);
+    }
+
+    [Fact]
     public void WindowId_NeverHoldsTheSendersAddress()
     {
         // Act
@@ -148,6 +176,11 @@ public sealed class InboundSenderThrottleTests
 
     private sealed class Kit
     {
+        /// <summary>
+        /// The business's own address its website's form sends from.
+        /// </summary>
+        public const string FormAddress = "forms@contoso.com";
+
         private readonly OmnichannelChannelEndpoint _support;
 
         public Kit(int maxMessages, int windowMinutes)
@@ -167,7 +200,11 @@ public sealed class InboundSenderThrottleTests
             endpointManager
                 .Setup(manager => manager.GetByServiceAddressAsync(OmnichannelConstants.Channels.Email, It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((string _, string address, CancellationToken _) =>
-                    string.Equals(address, "support@contoso.com", StringComparison.OrdinalIgnoreCase) ? _support : null);
+                    string.Equals(address, "support@contoso.com", StringComparison.OrdinalIgnoreCase)
+                        ? _support
+                        : string.Equals(address, FormAddress, StringComparison.OrdinalIgnoreCase)
+                            ? new OmnichannelChannelEndpoint { ItemId = "address-forms", Value = FormAddress, Capabilities = [OmnichannelConstants.Channels.Email] }
+                            : null);
 
             var throttle = new InboundSenderThrottle(Windows, new KeyedDistributedLock(), Clock);
 
