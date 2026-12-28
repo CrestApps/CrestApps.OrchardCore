@@ -340,12 +340,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes
         public bool IsClosed { get; set; }
         public bool IsWon { get; set; }
         public bool Latest { get; set; }
-        public decimal? OneTimeAmount { get; set; }
         public string OwnerId { get; set; }
         public string PrimaryContactItemId { get; set; }
         public int? Probability { get; set; }
         public bool Published { get; set; }
-        public decimal? RecurringAmount { get; set; }
         public string SourceId { get; set; }
         public string StageId { get; set; }
     }

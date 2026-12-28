@@ -10,9 +10,9 @@ module holds no logic another product could need; it adds no admin menu group.
 - The PSA feature names **Portal Administrator** as the site role of account admins
   (`AccountMembersOptions.AdministratorRoleName`), so Accounts puts every account admin in it and the recipe's
   two-factor role setting reaches them.
-- **Settings > PSA** (`ManagePsaSettings`): the **Time Approval** card (the default time approval period), the
-  **Default Stage per Desk** card (the default Time Tracker stage per desk), both kept in `PsaSettings`, and, with
-  Invoicing Billing, the **Billing** card (the default invoice grouping of billing review).
+- **Settings > PSA** (`ManagePsaSettings`): the **Time Approval** card (the default time approval period, a
+  `PayFrequency` kept in `PsaSettings`) and, with Invoicing Billing, the **Billing** card (the default invoice grouping
+  of billing review). The Time Tracker stage of a desk's tickets is set on the desk itself.
 - **Get Started** (`/Admin/psa/get-started`, not in the menu): a checklist of what to set up, each step an
   `IPsaChecklistStep` that links to its page and says whether its record exists.
 - **Migration templates** (`wwwroot/migration/*.csv`): CSV templates for accounts, contacts, assets, agreements, open

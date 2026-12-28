@@ -83,8 +83,8 @@ public sealed class AssetDiscoveryTests
         var delivered = await AddOwnedAsync(harness, type, "Delivered laptop", "acct-1", asset => asset.SerialNumber = "SN-123");
 
         // Act
-        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
-        var again = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
+        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId, "acct-1"), TestContext.Current.CancellationToken));
+        var again = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId, "acct-1"), TestContext.Current.CancellationToken));
         var assets = await harness.RunAsync(services => services.GetRequiredService<AssetStore>().SearchAsync(null, 10, TestContext.Current.CancellationToken), commit: false);
         var quantity = await harness.RunAsync(services => new AccountAssetsQuantitySource(services.GetRequiredService<AssetStore>(), services.GetRequiredService<AssetTypeStore>())
             .GetQuantityAsync(new Agreement { AccountId = "acct-1" }, new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken), commit: false);
@@ -108,10 +108,111 @@ public sealed class AssetDiscoveryTests
         await AddOwnedAsync(harness, type, "Laptop B", "acct-1", asset => asset.SerialNumber = "SN-123");
 
         // Act
-        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
+        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId, "acct-1"), TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(AssetDiscoveryOutcome.Created, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ADeviceWithAnotherAccountsSerialNumber_MakesANewAsset_AndLeavesTheirs()
+    {
+        // Arrange: acct-1 owns an asset with the serial number a device of acct-2 reports.
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        var theirs = await AddOwnedAsync(harness, type, "Delivered laptop", "acct-1", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var result = await UpsertAsync(harness, Device(type.ItemId, "acct-2"));
+        var again = await UpsertAsync(harness, Device(type.ItemId, "acct-2"));
+        var stored = await FindAsync(harness, theirs.ItemId);
+        var created = await FindAsync(harness, result.AssetId);
+
+        // Assert
+        Assert.Equal(AssetDiscoveryOutcome.Created, result.Outcome);
+        Assert.NotEqual(theirs.ItemId, result.AssetId);
+        Assert.Equal((AssetOwnerKind.Account, "acct-2"), (created.OwnerKind, created.OwnerId));
+        Assert.Equal((AssetDiscoveryOutcome.Unchanged, result.AssetId), (again.Outcome, again.AssetId));
+        Assert.Equal((AssetOwnerKind.Account, "acct-1", "Delivered laptop"), (stored.OwnerKind, stored.OwnerId, stored.Name));
+        Assert.Empty(stored.ExternalKeys);
+    }
+
+    [Fact]
+    public async Task ADeviceWhoseAccountIsLearnedLater_NeverMovesAnotherAccountsAsset()
+    {
+        // Arrange: the device is reported before its organization is mapped to an account.
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        var theirs = await AddOwnedAsync(harness, type, "Delivered laptop", "acct-1", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var unmapped = await UpsertAsync(harness, Device(type.ItemId));
+        var mapped = await UpsertAsync(harness, Device(type.ItemId, "acct-2"));
+        var stored = await FindAsync(harness, theirs.ItemId);
+
+        // Assert
+        Assert.Equal(AssetDiscoveryOutcome.Created, unmapped.Outcome);
+        Assert.Equal((AssetDiscoveryOutcome.Updated, unmapped.AssetId), (mapped.Outcome, mapped.AssetId));
+        Assert.Equal("acct-1", stored.OwnerId);
+        Assert.Empty(stored.ExternalKeys);
+    }
+
+    [Fact]
+    public async Task ASerialNumberTwoAccountsShare_MatchesTheDevicesOwnAccount()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        await AddOwnedAsync(harness, type, "Their laptop", "acct-1", asset => asset.SerialNumber = "SN-123");
+        var own = await AddOwnedAsync(harness, type, "Own laptop", "acct-2", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var result = await UpsertAsync(harness, Device(type.ItemId, "acct-2"));
+
+        // Assert
+        Assert.Equal((AssetDiscoveryOutcome.Updated, own.ItemId), (result.Outcome, result.AssetId));
+    }
+
+    [Fact]
+    public async Task AnAssetOfNoCustomer_IsMatchedBySerialNumber()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        var unowned = await AssetCmdbHarness.AddAssetAsync(harness, type, "Laptop", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var result = await UpsertAsync(harness, Device(type.ItemId, "acct-1"));
+        var stored = await FindAsync(harness, unowned.ItemId);
+
+        // Assert
+        Assert.Equal((AssetDiscoveryOutcome.Updated, unowned.ItemId), (result.Outcome, result.AssetId));
+        Assert.Equal((AssetOwnerKind.Account, "acct-1"), (stored.OwnerKind, stored.OwnerId));
+    }
+
+    [Theory]
+    [InlineData("Fabrikam", false)]
+    [InlineData("Contoso Devices", true)]
+    [InlineData("CONTOSO, Inc.", true)]
+    [InlineData(" ", true)]
+    [InlineData(null, true)]
+    public async Task ASerialNumber_IsMatchedOnlyWhenTheMakerAgrees(string manufacturer, bool matched)
+    {
+        // Arrange: the device reports the maker Contoso.
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        var asset = await AddOwnedAsync(harness, type, "Laptop", "acct-1", asset =>
+        {
+            asset.SerialNumber = "SN-123";
+            asset.Manufacturer = manufacturer;
+        });
+
+        // Act
+        var result = await UpsertAsync(harness, Device(type.ItemId, "acct-1"));
+
+        // Assert
+        Assert.Equal(matched ? AssetDiscoveryOutcome.Updated : AssetDiscoveryOutcome.Created, result.Outcome);
+        Assert.Equal(matched, result.AssetId == asset.ItemId);
     }
 
     [Fact]
@@ -142,7 +243,7 @@ public sealed class AssetDiscoveryTests
         Assert.Null(none);
     }
 
-    private static DiscoveredAsset Device(string typeId)
+    private static DiscoveredAsset Device(string typeId, string accountId = null)
         => new()
         {
             Key = "dev-1",
@@ -150,11 +251,19 @@ public sealed class AssetDiscoveryTests
             Name = "DESKTOP-01",
             SerialNumber = "SN-123",
             Manufacturer = "Contoso",
+            OwnerKind = accountId is null ? null : AssetOwnerKind.Account,
+            OwnerId = accountId,
             Attributes = new(StringComparer.OrdinalIgnoreCase) { ["Memory"] = "16 GB" },
         };
 
     private static IAssetDiscoveryService Discovery(IServiceProvider services)
         => services.GetRequiredService<IAssetDiscoveryService>();
+
+    private static Task<AssetDiscoveryResult> UpsertAsync(CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness harness, DiscoveredAsset device)
+        => harness.RunAsync(services => Discovery(services).UpsertAsync(Source, device, TestContext.Current.CancellationToken));
+
+    private static Task<Asset> FindAsync(CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness harness, string assetId)
+        => harness.RunAsync(services => services.GetRequiredService<AssetStore>().FindByIdAsync(assetId).AsTask(), commit: false);
 
     private static Task<CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness> CreateAsync()
         => AssetCmdbHarness.CreateAsync(services => services.AddScoped<IAssetDiscoveryService, AssetDiscoveryService>());

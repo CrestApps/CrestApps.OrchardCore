@@ -1,13 +1,13 @@
-using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Currencies;
 
 namespace CrestApps.OrchardCore.Psa.Analytics.Kpis;
 
 /// <summary>
-/// Computes the KPIs of the PSA (plan section 19) from records joined across the blocks. Percents and ratios are
-/// rounded to 2 places, halves away from zero; a zero denominator gives <see langword="null"/>; money is computed
-/// exactly and rounded once; medians and percentiles take the nearest rank; an instant belongs to the local day of the
-/// site's time zone.
+/// Computes the KPIs of the PSA from records joined across the blocks. What a block computes itself (an agreement's
+/// profitability, an entitlement's balance, a project's actual cost and forecast, whether a service-level target was
+/// met) is taken as it is. Percents and ratios are rounded to 2 places, halves away from zero; a zero denominator gives
+/// <see langword="null"/>; money is computed exactly and rounded once; medians and percentiles take the nearest rank; an
+/// instant belongs to the local day of the site's time zone.
 /// </summary>
 public sealed class PsaKpiCalculator
 {
@@ -57,9 +57,15 @@ public sealed class PsaKpiCalculator
     public IReadOnlyList<KpiProject> Projects => _data.Projects;
 
     /// <summary>
-    /// Gets the agreements.
+    /// Gets the revenue, time, costs, effective hourly rate and margin of each agreement in the period the records were
+    /// loaded for, as the Agreements block computes them, in <see cref="Currency"/>.
     /// </summary>
-    public IReadOnlyList<KpiAgreement> Agreements => _data.Agreements;
+    public IReadOnlyList<AgreementEconomics> AgreementEconomics => _data.AgreementEconomics;
+
+    /// <summary>
+    /// Gets the balance of each entitlement in the period that holds today, as the Agreements block computes it.
+    /// </summary>
+    public IReadOnlyList<KpiEntitlementBalance> EntitlementBalances => _data.EntitlementBalances;
 
     /// <summary>
     /// Rounds a ratio, percent or count to 2 places, halves away from zero. Money goes through <see cref="Money"/>.
@@ -130,30 +136,30 @@ public sealed class PsaKpiCalculator
     }
 
     /// <summary>
-    /// Service-level attainment per metric and priority: timers completed in the period within target over timers
-    /// completed in the period. Running timers are left out.
+    /// Service-level attainment per metric and priority: timers that ended in the period without a breach over timers
+    /// that ended in the period. Running timers are left out.
     /// </summary>
     public IReadOnlyList<SlaAttainmentRow> SlaAttainment(KpiPeriod period)
-        => [.. CompletedTimers(period)
+        => [.. EndedTimers(period)
             .GroupBy(item => (item.Timer.Metric, item.Ticket.Priority))
             .OrderBy(group => group.Key.Metric, StringComparer.Ordinal)
             .ThenBy(group => group.Key.Priority, StringComparer.Ordinal)
             .Select(group =>
             {
                 var completed = group.Count();
-                var met = group.Count(item => item.Timer.ElapsedSeconds <= item.Timer.TargetSeconds);
+                var met = group.Count(item => item.Timer.Met);
 
                 return new SlaAttainmentRow(group.Key.Metric, group.Key.Priority, completed, met, Percent(met, completed));
             })];
 
     /// <summary>
-    /// The median and 90th percentile of the elapsed seconds of the timers of a metric completed in the period.
+    /// The median and 90th percentile of the elapsed seconds of the timers of a metric that ended in the period.
     /// </summary>
     public TimeDistribution Times(KpiPeriod period, string metric)
     {
-        var values = CompletedTimers(period)
-            .Where(item => item.Timer.Metric == metric)
-            .Select(item => item.Timer.ElapsedSeconds)
+        var values = EndedTimers(period)
+            .Where(item => item.Timer.Metric == metric && item.Timer.ElapsedSeconds.HasValue)
+            .Select(item => item.Timer.ElapsedSeconds.Value)
             .ToList();
 
         return new TimeDistribution(values.Count, NearestRank(values, 50), NearestRank(values, 90));
@@ -242,79 +248,50 @@ public sealed class PsaKpiCalculator
     }
 
     /// <summary>
-    /// The revenue, time, costs, effective hourly rate and margin of each agreement in the period, computed by the
-    /// Agreements block's <see cref="AgreementProfitabilityCalculator"/> from the invoice lines, time, expenses and parts
-    /// charged to it, all in <see cref="Currency"/>.
+    /// The consumption of an entitlement in its period up to a day, and the day it is forecast to run out.
     /// </summary>
-    public IReadOnlyList<AgreementEconomics> AgreementEconomics(KpiPeriod period)
-        => [.. _data.Agreements.Select(agreement =>
-        {
-            var input = new AgreementProfitabilityInput
-            {
-                Currency = _data.Currency,
-                PeriodStart = period.Start,
-                PeriodEnd = period.End,
-            };
+    /// <param name="balance">The entitlement's balance.</param>
+    /// <param name="asOf">The day the balance is of.</param>
+    public static EntitlementConsumptionResult EntitlementConsumption(KpiEntitlementBalance balance, DateOnly asOf)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
 
-            foreach (var invoice in _data.Invoices)
-            {
-                foreach (var line in invoice.Lines.Where(line => line.Agreement == agreement.Id))
-                {
-                    input.Revenue.Add(new ProfitabilityRevenue(SourceKind(line.Source), invoice.IssueDate, line.Amount, _data.Currency, true));
-                }
-            }
-
-            foreach (var entry in _data.TimeEntries.Where(entry => entry.Agreement == agreement.Id))
-            {
-                input.Time.Add(new ProfitabilityTime(entry.Date, entry.Minutes, _staff.GetValueOrDefault(entry.Staff)?.CostRate ?? 0, _data.Currency));
-            }
-
-            foreach (var cost in _data.Expenses.Where(cost => cost.Agreement == agreement.Id))
-            {
-                input.Expenses.Add(new ProfitabilityExpense(cost.Date, cost.Amount, _data.Currency));
-            }
-
-            foreach (var cost in _data.Parts.Where(cost => cost.Agreement == agreement.Id))
-            {
-                input.Parts.Add(new ProfitabilityPart(cost.Date, 1, cost.Amount, _data.Currency));
-            }
-
-            var result = AgreementProfitabilityCalculator.Calculate(input);
-
-            return new AgreementEconomics(
-                agreement.Id,
-                result.Revenue,
-                (long)Math.Round(result.Minutes),
-                result.EffectiveHourlyRate,
-                result.TimeCost,
-                result.ExpenseCost,
-                result.PartsCost,
-                result.GrossProfit,
-                result.MarginPercent);
-        })];
+        return new EntitlementConsumptionResult(
+            balance.Agreement,
+            balance.Name,
+            balance.Kind,
+            balance.Allowance ?? 0,
+            balance.Used ?? 0,
+            balance.UsedPercent is { } used ? Round(used) : null,
+            balance.PeriodStart is { } start ? ElapsedDays(start, asOf) : 0,
+            RunsOut(balance, asOf));
+    }
 
     /// <summary>
-    /// Entitlement consumption of an agreement from the period start to the as-of day, and the day its minutes are
-    /// forecast to run out at the burn so far.
+    /// The day an entitlement is used up at its burn so far (the share used over the days of its period gone):
+    /// <paramref name="asOf"/> when it already is, <see langword="null"/> when nothing is used or it lasts until its
+    /// period ends.
     /// </summary>
-    public EntitlementConsumptionResult EntitlementConsumption(string agreementId, KpiPeriod period, DateOnly asOf)
+    /// <param name="balance">The entitlement's balance.</param>
+    /// <param name="asOf">The day the balance is of.</param>
+    public static DateOnly? RunsOut(KpiEntitlementBalance balance, DateOnly asOf)
     {
-        var agreement = _data.Agreements.FirstOrDefault(candidate => candidate.Id == agreementId);
-        var granted = agreement?.EntitlementMinutesPerMonth ?? 0;
-        var used = _data.TimeEntries
-            .Where(entry => entry.Agreement == agreementId && entry.Date >= period.Start && entry.Date <= asOf && Stage(entry.Stage)?.Billable == true)
-            .Sum(entry => entry.Minutes);
-        var elapsed = asOf.DayNumber - period.Start.DayNumber + 1;
-        DateOnly? exhaustion = null;
+        ArgumentNullException.ThrowIfNull(balance);
 
-        if (used > 0 && elapsed > 0)
+        if (balance.PeriodStart is not { } start || balance.UsedPercent is not { } used || used <= 0)
         {
-            var burn = (decimal)used / elapsed;
-
-            exhaustion = asOf.AddDays((int)Math.Ceiling((granted - used) / burn));
+            return null;
         }
 
-        return new EntitlementConsumptionResult(agreementId, granted, used, Percent(used, granted), elapsed, exhaustion);
+        if (used >= 100)
+        {
+            return asOf;
+        }
+
+        var days = Math.Ceiling((100m - used) * ElapsedDays(start, asOf) / used);
+        var left = (balance.PeriodEnd ?? DateOnly.MaxValue).DayNumber - asOf.DayNumber;
+
+        return days > left ? null : asOf.AddDays((int)days);
     }
 
     /// <summary>
@@ -337,22 +314,20 @@ public sealed class PsaKpiCalculator
     }
 
     /// <summary>
-    /// Earned value, estimate at completion and margins of a project at the as-of day.
+    /// Earned value, estimate at completion and margins of a project. The actual cost and the estimate at completion are
+    /// the project's own, as its page shows them; without its forecast the estimate is the budget over the cost index.
     /// </summary>
     public ProjectEconomicsResult ProjectEconomics(string projectId, DateOnly asOf)
     {
         var project = _data.Projects.FirstOrDefault(candidate => candidate.Id == projectId)
             ?? new KpiProject(projectId, null, null, asOf, 0, 0, 0, 0);
-        var labor = _data.TimeEntries
-            .Where(entry => entry.Project == projectId && entry.Date <= asOf)
-            .Sum(entry => entry.Minutes / 60m * (_staff.GetValueOrDefault(entry.Staff)?.CostRate ?? 0));
-        var expenses = _data.Expenses.Where(cost => cost.Project == projectId && cost.Date <= asOf).Sum(cost => cost.Amount);
-        var actual = labor + expenses;
+        var actual = project.ActualCost;
         var earned = project.BudgetCost * project.PercentComplete / 100m;
         var planned = project.BudgetCost * project.BaselinePlannedPercent / 100m;
         decimal? cpi = actual == 0 ? null : earned / actual;
         decimal? spi = planned == 0 ? null : earned / planned;
-        decimal? eac = cpi is null or 0 ? null : project.BudgetCost / cpi.Value;
+        decimal? indexed = cpi is null or 0 ? null : project.BudgetCost / cpi.Value;
+        var eac = project.Forecast ?? indexed;
         decimal? margin = eac is null ? null : project.ContractValue - eac.Value;
         var billed = _data.Invoices
             .Where(invoice => invoice.IssueDate <= asOf)
@@ -472,9 +447,9 @@ public sealed class PsaKpiCalculator
     public static string Source(string kind, string id)
         => $"{kind}:{id}";
 
-    // The kind of an invoice line's source (Kind:Id), such as TimeEntry; Other for a line no source explains.
-    private static string SourceKind(string source)
-        => string.IsNullOrEmpty(source) ? "Other" : source.Split(':', 2)[0];
+    // The days of a period gone at the end of a day, at least one.
+    private static int ElapsedDays(DateOnly start, DateOnly asOf)
+        => Math.Max(asOf.DayNumber - start.DayNumber + 1, 1);
 
     private List<KpiBucket> AgeBuckets(IReadOnlyCollection<(int Age, decimal Amount)> items, bool includeCurrent)
     {
@@ -529,8 +504,8 @@ public sealed class PsaKpiCalculator
     private List<KpiTicket> SolvedIn(KpiPeriod period)
         => [.. _data.Tickets.Where(ticket => ticket.FirstSolvedUtc is { } solved && period.Contains(LocalDay(solved)))];
 
-    private IEnumerable<(KpiTicket Ticket, KpiTimer Timer)> CompletedTimers(KpiPeriod period)
+    private IEnumerable<(KpiTicket Ticket, KpiTimer Timer)> EndedTimers(KpiPeriod period)
         => _data.Tickets.SelectMany(ticket => (ticket.Timers ?? [])
-            .Where(timer => timer.CompletedUtc is { } completed && period.Contains(LocalDay(completed)))
+            .Where(timer => timer.EndedUtc is { } ended && period.Contains(LocalDay(ended)))
             .Select(timer => (ticket, timer)));
 }

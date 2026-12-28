@@ -18,7 +18,7 @@ public sealed class PsaKpiData
     public List<KpiDataIssue> Issues { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the people whose time is counted, with their work role, cost rate and capacity in the period.
+    /// Gets or sets the people whose time is counted, with their work role and capacity in the period.
     /// </summary>
     public List<KpiStaff> Staff { get; set; } = [];
 
@@ -63,14 +63,9 @@ public sealed class PsaKpiData
     public List<KpiBillableItem> BillableItems { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the expenses.
+    /// Gets or sets the profitability of the agreements in the period asked for, as the Agreements block computes it.
     /// </summary>
-    public List<KpiCost> Expenses { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the parts used.
-    /// </summary>
-    public List<KpiCost> Parts { get; set; } = [];
+    public List<AgreementEconomics> AgreementEconomics { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the projects.
@@ -109,26 +104,37 @@ public enum KpiDataIssueKind
 
     /// <summary>Amounts in another currency had no exchange rate to the reporting currency, so they are left out.</summary>
     NoExchangeRate,
+
+    /// <summary>The person may not see the figures of agreements, so no agreement's profitability is shown.</summary>
+    NotPermitted,
+
+    /// <summary>Agreements with revenue or a cost in a currency with no exchange rate to the agreement's have no
+    /// profitability.</summary>
+    NoProfitability,
 }
 
-/// <summary>Records the KPIs leave out: of a data set, and for <see cref="KpiDataIssueKind.NoExchangeRate"/> how many
-/// amounts of which currency.</summary>
+/// <summary>Records the KPIs leave out: of a data set, for <see cref="KpiDataIssueKind.NoExchangeRate"/> how many
+/// amounts of which currency, and for <see cref="KpiDataIssueKind.NoProfitability"/> how many agreements.</summary>
 public sealed record KpiDataIssue(string Source, string DataSet, KpiDataIssueKind Kind, string Currency = null, int Count = 0);
 
 /// <summary>A person whose time is counted.</summary>
-public sealed record KpiStaff(string Id, string WorkRole, decimal CostRate, long CapacityMinutes);
+public sealed record KpiStaff(string Id, string WorkRole, long CapacityMinutes);
 
 /// <summary>A Time Tracker stage.</summary>
 public sealed record KpiStage(string Id, bool Billable, bool CountsTowardUtilization);
 
 /// <summary>An approved time entry.</summary>
-public sealed record KpiTimeEntry(string Id, string Staff, DateOnly Date, string Stage, long Minutes, string Agreement, string Project, string Account);
+public sealed record KpiTimeEntry(string Id, string Staff, DateOnly Date, string Stage, long Minutes);
 
 /// <summary>An expected time approval.</summary>
 public sealed record KpiTimeApproval(string Staff, DateOnly PeriodStart, DateOnly PeriodEnd, DateOnly DueDate, DateOnly? SubmittedDate);
 
-/// <summary>A service-level timer of a ticket.</summary>
-public sealed record KpiTimer(string Metric, long TargetSeconds, long ElapsedSeconds, DateTime? CompletedUtc);
+/// <summary>
+/// A service-level timer of a ticket, met or breached as Service Levels says: <paramref name="Met"/> when it ended
+/// without a breach, <paramref name="Breached"/> also while it still runs. <paramref name="ElapsedSeconds"/> is empty
+/// until it has a time.
+/// </summary>
+public sealed record KpiTimer(string Metric, bool Met, bool Breached, long? ElapsedSeconds, DateTime? EndedUtc);
 
 /// <summary>A ticket, with the desk it is on.</summary>
 public sealed record KpiTicket(
@@ -151,8 +157,8 @@ public sealed record KpiTicket(
 }
 
 /// <summary>
-/// An agreement with its recurring amount and the minutes it grants a month. <paramref name="CancelledOn"/> is the
-/// first day it no longer bills: the day it was cancelled, or the day after it expired or was renewed.
+/// An agreement with its recurring amount. <paramref name="CancelledOn"/> is the first day it no longer bills: the day
+/// it was cancelled, or the day after it expired or was renewed.
 /// <paramref name="IsRenewal"/> marks a renewal of an earlier agreement and <paramref name="EndedByRenewal"/> one a
 /// renewal replaced, so a renewal is neither new nor churned revenue. <paramref name="End"/> is its last day,
 /// <paramref name="Status"/> where it stands (such as <c>Active</c>) and <paramref name="RenewalOf"/> the agreement it
@@ -166,7 +172,6 @@ public sealed record KpiAgreement(
     DateOnly? CancelledOn,
     decimal? RecurringAmount,
     KpiFrequency RecurringFrequency,
-    long? EntitlementMinutesPerMonth,
     bool IsRenewal = false,
     bool EndedByRenewal = false,
     string Number = null,
@@ -183,8 +188,8 @@ public enum KpiFrequency
     Year,
 }
 
-/// <summary>An invoice line: its source (<c>Kind:Id</c>), agreement, project and amount.</summary>
-public sealed record KpiInvoiceLine(string Source, string Agreement, string Project, decimal Amount);
+/// <summary>An invoice line: its source (<c>Kind:Id</c>), project and amount.</summary>
+public sealed record KpiInvoiceLine(string Source, string Project, decimal Amount);
 
 /// <summary>A payment applied to an invoice.</summary>
 public sealed record KpiPayment(DateOnly Date, decimal Amount);
@@ -195,10 +200,10 @@ public sealed record KpiInvoice(string Id, string Account, DateOnly IssueDate, D
 /// <summary>An approved billable item and the invoice it was posted to, if any.</summary>
 public sealed record KpiBillableItem(string Id, string Source, string Account, decimal Amount, DateOnly ApprovedDate, string Invoice);
 
-/// <summary>A cost (an expense or a part) charged to an agreement or a project.</summary>
-public sealed record KpiCost(string Id, DateOnly Date, string Agreement, string Project, decimal Amount);
-
-/// <summary>A project with its budget and progress at the as-of day.</summary>
+/// <summary>
+/// A project with its budget and progress. <paramref name="ActualCost"/> and <paramref name="Forecast"/> (what it will
+/// cost when it is done) are the project's own, as its page shows them.
+/// </summary>
 public sealed record KpiProject(
     string Id,
     string Account,
@@ -208,6 +213,8 @@ public sealed record KpiProject(
     decimal BudgetCost,
     decimal PercentComplete,
     decimal BaselinePlannedPercent,
+    decimal ActualCost = 0,
+    decimal? Forecast = null,
     string Name = null);
 
 /// <summary>A change and the day it was implemented or backed out.</summary>
@@ -225,7 +232,8 @@ public sealed record KpiWorkOrder(string Id, DateOnly? CompletedDate, IReadOnlyL
 
 /// <summary>
 /// The balance of an entitlement of an agreement in its current period: the allowance, what was used and the share used,
-/// in the entitlement's unit (<c>Hours</c>, <c>Money</c>, <c>Incidents</c> or <c>Unlimited</c>).
+/// in the unit of its kind: minutes for <c>Hours</c>, a count for <c>Incidents</c>, the agreement's currency for
+/// <c>Money</c>. The share is of everything available: the allowance, what was carried in and what was bought.
 /// </summary>
 public sealed record KpiEntitlementBalance(
     string Agreement,

@@ -43,21 +43,3 @@
 </div>
 
 <script asp-name="crestapps-repeater" at="Foot"></script>
-<script at="Foot">
-    (function () {
-        if (window.crestAppsSupplierPriceRows) {
-            return;
-        }
-
-        window.crestAppsSupplierPriceRows = true;
-
-        // A row added from the template starts its item picker.
-        document.addEventListener('crestapps:repeater-added', function (event) {
-            const row = event.detail && event.detail.row;
-
-            if (row && row.matches('[data-supplier-price-row]') && window.CrestAppsItemSelector) {
-                window.CrestAppsItemSelector.initAll(row);
-            }
-        });
-    })();
-</script>

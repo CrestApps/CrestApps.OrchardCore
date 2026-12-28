@@ -40,7 +40,14 @@ Whether the domain was vouched for comes from the way the address receives its m
 
 ## Answers from the mailbox
 
-`TicketEmailRoute`, an `ITicketRequesterEmailRoute` that `TicketEmailOutbox` asks first, sends the requester e-mails of a ticket that came by e-mail (received, replies, solved, rating) from the address it came to, through the address's own transport, even to a requester with a site account: they wrote by e-mail and read the answer there. Each carries `In-Reply-To` and `References` of the thread's latest e-mail, the requester's own subject for an answer (`Re: …`), and the ticket's signed reference at the end; the acknowledgement has `Auto-Submitted: auto-replied`. The site's `Message-ID` is recorded on the thread. When the address cannot send it (no transport, a refusal, a suppressed recipient), the e-mail goes the usual way with the reference added. A transport that cannot set headers (Orchard Core's e-mail service) still sends the reference.
+`TicketEmailRoute`, an `ITicketRequesterEmailRoute` that `TicketEmailOutbox` asks first, sends the requester e-mails of a ticket that came by e-mail (received, replies, solved, rating) from the address it came to, through the channel's `IEmailDispatcher`, even to a requester with a site account: they wrote by e-mail and read the answer there. Each carries `In-Reply-To` and `References` of the thread's latest e-mail, the requester's own subject for an answer (`Re: …`), and the ticket's signed reference at the end. The site's `Message-ID` is recorded on the thread. A transport that cannot set headers (Orchard Core's e-mail service) still sends the reference.
+
+The address's [deliverability rules](../../omnichannel/email.md) hold for these e-mails, and each send and failure is in its delivery log:
+
+- **Replies** by an agent are a person's e-mails: they are never held back.
+- **Notices** (received, solved, rating) are automatic: they have `Auto-Submitted: auto-replied`, and wait while the address is paused or at its hourly or daily limit. The **Send held ticket e-mails** background task (every 5 minutes) sends them once the address may send again; one held for more than a day is dropped.
+- **A suppressed or refused requester** gets no e-mail, from the address or from the site's own e-mail service. A reply's entry on the timeline says it was not delivered, and why.
+- **An address that cannot send** (no transport, a mail server that is down) leaves the e-mail to the usual way, with the reference added.
 
 ## Workflows, data, recipes
 

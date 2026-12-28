@@ -8,7 +8,7 @@
 
       Public contracts for projects: the project record with its phases, budget lines and baselines, the project tasks
       with their dependencies and milestones, project types and templates, change orders, the scheduler that works out
-      dates, slack and the critical path on a working calendar, the access service that narrows every list to the
+      dates, slack and the critical path within the working hours of a Business Hours schedule, the access service that narrows every list to the
       projects a person may see, and the extension points other modules register: cost sources for actuals, observers
       and close checks.
     </Description>
@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.BusinessHours.Abstractions\CrestApps.OrchardCore.BusinessHours.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

@@ -112,6 +112,12 @@ public class EstimateDetailViewModel
     public bool CanApprove { get; set; }
 
     /// <summary>
+    /// Gets or sets the page of the approval request the estimate waits in, or <see langword="null"/> when it is decided
+    /// on its own page.
+    /// </summary>
+    public string ApprovalUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the estimate's margin and discount; its amounts are shown only with <see cref="CanSeeCost"/>.
     /// </summary>
     public CrestApps.OrchardCore.Invoicing.Services.EstimateMargin Margin { get; set; }

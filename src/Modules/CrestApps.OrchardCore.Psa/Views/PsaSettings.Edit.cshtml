@@ -1,5 +1,5 @@
 @model PsaSettingsViewModel
-@using CrestApps.OrchardCore.Psa.Models
+@using CrestApps.OrchardCore.Payroll.Models
 @using CrestApps.OrchardCore.Psa.ViewModels
 
 <div class="ocat-wrapper">
@@ -12,11 +12,11 @@
     <label asp-for="TimeApprovalPeriod" class="ocat-label">@T["Time approval period"]</label>
     <div class="ocat-end">
         <select asp-for="TimeApprovalPeriod" class="form-select">
-            <option value="@TimeApprovalPeriod.Weekly">@T["Weekly"]</option>
-            <option value="@TimeApprovalPeriod.Biweekly">@T["Every two weeks"]</option>
-            <option value="@TimeApprovalPeriod.SemiMonthly">@T["Twice a month"]</option>
-            <option value="@TimeApprovalPeriod.Monthly">@T["Monthly"]</option>
+            <option value="@PayFrequency.Weekly">@T["Weekly"]</option>
+            <option value="@PayFrequency.Biweekly">@T["Every two weeks"]</option>
+            <option value="@PayFrequency.SemiMonthly">@T["Twice a month"]</option>
+            <option value="@PayFrequency.Monthly">@T["Monthly"]</option>
         </select>
-        <span class="hint">@T["The period people's time is approved for, unless their team says otherwise."]</span>
+        <span class="hint">@T["The period people's time is approved for, unless they have a pay schedule. The time tracker stage of a desk's tickets is set on the desk."]</span>
     </div>
 </div>

@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
@@ -11,7 +12,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Recurring tickets (WP04-T02) on a real tenant: each occurrence opens one ticket, also when the schedule is run again
+/// Recurring tickets on a real tenant: each occurrence opens one ticket, also when the schedule is run again
 /// after the tenant restarts.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -68,10 +69,10 @@ public sealed class RecurringTicketTests
         Assert.Equal(today.AddDays(1).ToDateTime(TimeOnly.MinValue), schedule.NextOccurrence);
     }
 
-    private Task<IReadOnlyList<RecurringTicketOccurrence>> RunDueAsync(PsaTenant tenant)
+    private Task<IReadOnlyList<RecurringTicketOccurrence>> RunDueAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IRecurringTicketService>().RunDueAsync(cancellationToken: TestContext.Current.CancellationToken));
 
-    private Task<int> RecurringTicketCountAsync(PsaTenant tenant)
+    private Task<int> RecurringTicketCountAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ISession>()
             .QueryIndex<TicketIndex>(index => index.Channel == DefaultRecurringTicketService.Channel)
             .CountAsync(TestContext.Current.CancellationToken));

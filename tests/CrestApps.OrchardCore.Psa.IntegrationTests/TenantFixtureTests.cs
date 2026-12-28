@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Data;
@@ -30,7 +31,7 @@ public sealed class TenantFixtureTests
 
         Assert.NotNull(settings);
         Assert.Equal(TenantState.Running, settings.State);
-        Assert.Equal(PsaDatabase.Provider, settings["DatabaseProvider"]);
+        Assert.Equal(TestDatabase.Provider, settings["DatabaseProvider"]);
 
         var enabled = await _host.InTenantAsync(tenant, async services =>
             (await services.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync())
@@ -45,12 +46,10 @@ public sealed class TenantFixtureTests
     {
         // Without a connection string the tenants run on SQLite, and a SQL Server-only test such as this one is skipped
         // rather than failed, so the project passes on a machine without SQL Server.
-        if (!PsaDatabase.IsSqlServer)
+        if (!TestDatabase.IsSqlServer)
         {
-            Assert.Equal(DatabaseProviderValue.Sqlite, PsaDatabase.Provider);
+            Assert.Skip($"Set {TestDatabase.SqlServerConnectionVariable} to run the tenants on SQL Server.");
         }
-
-        PsaDatabase.SkipUnlessSqlServer();
 
         // With one the tenants run on SQL Server, each with its own table prefix in the run's database.
         var tenant = await _host.CreateTenantAsync();

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
 
@@ -99,10 +100,10 @@ public sealed class ProjectSchedulerPropertyTests
             });
         }
 
-        var calendar = WorkingCalendar.Standard("America/New_York");
+        var calendar = HoursSchedule.OfficeWeek("America/New_York");
 
-        calendar.Holidays.Add(new DateOnly(2026, 12, 25));
-        calendar.Holidays.Add(new DateOnly(2027, 1, 1));
+        calendar.DateExceptions.Add(new HoursDateException { Date = new DateOnly(2026, 12, 25), Closed = true });
+        calendar.DateExceptions.Add(new HoursDateException { Date = new DateOnly(2027, 1, 1), Closed = true });
 
         return new ScheduleNetwork { ProjectStart = new DateOnly(2026, 12, 7), Calendar = calendar, Tasks = tasks };
     }

@@ -22,6 +22,6 @@ internal sealed class PsaPortalAccountPartSchemaDefinition : PartSchemaDefinitio
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildPartSchemaCore()
         => Record(
-            "What the PSA portal shows the members of an account.",
-            (nameof(PsaPortalAccountPart.ShareTicketsWithMembers), Flag("Whether the account's members see all its requests in the portal, not only their own.")));
+            "What an account shares with its members in the client portal.",
+            (nameof(PsaPortalAccountPart.ShareTicketsWithMembers), Flag("Whether the account's members see all its requests, not only their own. Its portal administrators always do.")));
 }

@@ -2,13 +2,17 @@
 
 @{
     var approve = Model.Kind == ApprovalDecisionKind.Approve;
+
+    // Without a request to show, the page can't say what it would have decided.
+    var title = Model.Request is null ? T["Approval request"] : approve ? T["Approve request"] : T["Reject request"];
 }
 
 <zone Name="Title">
-    <breadcrumb name="ApprovalsDecisionLink" title="@(approve ? T["Approve request"] : T["Reject request"])" />
+    <breadcrumb name="ApprovalsDecisionLink" title="@title" />
 </zone>
 
-<div class="container my-4" style="max-width: 40rem;">
+<div class="container my-4" style="max-width: 40rem;" data-approval-link>
+    <h1 class="h3 mb-3">@title</h1>
     @if (Model.Request is { } request)
     {
         <div class="card mb-3">
@@ -40,6 +44,10 @@
         @if (!string.IsNullOrEmpty(Model.RequestUrl))
         {
             <a href="@Model.RequestUrl" class="btn btn-outline-secondary">@T["Open the request"]</a>
+        }
+        else
+        {
+            <a href="@Url.RouteUrl("ApprovalRequestsIndex")" class="btn btn-outline-secondary">@T["Open your approvals"]</a>
         }
     }
     else

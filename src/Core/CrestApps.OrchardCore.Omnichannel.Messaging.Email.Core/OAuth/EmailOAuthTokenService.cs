@@ -1,10 +1,11 @@
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using Microsoft.AspNetCore.WebUtilities;
@@ -14,10 +15,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 
 /// <summary>
-/// The default <see cref="IEmailOAuthTokenService"/>. Access tokens are kept in memory until a minute before they expire;
-/// a refresh token the provider rotates is kept again. A provider that answers <c>invalid_grant</c> (consent revoked, the
-/// password changed, the token expired) turns the address's sign-in off on its mailbox state and tells its
-/// administrators, and every later request is refused without asking the provider again, until someone signs in again.
+/// The default <see cref="IEmailOAuthTokenService"/>. Refresh tokens are kept in Orchard Core Secrets, and used, replaced
+/// and turned into access tokens by <see cref="OAuthRefreshTokenService"/>, one request at a time. A provider that answers
+/// <c>invalid_grant</c> (consent revoked, the password changed, the token expired) turns the address's sign-in off on its
+/// mailbox state and tells its administrators, and every later request is refused without asking the provider again, until
+/// someone signs in again.
 /// Nothing this service logs or throws holds a token or a secret.
 /// </summary>
 public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
@@ -27,15 +29,13 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     /// </summary>
     public const string HttpClientName = "CrestApps.Email.OAuth";
 
-    private static readonly TimeSpan _expiryMargin = TimeSpan.FromMinutes(1);
-
     private readonly IEnumerable<IEmailOAuthProvider> _providers;
     private readonly IEmailOAuthAppCredentialsSource _credentials;
-    private readonly IEmailOAuthRefreshTokenStore _refreshTokens;
+    private readonly OAuthRefreshTokenService _refreshTokens;
     private readonly ICatalog<EmailMailboxSyncState> _syncStates;
     private readonly IEnumerable<IEmailOAuthAlerts> _alerts;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly EmailOAuthAccessTokenCache _accessTokens;
+    private readonly OAuthAccessTokenCache _accessTokens;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -44,7 +44,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     /// </summary>
     /// <param name="providers">The OAuth providers.</param>
     /// <param name="credentials">The source of the app registrations' client ids and secrets.</param>
-    /// <param name="refreshTokens">The store of the refresh tokens.</param>
+    /// <param name="refreshTokens">Keeps the refresh tokens and gets access tokens with them.</param>
     /// <param name="syncStates">The mailbox states, where a sign-in that stopped working is recorded.</param>
     /// <param name="alerts">Who is told when a sign-in stops working.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
@@ -54,11 +54,11 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     public EmailOAuthTokenService(
         IEnumerable<IEmailOAuthProvider> providers,
         IEmailOAuthAppCredentialsSource credentials,
-        IEmailOAuthRefreshTokenStore refreshTokens,
+        OAuthRefreshTokenService refreshTokens,
         ICatalog<EmailMailboxSyncState> syncStates,
         IEnumerable<IEmailOAuthAlerts> alerts,
         IHttpClientFactory httpClientFactory,
-        EmailOAuthAccessTokenCache accessTokens,
+        OAuthAccessTokenCache accessTokens,
         IClock clock,
         ILogger<EmailOAuthTokenService> logger)
     {
@@ -127,7 +127,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
             return new EmailOAuthSignInResult(false, null, "The app registration of the address could not be read.");
         }
 
-        var response = await PostTokenAsync(provider, connection, app, new Dictionary<string, string>(StringComparer.Ordinal)
+        var response = await OAuthTokenClient.RequestAsync(_httpClientFactory.CreateClient(HttpClientName), EndpointOf(provider, connection, app), new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["grant_type"] = "authorization_code",
             ["code"] = code,
@@ -150,11 +150,11 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
 
         var secretName = string.IsNullOrWhiteSpace(connection.SecretName) ? EmailOAuthConnection.SecretNameFor(address.ItemId) : connection.SecretName;
 
-        await _refreshTokens.SaveAsync(secretName, response.RefreshToken, $"OAuth sign-in of the email address {address.Value}. Kept by the site; do not edit.");
+        await _refreshTokens.SaveRefreshTokenAsync(secretName, response.RefreshToken, $"OAuth sign-in of the email address {address.Value}. Kept by the site; do not edit.");
 
         connection.SecretName = secretName;
         connection.AddressId = address.ItemId;
-        connection.Account = response.Account ?? connection.Account;
+        connection.Account = AccountOf(response.IdToken) ?? connection.Account;
         connection.Status = EmailOAuthStatus.Connected;
         connection.ConnectedUtc = _clock.UtcNow;
         address.Put(settings);
@@ -171,11 +171,8 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
 
         Forget(address.ItemId);
 
-        if (response.AccessToken is not null && response.ExpiresIn > 0)
-        {
-            // The token of the consent is for the provider's first resource; the others are asked for when needed.
-            _accessTokens.Set(CacheKey(address.ItemId, EmailOAuthResource.MailApi, connection), response.AccessToken, _clock.UtcNow.Add(Lifetime(response.ExpiresIn)));
-        }
+        // The token of the consent is for the provider's first resource; the others are asked for when needed.
+        _accessTokens.Set(CacheKey(address.ItemId, EmailOAuthResource.MailApi, connection), response.AccessToken, _clock.UtcNow.Add(OAuthRefreshTokenService.LifetimeOf(response)));
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -228,47 +225,42 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
             throw new EmailOAuthSignInException("The app registration of the address could not be read.");
         }
 
-        var refreshToken = await _refreshTokens.GetAsync(connection.SecretName);
+        var result = await _refreshTokens.GetAccessTokenAsync(new OAuthRefreshTokenRequest
+        {
+            CacheKey = key,
+            SecretName = connection.SecretName,
+            SecretDescription = $"OAuth sign-in of the email address {connection.Account}. Kept by the site; do not edit.",
+            HttpClientName = HttpClientName,
+            Endpoint = EndpointOf(provider, connection, app),
+            Scope = provider.GetScopes(resource),
+        }, cancellationToken);
 
-        if (string.IsNullOrEmpty(refreshToken))
+        if (result.AccessToken is not null)
+        {
+            return result.AccessToken;
+        }
+
+        if (result.Failure == OAuthAccessTokenFailure.NoRefreshToken)
         {
             await DisableAsync(addressId, state, "The refresh token is missing from the site's secrets.", cancellationToken);
 
             throw new EmailOAuthSignInException("The address's refresh token is missing; sign in again.") { IsDisabled = true };
         }
 
-        var response = await PostTokenAsync(provider, connection, app, new Dictionary<string, string>(StringComparer.Ordinal)
+        // invalid_grant is final: the consent was revoked, the password changed or the token expired. Anything else (the
+        // provider down, a timeout) may pass, so the next attempt asks again.
+        if (result.Error is "invalid_grant" or "unauthorized_client")
         {
-            ["grant_type"] = "refresh_token",
-            ["refresh_token"] = refreshToken,
-            ["scope"] = provider.GetScopes(resource),
-        }, cancellationToken);
+            await DisableAsync(addressId, state, $"The provider refused the refresh token ({result.Error}).", cancellationToken);
 
-        if (response.Error is not null)
-        {
-            // invalid_grant is final: the consent was revoked, the password changed or the token expired. Anything else
-            // (the provider down, a timeout) may pass, so the next attempt asks again.
-            if (string.Equals(response.Error, "invalid_grant", StringComparison.Ordinal) || string.Equals(response.Error, "unauthorized_client", StringComparison.Ordinal))
-            {
-                await DisableAsync(addressId, state, $"The provider refused the refresh token ({response.Error}).", cancellationToken);
-
-                throw new EmailOAuthSignInException("The address's OAuth sign-in stopped working; sign in again.") { IsDisabled = true };
-            }
-
-            _logger.LogWarning("Refreshing the OAuth sign-in of email address '{AddressId}' failed: {Error}.", addressId.SanitizeLogValue(), response.Error.SanitizeLogValue());
-
-            throw new EmailOAuthSignInException($"The provider could not give an access token ({response.Error}).");
+            throw new EmailOAuthSignInException("The address's OAuth sign-in stopped working; sign in again.") { IsDisabled = true };
         }
 
-        // Some providers rotate the refresh token on every use; the old one then stops working.
-        if (!string.IsNullOrEmpty(response.RefreshToken) && !string.Equals(response.RefreshToken, refreshToken, StringComparison.Ordinal))
-        {
-            await _refreshTokens.SaveAsync(connection.SecretName, response.RefreshToken, $"OAuth sign-in of the email address {connection.Account}. Kept by the site; do not edit.");
-        }
+        var error = result.Error ?? "busy";
 
-        _accessTokens.Set(key, response.AccessToken, _clock.UtcNow.Add(Lifetime(response.ExpiresIn)));
+        _logger.LogWarning("Refreshing the OAuth sign-in of email address '{AddressId}' failed: {Error}.", addressId.SanitizeLogValue(), error.SanitizeLogValue());
 
-        return response.AccessToken;
+        throw new EmailOAuthSignInException($"The provider could not give an access token ({error}).");
     }
 
     /// <summary>
@@ -317,43 +309,17 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     private void Forget(string addressId)
         => _accessTokens.RemoveByPrefix(CacheKeyPrefix(addressId));
 
-    private async Task<TokenResponse> PostTokenAsync(IEmailOAuthProvider provider, EmailOAuthConnection connection, EmailOAuthAppCredentials app, Dictionary<string, string> form, CancellationToken cancellationToken)
-    {
-        form["client_id"] = app.ClientId;
-
-        if (!string.IsNullOrEmpty(app.ClientSecret))
+    private static OAuthTokenEndpoint EndpointOf(IEmailOAuthProvider provider, EmailOAuthConnection connection, EmailOAuthAppCredentials app)
+        => new()
         {
-            form["client_secret"] = app.ClientSecret;
-        }
-
-        try
-        {
-            var client = _httpClientFactory.CreateClient(HttpClientName);
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, provider.GetTokenEndpoint(connection.TenantId))
-            {
-                Content = new FormUrlEncodedContent(form),
-            };
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-            using var response = await client.SendAsync(request, cancellationToken);
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            return TokenResponse.Parse(body, response.IsSuccessStatusCode);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            // The exception never carries the form, so it holds no secret.
-            return new TokenResponse { Error = "unreachable" };
-        }
-    }
+            Url = provider.GetTokenEndpoint(connection.TenantId),
+            ClientId = app.ClientId,
+            ClientSecret = app.ClientSecret,
+            ClientAuthentication = OAuthClientAuthentication.RequestBody,
+        };
 
     private IEmailOAuthProvider FindProvider(string name)
         => _providers.FirstOrDefault(provider => string.Equals(provider.Name, name, StringComparison.OrdinalIgnoreCase));
-
-    // The cache counts its own time, so the lifetime is relative: the provider gives it in seconds from now.
-    private static TimeSpan Lifetime(int expiresIn)
-        => TimeSpan.FromSeconds(Math.Max(expiresIn, 120)).Subtract(_expiryMargin);
 
     private static string CacheKeyPrefix(string addressId)
         => $"EmailOAuth:{addressId}:";
@@ -362,78 +328,29 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     private static string CacheKey(string addressId, EmailOAuthResource resource, EmailOAuthConnection connection)
         => CacheKeyPrefix(addressId) + resource + ":" + connection.Provider + ":" + connection.ConnectionId + ":" + connection.ConnectedUtc?.Ticks;
 
-    private sealed class TokenResponse
+    // The ID token came straight from the token endpoint over TLS, so its claims are read without checking its signature:
+    // only to show which mailbox consented.
+    private static string AccountOf(string idToken)
     {
-        public string AccessToken { get; init; }
+        var parts = idToken?.Split('.');
 
-        public string RefreshToken { get; init; }
-
-        public int ExpiresIn { get; init; }
-
-        public string Account { get; init; }
-
-        public string Error { get; init; }
-
-        public static TokenResponse Parse(string body, bool succeeded)
+        if (parts is not { Length: 3 })
         {
-            JsonElement root;
-
-            try
-            {
-                using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-                root = document.RootElement.Clone();
-            }
-            catch (JsonException)
-            {
-                return new TokenResponse { Error = succeeded ? "invalid_response" : "server_error" };
-            }
-
-            if (!succeeded || root.TryGetProperty("error", out _))
-            {
-                // Only the provider's error code is kept: its description can quote what was sent.
-                return new TokenResponse { Error = Text(root, "error") ?? "server_error" };
-            }
-
-            var accessToken = Text(root, "access_token");
-
-            if (string.IsNullOrEmpty(accessToken))
-            {
-                return new TokenResponse { Error = "invalid_response" };
-            }
-
-            return new TokenResponse
-            {
-                AccessToken = accessToken,
-                RefreshToken = Text(root, "refresh_token"),
-                ExpiresIn = root.TryGetProperty("expires_in", out var expires) && expires.TryGetInt32(out var seconds) ? seconds : 3600,
-                Account = AccountOf(Text(root, "id_token")),
-            };
+            return null;
         }
 
-        private static string Text(JsonElement root, string name)
-            => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-        // The ID token came straight from the token endpoint over TLS, so its claims are read without checking its
-        // signature: only to show which mailbox consented.
-        private static string AccountOf(string idToken)
+        try
         {
-            var parts = idToken?.Split('.');
+            using var claims = JsonDocument.Parse(WebEncoders.Base64UrlDecode(parts[1]));
 
-            if (parts is not { Length: 3 })
-            {
-                return null;
-            }
-
-            try
-            {
-                using var claims = JsonDocument.Parse(WebEncoders.Base64UrlDecode(parts[1]));
-
-                return Text(claims.RootElement, "email") ?? Text(claims.RootElement, "preferred_username") ?? Text(claims.RootElement, "upn");
-            }
-            catch (Exception ex) when (ex is JsonException or FormatException)
-            {
-                return null;
-            }
+            return Text(claims.RootElement, "email") ?? Text(claims.RootElement, "preferred_username") ?? Text(claims.RootElement, "upn");
+        }
+        catch (Exception ex) when (ex is JsonException or FormatException)
+        {
+            return null;
         }
     }
+
+    private static string Text(JsonElement root, string name)
+        => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

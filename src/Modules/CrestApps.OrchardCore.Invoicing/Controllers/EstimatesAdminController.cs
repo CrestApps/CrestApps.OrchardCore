@@ -1,5 +1,8 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Approvals.Models;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -227,7 +230,7 @@ public sealed class EstimatesAdminController : Controller
 
         if (estimate.Status != EstimateStatus.Draft)
         {
-            await _notifier.WarningAsync(estimate.Status == EstimateStatus.PendingApproval ? H["This estimate is waiting for approval. It can be changed once it is decided."] : H["A sent estimate can't be changed. Revise it instead."]);
+            await WarnNotADraftAsync(estimate);
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }
@@ -259,7 +262,7 @@ public sealed class EstimatesAdminController : Controller
 
         if (estimate.Status != EstimateStatus.Draft)
         {
-            await _notifier.WarningAsync(H["A sent estimate can't be changed. Revise it instead."]);
+            await WarnNotADraftAsync(estimate);
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }
@@ -314,8 +317,9 @@ public sealed class EstimatesAdminController : Controller
             InvoicedPercents = await _commands.GetInvoicedPercentsAsync(estimate.ItemId, HttpContext.RequestAborted),
             CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
             CanApprove = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins),
+            ApprovalUrl = await FindPendingApprovalAsync(estimate) is { } pending ? Url.Action("Decide", "ApprovalRequests", new { area = ApprovalsConstants.Features.Approvals, id = pending.ItemId }) : null,
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
-            IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
+            IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateOfferHash.Compute(estimate), StringComparison.Ordinal),
             Extensions = await _estimateDisplayManager.BuildDisplayAsync(estimate, _updateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin),
             Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate) : [],
             TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
@@ -395,6 +399,14 @@ public sealed class EstimatesAdminController : Controller
         if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins))
         {
             return Forbid();
+        }
+
+        // An estimate waiting in Approvals is decided there, stage by stage: deciding it here would skip its policy.
+        if (await _estimates.FindByIdAsync(itemId, HttpContext.RequestAborted) is { } estimate && await FindPendingApprovalAsync(estimate) is not null)
+        {
+            await _notifier.WarningAsync(H["The estimate is waiting in Approvals. Decide it on its approval request."]);
+
+            return RedirectToAction(nameof(Detail), new { itemId });
         }
 
         var result = await _commands.DecideApprovalAsync(itemId, approve, User.Identity?.Name, note, HttpContext.RequestAborted);
@@ -697,7 +709,7 @@ public sealed class EstimatesAdminController : Controller
             : new Dictionary<RecordRef, RecordSummary>();
 
         return [.. EstimateSections.Of(estimate)
-            .Where(section => section.IsIncluded && section.IncludedLines.Any(line => line.HasAmount) &&
+            .Where(section => section.IncludedLines.Any(line => line.HasAmount) &&
                 (estimate.Conversions.Any(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)) ||
                     targets.Any(target => target.CanBeChosen && target.CanConvert(estimate, section))))
             .Select(section =>
@@ -719,6 +731,7 @@ public sealed class EstimatesAdminController : Controller
     {
         var services = HttpContext.RequestServices;
         var names = services.GetRequiredService<EstimateConversionTargetNames>();
+
         var options = new EstimateLinesEditorOptions
         {
             CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
@@ -740,14 +753,26 @@ public sealed class EstimatesAdminController : Controller
 
         if (services.GetService<ITimeStageManager>() is { } stages)
         {
+            var used = estimate.Lines.Select(line => line.EstimateOptions?.TimeStageId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+
             options.TimeStages = [.. (await stages.GetAllAsync())
-                .Where(stage => stage.Enabled)
+                .Where(stage => stage.Enabled || used.Contains(stage.ItemId))
                 .OrderBy(stage => stage.Position)
                 .Select(stage => new SelectListItem(stage.Name, stage.ItemId))];
         }
 
         return options;
     }
+
+    private async Task WarnNotADraftAsync(Estimate estimate)
+        => await _notifier.WarningAsync(estimate.Status == EstimateStatus.PendingApproval
+            ? H["This estimate is waiting for approval. It can be changed once it is decided."]
+            : H["A sent estimate can't be changed. Revise it instead."]);
+
+    private async Task<ApprovalRequest> FindPendingApprovalAsync(Estimate estimate)
+        => estimate.Status == EstimateStatus.PendingApproval && HttpContext.RequestServices.GetService<IApprovalRequestManager>() is { } requests
+            ? await requests.FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, estimate.ItemId, cancellationToken: HttpContext.RequestAborted)
+            : null;
 
     private async Task<IActionResult> CompleteAsync(EstimateCommandResult result, string itemId, LocalizedHtmlString success)
     {

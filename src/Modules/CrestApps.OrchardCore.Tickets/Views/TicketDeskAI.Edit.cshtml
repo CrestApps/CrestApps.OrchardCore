@@ -25,3 +25,25 @@
         </div>
     </div>
 </div>
+
+@if (Model.SuggestsFiling)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="ApplyFiling" />
+                <label class="form-check-label" asp-for="ApplyFiling">@T["A triage sets the category and the desk when it is sure enough"]</label>
+                <span class="hint dashed">@T["For the workflow task 'Triage ticket with AI'. What it set is recorded with the model and its confidence under 'Artificial intelligence' › 'Suggestions', where it can be undone. Otherwise the category and the desk wait for an agent to accept them."]</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="ApplyFilingPercent" class="ocat-label">@T["How sure it must be, in percent"]</label>
+        <div class="ocat-end">
+            <input asp-for="ApplyFilingPercent" type="number" min="50" max="100" step="1" class="form-control" />
+            <span asp-validation-for="ApplyFilingPercent" class="text-danger"></span>
+            <span class="hint">@T["From 50 to 100."]</span>
+        </div>
+    </div>
+}

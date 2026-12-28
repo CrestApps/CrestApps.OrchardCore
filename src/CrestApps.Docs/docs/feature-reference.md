@@ -274,6 +274,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Projects` | Projects | [Projects](modules/projects.md) |
 | `CrestApps.OrchardCore.Projects.Templates` | Project Templates | [Projects](modules/projects.md#templates-and-quotes) |
 | `CrestApps.OrchardCore.Projects.Billing` | Project Billing | [Projects](modules/projects.md#milestone-billing) |
+| `CrestApps.OrchardCore.Projects.Api` | Projects API | [Projects](modules/projects.md) |
 | `CrestApps.OrchardCore.Projects.Portal` | Project Portal | [PSA Portal](modules/psa-portal.md) |
 | `CrestApps.OrchardCore.Integrations.Rmm` | RMM Integration | [RMM](modules/rmm.md) |
 | `CrestApps.OrchardCore.Integrations.Rmm.NinjaOne` | RMM Integration - NinjaOne | [RMM](modules/rmm.md) |
@@ -354,12 +355,12 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 
 | Feature ID | Name | Docs |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Surveys` | Surveys | [Surveys](./modules/surveys/index.md) |
-| `CrestApps.OrchardCore.Surveys.Invitations` | Survey Invitations | [Collecting responses](./modules/surveys/collecting.md#invitations) |
-| `CrestApps.OrchardCore.Surveys.Embedding` | Survey Embedding | [Collecting responses](./modules/surveys/collecting.md#embedding) |
-| `CrestApps.OrchardCore.Surveys.Qti` | QTI Question Import | [Versions](./modules/surveys/versions.md#bank-questions) |
-| `CrestApps.OrchardCore.Surveys.Api` | Surveys API | [Surveys API](./modules/surveys/api.md) |
-| `CrestApps.OrchardCore.Surveys.AI` | Surveys AI | [Surveys AI](./modules/surveys/ai.md) |
+| `CrestApps.OrchardCore.Surveys` | Surveys | [Surveys](modules/surveys/index.md) |
+| `CrestApps.OrchardCore.Surveys.Invitations` | Survey Invitations | [Collecting responses](modules/surveys/collecting.md#invitations) |
+| `CrestApps.OrchardCore.Surveys.Embedding` | Survey Embedding | [Collecting responses](modules/surveys/collecting.md#embedding) |
+| `CrestApps.OrchardCore.Surveys.Qti` | QTI Question Import | [Versions](modules/surveys/versions.md#bank-questions) |
+| `CrestApps.OrchardCore.Surveys.Api` | Surveys API | [Surveys API](modules/surveys/api.md) |
+| `CrestApps.OrchardCore.Surveys.AI` | Surveys AI | [Surveys AI](modules/surveys/ai.md) |
 
 ## Data connectors
 
@@ -493,6 +494,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Recipes` | CrestApps Recipes | [Recipes](modules/recipes.md) |
 | `CrestApps.OrchardCore.TimeZones` | Time Zones | [Time Zones](modules/time-zones.md) |
 | `CrestApps.OrchardCore.Resources` | CrestApps Resources | [Resources](modules/resources.md) |
+| `CrestApps.OrchardCore.SiteResources` | Site Resources | [Site Resources](modules/site-resources.md) |
 | `CrestApps.OrchardCore.Roles` | Enhanced Roles | [Roles](modules/roles.md) |
 | `CrestApps.OrchardCore.WebSockets` | WebSockets (dependency only) | [WebSockets](modules/websockets.md) |
 

@@ -55,7 +55,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
     public sealed class EmailOAuthController : Microsoft.AspNetCore.Mvc.Controller
     {
         public const string StateCookieName = "crestapps-email-oauth";
-        public EmailOAuthController(Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dataProtectionProvider, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.EmailOAuthController> logger, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.EmailOAuthController> htmlLocalizer) { }
+        public EmailOAuthController(Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, CrestApps.OrchardCore.Core.Services.SignedTokenService signedTokens, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.EmailOAuthController> logger, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.EmailOAuthController> htmlLocalizer) { }
         [Microsoft.AspNetCore.Mvc.HttpGet]
         [OrchardCore.Admin.Admin("omnichannel/email/oauth/callback", "EmailOAuthCallback")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Callback(string code, string state, string error) { }
@@ -125,6 +125,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
     {
         public MicrosoftGraphStartup() { }
         public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.Notifications"})]
+    public sealed class OAuthNotificationsStartup : OrchardCore.Modules.StartupBase
+    {
+        public OAuthNotificationsStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth")]
@@ -327,13 +335,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public bool OAuthConnected { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.DateTime? SubscriptionExpiresUtc { get; set; }
-    }
-    public class EmailQuarantineFiltersViewModel
-    {
-        public EmailQuarantineFiltersViewModel() { }
-        public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Causes { get; set; }
-        public string FormId { get; set; }
-        public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Statuses { get; set; }
     }
     public class EmailQuarantineListViewModel
     {

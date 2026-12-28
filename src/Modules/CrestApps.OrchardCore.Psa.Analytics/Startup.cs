@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Psa.Analytics.Indexes;
 using CrestApps.OrchardCore.Psa.Analytics.Insights;
 using CrestApps.OrchardCore.Psa.Analytics.Migrations;
 using CrestApps.OrchardCore.Psa.Analytics.Navigation;
+using CrestApps.OrchardCore.Psa.Analytics.Recipes;
 using CrestApps.OrchardCore.Psa.Analytics.Reports;
 using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Workflows;
@@ -98,6 +99,17 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
 }
 
 /// <summary>
+/// Describes the insight settings to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class RecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<ISiteSettingsSchemaDefinition, PsaInsightSettingsSchema>();
+}
+
+/// <summary>
 /// The PSA insights widget of the admin dashboard.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.AdminDashboard)]
@@ -111,6 +123,17 @@ public sealed class DashboardStartup : StartupBase
             .UseDisplayDriver<PsaInsightsWidgetPartDisplayDriver>();
         services.AddScoped<IAuthorizationHandler, PsaInsightsWidgetAuthorizationHandler>();
     }
+}
+
+/// <summary>
+/// Describes the PSA insights widget to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.AdminDashboard)]
+public sealed class DashboardRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IContentSchemaDefinition, PsaInsightsWidgetPartSchemaDefinition>();
 }
 
 /// <summary>

@@ -9,13 +9,18 @@ namespace CrestApps.OrchardCore.Assets.Core.Services;
 /// <summary>
 /// The default <see cref="IAssetDiscoveryService"/>: one asset per source and key, found through the external key
 /// index under a lock on the key, so two runs that find the same device create it once. A device no asset knows by its
-/// key yet is matched by its serial number to the one asset that has it and no key of the source, such as a device
-/// delivered to a customer that later gets a monitoring agent, so it doesn't become a second asset. Values kept by hand
-/// are never overwritten, and an asset whose values already match is not saved, so a second upsert of the same device
-/// changes nothing.
+/// key yet is matched by its serial number to the one asset of its owner, or of no customer, that has it, from the same
+/// maker and with no key of the source, such as a device delivered to a customer that later gets a monitoring agent, so
+/// it doesn't become a second asset. Another customer's asset is never matched by serial number: makers reuse them, and
+/// the asset would move to the device's owner. Values kept by hand are never overwritten, and an asset whose values
+/// already match is not saved, so a second upsert of the same device changes nothing.
 /// </summary>
 public sealed class AssetDiscoveryService : IAssetDiscoveryService
 {
+    // A serial number this many assets of one owner share is a placeholder, such as "To be filled by O.E.M.".
+    private const int MaxSerialNumberMatches = 50;
+
+    private static readonly char[] _makerSeparators = [' ', '.', ',', '-', '_', '/', '(', ')'];
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(30);
 
@@ -64,7 +69,7 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
             var asset = await _store.FindByExternalKeyAsync(source, key, cancellationToken);
             var linked = false;
 
-            if (asset is null && await FindBySerialNumberAsync(source, key, device.SerialNumber, cancellationToken) is { } matched)
+            if (asset is null && await FindBySerialNumberAsync(source, key, device, cancellationToken) is { } matched)
             {
                 asset = matched;
                 linked = true;
@@ -114,12 +119,21 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
     }
 
     // The one asset with the device's serial number that the source doesn't know yet takes the device's key; with none,
-    // or with several (a serial number typed twice), the device makes an asset of its own.
-    private async Task<Asset> FindBySerialNumberAsync(string source, string key, string serialNumber, CancellationToken cancellationToken)
+    // or with several (a serial number typed twice), the device makes an asset of its own. Only an asset of the device's
+    // owner, or of no customer, is a match. A device whose owner isn't known yet matches no customer's asset either: with
+    // its key on that asset, the next run would move it once the device's owner is known.
+    private async Task<Asset> FindBySerialNumberAsync(string source, string key, DiscoveredAsset device, CancellationToken cancellationToken)
     {
-        var candidates = await _store.ListBySerialNumberAsync(serialNumber, 2, cancellationToken);
+        var owned = await _store.ListBySerialNumberAsync(device.SerialNumber, device.OwnerKind ?? AssetOwnerKind.Internal, device.OwnerId, MaxSerialNumberMatches, cancellationToken);
 
-        if (candidates.Count != 1 || candidates[0].ExternalKeys?.Any(existing => string.Equals(existing.Source, source, StringComparison.Ordinal)) == true)
+        if (owned.Count == MaxSerialNumberMatches)
+        {
+            return null;
+        }
+
+        var candidates = owned.Where(asset => IsSameMaker(asset.Manufacturer, device.Manufacturer)).ToArray();
+
+        if (candidates.Length != 1 || candidates[0].ExternalKeys?.Any(existing => string.Equals(existing.Source, source, StringComparison.Ordinal)) == true)
         {
             return null;
         }
@@ -131,6 +145,14 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
 
         return asset;
     }
+
+    // Whether two maker names can be the same maker. A name left out disagrees with none (a delivered unit has no maker),
+    // and the shorter name decides, so "Dell" is "DELL Inc.".
+    private static bool IsSameMaker(string first, string second)
+        => Words(first).Zip(Words(second)).All(words => string.Equals(words.First, words.Second, StringComparison.OrdinalIgnoreCase));
+
+    private static string[] Words(string maker)
+        => (maker ?? string.Empty).Split(_makerSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>
     /// Writes the reported values a person didn't keep by hand.

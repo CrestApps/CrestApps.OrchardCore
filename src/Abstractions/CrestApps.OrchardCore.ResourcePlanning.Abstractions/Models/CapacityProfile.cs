@@ -94,9 +94,13 @@ public sealed class ResourcePlanningSettings
     public int DefaultMinutesPerDay { get; set; } = 480;
 
     /// <summary>
-    /// Gets or sets the work days of a person whose profile names none.
+    /// Gets or sets the chosen work days of a person whose profile names none; empty means Monday to Friday. Read them
+    /// with <see cref="GetDefaultWorkDays"/>.
     /// </summary>
-    public List<DayOfWeek> DefaultWorkDays { get; set; } = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+    /// <remarks>
+    /// It starts empty because stored days are added to the ones a new object starts with.
+    /// </remarks>
+    public List<DayOfWeek> DefaultWorkDays { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the Business Hours schedule whose closed dates are everybody's holidays, or <see langword="null"/>.
@@ -107,4 +111,13 @@ public sealed class ResourcePlanningSettings
     /// Gets or sets the utilization target of a person whose profile names none, in percent.
     /// </summary>
     public int DefaultUtilizationTargetPercent { get; set; } = 80;
+
+    /// <summary>
+    /// Returns the work days of a person whose profile names none.
+    /// </summary>
+    /// <returns>The chosen days, or Monday to Friday when none are chosen.</returns>
+    public IReadOnlyList<DayOfWeek> GetDefaultWorkDays()
+        => DefaultWorkDays is { Count: > 0 } days
+            ? days
+            : [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
 }

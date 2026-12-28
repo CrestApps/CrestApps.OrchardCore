@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 
@@ -31,12 +32,14 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<TimeEntrySuggestionKind>("Time entries for the day");
 
     private readonly IEnumerable<ITimeActivitySource> _sources;
+    private readonly IEnumerable<ITimeActivityTextRule> _textRules;
     private readonly ITimeTrackerService _tracker;
     private readonly ITimeStageManager _stages;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly TimeEntryRecordSourceOptions _recordSources;
 
     internal readonly IStringLocalizer S;
 
@@ -45,21 +48,25 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     /// </summary>
     public TimeEntrySuggestionKind(
         IEnumerable<ITimeActivitySource> sources,
+        IEnumerable<ITimeActivityTextRule> textRules,
         ITimeTrackerService tracker,
         ITimeStageManager stages,
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
         ILocalClock localClock,
         IClock clock,
+        IOptions<TimeEntryRecordSourceOptions> recordSources,
         IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
     {
         _sources = sources;
+        _textRules = textRules;
         _tracker = tracker;
         _stages = stages;
         _authorizationService = authorizationService;
         _suggestions = suggestions;
         _localClock = localClock;
         _clock = clock;
+        _recordSources = recordSources.Value;
         S = stringLocalizer;
     }
 
@@ -97,7 +104,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // The entries are the signed-in user's own.
-        if (string.IsNullOrEmpty(userId) || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
+        if (string.IsNullOrEmpty(userId) || !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
         {
             return AISuggestionResult.Fail(S["You may not track time."]);
         }
@@ -120,7 +127,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         }
 
         var logged = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
-            .Select(entry => new LoggedTime(entry.ChargedTo.IsEmpty ? entry.SourceRef : entry.ChargedTo.ToString(), entry.StartUtc, entry.EndUtc));
+            .Select(entry => new LoggedTime(LoggedOn(entry), entry.StartUtc, entry.EndUtc));
 
         var stages = (await _stages.GetAllAsync(cancellationToken))
             .Where(stage => stage.Enabled && stage.SelfService)
@@ -136,7 +143,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     /// </summary>
     public async Task<AISuggestionResult> SuggestAsync(string userId, DateOnly day, IEnumerable<TimeActivity> activity, IEnumerable<LoggedTime> logged, IReadOnlyList<TimeSuggestionStage> stages, TimeZoneInfo zone, CancellationToken cancellationToken = default)
     {
-        var candidates = TimeSuggestionComposer.Candidates(userId, activity, logged, day, zone);
+        var candidates = TimeSuggestionComposer.Candidates(userId, await ReadableAsync(activity, cancellationToken), logged, day, zone);
         var nothing = S["No work to suggest for this day: nothing found that isn't logged yet."].Value;
         var request = new AISuggestionRequest
         {
@@ -181,6 +188,10 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 
             var subject = RecordRef.TryParse(AISuggestionGuards.String(entry, "subject"), out var parsed) ? parsed : default;
 
+            // Time on a ticket or a task is logged as if on its own page, so what it counts against and who it is billed
+            // to are worked out the same way.
+            var recordSource = _recordSources.SourceOf(subject);
+
             var result = await _tracker.AddAsync(new TimeEntry
             {
                 UserId = userId,
@@ -188,9 +199,9 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
                 StageId = AISuggestionGuards.String(entry, "stage"),
                 StartUtc = startUtc,
                 EndUtc = endUtc,
-                Source = TimeTrackerConstants.Sources.Self,
-                SourceRef = suggestion.ItemId,
-                ChargedTo = subject,
+                Source = recordSource ?? TimeTrackerConstants.Sources.Self,
+                SourceRef = recordSource is null ? suggestion.ItemId : subject.ToString(),
+                ChargedTo = recordSource is null ? subject : default,
                 Note = AISuggestionGuards.String(entry, "note"),
             }, userId, S["Accepted from an AI time suggestion."], cancellationToken);
 
@@ -215,6 +226,33 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             ["controller"] = "MyTime",
             ["action"] = "Index",
         };
+
+    // The record time was logged on: a ticket stays the ticket, also when its time is charged to an agreement.
+    private string LoggedOn(TimeEntry entry)
+        => entry.ChargedTo.IsEmpty || (RecordRef.TryParse(entry.SourceRef, out var record) && _recordSources.SourceOf(record) is not null)
+            ? entry.SourceRef
+            : entry.ChargedTo.ToString();
+
+    // The work on a record a model may not read still counts, without its title.
+    private async Task<List<TimeActivity>> ReadableAsync(IEnumerable<TimeActivity> activity, CancellationToken cancellationToken)
+    {
+        var items = (activity ?? []).ToList();
+
+        foreach (var subject in items.Where(item => !string.IsNullOrEmpty(item.Title)).Select(item => item.Subject).Distinct().ToList())
+        {
+            foreach (var rule in _textRules)
+            {
+                if (!await rule.MayReadAsync(subject, cancellationToken))
+                {
+                    items = [.. items.Select(item => item.Subject == subject ? item with { Title = null } : item)];
+
+                    break;
+                }
+            }
+        }
+
+        return items;
+    }
 
     private async Task<TimeZoneInfo> ZoneAsync()
     {

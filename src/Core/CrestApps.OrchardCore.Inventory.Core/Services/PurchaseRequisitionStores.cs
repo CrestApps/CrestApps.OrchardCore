@@ -115,17 +115,6 @@ public sealed class PurchaseRequisitionStore : DocumentCatalog<PurchaseRequisiti
             .OrderBy(index => index.CreatedUtc)
             .Take(take)
             .ListAsync(cancellationToken)];
-
-    /// <summary>
-    /// Lists the requisitions of a demand.
-    /// </summary>
-    /// <param name="demand">The demand, as <c>Kind:Id</c>.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The requisitions.</returns>
-    public async Task<IReadOnlyList<PurchaseRequisition>> ListByDemandAsync(string demand, CancellationToken cancellationToken = default)
-        => string.IsNullOrEmpty(demand)
-            ? []
-            : [.. await Session.Query<PurchaseRequisition, PurchaseRequisitionIndex>(index => index.Demand == demand, collection: CollectionName).ListAsync(cancellationToken)];
 }
 
 /// <summary>

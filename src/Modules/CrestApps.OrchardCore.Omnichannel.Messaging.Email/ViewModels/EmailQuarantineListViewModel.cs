@@ -27,27 +27,6 @@ public class EmailQuarantineListViewModel
 }
 
 /// <summary>
-/// The filters at the end of the quarantine list's toolbar.
-/// </summary>
-public class EmailQuarantineFiltersViewModel
-{
-    /// <summary>
-    /// Gets or sets the id of the form the filters submit.
-    /// </summary>
-    public string FormId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the statuses.
-    /// </summary>
-    public IList<SelectListItem> Statuses { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the causes.
-    /// </summary>
-    public IList<SelectListItem> Causes { get; set; } = [];
-}
-
-/// <summary>
 /// The OAuth sign-in of an email address, on its Email tab.
 /// </summary>
 public class EmailOAuthViewModel

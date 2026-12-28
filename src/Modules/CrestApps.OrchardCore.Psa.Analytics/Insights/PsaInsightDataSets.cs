@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
 
 namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 
@@ -12,13 +13,14 @@ internal static class PsaInsightDataSets
     private static readonly (string Source, string DataSet) _tickets = ("Tickets", "Tickets");
 
     /// <summary>
-    /// Gets whether a data set of one of the insight's reasons couldn't be read.
+    /// Gets whether a data set of one of the insight's reasons couldn't be read, or the profitability of an agreement
+    /// couldn't be worked out.
     /// </summary>
     /// <param name="insight">The insight.</param>
     /// <param name="issues">What the read of the records couldn't count.</param>
     /// <returns><see langword="true"/> when the reasons can't be told from the records that were read.</returns>
     public static bool AnyUnreadable(PsaInsight insight, IReadOnlyList<KpiDataIssue> issues)
-        => issues.Any(issue => issue.Kind == KpiDataIssueKind.Unreadable
+        => issues.Any(issue => issue.Kind is KpiDataIssueKind.Unreadable or KpiDataIssueKind.NoProfitability
             && insight.Reasons.Any(reason => DataSetsOf(reason.Code).Contains((issue.Source, issue.DataSet))));
 
     private static (string Source, string DataSet)[] DataSetsOf(string reasonCode)
@@ -27,16 +29,8 @@ internal static class PsaInsightDataSets
             PsaInsightReasons.TicketSpike => [_tickets],
             PsaInsightReasons.EntitlementBurn => [_agreements, ("Agreements", "AgreementBalances")],
             PsaInsightReasons.EndingWithoutRenewal => [_agreements],
-            PsaInsightReasons.NegativeMargin or PsaInsightReasons.LowMargin =>
-            [
-                _agreements,
-                ("Invoicing", "Invoices"),
-                ("Invoicing", "InvoiceLines"),
-                ("Invoicing", "BillingReviewItems"),
-                ("TimeApproval", "TimeEntries"),
-                ("Expenses", "ExpenseItems"),
-            ],
-            PsaInsightReasons.SlaBreaches => [_agreements, _tickets, ("Tickets", "TicketServiceLevelAttainment")],
+            PsaInsightReasons.NegativeMargin or PsaInsightReasons.LowMargin => [_agreements, ("Agreements", PsaKpiDataLoader.AgreementProfitabilityName)],
+            PsaInsightReasons.SlaBreaches => [_agreements, _tickets, ("ServiceLevels", "ServiceLevelTimers")],
             PsaInsightReasons.RisingTickets => [_agreements, _tickets],
             _ => [],
         };

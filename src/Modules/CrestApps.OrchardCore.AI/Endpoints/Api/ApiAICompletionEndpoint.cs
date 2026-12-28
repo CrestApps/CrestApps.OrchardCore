@@ -10,6 +10,7 @@ using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Endpoints.Models;
 using Cysharp.Text;
@@ -280,6 +281,13 @@ internal static class ApiAICompletionEndpoint
         }
 
         await promptStore.CreateAsync(message);
+
+        // This endpoint runs no conversation turn handler. A chat that goes on with the session reports its turns from
+        // here on, instead of everything that was said through this endpoint.
+        chatSession.Put(new ReportedConversationTurns
+        {
+            LastPromptId = message.ItemId,
+        });
 
         await sessionManager.SaveAsync(chatSession);
 

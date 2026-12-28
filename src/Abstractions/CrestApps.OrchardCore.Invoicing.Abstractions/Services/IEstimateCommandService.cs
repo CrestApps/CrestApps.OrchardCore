@@ -63,8 +63,9 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records which optional lines and sections the customer chose on a sent estimate that has not expired, and works
-    /// its totals out again, so the page shows what accepting it signs (plan M10).
+    /// Records which optional lines and sections the customer chose on a sent estimate that has not expired, and works its
+    /// totals out again, so the page shows what accepting it accepts. Refused for an estimate only a signature accepts:
+    /// what is signed was fixed when it was sent.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>
     /// <param name="selectedOptionIds">The ids of the optional lines and section headings chosen; the others are left out.</param>
@@ -210,7 +211,7 @@ public sealed class EstimateAcceptanceRequest
 
     /// <summary>
     /// Gets or sets the ids of the optional lines and section headings the customer chose, or <see langword="null"/> to
-    /// accept the options as they stand.
+    /// accept the options as they stand. Refused with <see cref="Evidence"/> and for an estimate only a signature accepts.
     /// </summary>
     public IReadOnlyCollection<string> SelectedOptionIds { get; set; }
 }
@@ -287,6 +288,13 @@ public interface IEstimateObserver
     /// Called after an estimate is sent.
     /// </summary>
     Task SentAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after the customer changes which optional lines and sections of a sent estimate are in the offer, and so its
+    /// totals.
+    /// </summary>
+    Task OptionsChosenAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>

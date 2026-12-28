@@ -31,6 +31,7 @@ public sealed class ChangeOrderService : IChangeOrderService
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IEnumerable<IProjectObserver> _observers;
+    private readonly IEnumerable<IChangeOrderDecisionCheck> _decisionChecks;
 
     internal readonly IStringLocalizer S;
 
@@ -47,6 +48,7 @@ public sealed class ChangeOrderService : IChangeOrderService
         ISession session,
         IClock clock,
         IEnumerable<IProjectObserver> observers,
+        IEnumerable<IChangeOrderDecisionCheck> decisionChecks,
         IStringLocalizer<ChangeOrderService> stringLocalizer)
     {
         _store = store;
@@ -58,6 +60,7 @@ public sealed class ChangeOrderService : IChangeOrderService
         _session = session;
         _clock = clock;
         _observers = observers;
+        _decisionChecks = decisionChecks;
         S = stringLocalizer;
     }
 
@@ -102,6 +105,16 @@ public sealed class ChangeOrderService : IChangeOrderService
         {
             changeOrder.Status = ChangeOrderStatus.Submitted;
             changeOrder.SubmittedUtc = _clock.UtcNow;
+
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> WithdrawAsync(string changeOrderId, CancellationToken cancellationToken = default)
+        => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, (project, changeOrder) =>
+        {
+            changeOrder.Status = ChangeOrderStatus.Draft;
+            changeOrder.SubmittedUtc = null;
 
             return Task.CompletedTask;
         }, cancellationToken);
@@ -180,6 +193,18 @@ public sealed class ChangeOrderService : IChangeOrderService
                 return changeOrder.Status == ChangeOrderStatus.Applied && from == ChangeOrderStatus.Submitted
                     ? ProjectResult<ChangeOrder>.Success(changeOrder)
                     : ProjectResult<ChangeOrder>.Failure(S["The change order is {0}, so it can't move that way.", changeOrder.Status]);
+            }
+
+            // Only a submitted change order is decided; every way to decide one comes through here.
+            if (from == ChangeOrderStatus.Submitted)
+            {
+                foreach (var check in _decisionChecks)
+                {
+                    if (await check.GetBlockerAsync(changeOrder, cancellationToken) is { Length: > 0 } blocker)
+                    {
+                        return ProjectResult<ChangeOrder>.Failure(blocker);
+                    }
+                }
             }
 
             project = await work.ReadFreshAsync(() => _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);

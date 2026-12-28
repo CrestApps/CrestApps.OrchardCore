@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AccountingSync.Xero;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.DataConnectors.OAuth;
 using CrestApps.OrchardCore.Tests.Agent.Secrets;
 using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -339,6 +340,38 @@ public sealed class AccountingProviderTests
     }
 
     [Fact]
+    public void QuickBooksOnline_ReadsAPaymentVoidedOrDeleted_FromTheWebhook()
+    {
+        // Arrange
+        var provider = new ProviderHarness("4620816365", (_, _) => new HttpResponseMessage(HttpStatusCode.NotFound)).QuickBooks();
+
+        // Act
+        var changes = provider.ReadWebhook("""
+            {"eventNotifications":[{"realmId":"4620816365","dataChangeEvent":{"entities":[{"name":"Payment","id":"163","operation":"Void","lastUpdated":"2026-11-16T17:00:00.000Z"},{"name":"Payment","id":"164","operation":"Delete","lastUpdated":"2026-11-16T17:00:01.000Z"},{"name":"Payment","id":"165","operation":"Merge","lastUpdated":"2026-11-16T17:00:02.000Z"}]}}]}
+            """);
+
+        // Assert
+        Assert.Equal(["163", "164"], changes.Select(change => change.ExternalId));
+        Assert.All(changes, change => Assert.Equal(AccountingSyncConstants.ChangeKinds.Payment, change.Kind));
+    }
+
+    [Fact]
+    public async Task QuickBooksOnline_ADeletedPayment_IsReadAsNoPayment()
+    {
+        // Arrange: a deleted record is refused with 400 and error 610, not with 404.
+        var harness = new ProviderHarness("4620816365", (request, _) => request.RequestUri.AbsolutePath.EndsWith("/bearer", StringComparison.Ordinal)
+            ? StubHttpHandler.Json(QuickBooksToken)
+            : StubHttpHandler.Json("""{"Fault":{"Error":[{"Message":"Object Not Found","Detail":"Object Not Found : Something you're trying to use has been made inactive.","code":"610","element":""}],"type":"ValidationFault"},"time":"2026-11-16T09:00:00.000-08:00"}""", HttpStatusCode.BadRequest));
+
+        // Act
+        var result = await harness.QuickBooks().GetPaymentsAsync(new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "163", "v2"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Empty(result.Payments);
+    }
+
+    [Fact]
     public async Task Xero_CreatesACreditNote_AndAllocatesItToItsInvoice_EachWithAnIdempotencyKey()
     {
         // Arrange
@@ -581,14 +614,21 @@ public sealed class AccountingProviderTests
             _secrets.Database.Add(RefreshSecret, new TextSecret { Text = "RT-OLD" }, "The refresh token.", expiresUtc: null);
             var provider = services.BuildServiceProvider();
 
+            var httpClients = new StubHttpClientFactory(Handler);
+            var accessTokens = new OAuthAccessTokenCache();
+            var refreshTokens = new OAuthRefreshTokenService(
+                provider.GetRequiredService<ISecretManager>(),
+                new KeyedDistributedLock(),
+                httpClients,
+                accessTokens,
+                new FixedClock { UtcNow = new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc) });
+
             _api = new AccountingApiClient(
                 provider,
                 _siteService,
-                provider.GetRequiredService<ISecretManager>(),
-                new StubHttpClientFactory(Handler),
-                new KeyedDistributedLock(),
-                new AccountingAccessTokenCache(),
-                new FixedClock { UtcNow = new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc) },
+                httpClients,
+                refreshTokens,
+                accessTokens,
                 NullLogger<AccountingApiClient>.Instance);
         }
 

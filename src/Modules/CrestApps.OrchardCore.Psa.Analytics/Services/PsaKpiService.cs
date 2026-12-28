@@ -69,11 +69,15 @@ public sealed class PsaKpiService
     /// <summary>
     /// Loads the records of a period as a person and returns the calculator over them.
     /// </summary>
-    public async Task<PsaKpiCalculator> ComputeAsync(ClaimsPrincipal user, KpiPeriod period, CancellationToken cancellationToken = default)
+    /// <param name="user">The person the KPIs are for.</param>
+    /// <param name="period">The period.</param>
+    /// <param name="options">What to load beside the records every KPI needs; <see langword="null"/> for nothing more.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    public async Task<PsaKpiCalculator> ComputeAsync(ClaimsPrincipal user, KpiPeriod period, KpiLoadOptions options, CancellationToken cancellationToken = default)
     {
         var timeZone = await GetTimeZoneAsync();
         var currency = _serviceProvider.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
-        var data = await _loader.LoadAsync(user, period, timeZone, currency, cancellationToken);
+        var data = await _loader.LoadAsync(user, period, timeZone, currency, options, cancellationToken);
 
         return new PsaKpiCalculator(data, timeZone);
     }

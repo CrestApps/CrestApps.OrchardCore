@@ -59,6 +59,28 @@ Each answer has buttons underneath it:
 
 If the assistant creates a picture or a chart, it has a **Download** button.
 
+### Send messages while the assistant answers
+
+You do not have to wait for an answer before you write the next message.
+
+1. While the assistant answers, type your next message and press **Enter**. It waits on a card above the message box, marked **Queued**. You can add several.
+2. When the answer is complete, the first card is sent by itself, then the next, in order.
+3. Use the buttons on a card to change what happens:
+
+| Button | What it does |
+| --- | --- |
+| **Send now** | Delivers the message at once. While the assistant works with its tools, it gets the message at its next step and takes the new direction, and the card says **Sending at the next step** until then. While it writes its answer, the answer stops and the message is answered next. |
+| **Edit** | Changes the text of the message before it is sent. |
+| **Remove** | Takes the message out of the queue. |
+
+An answer you stop stays in the chat, marked "This answer was stopped before it was finished.", and the assistant remembers what it had written.
+
+After you stop an answer, or after an error, the queue is paused. Send a message, or click **Send now** on a card, to go on.
+
+You can reload the page or open another one while the assistant answers. The answer goes on, the page that opens next shows that it is being written, and the queued messages and what you were typing are still there. An answer that nobody comes back to is stopped after 2 minutes.
+
+The queue works the same way in the admin chat widget, the chat on your website and Chat Interactions.
+
 ### Ready-made prompts
 
 Your site may have ready-made prompts, such as "Summarize this conversation". They are AI profiles of type **Template generated prompt** (see [AI profiles](profiles.md#profile-types)). When there are any, a wrench button sits beside the message box. After the chat has started, click the wrench and pick a prompt: the assistant runs it against the current chat and adds the answer to it.

@@ -50,22 +50,6 @@ public sealed class SoftwareLicenseStore : DocumentCatalog<SoftwareLicense, Soft
     }
 
     /// <summary>
-    /// Lists the licenses whose last day falls between two days, both included, in the database.
-    /// </summary>
-    /// <param name="from">The first day.</param>
-    /// <param name="to">The last day.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The licenses.</returns>
-    public async Task<IReadOnlyList<SoftwareLicense>> ListExpiringAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
-    {
-        var first = AssetDayNumbers.Of(from);
-        var last = AssetDayNumbers.Of(to);
-
-        return await LoadedAsync(await Session.Query<SoftwareLicense, SoftwareLicenseIndex>(index => index.ExpiresDay >= first && index.ExpiresDay <= last, collection: CollectionName)
-            .ListAsync(cancellationToken));
-    }
-
-    /// <summary>
     /// Returns a page of the licenses, searched by product or number and filtered by account, ordered by product.
     /// </summary>
     /// <param name="search">The text, or <see langword="null"/>.</param>

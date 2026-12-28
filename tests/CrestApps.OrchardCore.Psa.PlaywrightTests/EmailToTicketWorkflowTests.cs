@@ -28,7 +28,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// W2 up to "solved" (WP05-T06), at a computer's and a phone's width: a customer's e-mail, posted to the site's inbound
+/// From a customer's e-mail to "solved", at a computer's and a phone's width: a customer's e-mail, posted to the site's inbound
 /// webhook as a mail provider that checks the sender's domain would post it, opens a ticket on the desk its address is
 /// mapped to; an agent answers it in the browser; the customer's reply, threaded by its <c>In-Reply-To</c>, joins the
 /// ticket; the agent solves it with a last reply. A forged reply then quotes the ticket's signed reference from the
@@ -83,8 +83,7 @@ public sealed class EmailToTicketWorkflowTests
         var ticketId = await WaitForAsync(() => TicketOfAsync(firstId));
 
         // Act 2: the agent answers it in the browser.
-        await using var page = await SitePage.OpenAsync(_site.Browser, _site.SiteUrl, Viewport.Named(viewportName));
-        await page.SignInAsync(_site.UserName, _site.Password);
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         var ticketPage = await page.GotoAsync($"Admin/ticket/{ticketId}");
         var ticketText = await page.Page.Locator("body").InnerTextAsync();

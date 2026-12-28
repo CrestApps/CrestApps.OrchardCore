@@ -7,7 +7,7 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflow W5 in the browser (WP09-T07): the administrator makes a project from the Psa recipe's Customer onboarding
+/// Projects in the browser: the administrator makes a project from the Psa recipe's Customer onboarding
 /// template on the Projects page, sees its tasks scheduled on the Gantt chart, starts it, achieves its kickoff
 /// milestone, captures a baseline and reads its budget; the project's state is then checked in the site.
 /// </summary>

@@ -122,6 +122,9 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
         project.Description = SectionMarker(estimate, section);
         project.AccountId = estimate.BillTo?.Party is { Kind: PartyKinds.Account, IsEmpty: false } party ? party.Id : null;
         project.EstimateId = estimate.ItemId;
+
+        // The customer accepted a price for this labor, which the estimate's invoice bills: its time isn't billed again.
+        project.BillingMethod = ProjectBillingMethod.FixedPrice;
         project.Currency = estimate.Currency;
         project.StartDate = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         project.BudgetLines = [.. lines.Select(line => new ProjectBudgetLine

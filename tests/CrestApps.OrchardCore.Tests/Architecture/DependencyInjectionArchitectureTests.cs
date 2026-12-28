@@ -127,6 +127,9 @@ public sealed class DependencyInjectionArchitectureTests
         new DependencyInjectionException(
             "TwilioSmsMediaSender",
             SecretsReason),
+        new DependencyInjectionException(
+            "EmailOAuthAlerts",
+            "It asks PermissionHolders who may manage the site's addresses. That shared helper reads Users and Roles, whose services exist only with those features on, and lists nobody without them."),
     ];
 
     /// <summary>

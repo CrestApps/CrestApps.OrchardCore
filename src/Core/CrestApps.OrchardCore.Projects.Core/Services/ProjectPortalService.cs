@@ -27,6 +27,7 @@ public sealed class ProjectPortalService
     private readonly IProjectTaskService _tasks;
     private readonly IChangeOrderService _changeOrders;
     private readonly IPartyMembershipService _membership;
+    private readonly IEnumerable<IChangeOrderDecisionCheck> _decisionChecks;
 
     internal readonly IStringLocalizer S;
 
@@ -39,6 +40,7 @@ public sealed class ProjectPortalService
         IProjectTaskService tasks,
         IChangeOrderService changeOrders,
         IPartyMembershipService membership,
+        IEnumerable<IChangeOrderDecisionCheck> decisionChecks,
         IStringLocalizer<ProjectPortalService> stringLocalizer)
     {
         _session = session;
@@ -46,6 +48,7 @@ public sealed class ProjectPortalService
         _tasks = tasks;
         _changeOrders = changeOrders;
         _membership = membership;
+        _decisionChecks = decisionChecks;
         S = stringLocalizer;
     }
 
@@ -100,7 +103,29 @@ public sealed class ProjectPortalService
 
         var canDecide = (await GetAccountIdsAsync(userId, PartyAccess.Billing, cancellationToken)).Contains(project.AccountId, StringComparer.Ordinal);
 
-        return ToPortal(project, milestones, changeOrders, canDecide);
+        var portal = ToPortal(project, milestones, changeOrders, canDecide);
+
+        for (var index = 0; index < changeOrders.Count; index++)
+        {
+            portal.ChangeOrders[index].CanDecide = canDecide
+                && changeOrders[index].Status == ChangeOrderStatus.Submitted
+                && await MayBeDecidedAsync(changeOrders[index], cancellationToken);
+        }
+
+        return portal;
+    }
+
+    private async Task<bool> MayBeDecidedAsync(ChangeOrder changeOrder, CancellationToken cancellationToken)
+    {
+        foreach (var check in _decisionChecks)
+        {
+            if (!string.IsNullOrEmpty(await check.GetBlockerAsync(changeOrder, cancellationToken)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -132,6 +157,11 @@ public sealed class ProjectPortalService
         if (changeOrder.Status != ChangeOrderStatus.Submitted)
         {
             return ProjectResult<ChangeOrder>.Failure(S["This change order was decided already."]);
+        }
+
+        if (!await MayBeDecidedAsync(changeOrder, cancellationToken))
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["This change order isn't ready for your decision yet."]);
         }
 
         var actor = string.IsNullOrWhiteSpace(userName) ? userId : userName;
@@ -255,6 +285,9 @@ public sealed class PortalChangeOrder
 
     /// <summary>Gets or sets what it changes.</summary>
     public string Description { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user may approve or reject it now.</summary>
+    public bool CanDecide { get; set; }
 
     /// <summary>Gets or sets the hours of work it adds, or takes away when negative.</summary>
     public decimal EffortDeltaHours { get; set; }
