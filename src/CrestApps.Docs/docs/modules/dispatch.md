@@ -240,8 +240,17 @@ The **Field Service API** feature maps HTTP endpoints for other systems and apps
 | `POST work-orders/{id}/signatures` | Manage work orders | `{ "name", "imagePath" }`. |
 | `POST work-orders/{id}/attachments` | Manage work orders | `{ "path" }`, a file in the media library. |
 | `POST work-orders/{id}/complete` | Manage work orders | Completes it, or answers what is missing. |
-| `GET agreements?status=&q=&skip=&take=` | Manage service agreements | Service agreements, highest number first, with the count; `q` matches the number or name. With Service Agreements on. |
-| `GET agreements/{id}` | Manage service agreements | An agreement with its schedules. |
+| `GET agreements?status=&q=&skip=&take=` | View agreements | Service agreements, highest number first, with the count; `q` matches the number or name. With Service Agreements on. |
+| `GET agreements/{id}` | View agreements | An agreement with its schedules. Its money needs a second permission, see below. |
+
+To a caller without **View agreement prices, costs and profitability** (`ViewAgreementFinancials`), `GET agreements/{id}` answers without:
+
+- `additions`: the recurring lines, with their prices and costs.
+- The `amount` of each milestone.
+- The `overageRate` of each entitlement, closed period and late adjustment.
+- The `price` of each entitlement's automatic top-up (`topUp`).
+
+The amount of a money entitlement stays, as it is what the agreement gives, and so does the price per visit of a service agreement (see [Agreements](agreements.md#permissions)).
 
 ### Visits: `api/dispatch/v1`
 
