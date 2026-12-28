@@ -4,7 +4,8 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 namespace CrestApps.OrchardCore.ContactCenter.SharedSkills;
 
 /// <summary>
-/// Writes the proficiencies of agents saved before Skills was turned on to the users' shared skills, a batch at a time.
+/// Writes the proficiencies of agents that aren't in step with the users' shared skills to them, a batch at a time: agents
+/// that were never synced, and agents whose proficiencies changed without being synced.
 /// </summary>
 internal sealed class SharedAgentSkillsBackfill
 {
@@ -23,7 +24,7 @@ internal sealed class SharedAgentSkillsBackfill
     }
 
     /// <summary>
-    /// Pushes up to <paramref name="batchSize"/> agents that were never matched with the catalog.
+    /// Pushes up to <paramref name="batchSize"/> agents that aren't in step with the catalog.
     /// </summary>
     /// <returns>How many agents were pushed; 0 when every agent is done.</returns>
     public async Task<int> RunAsync(int batchSize, CancellationToken cancellationToken = default)
@@ -41,7 +42,7 @@ internal sealed class SharedAgentSkillsBackfill
                     break;
                 }
 
-                if (string.IsNullOrEmpty(profile.UserId) || AgentSkillsSync.HasSynced(profile))
+                if (string.IsNullOrEmpty(profile.UserId) || AgentSkillsSync.IsInStep(profile))
                 {
                     continue;
                 }

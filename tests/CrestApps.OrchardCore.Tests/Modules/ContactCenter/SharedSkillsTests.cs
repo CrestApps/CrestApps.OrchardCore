@@ -236,6 +236,30 @@ public sealed class SharedSkillsTests
     }
 
     [Fact]
+    public async Task Backfill_PushesASyncedAgent_WhoseLaterChangesWereNotSynced()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(pending: new PendingAgentSkillsSyncs());
+        var spanish = await harness.AddSkillAsync("Spanish");
+        await harness.AddSkillAsync("French");
+        await SaveAgentAsync(harness, new AgentSkill { SkillId = "Spanish", Proficiency = 3 }, new AgentSkill { SkillId = "French", Proficiency = 3 });
+
+        // The save is kept but its sync never runs, as when it failed.
+        await SaveAgentProfileAsync(harness, new AgentSkill { SkillId = "Spanish", Proficiency = 5 });
+
+        // Act
+        var first = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100));
+        var second = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100));
+
+        // Assert
+        var assignment = Assert.Single(await GetAssignmentsAsync(harness));
+        Assert.Equal(1, first);
+        Assert.Equal(0, second);
+        Assert.Equal(spanish.ItemId, assignment.SkillId);
+        Assert.Equal(5, assignment.Proficiency);
+    }
+
+    [Fact]
     public async Task SavingAnAgent_WhenTheSkillsTablesAreMissing_KeepsTheAgentsChanges()
     {
         // Arrange
