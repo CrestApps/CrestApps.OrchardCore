@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AccountingSync.ViewModels;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -25,7 +26,7 @@ public sealed class AccountingSyncLogController : Controller
 {
     private readonly AccountingSyncEntryStore _store;
     private readonly IAccountingSyncService _syncService;
-    private readonly AccountingSyncProcessor _processor;
+    private readonly LeasedWorkRunner<AccountingSyncEntry> _runner;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
@@ -37,7 +38,7 @@ public sealed class AccountingSyncLogController : Controller
     public AccountingSyncLogController(
         AccountingSyncEntryStore store,
         IAccountingSyncService syncService,
-        AccountingSyncProcessor processor,
+        LeasedWorkRunner<AccountingSyncEntry> runner,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
         ISiteService siteService,
@@ -47,7 +48,7 @@ public sealed class AccountingSyncLogController : Controller
     {
         _store = store;
         _syncService = syncService;
-        _processor = processor;
+        _runner = runner;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
@@ -172,7 +173,7 @@ public sealed class AccountingSyncLogController : Controller
         }
 
         var queued = await _syncService.QueueMissedInvoicesAsync(HttpContext.RequestAborted);
-        var sent = await _processor.RunDueAsync(cancellationToken: HttpContext.RequestAborted);
+        var (sent, _) = await _runner.RunDueAsync(HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["{0} invoice(s) queued and {1} entry(ies) sent. Entries that failed stay in the log with the reason.", queued, sent]);
 

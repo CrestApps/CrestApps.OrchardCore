@@ -1,15 +1,17 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Psa.Analytics;
 
 /// <summary>
-/// The PSA KPIs against the golden fixture <c>tests/fixtures/psa/analytics/kpis.json</c> (WP15-T00), written and
-/// computed independently of this code on its fixed data set <c>dec-2026</c>: each case's result is written in the
-/// fixture's shape (money as <c>{ amount, currency }</c> with two decimals, percents as strings, counts as numbers)
-/// and compared whole.
+/// The PSA KPIs against the golden fixture <c>tests/fixtures/psa/analytics/kpis.json</c>, written and computed
+/// independently of this code on its fixed data set <c>dec-2026</c>: each case's result is written in the fixture's
+/// shape (money as <c>{ amount, currency }</c> with two decimals, percents as strings, counts as numbers) and compared
+/// whole. What the KPIs take from the blocks (an agreement's profitability, an entitlement's balance, a project's
+/// actual cost, whether a target was met) is worked out here from the fixture's records, as the blocks do it.
 /// </summary>
 public sealed class PsaKpiGoldenTests
 {
@@ -40,9 +42,11 @@ public sealed class PsaKpiGoldenTests
         var expected = item["expected"];
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(item["timeZone"].GetValue<string>());
 
+        var set = input["dataSet"] is { } dataSet ? fixture["dataSets"][dataSet.GetValue<string>()].AsObject() : null;
+
         // Act
-        var actual = input["dataSet"] is { } dataSet
-            ? Compute(new PsaKpiCalculator(ToData(fixture["dataSets"][dataSet.GetValue<string>()].AsObject()), timeZone), input)
+        var actual = set is not null
+            ? Compute(set, timeZone, input)
             : new JsonObject
             {
                 ["utilizationPercent"] = Percent(PsaKpiCalculator.Utilization(
@@ -58,10 +62,47 @@ public sealed class PsaKpiGoldenTests
             $"Case {id}.{Environment.NewLine}Expected: {expected.ToJsonString()}{Environment.NewLine}Actual:   {actual.ToJsonString()}");
     }
 
-    private static JsonObject Compute(PsaKpiCalculator calculator, JsonObject input)
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(25, null)]
+    [InlineData(50, "2026-12-30")]
+    [InlineData(100, "2026-12-15")]
+    [InlineData(140, "2026-12-15")]
+    public void RunsOut_IsForecastOnlyWithinThePeriod(int usedPercent, string expected)
+    {
+        // Arrange: 15 days into December, with a carried-over share the percent already counts.
+        var balance = new KpiEntitlementBalance("agr", "Support hours", "Hours", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), 600, 6 * usedPercent, usedPercent);
+
+        // Act
+        var day = PsaKpiCalculator.RunsOut(balance, new DateOnly(2026, 12, 15));
+
+        // Assert: at 25 percent in 15 days it lasts longer than the period, after which it renews.
+        Assert.Equal(expected, day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void ProjectEconomics_TakesTheProjectsOwnForecast()
+    {
+        // Arrange: a budget of 9,000 of which 20 percent is earned at a cost of 1,600; the project itself forecasts 9,400.
+        var data = new PsaKpiData { Currency = "USD" };
+        data.Projects.Add(new KpiProject("p", "acc", "FixedPrice", new DateOnly(2026, 12, 1), 15000, 9000, 20, 0, ActualCost: 1600, Forecast: 9400));
+
+        // Act
+        var result = new PsaKpiCalculator(data, TimeZoneInfo.Utc).ProjectEconomics("p", new DateOnly(2026, 12, 31));
+
+        // Assert: not the 8,000 of the budget over the cost index.
+        Assert.Equal((1600m, 9400m, 7800m, -400m, 5600m), (result.ActualCost, result.EstimateAtCompletion.Value, result.EstimateToComplete.Value, result.VarianceAtCompletion.Value, result.ForecastMargin.Value));
+    }
+
+    private static JsonObject Compute(JsonObject set, TimeZoneInfo timeZone, JsonObject input)
     {
         var period = new KpiPeriod(Date(input["period"]["start"]), Date(input["period"]["end"]));
         var asOf = Date(input["asOf"]);
+        var data = ToData(set);
+
+        data.AgreementEconomics.AddRange(Economics(set, period));
+
+        var calculator = new PsaKpiCalculator(data, timeZone);
         var currency = "USD";
         JsonObject Money(decimal value) => MoneyOf(value, currency);
 
@@ -159,7 +200,7 @@ public sealed class PsaKpiGoldenTests
             case "EffectiveHourlyRate":
                 return new JsonObject
                 {
-                    ["agreements"] = new JsonArray([.. calculator.AgreementEconomics(period).Select(row => (JsonNode)new JsonObject
+                    ["agreements"] = new JsonArray([.. calculator.AgreementEconomics.Select(row => (JsonNode)new JsonObject
                     {
                         ["agreement"] = row.Agreement,
                         ["revenue"] = Money(row.Revenue),
@@ -171,7 +212,7 @@ public sealed class PsaKpiGoldenTests
             case "AgreementProfitability":
                 return new JsonObject
                 {
-                    ["agreements"] = new JsonArray([.. calculator.AgreementEconomics(period).Select(row => (JsonNode)new JsonObject
+                    ["agreements"] = new JsonArray([.. calculator.AgreementEconomics.Select(row => (JsonNode)new JsonObject
                     {
                         ["agreement"] = row.Agreement,
                         ["revenue"] = Money(row.Revenue),
@@ -184,13 +225,13 @@ public sealed class PsaKpiGoldenTests
                 };
 
             case "EntitlementConsumption":
-                var consumption = calculator.EntitlementConsumption(input["agreement"].GetValue<string>(), period, asOf);
+                var consumption = PsaKpiCalculator.EntitlementConsumption(Balance(set, input["agreement"].GetValue<string>(), period, asOf), asOf);
 
                 return new JsonObject
                 {
                     ["agreement"] = consumption.Agreement,
-                    ["grantedMinutes"] = consumption.GrantedMinutes,
-                    ["usedMinutes"] = consumption.UsedMinutes,
+                    ["grantedMinutes"] = (long)consumption.Allowance,
+                    ["usedMinutes"] = (long)consumption.Used,
                     ["consumptionPercent"] = Percent(consumption.ConsumptionPercent),
                     ["elapsedDays"] = consumption.ElapsedDays,
                     ["forecastExhaustionDate"] = consumption.ForecastExhaustionDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -295,7 +336,7 @@ public sealed class PsaKpiGoldenTests
 
         foreach (var staff in Items(set, "staff"))
         {
-            data.Staff.Add(new KpiStaff(Text(staff["id"]), Text(staff["workRole"]), Amount(staff["costRate"]) ?? 0, staff["capacityMinutes"].GetValue<long>()));
+            data.Staff.Add(new KpiStaff(Text(staff["id"]), Text(staff["workRole"]), staff["capacityMinutes"].GetValue<long>()));
         }
 
         foreach (var stage in Items(set, "stages"))
@@ -310,7 +351,7 @@ public sealed class PsaKpiGoldenTests
 
         foreach (var entry in Items(set, "timeEntries"))
         {
-            data.TimeEntries.Add(new KpiTimeEntry(Text(entry["id"]), Text(entry["staff"]), Date(entry["date"]), Text(entry["stage"]), entry["minutes"].GetValue<long>(), Text(entry["chargedTo"]), Text(entry["project"]), Text(entry["account"])));
+            data.TimeEntries.Add(new KpiTimeEntry(Text(entry["id"]), Text(entry["staff"]), Date(entry["date"]), Text(entry["stage"]), entry["minutes"].GetValue<long>()));
         }
 
         foreach (var approval in Items(set, "timeApprovals"))
@@ -331,7 +372,14 @@ public sealed class PsaKpiGoldenTests
                 Text(ticket["statusAtAsOf"]),
                 ticket["surveySent"].GetValue<bool>(),
                 ticket["rating"]?.GetValue<int>(),
-                [.. ticket["timers"].AsArray().Select(timer => new KpiTimer(Text(timer["metric"]), timer["targetSeconds"].GetValue<long>(), timer["elapsedSeconds"].GetValue<long>(), Utc(timer["completedUtc"])))]));
+                [.. ticket["timers"].AsArray().Select(timer =>
+                {
+                    var elapsed = timer["elapsedSeconds"].GetValue<long>();
+                    var breached = elapsed > timer["targetSeconds"].GetValue<long>();
+                    var ended = Utc(timer["completedUtc"]);
+
+                    return new KpiTimer(Text(timer["metric"]), ended is not null && !breached, breached, elapsed, ended);
+                })]));
         }
 
         foreach (var agreement in Items(set, "agreements"))
@@ -345,8 +393,7 @@ public sealed class PsaKpiGoldenTests
                 Date(agreement["start"]),
                 OptionalDate(agreement["cancelledOn"]),
                 recurring is null ? null : Amount(recurring["amount"]),
-                recurring is null ? KpiFrequency.Month : Enum.Parse<KpiFrequency>(Text(recurring["frequency"])),
-                agreement["entitlement"]?["minutesPerMonth"]?.GetValue<long>()));
+                recurring is null ? KpiFrequency.Month : Enum.Parse<KpiFrequency>(Text(recurring["frequency"]))));
         }
 
         foreach (var invoice in Items(set, "invoices"))
@@ -356,23 +403,13 @@ public sealed class PsaKpiGoldenTests
                 Text(invoice["account"]),
                 Date(invoice["issueDate"]),
                 Date(invoice["dueDate"]),
-                [.. invoice["lines"].AsArray().Select(line => new KpiInvoiceLine(Text(line["source"]), Text(line["agreement"]), Text(line["project"]), Amount(line["amount"]).Value))],
+                [.. invoice["lines"].AsArray().Select(line => new KpiInvoiceLine(Text(line["source"]), Text(line["project"]), Amount(line["amount"]).Value))],
                 [.. invoice["payments"].AsArray().Select(payment => new KpiPayment(Date(payment["date"]), Amount(payment["amount"]).Value))]));
         }
 
         foreach (var item in Items(set, "billableItems"))
         {
             data.BillableItems.Add(new KpiBillableItem(Text(item["id"]), Text(item["source"]), Text(item["account"]), Amount(item["amount"]).Value, Date(item["approvedDate"]), Text(item["invoice"])));
-        }
-
-        foreach (var expense in Items(set, "expenses"))
-        {
-            data.Expenses.Add(new KpiCost(Text(expense["id"]), Date(expense["date"]), Text(expense["agreement"]), Text(expense["project"]), Amount(expense["amount"]).Value));
-        }
-
-        foreach (var part in Items(set, "parts"))
-        {
-            data.Parts.Add(new KpiCost(Text(part["id"]), Date(part["date"]), Text(part["agreement"]), Text(part["project"]), Amount(part["cost"]).Value));
         }
 
         foreach (var project in Items(set, "projects"))
@@ -385,7 +422,8 @@ public sealed class PsaKpiGoldenTests
                 Amount(project["contractValue"]).Value,
                 Amount(project["budgetCost"]).Value,
                 Number(project["percentCompleteAsOf"]),
-                Number(project["baselinePlannedPercentAsOf"])));
+                Number(project["baselinePlannedPercentAsOf"]),
+                ActualCost: ProjectCost(set, Text(project["id"]))));
         }
 
         foreach (var change in Items(set, "changes"))
@@ -410,6 +448,51 @@ public sealed class PsaKpiGoldenTests
 
         return data;
     }
+
+    // The profitability of each agreement of the data set, by the Agreements block's calculator.
+    private static IEnumerable<AgreementEconomics> Economics(JsonObject set, KpiPeriod period)
+        => Items(set, "agreements").Select(agreement =>
+        {
+            var id = Text(agreement["id"]);
+            var currency = Text(set["currency"]);
+            var result = AgreementProfitabilityCalculator.Calculate(new AgreementProfitabilityInput
+            {
+                Currency = currency,
+                PeriodStart = period.Start,
+                PeriodEnd = period.End,
+                Revenue = [.. Items(set, "invoices").SelectMany(invoice => invoice["lines"].AsArray()
+                    .Where(line => Text(line["agreement"]) == id)
+                    .Select(line => new ProfitabilityRevenue(Text(line["source"]).Split(':')[0], Date(invoice["issueDate"]), Amount(line["amount"]).Value, currency, true)))],
+                Time = [.. Items(set, "timeEntries").Where(entry => Text(entry["chargedTo"]) == id).Select(entry => new ProfitabilityTime(Date(entry["date"]), entry["minutes"].GetValue<long>(), CostRate(set, entry), currency))],
+                Expenses = [.. Items(set, "expenses").Where(expense => Text(expense["agreement"]) == id).Select(expense => new ProfitabilityExpense(Date(expense["date"]), Amount(expense["amount"]).Value, currency))],
+                Parts = [.. Items(set, "parts").Where(part => Text(part["agreement"]) == id).Select(part => new ProfitabilityPart(Date(part["date"]), 1, Amount(part["cost"]).Value, currency))],
+            });
+
+            Assert.Null(result.Error);
+
+            return new AgreementEconomics(id, result.Revenue, (long)result.Minutes, result.EffectiveHourlyRate, result.TimeCost, result.ExpenseCost, result.PartsCost, result.GrossProfit, result.MarginPercent);
+        });
+
+    // The balance of an agreement's entitlement of hours: the billable minutes charged to it up to a day.
+    private static KpiEntitlementBalance Balance(JsonObject set, string agreementId, KpiPeriod period, DateOnly asOf)
+    {
+        var agreement = Items(set, "agreements").Single(candidate => Text(candidate["id"]) == agreementId);
+        var allowance = agreement["entitlement"]["minutesPerMonth"].GetValue<long>();
+        var billable = Items(set, "stages").Where(stage => stage["billable"].GetValue<bool>()).Select(stage => Text(stage["id"])).ToHashSet(StringComparer.Ordinal);
+        var used = Items(set, "timeEntries")
+            .Where(entry => Text(entry["chargedTo"]) == agreementId && billable.Contains(Text(entry["stage"])) && Date(entry["date"]) >= period.Start && Date(entry["date"]) <= asOf)
+            .Sum(entry => entry["minutes"].GetValue<long>());
+
+        return new KpiEntitlementBalance(agreementId, "Hours", "Hours", period.Start, period.End, allowance, used, PsaKpiCalculator.Percent(used, allowance));
+    }
+
+    // The actual cost of a project: its time at cost and its expenses.
+    private static decimal ProjectCost(JsonObject set, string projectId)
+        => Items(set, "timeEntries").Where(entry => Text(entry["project"]) == projectId).Sum(entry => entry["minutes"].GetValue<long>() / 60m * CostRate(set, entry))
+            + Items(set, "expenses").Where(expense => Text(expense["project"]) == projectId).Sum(expense => Amount(expense["amount"]).Value);
+
+    private static decimal CostRate(JsonObject set, JsonObject entry)
+        => Amount(Items(set, "staff").Single(staff => Text(staff["id"]) == Text(entry["staff"]))["costRate"]).Value;
 
     private static IEnumerable<JsonObject> Items(JsonObject set, string name)
         => set[name]?.AsArray().Select(item => item.AsObject()) ?? [];

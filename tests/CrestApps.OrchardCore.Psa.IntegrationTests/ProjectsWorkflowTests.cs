@@ -3,9 +3,15 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -14,14 +20,14 @@ using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using CrestApps.OrchardCore.Psa.Analytics.Kpis;
-using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -29,11 +35,11 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Projects on a real tenant set up from the Psa recipe (WP09-T03, T06, T07; workflow W5): an accepted quote's labor
-/// section becomes one project however often it is converted; a fixed-price milestone is billed once however often it
-/// is posted; a project made from the recipe's template is staffed, its time is charged to its agreement, approved by
-/// its manager and counted at cost, its billing milestone goes on an invoice of the agreement, and it closes only with a
-/// reason while time on it is not approved; and a 2,000-task project is recalculated on the database. These tests run in the tenant's
+/// Projects on a real tenant set up from the Psa recipe: an accepted quote's labor section becomes one project however
+/// often it is converted; a fixed-price milestone is on one invoice of its agreement however often it is achieved and
+/// billed; a project made from the recipe's template is staffed, its time is charged to its agreement, approved by its
+/// manager and counted at cost, its billing milestone becomes billable, and it closes only with a reason while that
+/// milestone is not invoiced; and a 2,000-task project is recalculated on the database. These tests run in the tenant's
 /// scope and sign no one in, so the Session Policy feature the recipe turns on doesn't apply.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -82,6 +88,7 @@ public sealed class ProjectsWorkflowTests
         Assert.All(parallel.Append(again), result => Assert.True(result.Succeeded || result.Errors.Count == 1, string.Join(" ", result.Errors)));
         Assert.Equal(ProjectsConstants.RecordKinds.Project + ":" + project.ItemId, again.Conversion.TargetRef);
         Assert.Equal(("acc-quote", "USD", ProjectStatus.Planning), (project.AccountId, project.Currency, project.Status));
+        Assert.Equal(ProjectBillingMethod.FixedPrice, project.BillingMethod);
         Assert.Equal(["Migration design", "Pilot migration"], tasks.Select(task => task.Title));
         Assert.Equal([Technician, Technician], tasks.Select(task => task.WorkRoleId));
         Assert.Equal([720, 1200], tasks.Select(task => task.EstimateMinutes));
@@ -90,7 +97,7 @@ public sealed class ProjectsWorkflowTests
     }
 
     [Fact]
-    public async Task Milestone_PostsOnce()
+    public async Task Milestone_IsInvoicedOnce()
     {
         // Arrange: a fixed-price project with a billing milestone its agreement's milestone is due on.
         var tenant = await _host.CreateTenantAsync(_features);
@@ -98,34 +105,108 @@ public sealed class ProjectsWorkflowTests
 
         await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestoneId, "pm", TestContext.Current.CancellationToken));
 
-        // Act: achieved again, then posted four times at once.
+        // Act: achieved again, then marked billable and billed four times at once, and billed once more.
         await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestoneId, "pm", TestContext.Current.CancellationToken));
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
-            _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(milestoneId, TestContext.Current.CancellationToken))));
+            _host.InTenantAsync(tenant, async services =>
+            {
+                await services.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(milestoneId, TestContext.Current.CancellationToken);
+                await services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreementId, TestContext.Current.CancellationToken);
+            })));
+        var last = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreementId, TestContext.Current.CancellationToken));
 
-        // Assert
-        var agreement = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken).AsTask());
-        var (invoice, line) = Assert.Single(await MilestoneLinesAsync(tenant, agreementId));
+        // Assert: one invoice of the agreement with one line, the milestone at its price, and no charge that Projects made
+        // on the side.
+        var invoice = Assert.Single(await InvoicesAsync(tenant, agreementId));
+        var line = Assert.Single(invoice.Lines);
+        var milestone = await MilestoneAsync(tenant, agreementId);
+        var charge = Assert.Single(last.Billing.Charges);
+        var items = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken));
 
+        Assert.True(last.Succeeded, string.Join(" ", last.Errors));
         Assert.Equal((2500m, "acc-ms"), (line.Quantity * line.UnitPrice, invoice.BillTo.Party.Id));
-        Assert.Equal((MilestoneStatus.Billed, invoice.ItemId), (agreement.Milestones[0].Status, agreement.Milestones[0].BillableItemId));
-
-        // The KPIs count the line as revenue of the agreement and as billed on the project.
-        var kpiLine = await _host.InTenantAsync(tenant, async services =>
-        {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
-            var admin = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
-            var today = DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow);
-            var data = await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(admin, new KpiPeriod(today.AddDays(-1), today.AddDays(1)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
-
-            return Assert.Single(data.Invoices.SelectMany(loaded => loaded.Lines), loaded => loaded.Agreement == agreementId);
-        });
-
-        Assert.Equal((projectId, 2500m), (kpiLine.Project, kpiLine.Amount));
+        Assert.Equal((AgreementBillingChargeKind.Milestone, 2500m, invoice.ItemId), (charge.Kind, charge.Amount, charge.InvoiceId));
+        Assert.Equal((MilestoneStatus.Billed, invoice.ItemId), (milestone.Status, milestone.BillableItemId));
+        Assert.Empty(items);
+        Assert.NotNull(projectId);
     }
 
     [Fact]
-    public async Task W5_TemplateProject_TimeAtCost_MilestoneBilled_ClosedWithReason()
+    public async Task ProjectTimeWithoutAnAgreement_IsBilledAsItsProjectIs()
+    {
+        // Arrange: a customer with no agreement, and an hour yesterday on a project of each kind: billed by time, not
+        // billed, at a fixed price, and an internal one of no account.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var technician = await UserAsync(tenant, "tech-billing");
+        var day = await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow.Date.AddDays(-1)));
+        var hourly = await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, "acc-hourly", 14);
+
+        await LogHourAsync(ProjectBillingMethod.NonBillable, "acc-hourly", 15);
+        await LogHourAsync(ProjectBillingMethod.FixedPrice, "acc-hourly", 16);
+        await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, null, 17);
+
+        // An hour on a project itself, as an accepted time suggestion about the project logs it.
+        var onProject = await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, "acc-whole", 18, onTask: false);
+        var source = await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IOptions<TimeEntryRecordSourceOptions>>().Value.SourceOf(new RecordRef(ProjectsConstants.RecordKinds.Project, "any"))));
+
+        // Act
+        var submitted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().SubmitAsync(technician.UserId, DateOnly.FromDateTime(day), null, TestContext.Current.CancellationToken));
+        var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.Approval.ItemId, "manager", null, TestContext.Current.CancellationToken));
+        var approval = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().FindAsync(technician.UserId, submitted.Approval.PeriodStart, TestContext.Current.CancellationToken));
+        var items = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken)).ToList());
+
+        // Assert: the period is posted, and only the hours billed by time are charged, to their project's account.
+        Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
+        Assert.True(approval.Status == TimeApprovalStatus.Posted, approval.PostingError);
+
+        Assert.Equal(ProjectsConstants.TimeSource, source);
+        Assert.Equal([(hourly, 1m, "acc-hourly"), (onProject, 1m, "acc-whole")], items.Select(item => (item.SourceId, item.Quantity, item.Party.Id)).OrderBy(item => item.Item3, StringComparer.Ordinal));
+
+        async Task<string> LogHourAsync(ProjectBillingMethod method, string accountId, int hour, bool onTask = true)
+            => await _host.InTenantAsync(tenant, async services =>
+            {
+                var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                project.Name = $"{method} {accountId}";
+                project.AccountId = accountId;
+                project.BillingMethod = method;
+                project.Currency = "USD";
+                project.StartDate = DateOnly.FromDateTime(day);
+
+                var created = await services.GetRequiredService<IProjectService>().CreateAsync(project, TestContext.Current.CancellationToken);
+
+                Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+                var task = await services.GetRequiredService<ICatalogManager<ProjectTask>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                task.ProjectId = created.Value.ItemId;
+                task.Title = "Work";
+                task.DurationMinutes = 60;
+
+                var added = await services.GetRequiredService<IProjectTaskService>().CreateAsync(task, TestContext.Current.CancellationToken);
+
+                Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+
+                var logged = await services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
+                {
+                    UserId = technician.UserId,
+                    UserName = technician.UserName,
+                    StageId = RemoteSupport,
+                    WorkRoleId = Technician,
+                    StartUtc = DateTime.SpecifyKind(day.AddHours(hour), DateTimeKind.Utc),
+                    EndUtc = DateTime.SpecifyKind(day.AddHours(hour + 1), DateTimeKind.Utc),
+                    Source = ProjectsConstants.TimeSource,
+                    SourceRef = onTask ? ProjectTime.SourceRefOf(added.Value.ItemId) : ProjectTime.SourceRefOfProject(created.Value.ItemId),
+                }, technician.UserName, "Work.", TestContext.Current.CancellationToken);
+
+                Assert.True(logged.Succeeded, string.Join(" ", logged.Errors));
+
+                return logged.Entry.ItemId;
+            });
+    }
+
+    [Fact]
+    public async Task TemplateProject_TimeAtCost_MilestoneBillable_ClosedWithReason()
     {
         // Arrange: a project manager and a technician, and an agreement of the account.
         var tenant = await _host.CreateTenantAsync(_features);
@@ -198,25 +279,10 @@ public sealed class ProjectsWorkflowTests
         var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.Approval.ItemId, manager.UserName, "Fine.", TestContext.Current.CancellationToken));
         var budget = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IProjectBudgetService>().GetSummaryAsync(await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
 
-        // The manager's hour is never submitted.
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var added = await services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
-            {
-                UserId = manager.UserId,
-                UserName = manager.UserName,
-                StageId = RemoteSupport,
-                WorkRoleId = Technician,
-                StartUtc = DateTime.SpecifyKind(day.AddHours(16), DateTimeKind.Utc),
-                EndUtc = DateTime.SpecifyKind(day.AddHours(17), DateTimeKind.Utc),
-                Source = ProjectsConstants.TimeSource,
-                SourceRef = ProjectTime.SourceRefOf(audit.ItemId),
-            }, "pm-w5", "Audit review.", TestContext.Current.CancellationToken);
+        // Act 3: the work is done and the go-live milestone achieved while the agreement is suspended, so Agreement Billing
+        // invoices nothing of it yet; the project completes and is closed.
+        await ApplyAsync(tenant, agreementId, AgreementAction.Suspend);
 
-            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
-        });
-
-        // Act 3: the work is done and the go-live milestone achieved; the project completes and is closed.
         foreach (var task in tasks.Where(task => !task.IsMilestone))
         {
             await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().SetStatusAsync(task.ItemId, ProjectTaskStatus.Completed, "pm-w5", TestContext.Current.CancellationToken));
@@ -227,13 +293,20 @@ public sealed class ProjectsWorkflowTests
             await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestone.ItemId, "pm-w5", TestContext.Current.CancellationToken));
         }
 
-        await _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(live.ItemId, TestContext.Current.CancellationToken));
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(live.ItemId, TestContext.Current.CancellationToken));
         await ChangeStatusAsync(tenant, project.ItemId, ProjectStatus.Completed);
 
         var refused = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, null, "pm-w5", TestContext.Current.CancellationToken));
-        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The review hour is left out.", "pm-w5", TestContext.Current.CancellationToken));
+        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The go-live invoice goes out with the month-end run.", "pm-w5", TestContext.Current.CancellationToken));
         var stored = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeTrackerService>().FindAsync(entry.ItemId, TestContext.Current.CancellationToken));
-        var lines = await MilestoneLinesAsync(tenant, agreementId);
+        var waiting = await MilestoneAsync(tenant, agreementId);
+        var invoicesBefore = await InvoicesAsync(tenant, agreementId);
+
+        // Act 4: once the agreement is in force again, its milestone is invoiced.
+        await ApplyAsync(tenant, agreementId, AgreementAction.Resume);
+
+        var billed = await MilestoneAsync(tenant, agreementId);
+        var invoicesAfter = await InvoicesAsync(tenant, agreementId);
 
         // Assert
         Assert.Equal(6, tasks.Count);
@@ -245,12 +318,15 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(120, budget.ActualMinutes);
         Assert.True(budget.PlannedHours == 44m, $"Planned {budget.PlannedHours} hours.");
         Assert.Equal(budget.Costs.Sum(cost => cost.Amount), budget.ActualAmount);
-        Assert.Equal(4000m, Assert.Single(lines).Line.UnitPrice);
+        Assert.Equal(MilestoneStatus.Billable, waiting.Status);
+        Assert.Empty(invoicesBefore);
+        Assert.Equal(MilestoneStatus.Billed, billed.Status);
+        Assert.Equal(4000m, Assert.Single(Assert.Single(invoicesAfter).Lines).UnitPrice);
         Assert.False(refused.Succeeded);
-        Assert.Contains(refused.Errors, error => error.Contains("time entries", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(refused.Errors, error => error.Contains("invoice", StringComparison.OrdinalIgnoreCase));
         Assert.True(closed.Succeeded, string.Join(" ", closed.Errors));
-        Assert.Equal((ProjectStatus.Closed, "The review hour is left out."), (closed.Value.Status, closed.Value.CloseOverrideReason));
-        Assert.Contains(ProjectsConstants.CloseBlockers.UnapprovedTime, closed.Value.OverriddenBlockers);
+        Assert.Equal((ProjectStatus.Closed, "The go-live invoice goes out with the month-end run."), (closed.Value.Status, closed.Value.CloseOverrideReason));
+        Assert.Contains(ProjectsConstants.CloseBlockers.UnbilledItems, closed.Value.OverriddenBlockers);
     }
 
     [Fact]
@@ -321,14 +397,14 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(2000, initial.ChangedTasks);
         Assert.Equal(0, unchanged.ChangedTasks);
         Assert.True(moved.ChangedTasks > 0);
-        TestContext.Current.SendDiagnosticMessage($"Recalculating 2,000 tasks on {PsaDatabase.Provider}: {first.ElapsedMilliseconds} ms the first time (every task written); {slip.ElapsedMilliseconds} ms after the first task slipped ({moved.ChangedTasks} tasks written).");
+        TestContext.Current.SendDiagnosticMessage($"Recalculating 2,000 tasks on {TestDatabase.Provider}: {first.ElapsedMilliseconds} ms the first time (every task written); {slip.ElapsedMilliseconds} ms after the first task slipped ({moved.ChangedTasks} tasks written).");
         Assert.Equal(network.Critical, critical);
     }
 
     [Fact]
     public async Task ChangeOrders_ApprovedAtOnce_EachAddsItsLineOnce()
     {
-        // Arrange (recipe R11/R16): a project with three submitted change orders.
+        // Arrange: a project with three submitted change orders.
         var tenant = await _host.CreateTenantAsync();
         var projectId = await _host.InTenantAsync(tenant, async services =>
         {
@@ -393,7 +469,94 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(changeOrderIds.Order(StringComparer.Ordinal), stored.BudgetLines.Where(line => line.ChangeOrderId is not null).Select(line => line.ChangeOrderId).Order(StringComparer.Ordinal));
         Assert.Equal(1500m, stored.BudgetLines.Sum(line => line.Amount));
     }
-    private Task ChangeStatusAsync(PsaTenant tenant, string projectId, ProjectStatus status)
+
+    [Fact]
+    public async Task ChangeOrderUnderAnApprovalPolicy_IsDecidedByItsApprovers_AndWithdrawnToADraft()
+    {
+        // Arrange: change orders need an approval, and a project manager asks for one.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tenant = await _host.CreateTenantAsync([.. _features, ApprovalsConstants.Features.Approvals]);
+        var requester = await UserAsync(tenant, "pm-change");
+        var approver = await UserAsync(tenant, "finance-change");
+
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
+
+            policy.Name = "ChangeOrders";
+            policy.Title = "Change orders";
+            policy.Type = ProjectsConstants.ApprovalTypes.ChangeOrder;
+            policy.RequiredApprovals = 1;
+            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Users, Value = approver.UserId }];
+            await policies.CreateAsync(policy, cancellationToken);
+        });
+
+        var changeOrderId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: cancellationToken);
+
+            project.Name = "Network upgrade";
+            project.StartDate = new DateOnly(2027, 1, 4);
+            project.Currency = "USD";
+
+            var created = await services.GetRequiredService<IProjectService>().CreateAsync(project, cancellationToken);
+            var changeOrder = await services.GetRequiredService<ICatalogManager<ChangeOrder>>().NewAsync(cancellationToken: cancellationToken);
+
+            changeOrder.ProjectId = created.Value.ItemId;
+            changeOrder.Title = "Extra room";
+            changeOrder.AmountDelta = 900m;
+
+            var added = await services.GetRequiredService<IChangeOrderService>().CreateAsync(changeOrder, cancellationToken);
+
+            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+
+            return added.Value.ItemId;
+        });
+
+        // Act 1: it is submitted, someone tries to decide it elsewhere, and its request is withdrawn.
+        await SubmitAsync();
+        var elsewhere = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "customer", null, cancellationToken));
+        var withdrawn = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().CancelAsync(await PendingAsync(services), "Not yet.", cancellationToken));
+        var afterWithdrawal = await StatusAsync();
+
+        // Act 2: it is submitted again, and its approver approves the request.
+        await SubmitAsync();
+        var decided = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().DecideAsync(await PendingAsync(services), await PrincipalAsync(services, approver), ApprovalDecisionKind.Approve, null, cancellationToken));
+        var afterDecision = await StatusAsync();
+
+        // Assert
+        Assert.False(elsewhere.Succeeded);
+        Assert.True(withdrawn);
+        Assert.Equal(ChangeOrderStatus.Draft, afterWithdrawal);
+        Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
+        Assert.Equal(ChangeOrderStatus.Applied, afterDecision);
+
+        Task SubmitAsync()
+            => _host.InTenantAsync(tenant, async services =>
+            {
+                var submitted = await services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, await PrincipalAsync(services, requester), cancellationToken);
+
+                Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+            });
+
+        Task<ChangeOrderStatus> StatusAsync()
+            => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalogManager<ChangeOrder>>().FindByIdAsync(changeOrderId, cancellationToken)).Status);
+
+        async Task<ApprovalRequest> PendingAsync(IServiceProvider services)
+        {
+            var pending = await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrderId, cancellationToken: cancellationToken);
+
+            Assert.NotNull(pending);
+
+            return pending;
+        }
+
+        static async Task<System.Security.Claims.ClaimsPrincipal> PrincipalAsync(IServiceProvider services, User user)
+            => await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
+    }
+
+    private Task ChangeStatusAsync(TestTenant tenant, string projectId, ProjectStatus status)
         => _host.InTenantAsync(tenant, async services =>
         {
             var result = await services.GetRequiredService<IProjectService>().ChangeStatusAsync(projectId, status, "pm", TestContext.Current.CancellationToken);
@@ -401,18 +564,18 @@ public sealed class ProjectsWorkflowTests
             Assert.True(result.Succeeded, string.Join(" ", result.Errors));
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string userName)
+    private Task<User> UserAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = userName, Email = userName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = userName, Email = userName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
             return (User)await users.FindByNameAsync(userName);
         });
 
-    private Task<string> AgreementAsync(PsaTenant tenant, string accountId, string milestoneDueOn)
+    private Task<string> AgreementAsync(TestTenant tenant, string accountId, string milestoneDueOn)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -432,7 +595,7 @@ public sealed class ProjectsWorkflowTests
             return agreement.ItemId;
         });
 
-    private async Task<(string ProjectId, string MilestoneId, string AgreementId)> FixedPriceProjectAsync(PsaTenant tenant, string accountId)
+    private async Task<(string ProjectId, string MilestoneId, string AgreementId)> FixedPriceProjectAsync(TestTenant tenant, string accountId)
     {
         var milestoneId = "go-live-" + Guid.NewGuid().ToString("n")[..8];
         var agreementId = await AgreementAsync(tenant, accountId, ProjectTime.SourceRefOf(milestoneId));
@@ -466,16 +629,28 @@ public sealed class ProjectsWorkflowTests
         return (projectId, milestoneId, agreementId);
     }
 
-    // The invoice lines Agreement Billing made for the agreement's milestones.
-    private Task<List<(Invoice Invoice, DocumentLine Line)>> MilestoneLinesAsync(PsaTenant tenant, string agreementId)
-        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken))
-            .SelectMany(invoice => invoice.Lines.Select(line => (Invoice: invoice, Line: line)))
-            .Where(row => row.Line.SourceType == AgreementsConstants.RecordKind && (row.Line.SourceId?.StartsWith(agreementId + "|milestone:", StringComparison.Ordinal) ?? false))
+    // Suspends the agreement or puts it in force again. Agreement Billing hears of it before this returns.
+    private Task ApplyAsync(TestTenant tenant, string agreementId, AgreementAction action)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var result = await services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreementId, action, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        });
+
+    // The agreement's only milestone, as it is stored.
+    private Task<AgreementMilestone> MilestoneAsync(TestTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, async services => Assert.Single((await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken)).Milestones));
+
+    // The invoices Agreement Billing made of the agreement.
+    private Task<List<Invoice>> InvoicesAsync(TestTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().PageAsync(1, 50, new InvoiceQuery(), TestContext.Current.CancellationToken)).Entries
+            .Where(invoice => invoice.SourceType == AgreementInvoicingConstants.InvoiceSourceType && invoice.SourceId == agreementId)
             .ToList());
 
     // An accepted quote for acc-quote with hardware and a labor section "labor": 12 h of design and 20 h of migration
     // by a technician, at a cost of 40.00 an hour.
-    private async Task<string> AcceptedQuoteAsync(PsaTenant tenant)
+    private async Task<string> AcceptedQuoteAsync(TestTenant tenant)
     {
         var estimateId = await _host.InTenantAsync(tenant, async services =>
         {
@@ -546,7 +721,7 @@ public sealed class ProjectsWorkflowTests
         var network = new ScheduleNetwork
         {
             ProjectStart = DateOnly.ParseExact((string)input["projectStart"]!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            Calendar = WorkingCalendar.Standard("UTC"),
+            Calendar = HoursSchedule.OfficeWeek("UTC"),
             Tasks = [.. tasks.Select(task => new ScheduleTask { Id = task.Item1, Minutes = task.Item2, DependsOn = [.. task.Item3.Select(link => new ScheduleLink(link.PredecessorTaskId, link.Type, link.LagMinutes))] })],
         };
         var critical = new CrestApps.OrchardCore.Projects.Core.Scheduling.ProjectScheduler().Schedule(network).Tasks.Count(task => task.Critical);

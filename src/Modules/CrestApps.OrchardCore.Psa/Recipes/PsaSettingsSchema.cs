@@ -1,6 +1,6 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Psa.Models;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
-using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
 using static CrestApps.OrchardCore.Recipes.Core.Schemas.RecordSchemaBuilders;
 
@@ -17,7 +17,16 @@ internal sealed class PsaSettingsSchema : SiteSettingsSchemaBase
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildSchemaCore()
         => Record(
-            "The PSA settings, under Settings > PSA.",
-            (nameof(PsaSettings.DefaultStageByDesk), MapOf(RecipeStepSchemaBuilders.String(), "The Time Tracker stage that time logged on a ticket starts in, by the id of the ticket's desk.")),
-            (nameof(PsaSettings.TimeApprovalPeriod), Choice<TimeApprovalPeriod>("The period people's time is approved for when they have no pay schedule. SemiMonthly is the 1st to the 15th and the 16th to the end of the month. Defaults to Weekly.")));
+            "The PSA settings.",
+            (nameof(PsaSettings.TimeApprovalPeriod), new JsonSchemaBuilder()
+                .Type(SchemaValueType.String | SchemaValueType.Integer)
+                .Enum(GetPeriods())
+                .Description("The period the time of people without a pay schedule is approved for. Defaults to Weekly.")));
+
+    // The periods the editor offers, by name or by number.
+    private static JsonNode[] GetPeriods()
+        => [
+            .. PsaSettings.OfferedPeriods.Select(period => (JsonNode)period.ToString()),
+            .. PsaSettings.OfferedPeriods.Select(period => (JsonNode)(int)period),
+        ];
 }

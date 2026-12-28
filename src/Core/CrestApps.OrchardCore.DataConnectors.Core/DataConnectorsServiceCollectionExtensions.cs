@@ -37,6 +37,7 @@ public static class DataConnectorsServiceCollectionExtensions
 
         services.TryAddSingleton<HttpRequestAuthenticator>();
         services.TryAddScoped<DataConnectorHttpClient>();
+        services.TryAddScoped<IDataConnectionHttpSender, DataConnectionHttpSender>();
 
         // Redirects are followed by the client itself, only to the same origin; the handler refuses to connect to the
         // site's own network unless the configuration allows it, whatever a host name resolves to when it is called.

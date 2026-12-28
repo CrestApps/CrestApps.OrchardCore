@@ -7,10 +7,9 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Invoicing.Migrations;
 
 /// <summary>
-/// Creates the billing review index of the Billing feature (plan M17) and asks for the billable items kept before it to
+/// Creates the billing review index of the Billing feature and asks for the billable items kept before it to
 /// be indexed, in the background.
 /// </summary>
-// PSA lane wp13: a new migration class of its own; Invoicing's existing migrations are unchanged.
 public sealed class BillingReviewMigrations : DataMigration
 {
     private readonly ResumableSteps _steps;

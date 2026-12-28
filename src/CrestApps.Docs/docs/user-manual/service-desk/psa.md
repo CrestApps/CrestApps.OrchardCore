@@ -41,9 +41,10 @@ Go to **Settings** → **PSA** and open **Get started**. Each step opens the pag
 
 **Settings** → **PSA** has a card for each setting:
 
-- **Time approval**: the period people's time is approved for (weekly, every two weeks, twice a month or monthly), unless their team says otherwise. A link at the top of the card opens **Get started**.
-- **Default stage per desk**: one line per desk, with the Time Tracker stage that time logged on the desk's tickets starts in. The stage decides the rate the time is billed at.
+- **Time approval**: the period people's time is approved for (weekly, every two weeks, twice a month or monthly), unless they have a pay schedule. A link at the top of the card opens **Get started**.
 - **Billing**: how Billing Review groups an account's work into draft invoices when the account chooses no grouping, with Invoicing Billing on.
+
+The Time Tracker stage that time logged on a desk's tickets starts in, which decides the rate it is billed at, is set on the desk, in its **Time tracking** card.
 
 ## Roles
 

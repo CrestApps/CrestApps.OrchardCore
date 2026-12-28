@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.AccountingSync;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.AccountingSync;
 
 /// <summary>
-/// Deferred revenue (decision D-09: no recognition engine). A prepaid agreement's usage is valued at what was prepaid
+/// Deferred revenue. A prepaid agreement's usage is valued at what was prepaid
 /// and exported once per ended period, as a journal from deferred revenue to revenue; the invoice line of a block's fee
 /// goes to the deferred revenue item.
 /// </summary>
@@ -41,7 +42,7 @@ public sealed class AccountingPrepaidRevenueTests
             ],
         };
 
-        harness.PrepaidSources.Add(new ListedUsage(from => AgreementPrepaidRevenueSource.UsageOf(agreement, balance, from, new DateOnly(2026, 11, 15)).ToList()));
+        harness.PrepaidSources.Add(new ListedUsage(from => AgreementPrepaidRevenueSource.UsageOf(agreement, balance, MonthlyFees(), from, new DateOnly(2026, 11, 15)).ToList()));
 
         // Act: the nightly task runs twice, the queue in between and after.
         var first = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportPrepaidUsageAsync(TestContext.Current.CancellationToken));
@@ -90,7 +91,7 @@ public sealed class AccountingPrepaidRevenueTests
         {
             Entitlement = agreement.Entitlements[0],
             Periods = [new EntitlementPeriodBalance { Start = new DateOnly(2026, 10, 1), End = new DateOnly(2026, 10, 31), Allowance = 600m, Used = 540m, FromAllowance = 480m, FromPurchases = 60m }],
-        }, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
+        }, MonthlyFees(), new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
 
         // Assert: 600 minutes of the allowance at 2.50, 60 of the top-up at 3.00.
         Assert.Equal(1500m + 180m, usage.Amount);
@@ -119,7 +120,7 @@ public sealed class AccountingPrepaidRevenueTests
         {
             Entitlement = retainer.Entitlements[0],
             Periods = [new EntitlementPeriodBalance { Start = new DateOnly(2026, 10, 1), End = new DateOnly(2026, 10, 31), Allowance = 2000m, Used = 1250m, FromAllowance = 1250m }],
-        }, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
+        }, [], new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
 
         // Assert: 900 for 300 minutes is 3 a minute; a retainer releases what it used and what lapsed.
         Assert.Equal(3m, hourRate);
@@ -127,6 +128,50 @@ public sealed class AccountingPrepaidRevenueTests
         Assert.Equal(1250m, money.Used);
         Assert.Equal(750m, money.Expired);
         Assert.Equal("agr-2:money:2026-10-01", money.Key);
+    }
+
+    [Fact]
+    public void ABlockForTheWholeTerm_ReleasesWhatWasBilledForIt()
+    {
+        // Arrange: 100 hours from 15 January to 14 January next year, for a fee billed by the month whose quantity came
+        // from a source: 3 seats, then 4 from July. One month was let go.
+        var agreement = BlockOfHours();
+        agreement.StartDate = new DateOnly(2026, 1, 15);
+        agreement.EndDate = new DateOnly(2027, 1, 14);
+        agreement.Entitlements[0].Amount = 6000m;
+        agreement.Entitlements[0].Period = EntitlementPeriod.Term;
+        var charges = Enumerable.Range(0, 12).Select(month => Fee(agreement.StartDate.AddMonths(month), agreement.StartDate.AddMonths(month + 1).AddDays(-1), month < 6 ? 300m : 400m)).ToList();
+        charges[11].IsWaived = true;
+
+        // Act
+        var usage = AgreementPrepaidRevenueSource.UsageOf(agreement, new EntitlementBalance
+        {
+            Entitlement = agreement.Entitlements[0],
+            Periods = [new EntitlementPeriodBalance { Start = agreement.StartDate, End = agreement.EndDate, Allowance = 6000m, Used = 6000m, FromAllowance = 6000m }],
+        }, charges, new DateOnly(2027, 1, 1), new DateOnly(2027, 2, 1)).Single();
+
+        // Assert: six months at 300 and five at 400, not thirteen months of the line's own quantity.
+        Assert.Equal(3800m, usage.Amount);
+    }
+
+    [Fact]
+    public void AYearlyFee_IsReleasedByTheDaysOfEachPeriod_AndNothingBilledReleasesNothing()
+    {
+        // Arrange: 3,650 for 2026.
+        var agreement = BlockOfHours();
+        var balance = new EntitlementBalance
+        {
+            Entitlement = agreement.Entitlements[0],
+            Periods = [new EntitlementPeriodBalance { Start = new DateOnly(2026, 10, 1), End = new DateOnly(2026, 10, 31), Allowance = 600m, Used = 600m, FromAllowance = 600m }],
+        };
+
+        // Act
+        var october = AgreementPrepaidRevenueSource.UsageOf(agreement, balance, [Fee(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), 3650m)], new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
+        var unbilled = AgreementPrepaidRevenueSource.UsageOf(agreement, balance, [], new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15));
+
+        // Assert
+        Assert.Equal(310m, october.Amount);
+        Assert.Empty(unbilled);
     }
 
     [Fact]
@@ -147,6 +192,12 @@ public sealed class AccountingPrepaidRevenueTests
         Assert.Equal(["item-default", "item-deferred"], sent.Lines.Select(line => line.ItemExternalId));
         Assert.Equal([false, true], sent.Lines.Select(line => line.Deferred));
     }
+
+    private static List<AgreementBillingCharge> MonthlyFees()
+        => [.. new[] { 9, 10, 11 }.Select(month => Fee(new DateOnly(2026, month, 1), new DateOnly(2026, month, 1).AddMonths(1).AddDays(-1), 1500m))];
+
+    private static AgreementBillingCharge Fee(DateOnly start, DateOnly end, decimal amount)
+        => new() { Key = $"line:fee:{start:yyyy-MM-dd}", Kind = AgreementBillingChargeKind.RecurringLine, ServiceStart = start, ServiceEnd = end, Amount = amount };
 
     private static Agreement BlockOfHours()
         => new()

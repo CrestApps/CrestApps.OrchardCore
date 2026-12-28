@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -63,6 +64,152 @@ public sealed class AIConversationLayerTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal("endCall", Assert.Single(entries).Name);
+    }
+
+    [Fact]
+    public async Task RecordRuns_ReportsWhatAToolWasAskedAndReturned_ButNotAFailedRun()
+    {
+        // Arrange
+        var runs = new List<AIToolRun>();
+        var booking = AIFunctionFactory.Create((string time) => new { booked = time }, "book");
+        var failing = AIFunctionFactory.Create(string () => throw new InvalidOperationException("Offline."), "failing");
+        var context = new AICompletionContext();
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry>
+        {
+            new() { Id = "book", Name = "book", CreateAsync = _ => ValueTask.FromResult<AITool>(booking) },
+            new() { Id = "failing", Name = "failing", CreateAsync = _ => ValueTask.FromResult<AITool>(failing) },
+        };
+
+        // Act
+        AIConversationTools.RecordRuns(context, runs.Add);
+        var entries = (IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey];
+        var tools = new List<AIFunction>();
+
+        foreach (var entry in entries)
+        {
+            tools.Add((AIFunction)await entry.CreateAsync(null));
+        }
+
+        var result = await tools[0].InvokeAsync(new AIFunctionArguments { ["time"] = "3pm" }, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await tools[1].InvokeAsync(new AIFunctionArguments(), TestContext.Current.CancellationToken));
+
+        // Assert
+        var run = Assert.Single(runs);
+        Assert.Equal("book", run.Name);
+        Assert.Equal("""{"time":"3pm"}""", run.Arguments);
+        Assert.Equal("""{"booked":"3pm"}""", run.Result);
+        Assert.NotNull(result);
+    }
+
+    /// <summary>
+    /// A reply that is asked for again gets the results of the tools that already ran for it. Only a tool that changes
+    /// nothing runs again, and only when it is asked something else: the first attempt may have looked up one order and
+    /// the reply needs another.
+    /// </summary>
+    [Fact]
+    public async Task Replay_ReturnsTheFirstResultForTheSameArguments_AndRunsOnlyAReadingToolForOtherArguments()
+    {
+        // Arrange
+        var lookedUp = new List<string>();
+        var booked = new List<string>();
+        var lookup = AIFunctionFactory.Create((string order) =>
+        {
+            lookedUp.Add(order);
+
+            return $"Order {order} has shipped.";
+        }, "lookup");
+        var book = AIFunctionFactory.Create((string time) =>
+        {
+            booked.Add(time);
+
+            return $"Booked for {time}.";
+        }, "book");
+        var context = new AICompletionContext();
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry>
+        {
+            new() { Id = "lookup", Name = "lookup", Kind = AIToolKind.Read, CreateAsync = _ => ValueTask.FromResult<AITool>(lookup) },
+            new() { Id = "book", Name = "book", Kind = AIToolKind.Write, CreateAsync = _ => ValueTask.FromResult<AITool>(book) },
+        };
+
+        // Act: the first attempt looked up order A and booked 3pm.
+        AIConversationTools.Replay(context,
+        [
+            new AIToolRun { Name = "lookup", Arguments = """{"order":"A"}""", Result = "Order A has shipped." },
+            new AIToolRun { Name = "book", Arguments = """{"time":"3pm"}""", Result = "Booked for 3pm." },
+        ]);
+        var entries = (IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey];
+        var tools = new List<AIFunction>();
+
+        foreach (var entry in entries)
+        {
+            tools.Add((AIFunction)await entry.CreateAsync(null));
+        }
+
+        var sameLookup = await tools[0].InvokeAsync(new AIFunctionArguments { ["order"] = "A" }, TestContext.Current.CancellationToken);
+        var otherLookup = await tools[0].InvokeAsync(new AIFunctionArguments { ["order"] = "B" }, TestContext.Current.CancellationToken);
+        var sameBooking = await tools[1].InvokeAsync(new AIFunctionArguments { ["time"] = "3pm" }, TestContext.Current.CancellationToken);
+        var otherBooking = await tools[1].InvokeAsync(new AIFunctionArguments { ["time"] = "4pm" }, TestContext.Current.CancellationToken);
+
+        // Assert: only order B was looked up, and nothing was booked again.
+        Assert.Equal(["B"], lookedUp);
+        Assert.Empty(booked);
+        Assert.Contains("Order A has shipped.", sameLookup.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Order B has shipped.", otherLookup.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Booked for 3pm.", sameBooking.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Booked for 3pm.", otherBooking.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// CrestApps.Core reads the entry to decide whether a tool may run, for example whether a person must approve it, so a
+    /// wrapped tool's entry that loses a property lets the tool run where it must not.
+    /// </summary>
+    [Fact]
+    public void AWrappedTool_KeepsEveryPropertyOfItsEntry()
+    {
+        // Arrange
+        var original = new ToolRegistryEntry
+        {
+            Id = "mcp:crm:book",
+            Name = "book",
+            Description = "Books a callback.",
+            Source = ToolRegistryEntrySource.McpServer,
+            SourceId = "crm",
+            CreateAsync = _ => ValueTask.FromResult<AITool>(null),
+            RequiresApproval = true,
+            ApprovalFloor = ToolApprovalMode.EveryCall,
+            Kind = Enum.GetValues<AIToolKind>().Last(),
+            AccessSubject = AIToolAccessSubject.Create(AIToolAccessSubjectType.McpTool, "book", "crm", null, AIToolKind.Write, true),
+        };
+
+        (string Case, Action<AICompletionContext> Wrap)[] wraps =
+        [
+            ("recorded", context => AIConversationTools.RecordRuns(context, _ => { })),
+            ("mocked", context => AIConversationTools.Mock(context, new Dictionary<string, string> { ["book"] = "Booked." })),
+            ("replayed", context => AIConversationTools.Replay(context, [new AIToolRun { Name = "book", Arguments = "{}", Result = "Booked." }])),
+            ("limited", context => AIConversationTools.LimitRunTime(context, TimeSpan.FromSeconds(1))),
+        ];
+
+        foreach (var (name, wrap) in wraps)
+        {
+            var context = new AICompletionContext();
+            context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry> { original };
+
+            // Act
+            wrap(context);
+
+            // Assert
+            var wrapped = Assert.Single((IReadOnlyList<ToolRegistryEntry>)context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey]);
+            Assert.NotSame(original, wrapped);
+
+            foreach (var property in typeof(ToolRegistryEntry).GetProperties().Where(property => property.Name != nameof(ToolRegistryEntry.CreateAsync)))
+            {
+                var expected = property.GetValue(original);
+
+                // A property CrestApps.Core adds later must be given a value above, or this test would not see it lost.
+                Assert.False(expected is null || expected.Equals(property.PropertyType.IsValueType ? Activator.CreateInstance(property.PropertyType) : null), $"Give {property.Name} a value in this test.");
+                Assert.True(expected.Equals(property.GetValue(wrapped)), $"The {name} tool lost {property.Name}.");
+            }
+        }
     }
 
     [Fact]

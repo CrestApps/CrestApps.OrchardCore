@@ -7,9 +7,11 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Changes.Approvals;
 using CrestApps.OrchardCore.Tickets.Changes.Calendar;
 using CrestApps.OrchardCore.Tickets.Changes.Drivers;
+using CrestApps.OrchardCore.Tickets.Changes.Handlers;
 using CrestApps.OrchardCore.Tickets.Changes.Indexes;
 using CrestApps.OrchardCore.Tickets.Changes.Migrations;
 using CrestApps.OrchardCore.Tickets.Changes.Navigation;
+using CrestApps.OrchardCore.Tickets.Changes.Recipes;
 using CrestApps.OrchardCore.Tickets.Changes.Reports;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Changes.ViewModels;
@@ -42,11 +44,13 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddContentPart<ChangePart>()
-            .UseDisplayDriver<ChangePartDisplayDriver>();
+            .UseDisplayDriver<ChangePartDisplayDriver>()
+            .AddHandler<ChangePartHandler>();
         services.AddIndexProvider<ChangeIndexProvider>();
         services.AddDataMigration<ChangeMigrations>();
         services.AddPermissionProvider<ChangesPermissionsProvider>();
 
+        services.TryAddScoped<ChangePlanTracker>();
         services.TryAddScoped<ChangeService>();
         services.TryAddScoped<ChangeOverlapService>();
         services.AddApprovalType<ChangeApprovalTypeHandler>(TicketsCmdbConstants.Changes.ApprovalType, type =>
@@ -113,6 +117,19 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<MoveChangeTask, MoveChangeTaskDisplayDriver>();
         services.AddScoped<IChangeObserver, ChangeWorkflowObserver>();
     }
+}
+
+/// <summary>
+/// Describes the Change part and the risk questionnaire to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class RecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services
+            .AddScoped<IContentSchemaDefinition, ChangePartSchemaDefinition>()
+            .AddScoped<ISiteSettingsSchemaDefinition, ChangeRiskSettingsSchema>();
 }
 
 /// <summary>

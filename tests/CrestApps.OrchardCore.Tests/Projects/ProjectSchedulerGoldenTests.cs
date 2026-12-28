@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
@@ -60,7 +61,7 @@ public sealed class ProjectSchedulerGoldenTests
         var network = new ScheduleNetwork
         {
             ProjectStart = new DateOnly(2026, 12, 7),
-            Calendar = WorkingCalendar.Standard("America/New_York"),
+            Calendar = HoursSchedule.OfficeWeek("America/New_York"),
             Tasks =
             [
                 new ScheduleTask { Id = "a", Minutes = 480, DependsOn = [new ScheduleLink("c")] },
@@ -84,7 +85,7 @@ public sealed class ProjectSchedulerGoldenTests
         var network = new ScheduleNetwork
         {
             ProjectStart = new DateOnly(2026, 12, 7),
-            Calendar = WorkingCalendar.Standard("America/New_York"),
+            Calendar = HoursSchedule.OfficeWeek("America/New_York"),
             Tasks =
             [
                 new ScheduleTask { Id = "a", Minutes = 960 },
@@ -101,6 +102,38 @@ public sealed class ProjectSchedulerGoldenTests
         Assert.Equal(new DateTime(2026, 12, 7, 13, 0, 0), pinned.StartLocal);
         Assert.True(pinned.PinConflict);
         Assert.True(result.Tasks.Single(task => task.Id == "a").TotalSlackMinutes < 0);
+    }
+
+    [Fact]
+    public void NightShift_CountsTheHoursAfterMidnight()
+    {
+        // Arrange: open 22:00 to 06:00 from Monday to Friday, so a night is one eight-hour task.
+        var network = new ScheduleNetwork
+        {
+            ProjectStart = new DateOnly(2026, 12, 7),
+            Calendar = new HoursSchedule
+            {
+                TimeZoneId = "America/New_York",
+                Windows = [.. Enumerable.Range((int)DayOfWeek.Monday, 5).Select(day => new HoursWindow { Day = (DayOfWeek)day, OpenMinute = 22 * 60, CloseMinute = 6 * 60 })],
+            },
+            Tasks =
+            [
+                new ScheduleTask { Id = "a", Minutes = 480 },
+                new ScheduleTask { Id = "b", Minutes = 480, DependsOn = [new ScheduleLink("a")] },
+            ],
+        };
+
+        // Act
+        var result = new ProjectScheduler().Schedule(network);
+
+        // Assert
+        var first = result.Tasks.Single(task => task.Id == "a");
+        var second = result.Tasks.Single(task => task.Id == "b");
+
+        Assert.Equal(new DateTime(2026, 12, 7, 22, 0, 0), first.StartLocal);
+        Assert.Equal(new DateTime(2026, 12, 8, 6, 0, 0), first.FinishLocal);
+        Assert.Equal(new DateTime(2026, 12, 8, 22, 0, 0), second.StartLocal);
+        Assert.Equal(new DateTime(2026, 12, 9, 6, 0, 0), second.FinishLocal);
     }
 
     [Fact]

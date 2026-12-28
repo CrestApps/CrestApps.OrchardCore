@@ -1,25 +1,26 @@
-using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.BusinessHours;
+using CrestApps.OrchardCore.BusinessHours.Models;
 
 namespace CrestApps.OrchardCore.Projects.Core.Scheduling;
 
 /// <summary>
-/// Numbers the working minutes of a calendar from a project's start: minute 0 is the first working minute at or after
+/// Numbers the open minutes of an hours schedule from a project's start: minute 0 is the first working minute at or after
 /// midnight of the start day, in local wall time. Days are read as they are needed, and kept with the working minutes
 /// before each, so turning a number into a time is a binary search.
 /// </summary>
 internal sealed class WorkingTimeline
 {
-    // A calendar never worked would make every search run forever.
+    // A schedule that is never open would make every search run forever.
     private const int MaxEmptyDays = 3660;
 
-    private readonly WorkingCalendar _calendar;
+    private readonly HoursSchedule _schedule;
     private readonly DateOnly _start;
-    private readonly List<WorkingWindow[]> _days = [];
+    private readonly List<(int Open, int Close)[]> _days = [];
     private readonly List<int> _before = [0];
 
-    public WorkingTimeline(WorkingCalendar calendar, DateOnly start)
+    public WorkingTimeline(HoursSchedule schedule, DateOnly start)
     {
-        _calendar = calendar;
+        _schedule = schedule;
         _start = start;
     }
 
@@ -43,9 +44,9 @@ internal sealed class WorkingTimeline
         var minute = (int)(local.TimeOfDay.TotalMinutes);
         var index = _before[day];
 
-        foreach (var window in _days[day])
+        foreach (var (open, close) in _days[day])
         {
-            index += Math.Clamp(minute - window.OpenMinute, 0, window.CloseMinute - window.OpenMinute);
+            index += Math.Clamp(minute - open, 0, close - open);
         }
 
         return index;
@@ -99,13 +100,13 @@ internal sealed class WorkingTimeline
 
         var offset = index - _before[low];
 
-        foreach (var window in _days[low])
+        foreach (var (open, close) in _days[low])
         {
-            var length = window.CloseMinute - window.OpenMinute;
+            var length = close - open;
 
             if (offset < length)
             {
-                return _start.AddDays(low).ToDateTime(TimeOnly.MinValue).AddMinutes(window.OpenMinute + offset);
+                return _start.AddDays(low).ToDateTime(TimeOnly.MinValue).AddMinutes(open + offset);
             }
 
             offset -= length;
@@ -124,36 +125,26 @@ internal sealed class WorkingTimeline
     {
         while (_days.Count < days)
         {
-            var windows = Normalize(_calendar.WindowsOn(_start.AddDays(_days.Count)));
+            var stretches = StretchesOn(_schedule, _start.AddDays(_days.Count));
 
-            _days.Add(windows);
-            _before.Add(_before[^1] + windows.Sum(window => window.CloseMinute - window.OpenMinute));
+            _days.Add(stretches);
+            _before.Add(_before[^1] + stretches.Sum(stretch => stretch.Close - stretch.Open));
         }
     }
 
-    // Keeps the windows inside the day, in order and apart; a window that runs past midnight counts to midnight.
-    private static WorkingWindow[] Normalize(IReadOnlyList<WorkingWindow> windows)
+    // The open stretches of a day, in order and apart. The evaluator cuts a window that runs past midnight in two, so the
+    // rest of a night shift counts on the next day.
+    private static (int Open, int Close)[] StretchesOn(HoursSchedule schedule, DateOnly date)
     {
-        if (windows is not { Count: > 0 })
+        var kept = new List<(int Open, int Close)>();
+
+        foreach (var (start, close) in HoursScheduleEvaluator.GetDayStretches(schedule, date).OrderBy(stretch => stretch.Open))
         {
-            return [];
-        }
-
-        var kept = new List<WorkingWindow>();
-
-        foreach (var window in windows.Where(window => window is not null).OrderBy(window => window.OpenMinute))
-        {
-            var open = Math.Clamp(window.OpenMinute, 0, 1440);
-            var close = window.CloseMinute == window.OpenMinute ? 1440 : Math.Clamp(window.CloseMinute < window.OpenMinute ? 1440 : window.CloseMinute, 0, 1440);
-
-            if (kept.Count > 0 && open < kept[^1].CloseMinute)
-            {
-                open = kept[^1].CloseMinute;
-            }
+            var open = kept.Count > 0 ? Math.Max(start, kept[^1].Close) : start;
 
             if (close > open)
             {
-                kept.Add(new WorkingWindow(open, close));
+                kept.Add((open, close));
             }
         }
 

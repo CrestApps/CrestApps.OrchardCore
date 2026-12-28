@@ -28,6 +28,11 @@ public class ChangePanelViewModel
     public bool CanManage { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the person may make a standard change template of the change, which was approved.
+    /// </summary>
+    public bool CanMakeTemplate { get; set; }
+
+    /// <summary>
     /// Gets or sets the states the person may move it to.
     /// </summary>
     public IReadOnlyList<ChangeState> Moves { get; set; } = [];
@@ -49,14 +54,21 @@ public class ChangePartEditViewModel
     public ChangeType Type { get; set; } = ChangeType.Normal;
 
     /// <summary>
-    /// Gets or sets whether the type can no longer change.
+    /// Gets or sets whether the change is submitted.
+    /// </summary>
+    [BindNever]
+    public bool Submitted { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the type can't change: once the change is submitted, and for a template the person may not
+    /// edit.
     /// </summary>
     [BindNever]
     public bool TypeLocked { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the reason, impact, plans and risk answers can no longer change: once the change is
-    /// submitted, and for a standard change made from a template, whose plan is the template's.
+    /// Gets or sets whether the reason, impact, plans and risk answers can't change: once the change is submitted, for a
+    /// standard change made from a template, whose plan is the template's, and for a template the person may not edit.
     /// </summary>
     [BindNever]
     public bool PlanLocked { get; set; }
@@ -108,10 +120,17 @@ public class ChangePartEditViewModel
     public bool IsTemplate { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the person may make it a template.
+    /// Gets or sets whether the template switch is shown: to people who manage or approve changes, for a draft.
     /// </summary>
     [BindNever]
-    public bool CanManage { get; set; }
+    public bool ShowTemplate { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person may turn the template switch: on when they may approve changes and wrote none of
+    /// the plan, and off always.
+    /// </summary>
+    [BindNever]
+    public bool CanChangeTemplate { get; set; }
 
     /// <summary>
     /// Gets or sets the risk questionnaire.

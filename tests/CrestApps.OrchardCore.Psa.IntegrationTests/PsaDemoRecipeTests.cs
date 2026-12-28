@@ -1,4 +1,3 @@
-using System.Net;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -14,7 +13,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The PSA demo recipe (WP16-T09): a fresh trial tenant set up from it has the PSA setup and its sample records, and its
+/// The PSA demo recipe: a fresh trial tenant set up from it has the PSA setup and its sample records, and its
 /// main pages open.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -32,8 +31,7 @@ public sealed class PsaDemoRecipeTests
     [Fact]
     public async Task DemoTenant_HasSampleRecordsAndMainPagesOpen()
     {
-        // Arrange: a fresh tenant from the demo recipe; the administrator is not asked for a second factor, so a cookie
-        // signs in.
+        // Arrange: a fresh tenant from the demo recipe.
         var tenant = await _host.CreateTenantFromRecipeAsync(DemoRecipeName);
 
         // Act
@@ -57,10 +55,9 @@ public sealed class PsaDemoRecipeTests
             };
         });
 
-        var pages = new Dictionary<string, HttpStatusCode>();
-
-        foreach (var path in new[]
-        {
+        var failures = await PsaAdminPages.FindFailuresAsync(
+            _host,
+            tenant,
             "Admin",
             "Admin/tickets",
             "Admin/Contents/ContentItems/Account",
@@ -69,11 +66,7 @@ public sealed class PsaDemoRecipeTests
             "Admin/projects",
             "Admin/time/my",
             "Admin/invoices",
-            "Admin/psa/get-started",
-        })
-        {
-            pages[path] = await PsaAdminPages.GetAsync(_host, tenant, path);
-        }
+            "Admin/psa/get-started");
 
         // Assert
         Assert.Equal(
@@ -89,6 +82,6 @@ public sealed class PsaDemoRecipeTests
                 ["invoices"] = 2,
             },
             counts);
-        Assert.Empty(pages.Where(page => page.Value != HttpStatusCode.OK).Select(page => $"{page.Key}: {page.Value}"));
+        Assert.Empty(failures);
     }
 }

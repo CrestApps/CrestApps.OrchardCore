@@ -16,7 +16,7 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// The procurement workflow in the browser (WP12-T05): the requisition an accepted quote's hardware section became is
+/// The procurement workflow in the browser: the requisition an accepted quote's hardware section became is
 /// listed under Commerce › Requisitions; purchasing picks the supplier and creates the purchase order, marks it ordered,
 /// receives the routers with their serial numbers and delivers them, and the customer gets the routers as assets.
 /// </summary>

@@ -19,6 +19,18 @@ const localizedTexts = toMap(configuration.matchAll(/Set\(chatConfig, "(\w+)", S
 const localizedToolNames = toMap(configuration.matchAll(/\["(page_\w+)"\] = S\["([^"]*)"\]\.Value/g));
 const pageToolNames = [...pageTools.matchAll(/^\s*name: "(page_\w+)",?$/gm)].map((match) => match[1]);
 
+// The messages sent while the AI is still answering wait on cards. Their texts are the defaultLabels of chat-queue.js,
+// and the AI chat and the chat interactions both get them from ChatQueueTexts, with the line under a stopped answer.
+const queueTexts = read('src/Core/CrestApps.OrchardCore.AI.Core/Services/ChatQueueTexts.cs');
+const queueScript = read('src/Modules/CrestApps.OrchardCore.Resources/wwwroot/vendors/crestapps/chat-queue.js');
+const interactionScript = read('src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/wwwroot/scripts/chat-interaction.js');
+const interactionView = read('src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/ChatInteractionChat.cshtml');
+
+const defaultQueueLabels = toMap((queueScript.match(/defaultLabels = \{([\s\S]*?)\n\s*\};/)?.[1] ?? '').matchAll(/^\s*(\w+): "([^"]*)",?\r?$/gm));
+const localizedQueueLabels = toMap(queueTexts.matchAll(/^\s*\["(\w+)"\] = S\["([^"]*)"\]\.Value,\r?$/gm));
+const stoppedLabel = (script) => script.match(/^\s*stoppedLabel: "([^"]*)",?$/m)?.[1];
+const placeholders = (text) => text.match(/\{\d+\}/g) ?? [];
+
 describe('the texts of the AI chat', () => {
     it('finds the texts and the tools in the scripts', () => {
         expect(Object.keys(defaultTexts)).toContain('aguiAllowLabel');
@@ -28,6 +40,25 @@ describe('the texts of the AI chat', () => {
 
     it('passes every text of the chat script, with the same English and placeholders', () => {
         expect(localizedTexts).toEqual(defaultTexts);
+    });
+
+    it('passes every label of the message queue, with the same placeholders', () => {
+        expect(Object.keys(defaultQueueLabels)).toContain('sendNow');
+        expect(Object.keys(localizedQueueLabels).sort()).toEqual(Object.keys(defaultQueueLabels).sort());
+
+        for (const [name, text] of Object.entries(defaultQueueLabels)) {
+            expect(placeholders(localizedQueueLabels[name]), name).toEqual(placeholders(text));
+        }
+    });
+
+    it('passes the line under a stopped answer to the AI chat and the chat interactions', () => {
+        const localized = queueTexts.match(/chatConfig\["stoppedLabel"\] = S\["([^"]*)"\]\.Value/)?.[1];
+
+        expect(localized).toBeTruthy();
+        expect(stoppedLabel(chatScript)).toBe(localized);
+        expect(stoppedLabel(interactionScript)).toBe(localized);
+        expect(configuration).toContain('_queueTexts.AddTo(chatConfig);');
+        expect(interactionView).toContain('ChatQueueTexts.AddTo(');
     });
 
     it('names every page tool', () => {

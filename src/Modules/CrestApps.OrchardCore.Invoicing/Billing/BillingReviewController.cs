@@ -33,7 +33,7 @@ using YesSql.Services;
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// Commerce &gt; Billing Review (plan M17): the queue of every source's billable work, filtered by customer, agreement,
+/// Commerce &gt; Billing Review: the queue of every source's billable work, filtered by customer, agreement,
 /// project, period and source; approve, adjust with a reason, mark non-billable, defer, reopen and reverse, one item or
 /// many; and posting the approved items to draft invoices.
 /// </summary>
@@ -460,11 +460,6 @@ public sealed class BillingReviewController : Controller
         else if (result.Succeeded)
         {
             await _notifier.InformationAsync(H["Nothing approved was waiting to be posted up to that day."]);
-        }
-
-        if (result.SupersededItemIds.Count > 0)
-        {
-            await _notifier.InformationAsync(H["{0} items were taken off the bill because other items bill the same time.", result.SupersededItemIds.Count]);
         }
 
         foreach (var error in result.Errors)

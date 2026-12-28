@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Integrations.Rmm;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.NinjaOne;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -20,7 +21,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The RMM integration (WP15-T05) on a real tenant, through its webhook endpoint: the tool's condition webhook, sent
+/// The RMM integration on a real tenant, through its webhook endpoint: the tool's condition webhook, sent
 /// twice, opens one ticket on the triage desk; a wrong key is refused; the reset webhook solves the ticket. The payloads
 /// are samples in the documented NinjaOne shape; nothing is sent to an RMM tool.
 /// </summary>
@@ -107,28 +108,23 @@ public sealed class RmmIntegrationTests
     [Fact]
     public async Task AdminPages_Render()
     {
-        // Arrange: a bare tenant (no session policy, so a cookie signs in) with the integration and a connection.
-        var tenant = await _host.CreateTenantFromRecipeAsync(PsaTestHost.BlankRecipeName, RmmConstants.Features.Rmm, RmmConstants.Features.NinjaOne);
+        // Arrange: a bare tenant with the integration and a connection.
+        var tenant = await _host.CreateTenantFromRecipeAsync(OrchardTestHost.BlankRecipe, RmmConstants.Features.Rmm, RmmConstants.Features.NinjaOne);
         var connectionId = await AddConnectionAsync(tenant);
 
         // Act
-        var pages = new Dictionary<string, HttpStatusCode>();
-
-        foreach (var path in new[]
-        {
+        var failures = await PsaAdminPages.FindFailuresAsync(
+            _host,
+            tenant,
             "Admin/integrations/rmm/connections",
             "Admin/integrations/rmm/connections/create",
             $"Admin/integrations/rmm/connections/edit/{connectionId}",
             "Admin/integrations/rmm/mappings",
             "Admin/integrations/rmm/mappings/create",
-            "Admin/integrations/rmm/alerts",
-        })
-        {
-            pages[path] = await PsaAdminPages.GetAsync(_host, tenant, path);
-        }
+            "Admin/integrations/rmm/alerts");
 
         // Assert
-        Assert.Empty(pages.Where(page => page.Value != HttpStatusCode.OK).Select(page => $"{page.Key}: {page.Value}"));
+        Assert.Empty(failures);
     }
 
     // A payload with its alert time set this far from now, in NinjaOne's seconds since the epoch.
@@ -136,7 +132,7 @@ public sealed class RmmIntegrationTests
         => payload.Replace("{time}", DateTimeOffset.UtcNow.Add(fromNow).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture) + ".0", StringComparison.Ordinal);
 
     // A data connection holding the webhook key, and a connection that sends unmapped alerts to the first desk.
-    private Task<string> AddConnectionAsync(PsaTenant tenant)
+    private Task<string> AddConnectionAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var cancellationToken = TestContext.Current.CancellationToken;
@@ -173,7 +169,7 @@ public sealed class RmmIntegrationTests
             return connection.ItemId;
         });
 
-    private async Task<HttpStatusCode> PostAsync(PsaTenant tenant, string connectionId, string body, string key)
+    private async Task<HttpStatusCode> PostAsync(TestTenant tenant, string connectionId, string body, string key)
     {
         var settings = _host.GetSettings(tenant.Name);
         using var client = new HttpClient { BaseAddress = _host.BaseAddress };
@@ -190,7 +186,7 @@ public sealed class RmmIntegrationTests
     }
 
     // The webhook is acted on after the answer is sent, so the test waits for the alert record.
-    private async Task<RmmAlert> WaitForAsync(PsaTenant tenant, Func<RmmAlert, bool> condition)
+    private async Task<RmmAlert> WaitForAsync(TestTenant tenant, Func<RmmAlert, bool> condition)
     {
         for (var attempt = 0; attempt < 100; attempt++)
         {
@@ -208,7 +204,7 @@ public sealed class RmmIntegrationTests
         throw new TimeoutException("The RMM alert was not handled in time.");
     }
 
-    private Task<int> RmmTicketCountAsync(PsaTenant tenant)
+    private Task<int> RmmTicketCountAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ISession>()
             .QueryIndex<TicketIndex>(index => index.Channel == RmmConstants.TicketChannel)
             .CountAsync(TestContext.Current.CancellationToken));

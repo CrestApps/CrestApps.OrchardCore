@@ -3,7 +3,7 @@
 <zone Name="Title"><breadcrumb name="TimeTrackerApprovals" title="@T["Time approvals"]" /></zone>
 
 <style asp-name="bootstrap-select"></style>
-<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>
 
 <form asp-action="Index" method="get" id="time-approvals-filter">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -22,9 +22,6 @@
         </div>
     </div>
 </form>
-@{
-    Model.List.ToolbarActions = await New.TimeApprovalsFilter(ViewModel: Model, FormId: "time-approvals-filter");
-}
 
 <admin-list name="TimeApprovals" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> A period shows up here once its time is submitted. Change the search and filters to see more."]">
     <admin-list-list item-css-class="list-group-item" />

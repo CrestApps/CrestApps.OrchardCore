@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Core.Deployments;
-using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Indexes;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
@@ -49,7 +48,6 @@ public sealed class Startup : StartupBase
         services.AddRmmCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmConnection>, RmmConnectionHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmAccountMapping>, RmmAccountMappingHandler>());
-        services.AddEgressGuardedHttpClient(RmmConstants.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddIntegrationPermissions();
         services.AddIndexProvider<RmmConnectionIndexProvider>();
         services.AddIndexProvider<RmmAccountMappingIndexProvider>();

@@ -16,6 +16,7 @@ The site stays the system of record for billing; the package keeps the books.
   says a payment or an invoice changed; the sync reads the payment and records it on the invoice it was applied to,
   once, with the reference `accounting:{provider}:{payment id}`. Only money is recorded: the share of a QuickBooks
   Online payment that applies a credit memo is not. A payment on an invoice the sync did not send is left alone.
+  One the invoice can't take, or that the package voids later, becomes a payment issue once (with Checkout on).
   Nothing else the package changes comes back: an issued document is never edited in either direction, only voided.
 - **Exactly once.** Every document, payment check and release is one entry of the sync log, a leased work queue keyed
   by what it is (`{provider}:{kind}:{local id}`), so asking twice or at the same time queues it once; the package gets

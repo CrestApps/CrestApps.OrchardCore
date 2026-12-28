@@ -1,6 +1,9 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Approvals;
-using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.FollowUps;
+using CrestApps.OrchardCore.KnowledgeBase.Migrations;
+using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.KnowledgeBase.Recipes;
 using CrestApps.OrchardCore.KnowledgeBase.Reports;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -9,6 +12,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Json.Schema;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -16,7 +20,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -26,6 +29,7 @@ using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
@@ -42,7 +46,7 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 
 /// <summary>
-/// Registers the Knowledge Base Lifecycle feature: owners, review dates and reminders, the states and the approval of
+/// Registers the Knowledge Base Lifecycle feature: owners, review dates, the states and the approval of
 /// governed categories.
 /// </summary>
 [Feature(KnowledgeLifecycleConstants.Feature)]
@@ -60,24 +64,7 @@ public sealed class LifecycleStartup : StartupBase
         services.TryAddScoped<KnowledgeArticleGovernance>();
         services.TryAddScoped<KnowledgeArticlePublishGate>();
         services.AddScoped<IContentHandler, KnowledgeArticleLifecycleHandler>();
-        services.TryAddScoped<KnowledgeArticleReviewReminders>();
-        services.AddSingleton<IBackgroundTask, KnowledgeArticleReviewBackgroundTask>();
         services.AddPermissionProvider<KnowledgeLifecyclePermissionProvider>();
-    }
-}
-
-/// <summary>
-/// Describes the lifecycle parts to CrestApps Recipes.
-/// </summary>
-[Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
-public sealed class LifecycleRecipesSchemaStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IContentSchemaDefinition, KnowledgeArticleLifecyclePartSchemaDefinition>();
-        services.AddScoped<IContentSchemaDefinition, KnowledgeCategoryGovernancePartSchemaDefinition>();
     }
 }
 
@@ -92,6 +79,7 @@ public sealed class LifecycleApprovalsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<IKnowledgeArticleApprovalGateway, KnowledgeArticleApprovalGateway>();
+        services.AddDisplayDriver<ApprovalRequest, KnowledgeArticleApprovalDisplayDriver>();
         services.AddApprovalType<KnowledgeArticleApprovalHandler>(KnowledgeLifecycleConstants.ApprovalType, type =>
         {
             type.DisplayName = LocalizationSource.Create<LifecycleApprovalsStartup>("Knowledge article");
@@ -104,15 +92,27 @@ public sealed class LifecycleApprovalsStartup : StartupBase
 }
 
 /// <summary>
-/// Reminds owners through Orchard's notifications.
+/// Reminds an article's owner to review it on its review date, as a kind of follow-up.
 /// </summary>
 [Feature(KnowledgeLifecycleConstants.Feature)]
-[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
-public sealed class LifecycleNotificationsStartup : StartupBase
+[RequireFeatures(FollowUpsConstants.Features.FollowUps)]
+public sealed class LifecycleFollowUpsStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.TryAddScoped<IKnowledgeArticleReviewNotifier, KnowledgeArticleReviewNotifier>();
+    {
+        services.TryAddScoped<SiteCalendar>();
+        services.TryAddScoped<KnowledgeArticleReviewScheduler>();
+        services.AddFollowUpKind<KnowledgeArticleReviewFollowUpHandler>(KnowledgeLifecycleConstants.ReviewFollowUpKind, kind =>
+        {
+            kind.DisplayName = LocalizationSource.Create<LifecycleFollowUpsStartup>("Knowledge article review");
+            kind.Description = LocalizationSource.Create<LifecycleFollowUpsStartup>("Reminds the owner of a published article to review it. The days are counted from the article's review date: 0 is the day itself.");
+            kind.DefaultOffsets = [TimeSpan.Zero];
+        });
+        services.AddScoped<IContentHandler, KnowledgeArticleReviewFollowUpTrigger>();
+        services.AddResumableStep<KnowledgeArticleReviewFollowUpsStep>();
+        services.AddDataMigration<KnowledgeArticleReviewFollowUpsMigrations>();
+    }
 }
 
 /// <summary>
@@ -151,6 +151,20 @@ public sealed class LifecycleWorkflowsStartup : StartupBase
         services.AddActivity<KnowledgeArticleReviewDueEvent, KnowledgeArticleEventDisplayDriver<KnowledgeArticleReviewDueEvent>>();
         services.AddActivity<RetireKnowledgeArticleTask, RetireKnowledgeArticleTaskDisplayDriver>();
     }
+}
+
+/// <summary>
+/// Describes the lifecycle and governance parts to CrestApps Recipes.
+/// </summary>
+[Feature(KnowledgeLifecycleConstants.Feature)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class LifecycleRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services
+            .AddScoped<IContentSchemaDefinition, KnowledgeArticleLifecyclePartSchemaDefinition>()
+            .AddScoped<IContentSchemaDefinition, KnowledgeCategoryGovernancePartSchemaDefinition>();
 }
 
 /// <summary>
@@ -211,14 +225,25 @@ internal sealed class KnowledgeLifecyclePermissionProvider : IPermissionProvider
 /// </summary>
 internal sealed class KnowledgeArticleLifecyclePartDisplayDriver : ContentPartDisplayDriver<KnowledgeArticleLifecyclePart>
 {
+    private readonly IServiceProvider _services;
+
+    // The approval gateway is there only with Approvals on.
+    public KnowledgeArticleLifecyclePartDisplayDriver(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     public override IDisplayResult Edit(KnowledgeArticleLifecyclePart part, BuildPartEditorContext context)
-        => Initialize<KnowledgeArticleLifecycleViewModel>(GetEditorShapeType(context), model =>
+        => Initialize<KnowledgeArticleLifecycleViewModel>(GetEditorShapeType(context), async model =>
         {
             model.Owner = string.IsNullOrEmpty(part.OwnerId) ? [] : [part.OwnerId];
             model.ReviewDate = part.ReviewDate;
             model.KnownError = part.KnownError;
             model.KnownErrorTicketId = part.KnownErrorTicketId;
             model.State = part.State;
+            model.ChangedSinceRequest = part.State == KnowledgeArticleState.InReview
+                && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
+                && await gateway.HasChangedSinceRequestAsync(part.ContentItem);
         });
 
     public override async Task<IDisplayResult> UpdateAsync(KnowledgeArticleLifecyclePart part, UpdatePartEditorContext context)
@@ -251,6 +276,9 @@ public class KnowledgeArticleLifecycleViewModel
 
     [BindNever]
     public KnowledgeArticleState State { get; set; }
+
+    [BindNever]
+    public bool ChangedSinceRequest { get; set; }
 }
 
 /// <summary>
@@ -301,8 +329,8 @@ public sealed class KnowledgeArticleStateChangedEvent : EventActivity
 }
 
 /// <summary>
-/// Starts when an article is due for review and its owner was reminded. Input: ContentItemId, Title, OwnerId,
-/// ReviewDate (yyyy-MM-dd).
+/// Starts when an article is due for review, with each step of its follow-up, after its owner was told. Input:
+/// ContentItemId, Title, OwnerId, ReviewDate (yyyy-MM-dd).
 /// </summary>
 public sealed class KnowledgeArticleReviewDueEvent : EventActivity
 {
@@ -458,7 +486,7 @@ internal sealed class KnowledgeArticleReviewDueEventSchema : KnowledgeArticleEve
 
     protected override string DisplayText => "Knowledge Article Review Due";
 
-    protected override string Description => "Starts when an article is due for review and its owner was reminded. Input: ContentItemId, Title, OwnerId, ReviewDate.";
+    protected override string Description => "Starts when an article is due for review, with each step of its follow-up, after its owner was told. Needs the Follow-ups feature. Input: ContentItemId, Title, OwnerId, ReviewDate.";
 }
 
 internal sealed class RetireKnowledgeArticleTaskSchema : WorkflowActivitySchemaDefinitionBase

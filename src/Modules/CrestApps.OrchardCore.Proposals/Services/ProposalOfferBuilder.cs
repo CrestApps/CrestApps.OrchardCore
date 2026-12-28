@@ -91,7 +91,8 @@ internal sealed class ProposalOfferBuilder
     private const int PageSize = 200;
 
     /// <summary>
-    /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already.
+    /// Freezes the offer onto an estimate that is being sent. The estimate has its number and dates already. Its optional
+    /// lines are frozen as staff chose them: the client signs one offer, so nobody chooses others afterwards.
     /// </summary>
     /// <returns>What stops it, or nothing.</returns>
     public async Task<IReadOnlyList<string>> FreezeAsync(Estimate estimate, ProposalTerms terms, CancellationToken cancellationToken = default)
@@ -112,12 +113,6 @@ internal sealed class ProposalOfferBuilder
         if (string.IsNullOrEmpty(offer.Signer.Name) || !SignerNames.IsValid(offer.Signer.Name))
         {
             errors.Add(S["Say who signs the proposal: enter the person's full name."]);
-        }
-
-        // What is signed is one offer, so there is nothing left in it to choose.
-        if ((estimate.Lines ?? []).Any(line => line?.EstimateOptions?.Optional == true))
-        {
-            errors.Add(S["A proposal that is signed can't have optional lines. Keep what the client chose and take the rest out."]);
         }
 
         if (estimate.ExpiryDate is { } expiry && expiry < await SiteDates.GetTodayAsync(_siteService, _clock))
@@ -247,8 +242,8 @@ internal sealed class ProposalOfferBuilder
     private EstimateSection FindAgreementSection(Estimate estimate, ProposalTerms terms, List<string> errors)
     {
         var sections = EstimateSections.Of(estimate);
-        var recurring = sections.Where(section => section.Lines.Any(EstimateSections.IsRecurring)).ToList();
-
+        // An optional line that is left out isn't offered: nothing is agreed about it.
+        var recurring = sections.Where(section => section.IncludedLines.Any(EstimateSections.IsRecurring)).ToList();
         if (recurring.Count > 1)
         {
             errors.Add(S["A proposal makes one agreement. Put its recurring lines in one section."]);
@@ -267,7 +262,7 @@ internal sealed class ProposalOfferBuilder
             return null;
         }
 
-        return sections.FirstOrDefault(section => section.Lines.Any(line => line.HasAmount));
+        return sections.FirstOrDefault(section => section.IncludedLines.Any(line => line.HasAmount));
     }
 
     private async Task<Agreement> BuildAgreementAsync(
@@ -315,7 +310,7 @@ internal sealed class ProposalOfferBuilder
             return null;
         }
 
-        var lines = section.Lines.Where(EstimateSections.IsRecurring).ToList();
+        var lines = section.IncludedLines.Where(EstimateSections.IsRecurring).ToList();
         var additions = ProposalAgreements.ToAdditions(lines, agreement.Additions);
 
         for (var i = 0; i < lines.Count; i++)
@@ -391,7 +386,7 @@ internal sealed class ProposalOfferBuilder
         }
 
         // The additions were made of these lines, in this order.
-        var lines = section.Lines.Where(EstimateSections.IsRecurring).ToList();
+        var lines = section.IncludedLines.Where(EstimateSections.IsRecurring).ToList();
 
         for (var i = 0; i < lines.Count; i++)
         {

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
@@ -28,7 +29,7 @@ internal static partial class EmailPushEndpoints
         return builder;
     }
 
-    private static async Task<IResult> HandleGmailAsync(
+    internal static async Task<IResult> HandleGmailAsync(
         HttpContext httpContext,
         ISiteService siteService,
         IEmailSecretProtector secretProtector,
@@ -53,14 +54,14 @@ internal static partial class EmailPushEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var body = await ReadBodyAsync(httpContext);
+        var read = await RequestBodyReader.ReadAsync(httpContext.Request, MaxNotificationBytes, httpContext.RequestAborted);
 
-        if (body is null)
+        if (read.IsTooLarge)
         {
             return TypedResults.BadRequest();
         }
 
-        var addresses = await notifications.ValidateAsync(body, httpContext.RequestAborted);
+        var addresses = await notifications.ValidateAsync(read.Body, httpContext.RequestAborted);
 
         await EmailPushReadDispatch.RequestAsync(shellHost, shellSettings, addresses);
 

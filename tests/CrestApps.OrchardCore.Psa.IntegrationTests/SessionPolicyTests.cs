@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Workforce.ContactCenter;
 using Microsoft.AspNetCore.Authentication;
@@ -143,7 +144,7 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
-    public async Task ThePsaTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns()
+    public async Task TheTestTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync();
@@ -158,7 +159,7 @@ public sealed partial class SessionPolicyTests
             // Wrong passwords counted as the sign-in page counts them. Orchard Core's user store returns the count from
             // before its increment, so Identity locks the account on the failure after MaxFailedAccessAttempts.
             var user = new User { UserName = "locky", Email = "locky@example.com", EmailConfirmed = true };
-            Assert.True((await users.CreateAsync(user, PsaTestHost.AdminPassword)).Succeeded);
+            Assert.True((await users.CreateAsync(user, TestSiteLogin.Password)).Succeeded);
 
             for (var attempt = 0; attempt < 5; attempt++)
             {
@@ -204,7 +205,7 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
-    public async Task ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting()
+    public async Task TheTestTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync();
@@ -215,7 +216,7 @@ public sealed partial class SessionPolicyTests
         var settings = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ISiteService>().GetSettingsAsync<RoleLoginSettings>());
         var finance = await IsTwoFactorRequiredAsync(tenant, "fran");
         var agent = await IsTwoFactorRequiredAsync(tenant, "pat");
-        var administrator = await IsTwoFactorRequiredAsync(tenant, PsaTestHost.AdminUserName);
+        var administrator = await IsTwoFactorRequiredAsync(tenant, TestSiteLogin.UserName);
 
         // Assert: the recipe's roles that see finance, security or every account's data; the site's administrator is
         // left out so a new site can be signed in to with a password.
@@ -255,7 +256,7 @@ public sealed partial class SessionPolicyTests
         Assert.Contains("Login", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    private Task CreateUserAsync(PsaTenant tenant, string userName, string role)
+    private Task CreateUserAsync(TestTenant tenant, string userName, string role)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = new User
@@ -267,12 +268,12 @@ public sealed partial class SessionPolicyTests
                 RoleNames = [role],
             };
 
-            var result = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(user, PsaTestHost.AdminPassword);
+            var result = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(user, TestSiteLogin.Password);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
         });
 
-    private Task<bool> IsTwoFactorRequiredAsync(PsaTenant tenant, string userName)
+    private Task<bool> IsTwoFactorRequiredAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
@@ -280,7 +281,7 @@ public sealed partial class SessionPolicyTests
             return await services.GetRequiredService<ITwoFactorAuthenticationHandlerCoordinator>().IsRequiredAsync(user);
         });
 
-    private Task<string> CreateBoardAsync(PsaTenant tenant)
+    private Task<string> CreateBoardAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var boards = services.GetRequiredService<ICatalogManager<Board>>();
@@ -305,17 +306,17 @@ public sealed partial class SessionPolicyTests
     }
 
     // Signs in as the user with a cookie stamped as the session policy stamps it, and asks for the admin dashboard.
-    private async Task<HttpResponseMessage> GetAdminAsync(PsaTenant tenant, string userName, DateTimeOffset? signedIn, DateTimeOffset? lastSeen, DateTimeOffset? issuedUtc = null)
+    private async Task<HttpResponseMessage> GetAdminAsync(TestTenant tenant, string userName, DateTimeOffset? signedIn, DateTimeOffset? lastSeen, DateTimeOffset? issuedUtc = null)
         => (await SendAsync(tenant, HttpMethod.Get, "/Admin", signedIn, lastSeen, userName, issuedUtc)).Response;
 
     // Sends a request as the site's administrator, or another user, with a cookie stamped as the session policy stamps it.
     private async Task<SessionResponse> SendAsync(
-        PsaTenant tenant,
+        TestTenant tenant,
         HttpMethod method,
         string path,
         DateTimeOffset? signedIn,
         DateTimeOffset? lastSeen,
-        string userName = PsaTestHost.AdminUserName,
+        string userName = TestSiteLogin.UserName,
         DateTimeOffset? issuedUtc = null)
     {
         var settings = _host.GetSettings(tenant.Name);

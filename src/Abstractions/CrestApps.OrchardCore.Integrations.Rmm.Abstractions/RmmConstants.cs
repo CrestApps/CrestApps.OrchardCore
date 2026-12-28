@@ -8,9 +8,6 @@ public static class RmmConstants
     /// <summary>The YesSql collection of RMM records.</summary>
     public const string CollectionName = "Rmm";
 
-    /// <summary>The name of the egress-guarded HTTP client RMM providers call their APIs with.</summary>
-    public const string HttpClientName = "CrestApps.Rmm";
-
     /// <summary>The name of the provider webhook inbox and of its handler.</summary>
     public const string WebhookProviderName = "Rmm";
 

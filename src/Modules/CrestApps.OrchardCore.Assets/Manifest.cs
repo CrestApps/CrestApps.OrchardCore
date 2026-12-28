@@ -50,7 +50,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = AssetsConstants.Features.Software,
     Name = "Software Licenses",
-    Description = "Software licenses with their seats, expiry, account and the assets they are installed on, with a notice once before each expires.",
+    Description = "Software licenses with their seats, expiry, account and the assets they are installed on. With Follow-ups on, the people who manage assets are told before one expires.",
     Category = "Field Service",
     Dependencies =
     [

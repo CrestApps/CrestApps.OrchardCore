@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -17,6 +18,10 @@ using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Psa.Portal;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -31,12 +36,12 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The client portal's v2 sections (WP14-T04) on a real tenant: agreements and balances, projects with milestones and change
+/// The client portal's sections on a real tenant: agreements and balances, projects with milestones and change
 /// orders, and quotes. A portal user of one account can't read, guess or enumerate another account's records through the
 /// pages or the services behind them, and never sees prices, costs or budgets that are internal.
 /// </summary>
 [Collection(PsaCollection.Name)]
-public sealed class PortalSectionsTests
+public sealed partial class PortalSectionsTests
 {
     private const string InternalAdditionPrice = "4321.09";
     private const string InternalChangeOrderAmount = "1234.56";
@@ -138,21 +143,26 @@ public sealed class PortalSectionsTests
         Assert.Equal(HttpStatusCode.Redirect, ownQuote.Status);
         Assert.Contains("/estimates/view/", ownQuote.Location, StringComparison.Ordinal);
 
-        // The account and the portal lead to each other, and the account lists the portal's sections too.
+        // The account and the portal lead to each other, and the account lists the portal's pages too, the
+        // estimates once, under the name Invoicing gives them.
         var accountPage = await GetAsync(tenant, "ann", "account");
         Assert.True(accountPage.Status == HttpStatusCode.OK, $"account answered {accountPage.Status} {accountPage.Location}");
         Assert.Contains("/portal\"", accountPage.Body, StringComparison.Ordinal);
         Assert.Contains("/account/agreements\"", accountPage.Body, StringComparison.Ordinal);
         Assert.Contains("/account/projects\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.Contains("/my-estimates\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Quotes<", accountPage.Body, StringComparison.Ordinal);
         Assert.Contains("/portal/approvals\"", accountPage.Body, StringComparison.Ordinal);
-
-        // Invoicing puts the estimates in the account itself, so the portal's Quotes section doesn't list them again.
-        Assert.Equal(accountPage.Body.Split("/account/agreements\"").Length, accountPage.Body.Split("/my-estimates\"").Length);
 
         var portalPage = await GetAsync(tenant, "ann", "portal");
         Assert.True(portalPage.Status == HttpStatusCode.OK, $"portal answered {portalPage.Status} {portalPage.Location}");
         Assert.Contains("/account\"", portalPage.Body, StringComparison.Ordinal);
+        Assert.Contains("data-section=\"Quotes\"", portalPage.Body, StringComparison.Ordinal);
 
+        // A plain member's portal shows no administrators' section.
+        var camsPortal = await GetAsync(tenant, "cam", "portal");
+        Assert.Contains("data-section=\"Agreements\"", camsPortal.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-section=\"Quotes\"", camsPortal.Body, StringComparison.Ordinal);
         // A plain member's account lists no administrators' section.
         Assert.DoesNotContain("/portal/approvals\"", (await GetAsync(tenant, "cam", "account")).Body, StringComparison.Ordinal);
 
@@ -177,7 +187,125 @@ public sealed class PortalSectionsTests
         Assert.False(again.Succeeded);
     }
 
-    private async Task<Seeded> SeedAsync(PsaTenant tenant, string accountId, string name)
+    [Fact]
+    public async Task PortalApprovals_CountAndListEveryRequestWaitingForTheAdministrator()
+    {
+        // Arrange: Ann administers Contoso with Cam, and Bob administers Fabrikam. Ann's oldest approvals come first: one in
+        // the usual waiting status and one in an open status, which a ticket type may name instead.
+        const int newerForAnn = 105;
+        const int newerForCam = 60;
+        var tenant = await _host.CreateTenantAsync(PsaPortalConstants.Feature);
+
+        await CreateUserAsync(tenant, "ann");
+        await CreateUserAsync(tenant, "bob");
+        await CreateUserAsync(tenant, "cam");
+        var contoso = await CreateAccountAsync(tenant, "Contoso", ("ann", AccountMemberRole.Admin), ("cam", AccountMemberRole.Admin));
+        var fabrikam = await CreateAccountAsync(tenant, "Fabrikam", ("bob", AccountMemberRole.Admin));
+        var ann = await UserIdAsync(tenant, "ann");
+        var bob = await UserIdAsync(tenant, "bob");
+        var cam = await UserIdAsync(tenant, "cam");
+        var openStatusId = await _host.InTenantAsync(tenant, async services =>
+            (await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(TestContext.Current.CancellationToken)).First(status => status.Category == TicketStatusCategory.Open).ItemId);
+
+        var waiting = await CreateWaitingTicketAsync(tenant, contoso, null, [ann]);
+        var waitingInOpen = await CreateWaitingTicketAsync(tenant, contoso, openStatusId, [ann]);
+
+        // Not Ann's to decide: a step before hers is waited for, or it is another account's.
+        await CreateWaitingTicketAsync(tenant, contoso, null, [cam], [ann]);
+        var fabrikams = await CreateWaitingTicketAsync(tenant, fabrikam, null, [bob]);
+
+        // More than a page of newer requests waits for Ann, among others that wait for Cam.
+        await SeedWaitingTicketsAsync(tenant, waiting.Id, "ANN-", ann, newerForAnn);
+        await SeedWaitingTicketsAsync(tenant, waiting.Id, "CAM-", cam, newerForCam);
+
+        // Act
+        var portal = await GetAsync(tenant, "ann", "portal");
+        var approvals = await GetAsync(tenant, "ann", "portal/approvals");
+        var bobs = await GetAsync(tenant, "bob", "portal/approvals");
+
+        // Assert: the count and the list agree, and hold every request that waits for Ann and no other.
+        Assert.Equal(HttpStatusCode.OK, portal.Status);
+        Assert.Equal(HttpStatusCode.OK, approvals.Status);
+        var expected = Enumerable.Range(0, newerForAnn).Select(index => $"ANN-{index:000}").Append(waiting.Number).Append(waitingInOpen.Number);
+        var numbers = ApprovalNumber().Matches(approvals.Body).Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal(expected.Order(StringComparer.Ordinal), numbers.Order(StringComparer.Ordinal));
+        Assert.Contains($"Requests waiting for your approval: {numbers.Count}.", portal.Body, StringComparison.Ordinal);
+        Assert.Equal([fabrikams.Number], ApprovalNumber().Matches(bobs.Body).Select(match => match.Groups[1].Value));
+    }
+
+    [GeneratedRegex("psa-portal-approval\" data-number=\"([^\"]+)\"")]
+    private static partial Regex ApprovalNumber();
+
+    // A request that waits for its first step's approvers, made and held as the service desk does.
+    private async Task<(string Id, string Number)> CreateWaitingTicketAsync(TestTenant tenant, string accountId, string waitingStatusId, params string[][] steps)
+    {
+        var ticketId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken);
+            var result = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest
+            {
+                Subject = "New laptop",
+                Body = "For a new colleague.",
+                DeskId = desks.First(desk => desk.Audience == TicketDeskAudience.Customers).ItemId,
+                Channel = TicketsConstants.Channels.Portal,
+                AccountId = accountId,
+            }, TestContext.Current.CancellationToken);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Ticket.ContentItemId;
+        });
+
+        return await _host.InTenantAsync(tenant, async services =>
+        {
+            var result = await services.GetRequiredService<ITicketService>().StartApprovalAsync(
+                ticketId,
+                [.. steps.Select(approverIds => new TicketApprovalStep { Name = "Customer", ApproverIds = [.. approverIds] })],
+                waitingStatusId,
+                cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return (ticketId, result.Ticket.GetOrCreate<TicketPart>().Number);
+        });
+    }
+
+    // Many newer requests like one already waiting, for one approver, saved straight to the store.
+    private Task SeedWaitingTicketsAsync(TestTenant tenant, string likeTicketId, string prefix, string approverId, int count)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var session = services.GetRequiredService<global::YesSql.ISession>();
+            var ids = services.GetRequiredService<IContentItemIdGenerator>();
+            var like = await services.GetRequiredService<ITicketService>().GetAsync(likeTicketId);
+            var part = like.GetOrCreate<TicketPart>();
+
+            for (var index = 0; index < count; index++)
+            {
+                var ticket = new ContentItem
+                {
+                    ContentType = like.ContentType,
+                    DisplayText = "New laptop",
+                    Latest = true,
+                    Published = true,
+                    CreatedUtc = like.CreatedUtc.Value.AddMinutes(1 + index),
+                    ModifiedUtc = like.CreatedUtc.Value.AddMinutes(1 + index),
+                };
+                ticket.ContentItemId = ids.GenerateUniqueId(ticket);
+                ticket.ContentItemVersionId = ids.GenerateUniqueId(ticket);
+                ticket.Apply(new TicketPart
+                {
+                    Number = $"{prefix}{index:000}",
+                    DeskId = part.DeskId,
+                    StatusId = part.StatusId,
+                    StatusCategory = part.StatusCategory,
+                    PriorityId = part.PriorityId,
+                    PriorityRank = part.PriorityRank,
+                    AccountId = part.AccountId,
+                    Approval = new TicketApproval { State = TicketApprovalState.Pending, Steps = [new TicketApprovalStep { Name = "Customer", ApproverIds = [approverId] }] },
+                });
+                await session.SaveAsync(ticket, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        });
+
+    private async Task<Seeded> SeedAsync(TestTenant tenant, string accountId, string name)
     {
         var seeded = await _host.InTenantAsync(tenant, async services =>
         {
@@ -254,12 +382,12 @@ public sealed class PortalSectionsTests
         return estimate;
     }
 
-    private Task CreateUserAsync(PsaTenant tenant, string userName)
+    private Task CreateUserAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true, IsEnabled = true };
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var result = await users.CreateAsync(user, PsaTestHost.AdminPassword);
+            var result = await users.CreateAsync(user, TestSiteLogin.Password);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
 
@@ -267,10 +395,10 @@ public sealed class PortalSectionsTests
             await users.SetTwoFactorEnabledAsync(user, true);
         });
 
-    private Task<string> UserIdAsync(PsaTenant tenant, string userName)
+    private Task<string> UserIdAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services => ((User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName)).UserId);
 
-    private Task<string> CreateAccountAsync(PsaTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
+    private Task<string> CreateAccountAsync(TestTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
@@ -292,7 +420,7 @@ public sealed class PortalSectionsTests
         });
 
     // Asks for a page signed in as the user (or signed out), without following redirects.
-    private async Task<(HttpStatusCode Status, string Body, string Location)> GetAsync(PsaTenant tenant, string userName, string path)
+    private async Task<(HttpStatusCode Status, string Body, string Location)> GetAsync(TestTenant tenant, string userName, string path)
     {
         var settings = _host.GetSettings(tenant.Name);
         var cookies = userName is null ? [] : await _host.InTenantAsync(tenant, async services =>

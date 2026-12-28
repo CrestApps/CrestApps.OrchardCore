@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Psa.Portal.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -8,12 +9,13 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Psa.Portal.Controllers;
 
 /// <summary>
-/// The client portal: one page of the sections the user may open, and the approvals an account's portal administrator
+/// The client portal: one page of tiles over the account menu's pages, and the approvals an account's portal administrator
 /// decides.
 /// </summary>
 [Authorize]
@@ -22,6 +24,7 @@ public sealed class PsaPortalController : Controller
     private readonly PsaPortalAccess _access;
     private readonly ITicketService _tickets;
     private readonly PsaPortalOptions _options;
+    private readonly INavigationManager _navigationManager;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -31,6 +34,7 @@ public sealed class PsaPortalController : Controller
         PsaPortalAccess access,
         ITicketService tickets,
         IOptions<PsaPortalOptions> options,
+        INavigationManager navigationManager,
         INotifier notifier,
         IHtmlLocalizer<PsaPortalController> htmlLocalizer,
         IStringLocalizer<PsaPortalController> stringLocalizer)
@@ -38,6 +42,7 @@ public sealed class PsaPortalController : Controller
         _access = access;
         _tickets = tickets;
         _options = options.Value;
+        _navigationManager = navigationManager;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -60,9 +65,7 @@ public sealed class PsaPortalController : Controller
         return View(new PsaPortalViewModel
         {
             Viewer = viewer,
-            Sections = [.. _options.Sections.Values
-                .Where(section => !section.AdministratorsOnly || viewer.IsAdministrator)
-                .OrderBy(section => section.Position)],
+            Tiles = _options.CreateTiles(await _navigationManager.BuildMenuAsync(UsersConstants.Account.MenuName, ControllerContext), viewer.IsAdministrator),
             WaitingApprovals = viewer.IsAdministrator ? (await _access.ListApprovalsAsync(viewer, HttpContext.RequestAborted)).Count : 0,
         });
     }
@@ -138,7 +141,7 @@ public class PsaPortalViewModel
 {
     public PsaPortalViewer Viewer { get; set; }
 
-    public IReadOnlyList<PsaPortalSection> Sections { get; set; } = [];
+    public IReadOnlyList<PsaPortalTile> Tiles { get; set; } = [];
 
     public int WaitingApprovals { get; set; }
 }

@@ -77,6 +77,7 @@ internal static class ApiAIChatSessionEndpoint
                 Id = message.ItemId,
                 Role = message.Role.Value,
                 IsGeneratedPrompt = message.IsGeneratedPrompt,
+                IsStopped = message.IsStopped,
                 Title = message.Title,
                 Content = message.Content,
                 References = message.References,

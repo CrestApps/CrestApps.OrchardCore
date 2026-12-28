@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.KnowledgeBase;
 using CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -187,7 +188,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     private static partial Regex AntiforgeryField();
 
     // A submitted expense report under the receipt limit, pending in Approvals, and an Approve link for the approver.
-    private async Task<(string RequestId, string Token)> PendingLinkAsync(PsaTenant tenant, string employeeName, User approver)
+    private async Task<(string RequestId, string Token)> PendingLinkAsync(TestTenant tenant, string employeeName, User approver)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var employee = await UserAsync(tenant, employeeName, "Field Technician");
@@ -215,7 +216,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     }
 
     // A pending request of a kind, asked for as the site does, and an Approve link for the approver.
-    private async Task<(string RequestId, string Token)> PendingKindLinkAsync(PsaTenant tenant, string kind, User approver)
+    private async Task<(string RequestId, string Token)> PendingKindLinkAsync(TestTenant tenant, string kind, User approver)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -253,7 +254,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     private static async Task<string> RequestChangeAsync(IServiceProvider services)
     {
         var users = services.GetRequiredService<UserManager<IUser>>();
-        var admin = (User)await users.FindByNameAsync(PsaTestHost.AdminUserName);
+        var admin = (User)await users.FindByNameAsync(TestSiteLogin.UserName);
         var desk = (await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken)).OrderBy(item => item.Name, StringComparer.Ordinal).First();
         var item = await services.GetRequiredService<IContentManager>().NewAsync(TicketsCmdbConstants.Changes.ContentType);
         var start = DateTime.UtcNow.Date.AddDays(1).AddHours(22);
@@ -340,7 +341,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
         return Assert.IsType<string>(requestId);
     }
 
-    private Task<ApprovalRequest> FindRequestAsync(PsaTenant tenant, string requestId)
+    private Task<ApprovalRequest> FindRequestAsync(TestTenant tenant, string requestId)
         => _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, TestContext.Current.CancellationToken));
 
     private static void AssertSignInAndReturn(HttpResponseMessage response)
@@ -356,7 +357,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
         => $"approvals/decision/{Uri.EscapeDataString(token)}";
 
     // The cookies and the antiforgery field a page gives a browser, to post a form with.
-    private async Task<(List<string> Cookies, Dictionary<string, string> Form)> ReadFormAsync(PsaTenant tenant, string path, List<string> cookies)
+    private async Task<(List<string> Cookies, Dictionary<string, string> Form)> ReadFormAsync(TestTenant tenant, string path, List<string> cookies)
     {
         using var page = await SendPathAsync(tenant, HttpMethod.Get, path, cookies, form: null);
         var field = AntiforgeryField().Match(await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -371,10 +372,10 @@ public sealed partial class ApprovalDecisionLinkPageTests
         return ([.. cookies, .. antiforgery], new Dictionary<string, string> { ["__RequestVerificationToken"] = WebUtility.HtmlDecode(field.Groups["token"].Value) });
     }
 
-    private Task<HttpResponseMessage> SendAsync(PsaTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
+    private Task<HttpResponseMessage> SendAsync(TestTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
         => SendPathAsync(tenant, method, DecisionPath(token), cookies, form);
 
-    private async Task<HttpResponseMessage> SendPathAsync(PsaTenant tenant, HttpMethod method, string path, List<string> cookies, Dictionary<string, string> form)
+    private async Task<HttpResponseMessage> SendPathAsync(TestTenant tenant, HttpMethod method, string path, List<string> cookies, Dictionary<string, string> form)
     {
         var settings = _host.GetSettings(tenant.Name);
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
@@ -400,7 +401,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     }
 
     // The sign-in cookie of a user, made as the site makes it.
-    private Task<List<string>> SignInCookiesAsync(PsaTenant tenant, User user)
+    private Task<List<string>> SignInCookiesAsync(TestTenant tenant, User user)
         => _host.InTenantAsync(tenant, async services =>
         {
             var principal = await PrincipalAsync(services, user);
@@ -414,11 +415,11 @@ public sealed partial class ApprovalDecisionLinkPageTests
             return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role, bool twoFactor = false)
+    private Task<User> UserAsync(TestTenant tenant, string name, string role, bool twoFactor = false)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 

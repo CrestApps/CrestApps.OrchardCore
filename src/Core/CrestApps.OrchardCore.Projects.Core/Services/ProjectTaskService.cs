@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
@@ -379,7 +380,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         var errors = new List<string>();
 
         if (task.PinnedStartUtc is { } pinned
-            && DateOnly.FromDateTime(ProjectCalendarResolver.ToLocal(await _calendars.GetAsync(project, cancellationToken), pinned)) < project.StartDate)
+            && DateOnly.FromDateTime(CalendarTime.ToLocal(pinned, (await _calendars.GetAsync(project, cancellationToken)).TimeZoneId)) < project.StartDate)
         {
             errors.Add(S["The task can't be pinned before the project starts on {0}.", project.StartDate.ToString("d", CultureInfo.CurrentCulture)]);
         }

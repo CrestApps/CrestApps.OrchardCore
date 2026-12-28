@@ -28,7 +28,8 @@ public interface IEstimateConversionTarget
     /// Tells whether a section of an estimate can be turned into the target.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section, with only the lines in the offer in <see cref="EstimateSection.IncludedLines"/>.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <returns>Whether it can.</returns>
     bool CanConvert(Estimate estimate, EstimateSection section);
 
@@ -37,7 +38,8 @@ public interface IEstimateConversionTarget
     /// returns <see langword="null"/>.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
     Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
@@ -55,13 +57,13 @@ public interface IEstimateConversionTarget
 }
 
 /// <summary>
-/// Decides how billable work is grouped into invoices, such as one invoice per agreement. Modules
-/// register theirs with <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
+/// Decides how billable work is grouped into invoices, such as one invoice per project. Modules register theirs with
+/// <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
 /// </summary>
 public interface IInvoiceGroupingPolicy
 {
     /// <summary>
-    /// Gets the policy's name, such as <c>Agreement</c>.
+    /// Gets the policy's name, such as <c>PerProject</c>.
     /// </summary>
     string Name { get; }
 

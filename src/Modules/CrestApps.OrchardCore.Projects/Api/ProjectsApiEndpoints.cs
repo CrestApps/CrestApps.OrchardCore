@@ -444,12 +444,12 @@ internal static class ProjectsApiEndpoints
         }
 
         var list = await tasks.ListAsync(project.ItemId, cancellationToken);
-        var entries = list.Count == 0 || services.GetService<ITimeTrackerService>() is not { } time
+        var entries = services.GetService<ITimeTrackerService>() is not { } time
             ? []
             : await time.ListAsync(new TimeEntryQuery
             {
                 Source = ProjectsConstants.TimeSource,
-                SourceRefs = [.. list.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
+                SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. list.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
             }, cancellationToken);
 
         var byTask = entries.ToLookup(entry => ProjectTime.TaskIdOf(entry.SourceRef), StringComparer.Ordinal);
@@ -483,8 +483,8 @@ internal static class ProjectsApiEndpoints
             Number = project.Number,
             EstimateMinutes = list.Sum(task => task.EstimateMinutes),
             RemainingMinutes = list.Where(task => task.Status is not (ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled)).Sum(task => task.RemainingMinutes),
-            LoggedMinutes = rows.Sum(row => row.LoggedMinutes),
-            ApprovedMinutes = rows.Sum(row => row.ApprovedMinutes),
+            LoggedMinutes = entries.Sum(Minutes),
+            ApprovedMinutes = entries.Where(IsApproved).Sum(Minutes),
             RunningEntries = entries.Count(entry => entry.IsOpen),
             BudgetHours = (project.BudgetLines ?? []).Sum(line => line.Hours),
             Tasks = rows,

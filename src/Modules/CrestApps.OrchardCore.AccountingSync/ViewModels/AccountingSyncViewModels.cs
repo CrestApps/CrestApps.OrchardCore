@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.AccountingSync.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AccountingSync.ViewModels;
 
@@ -15,7 +16,12 @@ public class AccountingSyncSettingsViewModel
 
     public string RefreshTokenSecretName { get; set; }
 
-    public string WebhookSecretName { get; set; }
+    public SecretInputViewModel WebhookKey { get; set; }
+
+    public bool RemoveWebhookKey { get; set; }
+
+    [BindNever]
+    public bool HasWebhookKey { get; set; }
 
     public bool ExportInvoices { get; set; }
 

@@ -122,28 +122,6 @@ public interface IEmailOAuthAppCredentialsSource
 }
 
 /// <summary>
-/// Keeps the refresh tokens of the addresses' OAuth sign-ins.
-/// </summary>
-public interface IEmailOAuthRefreshTokenStore
-{
-    /// <summary>
-    /// Reads a refresh token.
-    /// </summary>
-    /// <param name="secretName">The secret's name.</param>
-    /// <returns>The token, or <see langword="null"/>.</returns>
-    Task<string> GetAsync(string secretName);
-
-    /// <summary>
-    /// Keeps a refresh token.
-    /// </summary>
-    /// <param name="secretName">The secret's name.</param>
-    /// <param name="refreshToken">The token.</param>
-    /// <param name="description">What the secret is, shown in the secrets list.</param>
-    /// <returns>A task.</returns>
-    Task SaveAsync(string secretName, string refreshToken, string description);
-}
-
-/// <summary>
 /// Tells the people who manage an address that its OAuth sign-in stopped working.
 /// </summary>
 public interface IEmailOAuthAlerts

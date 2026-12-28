@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -152,7 +153,7 @@ public sealed class PsaRecipeTests
                     EmailConfirmed = true,
                     RoleNames = [role],
                 };
-                Assert.True((await users.CreateAsync(member, PsaTestHost.AdminPassword)).Succeeded);
+                Assert.True((await users.CreateAsync(member, TestSiteLogin.Password)).Succeeded);
                 var user = await principals.CreateAsync(member);
 
                 foreach (var type in new[] { "Account", "Page" })
