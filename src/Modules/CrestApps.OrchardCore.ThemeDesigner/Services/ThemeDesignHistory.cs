@@ -10,6 +10,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 internal sealed class ThemeDesignHistory : IThemeDesignHistory
 {
     private readonly ThemeDesignAccess _access;
+    private readonly ThemeDesignDraftStore _draftStore;
     private readonly ThemeDesignLiveItems _liveItems;
     private readonly ThemeDesignChecks _checks;
     private readonly ThemeDesignHistoryStore _store;
@@ -18,12 +19,14 @@ internal sealed class ThemeDesignHistory : IThemeDesignHistory
 
     public ThemeDesignHistory(
         ThemeDesignAccess access,
+        ThemeDesignDraftStore draftStore,
         ThemeDesignLiveItems liveItems,
         ThemeDesignChecks checks,
         ThemeDesignHistoryStore store,
         IStringLocalizer<ThemeDesignHistory> stringLocalizer)
     {
         _access = access;
+        _draftStore = draftStore;
         _liveItems = liveItems;
         _checks = checks;
         _store = store;
@@ -115,6 +118,19 @@ internal sealed class ThemeDesignHistory : IThemeDesignHistory
         }
 
         errors.AddRange(_checks.GetBrokenTemplates(items, [target]).Select(_checks.Describe));
+
+        // The designer's draft lies on top of what is live, so its templates may ask for what this takes away, and every
+        // page they preview would fail. A resource the draft has its own copy of stays there.
+        if (errors.Count == 0 && await _draftStore.GetAsync(_access.UserId) is { } draft)
+        {
+            var changes = ThemeDesignSnapshot.From(draft).ToArray();
+
+            if (!changes.Any(change => string.Equals(change.Key, target.Key, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.AddRange(_checks.GetBrokenTemplates(items.With(changes), [target])
+                    .Select(broken => S["Your draft needs what is live now. {0}", _checks.Describe(broken)].Value));
+            }
+        }
 
         if (errors.Count > 0)
         {

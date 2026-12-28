@@ -52,7 +52,8 @@ A draft (`ThemeDesignDraft`) belongs to one user and holds up to 200 changes. Ea
 - A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The names modules, the theme, the live site resources and the draft define are accepted; site resources have no version, so asking for one with a version is refused. Text in `{% comment %}` and `{% raw %}` is ignored. The same check refuses removing or dropping a resource that a template asks for. It applies to every way of saving: by hand, by the AI tools, on publish and on restore.
 - A resource is validated with `SiteResourceValidator` against the published resources and the draft's own, and minified; a resource that can't be minified is refused so the draft never holds broken CSS or JavaScript. Rules another module adds to the site resources catalog apply too, on save, publish and restore.
 - The edit page also runs the catalog's own rules against what is live. Turning a dependency between two live resources around by hand therefore takes two publishes: publish the one that stops depending on the other first.
-- `RevertAsync` drops one change, `DiscardAsync` the whole draft, and `SetPreviewAsync` turns the preview off without losing the draft.
+- The edit page keeps the version it was opened with (`ShapeTemplateDetails.Version`, `SiteResourceDetails.Version`), which changes with what is live and with what the draft has. When someone published a newer version, or the draft changed in another tab or by the AI, saving stops and says so. The page keeps what was typed, and saving again replaces the newer version.
+- `RevertAsync` drops one change, unless another template of the draft would then ask for something nothing defines. A live template that fails already doesn't stop it. `DiscardAsync` drops the whole draft, and `SetPreviewAsync` turns the preview off without losing the draft.
 
 ## Publishing
 
@@ -71,6 +72,7 @@ A draft (`ThemeDesignDraft`) belongs to one user and holds up to 200 changes. Ea
 - **Restore** makes an earlier version live for everyone at once. Restoring a version from when nothing was live removes the item.
 - **Use the theme's own file** (**Remove** for a stylesheet or script) removes the live version at once, so the theme's file is used again.
 - Both go through the same permission and safety checks as a publish, and both are recorded, so they can be undone too. The designer's draft is left as it is.
+- A restore or removal is also refused when the designer's own draft needs what is live now, for example when a drafted template asks for the stylesheet it would take away, because every page they preview would fail. The message names the template. Change or drop it in the draft first. A stylesheet or script the draft has its own copy of can be restored or removed.
 
 ## Preview
 
@@ -93,7 +95,7 @@ The Theme Designer's own admin page always renders without the draft, so a draft
 
 ## AI tools
 
-With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user, through `IThemeDesignDraftService`, and everything they save goes to that user's draft. See the [AI function catalog](../ai/tools.md#theme-design-tools).
+With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user, through `IThemeDesignDraftService`, and everything they save goes to that user's draft. The template tools are offered only to a user who has **Manage templates** or **Manage admin templates** together with **Manage Liquid templates**, the permissions the draft asks for. See the [AI function catalog](../ai/tools.md#theme-design-tools).
 
 The tools are built to keep a model's theme working, not only valid:
 

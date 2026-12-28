@@ -172,6 +172,9 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
             DraftContent = change is { Removed: false } ? change.Content : null,
             DraftDescription = change is { Removed: false } ? change.Description : null,
             DraftStatus = change is null ? null : GetStatus(change.Removed, template is not null),
+            Version = GetVersion(
+                template is null ? null : ThemeDesignSnapshot.From(scope, name, template),
+                change is null ? null : ThemeDesignSnapshot.From(change)),
         };
     }
 
@@ -333,11 +336,23 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
             return null;
         }
 
+        var draft = change is { Removed: false } ? change.Resource?.Clone() : null;
+
+        // The draft's copy is matched by name. The published one may have another id by now, when it was removed and added
+        // again, and with the old id the draft's copy would count as another resource with the same name.
+        if (draft is not null && published is not null)
+        {
+            draft.ItemId = published.ItemId;
+        }
+
         return new SiteResourceDetails
         {
             Published = published?.Clone(),
-            Draft = change is { Removed: false } ? change.Resource?.Clone() : null,
+            Draft = draft,
             DraftStatus = change is null ? null : GetStatus(change.Removed, published is not null),
+            Version = GetVersion(
+                published is null ? null : ThemeDesignSnapshot.From(published),
+                change is null ? null : ThemeDesignSnapshot.From(change)),
         };
     }
 
@@ -373,11 +388,13 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
         var draft = await LoadOrCreateDraftAsync();
 
         // Names are unique, and dependencies never loop, across the resources the draft adds or changes and the published
-        // ones it leaves alone. The draft's copy of a resource comes first, so its dependencies are the ones followed.
+        // ones it leaves alone. The draft's copy of a resource comes first, so its dependencies are the ones followed. This
+        // resource is matched by name, since the draft's copy of it may have the id of a published one that is gone.
         var others = draft.Resources
             .Where(change => !change.Removed && change.Resource is not null)
             .Select(change => change.Resource)
-            .Concat(published.Records.Values.Where(other => draft.FindResource(other.Name) is not { Removed: true }));
+            .Concat(published.Records.Values.Where(other => draft.FindResource(other.Name) is not { Removed: true }))
+            .Where(other => !string.Equals(other.Name, candidate.Name, StringComparison.OrdinalIgnoreCase));
 
         var errors = _resourceValidator.Validate(candidate, others)
             .Select(error => error.ErrorMessage)
@@ -495,7 +512,14 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
         var live = await _liveItems.GetAsync();
 
         // Without this change the draft's other templates may ask for something nothing defines, and its preview would fail.
-        if (await FindBrokenTemplatesAsync(live, live.Get(kind, name)) is { Count: > 0 } broken)
+        // A live template that fails already, with or without the draft, is no reason to keep the change.
+        var failing = _checks.GetBrokenTemplates(live);
+        var broken = _checks.GetBrokenTemplates(live.With(ThemeDesignSnapshot.From(draft)), [live.Get(kind, name)])
+            .Where(entry => !failing.Any(entry.IsSameAs))
+            .Select(_checks.Describe)
+            .ToArray();
+
+        if (broken.Length > 0)
         {
             return ThemeDesignResult.Failed(broken);
         }
@@ -548,6 +572,9 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
 
     private static ThemeDesignChangeStatus GetStatus(bool removed, bool published)
         => removed ? ThemeDesignChangeStatus.Removed : published ? ThemeDesignChangeStatus.Changed : ThemeDesignChangeStatus.Added;
+
+    private static string GetVersion(ThemeDesignSnapshot published, ThemeDesignSnapshot change)
+        => $"{published?.Fingerprint}|{change?.Fingerprint}";
 
     private static SiteResource FindPublishedResource(DictionaryDocument<SiteResource> document, string name)
         => string.IsNullOrEmpty(name)
@@ -606,7 +633,7 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
         var draft = await GetDraftAsync();
         var current = draft is null
             ? live
-            : live.With([.. draft.Templates.Select(ThemeDesignSnapshot.From), .. draft.Resources.Select(ThemeDesignSnapshot.From)]);
+            : live.With(ThemeDesignSnapshot.From(draft));
 
         return _checks.GetBrokenTemplates(current, [change])
             .Select(_checks.Describe)

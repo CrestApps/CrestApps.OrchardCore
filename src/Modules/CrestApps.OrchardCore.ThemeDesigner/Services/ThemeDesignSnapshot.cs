@@ -72,6 +72,12 @@ internal sealed class ThemeDesignSnapshot
             ? Nothing(ThemeDesignChangeKind.SiteResource, change.Name)
             : new(ThemeDesignChangeKind.SiteResource, change.Name) { Resource = change.Resource };
 
+    /// <summary>
+    /// Gets every change of a draft.
+    /// </summary>
+    public static IEnumerable<ThemeDesignSnapshot> From(ThemeDesignDraft draft)
+        => [.. draft.Templates.Select(From), .. draft.Resources.Select(From)];
+
     public static ThemeDesignSnapshot From(ThemeDesignVersion version)
         => version.Removed
             ? Nothing(version.Kind, version.Name)

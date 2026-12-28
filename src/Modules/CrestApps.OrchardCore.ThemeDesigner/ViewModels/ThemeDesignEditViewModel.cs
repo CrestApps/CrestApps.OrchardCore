@@ -17,5 +17,10 @@ public class ThemeDesignEditViewModel
 
     public bool IsNew { get; set; }
 
+    /// <summary>
+    /// Gets or sets what was published and in the draft when the page was opened, to notice a newer version on save.
+    /// </summary>
+    public string Version { get; set; }
+
     public IShape Editor { get; set; }
 }

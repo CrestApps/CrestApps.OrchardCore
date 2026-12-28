@@ -45,6 +45,8 @@ The labels on a row say what is going on:
 
 A template that would break the site is not saved. The message says what is wrong, for example that it asks for a stylesheet that doesn't exist. Add the stylesheet first, then save the template.
 
+If someone publishes a newer version while you have the form open, saving stops and says so. What you typed is still there. Open the item in another tab to see the newer version, then save again to replace it with yours, or cancel.
+
 ## Publish
 
 1. Click **Publish** on a row to publish that change alone, or **Publish draft** to publish everything.

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Security.Permissions;
+using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
@@ -111,6 +113,26 @@ public abstract class ThemeDesignTool : AIFunction
         => scope == ThemeDesignScope.Admin
             ? CrestApps.OrchardCore.ThemeDesigner.ThemeDesignerPermissions.ManageAdminTemplates
             : CrestApps.OrchardCore.ThemeDesigner.ThemeDesignerPermissions.ManageTemplates;
+
+    /// <summary>
+    /// Gets whether <paramref name="user"/> may change the templates of a side of the site. A template is Liquid, which has
+    /// a permission of its own; the theme draft and Orchard Core's own pages ask for both.
+    /// </summary>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="scope">The side of the site.</param>
+    internal static async Task<bool> CanManageTemplatesAsync(IAuthorizationService authorizationService, ClaimsPrincipal user, ThemeDesignScope scope)
+        => await authorizationService.AuthorizeAsync(user, GetTemplatesPermission(scope)) &&
+            await authorizationService.AuthorizeAsync(user, LiquidPermissions.ManageLiquidTemplates);
+
+    /// <summary>
+    /// Gets whether the caller of the tool may change the templates of a side of the site.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="scope">The side of the site.</param>
+    protected static async Task<bool> CanManageTemplatesAsync(IServiceProvider services, ThemeDesignScope scope)
+        => AIToolCallerPrincipal.Get(services) is { } user &&
+            await CanManageTemplatesAsync(services.GetRequiredService<IAuthorizationService>(), user, scope);
 
     /// <summary>
     /// Gets the draft service.

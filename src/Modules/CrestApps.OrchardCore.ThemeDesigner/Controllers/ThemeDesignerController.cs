@@ -195,24 +195,26 @@ public sealed class ThemeDesignerController : Controller
 
         if (kind == ThemeDesignChangeKind.SiteResource)
         {
-            var resource = await GetResourceToEditAsync(name);
+            var (resource, resourceVersion) = await GetResourceToEditAsync(name);
 
             return resource is null ? NotFound() : View(new ThemeDesignEditViewModel
             {
                 Type = GetType(resource),
                 Kind = kind,
                 Name = resource.Name,
+                Version = resourceVersion,
                 Editor = await _resourceDisplayManager.BuildEditorAsync(resource, _updateModelAccessor.ModelUpdater, isNew: false),
             });
         }
 
-        var template = await GetTemplateToEditAsync(kind, name);
+        var (template, templateVersion) = await GetTemplateToEditAsync(kind, name);
 
         return template is null ? NotFound() : View(new ThemeDesignEditViewModel
         {
             Type = GetType(kind),
             Kind = kind,
             Name = template.Name,
+            Version = templateVersion,
             Editor = await _templateDisplayManager.BuildEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: false),
         });
     }
@@ -220,7 +222,7 @@ public sealed class ThemeDesignerController : Controller
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("theme-designer/edit", "ThemeDesignerEdit")]
-    public async Task<IActionResult> EditPost([FromQuery] ThemeDesignChangeKind kind, [FromQuery] string name, [FromForm(Name = "submit")] string submit)
+    public async Task<IActionResult> EditPost([FromQuery] ThemeDesignChangeKind kind, [FromQuery] string name, [FromForm] string version, [FromForm(Name = "submit")] string submit)
     {
         if (!await _overview.CanDesignAsync())
         {
@@ -231,7 +233,7 @@ public sealed class ThemeDesignerController : Controller
 
         if (kind == ThemeDesignChangeKind.SiteResource)
         {
-            var resource = await GetResourceToEditAsync(name);
+            var (resource, resourceVersion) = await GetResourceToEditAsync(name);
 
             if (resource is null)
             {
@@ -239,6 +241,7 @@ public sealed class ThemeDesignerController : Controller
             }
 
             viewModel.Name = resource.Name;
+            CheckVersion(viewModel, version, resourceVersion);
             viewModel.Editor = await _resourceDisplayManager.UpdateEditorAsync(resource, _updateModelAccessor.ModelUpdater, isNew: false);
             viewModel.Type = GetType(resource);
             await CatalogEntryValidation.ValidateAsync(_resourceManager, resource, _updateModelAccessor.ModelUpdater, nameof(SiteResource), HttpContext.RequestAborted);
@@ -251,7 +254,7 @@ public sealed class ThemeDesignerController : Controller
             return await SaveResourceAsync(viewModel, resource, submit);
         }
 
-        var template = await GetTemplateToEditAsync(kind, name);
+        var (template, templateVersion) = await GetTemplateToEditAsync(kind, name);
 
         if (template is null)
         {
@@ -259,6 +262,7 @@ public sealed class ThemeDesignerController : Controller
         }
 
         viewModel.Name = template.Name;
+        CheckVersion(viewModel, version, templateVersion);
         viewModel.Type = GetType(kind);
         viewModel.Editor = await _templateDisplayManager.UpdateEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: false);
 
@@ -574,6 +578,18 @@ public sealed class ThemeDesignerController : Controller
             : RedirectToAction(nameof(Index));
     }
 
+    // Someone else may have published the item, or the AI changed it in the draft, while the page was open. The page shows
+    // what was typed again with the current version, so saving a second time is a choice.
+    private void CheckVersion(ThemeDesignEditViewModel viewModel, string opened, string current)
+    {
+        viewModel.Version = current;
+
+        if (!string.Equals(opened, current, StringComparison.Ordinal))
+        {
+            ModelState.AddModelError(string.Empty, S["'{0}' was changed on the site or in your draft after you opened this page. Open it in another tab to see the newer version. To replace that version with what you have here, save again.", viewModel.Name]);
+        }
+    }
+
     private void AddErrors(ThemeDesignResult result)
     {
         foreach (var error in result.Errors)
@@ -583,20 +599,27 @@ public sealed class ThemeDesignerController : Controller
     }
 
     // The draft's version when there is one. A template the draft removes starts from the live one again.
-    private async Task<ThemeTemplateEditViewModel> GetTemplateToEditAsync(ThemeDesignChangeKind kind, string name)
+    private async Task<(ThemeTemplateEditViewModel Template, string Version)> GetTemplateToEditAsync(ThemeDesignChangeKind kind, string name)
     {
         var details = await _draftService.GetTemplateAsync(GetScope(kind), name);
 
-        return details is null ? null : new ThemeTemplateEditViewModel
+        if (details is null)
+        {
+            return default;
+        }
+
+        var template = new ThemeTemplateEditViewModel
         {
             Kind = kind,
             Name = details.Name,
             Description = details.DraftContent is null ? details.PublishedDescription : details.DraftDescription,
             Content = details.DraftContent ?? details.PublishedContent,
         };
+
+        return (template, details.Version);
     }
 
-    private async Task<SiteResource> GetResourceToEditAsync(string name)
+    private async Task<(SiteResource Resource, string Version)> GetResourceToEditAsync(string name)
     {
         var details = await _draftService.GetResourceAsync(name);
         var resource = details?.Draft ?? details?.Published;
@@ -604,7 +627,7 @@ public sealed class ThemeDesignerController : Controller
         // The editor shows the address of a resource with a version, and the draft's copy isn't served there.
         resource?.Version = null;
 
-        return resource;
+        return (resource, details?.Version);
     }
 
     private async Task<bool> IsInDraftAsync(ThemeDesignChangeKind kind, string name)

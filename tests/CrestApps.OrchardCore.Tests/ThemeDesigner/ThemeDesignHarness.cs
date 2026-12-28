@@ -205,7 +205,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         HistoryStore = new ThemeDesignHistoryStore(Session, access, clock);
         Drafts = new ThemeDesignDraftService(access, draftStore, live, checks, Templates, AdminTemplates, Resources, validator, siteResourceService, clock, Localizer<ThemeDesignDraftService>());
         Publisher = new ThemeDesignPublisher(access, draftStore, live, checks, HistoryStore, clock, Localizer<ThemeDesignPublisher>());
-        History = new ThemeDesignHistory(access, live, checks, HistoryStore, Localizer<ThemeDesignHistory>());
+        History = new ThemeDesignHistory(access, draftStore, live, checks, HistoryStore, Localizer<ThemeDesignHistory>());
         Overview = new ThemeDesignOverview(access, draftStore, live, explorer.Object);
     }
 

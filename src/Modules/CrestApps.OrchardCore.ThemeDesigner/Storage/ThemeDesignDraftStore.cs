@@ -13,6 +13,10 @@ public sealed class ThemeDesignDraftStore
     private readonly IDocumentManager<ThemeDesignDraftsDocument> _documentManager;
     private readonly ITagCache _tagCache;
 
+    // The shared cache gets a change once the request's changes are committed. Until then a later step of the same
+    // request, such as an AI tool that saves a template after the stylesheet it asks for, reads what was saved here.
+    private readonly Dictionary<string, ThemeDesignDraft> _saved = new(StringComparer.Ordinal);
+
     public ThemeDesignDraftStore(
         IDocumentManager<ThemeDesignDraftsDocument> documentManager,
         ITagCache tagCache)
@@ -29,7 +33,7 @@ public sealed class ThemeDesignDraftStore
         => "theme-design-draft:" + userId;
 
     /// <summary>
-    /// Gets a designer's draft from the shared cache, to read only, or <see langword="null"/> when they have none.
+    /// Gets a designer's draft, as this request saved it or from the shared cache, to read only, or <see langword="null"/> when they have none.
     /// </summary>
     /// <param name="userId">The designer's user id.</param>
     public async Task<ThemeDesignDraft> GetAsync(string userId)
@@ -37,6 +41,11 @@ public sealed class ThemeDesignDraftStore
         if (string.IsNullOrEmpty(userId))
         {
             return null;
+        }
+
+        if (_saved.TryGetValue(userId, out var saved))
+        {
+            return saved;
         }
 
         var document = await _documentManager.GetOrCreateImmutableAsync();
@@ -81,6 +90,7 @@ public sealed class ThemeDesignDraftStore
         }
 
         await _documentManager.UpdateAsync(document);
+        _saved[draft.UserId] = draft.ChangeCount == 0 ? null : draft;
         await _tagCache.RemoveTagAsync(GetCacheTag(draft.UserId));
     }
 
@@ -99,6 +109,7 @@ public sealed class ThemeDesignDraftStore
             await _documentManager.UpdateAsync(document);
         }
 
+        _saved[userId] = null;
         await _tagCache.RemoveTagAsync(GetCacheTag(userId));
     }
 }

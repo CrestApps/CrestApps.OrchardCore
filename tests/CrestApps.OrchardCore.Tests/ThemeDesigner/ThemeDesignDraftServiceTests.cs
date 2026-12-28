@@ -362,6 +362,81 @@ public sealed class ThemeDesignDraftServiceTests : IAsyncLifetime
         Assert.False(result.Succeeded);
     }
 
+    [Fact]
+    public async Task RevertAsync_WhenTheLiveTemplateFailsAlready_DropsTheChange()
+    {
+        // Arrange: the live menu asks for a stylesheet that is gone, and the draft's version doesn't.
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"gone\" %}");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        // Act
+        var result = await _harness.Drafts.RevertAsync(ThemeDesignChangeKind.SiteTemplate, "Menu");
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Null(await _harness.Drafts.GetDraftAsync());
+    }
+
+    [Fact]
+    public async Task RevertAsync_ATemplateWhoseLiveVersionAsksForWhatTheDraftRemoves_IsRefused()
+    {
+        // Arrange
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "a{}" });
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"brand\" %}");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.Drafts.RemoveResourceAsync("brand");
+
+        // Act
+        var result = await _harness.Drafts.RevertAsync(ThemeDesignChangeKind.SiteTemplate, "Menu");
+
+        // Assert
+        Assert.Single(result.Errors);
+    }
+
+    [Fact]
+    public async Task SaveResourceAsync_AfterThePublishedOneWasRemovedAndAddedAgain_SavesTheDraftsCopy()
+    {
+        // Arrange: the draft's copy has the id of the stylesheet that is gone.
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "a{}" });
+        await _harness.SaveStylesheetAsync("brand", "a { color: red; }");
+        var document = await _harness.Resources.GetOrCreateMutableAsync(null);
+        document.Records.Clear();
+        await _harness.Resources.UpdateAsync(document);
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "b{}" });
+
+        // Act
+        var opened = await _harness.Drafts.GetResourceAsync("brand");
+        opened.Draft.Content = "a { color: blue; }";
+        var result = await _harness.Drafts.SaveResourceAsync(opened.Draft);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(_harness.GetLiveResource("brand").ItemId, opened.Draft.ItemId);
+        Assert.Equal("a { color: blue; }", (await _harness.Drafts.GetResourceAsync("brand")).Draft.Content);
+    }
+
+    [Fact]
+    public async Task GetTemplateAsync_TheVersion_ChangesWithWhatIsLiveAndWithTheDraft()
+    {
+        // Arrange
+        await _harness.SetLiveTemplateAsync("Menu", "one");
+
+        // Act
+        var opened = await GetMenuVersionAsync();
+        var unchanged = await GetMenuVersionAsync();
+        await _harness.SetLiveTemplateAsync("Menu", "two");
+        var published = await GetMenuVersionAsync();
+        await _harness.SaveTemplateAsync("Menu", "three");
+        var drafted = await GetMenuVersionAsync();
+
+        // Assert
+        Assert.Equal(opened, unchanged);
+        Assert.Equal(3, new[] { opened, published, drafted }.Distinct(StringComparer.Ordinal).Count());
+
+        async Task<string> GetMenuVersionAsync()
+            => (await _harness.Drafts.GetTemplateAsync(ThemeDesignScope.Site, "Menu")).Version;
+    }
+
     private Task PublishTemplateAsync(string name, string content)
         => _harness.SetLiveTemplateAsync(name, content);
 

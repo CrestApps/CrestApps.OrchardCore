@@ -58,8 +58,8 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
         {
             themes,
             adminTemplatesEnabled = shellDescriptor.Features.Any(feature => feature.Id == OrchardCoreFeatureIds.AdminTemplates),
-            canManageSiteTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Site)),
-            canManageAdminTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Admin)),
+            canManageSiteTemplates = await CanManageTemplatesAsync(services, ThemeDesignScope.Site),
+            canManageAdminTemplates = await CanManageTemplatesAsync(services, ThemeDesignScope.Admin),
             canManageSiteResources = await CanAsync(services, SiteResourcesPermissions.ManageSiteResources),
             draft = draft is null ? null : new
             {

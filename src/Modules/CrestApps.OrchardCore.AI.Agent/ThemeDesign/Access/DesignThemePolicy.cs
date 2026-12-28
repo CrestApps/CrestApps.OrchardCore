@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Security.Permissions;
 
@@ -29,8 +30,8 @@ internal sealed class DesignThemePolicy : AIToolPermissionPolicy
     /// <inheritdoc/>
     public override async Task<bool> CanOfferAsync(ClaimsPrincipal user)
     {
-        return await AuthorizationService.AuthorizeAsync(user, Permission) ||
-            await AuthorizationService.AuthorizeAsync(user, ThemeDesignerPermissions.ManageAdminTemplates) ||
+        return await ThemeDesignTool.CanManageTemplatesAsync(AuthorizationService, user, ThemeDesignScope.Site) ||
+            await ThemeDesignTool.CanManageTemplatesAsync(AuthorizationService, user, ThemeDesignScope.Admin) ||
             await AuthorizationService.AuthorizeAsync(user, SiteResourcesPermissions.ManageSiteResources);
     }
 

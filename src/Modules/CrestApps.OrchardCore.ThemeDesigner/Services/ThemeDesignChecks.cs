@@ -121,6 +121,12 @@ internal sealed partial class ThemeDesignChecks
         => before.GetTemplatesBrokenBy(changes, _resourceManager, _access.IsAdminTemplatesEnabled);
 
     /// <summary>
+    /// Gets the templates that fail already because they ask for something nothing defines.
+    /// </summary>
+    public IReadOnlyList<ThemeDesignBrokenTemplate> GetBrokenTemplates(ThemeDesignItemSet items)
+        => items.GetBrokenTemplates(_resourceManager, _access.IsAdminTemplatesEnabled);
+
+    /// <summary>
     /// Gets whether something defines the name of a tag among <paramref name="items"/>, a module or a theme.
     /// </summary>
     public bool IsDefined(ThemeResourceTag tag, ThemeDesignItemSet items)

@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Theming;
 /// <summary>
 /// The appearance customizations end to end: a designer adds a stylesheet and a template by hand, is stopped from saving
 /// a template that would break the site, publishes the template with the stylesheet it needs, is warned before
-/// overwriting a newer edit, and goes back to an earlier version and to the theme's own file.
+/// overwriting a newer edit, whether on publish or on save, and goes back to an earlier version and to the theme's own
+/// file, unless their draft would break without what is live.
 /// </summary>
 public sealed class AppearanceCustomizationsJourneyTests
 {
@@ -44,16 +45,7 @@ public sealed class AppearanceCustomizationsJourneyTests
     {
         // Arrange
         var viewport = Viewport.Named(viewportName);
-
-        if (_site.SkipReason is not null || _site.Host is null)
-        {
-            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
-        }
-
-        var tenant = await _site.Host.CreateTenantAsync(
-            OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner, OrchardCoreFeatureIds.AdminTemplates]);
-        await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+        var tenant = await CreateTenantAsync();
 
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await using var visitor = await _site.OpenAsync(tenant.BaseAddress, viewport);
@@ -154,6 +146,112 @@ public sealed class AppearanceCustomizationsJourneyTests
         Assert.Empty(visitor.Problems);
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Designer_IsStoppedFromReplacingANewerVersionAndFromTakingAwayWhatTheirDraftNeeds(string viewportName)
+    {
+        // Arrange: a stylesheet that is live, and a template in the draft that asks for it.
+        var tenant = await CreateTenantAsync();
+
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
+        await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+        await admin.GotoAsync("Admin/theme-designer");
+        await AddAsync(admin, "Stylesheet");
+        await admin.Page.Locator("input[name$='Name']").First.FillAsync("site-colors");
+        await TypeAsync(admin, ".designed { color: rgb(1, 2, 3); }");
+        await SaveAsync(admin);
+        await ActAsync(admin, "site-colors", "Publish");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await AddAsync(admin, "Front-end template");
+        await admin.Page.Locator("#Name").FillAsync(TemplateName);
+        await TypeAsync(admin, Design("First design"));
+        await SaveAsync(admin);
+
+        // Act: the template is open in two tabs, and the other one saves first.
+        await ActAsync(admin, TemplateName, "Edit");
+        var otherTab = await admin.Context.NewPageAsync();
+        await otherTab.GotoAsync(admin.Page.Url);
+        await TypeAsync(otherTab, Design("Saved in the other tab"));
+        await SaveAsync(otherTab);
+        await Expect(otherTab.Locator(".action-bar-bottom")).ToHaveCountAsync(0);
+        await TypeAsync(admin, Design("Typed here"));
+        await SaveAsync(admin);
+
+        // Assert: the page says so, keeps what was typed and saves nothing.
+        await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync($"'{TemplateName}' was changed on the site or in your draft after you opened this page.");
+        await Expect(admin.Page.Locator("textarea[name$='Content']")).ToHaveValueAsync(Design("Typed here"));
+        await CheckAsync(admin, "appearance-stale-edit", _codeEditor);
+        await otherTab.GotoAsync(tenant.BaseAddress.ToString());
+        await Expect(otherTab.Locator("h1.designed")).ToHaveTextAsync("Saved in the other tab");
+
+        // Act: saving again is a choice.
+        await SaveAsync(admin);
+        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Not live");
+        await otherTab.ReloadAsync();
+        await Expect(otherTab.Locator("h1.designed")).ToHaveTextAsync("Typed here");
+        await otherTab.CloseAsync();
+
+        // Act: the published site is one click away while previewing.
+        await admin.GotoAsync("");
+        await admin.ScreenshotAsync("appearance-preview");
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Stop preview" }).ClickAsync();
+        await Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+
+        // Act: nothing live asks for the stylesheet, but the draft does, so it can be neither removed nor restored to
+        // when there was none.
+        await admin.GotoAsync("Admin/theme-designer");
+        await ActAsync(admin, "site-colors", "History");
+        await RemoveLiveAsync(admin);
+        await ExpectDraftNeedsItAsync(admin);
+        await CheckAsync(admin, "appearance-remove-refused");
+        await CloseMessagesAsync(admin);
+        await admin.Page.Locator(".item").Last.GetByRole(AriaRole.Link, new() { Name = "View" }).ClickAsync();
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await ConfirmAsync(admin);
+        await ExpectDraftNeedsItAsync(admin);
+        await CheckAsync(admin, "appearance-restore-refused");
+
+        // Act: without the change in the draft, it can.
+        await admin.GotoAsync("Admin/theme-designer");
+        await ActAsync(admin, TemplateName, "Drop from draft");
+        await ConfirmAsync(admin);
+        await ActAsync(admin, "site-colors", "History");
+        await RemoveLiveAsync(admin);
+
+        // Assert
+        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Removed");
+
+        static string Design(string title) => $"{{% style name: \"site-colors\" %}}<h1 class=\"designed\">{title}</h1>";
+
+        static async Task RemoveLiveAsync(SitePage admin)
+        {
+            await CloseMessagesAsync(admin);
+            await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Remove", Exact = true }).ClickAsync();
+            await ConfirmAsync(admin);
+        }
+
+        static async Task ExpectDraftNeedsItAsync(SitePage admin)
+        {
+            await Expect(admin.Page.Locator(".oc-notify-toast-container .toast.show")).ToContainTextAsync($"Your draft needs what is live now. The template '{TemplateName}' asks for the stylesheet 'site-colors'");
+            await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(2);
+        }
+    }
+
+    private async Task<TestTenant> CreateTenantAsync()
+    {
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync(
+            OrchardTestHost.BlankRecipe,
+            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner, OrchardCoreFeatureIds.AdminTemplates]);
+        await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+
+        return tenant;
+    }
+
     // A notification covers the buttons at the top of the page until it is closed.
     private static async Task CloseMessagesAsync(SitePage admin)
     {
@@ -194,14 +292,23 @@ public sealed class AppearanceCustomizationsJourneyTests
     }
 
     // The code editors are Monaco, which keeps a hidden text area up to date.
-    private static async Task TypeAsync(SitePage admin, string text)
+    private static Task TypeAsync(SitePage admin, string text)
+        => TypeAsync(admin.Page, text);
+
+    private static async Task TypeAsync(IPage page, string text)
     {
-        await Expect(admin.Page.Locator(".monaco-editor").First).ToBeVisibleAsync();
-        await admin.Page.EvaluateAsync("text => window.__orchardCoreMonacoReady.then(monaco => monaco.editor.getEditors()[0].setValue(text))", text);
+        await Expect(page.Locator(".monaco-editor").First).ToBeVisibleAsync();
+        await page.EvaluateAsync("text => window.__orchardCoreMonacoReady.then(monaco => monaco.editor.getEditors()[0].setValue(text))", text);
     }
 
     private static Task SaveAsync(SitePage admin)
-        => ClickAsync(admin, ".action-bar-bottom button[value='Save']");
+        => SaveAsync(admin.Page);
+
+    private static async Task SaveAsync(IPage page)
+    {
+        await page.Locator(".action-bar-bottom button[value='Save']").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
 
     private static async Task ClickAsync(SitePage admin, string selector)
     {

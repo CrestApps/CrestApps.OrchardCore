@@ -123,6 +123,24 @@ public sealed class ThemeDesignHistoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemoveAsync_AStylesheetTheDesignersDraftAsksFor_IsRefusedUnlessTheDraftHasItsOwn()
+    {
+        // Arrange: nothing live asks for the stylesheet, but every page the designer previews would fail without it.
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "a{}" });
+        await _harness.SaveTemplateAsync("Menu", "{% style name: \"brand\" %}");
+
+        // Act
+        var refused = await _harness.History.RemoveAsync(ThemeDesignChangeKind.SiteResource, "brand");
+        await _harness.SaveStylesheetAsync("brand");
+        var accepted = await _harness.History.RemoveAsync(ThemeDesignChangeKind.SiteResource, "brand");
+
+        // Assert
+        Assert.StartsWith("Your draft needs what is live now. The template 'Menu' asks for the stylesheet 'brand'", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Empty(accepted.Errors);
+        Assert.Null(_harness.GetLiveResource("brand"));
+    }
+
+    [Fact]
     public async Task RestoreAsync_ASiteResource_BringsItsSettingsBack()
     {
         // Arrange

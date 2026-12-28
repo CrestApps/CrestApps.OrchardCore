@@ -23,6 +23,7 @@
 </p>
 
 <form method="post" enctype="multipart/form-data" class="no-multisubmit">
+    <input type="hidden" name="version" value="@Model.Version" />
     @Html.ValidationSummary()
     @await DisplayAsync(Model.Editor)
 
