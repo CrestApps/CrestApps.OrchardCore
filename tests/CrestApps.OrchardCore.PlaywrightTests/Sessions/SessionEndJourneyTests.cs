@@ -274,8 +274,9 @@ public sealed class SessionEndJourneyTests
             var created = await services.GetRequiredService<WorkOrderService>().CreateAsync(new WorkOrder { Summary = "The boiler bangs", TypeId = type.ItemId }, "tester", cancellationToken);
             Assert.True(created.Succeeded, string.Join(" ", created.Errors));
 
-            var visit = (await services.GetRequiredService<IDispatchService>().ListForWorkOrderAsync(created.WorkOrder.ItemId, cancellationToken)).FirstOrDefault()
-                ?? (await services.GetRequiredService<IDispatchService>().CreateAsync(created.WorkOrder, "tester", cancellationToken)).Visit;
+            var dispatch = services.GetRequiredService<IDispatchService>();
+            var visits = await dispatch.ListForWorkOrderAsync(created.WorkOrder.ItemId, cancellationToken);
+            var visit = visits.Count > 0 ? visits[0] : (await dispatch.CreateAsync(created.WorkOrder, "tester", cancellationToken)).Visit;
             var now = services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow;
             visit.WorkerIds = [member.ItemId];
             visit.LeadWorkerId = member.ItemId;
