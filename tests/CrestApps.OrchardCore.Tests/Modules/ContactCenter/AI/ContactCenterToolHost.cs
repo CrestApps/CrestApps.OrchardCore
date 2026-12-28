@@ -50,6 +50,7 @@ internal sealed class ContactCenterToolHost
 
     private readonly List<string> _unoverseen = [];
     private readonly List<string> _missingPermissions = [];
+    private readonly HashSet<string> _withoutPhone = new(StringComparer.Ordinal);
 
     public ContactCenterToolHost(ClaimsPrincipal caller = null)
     {
@@ -90,6 +91,16 @@ internal sealed class ContactCenterToolHost
     public ContactCenterToolHost DoesNotOversee(string queueId)
     {
         _unoverseen.Add(queueId);
+
+        return this;
+    }
+
+    /// <summary>
+    /// Says the voice provider reports no phone open for an agent.
+    /// </summary>
+    public ContactCenterToolHost HasNoPhoneOpen(AgentProfile agent)
+    {
+        _withoutPhone.Add(agent.UserId);
 
         return this;
     }
@@ -239,6 +250,11 @@ internal sealed class ContactCenterToolHost
                 .Where(agent => agent.PresenceStatus == AgentPresenceStatus.Available && AgentEntitlementUtilities.HasQueueEntitlement(agent, queueId))
                 .ToArray());
 
+        var phones = new Mock<IAgentPhoneStatusService>();
+        phones
+            .Setup(service => service.HasOpenPhoneAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) => _withoutPhone.Contains(userId) ? false : null);
+
         var options = Options.Create(new AgentAvailabilityOptions());
         var reader = new CcAgentAvailabilityReader(
             sessionManager.Object,
@@ -247,14 +263,14 @@ internal sealed class ContactCenterToolHost
             queueManager.Object,
             queueItems.Object,
             hours.Object,
-            new AgentAvailabilityService(agentManager.Object, sessionManager.Object, interactions.Object, options, clock, new AgentPhoneStatusService([]), new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), new ShellSettings { Name = "Default" }, NullLogger<AgentAvailabilityService>.Instance),
+            new AgentAvailabilityService(agentManager.Object, sessionManager.Object, interactions.Object, options, clock, phones.Object, new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), new ShellSettings { Name = "Default" }, NullLogger<AgentAvailabilityService>.Instance),
             new ActivityRoutingService([new RequiredSkillsRoutingStrategy(clock), new CapacityRoutingStrategy(), new LongestIdleRoutingStrategy()]),
             campaigns.Object,
             [],
             options,
             clock,
             Mock.Of<ILocalClock>(),
-            new AgentPhoneStatusService([]));
+            phones.Object);
 
         var reservationManager = new Mock<IActivityReservationManager>();
         reservationManager

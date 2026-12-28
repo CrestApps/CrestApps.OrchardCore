@@ -78,6 +78,7 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
             var rows = inventory.Rows.Where(row => string.Equals(row.CampaignId, campaignId, StringComparison.Ordinal)).ToArray();
             var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(campaignId, name, summaries[campaignId], rows, signedIn, available, busy), times);
             var summary = summaries[campaignId];
+            var automated = CampaignInventoryAnalyzer.CountAutomated(rows);
             var queued = rows.Where(row => row.QueueId is not null).ToArray();
 
             campaigns.Add((name, analysis.Verdict, new
@@ -87,10 +88,11 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
                 verdict = analysis.Verdict,
                 pending = summary.PendingCount,
                 dialableNow = summary.DialableNowCount,
-                heldBack = summary.HeldBackCount,
+                heldBack = Math.Max(0, summary.HeldBackCount - automated),
+                workedByAI = automated > 0 ? automated : (int?)null,
                 scheduledForLater = summary.ScheduledForLaterCount,
                 summary.NextDueUtc,
-                notInAnyQueue = summary.NotInAnyQueueCount,
+                notInAnyQueue = Math.Max(0, summary.NotInAnyQueueCount - automated),
                 assignedToUserForManualWork = summary.AssignedToUserCount,
                 otherHeldBack = summary.OtherHeldBackCount,
                 heldBackReasons = summary.OtherHeldBackReasons.Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, bucket.NextDueUtc }),
@@ -119,7 +121,7 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
             .ToArray();
 
         var storedQueueIds = queueIds.Where(id => !ContactCenterConstants.IsCampaignQueue(id)).ToArray();
-        var queues = new List<object>();
+        var queues = new List<(string Name, int Waiting, bool Unattended, object Result)>();
 
         if (storedQueueIds.Length > 0)
         {
@@ -133,34 +135,71 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
                 var oldest = count > 0 ? await queueItems.FindLongestWaitingAsync(queueId, cancellationToken) : null;
                 var (signedIn, available, busy) = ContactCenterLookups.CountAgents(agents, queueId);
 
-                queues.Add(new
+                var name = names.GetValueOrDefault(queueId) ?? queueId;
+                var unattended = count > 0 && signedIn == 0;
+
+                queues.Add((name, count, unattended, new
                 {
                     id = queueId,
-                    name = names.GetValueOrDefault(queueId) ?? queueId,
+                    name,
                     waiting = count,
                     oldestWaitingUtc = oldest?.QueueEnteredUtc,
                     oldestWaitingMinutes = oldest is null ? (double?)null : Math.Round((now - oldest.QueueEnteredUtc).TotalMinutes, 1),
                     signedInAgents = signedIn,
                     availableAgents = available,
                     busyAgents = busy,
-                    note = count > 0 && signedIn == 0 ? "Work is waiting but no agent is signed in to this queue." : null,
-                });
+                    note = unattended ? "Work is waiting but no agent is signed in to this queue." : null,
+                }));
             }
         }
 
-        var problems = campaigns.Where(campaign => campaign.Problem).ToArray();
+        var parts = new List<string>();
+
+        if (storedQueueIds.Length > 0)
+        {
+            parts.Add(DescribeQueues(queues.Select(queue => (queue.Name, queue.Waiting, queue.Unattended)).ToArray()));
+        }
+
+        if (campaignIds.Length > 0)
+        {
+            var problems = campaigns.Where(campaign => campaign.Problem).ToArray();
+
+            parts.Add(campaigns.Count == 0
+                ? campaignIds.Length == 1 ? $"Campaign '{idle[0]}' has no pending records." : "No campaign has pending records."
+                : $"{campaigns.Count} campaign(s) have pending records; {problems.Length} of them have a problem." +
+                    string.Concat((problems.Length > 0 ? problems : campaigns.Count == 1 ? [campaigns[0]] : []).Take(3).Select(campaign => $" {campaign.Verdict}")));
+        }
 
         return new
         {
             nowUtc = inventory.GeneratedUtc == default ? services.GetRequiredService<IClock>().UtcNow : inventory.GeneratedUtc,
             times.TimeZone,
-            verdict = campaigns.Count == 0 && queues.Count == 0
-                ? "Nothing is pending in any campaign or waiting in any queue."
-                : $"{campaigns.Count} campaign(s) have pending records; {problems.Length} of them have a problem." +
-                    (problems.Length == 0 ? string.Empty : " " + string.Join(" ", problems.Take(3).Select(problem => problem.Verdict))),
+            verdict = string.Join(" ", parts),
             campaigns = Limit(campaigns.OrderByDescending(campaign => campaign.Problem).Select(campaign => campaign.Result), MaxCampaigns),
             campaignsWithNothingPending = Limit(idle),
-            queues = Limit(queues),
+            queues = Limit(queues.OrderByDescending(queue => queue.Unattended).ThenByDescending(queue => queue.Waiting).Select(queue => queue.Result)),
         };
+    }
+
+    // The queues with work nobody is signed in to come first: they are what the person has to act on.
+    private static string DescribeQueues((string Name, int Waiting, bool Unattended)[] queues)
+    {
+        var withWork = queues
+            .Where(queue => queue.Waiting > 0)
+            .OrderByDescending(queue => queue.Unattended)
+            .ThenByDescending(queue => queue.Waiting)
+            .ToArray();
+
+        if (withWork.Length == 0)
+        {
+            return queues.Length == 1 ? $"Nothing is waiting in queue '{queues[0].Name}'." : "Nothing is waiting in any queue.";
+        }
+
+        const int shown = 5;
+        var more = withWork.Length > shown ? $", and {withWork.Length - shown} more" : string.Empty;
+
+        return $"{withWork.Length} queue(s) have work waiting: " +
+            string.Join(", ", withWork.Take(shown).Select(queue => $"'{queue.Name}' {queue.Waiting}{(queue.Unattended ? " with no agent signed in to it" : string.Empty)}")) +
+            $"{more}.";
     }
 }

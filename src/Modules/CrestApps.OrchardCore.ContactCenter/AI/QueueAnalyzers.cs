@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models.Dispatch;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Reports.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -36,6 +37,57 @@ internal static class BlockerWords
             DispatchBlocker.AssignedToUser => "assigned to a user for manual work",
             _ => blocker.ToString(),
         };
+
+    /// <summary>
+    /// Says whether a reason only means the record is not due yet, which time settles by itself.
+    /// </summary>
+    /// <param name="blocker">The reason.</param>
+    /// <returns><see langword="true"/> when nobody has to do anything about it.</returns>
+    public static bool IsNotDueYet(DispatchBlocker blocker)
+        => blocker is DispatchBlocker.ScheduledForLater or DispatchBlocker.RetryCoolDown or DispatchBlocker.OutsideCallingWindow;
+}
+
+/// <summary>
+/// Tells the records the AI works apart from the ones that are dialed for agents. The automated processor picks an AI
+/// record up by its time, so it is never in a queue, and being in none is no problem.
+/// </summary>
+internal static class AutomatedRecords
+{
+    /// <summary>
+    /// Counts the AI's records.
+    /// </summary>
+    /// <param name="mix">The pending records grouped by source, interaction type and channel.</param>
+    /// <returns>How many of them the AI works.</returns>
+    public static int Count(IEnumerable<DispatchActivityGroup> mix)
+        => (mix ?? [])
+            .Where(group => string.Equals(group.InteractionType, nameof(ActivityInteractionType.Automated), StringComparison.Ordinal))
+            .Sum(group => group.Count);
+
+    /// <summary>
+    /// Leaves the AI's records out of the ones that are held back for not being in the queue.
+    /// </summary>
+    /// <param name="buckets">The records by what holds them back.</param>
+    /// <param name="automated">How many of them the AI works.</param>
+    /// <returns>The records held back, without the ones that can be dialed now.</returns>
+    public static IReadOnlyList<DispatchBucket> HeldBackWithout(IEnumerable<DispatchBucket> buckets, int automated)
+        => [.. (buckets ?? [])
+            .Where(bucket => bucket.Blocker != DispatchBlocker.DialableNow)
+            .Select(bucket => bucket.Blocker == DispatchBlocker.NotQueued
+                ? new DispatchBucket { Blocker = bucket.Blocker, Count = bucket.Count - automated, NextDueUtc = bucket.NextDueUtc }
+                : bucket)
+            .Where(bucket => bucket.Count > 0)];
+
+    /// <summary>
+    /// Says that the AI works some records.
+    /// </summary>
+    /// <param name="count">How many.</param>
+    /// <returns>The finding.</returns>
+    public static ToolFinding Describe(int count)
+        => new(
+            "HandledByAI",
+            Likelihood.Informational,
+            $"{count} pending record(s) are worked by the AI, not by agents: the automated processor starts each one when it is due, so they are in no queue and need none.",
+            new { count });
 }
 
 /// <summary>
@@ -85,23 +137,31 @@ internal static class CampaignInventoryAnalyzer
         var queued = facts.Rows.Where(row => row.QueueId is not null).ToArray();
         var inQueue = queued.Sum(row => row.WaitingCount + row.ReservedCount + row.AssignedCount);
         var findings = new List<ToolFinding>();
+        var automated = CountAutomated(facts.Rows);
+        var pending = summary.PendingCount - automated;
+        var notInAnyQueue = Math.Max(0, summary.NotInAnyQueueCount - automated);
 
-        if (summary.PendingCount > 0 && inQueue == 0)
+        if (automated > 0)
+        {
+            findings.Add(AutomatedRecords.Describe(automated));
+        }
+
+        if (pending > 0 && inQueue == 0)
         {
             findings.Add(new ToolFinding(
                 "NoQueue",
                 Likelihood.Certain,
-                $"Campaign '{facts.Name}' has {summary.PendingCount} pending record(s) but no queue holds any of them: nothing is waiting, reserved or assigned in its queue, so no agent can be offered work from it. " +
-                    $"{summary.AssignedToUserCount} are assigned to a user for manual work from their own list, {summary.NotInAnyQueueCount} are in no queue at all.",
-                new { summary.PendingCount, summary.NotInAnyQueueCount, summary.AssignedToUserCount }));
+                $"Campaign '{facts.Name}' has {pending} pending record(s) for agents but no queue holds any of them: nothing is waiting, reserved or assigned in its queue, so no agent can be offered work from it. " +
+                    $"{summary.AssignedToUserCount} are assigned to a user for manual work from their own list, {notInAnyQueue} are in no queue at all.",
+                new { pendingCount = pending, notInAnyQueueCount = notInAnyQueue, summary.AssignedToUserCount }));
         }
-        else if (summary.NotInAnyQueueCount > 0)
+        else if (notInAnyQueue > 0)
         {
             findings.Add(new ToolFinding(
                 "NotInAnyQueue",
                 Likelihood.Certain,
-                $"{summary.NotInAnyQueueCount} pending record(s) of campaign '{facts.Name}' are in no queue, so routing never sees them. {inQueue} other record(s) are in its queue.",
-                new { summary.NotInAnyQueueCount, inQueue }));
+                $"{notInAnyQueue} pending record(s) of campaign '{facts.Name}' are in no queue, so routing never sees them. {inQueue} other record(s) are in its queue.",
+                new { notInAnyQueueCount = notInAnyQueue, inQueue }));
         }
 
         if (summary.AssignedToUserCount > 0 && inQueue > 0)
@@ -113,18 +173,16 @@ internal static class CampaignInventoryAnalyzer
                 new { summary.AssignedToUserCount }));
         }
 
-        if (summary.PendingCount > 0 && summary.DialableNowCount == 0 && summary.NotInAnyQueueCount == 0 && summary.AssignedToUserCount == 0)
+        if (pending > 0 && summary.DialableNowCount == 0 && notInAnyQueue == 0 && summary.AssignedToUserCount == 0)
         {
-            var reasons = string.Join(", ", summary.Buckets
-                .Where(bucket => bucket.Blocker != DispatchBlocker.DialableNow)
-                .Take(5)
-                .Select(bucket => $"{bucket.Count} {BlockerWords.Describe(bucket.Blocker)}"));
+            var heldBack = AutomatedRecords.HeldBackWithout(summary.Buckets, automated);
+            var reasons = string.Join(", ", heldBack.Take(5).Select(bucket => $"{bucket.Count} {BlockerWords.Describe(bucket.Blocker)}"));
 
             findings.Add(new ToolFinding(
                 "NothingDialable",
-                Likelihood.Certain,
-                $"None of the {summary.PendingCount} pending record(s) of campaign '{facts.Name}' can be dialed right now: {reasons}.",
-                new { buckets = summary.Buckets.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }) }));
+                DispatchAnalyzer.IsNothingDueYet(heldBack) ? Likelihood.Informational : Likelihood.Certain,
+                $"None of the {pending} pending record(s) of campaign '{facts.Name}' can be dialed right now: {reasons}.",
+                new { buckets = heldBack.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }) }));
         }
 
         if (summary.ScheduledForLaterCount > 0)
@@ -143,7 +201,7 @@ internal static class CampaignInventoryAnalyzer
                 $"HeldBack.{bucket.Blocker}",
                 bucket.Blocker is DispatchBlocker.NoDestination or DispatchBlocker.ProfileDisabled or DispatchBlocker.ProfileMissing or DispatchBlocker.QueueDisabled
                     ? Likelihood.Certain
-                    : Likelihood.Likely,
+                    : BlockerWords.IsNotDueYet(bucket.Blocker) ? Likelihood.Informational : Likelihood.Likely,
                 $"{bucket.Count} record(s) are held back because {BlockerWords.Describe(bucket.Blocker)}" +
                     (bucket.NextDueUtc.HasValue ? $"; the first becomes due at {times.Format(bucket.NextDueUtc)}." : "."),
                 new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }));
@@ -192,13 +250,26 @@ internal static class CampaignInventoryAnalyzer
         }
 
         var ordered = ToolFinding.Order(findings);
-        var first = ordered.FirstOrDefault(finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely);
 
-        return new InventoryAnalysis(
-            first is null
-                ? $"Campaign '{facts.Name}': {summary.PendingCount} pending, {summary.DialableNowCount} dialable now, {summary.HeldBackCount} held back."
-                : $"Campaign '{facts.Name}': {summary.PendingCount} pending, {summary.DialableNowCount} dialable now, {summary.HeldBackCount} held back. {first.Summary}",
-            ordered);
+        // A campaign with nothing due has no problem, but why nothing is dialed is still the answer.
+        var first = ordered.FirstOrDefault(finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely) ??
+            ordered.FirstOrDefault(finding => finding.Code == "NothingDialable");
+        var counts = $"Campaign '{facts.Name}': {summary.PendingCount} pending, {summary.DialableNowCount} dialable now, {summary.HeldBackCount - automated} held back" +
+            (automated > 0 ? $", {automated} worked by the AI." : ".");
+
+        return new InventoryAnalysis(first is null ? counts : $"{counts} {first.Summary}", ordered);
+    }
+
+    /// <summary>
+    /// Counts the pending records the AI works, which are in no queue.
+    /// </summary>
+    /// <param name="rows">The campaign's rows.</param>
+    /// <returns>How many there are.</returns>
+    public static int CountAutomated(IEnumerable<DialerQueueInventoryRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        return rows.Where(row => row.QueueId is null).Sum(row => AutomatedRecords.Count(row.ActivityMix));
     }
 }
 
@@ -251,9 +322,15 @@ internal static class DispatchAnalyzer
         var diagnosis = facts.Diagnosis;
         var label = diagnosis.CampaignId is null ? $"Queue '{facts.Name}'" : $"Campaign '{facts.Name}'";
         var findings = new List<ToolFinding>();
+        var automated = AutomatedRecords.Count(diagnosis.ActivityMix);
+        var heldBack = AutomatedRecords.HeldBackWithout(diagnosis.Buckets, automated);
+
+        // What waits in a campaign's queue includes the records that are not due yet, so only what can be dialed is due. The
+        // records are read earliest first: when one of the ones read is set for later, so are the ones that were not read.
         var workDue = diagnosis.CampaignId is null
             ? diagnosis.WaitingItemCount > 0 || diagnosis.PendingCount > 0
-            : diagnosis.DialableNowCount > 0 || diagnosis.WaitingItemCount > 0;
+            : diagnosis.DialableNowCount > 0 ||
+                (diagnosis.PendingCount > diagnosis.EvaluatedCount && heldBack.All(bucket => bucket.Blocker != DispatchBlocker.ScheduledForLater));
 
         // Agents who hold an offer or are on a call are the work happening, not a reason nothing does.
         var agentsBusy = facts.AvailableAgents == 0 && facts.BusyAgents > 0;
@@ -282,6 +359,11 @@ internal static class DispatchAnalyzer
                 Likelihood.Certain,
                 $"{label}: work is waiting but no pacing cycle completed for {stalled} minute(s). The dialer for this campaign has stopped.",
                 new { stalledMinutes = stalled }));
+        }
+
+        if (automated > 0)
+        {
+            findings.Add(AutomatedRecords.Describe(automated));
         }
 
         if (workDue && facts.SignedInAgents == 0)
@@ -316,14 +398,16 @@ internal static class DispatchAnalyzer
 
             findings.Add(new ToolFinding(
                 "Routing.LastDecision",
-                agentsBusy && reason is nameof(ActivityRoutingReasons.NoAgentsAvailable) ? Likelihood.Informational : Likelihood.Likely,
+                !workDue || (agentsBusy && reason is nameof(ActivityRoutingReasons.NoAgentsAvailable)) ? Likelihood.Informational : Likelihood.Likely,
                 $"Routing's latest decision for {label} was {reason} at {times.Format(routing.OccurredUtc)} with {routing.CandidateCount} candidate agent(s)." +
                     (meaning is null ? string.Empty : $" {meaning}") +
                     (routing.CandidateReasons.Count == 0 ? string.Empty : $" Why candidates were passed over: {string.Join(", ", routing.CandidateReasons.Select(reason => $"{reason.AgentCount} x {reason.Reason}"))}."),
                 routing));
         }
 
-        if (workDue && diagnosis.QueueBlocker is null && facts.SignedInAgents > 0)
+        // The pacing health says whether a paced campaign's cycles run, and names it when they don't. Its routing decisions
+        // don't: a predictive dialer that calls ahead of its agents places its calls without one.
+        if (workDue && diagnosis.QueueBlocker is null && facts.PacingState is null && facts.SignedInAgents > 0)
         {
             var quiet = facts.LastRoutingDecisionUtc is null || facts.NowUtc - facts.LastRoutingDecisionUtc.Value > QuietAfter;
 
@@ -339,18 +423,15 @@ internal static class DispatchAnalyzer
             }
         }
 
-        if (diagnosis.CampaignId is not null && diagnosis.PendingCount > 0 && diagnosis.DialableNowCount == 0)
+        if (diagnosis.CampaignId is not null && diagnosis.PendingCount > automated && diagnosis.DialableNowCount == 0)
         {
-            var reasons = string.Join(", ", diagnosis.Buckets
-                .Where(bucket => bucket.Blocker != DispatchBlocker.DialableNow)
-                .Take(5)
-                .Select(bucket => $"{bucket.Count} {BlockerWords.Describe(bucket.Blocker)}"));
+            var reasons = string.Join(", ", heldBack.Take(5).Select(bucket => $"{bucket.Count} {BlockerWords.Describe(bucket.Blocker)}"));
 
             findings.Add(new ToolFinding(
                 "NothingDialable",
-                Likelihood.Certain,
-                $"None of {label}'s {diagnosis.PendingCount} pending record(s) can be dialed now: {(reasons.Length == 0 ? "none were explained" : reasons)}.",
-                new { buckets = diagnosis.Buckets.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count }) }));
+                IsNothingDueYet(heldBack) ? Likelihood.Informational : Likelihood.Certain,
+                $"None of {label}'s {diagnosis.PendingCount - automated} pending record(s) for agents can be dialed now: {(reasons.Length == 0 ? "none were explained" : reasons)}.",
+                new { buckets = heldBack.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }) }));
         }
 
         var ordered = ToolFinding.Order(findings);
@@ -358,9 +439,22 @@ internal static class DispatchAnalyzer
 
         return new InventoryAnalysis(
             problem is null
-                ? $"{label} is working: {(workDue ? "work is due and nothing blocks it" : "no work is due")}."
+                ? $"{label} is working: {(workDue ? "work is due and nothing blocks it" : "no work is due")}." +
+                    (ordered.FirstOrDefault(finding => finding.Code == "NothingDialable") is { } notDue ? $" {notDue.Summary}" : string.Empty)
                 : $"{label} has a problem. {problem.Summary}",
             ordered);
+    }
+
+    /// <summary>
+    /// Says whether every record that is held back is only waiting for its time, so there is nothing to fix.
+    /// </summary>
+    /// <param name="heldBack">The records by what holds them back.</param>
+    /// <returns><see langword="true"/> when each is set for later, in its retry delay or outside its calling hours.</returns>
+    public static bool IsNothingDueYet(IReadOnlyCollection<DispatchBucket> heldBack)
+    {
+        ArgumentNullException.ThrowIfNull(heldBack);
+
+        return heldBack.Count > 0 && heldBack.All(bucket => BlockerWords.IsNotDueYet(bucket.Blocker));
     }
 
     /// <summary>

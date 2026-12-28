@@ -8,8 +8,9 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <summary>
 /// A call or activity an agent holds that is not finished.
 /// </summary>
-/// <param name="InteractionId">The interaction's identifier.</param>
-/// <param name="ActivityId">The activity the interaction is for.</param>
+/// <param name="InteractionId">The interaction's identifier, or <see langword="null"/> for work the person who asks may not
+/// see.</param>
+/// <param name="ActivityId">The activity the interaction is for, or <see langword="null"/> likewise.</param>
 /// <param name="Status">The interaction's status.</param>
 /// <param name="StartedUtc">When it started.</param>
 /// <param name="AwaitingWrapUp">Whether the call is over and the agent has not finished the after-call work.</param>
@@ -19,7 +20,8 @@ internal sealed record AgentOpenWork(string InteractionId, string ActivityId, st
 /// <summary>
 /// A reservation that holds work for an agent.
 /// </summary>
-/// <param name="ReservationId">The reservation's identifier.</param>
+/// <param name="ReservationId">The reservation's identifier, or <see langword="null"/> for work the person who asks may not
+/// see. Its activity and queue are left out with it.</param>
 /// <param name="ActivityId">The activity reserved.</param>
 /// <param name="QueueId">The queue it came from.</param>
 /// <param name="Status">The reservation's status.</param>
@@ -31,7 +33,8 @@ internal sealed record AgentReservation(string ReservationId, string ActivityId,
 /// What became of one offer made to an agent.
 /// </summary>
 /// <param name="EventType">What happened: presented, accepted, declined, expired, missed or cancelled.</param>
-/// <param name="ReservationId">The reservation the offer was made under.</param>
+/// <param name="ReservationId">The reservation the offer was made under, or <see langword="null"/> for work the person who
+/// asks may not see. Its activity and queue are left out with it.</param>
 /// <param name="ActivityId">The activity offered.</param>
 /// <param name="QueueId">The queue it came from.</param>
 /// <param name="RingSeconds">How long the offer rang before it was settled.</param>
@@ -174,6 +177,16 @@ internal static class AgentCallAnalyzer
                 new { presence = agent.PresenceStatus.ToString(), reason = agent.PresenceReason, sinceUtc = agent.PresenceChangedUtc }));
         }
 
+        // Without a live session no phone can be open either, and the session is what to fix.
+        if (diagnosis.SessionLive && diagnosis.SignedInAnywhere && diagnosis.Queues.Any(queue => queue.Gate.HasFlag(AgentRoutingIneligibility.NoPhoneOpen)))
+        {
+            findings.Add(new ToolFinding(
+                "NoPhoneOpen",
+                Likelihood.Certain,
+                $"{name} has no phone open: their soft phone is not registered with the voice provider, so a call could not ring anywhere and routing passes them over. Reloading the agent page and allowing the microphone registers it.",
+                null));
+        }
+
         AddHeldWork(findings, facts, name, times);
         AddStaleState(findings, diagnosis, name, times);
         AddQueueFindings(findings, facts, queues, name);
@@ -197,8 +210,8 @@ internal static class AgentCallAnalyzer
                 expired ? "ExpiredReservationStillHeld" : "HoldsReservation",
                 Likelihood.Certain,
                 expired
-                    ? $"{name} still holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, which expired at {times.Format(reservation.ExpiresUtc)} and has not been released. Nothing else is offered to them until it is released."
-                    : $"{name} holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, offered at {times.Format(reservation.CreatedUtc)} and expiring at {times.Format(reservation.ExpiresUtc)}. No further work is offered while an offer is open.",
+                    ? $"{name} still holds {DescribeReservation(reservation)}, which expired at {times.Format(reservation.ExpiresUtc)} and has not been released. Nothing else is offered to them until it is released."
+                    : $"{name} holds {DescribeReservation(reservation)}, offered at {times.Format(reservation.CreatedUtc)} and expiring at {times.Format(reservation.ExpiresUtc)}. No further work is offered while an offer is open.",
                 reservation));
         }
 
@@ -206,7 +219,7 @@ internal static class AgentCallAnalyzer
         {
             var wrapUps = facts.OpenWork.Count(work => work.AwaitingWrapUp);
             var capacity = diagnosis.Queues.Count > 0 ? diagnosis.Queues.Max(queue => queue.Capacity) : Math.Max(1, diagnosis.Agent.MaxConcurrentInteractions);
-            var activities = string.Join(", ", facts.OpenWork.Select(work => $"{work.ActivityId} ({(work.AwaitingWrapUp ? "after-call work not finished" : work.Status)})"));
+            var activities = string.Join(", ", facts.OpenWork.Select(work => $"{(work.InteractionId is null ? "one outside the queues you oversee" : work.ActivityId)} ({(work.AwaitingWrapUp ? "after-call work not finished" : work.Status)})"));
 
             // Routing counts only live work against capacity. A call that ended and awaits its after-call work is not
             // counted: it holds the agent through their wrap-up presence instead.
@@ -222,6 +235,11 @@ internal static class AgentCallAnalyzer
                 new { capacity, open = facts.OpenWork }));
         }
     }
+
+    private static string DescribeReservation(AgentReservation reservation)
+        => reservation.ReservationId is null
+            ? "an offer from outside the queues you oversee"
+            : $"reservation {reservation.ReservationId} for activity {reservation.ActivityId}";
 
     // Why routing offers the agent nothing more while they hold this work, by the rules of the availability gate, or
     // null when the work leaves them room.
@@ -256,6 +274,10 @@ internal static class AgentCallAnalyzer
 
     private static void AddQueueFindings(List<ToolFinding> findings, AgentCallFacts facts, IReadOnlyList<AgentQueueEligibility> queues, string name)
     {
+        // A queue that hands the agent nothing explains why they get no calls only when no other queue in the question can:
+        // an agent with one closed queue still gets the calls of an open one.
+        var anotherIsOpen = queues.Any(IsOpenTo);
+
         foreach (var queue in queues)
         {
             var label = queue.IsCampaign ? $"campaign '{queue.Name}'" : $"queue '{queue.Name}'";
@@ -264,7 +286,7 @@ internal static class AgentCallAnalyzer
             {
                 findings.Add(new ToolFinding(
                     $"Queue.{queue.Blocker}",
-                    Likelihood.Certain,
+                    anotherIsOpen || (!queue.SignedIn && facts.QueueFilter is null) ? Likelihood.Informational : Likelihood.Certain,
                     queue.Blocker switch
                     {
                         AgentQueueBlocker.Missing => $"The {label} no longer exists, so it hands nobody work.",
@@ -280,7 +302,7 @@ internal static class AgentCallAnalyzer
             {
                 findings.Add(new ToolFinding(
                     "Queue.NotEntitled",
-                    Likelihood.Certain,
+                    anotherIsOpen ? Likelihood.Informational : Likelihood.Certain,
                     $"{name} is signed in to {label} but no manager entitled them to it, so routing skips them there.",
                     new { queue.QueueId }));
             }
@@ -297,6 +319,15 @@ internal static class AgentCallAnalyzer
             if (!queue.SignedIn)
             {
                 continue;
+            }
+
+            if (facts.Diagnosis.SessionLive && queue.Gate.HasFlag(AgentRoutingIneligibility.SessionNotSignedIn))
+            {
+                findings.Add(new ToolFinding(
+                    "Queue.SessionNotSignedIn",
+                    anotherIsOpen ? Likelihood.Informational : Likelihood.Certain,
+                    $"The workspace {name} has open is not signed in to {label}, though their profile is, so routing skips them there. Signing in to it again fixes that.",
+                    new { queue.QueueId }));
             }
 
             if (queue.WaitingCount == 0)
@@ -337,6 +368,12 @@ internal static class AgentCallAnalyzer
         }
     }
 
+    private static bool IsOpenTo(AgentQueueEligibility queue)
+        => queue.SignedIn &&
+            queue.Entitled &&
+            queue.Blocker == AgentQueueBlocker.None &&
+            !queue.Gate.HasFlag(AgentRoutingIneligibility.SessionNotSignedIn);
+
     private static void AddOfferFindings(List<ToolFinding> findings, AgentCallFacts facts, string name, ToolClock times)
     {
         var expired = facts.Offers
@@ -352,7 +389,7 @@ internal static class AgentCallAnalyzer
             findings.Add(new ToolFinding(
                 "OfferExpired",
                 Likelihood.Likely,
-                $"{expired.Length} offer(s) to {name} rang out unanswered in the last {Hours(facts.Lookback)}. The most recent was for activity {last.ActivityId}, which expired{rang} at {times.Format(last.OccurredUtc)}. When an offer expires the agent loses the reservation and the record goes back to the queue, so the agent is no longer the owner." +
+                $"{expired.Length} offer(s) to {name} rang out unanswered in the last {Hours(facts.Lookback)}. The most recent was for {(last.ReservationId is null ? "work outside the queues you oversee" : $"activity {last.ActivityId}")}, which expired{rang} at {times.Format(last.OccurredUtc)}. When an offer expires the agent loses the reservation and the record goes back to the queue, so the agent is no longer the owner." +
                     " Repeated expiry usually means the agent was away, the soft phone was not reachable or the offer timeout is shorter than they can answer in.",
                 new { count = expired.Length, recent = expired.Take(5).Select(offer => new { offer.ActivityId, offer.ReservationId, offer.RingSeconds, offer.Reason, offer.OccurredUtc }) }));
         }

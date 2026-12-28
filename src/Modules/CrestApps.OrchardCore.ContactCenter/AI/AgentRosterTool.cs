@@ -21,7 +21,19 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <param name="Capacity">How many they may hold at once.</param>
 /// <param name="HoldsReservation">Whether an offer is open for them.</param>
 /// <param name="Stale">Whether a stale state is flagged on them.</param>
-internal sealed record RosterEntry(string Name, AgentPresenceStatus Presence, bool SessionLive, bool SignedInAnywhere, int ActiveInteractions, int Capacity, bool HoldsReservation, bool Stale);
+/// <param name="RoutingLetsThrough">Whether routing's gate lets them through to at least one open queue or campaign.</param>
+/// <param name="NoPhoneOpen">Whether the voice provider says no phone of theirs is open.</param>
+internal sealed record RosterEntry(
+    string Name,
+    AgentPresenceStatus Presence,
+    bool SessionLive,
+    bool SignedInAnywhere,
+    int ActiveInteractions,
+    int Capacity,
+    bool HoldsReservation,
+    bool Stale,
+    bool RoutingLetsThrough,
+    bool NoPhoneOpen);
 
 /// <summary>
 /// Sums up the roster in a sentence.
@@ -44,7 +56,7 @@ internal static class RosterSummary
 
         var signedIn = entries.Where(entry => entry.SignedInAnywhere).ToArray();
         var available = signedIn.Where(entry => entry.Presence == AgentPresenceStatus.Available).ToArray();
-        var reachable = available.Where(entry => entry.SessionLive && entry.ActiveInteractions < entry.Capacity && !entry.HoldsReservation).ToArray();
+        var reachable = available.Where(entry => entry.SessionLive && entry.ActiveInteractions < entry.Capacity && !entry.HoldsReservation && entry.RoutingLetsThrough).ToArray();
         var parts = new List<string>
         {
             $"{signedIn.Length} of {entries.Count} agent(s) are signed in to a queue or campaign; {available.Length} of them are Available and {reachable.Length} can be offered work right now.",
@@ -55,6 +67,13 @@ internal static class RosterSummary
         if (noSession > 0)
         {
             parts.Add($"{noSession} Available agent(s) have no live session, so routing passes them over.");
+        }
+
+        var noPhone = available.Count(entry => entry.SessionLive && entry.NoPhoneOpen);
+
+        if (noPhone > 0)
+        {
+            parts.Add($"{noPhone} Available agent(s) have no phone open, so a call could not ring for them and routing passes them over.");
         }
 
         var held = signedIn.Count(entry => entry.HoldsReservation);
@@ -181,7 +200,10 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
             var holds = !string.IsNullOrEmpty(agent.ActiveReservationId);
             var stale = diagnosis.Flags.Any(flag => flag.Kind is not (AgentAvailabilityFlagKind.HoldsReservation or AgentAvailabilityFlagKind.StaleWorkNotChecked));
 
-            entries.Add(new RosterEntry(ContactCenterLookups.NameOf(agent), agent.PresenceStatus, diagnosis.SessionLive, diagnosis.SignedInAnywhere, active.Length, capacity, holds, stale));
+            var routingLetsThrough = signedIn.Any(queue => queue.Blocker == AgentQueueBlocker.None && queue.Gate == AgentRoutingIneligibility.None);
+            var noPhoneOpen = diagnosis.Queues.Any(queue => queue.Gate.HasFlag(AgentRoutingIneligibility.NoPhoneOpen));
+
+            entries.Add(new RosterEntry(ContactCenterLookups.NameOf(agent), agent.PresenceStatus, diagnosis.SessionLive, diagnosis.SignedInAnywhere, active.Length, capacity, holds, stale, routingLetsThrough, noPhoneOpen));
             rows.Add(new
             {
                 id = agent.ItemId,
@@ -192,6 +214,7 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
                 presenceSinceUtc = agent.PresenceChangedUtc,
                 sessionLive = diagnosis.SessionLive,
                 diagnosis.LastHeartbeatUtc,
+                noPhoneOpen = noPhoneOpen ? true : (bool?)null,
                 signedInQueues = visibleSignedIn.Where(queue => !queue.IsCampaign).Select(queue => queue.Name),
                 signedInCampaigns = visibleSignedIn.Where(queue => queue.IsCampaign).Select(queue => queue.Name),
                 alsoSignedInToWorkYouDoNotOversee = signedIn.Length > visibleSignedIn.Length ? true : (bool?)null,

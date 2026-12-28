@@ -305,6 +305,124 @@ public sealed class ExplainAgentNoCallsToolTests
         Assert.Contains("Alpha", analysis.Findings.First(finding => finding.Code == "Queue.NothingWaiting").Summary, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task InvokeAsync_WhenTheAgentHasNoPhoneOpen_SaysThatIsWhyRoutingPassesThemOver()
+    {
+        // Arrange: Available, signed in and live, but the soft phone is closed.
+        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
+        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent, QueueId), waiting: 5).HasNoPhoneOpen(agent);
+
+        // Act
+        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "OdayAyoub"));
+
+        // Assert
+        var finding = Assert.Single(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("code").GetString() == "NoPhoneOpen");
+        Assert.Equal("certain", finding.GetProperty("likelihood").GetString());
+        Assert.Contains("no phone open", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains("not getting calls", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheLiveSessionDoesNotCarryTheQueue_SaysToSignInAgain()
+    {
+        // Arrange: the profile is signed in to the queue, the workspace the agent has open is not.
+        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
+        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent), waiting: 5);
+
+        // Act
+        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "OdayAyoub"));
+
+        // Assert
+        var finding = Assert.Single(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("code").GetString() == "Queue.SessionNotSignedIn");
+        Assert.Equal("certain", finding.GetProperty("likelihood").GetString());
+        Assert.Contains("Signing in to it again", finding.GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("NoLiveSession", ContactCenterToolHost.FindingCodes(result));
+    }
+
+    [Theory]
+    [InlineData(true, true, null, "informational", false)]
+    [InlineData(true, false, null, "informational", false)]
+    [InlineData(false, true, null, "certain", true)]
+    [InlineData(false, false, null, "informational", false)]
+    [InlineData(true, true, "Night desk", "certain", true)]
+    [InlineData(true, false, "Night desk", "certain", true)]
+    public void Analyze_WhenOneQueueIsClosed_BlamesItOnlyWhenNoOtherQueueCanHandTheAgentWork(
+        bool alsoInAnOpenQueue,
+        bool signedInToTheClosedQueue,
+        string askedAbout,
+        string likelihood,
+        bool blamed)
+    {
+        // Arrange
+        var closed = new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentQueueEligibility
+        {
+            QueueId = "q-night",
+            Name = "Night desk",
+            Entitled = true,
+            SignedIn = signedInToTheClosedQueue,
+            Blocker = CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentQueueBlocker.Closed,
+            Capacity = 1,
+        };
+        var open = new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentQueueEligibility { QueueId = "q-support", Name = "Support", Entitled = true, SignedIn = true, Capacity = 1 };
+        var diagnosis = new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentAvailabilityDiagnosis
+        {
+            Agent = ContactCenterToolHost.Agent("tom", "Tom", AgentPresenceStatus.Available, "q-support", "q-night"),
+            SessionLive = true,
+            HasSession = true,
+            SignedInAnywhere = true,
+            Queues = alsoInAnOpenQueue ? [open, closed] : [closed],
+        };
+
+        // Act
+        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), askedAbout, null), ContactCenterToolHost.Times);
+
+        // Assert
+        var finding = Assert.Single(analysis.Findings, entry => entry.Code == "Queue.Closed");
+        Assert.Equal(likelihood, finding.Likelihood);
+        Assert.Equal(blamed, analysis.Verdict.Contains("Night desk", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheAgentsWorkIsOfAQueueNotOverseen_CountsItWithoutNamingIt()
+    {
+        // Arrange: two chats and an offer, one chat and the offer from a queue this person does not oversee.
+        const string elsewhere = "q-payroll";
+        var agent = ContactCenterToolHost.Agent("tom", "Tom", AgentPresenceStatus.Reserved, QueueId, elsewhere);
+        agent.MaxConcurrentInteractions = 2;
+        Interaction Chat(string id, string queueId) => new Interaction
+        {
+            ItemId = "int-" + id,
+            ActivityItemId = "act-" + id,
+            AgentId = agent.ItemId,
+            QueueId = queueId,
+            Channel = InteractionChannel.Chat,
+            CreatedUtc = ContactCenterToolHost.Now.AddMinutes(-10),
+        }.RestorePersistedStatus(InteractionStatus.Connected);
+        var offer = OfferEvent(ContactCenterConstants.Events.OfferExpired, agent.ItemId, "hidden-offer", ContactCenterToolHost.Now.AddMinutes(-10), ringSeconds: 30, elsewhere);
+        var host = new ContactCenterToolHost().DoesNotOversee(elsewhere);
+        host.WithAvailability(
+            [agent],
+            [ContactCenterToolHost.LiveSession(agent, QueueId, elsewhere)],
+            new Dictionary<string, int> { [agent.ItemId] = 2 },
+            activeInteractions: [Chat("mine", QueueId), Chat("hidden", elsewhere)],
+            offerEvents: [offer],
+            queues: [new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true }, new ActivityQueue { ItemId = elsewhere, Name = "Payroll", Enabled = true }],
+            reservations: [new ActivityReservation { ItemId = "res-hidden", ActivityItemId = "act-hidden-2", QueueId = elsewhere, AgentId = agent.ItemId, CreatedUtc = ContactCenterToolHost.Now.AddSeconds(-5), ExpiresUtc = ContactCenterToolHost.Now.AddSeconds(25) }]);
+        host.WithDecisionLog();
+
+        // Act
+        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "Tom"));
+
+        // Assert: what holds the agent is still said, and counted.
+        var open = Assert.Single(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("code").GetString() == "UnfinishedActivity");
+        Assert.Contains("act-mine", open.GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.Contains("outside the queues you oversee", open.GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.Contains("OfferExpired", ContactCenterToolHost.FindingCodes(result));
+        Assert.DoesNotContain("hidden", result.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(elsewhere, result.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Payroll", result.ToString(), StringComparison.Ordinal);
+    }
+
     private static ContactCenterToolHost HostFor(
         AgentProfile agent,
         AgentSession session,
@@ -329,7 +447,7 @@ public sealed class ExplainAgentNoCallsToolTests
         return host;
     }
 
-    private static InteractionEvent OfferEvent(string eventType, string agentId, string activityId, DateTime occurredUtc, double ringSeconds)
+    private static InteractionEvent OfferEvent(string eventType, string agentId, string activityId, DateTime occurredUtc, double ringSeconds, string queueId = QueueId)
     {
         var offer = new InteractionEvent
         {
@@ -344,7 +462,7 @@ public sealed class ExplainAgentNoCallsToolTests
         {
             ReservationId = "res-" + activityId,
             ActivityItemId = activityId,
-            QueueId = QueueId,
+            QueueId = queueId,
             AgentId = agentId,
             RingSeconds = ringSeconds,
             SettledUtc = occurredUtc,

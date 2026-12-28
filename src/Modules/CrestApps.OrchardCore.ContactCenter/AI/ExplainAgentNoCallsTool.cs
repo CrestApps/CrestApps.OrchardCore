@@ -73,35 +73,61 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
         var from = now - lookback;
 
         var interactions = services.GetRequiredService<IInteractionManager>();
+        var active = await interactions.GetActiveByAgentIdsAsync([agent.ItemId], cancellationToken) ?? [];
+        var wrapUps = await interactions.GetPendingWrapUpsByAgentAsync(agent.ItemId, cancellationToken) ?? [];
+        var held = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByAgentAsync(agent.ItemId, cancellationToken) ?? [])
+            .Where(reservation => !reservation.IsResolved)
+            .ToArray();
+        var offered = (await services.GetRequiredService<IInteractionEventStore>()
+            .GetByAggregateWindowAsync(nameof(ActivityReservation), Reports.Services.CallHandlingMetrics.OfferEventTypes, null, from, now, cancellationToken) ?? [])
+            .Select(offerEvent => (Event: offerEvent, Data: ReadOffer(offerEvent)))
+            .Where(offer => offer.Data is not null && string.Equals(offer.Data.AgentId, agent.ItemId, StringComparison.Ordinal))
+            .ToArray();
+        var workOverseen = await ContactCenterLookups.OverseenAsync(
+            services,
+            user,
+            active.Concat(wrapUps).Select(interaction => interaction.QueueId)
+                .Concat(held.Select(reservation => reservation.QueueId))
+                .Concat(offered.Select(offer => offer.Data.QueueId)),
+            cancellationToken);
+
+        // Everything the agent holds keeps them from more work, so all of it is counted. Only the work the person may see is
+        // named, by the rule the roster uses: a queue it is in or, for work in no queue, a queue the agent is signed in to.
+        var agentQueueIds = AgentAvailabilityDiagnostics.GetSignedInQueueIds(agent).ToArray();
+
+        bool MayName(string queueId)
+            => string.IsNullOrWhiteSpace(queueId) ? agentQueueIds.Any(overseen.Contains) : workOverseen.Contains(queueId);
+
+        AgentOpenWork Describe(Interaction interaction, bool awaitingWrapUp)
+        {
+            var named = MayName(interaction.QueueId);
+
+            return new AgentOpenWork(named ? interaction.ItemId : null, named ? interaction.ActivityItemId : null, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, awaitingWrapUp, interaction.Channel.ToString());
+        }
+
         var open = new Dictionary<string, AgentOpenWork>(StringComparer.Ordinal);
 
-        foreach (var interaction in await interactions.GetActiveByAgentIdsAsync([agent.ItemId], cancellationToken) ?? [])
+        foreach (var interaction in active)
         {
-            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, false, interaction.Channel.ToString());
+            open[interaction.ItemId] = Describe(interaction, awaitingWrapUp: false);
         }
 
-        foreach (var interaction in await interactions.GetPendingWrapUpsByAgentAsync(agent.ItemId, cancellationToken) ?? [])
+        foreach (var interaction in wrapUps)
         {
-            open[interaction.ItemId] = new AgentOpenWork(interaction.ItemId, interaction.ActivityItemId, interaction.Status.ToString(), interaction.StartedUtc ?? interaction.CreatedUtc, true, interaction.Channel.ToString());
+            open[interaction.ItemId] = Describe(interaction, awaitingWrapUp: true);
         }
 
-        var reservations = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByAgentAsync(agent.ItemId, cancellationToken) ?? [])
-            .Where(reservation => !reservation.IsResolved)
-            .Select(reservation => new AgentReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc))
+        var reservations = held
+            .Select(reservation => MayName(reservation.QueueId)
+                ? new AgentReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc)
+                : new AgentReservation(null, null, null, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc))
             .ToArray();
 
-        var offers = new List<AgentOffer>();
-
-        foreach (var offerEvent in await services.GetRequiredService<IInteractionEventStore>()
-            .GetByAggregateWindowAsync(nameof(ActivityReservation), Reports.Services.CallHandlingMetrics.OfferEventTypes, null, from, now, cancellationToken) ?? [])
-        {
-            var data = ReadOffer(offerEvent);
-
-            if (data is not null && string.Equals(data.AgentId, agent.ItemId, StringComparison.Ordinal))
-            {
-                offers.Add(new AgentOffer(offerEvent.EventType, data.ReservationId, data.ActivityItemId, data.QueueId, data.RingSeconds, data.Reason, offerEvent.OccurredUtc));
-            }
-        }
+        var offers = offered
+            .Select(offer => MayName(offer.Data.QueueId)
+                ? new AgentOffer(offer.Event.EventType, offer.Data.ReservationId, offer.Data.ActivityItemId, offer.Data.QueueId, offer.Data.RingSeconds, offer.Data.Reason, offer.Event.OccurredUtc)
+                : new AgentOffer(offer.Event.EventType, null, null, null, offer.Data.RingSeconds, offer.Data.Reason, offer.Event.OccurredUtc))
+            .ToArray();
 
         var decisions = (await services.GetRequiredService<IDialerDecisionLog>().GetEntriesAsync(
             new DialerDecisionLogQuery { AgentId = agent.ItemId, FromUtc = from },

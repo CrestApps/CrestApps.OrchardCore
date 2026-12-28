@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.AI;
@@ -56,7 +57,10 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             return Error("Say which activity to explain: its activity id.");
         }
 
-        var (activity, queueItem, held, interaction) = work;
+        var (activity, newestItem, held, interaction) = work;
+
+        // The newest queue item is kept after the work left the queue. A finished one holds the activity in no queue.
+        var queueItem = newestItem is { IsSettled: false } ? newestItem : null;
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
         var campaignQueueId = string.IsNullOrEmpty(activity.CampaignId) ? null : ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId);
         var now = services.GetRequiredService<IClock>().UtcNow;
@@ -68,14 +72,16 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
         // are named; another stays an id.
         var queueIds = reservations.Select(reservation => reservation.QueueId).Append(queueItem?.QueueId).Append(campaignQueueId);
         var overseen = await ContactCenterLookups.OverseenAsync(services, user, queueIds.Where(id => !string.IsNullOrEmpty(id)), cancellationToken);
+        var overseesCampaign = campaignQueueId is null || overseen.Contains(campaignQueueId);
         var isPending = Core.Services.ActivityProgressTally.IsPending(activity.Status);
         var classifier = services.GetRequiredService<DialerRecordClassifier>();
         var profileId = queueItem?.DialerProfileId ?? activity.DialerProfileId;
         var profile = await classifier.ReadProfileAsync(profileId, cancellationToken);
 
+        var isAutomated = activity.InteractionType == ActivityInteractionType.Automated;
         DispatchBlockerReading blocker = null;
 
-        if (isPending && !string.IsNullOrEmpty(activity.CampaignId))
+        if (isPending && !isAutomated && !string.IsNullOrEmpty(activity.CampaignId))
         {
             var verdicts = await classifier.ClassifyAsync(
                 [new DialerRecordInput(activity.ItemId, queueItem is not null, queueItem?.DialerProfileId, activity.DialerProfileId)],
@@ -86,6 +92,16 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             {
                 blocker = new DispatchBlockerReading(verdict.Blocker, verdict.DueUtc);
             }
+        }
+
+        // A stored queue can be turned off or closed by its business hours, which holds back everything that waits in it.
+        Core.Models.Dispatch.DispatchBlocker? queueBlocker = null;
+
+        if (queueItem is { Status: QueueItemStatus.Waiting } && !ContactCenterConstants.IsCampaignQueue(queueItem.QueueId))
+        {
+            var diagnoses = await services.GetRequiredService<IDialerDispatchDiagnosticsService>().DiagnoseAsync([queueItem.QueueId], cancellationToken);
+
+            queueBlocker = diagnoses.Count > 0 ? diagnoses[0].QueueBlocker : null;
         }
 
         ActivityEligibility eligibility = null;
@@ -131,15 +147,15 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             ActivityId = activity.ItemId,
             Status = activity.Status.ToString(),
             IsPending = isPending,
-            IsAutomated = activity.InteractionType == ActivityInteractionType.Automated,
+            IsAutomated = isAutomated,
             TerminalReasonCode = activity.TerminalReasonCode,
             Channel = activity.Channel,
             HasStoredDestination = !string.IsNullOrEmpty(activity.PreferredDestination),
             StoredDestinationLast4 = Last4(activity.PreferredDestination),
             CampaignId = activity.CampaignId,
-            CampaignName = campaignQueueId is null ? null : names.GetValueOrDefault(campaignQueueId),
+            CampaignName = campaignQueueId is not null && overseesCampaign ? names.GetValueOrDefault(campaignQueueId) : null,
             DialerProfileId = profileId,
-            DialerProfileName = profile?.Name,
+            DialerProfileName = overseesCampaign ? profile?.Name : null,
             DialerMode = profile?.Mode.ToString(),
             DialerProfileEnabled = profile?.Enabled,
             AssignedToUserName = string.IsNullOrEmpty(activity.AssignedToId) ? null : activity.AssignedToUsername ?? activity.AssignedToId,
@@ -160,6 +176,7 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
                 interaction.WrapUpStartedUtc.HasValue && !interaction.WrapUpCompletedUtc.HasValue),
             Blocker = blocker?.Blocker,
             BlockerDueUtc = blocker?.DueUtc,
+            QueueBlocker = queueBlocker,
             Eligibility = eligibility,
             Decisions = decisions,
             QueueNames = names.Where(pair => overseen.Contains(pair.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase),
@@ -191,7 +208,9 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
                 terminalReason = activity.TerminalReasonCode,
                 activity.CreatedUtc,
             },
-            dialerProfile = profile is null ? null : new { id = profile.ItemId, profile.Name, mode = profile.Mode.ToString(), profile.Enabled },
+
+            // The profile is how the campaign is dialed, so it is shown with the campaign.
+            dialerProfile = profile is null || !overseesCampaign ? null : new { id = profile.ItemId, profile.Name, mode = profile.Mode.ToString(), profile.Enabled },
             queueItem = facts.QueueItem,
             findings = analysis.Findings,
         };

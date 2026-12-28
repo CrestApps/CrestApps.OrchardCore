@@ -99,6 +99,11 @@ internal sealed record ActivityFacts
 
     public DateTime? BlockerDueUtc { get; init; }
 
+    /// <summary>
+    /// Gets why the stored queue the activity waits in hands nobody work, or <see langword="null"/> when it does.
+    /// </summary>
+    public DispatchBlocker? QueueBlocker { get; init; }
+
     public ActivityEligibility Eligibility { get; init; }
 
     public IReadOnlyList<ActivityDecision> Decisions { get; init; } = [];
@@ -188,7 +193,8 @@ internal static class ActivityAnalyzer
                 open));
         }
 
-        if (facts.IsPending && facts.QueueItem is null)
+        // The automated processor picks an AI activity up by its time, never from a queue.
+        if (facts.IsPending && facts.QueueItem is null && !facts.IsAutomated)
         {
             dialable = false;
             findings.Add(facts.AssignedToUserName is not null
@@ -211,6 +217,16 @@ internal static class ActivityAnalyzer
                 $"The activity is in {facts.DescribeQueue(item.QueueId)} as {item.Status} since {times.Format(item.EnqueuedUtc)}" +
                     (string.IsNullOrEmpty(item.AgentId) ? "." : $" for agent {item.AgentId}."),
                 item));
+        }
+
+        if (facts.QueueItem is { } waitingItem && facts.QueueBlocker is { } queueBlocker)
+        {
+            dialable = false;
+            findings.Add(new ToolFinding(
+                $"Queue.{queueBlocker}",
+                Likelihood.Certain,
+                $"The activity waits in {facts.DescribeQueue(waitingItem.QueueId)}, which hands nobody work because {BlockerWords.Describe(queueBlocker)}.",
+                new { waitingItem.QueueId, blocker = queueBlocker.ToString() }));
         }
 
         if (facts.IsPending && facts.Blocker is { } blocker && blocker is not (DispatchBlocker.DialableNow or DispatchBlocker.NotQueued or DispatchBlocker.AssignedToUser))
@@ -280,7 +296,12 @@ internal static class ActivityAnalyzer
         var blocking = ordered.Where(finding => finding.Likelihood == Likelihood.Certain).ToArray();
 
         var verdict = dialable && blocking.Length == 0
-            ? $"Activity {facts.ActivityId} can be dialed or offered now." + (facts.QueueItem is null ? string.Empty : $" It is in {facts.DescribeQueue(facts.QueueItem.QueueId)}.")
+            ? facts.IsAutomated
+                ? $"Activity {facts.ActivityId} is worked by the AI, not by agents. " +
+                    (facts.ScheduledUtc > facts.NowUtc
+                        ? $"The automated processor starts it once it is due, at {times.Format(facts.ScheduledUtc)}."
+                        : "It is due, so the automated processor starts it on one of its next runs, as soon as it has room for it.")
+                : $"Activity {facts.ActivityId} can be dialed or offered now." + (facts.QueueItem is null ? string.Empty : $" It is in {facts.DescribeQueue(facts.QueueItem.QueueId)}.")
             : $"Activity {facts.ActivityId} is not being dialed or offered. " + string.Join(" ", blocking.Take(3).Select(finding => finding.Summary));
 
         return new InventoryAnalysis(verdict, ordered);

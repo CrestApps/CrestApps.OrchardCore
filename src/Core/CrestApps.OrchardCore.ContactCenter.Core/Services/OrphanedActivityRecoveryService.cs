@@ -150,19 +150,21 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<OrphanedActivity>> FindAsync(TimeSpan gracePeriod, int maxToFind, CancellationToken cancellationToken = default)
+    public async Task<OrphanedActivitySearch> FindAsync(TimeSpan gracePeriod, int maxToFind, CancellationToken cancellationToken = default)
     {
         if (maxToFind <= 0)
         {
-            return [];
+            return new OrphanedActivitySearch([], ReadAll: false);
         }
 
         var now = _clock.UtcNow;
         var cutoff = now - gracePeriod;
-        var candidates = await ReadCandidatesAsync(cutoff, maxToFind, cancellationToken);
+
+        // One more than is examined says whether any were left out.
+        var candidates = await ReadCandidatesAsync(cutoff, maxToFind + 1, cancellationToken);
         var orphans = new List<OrphanedActivity>();
 
-        foreach (var activity in candidates)
+        foreach (var activity in candidates.Take(maxToFind))
         {
             var interaction = await FindOrphanInteractionAsync(activity, now, cancellationToken);
 
@@ -179,7 +181,7 @@ public sealed class OrphanedActivityRecoveryService : IOrphanedActivityRecoveryS
                 !WasConnected(activity, interaction.Interaction)));
         }
 
-        return orphans;
+        return new OrphanedActivitySearch(orphans, ReadAll: candidates.Count <= maxToFind);
     }
 
     private async Task<IList<OmnichannelActivity>> ReadCandidatesAsync(DateTime cutoff, int max, CancellationToken cancellationToken)

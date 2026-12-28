@@ -166,6 +166,53 @@ public sealed class DecisionLogToolTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenThePeriodIsLongerThanSevenDays_SaysWhichPartWasRead()
+    {
+        // Arrange: one decision inside the last seven days, one long before them.
+        var old = Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination, prefix: "old").Single();
+        old.OccurredUtc = ContactCenterToolHost.Now.AddDays(-30);
+        old.LastSeenUtc = old.OccurredUtc;
+        var host = HostFor([old, .. Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination)]);
+
+        // Act
+        var clipped = await host.RunAsync(new DecisionLogTool(), ("from", "2026-10-01"));
+        var whole = await host.RunAsync(new DecisionLogTool(), ("from", "2026-11-01"));
+
+        // Assert
+        Assert.Equal(1, clipped.GetProperty("matchingDecisions").GetInt32());
+        Assert.StartsWith("Only the last 7 days of the period were read, from 2026-10-30 14:00:00 to 2026-11-06 13:00:00.", clipped.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains("Nothing from 2026-10-01 00:00:00", clipped.GetProperty("periodNote").GetString(), StringComparison.Ordinal);
+        Assert.False(whole.TryGetProperty("periodNote", out _));
+    }
+
+    [Theory]
+    [InlineData("a1", true, 1)]
+    [InlineData("a1", false, 0)]
+    [InlineData(null, true, 0)]
+    [InlineData("gone", true, 0)]
+    public async Task InvokeAsync_WhenADecisionIsAboutWorkInNoQueue_ShowsItOnlyToWhoOverseesAQueueItsAgentIsSignedInTo(string agentId, bool overseesTheAgentsQueue, int expected)
+    {
+        // Arrange: an agent dialed a record of no campaign by hand and it was suppressed.
+        var entry = Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination).Single();
+        entry.CampaignId = null;
+        entry.QueueId = null;
+        entry.AgentId = agentId;
+        var host = HostFor([entry]).WithAgents(ContactCenterToolHost.Agent("a1", "maria", AgentPresenceStatus.Available, "q-support"));
+
+        if (!overseesTheAgentsQueue)
+        {
+            host.DoesNotOversee("q-support");
+        }
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool());
+
+        // Assert
+        Assert.Equal(expected, result.GetProperty("matchingDecisions").GetInt32());
+        Assert.Equal(expected == 1, result.ToString().Contains("act-0", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task InvokeAsync_WhenThePeriodIsNotADate_SaysSoInsteadOfAnsweringForAnotherPeriod()
     {
         // Arrange

@@ -198,6 +198,88 @@ public sealed class ExplainActivityToolTests
         Assert.Equal(explained, decision.IsAllowed);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvokeAsync_WhenACampaignCallWaitsInAnotherQueue_NamesItsCampaignAndProfileOnlyToWhoOverseesTheCampaign(bool overseesTheCampaign)
+    {
+        // Arrange: a call of a campaign was handed over to the support queue, which this person oversees.
+        var activity = NewActivity();
+        var host = HostFor(activity, queueItem: SupportQueueItem(activity));
+
+        if (!overseesTheCampaign)
+        {
+            host.DoesNotOversee(_campaignQueueId);
+        }
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.Equal(overseesTheCampaign, result.ToString().Contains("Lead Generation", StringComparison.Ordinal));
+        Assert.Equal(overseesTheCampaign, result.TryGetProperty("dialerProfile", out _));
+        Assert.Equal(overseesTheCampaign, result.ToString().Contains("Preview dialing", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(QueueItemStatus.Completed)]
+    [InlineData(QueueItemStatus.Removed)]
+    public async Task InvokeAsync_WhenItsQueueItemIsFinished_SaysItIsInNoQueue(QueueItemStatus status)
+    {
+        // Arrange: the queue item is kept after the record was taken off the dialer.
+        var activity = NewActivity();
+        var host = HostFor(activity, queueItem: new QueueItem { ItemId = "qi-old", QueueId = _campaignQueueId, ActivityItemId = activity.ItemId }.RestorePersistedStatus(status));
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.Contains("NotInQueue", ContactCenterToolHost.FindingCodes(result));
+        Assert.False(result.TryGetProperty("queueItem", out _));
+        Assert.DoesNotContain("can be dialed or offered now", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(DispatchBlocker.QueueDisabled)]
+    [InlineData(DispatchBlocker.BusinessHoursClosed)]
+    public async Task InvokeAsync_WhenItWaitsInAQueueThatHandsNobodyWork_SaysThatIsWhy(DispatchBlocker blocker)
+    {
+        // Arrange: an inbound call waits in a stored queue that is off or closed.
+        var activity = NewActivity();
+        activity.CampaignId = null;
+        var host = HostFor(activity, queueItem: SupportQueueItem(activity), queueBlocker: blocker);
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        var finding = Assert.Single(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("code").GetString() == $"Queue.{blocker}");
+        Assert.Equal("certain", finding.GetProperty("likelihood").GetString());
+        Assert.DoesNotContain("can be dialed or offered now", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-1, "one of its next runs")]
+    [InlineData(5, "at 2026-11-06 18:00:00")]
+    public async Task InvokeAsync_WhenTheAIWorksIt_SaysWhenItStartsInsteadOfThatItIsInNoQueue(int hoursFromNow, string says)
+    {
+        // Arrange
+        var activity = NewActivity();
+        activity.InteractionType = ActivityInteractionType.Automated;
+        activity.Channel = "Phone";
+        activity.PreferredDestination = "+17025550123";
+        activity.ScheduledUtc = ContactCenterToolHost.Now.AddHours(hoursFromNow);
+        var host = HostFor(activity, inNoQueue: true);
+
+        // Act
+        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+
+        // Assert
+        Assert.DoesNotContain("NotInQueue", ContactCenterToolHost.FindingCodes(result));
+        Assert.Contains("worked by the AI", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains(says, result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
     private static QueueItem SupportQueueItem(OmnichannelActivity activity)
         => new QueueItem
         {
@@ -238,7 +320,9 @@ public sealed class ExplainActivityToolTests
         QueueItem queueItem = null,
         DispatchBlocker blocker = DispatchBlocker.DialableNow,
         ActivityReservation[] reservations = null,
-        AgentProfile[] agents = null)
+        AgentProfile[] agents = null,
+        DispatchBlocker? queueBlocker = null,
+        bool inNoQueue = false)
     {
         queueItem ??= new QueueItem
         {
@@ -249,7 +333,7 @@ public sealed class ExplainActivityToolTests
             EnqueuedUtc = ContactCenterToolHost.Now.AddHours(-1),
         }.RestorePersistedStatus(QueueItemStatus.Waiting);
 
-        if (blocker == DispatchBlocker.AssignedToUser)
+        if (inNoQueue || blocker == DispatchBlocker.AssignedToUser)
         {
             queueItem = null;
         }
@@ -284,6 +368,12 @@ public sealed class ExplainActivityToolTests
             .Setup(manager => manager.FindByActivityIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Interaction)null);
 
+        var diagnostics = new Mock<IDialerDispatchDiagnosticsService>();
+        diagnostics
+            .Setup(service => service.DiagnoseAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<string> ids, CancellationToken _) => (IReadOnlyList<QueueDispatchDiagnostics>)[.. ids.Select(id => new QueueDispatchDiagnostics { QueueId = id, QueueBlocker = queueBlocker })]);
+
+        host.Services.AddSingleton(diagnostics.Object);
         host.Services.AddSingleton(activities.Object);
         host.Services.AddSingleton(items.Object);
         host.Services.AddSingleton(reservationManager.Object);

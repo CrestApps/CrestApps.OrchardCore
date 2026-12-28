@@ -35,14 +35,14 @@ Click the round chat button in the bottom-right corner of any admin page and typ
 
 | You want to know | Ask something like | What it checks |
 | --- | --- | --- |
-| Why an agent gets no calls | *Why isn't Jane Smith getting calls from Support?* | **Explain why an agent gets no calls**: the agent's queues and campaigns, status, live session, capacity, work that holds them, what each queue would offer them now and their recent offers and decisions. |
+| Why an agent gets no calls | *Why isn't Jane Smith getting calls from Support?* | **Explain why an agent gets no calls**: the agent's queues and campaigns, status, live session, whether their phone is open, capacity, work that holds them, what each queue would offer them now and their recent offers and decisions. |
 | What a queue or campaign holds | *What is in the Lead Generation campaign?* | **Queue and campaign inventory**: records waiting, reserved, assigned and dialable now, what is held back and why, and records that are in no queue. |
 | Whether routing and the dialer are working | *Which queues have work due but nothing happening?* | **Dispatch diagnostics**: queues that are off or closed, a stalled dialer, who is available and what routing last decided. |
 | Why a record was not dialed | *Why wasn't activity 12345 dialed?* (with the record's id) | **Explain an activity**, then the **Dialer decision log** for that record: its status, owner, channel and number, and what the dialer decided. |
-| Why many records were skipped | *Why did the Lead Generation queue empty in seconds this morning?* | **Dialer decision log**: skipped dials and routing decisions by reason and time, with a note when a queue was drained in seconds. |
+| Why many records were skipped | *Why did the Lead Generation queue empty in seconds this morning?* | **Dialer decision log**: skipped dials and routing decisions by reason and time, with a note when a queue was drained in seconds. It reads at most 7 days at a time, and says so when you ask for more. |
 | How something is set up | *What is the offer timeout on the Support queue?* | **Campaigns, profiles and queues**: modes, timeouts, attempts, pacing, calling windows and hours. You need the permission of the **Queues** or **Dialer profiles** page to see its settings here; without it, you get the names only. |
 | Who is signed in | *Who is signed in to Support and available?* | **Agent roster**: status, capacity and current work for each agent. |
-| What is stuck | *Is anything stuck?* | **Stuck work**: reservations nobody released, records stranded in progress, stalled queues and agents with a stale status. |
+| What is stuck | *Is anything stuck?* | **Stuck work**: reservations nobody released, records stranded in progress, stalled queues and agents with a stale status. If it could not check everything, it says what it left out. |
 
 Give names as you know them, such as an agent's user name or a queue's name. If a name fits more than one, the assistant lists them and asks which you mean.
 
@@ -63,6 +63,7 @@ It ends with what you can do next, for example fix a record's channel or phone n
 
 - It shows only the queues and campaigns **you oversee**: the ones on your own [agent entitlement](skills-and-entitlements.md) record, the same as the [live dashboard](live-dashboard.md). A supervisor without an entitlement record sees no queue or campaign, even with the Administrator role.
 - If it says you do not oversee a queue, campaign, agent or activity, check the name first: it gives the same answer for a name that does not exist. If the name is right, ask your administrator to add it to your access.
+- When work from a queue you don't oversee holds one of your agents, it counts that work but doesn't tell you which record or queue it is.
 - It answers only from what the contact center reports. If the information is not there it says so, and it will not guess.
 - A very broad question can return too much to read. It then asks you to narrow the question to one queue, one campaign, one agent or a shorter time range.
 - Without the supervisor permission, it has no contact center tools, so it cannot answer these questions. Ask an administrator for the permission.

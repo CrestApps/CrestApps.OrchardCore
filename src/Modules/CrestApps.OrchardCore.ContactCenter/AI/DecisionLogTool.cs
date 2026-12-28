@@ -42,7 +42,7 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             "activityId": { "type": "string", "description": "Optional. Only decisions about this activity (record) id." },
             "reason": { "type": "string", "description": "Optional. Only this reason, for example NoDestination, RetryCoolDown, OutsideCallingWindow, NoAgentsAvailable." },
             "kind": { "type": "string", "enum": ["routing", "suppression"], "description": "Optional. Only routing decisions or only dial suppressions." },
-            "from": { "type": "string", "description": "Optional. Start of the period in the user's time zone: a date (2026-11-17) or a date and time (2026-11-17T09:00). Default 24 hours before the end. Leave it out when you don't know today's date; the result says what time it is now." },
+            "from": { "type": "string", "description": "Optional. Start of the period in the user's time zone: a date (2026-11-17) or a date and time (2026-11-17T09:00). Default 24 hours before the end. At most 7 days are read, so ask about an older day with both from and to. Leave it out when you don't know today's date; the result says what time it is now." },
             "to": { "type": "string", "description": "Optional. End of the period, in the same form. A date includes the whole day. Default now." }
           },
           "additionalProperties": false
@@ -53,7 +53,7 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Queries the contact center dialer decision log: routing decisions and dial suppressions, filtered by agent, campaign, queue, activity, reason and date range. Returns a summary by reason, recent decisions, and a clear call-out when many records were suppressed in seconds (for example NoDestination draining a queue). Answer only from the result.";
+    public override string Description => "Queries the contact center dialer decision log: routing decisions and dial suppressions, filtered by agent, campaign, queue, activity, reason and date range of at most 7 days. Returns a summary by reason, recent decisions, and a clear call-out when many records were suppressed in seconds (for example NoDestination draining a queue). Answer only from the result.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -79,9 +79,14 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             return Error("The start of the period must be before its end.");
         }
 
+        string periodNote = null;
+
         if (toUtc - fromUtc > TimeSpan.FromHours(MaxHours))
         {
+            var askedFromUtc = fromUtc;
+
             fromUtc = toUtc.AddHours(-MaxHours);
+            periodNote = $"Only the last {MaxHours / 24} days of the period were read, from {times.Format(fromUtc)} to {times.Format(toUtc)}. Nothing from {times.Format(askedFromUtc)} until then was looked at: ask again with an earlier end for it.";
         }
 
         var query = new DialerDecisionLogQuery
@@ -154,9 +159,26 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             .Where(id => id is not null)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        var overseen = await ContactCenterLookups.OverseenAsync(services, user, queueIds, cancellationToken);
+
+        // Work in no queue or campaign is placed by the queues its agent is signed in to, and shown to nobody without one.
+        var agentIds = all
+            .Where(entry => ScopeOf(entry) is null && !string.IsNullOrEmpty(entry.AgentId))
+            .Select(entry => entry.AgentId)
+            .ToHashSet(StringComparer.Ordinal);
+        var agentsById = (agentIds.Count == 0 ? [] : await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
+            .Where(agent => agent?.ItemId is not null && agentIds.Contains(agent.ItemId))
+            .ToLookup(agent => agent.ItemId, StringComparer.Ordinal);
+
+        IReadOnlyList<string> OversightQueuesOf(Core.Indexes.DialerDecisionIndex entry)
+            => ContactCenterLookups.GetOversightQueueIds([ScopeOf(entry)], agentsById[entry.AgentId ?? string.Empty]);
+
+        var overseen = await ContactCenterLookups.OverseenAsync(
+            services,
+            user,
+            queueIds.Concat(agentsById.SelectMany(group => ContactCenterLookups.GetOversightQueueIds([], group))),
+            cancellationToken);
         var inScope = all
-            .Where(entry => ScopeOf(entry) is not { } scope || overseen.Contains(scope))
+            .Where(entry => OversightQueuesOf(entry).Any(overseen.Contains))
             .ToArray();
         var visible = inScope
             .OrderByDescending(entry => entry.LastSeenUtc)
@@ -170,11 +192,12 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             nowUtc = now,
             times.TimeZone,
             period = new { fromUtc, toUtc },
-            verdict = analysis.Verdict,
+            periodNote,
+            verdict = periodNote is null ? analysis.Verdict : $"{periodNote} {analysis.Verdict}",
             matchingDecisions = analysis.Reasons.Sum(row => row.Decisions),
 
             // The same sentence whatever was left out: how much there is elsewhere is not for this person either.
-            scope = "Decisions of queues and campaigns you don't oversee are not included.",
+            scope = "Decisions of queues and campaigns you don't oversee are not included, nor those about work in no queue whose agent is not signed in to a queue you oversee.",
             findings = analysis.Findings,
             byReason = Limit(analysis.Reasons.Select(row => new { row.Kind, row.Reason, row.Meaning, row.Decisions, row.Events, row.LastSeenUtc })),
             byCampaignOrQueue = Limit(visible

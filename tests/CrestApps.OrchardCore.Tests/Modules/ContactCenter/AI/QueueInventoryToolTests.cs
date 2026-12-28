@@ -1,8 +1,11 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
+using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Models.Dispatch;
+using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -63,7 +66,7 @@ public sealed class QueueInventoryToolTests
 
         // Assert
         Assert.Equal("Lead Generation", result.GetProperty("campaignsWithNothingPending").GetProperty("items")[0].GetString());
-        Assert.Contains("Nothing is pending", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains("has no pending records", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -139,6 +142,114 @@ public sealed class QueueInventoryToolTests
         // Assert
         Assert.Equal("NobodySignedIn", analysis.Findings[0].Code);
         Assert.Equal(Likelihood.Certain, analysis.Findings[0].Likelihood);
+    }
+
+    [Theory]
+    [InlineData(12, false, "1 queue(s) have work waiting: 'Support' 12 with no agent signed in to it.")]
+    [InlineData(12, true, "1 queue(s) have work waiting: 'Support' 12.")]
+    [InlineData(0, false, "Nothing is waiting in queue 'Support'.")]
+    public async Task InvokeAsync_WhenAStoredQueueIsAskedAbout_AnswersForThatQueue(int waiting, bool attended, string verdict)
+    {
+        // Arrange
+        var host = HostFor(null, [])
+            .WithQueues(new ActivityQueue { ItemId = "q-support", Name = "Support", Enabled = true })
+            .WithAgents(attended ? [ContactCenterToolHost.Agent("a1", "maria", AgentPresenceStatus.Busy, "q-support")] : []);
+        host.Services.AddSingleton(QueueItems(waiting));
+
+        // Act
+        var result = await host.RunAsync(new QueueInventoryTool(), ("campaignOrQueue", "Support"));
+
+        // Assert
+        Assert.Equal(verdict, result.GetProperty("verdict").GetString());
+        Assert.Equal(waiting, result.GetProperty("queues").GetProperty("items")[0].GetProperty("waiting").GetInt32());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenQueuesAndCampaignsAreInScope_TheVerdictCoversBoth()
+    {
+        // Arrange
+        var host = HostFor(null, []).WithQueues(new ActivityQueue { ItemId = "q-support", Name = "Support", Enabled = true });
+        host.Services.AddSingleton(QueueItems(4));
+
+        // Act
+        var result = await host.RunAsync(new QueueInventoryTool());
+
+        // Assert
+        Assert.Equal(
+            "1 queue(s) have work waiting: 'Support' 4 with no agent signed in to it. Campaign 'Lead Generation' has no pending records.",
+            result.GetProperty("verdict").GetString());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheAIWorksTheRecords_DoesNotSayNoQueueHoldsThem()
+    {
+        // Arrange: 200 automatic AI calls, which are never queued, beside 10 records agents can be offered.
+        var summary = new DialerCampaignDispatchSummary
+        {
+            CampaignId = CampaignId,
+            PendingCount = 210,
+            DialableNowCount = 10,
+            HeldBackCount = 200,
+            NotInAnyQueueCount = 200,
+            Buckets = [new DispatchBucket { Blocker = DispatchBlocker.NotQueued, Count = 200 }],
+        };
+        var rows = new[]
+        {
+            new DialerQueueInventoryRow { CampaignId = CampaignId, QueueId = _campaignQueueId, WaitingCount = 10, PendingCount = 10, DialableNowCount = 10 },
+            new DialerQueueInventoryRow
+            {
+                CampaignId = CampaignId,
+                PendingCount = 200,
+                NotInAnyQueueCount = 200,
+                ActivityMix = [new DispatchActivityGroup { InteractionType = nameof(ActivityInteractionType.Automated), Count = 200 }],
+            },
+        };
+        var agent = ContactCenterToolHost.Agent("a1", "maria");
+        agent.CampaignIds = [CampaignId];
+
+        // Act
+        var result = await HostFor(summary, rows).WithAgents(agent).RunAsync(new QueueInventoryTool());
+
+        // Assert
+        var campaign = result.GetProperty("campaigns").GetProperty("items")[0];
+        Assert.Contains("HandledByAI", ContactCenterToolHost.FindingCodes(campaign));
+        Assert.DoesNotContain("NotInAnyQueue", ContactCenterToolHost.FindingCodes(campaign));
+        Assert.Equal(200, campaign.GetProperty("workedByAI").GetInt32());
+        Assert.Equal(0, campaign.GetProperty("notInAnyQueue").GetInt32());
+        Assert.Contains("0 of them have a problem", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Analyze_WhenEveryRecordIsSetForLater_SaysWhenWithoutCallingItAProblem()
+    {
+        // Arrange
+        var summary = new DialerCampaignDispatchSummary
+        {
+            CampaignId = CampaignId,
+            PendingCount = 50,
+            HeldBackCount = 50,
+            ScheduledForLaterCount = 50,
+            NextDueUtc = ContactCenterToolHost.Now.AddHours(15),
+            Buckets = [new DispatchBucket { Blocker = DispatchBlocker.ScheduledForLater, Count = 50, NextDueUtc = ContactCenterToolHost.Now.AddHours(15) }],
+        };
+        var rows = new[] { new DialerQueueInventoryRow { CampaignId = CampaignId, QueueId = _campaignQueueId, WaitingCount = 50, PendingCount = 50 } };
+
+        // Act
+        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 0, 0, 0), ContactCenterToolHost.Times);
+
+        // Assert
+        Assert.DoesNotContain(analysis.Findings, finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely);
+        Assert.Contains("None of the 50 pending record(s)", analysis.Verdict, StringComparison.Ordinal);
+    }
+
+    private static CrestApps.OrchardCore.ContactCenter.Core.Services.IQueueItemManager QueueItems(int waiting)
+    {
+        var items = new Mock<CrestApps.OrchardCore.ContactCenter.Core.Services.IQueueItemManager>();
+        items
+            .Setup(manager => manager.CountWaitingByQueueIdsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<string> ids, CancellationToken _) => ids.ToDictionary(id => id, _ => waiting));
+
+        return items.Object;
     }
 
     private static ContactCenterToolHost HostFor(DialerCampaignDispatchSummary summary, IList<DialerQueueInventoryRow> rows)

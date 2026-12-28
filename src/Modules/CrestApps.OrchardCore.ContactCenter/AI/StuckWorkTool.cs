@@ -47,13 +47,15 @@ internal sealed record StaleAgent(string AgentId, string Name, IReadOnlyList<str
 /// <param name="StaleAgents">The agents whose state nothing live backs.</param>
 /// <param name="OrphanGrace">How long an activity must have been stranded to be listed.</param>
 /// <param name="NowUtc">The time it was read.</param>
+/// <param name="NotChecked">What could not be checked, in words that finish a sentence. Empty when everything was.</param>
 internal sealed record StuckWorkFacts(
     IReadOnlyList<StuckReservation> ExpiredReservations,
     IReadOnlyList<OrphanedActivity> OrphanedActivities,
     IReadOnlyList<StalledQueue> StalledQueues,
     IReadOnlyList<StaleAgent> StaleAgents,
     TimeSpan OrphanGrace,
-    DateTime NowUtc);
+    DateTime NowUtc,
+    IReadOnlyList<string> NotChecked);
 
 /// <summary>
 /// Says what is stuck: reservations nobody released, activities stranded in a status nothing backs, queues that stopped and
@@ -127,10 +129,13 @@ internal static class StuckWorkAnalyzer
         var ordered = ToolFinding.Order(findings);
         var stuck = facts.StalledQueues.Count + facts.ExpiredReservations.Count + facts.OrphanedActivities.Count + facts.StaleAgents.Count;
 
+        // "Nothing is stuck" is only true when everything was checked.
         return new InventoryAnalysis(
-            stuck == 0
-                ? "Nothing is stuck: no expired reservation is waiting to be released, no activity is stranded, no queue with work has stopped and no agent has a stale state."
-                : $"Found stuck work. {ordered[0].Summary}",
+            stuck > 0
+                ? $"Found stuck work. {ordered[0].Summary}"
+                : facts.NotChecked.Count > 0
+                    ? $"Nothing stuck was found in the part that could be checked, but something may still be stuck: {string.Join("; ", facts.NotChecked)}."
+                    : "Nothing is stuck: no expired reservation is waiting to be released, no activity is stranded, no queue with work has stopped and no agent has a stale state.",
             ordered);
     }
 }
@@ -182,6 +187,12 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
 
         var (inScope, readAll) = await ReadExpiredAsync(reservations, now - _expiredGrace, allAgents, overseen, cancellationToken);
         var expired = new List<StuckReservation>();
+        var notChecked = new List<string>();
+
+        if (!readAll)
+        {
+            notChecked.Add("not every expired reservation could be read");
+        }
 
         foreach (var reservation in inScope)
         {
@@ -193,7 +204,14 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         var orphans = new List<OrphanedActivity>();
         var interactions = services.GetRequiredService<IInteractionManager>();
 
-        foreach (var activity in await services.GetRequiredService<IOrphanedActivityRecoveryService>().FindAsync(_orphanGrace, MaxExamined, cancellationToken))
+        var search = await services.GetRequiredService<IOrphanedActivityRecoveryService>().FindAsync(_orphanGrace, MaxExamined, cancellationToken);
+
+        if (!search.ReadAll)
+        {
+            notChecked.Add($"only the first {MaxExamined} activities of the whole site that could be stranded were examined");
+        }
+
+        foreach (var activity in search.Activities)
         {
             // An activity outside a campaign, such as an inbound call, is in the queue of its queue item, or of its call
             // when the queue item is gone, as a stranded call's often is. Nothing ties an orphan to an agent, so one in no
@@ -218,7 +236,11 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
             .ToArray();
         var stale = new List<StaleAgent>();
 
-        if (services.GetService<IStaleAgentWorkService>() is { } staleWork && agents.Length > 0)
+        if (services.GetService<IStaleAgentWorkService>() is not { } staleWork)
+        {
+            notChecked.Add("agents whose state nothing live backs are found only with the 'Contact Center Supervision & Live Dashboard' feature, which is off");
+        }
+        else if (agents.Length > 0)
         {
             foreach (var (agentId, work) in await staleWork.DetectAsync(agents, cancellationToken))
             {
@@ -252,10 +274,19 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
 
         // The item at the head of a campaign queue whose activity still holds a live reservation is what stops the queue
         // behind it: every cycle fails to reserve it.
-        var campaignQueueIds = overseen.Where(ContactCenterConstants.IsCampaignQueue).Take(MaxQueuesChecked).ToArray();
+        var campaignQueueIds = overseen.Where(ContactCenterConstants.IsCampaignQueue).ToArray();
         var waiting = campaignQueueIds.Length == 0 ? new Dictionary<string, int>() : await queueItems.CountWaitingByQueueIdsAsync(campaignQueueIds, cancellationToken);
+        var withWork = campaignQueueIds
+            .Where(id => waiting.GetValueOrDefault(id) > 0)
+            .OrderByDescending(id => waiting[id])
+            .ToArray();
 
-        foreach (var queueId in campaignQueueIds.Where(id => waiting.GetValueOrDefault(id) > 0))
+        if (withWork.Length > MaxQueuesChecked)
+        {
+            notChecked.Add($"the head of the queue was read for the {MaxQueuesChecked} campaigns with the most work waiting, not for the other {withWork.Length - MaxQueuesChecked}");
+        }
+
+        foreach (var queueId in withWork.Take(MaxQueuesChecked))
         {
             var head = await queueItems.FindNextWaitingAsync(CampaignRoutingQueue.Create(queueId), now, cancellationToken);
 
@@ -272,17 +303,13 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
             }
         }
 
-        var analysis = StuckWorkAnalyzer.Analyze(new StuckWorkFacts(expired, orphans, stalled, stale, _orphanGrace, now));
+        var analysis = StuckWorkAnalyzer.Analyze(new StuckWorkFacts(expired, orphans, stalled, stale, _orphanGrace, now, notChecked));
 
         return new
         {
             nowUtc = now,
             times.TimeZone,
-
-            // "Nothing is stuck" is only true when everything was read.
-            verdict = readAll || analysis.Findings.Count > 0
-                ? analysis.Verdict
-                : "Nothing stuck was found in the part that could be checked, but not every expired reservation was read, so something may still be stuck.",
+            verdict = analysis.Verdict,
             findings = analysis.Findings,
             stalledQueues = Limit(stalled),
             expiredReservations = Limit(expired.Select(reservation => new
@@ -303,7 +330,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
                 recoveryWould = activity.WouldRequeue ? "put it back in the queue" : "fail it (it may have reached the customer)",
             })),
             staleAgents = Limit(stale),
-            readLimit = readAll ? null : "Not every expired reservation could be checked in one call, so there may be more of yours than are listed. Fix these, or look at the live dashboard, and ask again.",
+            readLimit = notChecked.Count == 0 ? null : $"There may be more than is listed: {string.Join("; ", notChecked)}.",
         };
     }
 

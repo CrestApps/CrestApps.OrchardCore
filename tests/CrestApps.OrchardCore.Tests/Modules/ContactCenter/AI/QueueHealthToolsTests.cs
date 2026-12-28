@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models.Dispatch;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -308,6 +309,182 @@ public sealed class QueueHealthToolsTests
         // Assert
         Assert.StartsWith("Nothing is stuck", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
         Assert.Empty(result.GetProperty("findings").EnumerateArray());
+        Assert.False(result.TryGetProperty("readLimit", out _));
+    }
+
+    [Theory]
+    [InlineData(false, 0, "first 100 activities")]
+    [InlineData(true, 27, "not for the other 2")]
+    public async Task StuckWork_WhenNotEverythingCouldBeChecked_DoesNotSayNothingIsStuck(bool allOrphansRead, int campaignsWithWork, string says)
+    {
+        // Arrange
+        var host = StuckHost(expired: [], itemStatus: null, orphans: [], allOrphansRead: allOrphansRead);
+
+        if (campaignsWithWork > 0)
+        {
+            var campaigns = Enumerable.Range(1, campaignsWithWork).Select(i => ($"c{i}", $"Campaign {i}")).ToArray();
+            var items = new Mock<IQueueItemManager>();
+            items
+                .Setup(manager => manager.CountWaitingByQueueIdsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IReadOnlyCollection<string> ids, CancellationToken _) => ids.ToDictionary(id => id, _ => 1));
+            host.WithCampaigns(campaigns);
+            host.Services.AddSingleton(items.Object);
+        }
+
+        // Act
+        var result = await host.RunAsync(new StuckWorkTool());
+
+        // Assert
+        Assert.StartsWith("Nothing stuck was found in the part that could be checked", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains(says, result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains(says, result.GetProperty("readLimit").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DispatchDiagnostics_WhenWorkWaitsInAStoredQueue_CountsItAsWaitingAndGivesNoCountItDidNotRead()
+    {
+        // Arrange: what the diagnostics service fills in for a stored queue.
+        var diagnosis = new QueueDispatchDiagnostics { QueueId = QueueId, PendingCount = 3 };
+        var host = DispatchHost(diagnosis, [], new ActivityQueue { ItemId = QueueId, Name = "Support", Enabled = true });
+
+        // Act
+        var result = await host.RunAsync(new DispatchDiagnosticsTool(), ("campaignOrQueue", "Support"));
+
+        // Assert
+        var queue = Assert.Single(result.GetProperty("queues").GetProperty("items").EnumerateArray());
+        Assert.Equal(3, queue.GetProperty("waiting").GetInt32());
+        Assert.False(queue.TryGetProperty("reserved", out _));
+        Assert.False(queue.TryGetProperty("assigned", out _));
+        Assert.False(queue.TryGetProperty("dialableNow", out _));
+    }
+
+    [Theory]
+    [InlineData(DispatchBlocker.ScheduledForLater, 50)]
+    [InlineData(DispatchBlocker.ScheduledForLater, 20)]
+    [InlineData(DispatchBlocker.RetryCoolDown, 50)]
+    public async Task DispatchDiagnostics_WhenEveryRecordIsSetForLater_FindsNoProblem(DispatchBlocker blocker, int evaluated)
+    {
+        // Arrange: 50 callbacks for tomorrow wait in the campaign's queue, and everyone has gone home.
+        var diagnosis = new QueueDispatchDiagnostics
+        {
+            QueueId = _campaignQueueId,
+            CampaignId = CampaignId,
+            PendingCount = 50,
+            WaitingItemCount = 50,
+            HeldBackCount = evaluated,
+            EvaluatedCount = evaluated,
+            Buckets = [new DispatchBucket { Blocker = blocker, Count = evaluated, NextDueUtc = ContactCenterToolHost.Now.AddHours(15) }],
+        };
+
+        // Act
+        var result = await DispatchHost(diagnosis, []).RunAsync(new DispatchDiagnosticsTool(), ("includeHealthy", "true"));
+
+        // Assert
+        var queue = result.GetProperty("queues").GetProperty("items")[0];
+        Assert.Equal(0, result.GetProperty("quietQueues").GetProperty("total").GetInt32());
+        Assert.Contains("working for all of them", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains("no work is due", queue.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Contains("None of Campaign 'Lead Generation''s 50 pending", queue.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DispatchDiagnostics_WhenRecordsWereNotEvaluated_StillTreatsWorkAsDue()
+    {
+        // Arrange: the first 20 have no number; the other 30 were not read.
+        var diagnosis = new QueueDispatchDiagnostics
+        {
+            QueueId = _campaignQueueId,
+            CampaignId = CampaignId,
+            PendingCount = 50,
+            WaitingItemCount = 50,
+            HeldBackCount = 20,
+            EvaluatedCount = 20,
+            Buckets = [new DispatchBucket { Blocker = DispatchBlocker.NoDestination, Count = 20 }],
+        };
+
+        // Act
+        var result = await DispatchHost(diagnosis, []).RunAsync(new DispatchDiagnosticsTool());
+
+        // Assert
+        Assert.Contains("NobodySignedIn", ContactCenterToolHost.FindingCodes(result.GetProperty("queues").GetProperty("items")[0]));
+    }
+
+    [Theory]
+    [InlineData(DialerPacingHealthState.Dialing, null)]
+    [InlineData(DialerPacingHealthState.HeldBack, null)]
+    [InlineData(DialerPacingHealthState.Stalled, "Pacing.Stalled")]
+    public void Analyze_WhenThePacingHealthIsKnown_DoesNotJudgeTheCampaignByItsRoutingDecisions(DialerPacingHealthState state, string finding)
+    {
+        // Arrange: a predictive dialer that calls ahead of its agents records no routing decision.
+        var facts = new QueueDispatchFacts(
+            Diagnosis(dialable: 30, waiting: 30),
+            "Lead Generation",
+            null,
+            2,
+            2,
+            0,
+            state.ToString(),
+            state == DialerPacingHealthState.Stalled ? 12 : null,
+            null,
+            ContactCenterToolHost.Now);
+
+        // Act
+        var analysis = DispatchAnalyzer.Analyze(facts, ContactCenterToolHost.Times);
+
+        // Assert
+        Assert.DoesNotContain(analysis.Findings, entry => entry.Code == "Routing.Quiet");
+        Assert.Equal(finding is not null, analysis.Findings.Any(entry => entry.Likelihood == Likelihood.Certain));
+        Assert.Equal(finding is not null, finding is not null && analysis.Findings.Any(entry => entry.Code == finding));
+    }
+
+    [Fact]
+    public async Task DispatchDiagnostics_WhenTheAIWorksTheRecords_DoesNotReportThemAsLostFromTheQueue()
+    {
+        // Arrange: records loaded for automatic calls are never queued; the automated processor picks them up.
+        var diagnosis = new QueueDispatchDiagnostics
+        {
+            QueueId = _campaignQueueId,
+            CampaignId = CampaignId,
+            PendingCount = 200,
+            HeldBackCount = 200,
+            EvaluatedCount = 200,
+            Buckets = [new DispatchBucket { Blocker = DispatchBlocker.NotQueued, Count = 200 }],
+            ActivityMix = [new DispatchActivityGroup { InteractionType = nameof(ActivityInteractionType.Automated), Count = 200 }],
+        };
+
+        // Act
+        var result = await DispatchHost(diagnosis, []).RunAsync(new DispatchDiagnosticsTool(), ("includeHealthy", "true"));
+
+        // Assert
+        var queue = result.GetProperty("queues").GetProperty("items")[0];
+        Assert.Equal(["HandledByAI"], ContactCenterToolHost.FindingCodes(queue));
+        Assert.Equal(200, queue.GetProperty("workedByAI").GetInt32());
+        Assert.Equal(0, queue.GetProperty("heldBack").GetInt32());
+        Assert.Contains("is working", queue.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AgentRoster_WhenAnAvailableAgentHasNoPhoneOpen_DoesNotCountThemAsReadyForWork()
+    {
+        // Arrange
+        var ready = ContactCenterToolHost.Agent("ready", "ready", AgentPresenceStatus.Available, QueueId);
+        var noPhone = ContactCenterToolHost.Agent("silent", "silent", AgentPresenceStatus.Available, QueueId);
+        var host = new ContactCenterToolHost().HasNoPhoneOpen(noPhone);
+        host.WithAvailability(
+            [ready, noPhone],
+            [ContactCenterToolHost.LiveSession(ready, QueueId), ContactCenterToolHost.LiveSession(noPhone, QueueId)],
+            new Dictionary<string, int>(),
+            queues: [new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true }]);
+
+        // Act
+        var result = await host.RunAsync(new AgentRosterTool());
+
+        // Assert
+        var verdict = result.GetProperty("verdict").GetString();
+        Assert.Contains("2 of them are Available and 1 can be offered work right now", verdict, StringComparison.Ordinal);
+        Assert.Contains("1 Available agent(s) have no phone open", verdict, StringComparison.Ordinal);
+        var row = Assert.Single(result.GetProperty("agents").GetProperty("items").EnumerateArray(), agent => agent.TryGetProperty("noPhoneOpen", out _));
+        Assert.Equal("silent", row.GetProperty("name").GetString());
     }
 
     [Fact]
@@ -540,7 +717,8 @@ public sealed class QueueHealthToolsTests
         QueueItemStatus? itemStatus,
         IReadOnlyList<OrphanedActivity> orphans,
         IReadOnlyList<AgentProfile> agents = null,
-        string callQueueId = null)
+        string callQueueId = null,
+        bool allOrphansRead = true)
     {
         var host = new ContactCenterToolHost()
             .WithQueues(new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true })
@@ -566,7 +744,7 @@ public sealed class QueueHealthToolsTests
         var recovery = new Mock<IOrphanedActivityRecoveryService>();
         recovery
             .Setup(service => service.FindAsync(It.IsAny<TimeSpan>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(orphans);
+            .ReturnsAsync(new OrphanedActivitySearch(orphans, allOrphansRead));
 
         var interactions = new Mock<IInteractionManager>();
         interactions
@@ -577,6 +755,12 @@ public sealed class QueueHealthToolsTests
         host.Services.AddSingleton(items.Object);
         host.Services.AddSingleton(recovery.Object);
         host.Services.AddSingleton(interactions.Object);
+
+        var staleWork = new Mock<IStaleAgentWorkService>();
+        staleWork
+            .Setup(service => service.DetectAsync(It.IsAny<IReadOnlyCollection<AgentProfile>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, StaleAgentWork>());
+        host.Services.AddSingleton(staleWork.Object);
 
         return host;
     }

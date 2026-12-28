@@ -102,23 +102,28 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
                 now), times);
             var problem = analysis.Findings.Any(finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely);
 
+            // What a stored queue holds is only what waits in it. How many of its items are reserved or assigned is not read,
+            // so neither is given rather than a zero.
+            var isCampaign = diagnosis.CampaignId is not null;
+            var automated = AutomatedRecords.Count(diagnosis.ActivityMix);
+
             results.Add((name, analysis, DispatchAnalyzer.IsQuiet(analysis), problem, new
             {
                 id = diagnosis.QueueId,
                 name,
-                type = diagnosis.CampaignId is null ? "queue" : "campaign",
+                type = isCampaign ? "campaign" : "queue",
                 verdict = analysis.Verdict,
                 pending = diagnosis.PendingCount,
-                waiting = diagnosis.WaitingItemCount,
-                reserved = diagnosis.ReservedItemCount,
-                assigned = diagnosis.AssignedItemCount,
-                dialableNow = diagnosis.DialableNowCount,
-                heldBack = diagnosis.HeldBackCount,
-                heldBackReasons = diagnosis.Buckets
-                    .Where(bucket => bucket.Blocker != DispatchBlocker.DialableNow)
+                waiting = isCampaign ? diagnosis.WaitingItemCount : diagnosis.PendingCount,
+                reserved = isCampaign ? diagnosis.ReservedItemCount : (int?)null,
+                assigned = isCampaign ? diagnosis.AssignedItemCount : (int?)null,
+                dialableNow = isCampaign ? diagnosis.DialableNowCount : (int?)null,
+                heldBack = isCampaign ? Math.Max(0, diagnosis.HeldBackCount - automated) : (int?)null,
+                workedByAI = automated > 0 ? automated : (int?)null,
+                heldBackReasons = AutomatedRecords.HeldBackWithout(diagnosis.Buckets, automated)
                     .Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, bucket.NextDueUtc }),
                 queueBlocker = diagnosis.QueueBlocker?.ToString(),
-                pacing = diagnosis.CampaignId is null ? null : diagnosis.Pacing.ToString(),
+                pacing = isCampaign ? diagnosis.Pacing.ToString() : null,
                 pacingState = health?.State.ToString(),
                 lastRoutingDecisionUtc = lastDecisionUtc,
                 signedInAgents = signedIn,

@@ -2540,14 +2540,14 @@ AI calls are not scoped: with the permission, every live AI call can be listed a
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.AITools` with `CrestApps.OrchardCore.AI.Agent` on
 
-Each tool needs **Monitor the contact center in real time** and shows only the queues and campaigns the caller oversees, from their own agent entitlements, as the live dashboard does. An API key and work that runs as a role have no entitlements, so they oversee nothing. A name or ID the caller does not oversee gets the same answer as one that does not exist. For an agent the caller oversees in one queue, `contactCenterExplainAgentNoCalls` also shows held work, offers and decisions from the agent's other queues, by ID. None of the tools changes anything. See [Contact Center AI Tools](../contact-center/ai-tools.md).
+Each tool needs **Monitor the contact center in real time** and shows only the queues and campaigns the caller oversees, from their own agent entitlements, as the live dashboard does. An API key and work that runs as a role have no entitlements, so they oversee nothing. A name or ID the caller does not oversee gets the same answer as one that does not exist. For an agent the caller oversees in one queue, `contactCenterExplainAgentNoCalls` also counts held work, offers and decisions from the agent's other queues, without their IDs. None of the tools changes anything. See [Contact Center AI Tools](../contact-center/ai-tools.md).
 
 | Function | Description |
 | --- | --- |
-| `contactCenterExplainAgentNoCalls` | Explains why an agent the caller oversees is not receiving calls or preview offers: sign-in, presence, session, capacity, held work, queue state and recent offers and decisions. |
+| `contactCenterExplainAgentNoCalls` | Explains why an agent the caller oversees is not receiving calls or preview offers: sign-in, presence, session, phone, capacity, held work, queue state and recent offers and decisions. |
 | `contactCenterQueueInventory` | Shows what each campaign and queue holds: waiting, reserved, assigned, dialable now, held back and why, records in no queue and records assigned for manual work. |
 | `contactCenterDispatchDiagnostics` | Says whether routing and the dialer are working for each queue and campaign, and which queues have work due but nothing happening. |
-| `contactCenterDecisionLog` | Queries routing decisions and dial suppressions by agent, campaign, queue, activity, reason and time, and calls out a queue drained in seconds. |
+| `contactCenterDecisionLog` | Queries routing decisions and dial suppressions by agent, campaign, queue, activity, reason and a period of at most 7 days, and calls out a queue drained in seconds. |
 | `contactCenterExplainActivity` | Explains one activity in a queue or campaign the caller oversees: its status, owner, queue item, dialer profile, destination and why it is or is not dialable. It runs the dialer's compliance check, which sends the contact's number to the national do-not-call registries the site uses. Asks for approval. |
 | `contactCenterListConfiguration` | Lists the campaigns and queues the caller oversees. The settings of those queues also need **Manage contact center queues**, and the dialer profiles **Manage the contact center dialer**. |
 | `contactCenterAgentRoster` | Lists who is signed in where, with status, capacity and current work. |
