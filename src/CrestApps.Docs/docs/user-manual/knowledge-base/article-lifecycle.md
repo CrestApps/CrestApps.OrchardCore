@@ -32,6 +32,8 @@ On the review date, the owner gets a notification, once, unless your administrat
 
 When someone publishes an article of a governed category, it isn't published yet: the article is **In review** and an approval is asked. Once approved, the article is published. If it is refused, it goes back to **Draft**.
 
+A recipe or deployment import is different: an article that arrives published in one is published without asking. Only give the right to import recipes and deployment packages to people who may publish governed articles. A file import of content asks for approval as publishing does.
+
 ### When the article changes while it is in review
 
 An approval is for the text the approver reviewed. If someone edits the article after approval was asked, the request can't be approved or rejected any more, and the request page and the article's editor say that the article changed.
