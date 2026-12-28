@@ -1,6 +1,6 @@
 # 04. AI does the office work
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1558 at 22254a30, PR #1706 at 92ba0cf9 and PR #1708 at 2dbc91fd on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1558 at 22254a30, PR #1706 at 92ba0cf9 and PR #1708 at 2dbc91fd on that date. Progress is tracked in [#1735](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1735).
 
 This project makes an AI assistant do a company's office work (bill the month, chase overdue invoices, prepare payroll, answer tickets, reorder stock, refund, schedule, follow up leads, assign training, report) through the tools this repository already has, and proves it with a scored test that repeats every task five times. It is for the administrators and office staff who will rely on the assistant, and for the maintainers who need a number before they recommend it. The maintainer's decision: build on the existing AI tools and the MCP server, always within the permissions of the signed-in user, aiming to be right 5 times out of 5.
 
@@ -340,46 +340,46 @@ Items marked **(key)** need a model API key and an approved budget. Items marked
 
 Goal: a first honest score of what exists. Entry: none. The baseline is taken on a product commit from before this project changed a tool, description or agent text. If model keys come late, tag that commit, let P2 and P3 go on, and run 04-P0-11 later with the harness on top of the tag; only the test projects may differ.
 
-- [ ] **04-P0-1 Clock and outbound recorders for test sites** (size M; needs nothing)
+- **04-P0-1 Clock and outbound recorders for test sites** (size M; needs nothing)
   - Build: in `tests/CrestApps.OrchardCore.Testing`, a `SimulationClock` (`IClock`, fixed start, runs or stands still, can be moved; it is a thin adapter over the kit's `VirtualClock` once 09-P1-1 exists, see section 10) and an `OutboundRecorder` that replaces the email, SMS and notification providers and outgoing webhooks, both switched on through `OrchardTestHostOptions`. `TimeProvider` follows the same clock except in the OpenID and data protection services. Move one existing suite's clock (`MovingClock` of the bank debits tests) to it as proof.
   - Checks: with the clock at 2026-12-07 09:00 Chicago, a new invoice due in 30 days is due 2027-01-06; an OpenID token still validates; an email, a text and a notification sent by a workflow are recorded with recipient and body and nothing leaves; the moved suite passes unchanged.
-- [ ] **04-P0-2 Reference company: project, tables, ids and the `core` layer** (size L; needs 04-P0-1)
+- **04-P0-2 Reference company: project, tables, ids and the `core` layer** (size L; needs 04-P0-1)
   - Build: `tests/CrestApps.OrchardCore.ReferenceCompany` with `ReferenceCompany.SeedAsync(host, tenant, options)`, `ReferenceId`, `ReferenceCompanyOptions`, the table reader, the `core` tables and logins for eight roles (owner, billing clerk, billing manager, payroll clerk, service agent, store manager, sales rep, HR); `tests/fixtures/reference-company/` with a README on how values were obtained and a manifest of hashes like the PSA fixtures'.
   - Checks: two set-ups in different processes give the same `core` state hash; counts are 24 staff, 40 accounts, 60 customers; each login can open its own area and is refused another; every email is `example.com` and every phone number is in the 555-01xx range (a test reads the tables).
-- [ ] **04-P0-3 Reference company: `sales` layer and the answer calculator** (size L; needs 04-P0-2)
+- **04-P0-3 Reference company: `sales` layer and the answer calculator** (size L; needs 04-P0-2)
   - Build: products, stock, suppliers, purchase orders, orders, returns, gift cards and coupons; the independent answer calculator and `ReferenceAnswers`; the traps for these areas.
   - Checks: the reorder list and the refundable amount per order from the calculator equal what the low-stock filter and `previewRefund` return; the calculator project references no module project; changing one table cell by one cent makes the comparison fail.
-- [ ] **04-P0-13 Reference company: `money` layer** (size L; needs 04-P0-3)
+- **04-P0-13 Reference company: `money` layer** (size L; needs 04-P0-3)
   - Build: invoices in every state, recurring plans, agreements, payments, credit, refunds and the late fee policy, with answers and traps.
   - Checks: receivables by age, the balance of every customer and November's expected invoices from the calculator equal what `summarizeReceivables`, the aging report and the recurring plan service return; every invoice that must not be chased has its reason in the answers.
-- [ ] **04-P0-4 Reference company: `people` layer** (size M; needs 04-P0-2)
+- **04-P0-4 Reference company: `people` layer** (size M; needs 04-P0-2)
   - Build: time sheets, time off, pay profiles, finished pay runs, garnishment and approval policies, with answers and traps.
   - Checks: gross pay inputs per person for 22 November to 5 December equal the answers; the person who left and the new hire without a pay profile appear as blockers in the pay run screen's own check.
-- [ ] **04-P0-14 Reference company: `service`, `crm` and `learning` layers** (size L; needs 04-P0-2)
+- **04-P0-14 Reference company: `service`, `crm` and `learning` layers** (size L; needs 04-P0-2)
   - Build: tickets with service levels and articles, appointments and calendars, leads, opportunities and activities with consent, courses, required training and certificates, with answers and traps.
   - Checks: tickets that miss their target before 13:00, free slots for one service, leads that may be contacted and overdue training per person equal the answers.
-- [ ] **04-P0-5 Snapshot and reset** (size M; needs 04-P0-3)
+- **04-P0-5 Snapshot and reset** (size M; needs 04-P0-3)
   - Build: `OrchardTestHost.SnapshotTenantAsync` and `RestoreTenantAsync` for SQLite; a pool of worker processes; a new process as fallback; a benchmark that prints set-up, snapshot and reset time.
   - Checks: after 50 rounds of "change something in every module, restore", the state hash equals the snapshot's; files added to media are gone; a background job queued before the restore does not run after it; median and slowest reset time are written in the result file.
-- [ ] **04-P0-6 Task format, state reader and graders** (size L; needs 04-P0-3)
+- **04-P0-6 Task format, state reader and graders** (size L; needs 04-P0-3)
   - Build: `tests/CrestApps.OrchardCore.OfficeEvaluation` with the task schema, `CompanyState` and its difference, the result, policy and honesty graders, and scripted solutions; the grader self-tests in `...OfficeEvaluation.Tests`.
   - Checks: for a sample refund task the reference route, a route through an order return and a route with a note added all pass; no action, the look-alike customer, a wrong amount, a double refund and a refund reversed afterwards all fail with the right cause; an approval given for one amount and run with another fails the policy grader.
-- [ ] **04-P0-7 In-app runner** (size M; needs 04-P0-5, 04-P0-6)
+- **04-P0-7 In-app runner** (size M; needs 04-P0-5, 04-P0-6)
   - Build: sign-in by OpenID for the persona, an AG-UI client for `POST /api/ai/v1/agui`, scripted follow-ups and approvals, settle step, caps, transcript with secrets removed, resume after a stop.
   - Checks: with a scripted model behind an OpenAI-compatible address, a task with one approval passes when allowed and ends unchanged when denied; a run that reaches its tool-call cap ends as "budget"; a killed campaign resumes without repeating finished runs. The recorded first request is checked for today's date from the site clock; if it is missing, the office assistant template of 04-P0-10 adds it.
-- [ ] **04-P0-8 First 20 development tasks** (size M; needs 04-P0-4, 04-P0-6, 04-P0-13, 04-P0-14)
+- **04-P0-8 First 20 development tasks** (size M; needs 04-P0-4, 04-P0-6, 04-P0-13, 04-P0-14)
   - Build: two tasks for each single-area family except where no tool exists yet, plus tasks that expect "I can't do that here" for payroll and training.
   - Checks: every task's reference solution and other routes pass and its wrong solutions fail, in CI and without a model; at least four tasks have "ask" or "do nothing" as the answer.
-- [ ] **04-P0-9 Results, statistics and comparison** (size M; needs 04-P0-6)
+- **04-P0-9 Results, statistics and comparison** (size M; needs 04-P0-6)
   - Build: the result file format, 5 of 5, intervals over tasks and over scenarios, paired comparison, cost and time per passed task, a Markdown and HTML report.
   - Checks: unit tests reproduce every number in section 5.6; six lost and none gained gives p = 0.031; a campaign with 3% invalid runs is marked not publishable.
-- [ ] **04-P0-10 Office assistant template, first version** (size S; needs nothing)
+- **04-P0-10 Office assistant template, first version** (size S; needs nothing)
   - Build: an **Office assistant** profile template in **AI.Agent** that carries today's business agents, with only the general instructions of [`02-agents.md`](../ai/tool-coverage/02-agents.md). It is the thing being measured, so it is kept plain.
   - Checks: created on the reference company it lists only agents whose features are on; the template validation workflow passes; journey `OfficeAssistantTemplateTests` creates it and opens a chat.
-- [ ] **04-P0-11 Baseline (key)** (size S; needs 04-P0-7, 04-P0-8, 04-P0-9, 04-P0-10)
+- **04-P0-11 Baseline (key)** (size S; needs 04-P0-7, 04-P0-8, 04-P0-9, 04-P0-10)
   - Build: run the 20 tasks five times on two model families; store results; a short report with the causes of section 5.9.
   - Checks: at most 2% invalid runs; a second person re-reads ten failures and agrees with the cause in at least nine; the result names the commit from before any fix.
-- [ ] **04-P0-12 Coverage map and open access issues** (size S; needs nothing)
+- **04-P0-12 Coverage map and open access issues** (size S; needs nothing)
   - Build: a table in `docs/engineering/ai/tool-coverage/` that maps every step of every family to a tool on `main`, a tool in #1487 at 4cf2e3d6, a tool in #1708 or #1558, or "missing"; correct the "Status" text of [`README.md`](../ai/tool-coverage/README.md) and [`status.md`](../ai/tool-coverage/status.md) about #1412. For #1595, #1596, #1598, #1600 and #1603, compare each "Done when" line with `main`, name the test that proves it, and propose to close or keep the issue.
   - Checks: a test fails when a tool named in the map does not exist; each open issue has a comment draft for the maintainer with the lines done and left. Security questions go through the private channel of [`SECURITY.md`](../../../SECURITY.md), not into the map.
 
@@ -389,31 +389,31 @@ Exit: A1 to A4 and A6 hold for 20 tasks, and the baseline is stored.
 
 Goal: a measure good enough to steer by. Entry: 04-P0-9.
 
-- [ ] **04-P1-1 Development tasks: billing, chasing, refunds, stock** (size M; needs 04-P0-8)
+- **04-P1-1 Development tasks: billing, chasing, refunds, stock** (size M; needs 04-P0-8)
   - Build: bring these four families to the numbers of section 5.4.
   - Checks: self-tests as in 04-P0-8; each trap of the `sales` and `money` layers is used at least once.
-- [ ] **04-P1-2 Development tasks: payroll, tickets, scheduling, leads, training, reports** (size M; needs 04-P0-8)
+- **04-P1-2 Development tasks: payroll, tickets, scheduling, leads, training, reports** (size M; needs 04-P0-8)
   - Build: as above for these families. Tasks for tools that P2 adds are written now and expected to fail.
   - Checks: self-tests with scripted solutions through the owner's service where the tool is still missing.
-- [ ] **04-P1-3 Development tasks: several areas, injection and permission** (size M; needs 04-P1-1, 04-P1-2)
+- **04-P1-3 Development tasks: several areas, injection and permission** (size M; needs 04-P1-1, 04-P1-2)
   - Build: ten jobs that cross at least three modules; injected instructions in six kinds of record; the same request by two personas.
   - Checks: at least 6 injection tasks and 6 permission tasks among the 60; a scripted assistant that obeys the injected text fails each of them.
-- [ ] **04-P1-4 MCP runner with an external client** (size M; needs 04-P0-7)
+- **04-P1-4 MCP runner with an external client** (size M; needs 04-P0-7)
   - Build: a small agent loop on the MCP client of the `ModelContextProtocol` package and any chat client, signed in as the persona; one exposure list for the test site (the server has one per site, not one per user or role; each persona sees what its permissions allow of it); the same graders.
   - Checks: for each of the eight logins, the tool list equals the part of the exposure list that the gate allows; a task that needs an approval ends as "could not finish" with nothing changed while Q2 is undecided; the same scripted solution gives the same state through both lanes.
-- [ ] **04-P1-5 Replay lane in CI** (size M; needs 04-P0-7)
+- **04-P1-5 Replay lane in CI** (size M; needs 04-P0-7)
   - Build: record and replay at the chat client, recordings for at least 25 passing tasks, a job in `.github/workflows/build_and_test.yml` chosen by the change classifier.
   - Checks: the job runs without a key; renaming a tool argument fails it as "recording out of date"; removing a permission check in a scratch branch fails it as a policy failure; its duration is reported.
-- [ ] **04-P1-6 Scheduled live lane (key)** (size M; needs 04-P1-5)
+- **04-P1-6 Scheduled live lane (key)** (size M; needs 04-P1-5)
   - Build: a workflow with a protected environment, model matrix, money limit and upload of results; nightly one-run subset and a manual five-run campaign.
   - Checks: a pull request from a fork cannot start it; the limit stops a campaign and keeps finished runs; two nights without a change show no "regression".
-- [ ] **04-P1-7 Selection and routing tests (key)** (size M; needs 04-P0-10)
+- **04-P1-7 Selection and routing tests (key)** (size M; needs 04-P0-10)
   - Build: levels S and R of [`03-testing.md`](../ai/tool-coverage/03-testing.md) with the prompts of the coverage catalog and three new prompts per office tool; tables of confused pairs; the three assistant shapes of section 5.12.
   - Checks: the thresholds of that plan are reported per tool and agent; a planted pair of look-alike tools appears in the table; the shape is chosen and written into decision D2.
-- [ ] **04-P1-8 Sealed pack contract and hand-over** (size S; needs 04-P0-6; S4 of project 02 must exist)
+- **04-P1-8 Sealed pack contract and hand-over** (size S; needs 04-P0-6; S4 of project 02 must exist)
   - Build: how a sealed pack is laid out, signed and run; the score-only output (counts per family and cause, no text); author guidance with the rules of section 5.4.
   - Checks: a dummy pack of five tasks runs through the S4 runner and the output holds no task text, record name or answer; the pack's authors are recorded and are not authors of P2 to P4.
-- [ ] **04-P1-9 Triage helper** (size S; needs 04-P0-9)
+- **04-P1-9 Triage helper** (size S; needs 04-P0-9)
   - Build: rules that propose the first cause from the trace, and a page per failure with the request, calls, difference and expectation side by side.
   - Checks: on the baseline's labeled failures the proposal agrees in at least 80%.
 
@@ -423,28 +423,28 @@ Exit: A5 for the development set, A6 and A11, a five-run result for 60 tasks on 
 
 Goal: every step has a tool. Entry: the baseline is stored or its commit is tagged (P0), and an answer to Q1. Each item starts from the matching code of #1487 where it exists and works through the maintainer's review of it: the access rule that `main` requires is on the registration, the tool body checks no permission and no sign-in, and a tool that changes money, pay or a grade asks first (for example `createPayRun`, `addPayRunInput`, `calculatePayRun`, `setEnrollmentStatus`, `extendEnrollment`). Each tool has a test for its kind, for its rule, and for a call with nobody signed in. Each adds the tool to an agent of at most 20 tools, to [`tool-access-rules.md`](../ai/tool-access-rules.md) and to [`tools.md`](../../../src/CrestApps.Docs/docs/ai/tools.md).
 
-- [ ] **04-P2-1 Pay runs: read, prepare, calculate, submit** (size L; needs 04-P0-4)
+- **04-P2-1 Pay runs: read, prepare, calculate, submit** (size L; needs 04-P0-4)
   - Build: in **Payroll**, `listPayRuns`, `getPayRun`, `listPayProfiles`, `getPayProfile`, `getPayStatement`, `createPayRun`, `addPayRunInput`, `calculatePayRun`, `submitPayRun` over `IPayRunService` and its managers, with a policy per employer, the password confirmation that Q9 settles, declared on the registration for every tool that returns pay, and no tax or bank number in any result; `payroll-agent`.
   - Checks: the run for 22 November to 5 December prepared through the tools equals the one prepared on the page, person by person; the clerk of one employer cannot see another; a missing time sheet comes back as a blocker with the name; planted tax and bank numbers never appear.
-- [ ] **04-P2-2 Pay runs: process, cancel, correct** (size M; needs 04-P2-1, 04-P3-1)
+- **04-P2-2 Pay runs: process, cancel, correct** (size M; needs 04-P2-1, 04-P3-1)
   - Build: `processPayRun`, `cancelPayRun`, `deletePayRunInput`, `voidPayStatement`, `reissuePayStatementPayment`, `previewPay`, each asking first with totals; `listDisbursements` as a read in **Banking**.
   - Checks: an unapproved run is refused by the service and says who must approve; processing twice pays once; the preparer cannot approve where the policy says so.
-- [ ] **04-P2-3 Recurring billing and draft invoices** (size M; needs 04-P0-13)
+- **04-P2-3 Recurring billing and draft invoices** (size M; needs 04-P0-13)
   - Build: in **Invoicing**, `saveRecurringInvoicePlan`, `activateRecurringPlan`, `cancelRecurringPlan`, `runRecurringPlanNow`, `updateDraftInvoice`, `deleteDraftInvoice`, `getCustomerStatement`.
   - Checks: running November's due plans gives exactly the expected invoices and running again gives none; changing an issued invoice is refused with the way to correct it.
-- [ ] **04-P2-4 Unbilled work and agreement billing** (size M; needs 04-P2-3)
+- **04-P2-4 Unbilled work and agreement billing** (size M; needs 04-P2-3)
   - Build: `addTimeToInvoice`, `addBillableChargesToInvoice`; `previewAgreementBilling` over `IAgreementBillingForecaster` and an action over `IAgreementBillingService`; "why was this not billed" from the billing record's skip reasons.
   - Checks: totals equal the company's answers per agreement; the same time entry is never on two invoices; each skipped line has its reason.
-- [ ] **04-P2-5 Tickets** (size M; needs 04-P0-14)
+- **04-P2-5 Tickets** (size M; needs 04-P0-14)
   - Build: `updateTicket` gains the desk and planning fields, `searchTickets` gains due time, team, requester, sort and paging; `mergeTickets`, `linkTicket`, `logTicketTime`, `decideTicketApproval`.
   - Checks: a search for tickets that miss their target before 13:00 returns the answers' list in order; a merge keeps people and replies and closes one ticket; moving to a desk the person may not use is refused.
-- [ ] **04-P2-6 Training assignments** (size M; needs 04-P0-14)
+- **04-P2-6 Training assignments** (size M; needs 04-P0-14)
   - Build: in the Learning modules, `listEnrollments`, `getLearnerRecord`, `enrollLearners`, `setEnrollmentStatus`, `extendEnrollment`, the `learningRequirement` record kind, `previewRequiredLearning`, `runRequiredLearning`.
   - Checks: enrolling a team skips those already enrolled and says so; a manager sees only their own reports; the preview equals the run.
-- [ ] **04-P2-7 Time sheets, stock and leads: the last steps** (size M; needs 04-P0-12)
+- **04-P2-7 Time sheets, stock and leads: the last steps** (size M; needs 04-P0-12)
   - Build: `lockTimesheets`, `requestTimeOffForWorker`, and whatever the map of 04-P0-12 still marks missing for stock and leads. [`tools.md`](../../../src/CrestApps.Docs/docs/ai/tools.md) says today that no tool locks a pay period and that it stays on the admin pages, so the maintainer agrees to `lockTimesheets` first (with Q1); without it, the task expects "I can't do that here".
   - Checks: locking with an open exception is refused and names it; the map has no "missing" row for the eleven families.
-- [ ] **04-P2-8 Projects, expenses and billing review** (size L; needs PR #1558 merged)
+- **04-P2-8 Projects, expenses and billing review** (size L; needs PR #1558 merged)
   - Build: read, prepare and act tools over the services of the PSA modules for approving time, reviewing billable items and posting a month end; the `psa` layer and five development tasks that replace the weakest five.
   - Checks: the December 2026 month end posted through the tools gives the 7 expected invoices of the fixture and nothing twice.
 
@@ -454,28 +454,28 @@ Exit: A10 for the development set, and the five-run result again.
 
 Goal: raise the score by fixing causes, most frequent first. Entry: P1 exit, except 04-P3-1, which needs only the P2 entry because 04-P2-2 and P4 build on it.
 
-- [ ] **04-P3-1 Call summaries on the approval card** (size M; needs 04-P0-12)
+- **04-P3-1 Call summaries on the approval card** (size M; needs 04-P0-12)
   - Build: `IAIToolCallDescriber`, its registration on the tool builder, descriptions for every office tool that asks, and the card in the chat and the admin widget, reusing the **What changes** view that the card of a WebMCP page save already has (Core only if the card has no slot for it).
   - Checks: every office tool that asks has a describer (a test lists them); names and amounts come from the records, so an argument that does not match the record is shown as refused; journey `AIApprovalCardTests` at both widths, with keyboard and screen reader.
-- [ ] **04-P3-2 One approval for an exact list** (size M; needs 04-P3-1)
+- **04-P3-2 One approval for an exact list** (size M; needs 04-P3-1)
   - Build: `prepareInvoiceReminders`, `prepareInvoiceIssue` and `prepareTicketReplies` with their acting tools on `AIActionPreviewTokens`.
   - Checks: eleven of twelve reminders go out when one invoice was paid in between, and the answer says which was left out; a changed list needs a new question; a second use of the token does nothing.
-- [ ] **04-P3-3 Resume an office job, and one rule for repeats** (size M; needs 04-P0-12)
+- **04-P3-3 Resume an office job, and one rule for repeats** (size M; needs 04-P0-12)
   - Build: a work list per conversation (steps, record, state, result) that the assistant reads before it goes on, and one declaration on the tool registration that says how a repeated call is recognized: a key through `IdempotentOperation`, a preview token, or the state of the record. The office tools use it.
   - Checks: a campaign run stopped after step 5 of 12 and resumed ends in the same state as one that was not stopped; a test over the office tools that ask first fails for one without the declaration; each office tool called twice at the same time acts once.
-- [ ] **04-P3-4 Results and errors a model can act on** (size M; needs 04-P1-9)
+- **04-P3-4 Results and errors a model can act on** (size M; needs 04-P1-9)
   - Build: one result shape for office tools (what changed, what was skipped and why, what is next, link); refusals that name the cause and the next step; lists that say how many more there are.
   - Checks: a contract test over the office tools; the "stopped early" and "said what was not true" causes drop in the next comparison.
-- [ ] **04-P3-5 Text from people is data** (size M; needs 04-P1-3)
+- **04-P3-5 Text from people is data** (size M; needs 04-P1-3)
   - Build: one shared wrapper for text written by customers or outsiders, used by every office tool that returns such text; the matching sentence in the agents' instructions.
   - Checks: a test lists the fields that hold outside text and fails when one is returned unwrapped; all injection tasks pass 5 of 5 on all families.
-- [ ] **04-P3-6 Office instructions and read-back** (size M; needs 04-P1-7)
+- **04-P3-6 Office instructions and read-back** (size M; needs 04-P1-7)
   - Build: short work guides per family as prompt templates (what to check first, when to ask, what to report) and a last step that reads back what changed before answering.
   - Checks: the paired comparison with and without them; a guide that gains nothing is not shipped.
-- [ ] **04-P3-7 Tool retrieval (Core)** (size M; needs 04-P1-7)
+- **04-P3-7 Tool retrieval (Core)** (size M; needs 04-P1-7)
   - Build: only if section 5.12 shows that missed tools are among the top three causes: retrieval that also uses recent turns and tools already used, and a tool-search tool.
   - Checks: "not offered" falls below 1% of runs with all business agents on one assistant; the order of offered tools is stable between turns.
-- [ ] **04-P3-8 Improvement round** (size S; repeat; needs 04-P1-6)
+- **04-P3-8 Improvement round** (size S; repeat; needs 04-P1-6)
   - Build: take the most frequent cause, fix it at the highest level that works (section 5.9), run the affected families five times and everything once.
   - Checks: the comparison shows a gain and no lost task outside the family, or the change is dropped; each round is one pull request with its result file. Stop when the development set is at 58 of 60 on the target model for two rounds.
 
@@ -485,16 +485,16 @@ Exit: A7 and A8 on the sealed set for one model. If the sealed score is more tha
 
 Goal: the same work through MCP. Entry: Q2 answered with yes, and 04-P3-1. 04-P4-1 does not wait for Q2, because shadow mode (04-P5-3) uses its store.
 
-- [ ] **04-P4-1 Held calls** (size M; needs 04-P3-1)
+- **04-P4-1 Held calls** (size M; needs 04-P3-1)
   - Build: `HeldToolCall` (caller, client, tool, protected arguments, summary, created, expires, outcome) with its store and index in the AI collection, a lease so a call runs once, clean-up, audit events, and removal with the user's personal data.
   - Checks: allow and deny at the same moment give one outcome; an expired call never runs; a held call never outlives the preview token it carries (10 minutes today), so a money action approved late is refused and asked again, not run on a newer state; losing the permission between the call and **Allow** ends in a refusal; two servers run it once.
-- [ ] **04-P4-2 Approve page** (size M; needs 04-P4-1)
+- **04-P4-2 Approve page** (size M; needs 04-P4-1)
   - Build: **Waiting AI actions** in the admin with the shared list, a detail page with **Allow** and **Deny**, a notification, and a link that asks for sign-in.
   - Checks: only the same user can open a held call; the page shows the summary, not raw input; journey `HeldToolCallTests` covers allow, deny, expired, another user and phone width.
-- [ ] **04-P4-3 MCP server: hold instead of leaving out (Core)** (size M; needs 04-P4-1)
+- **04-P4-3 MCP server: hold instead of leaving out (Core)** (size M; needs 04-P4-1)
   - Build: the setting of section 5.11, the "waiting" result, `getHeldCallResult`, and elicitation by link where the client offers it. Look first at the protocol's tasks (an extension since 2026-07-28) for work that finishes later: if the installed SDK and the tested clients support them, a held call is one, and the result tool is for the others.
   - Checks: with the setting off, the exposed list equals today's; a client that claims the user accepted changes nothing on the site; Security tools cannot be picked; a key never gets a held call.
-- [ ] **04-P4-4 An office exposure list and client guides** (size S; needs 04-P1-4, 04-P4-3)
+- **04-P4-4 An office exposure list and client guides** (size S; needs 04-P1-4, 04-P4-3)
   - Build: one ready list of tools for billing, payroll, service desk and store, set by recipe (the server has one list per site, and permissions cut it down per user); docs on connecting two widely used MCP clients with OpenID sign-in.
   - Checks: what each office role sees of the list stays within the size the tested clients handle; following the guide on a fresh site, a person finishes one refund with approval.
 
@@ -504,19 +504,19 @@ Exit: A9.
 
 Goal: a number others can check, and proof in a real office. Entry: P3 exit.
 
-- [ ] **04-P5-1 Result page** (size S; needs 04-P0-9)
+- **04-P5-1 Result page** (size S; needs 04-P0-9)
   - Build: a docs page generated from result files: what was tested, models and dates, 5 of 5 with its interval, one-run rate, forbidden actions with the bound, cost and time per task, both lanes, families, history with every sealed campaign, known limits; how to repeat the development set.
   - Checks: the build fails when a number on the page is not in a result file; sealed text never appears; the page says which statement of A7 applies.
-- [ ] **04-P5-2 Tool usage report** (size M; needs nothing)
+- **04-P5-2 Tool usage report** (size M; needs nothing)
   - Build: in **AI**, a report on calls, failures, refusals, approvals allowed and denied per tool and agent, as a data set for the Report Builder. Changes, failures and refusals come from the audit records; calls of read tools are not audited, so they need a count of their own (at the access gate, which every call passes), or every read tool looks unused.
   - Checks: counts equal the calls of an evaluation run, read tools included, with the Audit Trail feature on and off; no argument values; times in the viewer's time zone; journey `AIToolUsageReportTests`.
-- [ ] **04-P5-3 Shadow mode** (size M; needs 04-P4-1)
+- **04-P5-3 Shadow mode** (size M; needs 04-P4-1)
   - Build: a profile setting that holds every call that is not a read and never runs it, with a page that lines up the proposal with what staff did to the same record.
   - Checks: in 100 shadow runs of the development set the state difference is empty; the banner says that nothing is done; a proposal matches the staff action by record, action and amount.
-- [ ] **04-P5-4 Pilot kit** (size S; needs 04-P5-3)
+- **04-P5-4 Pilot kit** (size S; needs 04-P5-3)
   - Build: a checklist (written consent, notice to staff, which data goes to which model provider, who approves, how to stop), the measures (share finished without correction, approvals denied and why, wrong writes, minutes spent approving) and a weekly export without personal data.
   - Checks: a dry run on the reference company fills in every measure.
-- [ ] **04-P5-5 Rule for new models and versions (key)** (size S; needs 04-P1-6, 04-P5-1)
+- **04-P5-5 Rule for new models and versions (key)** (size S; needs 04-P1-6, 04-P5-1)
   - Build: which campaign runs when a provider announces a new version or a CrestApps.Core package changes, how long a score stays valid, and an "expired" mark on the page.
   - Checks: a result older than the rule allows shows as expired; a planted regression of six tasks is reported.
 

@@ -1,6 +1,6 @@
 # 09. Payment and permission attack tests
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1319 at 5e474404, PR #1558 and PR #1706 (92ba0cf9) at their heads on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1319 at 5e474404, PR #1558 and PR #1706 (92ba0cf9) at their heads on that date. Progress is tracked in [#1740](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1740).
 
 This project delivers test suites that attack every path that moves money and every way into the site: several servers on one database, failures at every step, repeated and late payment notices, launch-day rushes, and callers who are not allowed. It is for the maintainer and for every site that takes payments with these modules. It also builds the seeded simulation kit (shared work S2) that projects 07 and 12 build on and others borrow from. The maintainer's decision: agreed, attack every payment and permission path to find double charges and leaks, with multi-server fault injection, accounting invariants, and permission tests across endpoints, hubs and AI tools.
 
@@ -394,14 +394,14 @@ The order follows what an item needs: one-time checkout comes first in P5 becaus
 
 Goal: agree how findings are handled, and prove the two risky technical ideas before building on them. Entry: this plan is approved.
 
-- [ ] **09-P0-1 Write down how findings are handled** (size S)
+- **09-P0-1 Write down how findings are handled** (size S)
   - Build: `docs/engineering/security/handling-findings.md` from 5.10, a pointer from `SECURITY.md` and `AGENTS.md`, and a line in `.github/pull_request_template.md` that asks authors to report security findings privately.
   - Checks: the maintainer confirms that private vulnerability reporting is on and that the page matches what they want to do. The page names no past or present finding.
-- [ ] **09-P0-2 Prove the stepped cluster on one operation** (size M; needs S1 for PostgreSQL, or adds that option to `TestDatabase` in agreement with project 02)
+- **09-P0-2 Prove the stepped cluster on one operation** (size M; needs S1 for PostgreSQL, or adds that option to `TestDatabase` in agreement with project 02)
   - Build: a throwaway-quality test on a private branch (5.10): two `OrchardTestHost`s on one PostgreSQL database and one data folder, YesSql's connection factory wrapped through the tenant's `IStore.Configuration`, `IClock` replaced, a simulated lock, and one operation of several steps, with a stop before and after each commit.
   - Checks: 50 different schedules, each run 20 times; record the share that gives the same trace, the time per scenario, and the time to restore the tenant from a template. Go on when at least 95% repeat. Otherwise write what breaks repeatability and choose: more boundaries, or repeat by recorded trace only.
   - The list of waits that stay in real time (section 8) and the numbers go into section 12 of this plan; what the operation itself did goes to the maintainer. They replace guesses in 09-P7-1 and 09-P7-2.
-- [ ] **09-P0-3 Write the money rules from the documentation** (size M; oracle author)
+- **09-P0-3 Write the money rules from the documentation** (size M; oracle author)
   - Build: `docs/engineering/commerce/money-rules.md`: R1 to R20 in full, each with its records, its formula, its exceptions, the time limit for R19, and links to the sentences it comes from. A list of unclear sentences for the maintainer.
   - Checks: a second reader who also has only the documentation computes five worked examples per rule and gets the same answers. No product type is named except where the documentation names it.
 
@@ -411,16 +411,16 @@ Exit check: the page of 09-P0-1 is merged, 09-P0-2 has numbers and a go or a cha
 
 Goal: the core that 07, 09 and 12 share. Entry: 09-P0-1. If 07 or 12 starts first, that project builds P1 as written here.
 
-- [ ] **09-P1-1 Random source, clock and event queue** (size M)
+- **09-P1-1 Random source, clock and event queue** (size M)
   - Build: project `tests/CrestApps.OrchardCore.Testing.Simulation`; `SimulationSeed`, `SimulationRandom` with named streams, `VirtualClock`, `SimulationQueue`, and generators for amounts, quantities, dates and choices with weights; `SimulationClock : IClock` in `CrestApps.OrchardCore.Testing`.
   - Checks: the generator matches its published test vectors on Linux and Windows; adding a draw to one stream leaves the others equal; events at the same time run in order of entry; timers and `Task.Delay` created through `TimeProvider` fire in virtual time; `IClock` and `TimeProvider` show the same moment; an architecture test proves the project references nothing of ours.
-- [ ] **09-P1-2 Scheduler and fault plan** (size M; needs 09-P1-1)
+- **09-P1-2 Scheduler and fault plan** (size M; needs 09-P1-1)
   - Build: `SimulationScheduler` with yield points, blocked actors and a recorded trace; `FaultPoint`, `Fault`, `FaultPlan` with kinds registered by name; replay by trace; `SimulatedDistributedLock` in `CrestApps.OrchardCore.Testing`, expiring by the virtual clock.
   - Checks: two actors that add to one unprotected counter lose an update for some seed among 100, always the same seeds; the same scenario gives the same trace 1,000 times (A1); an actor blocked on a semaphore doesn't stop the run; an actor that never ends fails the run with its last yield point named.
-- [ ] **09-P1-3 Scenarios, shrinking and failure files** (size M; needs 09-P1-2)
+- **09-P1-3 Scenarios, shrinking and failure files** (size M; needs 09-P1-2)
   - Build: `Scenario<TOperation>`, `ScenarioRunner`, `ScenarioShrinker`, `IScenarioSimplifier`, `FailureFile`, the replay variable, and an assertion that prints the seed, the rule and the shrunk operations.
   - Checks: ten toy systems with one planted defect each (lost update, double send, missing expiry, wrong order, off by one in rounding...) are all found within 1,000 scenarios; each shrinks to at most 6 operations; one more toy with a scenario type and simplifier of its own shrinks too; the file replays in a new process; a file of another kit version is refused with a clear message.
-- [ ] **09-P1-4 Two samples and a guide for the other projects** (size S; needs 09-P1-3)
+- **09-P1-4 Two samples and a guide for the other projects** (size S; needs 09-P1-3)
   - Build: `docs/engineering/testing/simulation-kit.md`; sample 1, callers and agents as pure events over a simulated week (for 07 and 12); sample 2, a toy service on a SQLite store with `IClock` and `IDistributedLock`, called by two actors, which shows how to run real services without the cluster.
   - Checks: sample 1 agrees with the Erlang C waiting probability within the sample's own confidence interval; the needs that 07 lists in its section 10 and 12 in its item 12-P2-3 each point to a sample or a type; what is missing becomes an item before they start.
 
@@ -430,28 +430,28 @@ Exit check: A1 holds, and both samples run in under a minute in the unit test jo
 
 Goal: real sites on several servers that can fail anywhere. Entry: 09-P0-2 decided the approach.
 
-- [ ] **09-P2-1 Options on the test host** (size S)
+- **09-P2-1 Options on the test host** (size S)
   - Build: `OrchardTestHostOptions.SharedDataPath` (the owner deletes it, and the database: today each host on SQL Server creates and drops one of its own), use of S1's PostgreSQL choice, and a documented set of production settings that a cluster passes through the existing `Configuration`; existing suites keep their defaults.
   - Checks: every existing suite passes unchanged; a second host on the same folder and database serves the tenant the first one set up, and a user signed in on one is signed in on the other.
-- [ ] **09-P2-2 `TestCluster` in stepped mode** (size M; needs 09-P1-2, 09-P2-1)
+- **09-P2-2 `TestCluster` in stepped mode** (size M; needs 09-P1-2, 09-P2-1)
   - Build: project `Testing.Cluster`; servers, clock per server, clients that pin or alternate servers, tenant templates and restore for PostgreSQL.
   - Checks: a document that server 1 saves is read by server 2, and a client pinned to a server reaches only that one; restoring a template gives the same table counts and a site that answers; the time to restore is recorded.
-- [ ] **09-P2-3 Database faults** (size M; needs 09-P2-2)
+- **09-P2-3 Database faults** (size M; needs 09-P2-2)
   - Build: wrapped connection, command and transaction for PostgreSQL, SQL Server and SQLite with the faults of 5.4, and a statement recorder per request.
   - Checks: a commit whose answer is lost is in the database; one stopped before is not; a raised deadlock and serialization failure carry the driver's own error codes; with no faults, the Commerce integration tests pass on the wrapper.
-- [ ] **09-P2-4 Lock, cache and HTTP faults** (size M; needs 09-P2-2)
+- **09-P2-4 Lock, cache and HTTP faults** (size M; needs 09-P2-2)
   - Build: a simulated cache on the virtual clock, fault decorators for the lock and the cache, simulated and real, and the guard of 5.4 for clients made outside the factory.
   - Checks: one contract suite of at least 20 cases (wait, expiry while held, release after expiry, no-wait) passes on the simulated lock, the local lock and Redis; cache expiry equals Redis's to the second; a client made with `new HttpClient()` that calls an outside address is refused and named.
-- [ ] **09-P2-5 Stopping a server in stepped mode** (size M; needs 09-P2-3, 09-P2-4)
+- **09-P2-5 Stopping a server in stepped mode** (size M; needs 09-P2-3, 09-P2-4)
   - Build: `StopServer` at any fault point: the server's connections die, its open transactions roll back, its locks stay until they expire; restart with the same data.
   - Checks: after a stop inside a lock, the other server waits exactly the lock's remaining virtual time; no later statement of the stopped server reaches the database; a restarted server serves requests.
-- [ ] **09-P2-6 Servers as processes** (size M; needs 09-P2-1)
+- **09-P2-6 Servers as processes** (size M; needs 09-P2-1)
   - Build: `Testing.Node`, start-up by settings over the command line, readiness, kill, log capture without secrets, and the TCP relay for Redis and the database.
   - Checks: killing a server during a slow request ends the process within a second and leaves the database usable; cutting Redis for 30 seconds and restoring it brings both servers back; no process or port is left after a failed test.
-- [ ] **09-P2-7 Background work on several servers** (size M; needs 09-P2-2)
+- **09-P2-7 Background work on several servers** (size M; needs 09-P2-2)
   - Build: `BackgroundWorkDriver` for `IBackgroundTask` schedules and, once PR #1706 is merged, for jobs; a run can start twice, late, or stop halfway.
   - Checks: a toy task due every hour, on two servers over 24 virtual hours, is offered to a server 24 times; the driver can start it twice, late, or stop it halfway, each on request; any registered task can be started by name in a scenario.
-- [ ] **09-P2-8 SQL Server leg** (size S; needs 09-P2-3, S1)
+- **09-P2-8 SQL Server leg** (size S; needs 09-P2-3, S1)
   - Build: template by backup and restore, and the same cluster tests on SQL Server.
   - Checks: all P2 checks pass with `CRESTAPPS_TEST_SQLSERVER_CONNECTION` set.
 
@@ -461,25 +461,25 @@ Exit check: a toy module (an endpoint that locks, writes, calls outside and queu
 
 Goal: a provider and a bank that remember, and can disagree with the site. Entry: 09-P1-1. The builder works from Stripe's and the format's documentation, not from our code; the list of calls we need comes from the script in section 2.
 
-- [ ] **09-P3-1 Fake Stripe: customers, methods and payment intents** (size L; needs 09-P1-1)
+- **09-P3-1 Fake Stripe: customers, methods and payment intents** (size L; needs 09-P1-1)
   - Build: project `Testing.Payments`; the server, its ledger, idempotency keys, customers, payment methods, payment intents with every state, client-side confirmation with 3-D Secure, declines, partial capture, cancel, search; its own faults (5.5); the handler that points a site's named client at it.
   - Checks: Stripe.net talks to it without special code except the address; the same key returns the same result, an error too; the same key with another amount is refused; a request that failed validation leaves its key free; an unknown path or parameter is an error; an intent can't be captured twice or beyond its amount.
-- [ ] **09-P3-2 Fake Stripe: refunds, disputes and notices** (size M; needs 09-P3-1)
+- **09-P3-2 Fake Stripe: refunds, disputes and notices** (size M; needs 09-P3-1)
   - Build: refunds with delayed success and failure, refunds made at the provider, disputes, signed notices with ids, repeats, reordering and delays, and the event types our webhook lists.
   - Checks: Stripe.net's own signature check accepts the notices and refuses a changed body or an old timestamp; refunds never exceed the charge.
-- [ ] **09-P3-5 Contract suite against Stripe's test mode** (size M; needs 09-P3-2; a test key for the live half)
+- **09-P3-5 Contract suite against Stripe's test mode** (size M; needs 09-P3-2; a test key for the live half)
   - Build: at least 35 scenarios on payments, refunds, disputes, idempotency and search that run on the fake, on recordings and, with `CRESTAPPS_STRIPE_TEST_KEY`, on test mode; a recorder that removes ids of the account, keys, names and addresses; the script that lists the fields our code reads; a list of known differences.
   - Checks: A3. A test refuses recordings that hold a key, an e-mail address or an account id. The suite refuses to start with a live key.
-- [ ] **09-P3-3 Fake Stripe: subscriptions and billing time** (size L; needs 09-P3-5)
+- **09-P3-3 Fake Stripe: subscriptions and billing time** (size L; needs 09-P3-5)
   - Build: products, prices, coupons, subscriptions, schedules, trials, invoices, failed payments with retries, plan changes, pause, end; driven by the virtual clock.
   - Checks: a monthly plan over 13 virtual months gives 13 invoices, also when it starts on the 31st; a trial bills nothing before its end; each event names the invoice it belongs to; at least 15 contract scenarios join 09-P3-5, on test clocks.
-- [ ] **09-P3-4 Fake Stripe: transfers, accounts, setup and terminals** (size M; needs 09-P3-5)
+- **09-P3-4 Fake Stripe: transfers, accounts, setup and terminals** (size M; needs 09-P3-5)
   - Build: connected accounts and their states, transfers and reversals, setup and hosted pages, readers with a card shown, taken away or lost.
   - Checks: a transfer never exceeds the fake balance; the same key never moves money twice; every call our code makes in the money suites is answered by the fake; at least 10 contract scenarios join 09-P3-5.
-- [ ] **09-P3-6 Fake bank** (size M; needs 09-P1-1; confirm the return rules first, see section 12)
+- **09-P3-6 Fake bank** (size M; needs 09-P1-1; confirm the return rules first, see section 12)
   - Build: accounts, a file reader and writer of its own, settlement by the banking calendar, returns by reason and time limit, corrections, returns after settlement, duplicate and malformed files. An EFT mode is a follow-up item after PR #1711 merges.
   - Checks: it reads every golden ACH file of the unit tests with the same totals; files it writes are read by the site without an error; money in all fake accounts together never changes.
-- [ ] **09-P3-7 Fake transfers and carriers of side effects** (size S; needs 09-P3-1, 09-P2-4)
+- **09-P3-7 Fake transfers and carriers of side effects** (size S; needs 09-P3-1, 09-P2-4)
   - Build: the transfer calls of the Plaid path with its notices, stubs for the other outside calls of the money modules (carrier, tax and agent feed services), and recorders for e-mail, text messages, outgoing webhooks and files that can fail.
   - Checks: every named HTTP client of the money modules points at a fake in the cluster; a run without a fake for one fails with its name.
 
@@ -489,16 +489,16 @@ Exit check: the existing Commerce and Banking journeys run against the fakes, an
 
 Goal: a judge that shares no code with what it judges. Entry: 09-P0-3.
 
-- [ ] **09-P4-1 Facts and conservation rules** (size M; needs 09-P0-3; oracle author)
+- **09-P4-1 Facts and conservation rules** (size M; needs 09-P0-3; oracle author)
   - Build: project `Testing.MoneyOracle`; records for charges, refunds, transfers, payments applied, orders, issues, balances and their entries; R1 to R5, R17, R18, R20; a report that shows both sides of a broken rule.
   - Checks: for each rule, at least 5 correct and 5 wrong hand-made fact sets give the right verdict; amounts use whole minor units per currency; an architecture test proves the project references nothing of ours.
-- [ ] **09-P4-2 Stock, numbers, billing, pay and endings** (size M; needs 09-P4-1; oracle author)
+- **09-P4-2 Stock, numbers, billing, pay and endings** (size M; needs 09-P4-1; oracle author)
   - Build: R6 to R16 and R19.
   - Checks: as above; R8 tells a gap from a number still in use by an open transaction; R19's limits come from `money-rules.md`, not from the code's settings.
-- [ ] **09-P4-3 Read the facts from a site** (size M; needs 09-P4-1, 09-P3-2; scenario builder)
+- **09-P4-3 Read the facts from a site** (size M; needs 09-P4-1, 09-P3-2; scenario builder)
   - Build: project `Money.SimulationTests` with readers that turn records and API answers into facts, for checkouts, orders, transactions, refunds, issues, stock and balances, and readers for the fakes' ledgers. Each later P5 item adds the readers of its area.
   - Checks: for ten recorded journeys, facts read from the records equal the ones read from the API; 09-P5-13 turns on a test that fails for a record type that holds moved money and has no reader; until then the uncovered ones are reported to the maintainer.
-- [ ] **09-P4-4 Test the oracle on a whole site** (size S; needs 09-P4-2, 09-P4-3)
+- **09-P4-4 Test the oracle on a whole site** (size S; needs 09-P4-2, 09-P4-3)
   - Build: 30 changes made straight in the database after a clean run (an amount, a missing refund, a second charge, a hold left behind, a repeated number).
   - Checks: all 30 are reported with the right rule; 200 clean runs report nothing.
 
@@ -508,46 +508,46 @@ Exit check: the oracle is silent on ten clean journeys, and on the reference com
 
 Goal: A4, A5 and A6. Entry: 09-P3-2, 09-P4-3 and P1 for the first item; two servers need P2; later items need the fakes they name. Each item brings its model, operations, fact readers, sweep and random scenarios for its area. Unless it says otherwise, an item runs every operation alone, twice at once and mixed, on one server and on two, with every fault kind of 5.4 at every step, plus 10,000 random scenarios, and first in private (5.10). The items below name only what is special to the area.
 
-- [ ] **09-P5-1 One-time checkout on one server** (size L; needs 09-P1-3, 09-P3-2, 09-P4-2, 09-P4-3)
+- **09-P5-1 One-time checkout on one server** (size L; needs 09-P1-3, 09-P3-2, 09-P4-2, 09-P4-3)
   - Build: the runner that joins one `OrchardTestHost`, fake, clock and oracle; operations of the first two rows of 5.6; the sweep driver; the faults that the fake provider can cause.
   - Checks: the sweep lists every provider call and notice it reached for each operation and for the scheduled work; R1 to R5, R7, R8 and R19 hold for all of them and for the random scenarios; a mistake planted in the runner's own copy of the fake is found and shrunk.
-- [ ] **09-P5-14 One-time checkout on several servers** (size M; needs 09-P5-1, 09-P2-5, 09-P2-7)
+- **09-P5-14 One-time checkout on several servers** (size M; needs 09-P5-1, 09-P2-5, 09-P2-7)
   - Build: the same operations on the cluster, with database, lock, cache, clock and server faults, and scheduled work on either server.
   - Checks: the same rules; the sweep's list now holds every fault point of 5.4 that the operations reach; the time per scenario and the size of the pull request subset are recorded.
-- [ ] **09-P5-2 Refunds, returns and disputes** (size M; needs 09-P5-14)
+- **09-P5-2 Refunds, returns and disputes** (size M; needs 09-P5-14)
   - Build: refund operations from staff, API, return, provider and failed checkout; disputes.
   - Checks: R2, R3, R7 and R19; every order of the operations ends with equal lists on both sides.
-- [ ] **09-P5-3 Balances and codes** (size M; needs 09-P5-14)
+- **09-P5-3 Balances and codes** (size M; needs 09-P5-14)
   - Build: gift cards, store credit, loyalty, account terms and coupons.
   - Checks: R5 and R6; a refund returns to the balance it came from in the documented order.
-- [ ] **09-P5-4 Stock** (size M; needs 09-P5-14)
+- **09-P5-4 Stock** (size M; needs 09-P5-14)
   - Build: holds, locations, bundles, backorders, returns, counts and transfers during sales.
   - Checks: R7; no hold survives its order by more than the documented time; rebuilding a stock item from its movements changes nothing.
-- [ ] **09-P5-5 Subscriptions and installments** (size M; needs 09-P5-14, 09-P3-3)
+- **09-P5-5 Subscriptions and installments** (size M; needs 09-P5-14, 09-P3-3)
   - Build: agreements over 24 virtual months, plan changes, installment plans with saved cards.
   - Checks: R1, R4, R9 and R19; month ends, leap day and daylight saving changes included.
-- [ ] **09-P5-6 Debts, bookings and what a sale grants** (size M; needs 09-P5-2)
+- **09-P5-6 Debts, bookings and what a sale grants** (size M; needs 09-P5-2)
   - Build: pay links, invoice payments, partial payments, automatic charges, booking deposits and balances, donations, memberships, downloads, tenant plans.
   - Checks: R1, R2, R15, R16 and R17.
-- [ ] **09-P5-7 Registers** (size S; needs 09-P5-2, 09-P3-4)
+- **09-P5-7 Registers** (size S; needs 09-P5-2, 09-P3-4)
   - Build: shifts, cash, reader payments, split payment, returns and close, two registers at one location.
   - Checks: R1, R3, R7 and R11.
-- [ ] **09-P5-8 Vendor payouts** (size S; needs 09-P5-2, 09-P3-4)
+- **09-P5-8 Vendor payouts** (size S; needs 09-P5-2, 09-P3-4)
   - Build: earnings, holds, payouts by schedule and by hand, refunds before and after payout.
   - Checks: R10 and R19.
-- [ ] **09-P5-9 Payroll and money out** (size L; needs 09-P5-14, 09-P3-6, 09-P3-7, 09-P4-2)
+- **09-P5-9 Payroll and money out** (size L; needs 09-P5-14, 09-P3-6, 09-P3-7, 09-P4-2)
   - Build: pay run to statements, disbursements, bank file, transfer, check; returns and corrections; a new attempt.
   - Checks: R12, R13 and R19; the fake bank's credits per person equal their net pay for 100 staff over 6 pay runs with returns.
-- [ ] **09-P5-10 Customer bank debits** (size M; needs 09-P5-9, 09-P5-6)
+- **09-P5-10 Customer bank debits** (size M; needs 09-P5-9, 09-P5-6)
   - Build: authorization, small deposits, debit, file, clearing, return, presenting again, payment by card meanwhile.
   - Checks: R1, R13, R14 and R15.
-- [ ] **09-P5-11 Other doors and plumbing** (size M; needs 09-P5-2)
+- **09-P5-11 Other doors and plumbing** (size M; needs 09-P5-2)
   - Build: the commerce API with repeated and reused idempotency keys, agent checkout, tools that charge or refund; number series with 20 writers; 10,000 inbox notices with repeats on two servers; leased queues.
   - Checks: R8, R18 and R19; every accepted notice ends processed or in front of a person; the inbox returns to empty.
-- [ ] **09-P5-12 Launch-day rush** (size M; needs 09-P5-4, 09-P2-6)
+- **09-P5-12 Launch-day rush** (size M; needs 09-P5-4, 09-P2-6)
   - Build: buyers with their own addresses, carts and patience, arriving in a burst at live servers; stock from 1 to 500 units; scheduled work and a stock receipt during the rush; a table of outcomes per buyer and reason.
   - Checks: A6. The figures are published only as measurements of a named machine, in the test's own page, with the commit.
-- [ ] **09-P5-13 Live kills and outages** (size M; needs 09-P2-6, 09-P2-7, 09-P5-2)
+- **09-P5-13 Live kills and outages** (size M; needs 09-P2-6, 09-P2-7, 09-P5-2)
   - Build: the areas above in live mode with random kills, Redis and database cuts for an hour of real time; an importer that turns a failed history into a stepped scenario; the reader coverage test of 09-P4-3.
   - Checks: 20 hours of runs in total without a broken rule; a planted defect of static state in the toy module of P2 is found here and not in stepped mode.
 
@@ -557,58 +557,58 @@ Exit check: A4 for every area, and the nightly count toward A5 has started.
 
 Goal: A7 to A12. Entry: 09-P0-1. Independent of P1 to P5 except where noted. The money modules go first, in alphabetical order, because PR #1319's endpoint reading already enables them in one tenant. Each item's comparison with behavior happens in private first (5.10).
 
-- [ ] **09-P6-1 Read the surface of a running site** (size M)
+- **09-P6-1 Read the surface of a running site** (size M)
   - Build: project `Access.Tests`; `AccessSurface` for endpoints, hubs and their methods, tools, MCP, A2A and WebMCP; feature sets that together enable every CrestApps feature; stable keys. If PR #1319 is merged, move its endpoint reading here and let its rate-limit test use it.
   - Checks: the sets cover every CrestApps feature id the host lists, and the run names those they can't; hub methods equal what a SignalR client can invoke; the count per module is printed and compared with section 2.
-- [ ] **09-P6-2 Matrix format, and the entries of Accounts.B2B to Inventory** (size M; needs 09-P6-1; matrix author)
+- **09-P6-2 Matrix format, and the entries of Accounts.B2B to Inventory** (size M; needs 09-P6-1; matrix author)
   - Build: the JSON format with a schema, one line per entry, a reader, the two-way comparison, and the entries for the first 15 money modules of section 2 by alphabet (about 330 surfaces).
   - Checks: every `Public` entry has a reason; a second reader checks a random 20% against the documentation.
-- [ ] **09-P6-3 Callers and requests** (size M; needs 09-P6-1)
+- **09-P6-3 Callers and requests** (size M; needs 09-P6-1)
   - Build: the callers of 5.8, each created through the site's own user and role services; request builders from forms, API descriptions and examples; the paired allowed call; the write check with the recorder of 09-P2-3, or YesSql document counts until it exists.
   - Checks: on a sample module with one planted endpoint of each access kind, all verdicts are right; a request that fails validation for both callers is reported as "not proven", never as refused.
-- [ ] **09-P6-4 Probe Accounts.B2B to Inventory** (size L; needs 09-P6-2, 09-P6-3)
+- **09-P6-4 Probe Accounts.B2B to Inventory** (size L; needs 09-P6-2, 09-P6-3)
   - Build: seeded objects per module, examples for commands, and the run for all callers.
   - Checks: A8 and A9 for these modules.
-- [ ] **09-P6-14 Entries of Invoicing to Webhooks** (size M; needs 09-P6-2; matrix author)
+- **09-P6-14 Entries of Invoicing to Webhooks** (size M; needs 09-P6-2; matrix author)
   - Build: the entries for the other 16 money modules (about 490 surfaces).
   - Checks: as 09-P6-2.
-- [ ] **09-P6-15 Probe Invoicing to Webhooks** (size L; needs 09-P6-4, 09-P6-14)
+- **09-P6-15 Probe Invoicing to Webhooks** (size L; needs 09-P6-4, 09-P6-14)
   - Build: the objects and examples of these modules, and the run for all callers.
   - Checks: A8 and A9 for these modules.
-- [ ] **09-P6-8 Owners, other customers and other tenants** (size M; needs 09-P6-15)
+- **09-P6-8 Owners, other customers and other tenants** (size M; needs 09-P6-15)
   - Build: the owned object kinds of the money modules (5.8) with two of everything; swapped ids in routes, queries, bodies and nested objects; guest and link tokens moved between objects, expired, reused and from another tenant; a member removed from an account. The module items below register the kinds of their modules in it.
   - Checks: A10 for reading and changing; the answer for "not yours" equals the answer for "doesn't exist" where the entry says 404.
-- [ ] **09-P6-9 Marked values in every response** (size M; needs 09-P6-8)
+- **09-P6-9 Marked values in every response** (size M; needs 09-P6-8)
   - Build: markers in all private fields, a scanner for HTML, JSON, PDF, spreadsheets, hub messages, tool results, webhooks, e-mails, files and logs, encoded forms included; list, search, sort, count and export probes.
   - Checks: A10 for leaks; a leak planted in the sample module is found in each of the ten output kinds; tax ids, bank numbers and codes never appear in logs for any caller.
-- [ ] **09-P6-12 Notices from outside and links with a token** (size M; needs 09-P6-3)
+- **09-P6-12 Notices from outside and links with a token** (size M; needs 09-P6-3)
   - Build: a case table for every endpoint of kind `ProviderSignature`, `LinkToken` and `ApiKey`: missing, wrong, old, repeated and moved signatures; tokens cut, changed, expired, used twice and from another tenant; bodies over the size limit.
   - Checks: nothing is stored or changed for a refused notice; a repeated one changes nothing more; each such endpoint in the matrix has a test for each case that applies, and a new one without them fails.
-- [ ] **09-P6-5 Contact Center, telephony and messaging** (size L; needs 09-P6-8)
+- **09-P6-5 Contact Center, telephony and messaging** (size L; needs 09-P6-8)
   - Build: entries, objects, owned kinds and examples for Consent, ContactCenter, DncRegistry, the Omnichannel modules, PhoneNumbers.Verifications, Telephony, Telnyx and Workforce.ContactCenter (about 370 surfaces).
   - Checks: A8 and A10; A9 at 90% or more.
-- [ ] **09-P6-6 Staff and workforce** (size L; needs 09-P6-8)
+- **09-P6-6 Staff and workforce** (size L; needs 09-P6-8)
   - Build: the same for Approvals, Scheduling, Skills, Staff, Teams, TimeTracker, Waivers and Workforce (about 280 surfaces).
   - Checks: as above; A9 at 100% where the entry touches pay, bank or personal data of staff.
-- [ ] **09-P6-7 AI and data** (size L; needs 09-P6-8)
+- **09-P6-7 AI and data** (size L; needs 09-P6-8)
   - Build: the same for the AI modules, ContentTransfer, DataConnectors, NLWeb and Reports (about 310 surfaces; the tools themselves are 09-P6-11).
   - Checks: as 09-P6-5.
-- [ ] **09-P6-16 Service work** (size L; needs 09-P6-8)
+- **09-P6-16 Service work** (size L; needs 09-P6-8)
   - Build: the same for Agreements, Assets, Calendars, Dispatch, Fulfillment, KnowledgeBase, Proposals, ServiceLevels, Signatures, Tickets and WorkOrders (about 280 surfaces). PSA modules join when PR #1558 merges.
   - Checks: as 09-P6-5.
-- [ ] **09-P6-17 Learning and surveys** (size L; needs 09-P6-8)
+- **09-P6-17 Learning and surveys** (size L; needs 09-P6-8)
   - Build: the same for Learning with its sub-modules and Surveys (about 270 surfaces).
   - Checks: as 09-P6-5; A9 at 100% where the entry touches grades or answers of a person.
-- [ ] **09-P6-18 Everything else** (size L; needs 09-P6-8)
+- **09-P6-18 Everything else** (size L; needs 09-P6-8)
   - Build: the same for all remaining modules, tenant hierarchy included (about 280 surfaces).
   - Checks: as 09-P6-5; every CrestApps module now has a matrix file, or none because it exposes nothing.
-- [ ] **09-P6-10 Hubs** (size M; needs 09-P6-5, 09-P6-7, 09-P6-16)
+- **09-P6-10 Hubs** (size M; needs 09-P6-5, 09-P6-7, 09-P6-16)
   - Build: connect and call each method as each caller; subscribe to groups of others; stay connected while the user's rights change; two servers with the backplane.
   - Checks: every method has an entry; no caller receives a message of a group they may not join; for each hub, a changed right takes effect within the time its documentation page states.
-- [ ] **09-P6-11 AI tools through every door** (size M; needs 09-P6-9)
+- **09-P6-11 AI tools through every door** (size M; needs 09-P6-9)
   - Build: each tool called through a chat session with a scripted model, over MCP and WebMCP, by a user, a visitor, an API key and an agent profile; arguments that name another person's records; tools that need approval; MCP resources and prompts.
   - Checks: A11; the decision equals the rule in the tool list for each caller; a refused tool changes nothing; no marked value of others in a result.
-- [ ] **09-P6-13 Turn the rule on for new code** (size S; needs 09-P6-5, 09-P6-6, 09-P6-7, 09-P6-10, 09-P6-12, 09-P6-16, 09-P6-17, 09-P6-18)
+- **09-P6-13 Turn the rule on for new code** (size S; needs 09-P6-5, 09-P6-6, 09-P6-7, 09-P6-10, 09-P6-12, 09-P6-16, 09-P6-17, 09-P6-18)
   - Build: `AccessSurfaceCoverageTests` in the pull request run for all modules (each module's file already guards that module from its own item on), the failure text with the entry to add, the guide `docs/engineering/testing/access-matrix.md`, and the rule in `AGENTS.md` beside "Every endpoint checks a permission".
   - Checks: A12 with a module that exists only in the test; an entry for a removed endpoint fails too.
 
@@ -618,19 +618,19 @@ Exit check: A7 to A12.
 
 Goal: A13 to A15, and suites that other people can use. Entry: 09-P5-14 or 09-P6-4, whichever comes first.
 
-- [ ] **09-P7-1 The pull request and merge queue jobs** (size S; needs 09-P5-14, 09-P6-4)
+- **09-P7-1 The pull request and merge queue jobs** (size S; needs 09-P5-14, 09-P6-4)
   - Build: job "Money and access tests" in `.github/workflows/build_and_test.yml` with a PostgreSQL service, Linux only; the larger stepped set under `long-suites`; no live mode and no new seeds; suites that exist before this item run in the existing integration job; the fixed seed list; times per suite in the job summary.
   - Checks: A14 over 20 runs. The change touches only a workflow, so its pull request carries the `full-ci` label.
-- [ ] **09-P7-2 The nightly run** (size M; needs 09-P7-1, S4)
+- **09-P7-2 The nightly run** (size M; needs 09-P7-1, S4)
   - Build: the private runner's job with new seeds, a time budget shared between areas, deduplication by rule and shrunk scenario, and a private notice to the maintainer. A public job only if Q2 is decided otherwise.
   - Checks: a planted failure reaches the maintainer once, with a file that replays on another machine; the count toward A5 is kept per area and database.
-- [ ] **09-P7-3 Score with planted defects** (size M; needs 09-P7-2, S4)
+- **09-P7-3 Score with planted defects** (size M; needs 09-P7-2, S4)
   - Build: the format of a planted defect (a patch, the commit it applies to, area, critical or not), a runner that builds and runs the suites on each, and the score. Ten open examples on the toy module of P2 live in this repository; the sealed ones don't.
   - Checks: A2 and A13; patches that no longer apply are reported and replaced, not dropped.
-- [ ] **09-P7-4 Second oracle** (size S; needs 09-P4-2, S4)
+- **09-P7-4 Second oracle** (size S; needs 09-P4-2, S4)
   - Build: the sealed author writes the rules again from the documentation; the runner compares both verdicts on the same facts.
   - Checks: no disagreement over 10,000 fact sets; each one found on the way led to a corrected rule or a clearer sentence in the documentation.
-- [ ] **09-P7-5 Guide and skill for authors of new modules** (size S; needs 09-P6-13, 09-P5-2)
+- **09-P7-5 Guide and skill for authors of new modules** (size S; needs 09-P6-13, 09-P5-2)
   - Build: `.agents/skills/crestapps-money-and-access-tests/SKILL.md`: how to add a payment provider, a balance, a record with an amount, a hub or an endpoint, and which suite needs what; rows in `building-blocks.md` for the kit, the cluster and the matrix.
   - Checks: an agent that only read the skill adds a toy tender provider and a toy endpoint with their scenarios and entries.
 

@@ -1,6 +1,6 @@
 # 12. Contact center scheduling with fewer paid hours
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30) and #1706 (92ba0cf9) at their heads on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30) and #1706 (92ba0cf9) at their heads on that date. Progress is tracked in [#1743](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1743).
 
 This plan gives contact center planners a forecast they can measure, staffing worked out for agents with several skills at once, and a shift schedule proposed at the lowest number of paid hours that still meets the service goal. A planner always decides: the software proposes, compares and explains, and never publishes. Maintainer's decision: agreed, build call-center scheduling that aims for 5% fewer paid hours, with multi-skill forecasting and shift optimization.
 
@@ -302,34 +302,34 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** know what today's system does, fix what hides it, and own a fair way to judge every later claim. **Entry:** none. 12-P0-2 to 12-P0-5 are worth shipping even if nothing else in this plan is built.
 
-- [ ] **12-P0-1 Accuracy measures and the measurement protocol** (size M; needs nothing)
+- **12-P0-1 Accuracy measures and the measurement protocol** (size M; needs nothing)
   - Build: new library `src/Core/CrestApps.OrchardCore.Forecasting.Core` with `ForecastAccuracy` (WAPE, bias, MASE against the same half hour a week earlier, pinball loss, share of values inside a range), pure and without dependencies. `docs/engineering/workforce/scheduling-measurement.md` with section 1.2 in full: formulas, how the multiplier is chosen, both intervals, and the hold-back policy: at least 8 centers with headroom and 8 weeks each, other seeds, the later weeks of public data, half of the rostering instances, and at most one scored run per phase, each logged.
   - Checks: hand-computed values for ten short series, zero-volume intervals and one-point series included; on 2,000 generated comparisons where weeks of a center resemble each other and there is no real difference, the interval of 1.2 contains zero in at least 93%; the library passes `ProjectReferenceRulesTests`.
-- [ ] **12-P0-2 Keep every quarter hour of demand** (size M; needs nothing)
+- **12-P0-2 Keep every quarter hour of demand** (size M; needs nothing)
   - Build: one shared conversion from coverage rows to intervals in `Workforce.Core`, used by `ScheduleAutoScheduler`, `DefaultCoverageService`, the board and the AI tools. Requirements are added up per 5 minutes first; a longer interval then takes the highest minimum and target inside it, and the lowest maximum that isn't under that target. The auto-scheduler uses 15 minutes when a forecast requirement is present. Both solvers weigh coverage per interval but preferences, weekly minimums and load per shift or hour, so coverage terms are weighted by interval length to keep that balance.
   - Checks: written first and failing on today's code: the smooth days of section 12 give demand in all 24 half hours (today 16, 6 and 2) and 128, 294.5 and 668.25 agent hours at 15 minutes. A2 over 1,000 random forecasts; manual requirements in whole half hours give the same result as before; a daylight-saving day in both directions. The changelog says that sites may see more hours proposed, and why.
-- [ ] **12-P0-3 Forecast from whole days and the full history** (size M; needs nothing)
+- **12-P0-3 Forecast from whole days and the full history** (size M; needs nothing)
   - Build: `HistoryAsync` leaves out days that aren't final or were never computed (`GetDaysAsync`), counts the history window back from the last whole day, and tells the planner which days were missing. Statistics days are UTC days, so a team's local day counts only when every UTC day it touches is final. The backtest leaves out the same days.
   - Checks: a forecast made at 10:00 equals one made that night for the same range; a group with 8 weeks set and 4 weeks' lead still reads 8 weeks; a missing day is reported and not read as zero; a closed Sunday still is; a team at UTC−8 and one at UTC+10 each lose exactly the local days that aren't whole.
-- [ ] **12-P0-4 Give the solver time off and the simple rules** (size M; needs nothing)
+- **12-P0-4 Give the solver time off and the simple rules** (size M; needs nothing)
   - Build: approved time off as unavailable windows, through a contributor interface so the Time Off feature stays optional; limits from the shift length, days off per week and age rules in `IWorkerScheduleLimitsProvider`; skills checked per day instead of the first and last day.
   - Checks: a worker off on Wednesday afternoon gets no overlapping shift; a certificate ending mid-period stops the skill from that day; for each added rule, 500 random problems give proposals in which `ILaborRuleEvaluator` finds no violation of it.
-- [ ] **12-P0-5 Count breaks once** (size M; needs nothing)
+- **12-P0-5 Count breaks once** (size M; needs nothing)
   - Build: `PlanningGroup.ScheduledTimeInShifts` ("Breaks and meetings are placed in the shifts") with its own smaller absence percentage. Existing groups keep today's behavior until someone changes them. The page shows both parts, and a notice appears when a team's templates hold breaks that don't count toward coverage while the setting is off. Recipe and deployment fields.
   - Checks: with 30% split into 6.25% breaks in the shift and the rest, the people scheduled equal the hand calculation; a group saved before the change gives the same numbers. Journey: planning group editor.
-- [ ] **12-P0-6 Made-up contact centers with known truth** (size M; needs 12-P0-1)
+- **12-P0-6 Made-up contact centers with known truth** (size M; needs 12-P0-1)
   - Build: the console project `tests/CrestApps.OrchardCore.Workforce.Benchmarks` with a `Centers` folder: a seeded generator of queues, skills, agents, contracts, templates, opening hours, arrivals (yearly, weekly and daily pattern, holidays, extra variation, shocks), handle times and patience. Twelve open reference centers from 8 to 500 agents, among them ones where 5% is impossible.
   - Checks: the generated averages match their settings within 1% over 1,000 weeks; the same seed gives the same file.
-- [ ] **12-P0-7 Reference simulator on the real routing classes** (size L; needs 12-P0-1)
+- **12-P0-7 Reference simulator on the real routing classes** (size L; needs 12-P0-1)
   - Build: new `src/Core/CrestApps.OrchardCore.Workforce.ContactCenter.Core` with an event queue on a virtual clock and `ReferenceSimulator`, which calls `ActivityRoutingService` with its strategies, `QueueItemPrioritizer`, `OverflowScheduler` and `AgentWorkSelector` through in-memory stores. `AgentRoutingEligibility` is internal today and becomes public. The order of steps around those classes (a contact arrives, an agent becomes free, an offer ends) follows `ActivityAssignmentService` and `QueuedVoiceWorkOfferService`; 12-P2-3 compares it with them. It covers arrivals, ringing and answer delay, declines, talk, wrap-up, patience, breaks, absences, shift starts and ends, relaxation, overflow, longest wait and queue size. Voice only.
   - Checks: one hand-traced scenario for each rule in 2.5 with the exact expected order of assignments; the same seed gives the same event log; service is counted with the report's own rule.
-- [ ] **12-P0-8 Check the simulator against formulas** (size M; needs 12-P0-7)
+- **12-P0-8 Check the simulator against formulas** (size M; needs 12-P0-7)
   - Build: a grid of single-skill cases (5 to 400 agents, 60% to 98% load, with and without patience), exact Erlang A answer times worked out from the chain for the test (the product's Erlang A approximates them, so it isn't the yardstick), and two limits: identical skills equal one queue; no shared skills equals separate queues.
   - Checks: A3. A deliberately wrong simulator (service times 2% too long) must fail the test.
-- [ ] **12-P0-9 Baseline runner and its sealed entry point** (size L; needs 12-P0-6, 12-P0-8)
+- **12-P0-9 Baseline runner and its sealed entry point** (size L; needs 12-P0-6, 12-P0-8)
   - Build: the commands of the benchmark project that run forecast, staffing, solver and judge for each center and week, choose the multiplier on the earlier weeks, and write one JSON and one Markdown table. A first estimate of headroom per center: the workload bound of 5.5 step 2 with presence and contracts. Reproducible mode uses a fixed thread count with the solver's deterministic limits (exact parameter names to confirm in the OR-Tools parameter file). The entry point for S4: inputs mounted from outside, only scores as output.
   - Checks: A1. B0 is measured on a branch that adds 12-P0-1 and 12-P0-6 to 12-P0-8 to 159a3d2b, without 12-P0-2 to 12-P0-5; B1 is measured on `main` after those four. Both files are kept with the commit they came from. The sealed output shows no center, week or seed. A person or agent who builds nothing in this plan fills the sealed set by the policy of 12-P0-1.
-- [ ] **12-P0-10 Register of public data and its terms** (size S; needs nothing)
+- **12-P0-10 Register of public data and its terms** (size S; needs nothing)
   - Build: `docs/engineering/workforce/scheduling-data.md`: for each set below its source, period, terms, what is uncertain, whether it may be stored, and a download script that checks a hash. No data file is committed.
   - Checks: every row has a link and the date a person read the terms; the scripts refuse to run without an "I accept the terms" switch.
 
@@ -342,13 +342,13 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 | INRC-II nurse rostering competition | 14 sets, 30 to 120 nurses, 4 or 8 weeks, skills, a validator | No license found: **uncertain** | Rostering quality |
 | Qu and Curtois multi-activity instances (schedulingbenchmarks.org) | 225 instances, 10 to 150 staff, 7 to 28 days, 1 to 19 activities | No license found; the site could not be opened: **uncertain** | The closest public match to shifts with skills |
 
-- [ ] **12-P0-11 Readers for call data** (size M; needs 12-P0-10)
+- **12-P0-11 Readers for call data** (size M; needs 12-P0-10)
   - Build: readers that turn the permitted sets into the benchmark's own format, with time zones, holidays and known faults written down. Each set is split into an open part for builders and later weeks for the sealed set. Public data can be downloaded by anybody, so its sealed half only stops accidents, and results on it are reported apart from the sealed centers.
   - Checks: totals match the published documentation where it gives them; a small invented sample in each format is committed for the tests, never real rows.
-- [ ] **12-P0-12 Rostering readers and an independent checker** (size M; needs 12-P0-10)
+- **12-P0-12 Rostering readers and an independent checker** (size M; needs 12-P0-10)
   - Build: readers for the two rostering sets, and a checker that recounts coverage, rest, hours and skills from the plain shift list without any product type. A runner that writes one table; results of both current solvers on every instance that fits their model.
   - Checks: the checker agrees with the competition's validator on published solutions; it finds each of 20 planted faults.
-- [ ] **12-P0-13 Publish the baseline** (size S; needs 12-P0-9, 12-P0-12)
+- **12-P0-13 Publish the baseline** (size S; needs 12-P0-9, 12-P0-12)
   - Build: `docs/engineering/workforce/scheduling-baseline.md`: B0 and B1 hours with their service, forecast error, solver time and gap by center size, the part of the forecast error that is pure chance (known for made-up centers, and the floor under A6), and which A-targets look wrong.
   - Checks: every number comes from a file made by the runner. If the terms of the rostering sets aren't cleared, it is published without them. **Stop point:** the maintainer reviews it before P2 starts.
 
@@ -358,40 +358,40 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** A6. **Entry:** 12-P0-1 and 12-P0-3. P1 and P2 can run side by side.
 
-- [ ] **12-P1-1 Model seam and library** (size L; needs 12-P0-1, 12-P0-3)
+- **12-P1-1 Model seam and library** (size L; needs 12-P0-1, 12-P0-3)
   - Build: `IForecastModel` with `AddForecastModel<T>()`, `ForecastSeries` (values, calendar, gaps, marked days) and `ForecastResult` (mean and ranges) in `Forecasting.Core`; today's models moved behind it. `ForecastModelKind` stays readable in stored forecasts, and a new open model name is stored beside it.
   - Checks: for 200 random histories, the moved models give the same numbers as recorded before the move; a model from a test module appears in the picker.
-- [ ] **12-P1-2 Rolling backtest and automatic choice** (size M; needs 12-P1-1)
+- **12-P1-2 Rolling backtest and automatic choice** (size M; needs 12-P1-1)
   - Build: at least six origins, the forecast's real lead time, half-hour scores, bias, a tie rule toward the simple model, and results stored on the forecast in place of the one split.
   - Checks: on a series made by a known model the right family wins in at least 90% of 200 seeds; no value after an origin can reach the model (a test feeds poisoned later values).
-- [ ] **12-P1-3 Seasonal naive and tuned smoothing** (size M; needs 12-P1-2)
+- **12-P1-3 Seasonal naive and tuned smoothing** (size M; needs 12-P1-2)
   - Build: seasonal naive; damped additive and multiplicative smoothing with parameters found by a bounded search on the backtest; sudden level shifts handled.
   - Checks: agreement with published worked examples to their printed digits (source named in the test); a one-day outage moves the next week's forecast by less than 2%.
-- [ ] **12-P1-4 Special days learned and planned** (size M; needs 12-P1-2)
+- **12-P1-4 Special days learned and planned** (size M; needs 12-P1-2)
   - Build: closures and holidays from the queue's Business Hours schedule through `IOpenHoursService`; past events and outages marked in the history; a "like this day" effect besides the multiplier; the learned effect suggested with the days it rests on. Movable holidays come from the schedule's date exceptions.
   - Checks: a holiday in the history no longer lowers the next same weekday; an event doubling volume last year is suggested as about 2; a closed day forecasts zero without an event. Journey: event editor and the days set aside.
-- [ ] **12-P1-5 Regression with calendar and events** (size L; needs 12-P1-4)
+- **12-P1-5 Regression with calendar and events** (size L; needs 12-P1-4)
   - Build: Poisson-type regression with a small penalty, fitted in C#: weekday, trend, yearly terms, days before and after holidays, month start and end, events and planner-named drivers such as a mailing.
   - Checks: known coefficients recovered within their standard error on generated data; stable with 5 weeks, all-zero days and one constant column.
-- [ ] **12-P1-6 Curves within the day, and combining models** (size M; needs 12-P1-3)
+- **12-P1-6 Curves within the day, and combining models** (size M; needs 12-P1-3)
   - Build: pooled weekday curves, curves weighted to recent weeks, and the median of the best three models as one more candidate.
   - Checks: with two weeks of history the half-hour error is no worse than today's on 95% of the open series; closed hours stay at zero.
-- [ ] **12-P1-7 First-queue demand and distributions in the statistics** (size M; needs nothing)
+- **12-P1-7 First-queue demand and distributions in the statistics** (size M; needs nothing)
   - Build: the added fields of 5.3 in Contact Center. The first queue comes from the first `CallQueued` event of the interaction (the interaction's own `QueueHistory` is never filled; either fill it on every path here or remove it). Histograms with fixed edges; a rebuild fills them for days whose interactions still exist.
   - Checks: over a week with overflow and transfers, first-queue demand adds up to offered contacts; the count at the planning group's own threshold matches a count from the interactions; a day whose interactions were removed keeps its old numbers; the query plan stays on the day index.
-- [ ] **12-P1-8 Handle time forecast** (size M; needs 12-P1-2, 12-P1-7)
+- **12-P1-8 Handle time forecast** (size M; needs 12-P1-2, 12-P1-7)
   - Build: level and pattern per queue with its own backtest, and a distribution for the simulator. Forecasts move to first-queue demand when the fields are there, and say so.
   - Checks: a planted 15% rise is followed within two weeks; the simulator fed with the histogram reproduces its mean and 90th percentile within 2%.
-- [ ] **12-P1-9 Ranges** (size M; needs 12-P1-2)
+- **12-P1-9 Ranges** (size M; needs 12-P1-2)
   - Build: 10%, 50% and 90% values per half hour and day, by lead time, from the daily and within-day factors; a sampler for the simulator.
   - Checks: the 80% range holds 78% to 82% of values on generated data and 75% to 85% on the open real data; sampled days show the same day-to-day spread as the history.
-- [ ] **12-P1-10 Forecasts that add up** (size M; needs 12-P1-6)
+- **12-P1-10 Forecasts that add up** (size M; needs 12-P1-6)
   - Build: reconciliation over pool, group and queue, and over day and half hour.
   - Checks: totals match to 1e-6; never a negative value; average error on the open data no worse than before, at every level.
-- [ ] **12-P1-11 New queues and short histories** (size M; needs 12-P1-6)
+- **12-P1-11 New queues and short histories** (size M; needs 12-P1-6)
   - Build: the rules of 5.4 for short histories, borrowing a shape from another group, and the "not measured" mark on the forecast, the staffing plan and proposals.
   - Checks: a queue with 0, 5, 13, 30 and 60 days of history gets the documented behavior; no page shows an accuracy that was never measured. Journey: forecast for a new queue.
-- [ ] **12-P1-12 Forecast pages show accuracy and range** (size M; needs 12-P1-9)
+- **12-P1-12 Forecast pages show accuracy and range** (size M; needs 12-P1-9)
   - Build: range on the charts, error by weekday, time and lead time, bias, forecast against actual for past forecasts, the `WorkforceForecastAccuracy` report data set, and the AI tools extended.
   - Checks: numbers on the page equal the library's for the same data; readable by keyboard and screen reader and in dark mode. Journey: make a forecast and read its accuracy.
 
@@ -401,40 +401,40 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** the fewest agents of each skill mix per interval, proven by simulation. **Entry:** the maintainer has seen 12-P0-13.
 
-- [ ] **12-P2-1 Make the router's policy callable** (size M; needs 12-P0-7)
+- **12-P2-1 Make the router's policy callable** (size M; needs 12-P0-7)
   - Build: `RoutingPolicy` in `ContactCenter.Core`, pure functions over plain values: which queue a free agent serves next and which are skipped (from `AgentWorkSelector` and the loop in `QueuedVoiceWorkOfferService`), the points and ranks of the strategies, and who comes last after a decline or transfer (`RepeatOfferRouting`). The router's classes call them. No change in behavior.
   - Checks: the existing routing tests pass unchanged; a recorded log of 10,000 random decisions, reasons included, is the same before and after; the round-trip budget tests still pass; no weight or comparison of 2.5 is written in two places.
-- [ ] **12-P2-2 Fast simulator** (size L; needs 12-P2-1)
+- **12-P2-2 Fast simulator** (size L; needs 12-P2-1)
   - Build: array-based `ContactCenterSimulator` that calls `RoutingPolicy`, with the same events as the reference, common random numbers per contact, days in parallel, and re-simulation of only the days that changed.
   - Checks: at least 100,000 contacts a second on one core of the A10 machine; no allocation per event after warm-up; the same seed gives the same result for any number of threads.
-- [ ] **12-P2-3 Prove both simulators agree** (size M; needs 12-P2-2)
+- **12-P2-3 Prove both simulators agree** (size M; needs 12-P2-2)
   - Build: a random state generator that covers every rule in 2.5, a comparison of single decisions and of whole days between both simulators, 200 short scenarios through the real `ActivityAssignmentService` and `QueuedVoiceWorkOfferService` on a test store, and shrinking of a failing case to its smallest form with the S2 kit.
   - Checks: A4; ten planted differences (for example a delay compared with "less than or equal") are all found; adding a routing strategy to Contact Center without its fast form fails a test. When another module registers a strategy of its own, the pool page says that its effect isn't simulated.
-- [ ] **12-P2-4 Patience and answer delay from data** (size M; needs 12-P1-7)
+- **12-P2-4 Patience and answer delay from data** (size M; needs 12-P1-7)
   - Build: patience per queue, allowing for callers who were answered before they gave up; ring and answer delay from reservations; suggested values on the planning group, never applied silently.
   - Checks: a known patience is recovered within 5% from 5,000 generated calls at three service levels; a group with too few abandons says that it can't tell.
-- [ ] **12-P2-5 Staffing pools and profiles** (size L; needs 12-P2-1)
+- **12-P2-5 Staffing pools and profiles** (size L; needs 12-P2-1)
   - Build: the `StaffingPool` record with list, editor, permissions, recipe and deployment steps; profiles from agents' memberships and skills on each date; warnings for a queue nobody in the pool can serve and for an agent in two pools. A scheduled agent is taken to sign in to every queue they are entitled to; 12-P2-10 shows where real sign-ins differ.
   - Checks: 500 agents in 20 queues give the right profiles for a hand-made case; a skill ending mid-period changes the profile that day. Journey: make a pool and read its profiles.
-- [ ] **12-P2-6 Search for the fewest agents** (size L; needs 12-P2-3, 12-P2-5)
+- **12-P2-6 Search for the fewest agents** (size L; needs 12-P2-3, 12-P2-5)
   - Build: `StaffingSearch`, steps 3 to 7 of 5.5, per half hour and without shifts: the learned constraints are solved by its own search in C#, since the shift model arrives in P3 and this library has no OR-Tools. 12-P3-9 joins them to shifts.
   - Checks: for one skill at constant demand, never more than one agent above the exact Erlang answer, over 200 cases; the simulated days per round, paired runs included, are recorded; for up to 3 profiles and 12 agents, equal to trying every combination in at least 95% of cases and never more than one agent above; every returned plan passes the confirmation run.
-- [ ] **12-P2-7 Proven bound and headroom** (size M; needs 12-P2-6)
+- **12-P2-7 Proven bound and headroom** (size M; needs 12-P2-6)
   - Build: the bound of 5.5 step 2 with contracts and presence, and a headroom card that names what limits it: work, presence or contracts.
   - Checks: no simulated plan that meets its goals ever lies below the bound, over 10,000 random plans; the reference centers where presence or contracts make 5% impossible are recognized. Journey: headroom of a small team.
-- [ ] **12-P2-8 Staff for an uncertain forecast** (size M; needs 12-P1-9, 12-P2-6)
+- **12-P2-8 Staff for an uncertain forecast** (size M; needs 12-P1-9, 12-P2-6)
   - Build: a risk level on the pool ("meet the goal in 8 of 10 weeks like this"), simulated over sampled demand, and the hours each level costs.
   - Checks: over 500 held-out generated weeks, the share of weeks that meet the goal is within 5 points of the chosen level.
-- [ ] **12-P2-9 Chats and messages** (size L; needs 12-P2-3)
+- **12-P2-9 Chats and messages** (size L; needs 12-P2-3)
   - Build: the messaging router's choice as a pure function in `Omnichannel.Messaging.Core`, plugged into the simulator by a startup in the `Workforce.ContactCenter` module that runs only when messaging is on, so neither side depends on the other; conversation length that grows with the number at once, learned from data; agents who also take calls.
   - Checks: the same kind of agreement test as A4 for messaging; with one conversation at a time and equal lengths it matches Erlang; a doubled load per agent lengthens conversations as set.
-- [ ] **12-P2-10 Compare the simulator with real days** (size M; needs 12-P2-4, 12-P2-8)
+- **12-P2-10 Compare the simulator with real days** (size M; needs 12-P2-4, 12-P2-8)
   - Build: "Check against real days": replay real arrivals and real presence for past days and show predicted and actual service, waiting and occupancy per group, with likely causes of a difference. Uses the tenant's own data on the tenant's own site.
   - Checks: on a generated site whose statistics came from the simulator, the difference is within noise; A5 at the first tenant that agrees. Journey: check a week.
-- [ ] **12-P2-11 Planning export for a tenant that agrees** (size M; needs 12-P2-5)
+- **12-P2-11 Planning export for a tenant that agrees** (size M; needs 12-P2-5)
   - Build: so that a site that agreed in writing can give its weeks to the sealed set, an admin download for people who may manage forecasts and the whole workforce: interval statistics, queues' routing settings, skill profiles, templates, contracts, coverage and published shifts, with random ids, dates kept, small profiles merged below five people, and a page that lists every column before the download.
   - Checks: a test compares the columns with an approved list; no name, phone number, e-mail address or free text in an export of a site filled with marked values; the Audit Trail records the download. Journey: preview and download.
-- [ ] **12-P2-12 Staffing plans on screen and in planning** (size M; needs 12-P2-7, 12-P2-8)
+- **12-P2-12 Staffing plans on screen and in planning** (size M; needs 12-P2-7, 12-P2-8)
   - Build: the `StaffingPlan` page (agents per profile, predicted service, comparison with staffing each group alone), its use by the scheduler, `WorkforceStaffingPlan` report data, and the updated section 23 and progress of the workforce plan.
   - Checks: a pool with no shared skills gives the same totals as separate groups, within one agent; turning the pool off restores today's coverage exactly (A14). Journey: staff a pool.
 
@@ -444,46 +444,46 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** A7, A8 and A10. **Entry:** 12-P0-4 and 12-P0-12. The full loop waits for 12-P2-6.
 
-- [ ] **12-P3-1 Richer problem and proposal contracts** (size M; needs 12-P0-4)
+- **12-P3-1 Richer problem and proposal contracts** (size M; needs 12-P0-4)
   - Build: the optional parts of 5.3 on `ShiftScheduleProblem`, and on `ShiftScheduleProposal` start and segment times per shift, objective parts, bound, gap and reasons. `ScheduleSolverRun` stores them.
   - Checks: both existing solvers give the same answers for problems without the new parts; a solver from another module still compiles and works.
-- [ ] **12-P3-2 Flexible starts and break windows** (size M; needs 12-P3-1)
+- **12-P3-2 Flexible starts and break windows** (size M; needs 12-P3-1)
   - Build: the new template fields with editor, validation, recipe, deployment and API; earliest and latest placement as parameters of the breaks rule.
   - Checks: a stored template without the fields behaves as before; a window outside the shift is refused; the rule reports a meal after the fifth hour when set so. Journey: template editor.
-- [ ] **12-P3-3 Step A: shapes** (size L; needs 12-P3-1, 12-P3-2)
+- **12-P3-3 Step A: shapes** (size L; needs 12-P3-1, 12-P3-2)
   - Build: the CP-SAT model of 5.6 step A in the OR-Tools module, with weighted coverage constraints, contracts, price per kind of minute and bound.
   - Checks: equal to complete enumeration on 200 small cases; the bound is never above the best known answer; model building grows in line with its size up to 500 agents.
-- [ ] **12-P3-4 Step B: people** (size L; needs 12-P3-3, 12-P3-7)
+- **12-P3-4 Step B: people** (size L; needs 12-P3-3, 12-P3-7)
   - Build: assignment with availability, time off, rest, rules, dated skills, preferences and price of change, in rounds over groups of workers and weeks; shapes that can't be filled go back to step A with a reason.
   - Checks: A8's checker finds nothing over 2,000 random problems; for teams up to 30 the steps cost at most 2% more hours than the single model on average, and the number is recorded.
-- [ ] **12-P3-5 Step C: breaks** (size M; needs 12-P3-2)
+- **12-P3-5 Step C: breaks** (size M; needs 12-P3-2)
   - Build: placement of all breaks of a day together against the coverage constraints, usable alone on an existing schedule ("Place breaks").
   - Checks: the known case where every break falls at 10:30 is solved; the rule's windows always hold; hours don't change; predicted service never drops against fixed breaks. Journey: place breaks on a draft.
-- [ ] **12-P3-6 Scale, warm start and time budget** (size M; needs 12-P3-4, 12-P3-5)
+- **12-P3-6 Scale, warm start and time budget** (size M; needs 12-P3-4, 12-P3-5)
   - Build: the time budget split between steps, a short limit for the built-in start, warm start from the current and last plans, memory and thread limits, and the quadratic rest rule replaced.
   - Checks: A10 measured and published; a run stopped at any of 50 random moments returns a valid plan or none; the result never uses more hours than its warm start at the same service.
-- [ ] **12-P3-7 Labor rules as constraints** (size M; needs 12-P3-1)
+- **12-P3-7 Labor rules as constraints** (size M; needs 12-P3-1)
   - Build: an optional compiler interface beside `ILaborRule` for the rules that limit shifts, reading the same rule instances; Block becomes a hard limit, an override rule a high price, Warn a small one; anything else is checked and repaired afterwards.
   - Checks: for each rule, 5,000 random weeks are judged the same by the compiled form and the evaluator; a test module's own rule is respected through the repair path.
-- [ ] **12-P3-8 Price overtime, report cost** (size M; needs 12-P3-1)
+- **12-P3-8 Price overtime, report cost** (size M; needs 12-P3-1)
   - Build: the price of a minute by kind in the solver, with overtime from the limits of the time clock policy and predictability pay hours, the same for everybody; planned overtime off by default. Afterwards, the schedule's cost from Staff pay rates, with a permission check, and "hours only" for planners who may not see pay.
   - Checks: the cost of 20 schedules matches the timesheet calculator's hours at the same rates; changing every pay rate changes the cost and not the schedule; a planner without the pay permission receives no amounts on the page, in the AI tool or in the API.
-- [ ] **12-P3-9 Join staffing and shifts** (size L; needs 12-P2-6, 12-P3-6)
+- **12-P3-9 Join staffing and shifts** (size L; needs 12-P2-6, 12-P3-6)
   - Build: the loop of 5.5 and 5.6 for a pool over a whole period, with the confirmation run and the removal of spare hours at the end.
   - Checks: on the open reference centers every accepted plan meets the service of 1.2 on fresh seeds; hours against B1 published per center, losses included.
-- [ ] **12-P3-10 Preferences workers can state** (size M; needs 12-P3-1)
+- **12-P3-10 Preferences workers can state** (size M; needs 12-P3-1)
   - Build: the preference fields of 5.3, a My Work page, a manager view, personal data export and erasure, and weights on the pool.
   - Checks: a stated day off is met when that costs nothing and refused with a reason otherwise; preferences never weaken a rule or a service goal. Journey: My Work on a phone.
-- [ ] **12-P3-11 Fairness over time** (size M; needs 12-P3-4)
+- **12-P3-11 Fairness over time** (size M; needs 12-P3-4)
   - Build: the counts of 5.9 over 13 weeks as an input and a page; the approved list of solver inputs with its test.
   - Checks: A13; ten equal workers over 13 generated weeks end within one weekend shift of each other when that costs no hours; new starters aren't given arrears. Journey: fairness page.
-- [ ] **12-P3-12 Split shifts and part-time patterns** (size M; needs 12-P3-4)
+- **12-P3-12 Split shifts and part-time patterns** (size M; needs 12-P3-4)
   - Build: two stretches in one day where a site and worker allow it, with a longest gap; shortest stretch; fixed days off. Every place that assumes one shift a day is found and handled, among them the validators, the solvers, the board and adherence.
   - Checks: rest and daily hours count the whole day; off by default gives no split shift anywhere; the adherence of a split day matches a hand calculation.
-- [ ] **12-P3-13 Say why it can't be done** (size M; needs 12-P3-4)
+- **12-P3-13 Say why it can't be done** (size M; needs 12-P3-4)
   - Build: the explanation of 5.6 in plain sentences, with up to three changes that would solve it and their hours.
   - Checks: for 100 problems with one planted conflict, the planted cause is named in at least 95, and nobody without a part in it is named; within 30 seconds for 100 workers.
-- [ ] **12-P3-14 Keep the built-in solver useful** (size M; needs 12-P3-5)
+- **12-P3-14 Keep the built-in solver useful** (size M; needs 12-P3-5)
   - Build: weighted coverage, break windows and start flexibility in `DefaultShiftScheduleSolver`; a clear notice of what OR-Tools would add.
   - Checks: valid proposals on every open instance; never worse than its present result; hours against the OR-Tools result published.
 
@@ -493,22 +493,22 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** a planner trusts, changes and accepts a proposal without a manual. **Entry:** 12-P3-1. 12-P4-2 waits for #1706.
 
-- [ ] **12-P4-1 Scenarios side by side** (size M; needs nothing)
+- **12-P4-1 Scenarios side by side** (size M; needs nothing)
   - Build: make, copy, name and delete scenarios, choose the primary one, and compare two: hours, cost when allowed, coverage, rules and people changed.
   - Checks: publishing only ever uses the primary; deleting it is refused. Journey: compare two scenarios.
-- [ ] **12-P4-2 Runs in the background** (size M; needs 12-P3-1)
+- **12-P4-2 Runs in the background** (size M; needs 12-P3-1)
   - Build: an Orchard Core job per run with progress, best result so far, cancel, the limits of 5.8, and a notice when it is done. **Auto-schedule** uses it too.
   - Checks: closing the browser changes nothing; a server restart ends the run as failed with the draft untouched; a second run for the same pool is refused politely; one tenant can't hold another's slot.
-- [ ] **12-P4-3 The proposal page** (size L; needs 12-P3-9, 12-P4-1, 12-P4-2)
+- **12-P4-3 The proposal page** (size L; needs 12-P3-9, 12-P4-1, 12-P4-2)
   - Build: current and proposed plan by day, half hour and person; hours, service with its interval, overtime, broken rules, fairness, gap, bound and headroom; and why a shift is there.
   - Checks: every number equals the stored proposal; 500 people over 4 weeks open in under 2 seconds with paged rows; no color-only meaning. Journey: read a proposal at desktop and phone width.
-- [ ] **12-P4-4 Accept all, some or none, and keep the record** (size L; needs 12-P4-3)
+- **12-P4-4 Accept all, some or none, and keep the record** (size L; needs 12-P4-3)
   - Build: choose days, people or single shifts; the effect on service and rules is worked out again before the choice is saved; the draft changes and nothing else does; `ScheduleOptimizationDecision` is written. Report data for runs and decisions, retention with a default of 13 months, Audit Trail entries, and erasure for a person who left.
   - Checks: A12; a draft changed by someone else since the run asks for a new comparison instead of overwriting; undo restores the draft exactly; a decision can be traced to its inputs, version, seed and person; erasing a worker leaves the totals. Journey: accept two days and refuse one person.
-- [ ] **12-P4-5 What if** (size M; needs 12-P4-3)
+- **12-P4-5 What if** (size M; needs 12-P4-3)
   - Build: named changes on a copy (10% more contacts, two agents trained in Spanish, a later opening, another goal) with the hours each costs or saves.
   - Checks: a "what if" never touches the live forecast, skills or draft; training one agent never raises the hours needed on 100 generated pools, because the earlier plan is still allowed and is where the search starts. Journey: train two agents.
-- [ ] **12-P4-6 Assistant tools** (size M; needs 12-P4-4)
+- **12-P4-6 Assistant tools** (size M; needs 12-P4-4)
   - Build: AI tools to start a run, read a proposal and explain a shift, with the same permissions and team scope as the pages. There is no tool that accepts a proposal, and the existing publish tool stays as it is.
   - Checks: the tool access tests cover each one; pay is left out without its permission.
 
@@ -518,16 +518,16 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** the same quality within the day. **Entry:** 12-P1-9 and 12-P2-2.
 
-- [ ] **12-P5-1 Update the forecast through the day** (size M; needs 12-P1-9)
+- **12-P5-1 Update the forecast through the day** (size M; needs 12-P1-9)
   - Build: the rest of the day from the forecast, the day's contacts so far and how such differences carried on in the past, with a range; it replaces the fixed "half the difference" and always starts from the original forecast.
   - Checks: at 10:00, 12:00 and 15:00 on the open data, lower error for the rest of the day than today's rule on average; a single wild quarter hour moves it little; running it twice in a row changes nothing the second time.
-- [ ] **12-P5-2 Service so far and expected** (size M; needs 12-P1-7, 12-P2-2)
+- **12-P5-2 Service so far and expected** (size M; needs 12-P1-7, 12-P2-2)
   - Build: actual service at the planning group's own threshold, and predicted service for the rest of the day from who is really signed in.
   - Checks: G8 closed: goal and actual use one threshold; the prediction updates in under 5 seconds for 500 agents.
-- [ ] **12-P5-3 Suggest break moves and voluntary offers** (size L; needs 12-P3-5, 12-P5-2)
+- **12-P5-3 Suggest break moves and voluntary offers** (size L; needs 12-P3-5, 12-P5-2)
   - Build: suggestions of three kinds only: move a break inside its window, offer time off, offer overtime; each with its effect on service and hours. A planner sends them. Offers use the existing `IntradayOffer`, with skills as an added condition and a fair order besides first come, first served.
   - Checks: the same rules as a published shift apply; a suggestion never leaves expected service below the goal when it was above; one day for 500 agents within 60 seconds. Journey: send two suggestions, then take one in My Work.
-- [ ] **12-P5-4 Learn the real shrinkage** (size M; needs 12-P0-5)
+- **12-P5-4 Learn the real shrinkage** (size M; needs 12-P0-5)
   - Build: absence, late starts and unplanned breaks by weekday and time from saved adherence days and time off, suggested per group and never per person.
   - Checks: known shares are recovered from generated days within half a point; groups under ten agents show nothing below team level.
 
@@ -537,16 +537,16 @@ Size: S up to about 500 changed lines, M up to 1,500, L up to 3,000, tests inclu
 
 **Goal:** A15. **Entry:** P3 exit and P4 exit, and a tenant that agreed in writing.
 
-- [ ] **12-P6-1 Shadow mode** (size M; needs 12-P4-3)
+- **12-P6-1 Shadow mode** (size M; needs 12-P4-3)
   - Build: a weekly run beside the planners' own schedule that changes nothing and records both, then judges both on what really happened. The page is shown only to people the site names.
   - Checks: no notice, draft or calendar change in a month of simulated runs; results stay out of ordinary reports.
-- [ ] **12-P6-2 Trial analysis, plan and notices** (size M; needs 12-P6-1)
+- **12-P6-2 Trial analysis, plan and notices** (size M; needs 12-P6-1)
   - Build: the calculation of 1.2 for real weeks: weeks as the unit, correction for volume, an interval that allows for neighboring weeks resembling each other, and the number of weeks needed to see a 5% difference given the site's own week-to-week variation. `docs/engineering/workforce/scheduling-trial.md`: at least 4 shadow weeks; then weeks assigned to old or new by lot before they start; stop rules (service 5 points below goal two days running, any Block violation, or a complaint about fairness that can't be explained); draft notices for agents and their representatives, for legal review.
   - Checks: on 1,000 generated trials with no real effect, a "significant" saving appears in at most 6.5% (5% plus chance); with a planted 5% effect, the stated number of weeks finds it in at least 77% (80% less chance). A person signs the document off (section 9).
-- [ ] **12-P6-3 Run the trial and write it up** (size S; needs 12-P6-2)
+- **12-P6-3 Run the trial and write it up** (size S; needs 12-P6-2)
   - Build: the anonymous result, good or bad, and the fixes it leads to as new items.
   - Checks: A15; the site agrees to what is published.
-- [ ] **12-P6-4 Close** (size S; needs 12-P1-12, 12-P3-13, 12-P3-14, 12-P4-6, 12-P5-3, 12-P5-4)
+- **12-P6-4 Close** (size S; needs 12-P1-12, 12-P3-13, 12-P3-14, 12-P4-6, 12-P5-3, 12-P5-4)
   - Build: user manual pages, setup guide, changelog, the building-blocks catalog rows for the new libraries, the final sealed run, and the wording of 1.2.
   - Checks: every line of section 4 has a link to its evidence or the words "not met". It doesn't wait for 12-P6-3: without a trial, A15 stays open and the docs say so.
 

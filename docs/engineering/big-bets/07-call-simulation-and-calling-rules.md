@@ -1,6 +1,6 @@
 # 07. Call simulation and one calling-rules check
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1319 at 5e474404 and PR #1706 at 92ba0cf9.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, PR #1319 at 5e474404 and PR #1706 at 92ba0cf9. Progress is tracked in [#1738](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1738).
 
 This delivers two things for tenants that call and text people: one check that every outbound call and text passes, with the rules, their versions and the evidence stored on each attempt; and a simulator that runs very large numbers of made-up calls against the real Contact Center code to find unlawful, dropped and stuck ones, and replays each failure from a file. The maintainer's decision: agreed, build it.
 
@@ -362,19 +362,19 @@ Sizes: S up to about 500 changed lines, M up to about 1,500, L up to about 3,000
 
 Goal: agree the shapes and make the path list enforceable before moving anything. Entry: none. Exit: the inventory test runs on `main`, and the first rule sheet is with a lawyer.
 
-- [ ] **07-P0-1 Outbound path inventory test** (size S; needs nothing)
+- **07-P0-1 Outbound path inventory test** (size S; needs nothing)
   - Build: `tests/CrestApps.OrchardCore.Tests/Architecture/OutboundPathInventoryTests.cs`, reading compiled assemblies with `System.Reflection.Metadata` as `LayeringRatchetTests` does. It lists every method that calls a carrier primitive: `TelnyxApiClient.OriginateAsync` and `TransferAsync`, `IAsteriskAriClient.OriginateAsync`, a POST to `channels` or to `channels/{id}/continue` in `AsteriskTelephonyProviderBase`, `ISmsService.SendAsync`, `ISmsProvider.SendAsync`, `ISmsDispatchProvider`, `ISmsMediaDispatchProvider`, `ISmsMediaSender`; and every type that uses the named HTTP client of a carrier, so a new adapter is seen too. A call inside an async state machine or a lambda is counted for the method that declares it. The reviewed list is a text file beside the test: assembly, type, method, row number of table 2.2. A Vitest check does the same for `newCall(` and `Inviter(` in `soft-phone.js`.
   - Checks: the test finds at least 15 Telnyx and 5 Asterisk call-creation sites (a floor, so broken discovery fails); every entry names one or more rows of table 2.2, and every row with no carrier call of its own (V8, V10, V13, V14, the bulk and held texts and the like) names the hub method, endpoint, task or job it enters through, which the test finds in the assembly; adding a call site without a list entry fails with a message naming the type; removing an entry's code fails until the entry goes.
-- [ ] **07-P0-2 Outbound Rules building block and contracts** (size M; needs 07-P0-1)
+- **07-P0-2 Outbound Rules building block and contracts** (size M; needs 07-P0-1)
   - Build: `CrestApps.OrchardCore.OutboundRules.Abstractions`, `.Core` and module; the types in 5.3 to 5.6 without behavior; `AddOutboundSource`, `AddOutboundRule<T>()`, `AddOutboundFactSource<T>()`; the new purposes in `ConsentPurposes`; feature `CrestApps.OrchardCore.OutboundRules`, enabled by dependency only; the module in the targets project and the solution; permissions `ViewOutboundDecisions`, `ManageOutboundRules`, `OverrideOutboundRules`; a catalog entry and the two changed rows (5.1) in `docs/engineering/building-blocks.md`; public API baselines.
   - Checks: layering tests pass; a gate with no rules refuses everything; resolving a source key that is not registered refuses; `OutboundPermit` has no public or protected constructor.
-- [ ] **07-P0-3 Rule data format and loader** (size M; needs 07-P0-2)
+- **07-P0-3 Rule data format and loader** (size M; needs 07-P0-2)
   - Build: the JSON format of 5.7, a schema, typed parameters per family, `IOutboundRuleSetProvider` returning an immutable set with a version made from the content hash, review states and expiry, and a command in the test project that prints the rules as a review sheet (one page per rule: plain statement, parameters, source, questions).
   - Checks: overlapping versions, a gap between versions, a missing source, an unknown family or a bad date fail the build test; on `effectiveFrom` at midnight of the right zone the new version applies; one second after `ReviewDue` the rule is expired.
-- [ ] **07-P0-4 Shared case format for existing decisions** (size M; needs nothing)
+- **07-P0-4 Shared case format for existing decisions** (size M; needs nothing)
   - Build: table-driven tests over `DefaultDialerEligibilityService`, `ContactCenterManualCallScreener`, `DefaultOutboundCallScreeningService`, `ConsentOutreachRecipientPolicy` and `SmsOmnichannelProcessor` recording input and outcome in one shared case format that the gate can run later.
   - Checks: each `DialerSuppressionReason` value is produced by at least one case; the same case file runs against the gate in P2 without edits. A question about a case goes the private way of 09-P0-1.
-- [ ] **07-P0-5 First rule sheets for review** (size S; needs 07-P0-3)
+- **07-P0-5 First rule sheets for review** (size S; needs 07-P0-3)
   - Build: data files for the US federal hours, abandonment and consent rows, Florida, Texas, Pennsylvania and Canada, all `Unreviewed`, and the printed sheets.
   - Checks: every value has a source with the date read; the sheets are sent to the reviewer named in section 9; the questions of section 11 that need a lawyer are on them.
 
@@ -382,67 +382,76 @@ Goal: agree the shapes and make the path list enforceable before moving anything
 
 Goal: a complete decision with evidence, not yet used by any path. Entry: 07-P0-2 and 07-P0-3. Exit: A4 is green and the case tables of every rule pass.
 
-- [ ] **07-P1-1 Pure evaluator** (size M; needs 07-P0-3)
+- **07-P1-1 Pure evaluator** (size M; needs 07-P0-3)
   - Build: `OutboundRuleEvaluator`, `OutboundFacts`, combining rules and obligations as in 5.4.
   - Checks: no reference to a store, clock or HTTP type (architecture test); refusal beats not-before beats allowed; the later of two not-before times wins; every rule appears in the result; 1,000,000 evaluations with 40 rules finish in a benchmark whose figure is written into this plan.
-- [ ] **07-P1-2 Decision record** (size M; needs 07-P1-1)
+- **07-P1-2 Decision record** (size M; needs 07-P1-1)
   - Build: `OutboundDecisionRecord` document with facts, results, override and outcome; `OutboundDecisionIndex` (attempt key unique, source, channel, destination, outcome, rule set, subject, time); migration; `DocumentRetentionPolicyBase` with a period setting (default 5 years, to confirm); `IPersonalDataContributor`; the reports data set `OutboundDecisions`.
   - Checks: the same attempt key twice gives one record; two concurrent decisions for one key give one; an erasure request replaces the number with a keyed hash (`IKeyedHasher`) and keeps the rule results; SQLite, and PostgreSQL in the distributed tests.
-- [ ] **07-P1-3 Location and time-zone evidence** (size M; needs 07-P1-1)
+- **07-P1-3 Location and time-zone evidence** (size M; needs 07-P1-1)
   - Build: in PhoneNumbers, `IPhoneNumberPlaceService`: the states or provinces of a number from an area-code table made from the numbering plan administrator's public data, with its date (its terms of use to confirm). In Outbound Rules, `ILocationEvidenceSource` with sources for the contact's address and zone (registered by Omnichannel) and the number (`GetTimeZones`, `GetRegionCode` and the new service); strength labels.
   - Checks: a New York mobile whose contact lives in Arizona yields both places; a non-geographic or toll-free number yields none; a state with two zones yields both; conflicting evidence never picks one silently.
-- [ ] **07-P1-4 Hours, days and holidays rule** (size M; needs 07-P1-3)
+- **07-P1-4 Hours, days and holidays rule** (size M; needs 07-P1-3)
   - Build: `CallingHoursRule` over `HoursScheduleEvaluator` with statutory windows as `HoursSchedule`s and the holidays of a jurisdiction (fixed, computed and proclaimed days with their own review date) as `HoursDateException`s; the tenant's own calling calendar, a Business Hours schedule, as an extra restriction.
   - Checks: 19:59:59, 20:00:00 and 20:00:01 in Florida; both sides of each daylight-saving change; Arizona and the Navajo Nation; Texas on Sunday at 11:59 and 12:00; Pennsylvania on 17, 18 (a Sunday) and 19 October 2026; a number with evidence in Eastern and Pacific time is open only 11:00 to 21:00 Eastern under the federal rule; `NotBeforeUtc` is the first lawful second.
-- [ ] **07-P1-5 Consent grants** (size L; needs 07-P0-2)
+- **07-P1-5 Consent grants** (size L; needs 07-P0-2)
   - Build, in Consent: `ConsentGrant` (kind: express, express written, implied with a basis and end date; channel; purposes; technologies including artificial voice; seller; the exact wording shown and its hash; how it was given; evidence with the network address through `IRemoteAddressProtector`; time), `ConsentGrantIndex`, `IConsentGrantService` (`RecordAsync`, `FindAsync`, `RevokeAsync`), import through Content Transfer, personal data, recipe and deployment, a card on the contact. Mailing Lists' evidence keeps its place; the shared evidence shape moves to `Consent.Abstractions` and Mailing Lists uses it.
   - Checks: a grant for texts does not cover AI calls; an implied grant ends on its date; a grant for one seller does not cover another; wording cannot be changed after it is recorded; journey: add a grant, see it on the contact, revoke it.
-- [ ] **07-P1-6 Consent and do-not-call rules** (size M; needs 07-P1-1, 07-P1-5)
-  - Build: `ConsentRequiredRule`, `OptOutRule` (over `IConsentService`, unknown answers refuse; it excludes the source `do-not-call-lists`), `DoNotCallListRule` registered by DncRegistry for the national and the site's own lists, with the date the answer is from (the download date of a copy, the query time of a live lookup), exemptions as data (existing relationship, written consent, business numbers). For a number with no party, the CRM consent source also checks every record that holds the number, as the soft phone's screener does today.
+- **07-P1-6 Opt-out and do-not-call rules** (size M; needs 07-P1-1)
+  - Build: `OptOutRule` (over `IConsentService`, unknown answers refuse; it excludes the source `do-not-call-lists`) and `DoNotCallListRule` registered by DncRegistry for the national and the site's own lists, with the date the answer is from (the download date of a copy, the query time of a live lookup), exemptions as data (existing relationship, written consent, business numbers). For a number with no party, the CRM consent source also checks every record that holds the number, as the soft phone's screener does today. It needs no consent grants, so these families can enforce from the first path; the written-consent exemption starts to apply when 07-P1-22 lands.
   - Checks: every `ConsentAnswer` and registry failure; each list is asked once per decision; a downloaded registry copy 31 days old passes and 32 days old refuses; an opt-out on another record with the same number refuses; an exemption never beats an internal opt-out.
-- [ ] **07-P1-7 One stop for every channel** (size M; needs 07-P1-5)
+- **07-P1-22 Consent required** (size S; needs 07-P1-1, 07-P1-5)
+  - Build: `ConsentRequiredRule`: which kind of grant a purpose, technology and place need comes from rule data; the decision names the grant it relied on, or what is missing. It records and does not refuse until 07-P2-13, like the other new families.
+  - Checks: no grant, a grant of a weaker kind, for another seller, another channel, ended, or revoked are each refused with their own reason; a grant whose wording lacks an artificial voice does not cover an AI call; hand-dialed contact without a consent requirement passes.
+- **07-P1-23 Bring existing consents in** (size M; needs 07-P1-22)
+  - Build: a guided import for sites that already have consent records elsewhere, on the import of 07-P1-5: a template with a column for kind, channel, purposes, seller, exact wording or a reference to it, date, how it was given and the evidence's location; a preview that sorts rows into usable, incomplete and refused; a source for consents the site already holds (web form submissions with a consent box, Mailing Lists evidence that names a phone channel), offered to a person and never turned into grants by itself; a report per campaign of how many contacts would be refused on the day of 07-P2-13, and why.
+  - Checks: a row without wording, date or channel is incomplete and gives no grant; an opted-out person stays opted out whatever the file says; importing twice adds nothing; an implied consent gets its end date from the rule data; the report's count equals the decisions recorded for the same contacts. Journey: import a file, read the report, correct one row.
+- **07-P1-24 Do-not-call registry copies by download** (size M; needs 07-P1-6; build only if no lookup service is confirmed)
+  - Build: first confirm with a registry account (section 9) whether the United States and Canadian providers' lookups exist as they are called. If not: a provider for each that reads the registry's downloaded file and its change files into a table of keyed hashes, with the download date and the area codes the account covers; an area code outside the subscription is "could not check", which refuses.
+  - Checks: with made-up files in the documented format: full file, change file adding and removing, a file out of order, a truncated file; 5 million numbers load and one lookup stays within its time budget on each database; the copy's age reaches the decision.
+- **07-P1-7 One stop for every channel** (size M; needs 07-P1-5)
   - Build: no second way to record a stop: `IConsentService.RecordAsync` stays the only one. `ConsentChange` gains the time received, the time honored and the channel it came by; Consent gains `IConsentChangeObserver` (`AddConsentChangeObserver<T>()`); the scope of a stop by purpose and channel comes from rule data; observers in Contact Center, Omnichannel and Outreach, told from a leased work queue, cancel work already queued for the person.
   - Checks: a stop by text also stops AI calls for the same purpose when the rule data says so; a dial already waiting for dispatch is refused at `ConfirmAsync`; the confirmation text is the only message after it; a failing observer is told again.
-- [ ] **07-P1-20 Recognize a stop in any wording** (size M; needs 07-P1-7)
+- **07-P1-20 Recognize a stop in any wording** (size M; needs 07-P1-7)
   - Build: extend `SmsKeywordPolicy`, the one keyword list, and add a classifier for free wording in texts and speech whose unsure answer goes to a person and holds automated contact meanwhile; a web form and the agent's action record through 07-P1-7.
   - Checks: 200 phrasings, held by the test author, are recognized or sent to a person, never dropped; "stop by tomorrow at 5" is not a stop but reaches a person; English, Spanish and French.
-- [ ] **07-P1-8 Contact frequency** (size M; needs 07-P1-2)
+- **07-P1-8 Contact frequency** (size M; needs 07-P1-2)
   - Build: `ContactFrequencyRule` counting decisions with a carrier attempt per number, purpose, subject and window; per-person counting through the numbers the CRM links; tenant caps on top.
   - Checks: the fourth Florida attempt in 24 hours is refused with `NotBeforeUtc` 24 hours after the first; two workers racing for the last allowed attempt give one permit (SQLite and PostgreSQL); an attempt the carrier never accepted does not count, an unknown outcome does.
-- [ ] **07-P1-9 AI voice, recording and message obligations** (size M; needs 07-P1-1)
+- **07-P1-9 AI voice, recording and message obligations** (size M; needs 07-P1-1)
   - Build: rules that return obligations: say it is an AI, say it is recorded, get all-party consent, add the sender's name and opt-out line to a text, abandoned-call message. `IOutboundObligationReporter` lets the path report each one done.
   - Checks: an attempt that ends with an obligation not reported is flagged in the decision record; California to Nevada asks for the stricter recording duty; the AI greeting contains the disclosure before anything else is said, in each supported language.
-- [ ] **07-P1-10 Caller id and message registration** (size M; needs 07-P1-1)
+- **07-P1-10 Caller id and message registration** (size M; needs 07-P1-1)
   - Build: `CallerIdRule` (the number is one of the tenant's, from a fact source that Contact Center registers over `IContactCenterOwnNumberSource` and the carrier modules over their number lists, or is on a verified list, and can be called back; on a transfer the original caller's number is allowed as the rule data says), `MessagingRegistrationRule` with `ISenderRegistrationProvider`; a Telnyx provider reading brand, campaign and number state; a manual register for other carriers.
   - Checks: a number the tenant does not hold is refused; an unregistered long code is refused for application texts in the US; an unavailable registration answer uses the last known state for at most 24 hours, then refuses.
-- [ ] **07-P1-11 Reassigned numbers** (size M; needs 07-P1-5)
+- **07-P1-11 Reassigned numbers** (size M; needs 07-P1-5)
   - Build: `IReassignedNumberProvider`, a cached answer with its date, `ReassignedNumberRule`, a provider for the FCC database once an account exists (section 9), and a file import for batch answers.
   - Checks: yes, no and no data; an answer older than the setting is asked again; no account configured gives `Unknown` and the outcome the rule data sets for it.
-- [ ] **07-P1-12 Overrides** (size M; needs 07-P1-13)
+- **07-P1-12 Overrides** (size M; needs 07-P1-13)
   - Build: `OutboundOverride`, the permission, a dialog on the soft phone and agent workspace, the report.
   - Checks: A13; an override cannot be reused for a second attempt or another number; an API or AI caller cannot create one; journey: refused call, override with a reason, call placed, entry in the report.
-- [ ] **07-P1-13 Confirm step, permit and failure behavior** (size M; needs 07-P1-2)
+- **07-P1-13 Confirm step, permit and failure behavior** (size M; needs 07-P1-2)
   - Build: `DefaultOutboundRulesGate` with `DecideAsync` and `ConfirmAsync`, permit issue and single use (a compare-and-set on the record), per-source time limits, telemetry by reason with no number on a metric.
   - Checks: A4 as a generated test over every registered source and rule; a permit used twice on two nodes works once; a permit 1 second past its expiry is refused; a rule that throws is named in the record.
-- [ ] **07-P1-14 United States federal data** (size M; needs 07-P0-3, 07-P0-5)
+- **07-P1-14 United States federal data** (size M; needs 07-P0-3, 07-P0-5)
   - Build: data files for every federal row of 5.7 with both the version before and after 25 November 2026 for revocation.
   - Checks: each parameter is quoted in the file from its source text; cases for the day before and after each effective date.
-- [ ] **07-P1-15 State data, first eleven** (size M; needs 07-P1-14)
+- **07-P1-15 State data, first eleven** (size M; needs 07-P1-14)
   - Build: Florida, Oklahoma, Maryland, Texas, Pennsylvania, Oregon, Washington, Virginia, California, New York and Connecticut. States without a file are `NotResearched`, which refuses automated telemarketing into them.
   - Checks: at least 20 cases per state written by someone other than the author of the data.
-- [ ] **07-P1-16 Remaining states and territories** (size L; needs 07-P1-15)
+- **07-P1-16 Remaining states and territories** (size L; needs 07-P1-15)
   - Build: the other 39 states, the District of Columbia and the territories, or an explicit entry "federal rule only" with a source.
   - Checks: no `NotResearched` entry left; holiday lists for the next 24 months.
-- [ ] **07-P1-17 Canada data** (size M; needs 07-P1-14)
+- **07-P1-17 Canada data** (size M; needs 07-P1-14)
   - Build: calling hours, announcing devices, abandonment, DNCL, CASL consent kinds with end dates, provincial differences, French texts of the disclosures.
   - Checks: weekday and weekend edges in Newfoundland time; an implied consent on its last day and the day after; Quebec language of the disclosure.
-- [ ] **07-P1-18 Administration screens** (size L; needs 07-P1-12, 07-P1-13)
+- **07-P1-18 Administration screens** (size L; needs 07-P1-12, 07-P1-13)
   - Build: **Outbound rules** (rules in force, source, review state, dates, tenant's stricter values), **Outbound decisions** (list and detail with each rule and fact), **Check a number** (what would happen now and when it could be called), the state of each rule family (record or enforce), dashboard warnings for reviews due. Lists use `<admin-list>`.
   - Checks: journey `OutboundRules/DecisionDetailJourney` at both widths; times shown in the reader's zone and, for the contact's place, in the contact's own zone, labelled; no page lets a user loosen a rule.
-- [ ] **07-P1-21 Preview a campaign** (size M; needs 07-P1-18)
+- **07-P1-21 Preview a campaign** (size M; needs 07-P1-18)
   - Build: `IOutboundPreviewSource` (a list of parties and numbers with their request), registered by Omnichannel for an activity batch and by Outreach for a run; a background job that evaluates every family as if it enforced; counts by rule, with the first lawful time by hour.
   - Checks: 10,000 contacts are evaluated without an attempt, a permit or a carrier request; the counts equal the decisions the same contacts get afterwards at the same time; journey: preview a batch, open one refused contact.
-- [ ] **07-P1-19 Portability and documentation** (size M; needs 07-P1-18)
+- **07-P1-19 Portability and documentation** (size M; needs 07-P1-18)
   - Build: recipe and deployment steps for tenant settings (never for decisions or reviews), schemas, AI tools to read a decision and check a number, user and developer pages in `src/CrestApps.Docs/docs`.
   - Checks: recipe schema coverage tests; an import cannot mark a rule reviewed.
 
@@ -450,46 +459,46 @@ Goal: a complete decision with evidence, not yet used by any path. Entry: 07-P0-
 
 Goal: table 2.2, row by row. Entry: 07-P0-4, 07-P1-4, 07-P1-6, 07-P1-13 and 07-P1-14, because a gate without its rules refuses everything. Each item: register the source with its purpose and technology, call `DecideAsync` where work is chosen and `ConfirmAsync` before the carrier, keep the old checks beside it, record differences, and add the row's end-to-end test. Exit: A1 and A2 green, all families enforced, the old checks removed.
 
-- [ ] **07-P2-1 Soft phone calls** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows V1 to V4 and V23
+- **07-P2-1 Soft phone calls** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows V1 to V4 and V23
   - Build: one way to place a call from the soft phone: the hub's `Dial` through `DefaultTelephonyService` and the gate, with the server connecting both legs; `soft-phone.js` and `keypad-dial.js` follow it; the audio test uses its own source key and the destination from the settings; extension calls are internal legs; the refusal reason and "can be called from" time shown on the phone.
   - Checks: Vitest and the Telephony browser tests for each row: an allowed number connects and can be held, transferred and merged; a refused number shows the reason and no call starts; when the server cannot reach the phone's own leg, the phone says so and offers to try again; a double click asks once; the audio test still passes.
-- [ ] **07-P2-2 Dialer modes and retries** (size M; needs 07-P0-4, 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows V5 to V8
+- **07-P2-2 Dialer modes and retries** (size M; needs 07-P0-4, 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows V5 to V8
   - Build: campaign rules (attempts, cool-down, not in service, abandonment) become rules registered by Contact Center; `IDialerEligibilityService` keeps its interface and calls the gate; the dispatch validator calls `ConfirmAsync`; terminal and temporary refusals map to today's suppression handling.
   - Checks: the case file of 07-P0-4 gives the same outcomes through the gate, or a reviewed stricter one; existing dialer integration tests unchanged; an opt-out between claim and dispatch stops the dial.
-- [ ] **07-P2-3 Callbacks** (size S; needs 07-P2-2) rows V9 to V11
+- **07-P2-3 Callbacks** (size S; needs 07-P2-2) rows V9 to V11
   - Build: purpose `RequestedCallback` with the request as evidence (time, number, where it was asked) and an end date after which it is no longer a requested callback.
   - Checks: a callback asked for 5 minutes ago and one asked for 40 days ago; a callback to a number other than the one that asked.
-- [ ] **07-P2-4 AI calls** (size M; needs 07-P1-4, 07-P1-6, 07-P1-9, 07-P1-13, 07-P1-14) rows V12 to V14
+- **07-P2-4 AI calls** (size M; needs 07-P1-4, 07-P1-6, 07-P1-9, 07-P1-13, 07-P1-14) rows V12 to V14
   - Build: the source `omnichannel.ai-voice`; technology `AIConversation | ArtificialVoice`; purpose from the campaign or subject flow; the disclosure obligation carried into the greeting.
   - Checks: the end-to-end test of each row and entry type; a refusal leaves the activity cancelled or rescheduled to `NotBeforeUtc`.
-- [ ] **07-P2-5 Transfers, consults and conferences** (size M; needs 07-P1-10, 07-P1-13, 07-P1-14) rows V15 to V19
+- **07-P2-5 Transfers, consults and conferences** (size M; needs 07-P1-10, 07-P1-13, 07-P1-14) rows V15 to V19
   - Build: purpose `ServiceTransfer`; `OutboundLeg` in the transfer, consult, conference and side-call paths of both carriers; the caller id shown on a forwarded call from the permit.
   - Checks: a transfer to a number refused by the destination policy; a colleague's extension is an internal leg; a refused transfer leaves the customer with the agent or back in the menu, never alone.
-- [ ] **07-P2-14 Agent, supervisor and destination legs** (size M; needs 07-P2-1, 07-P2-2) rows V20 to V22
+- **07-P2-14 Agent, supervisor and destination legs** (size M; needs 07-P2-1, 07-P2-2) rows V20 to V22
   - Build: `OutboundLeg` in the answer, pre-dial, re-ring, bridge and monitoring paths; destination legs and re-rings reuse the attempt's permit or confirm again under the same attempt key.
   - Checks: a supervisor's phone number needs a permit, their soft phone does not; an agent who answers after the permit ran out causes one new confirm and one customer leg; a re-ring counts as the same attempt.
-- [ ] **07-P2-6 Workspace, workflow and bulk texts** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows T1 to T6
+- **07-P2-6 Workspace, workflow and bulk texts** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows T1 to T6
   - Build: the gate in `SmsMessagingChannel`, so every sender on the channel meets it; `MessagingOutboundPurpose` mapped to a purpose; `MessagingQuietHoursGuard` stays as the warning for the queue's own hours, beside the gate's legal refusal; broadcasts decide per recipient and skip or wait with the reason; `ConfirmAsync` runs before every send, first or later.
   - Checks: a broadcast of 1,000 recipients across 4 time zones sends each inside its window and reports the rest as waiting; a stop received while the send runs takes effect for the recipients not sent yet; a reply inside an open conversation is allowed as `ConversationReply`.
-- [ ] **07-P2-7 AI texts, cadences and keyword replies** (size M; needs 07-P2-6) rows T7 to T10
+- **07-P2-7 AI texts, cadences and keyword replies** (size M; needs 07-P2-6) rows T7 to T10
   - Build: `SmsAutomatedSend` takes a permit; each source names its purpose: the campaign's for a first message and a cadence step, `ConversationReply` for an answer, `ComplianceReply` for a keyword confirmation. The activity's Business Hours calendar, which the re-engagement task checks today, is passed to the hours rule as the tenant's extra restriction.
   - Checks: a step due outside the lawful hours gets `NotBefore` and is sent once at that time; the STOP confirmation is sent once, also outside hours if the rule data allows it.
-- [ ] **07-P2-8 Orchard Core's SMS service** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows T11 to T13
+- **07-P2-8 Orchard Core's SMS service** (size M; needs 07-P1-4, 07-P1-6, 07-P1-13, 07-P1-14) rows T11 to T13
   - Build: a decorator over `ISmsProviderResolver` that returns each `ISmsProvider` wrapped, registered when `OrchardCore.Sms` is on (`ISmsService` ends in the same resolver, to confirm in Orchard's source, so it is asked once). `SmsDispatcher` and `SmsProviderRouter` test a provider for `ISmsDispatchProvider` and `ISmsMediaDispatchProvider`, so the wrapper must offer the same optional contracts as the provider inside, or message ids and pictures are lost. Purpose from an explicit scope (`OutboundPurposeScope.Begin(ConsentPurposes.SecurityCode)`): Dispatch and the AI tools open it; Outbound Rules opens it around `SmsNotificationProvider` and the SMS authenticator's routes; otherwise the purpose is unknown. A text that already carries a permit, from 07-P2-6 or 07-P2-7, is not asked again.
   - Checks: a sign-in code is sent at 03:00; a workflow text with no purpose gets the marketing rules and says so in the log; a text through each provider keeps its message id and pictures; one text gives one decision; the decorator is still in place after another module replaces the provider options.
-- [ ] **07-P2-9 Voice adapters take a leg, not a number** (size M; needs 07-P2-1, 07-P2-2, 07-P2-3, 07-P2-4, 07-P2-5, 07-P2-14)
+- **07-P2-9 Voice adapters take a leg, not a number** (size M; needs 07-P2-1, 07-P2-2, 07-P2-3, 07-P2-4, 07-P2-5, 07-P2-14)
   - Build: `TelnyxApiClient.OriginateAsync` and `TransferAsync`, `IAsteriskAriClient.OriginateAsync` and `AsteriskTelephonyProviderBase` take `OutboundLeg`; the permit is checked for number, caller id, expiry and use.
   - Checks: A2; Asterisk endpoint names that are not telephone numbers pass only as internal legs.
-- [ ] **07-P2-10 Text adapters take a permit** (size S; needs 07-P2-6, 07-P2-7, 07-P2-8)
+- **07-P2-10 Text adapters take a permit** (size S; needs 07-P2-6, 07-P2-7, 07-P2-8)
   - Build: `ISmsDispatcher`, `ISmsDispatchProvider`, `ISmsMediaDispatchProvider`, `ISmsMediaSender` and `ISmsProviderRouter` take the permit; Orchard's own `ISmsProvider` contract cannot change, so the decorator is the only registered way to it.
   - Checks: A2 for texts; the inventory list shows only the decorator calling a raw provider.
-- [ ] **07-P2-11 Architecture and run-time guard** (size S; needs 07-P2-9, 07-P2-10)
+- **07-P2-11 Architecture and run-time guard** (size S; needs 07-P2-9, 07-P2-10)
   - Build: `OutboundPermitArchitectureTests`; extend the inventory test to require a permit parameter at each site; `CrestApps.OrchardCore.Tests` and the simulator create permits only through the real gate.
   - Checks: a sample adapter without a permit in a test assembly is caught; only `OutboundRules.Core` constructs the type.
-- [ ] **07-P2-12 Abandonment per campaign and rule window** (size M; needs 07-P2-2)
+- **07-P2-12 Abandonment per campaign and rule window** (size M; needs 07-P2-2)
   - Build: statistics by campaign (and by profile, as today) from the same live-answer and abandoned events, with the window and cap from rule data; the pacer steers by the stricter; Canada's calendar month beside the 30 days.
   - Checks: two campaigns on one profile, one over the cap: only that one falls back; a query-plan budget test on PostgreSQL.
-- [ ] **07-P2-13 Enforce every family and remove the old checks** (size M; needs 07-P1-12, 07-P1-16, 07-P1-17, 07-P1-21, 07-P2-11, 07-P2-12)
+- **07-P2-13 Enforce every family and remove the old checks** (size M; needs 07-P1-12, 07-P1-23, 07-P1-16, 07-P1-17, 07-P1-21, 07-P2-11, 07-P2-12)
   - Build: all rule families and the review states enforce by default, with the confirmation of Q1 on the first screen an administrator sees; read the recorded differences and settle each; remove the duplicate logic in the screener, the eligibility service, the outreach policy and the text processors; mark `IOutboundCallScreener` obsolete with an adapter.
   - Checks: a site with an unreviewed rule and no confirmation places no automated marketing call and says why; hand-dialed and transactional contact goes on; 0 open differences; the 07-P0-4 cases still pass; the docs describe one gate.
 
@@ -497,37 +506,37 @@ Goal: table 2.2, row by row. Entry: 07-P0-4, 07-P1-4, 07-P1-6, 07-P1-13 and 07-P
 
 Goal: L0 and L1 with replay. Entry: 09-P1-3 (section 10); 07-P1-13 for the rule invariants. Can run beside P2. Exit: A9, the published part of A10 and A14.
 
-- [ ] **07-P3-1 Adopt the simulation kit** (size S; needs 09-P1-3)
+- **07-P3-1 Adopt the simulation kit** (size S; needs 09-P1-3)
   - Build: `tests/CrestApps.OrchardCore.ContactCenter.Simulation` (library and command-line runner) on `CrestApps.OrchardCore.Testing.Simulation`; `CallOperation` records for `Scenario<TOperation>`; an adapter from `VirtualClock` to Orchard Core's `IClock` for a world without a site (09-P2-2 has one for sites; use it when it exists). If 09 has not started, build 09-P1-1, 09-P1-2 and 09-P1-3 first, as written there and as their own pull requests.
   - Checks: a toy world of 3 actors gives the same trace 100 times for one seed and a different one for another; the adapter's `UtcNow` moves only with the scheduler. What the kit lacks for calls is written down for 09-P1-4's review.
-- [ ] **07-P3-2 Time, delay and id seams on the call path** (size M; needs nothing)
+- **07-P3-2 Time, delay and id seams on the call path** (size M; needs nothing)
   - Build: route the uses of G10 that affect behavior through `TimeProvider`, `IClock` and an id source; give `ContactCenterDeadlineScheduler`'s existing internal `TimeProvider` constructor a registered provider; leave telemetry timing alone.
   - Checks: an architecture test forbids `Task.Delay` without a `TimeProvider`, `Random.Shared` and `DateTime.UtcNow` in the Contact Center, Telephony and Telnyx service folders; the existing suites pass unchanged.
-- [ ] **07-P3-3 Move the harness into the library** (size M; needs 07-P3-1)
+- **07-P3-3 Move the harness into the library** (size M; needs 07-P3-1)
   - Build: `DialerModeIntegrationHarness` and its doubles move and split by role; replace the fake assignment, availability and command-processor doubles with the real services wherever they run on SQLite; the existing tests keep using it.
   - Checks: the test classes that use the harness pass without changes to their assertions; the remaining doubles are listed with a reason in the file header; the 100-call, 10-agent runs of `DialerVolumeWorkflowTests` report calls, commits and seconds with the real services in place, and the table of 5.10 is corrected in the same pull request.
-- [ ] **07-P3-4 Carrier model and provider face** (size L; needs 07-P3-3)
+- **07-P3-4 Carrier model and provider face** (size L; needs 07-P3-3)
   - Build: the leg state machine, distributions, fault list and `SimulatedVoiceProvider` of 5.8.
   - Checks: with all faults off, each dialer mode, inbound call, transfer and consult completes; each fault has a test that shows it reaching the application; the carrier's own log is complete and ordered.
-- [ ] **07-P3-5 Agents and customers** (size M; needs 07-P3-4)
+- **07-P3-5 Agents and customers** (size M; needs 07-P3-4)
   - Build: the behaviors of 5.8 with rates per persona.
   - Checks: each behavior has one scripted scenario; a double click on accept gives one call; a refresh during a call keeps or cleanly ends it.
-- [ ] **07-P3-6 Scheduled work in virtual time** (size M; needs 07-P3-3)
+- **07-P3-6 Scheduled work in virtual time** (size M; needs 07-P3-3)
   - Build: discover registered tasks (or jobs after PR #1706) and run them on their schedule, with their lock and time limit, in scopes as the host does; share the due-time code with `BackgroundWorkDriver` of 09-P2-7, whichever comes first.
   - Checks: every task in the module's `BackgroundTasks` or `Jobs` folder is discovered or listed as not simulated with a reason; stopping one recovery task makes a known scenario fail.
-- [ ] **07-P3-7 Invariants** (size M; needs 07-P1-13, 07-P3-4, 07-P3-5, 07-P3-6)
+- **07-P3-7 Invariants** (size M; needs 07-P1-13, 07-P3-4, 07-P3-5, 07-P3-6)
   - Build: I1 and I3 to I15 with bounds read from the options in force; while P2 runs, I1 covers the sources already registered with the gate.
   - Checks: each invariant is shown to fail on a hand-made bad state; the 100-call run of `DialerVolumeWorkflowTests` passes them all.
-- [ ] **07-P3-8 Reference checker for the rules** (size M; needs 07-P1-4, 07-P1-6, 07-P1-8, 07-P1-14, 07-P1-15)
+- **07-P3-8 Reference checker for the rules** (size M; needs 07-P1-4, 07-P1-6, 07-P1-22, 07-P1-8, 07-P1-14, 07-P1-15)
   - Build: I2 and the L0 generator: places, times near edges, consent histories, lists, frequencies, technologies. Written by an agent that is given section 5.7 and the reviewed sheets, not the gate's code.
   - Checks: A5 and A6 on 200,000 cases per pull request; no shared assembly reference with `OutboundRules.Core` (architecture test).
-- [ ] **07-P3-9 Shrinking, failure file and runner** (size M; needs 07-P3-7)
+- **07-P3-9 Shrinking, failure file and runner** (size M; needs 07-P3-7)
   - Build: on the kit's `ScenarioShrinker` and `FailureFile`: how a call scenario gets smaller (agents, contacts, calls, faults, delays), `run`, `replay` and `shrink` commands, the fixture folder and a test that replays it. No second file format.
   - Checks: a planted defect found with 200 calls shrinks to at most 5 calls and 3 agents within the kit's limit of 200 runs, halving first, because one full run may take minutes; the file replays after a machine change; the file holds no real number.
-- [ ] **07-P3-10 Planted defects, published set** (size M; needs 07-P3-9)
+- **07-P3-10 Planted defects, published set** (size M; needs 07-P3-9)
   - Build: 15 patches and a job that applies each, runs L1 and reports which invariant caught it.
   - Checks: 15 of 15 found; 0 failures on the clean tree in 10,000 calls.
-- [ ] **07-P3-11 Pull request lane and speed measurement** (size S; needs 07-P3-8, 07-P3-9)
+- **07-P3-11 Pull request lane and speed measurement** (size S; needs 07-P3-8, 07-P3-9)
   - Build: I2 connected to the world; a CI step in the pull request workflow, on the build output of the existing test job, running L0 and L1 at the volumes of 5.10 when the Contact Center, Telephony, Omnichannel, carrier or Outbound Rules projects change; a results file with calls, events and commits per second.
   - Checks: A14; the measured speeds replace the assumption in 5.10, with the volumes adjusted in the same pull request.
 
@@ -535,25 +544,25 @@ Goal: L0 and L1 with replay. Entry: 09-P1-3 (section 10); 07-P1-13 for the rule 
 
 Goal: L2 to L4. Entry: P3. Exit: nightly and weekly runs on for two weeks with every group triaged.
 
-- [ ] **07-P4-1 Simulated Telnyx** (size L; needs 07-P3-9)
+- **07-P4-1 Simulated Telnyx** (size L; needs 07-P3-9)
   - Build: `SimulatedTelnyxApi`: calls, actions, conferences, credentials, messages; `client_state`, `command_id` idempotency, error bodies, signed webhooks into the real endpoint and inbox.
   - Checks: the existing Telnyx adapter tests' request shapes are accepted; an endpoint the adapter uses but the fake lacks fails loudly; every webhook type `TelnyxCallEventParser` reads is produced.
-- [ ] **07-P4-2 Simulated Asterisk** (size L; needs 07-P3-9)
+- **07-P4-2 Simulated Asterisk** (size L; needs 07-P3-9)
   - Build: ARI channels, bridges, recordings and snoop; the event socket with drops and reconnects.
   - Checks: call, transfer, conference and monitor scenarios of L1 pass through the Asterisk adapter; a socket outage of 5 minutes ends with I7 holding.
-- [ ] **07-P4-3 Two nodes on PostgreSQL and Redis** (size L; needs 07-P4-1)
+- **07-P4-3 Two nodes on PostgreSQL and Redis** (size L; needs 07-P4-1)
   - Build: L3 on the distributed test project's containers, in real time, with nodes as processes (09-P2-6 if it exists); the carrier delivers each webhook to either node; a node stops and starts mid-run.
   - Checks: 5,000 calls with 20 node restarts, all invariants with their bounds in real seconds; permits, claims and reservations never doubled.
-- [ ] **07-P4-4 Text scenarios** (size M; needs 07-P2-10, 07-P3-9)
+- **07-P4-4 Text scenarios** (size M; needs 07-P2-10, 07-P3-9)
   - Build: message legs in the carrier model: receipts late, lost or doubled, refusal codes, inbound STOP during a broadcast, number pooling limits.
   - Checks: I1, I2, I11 and I13 for texts; a broadcast of 10,000 with 1% STOP replies during the send.
-- [ ] **07-P4-5 Whole-site lane** (size M; needs 07-P4-1, S1)
+- **07-P4-5 Whole-site lane** (size M; needs 07-P4-1, S1)
   - Build: L4 without browsers: `OrchardTestHost`, agents as SignalR and HTTP clients with real sign-ins and permissions.
   - Checks: 200 calls; permission denials for an agent acting on another agent's call.
-- [ ] **07-P4-6 Browser agents** (size M; needs 07-P4-5)
+- **07-P4-6 Browser agents** (size M; needs 07-P4-5)
   - Build: 5 Chromium agents with the real soft phone script and a fake media adapter: reload, offline, two tabs, sleep and wake.
   - Checks: after each disturbance the phone's call list equals the server's within 10 seconds; no console error.
-- [ ] **07-P4-7 Nightly and weekly runs with triage** (size M; needs 07-P4-3)
+- **07-P4-7 Nightly and weekly runs with triage** (size M; needs 07-P4-3)
   - Build: scheduled workflows with sharding for the lanes that exist (others join later), one summary, grouping and issue text as in 5.9, retention of failure files, a trend of failures per 10,000 calls.
   - Checks: a planted failure produces one issue, not one per shard; the private route for security and unlawful-contact groups is tested with a planted case.
 
@@ -561,19 +570,19 @@ Goal: L2 to L4. Entry: P3. Exit: nightly and weekly runs on for two weeks with e
 
 Goal: trust in the fakes, and an audit of stored attempts. Entry: 07-P4-1. Exit: A12, and the replay audit usable by a tenant.
 
-- [ ] **07-P5-1 Trace recorder and cleaner** (size M; needs 07-P4-1)
+- **07-P5-1 Trace recorder and cleaner** (size M; needs 07-P4-1)
   - Build: an off-by-default setting that keeps a call's provider commands and webhook bodies for a named test call; a cleaner that maps numbers to the reserved fictional range, removes names, addresses, SIP credentials, recording links and free text, and keeps order, delays and field presence.
   - Checks: a scan for anything shaped like a number, address or token after cleaning finds nothing; an unknown field is dropped, not kept; the recorder cannot be enabled for all calls at once.
-- [ ] **07-P5-2 Calibrate the carrier model** (size M; needs 07-P5-1)
+- **07-P5-2 Calibrate the carrier model** (size M; needs 07-P5-1)
   - Build: about 60 recorded calls (15 scenario families, 4 each) turned into order constraints and delay distributions, with their date; a comparison report.
   - Checks: A12 with a distance chosen from the spread between two halves of the recordings, written into this plan; a difference in field presence fails.
-- [ ] **07-P5-3 SIP lane** (size L; needs 07-P4-2)
+- **07-P5-3 SIP lane** (size L; needs 07-P4-2)
   - Build: the Asterisk container of the Aspire host, a second one as the outside network, SIPp or a similar tool for customers; scenarios for busy, no answer, decline, early media, answer and cancel crossing, both ends hanging up, packet loss and delay.
   - Checks: 500 calls with I3 to I8; the ARI events seen are added to the traces of the simulated Asterisk; the container versions are pinned.
-- [ ] **07-P5-4 Replay audit of stored attempts** (size M; needs 07-P1-2, 07-P2-13)
+- **07-P5-4 Replay audit of stored attempts** (size M; needs 07-P1-2, 07-P2-13)
   - Build: evaluate stored facts again with the rule set of that time (must match) and with a corrected or newer one (what would differ); a report by campaign and rule; a background job for large ranges.
   - Checks: 100% match with the original set over 100,000 simulated attempts; changing one state's hours lists exactly the affected attempts; opening it needs `ViewOutboundDecisions`.
-- [ ] **07-P5-5 Lawful contacts refused** (size S; needs 07-P5-4)
+- **07-P5-5 Lawful contacts refused** (size S; needs 07-P5-4)
   - Build: a report of refusals by rule and evidence strength, so that weak location evidence and missing consent records can be fixed.
   - Checks: the numbers agree with the decision list; no contact's name appears without permission to see the contact.
 
@@ -581,13 +590,13 @@ Goal: trust in the fakes, and an audit of stored attempts. Entry: 07-P4-1. Exit:
 
 Goal: more talk time per agent, only now. Entry: A5, A8, A10 and A11 have been green for four weekly runs in a row. Exit: A15 for each change shipped.
 
-- [ ] **07-P6-1 Pacing bench** (size M; needs 07-P4-7, 07-P2-12)
+- **07-P6-1 Pacing bench** (size M; needs 07-P4-7, 07-P2-12)
   - Build: paired runs of two pacing policies on the same seeds; measures: talk time per signed-in hour, wait between calls, abandoned share per campaign window, connect delay; sets for small teams (3 to 10 agents), large teams, changing answer rates and shared inbound agents.
   - Checks: comparing a policy with itself gives an interval around zero; today's reserved and over-dial models are the baseline and their figures are recorded.
-- [ ] **07-P6-2 Candidate changes** (size M; needs 07-P6-1)
+- **07-P6-2 Candidate changes** (size M; needs 07-P6-1)
   - Build: at most three, each behind `IPredictiveOverDialPacer`'s existing inputs: better ring-time and answer-rate estimates by hour and place, credit for agents about to finish, and an earlier slow-down near the cap. Decisions stay a pure function with stored inputs.
   - Checks: A15 per candidate; results also reported for held-back scenario sets; a candidate that raises the worst campaign's abandoned share is rejected even if the average falls.
-- [ ] **07-P6-3 Ship behind a profile setting** (size S; needs 07-P6-2)
+- **07-P6-3 Ship behind a profile setting** (size S; needs 07-P6-2)
   - Build: the accepted change as an opt-in on the dialer profile with a pilot guide; the current model stays the default.
   - Checks: turning it off returns to the recorded baseline decisions for the same inputs; docs and journey for the profile editor.
 
@@ -640,7 +649,7 @@ A builder who sees a failure count may ask for the failing category, not the cas
 - **Project 08** changes the speech path of AI calls. The disclosure obligation of 07-P1-9 must reach its greeting code.
 - **Project 12** may use the world and personas for service-level checks. The staffing model stays there.
 - **PR #1706 and PR #1319:** section 8. **PR #1558** is not needed.
-- **Order:** P0, then P1 and P3 side by side, P2 after its entry items, then P4, P5, P6. The smallest useful first delivery is P0, 07-P1-1 to 07-P1-6, 07-P1-9, 07-P1-10, 07-P1-13, 07-P1-14 and the path items of P2 (07-P2-1 to 07-P2-8 and 07-P2-14): one decision with its evidence for every call and text. P2's order is free after its entry items.
+- **Order:** P0, then P1 and P3 side by side, P2 after its entry items, then P4, P5, P6. The smallest useful first delivery is P0, 07-P1-1 to 07-P1-4, 07-P1-6, 07-P1-9, 07-P1-10, 07-P1-13, 07-P1-14 and the path items of P2 (07-P2-1 to 07-P2-8 and 07-P2-14): one decision with its evidence for every call and text. P2's order is free after its entry items.
 - `docs/engineering/predictive-dialing.md` and `docs/engineering/contact-center/testing-plan.md` get a pointer to this plan when P2 and P3 land; their decisions stand.
 
 ## 11. Open questions
@@ -651,7 +660,7 @@ A builder who sees a failure count may ask for the failing category, not the cas
 | Q2 | How is contact to a place without researched rules treated? | Refuse automated contact; hand-dialed calls follow the federal rule and can be overridden | As recommended |
 | Q3 | Is a purpose claim (informational, requested callback) enough, or must some need proof? | Requested callbacks need the request as evidence; other claims need a permission and are recorded | As recommended |
 | Q4 | How long are decisions kept, and what survives an erasure request? | 5 years; after erasure keep a keyed hash of the number and the rule results | As recommended, to confirm with the lawyer |
-| Q5 | When do the new rule families change from record to enforce? | All at once in 07-P2-13, when every state has data or an explicit entry | As recommended; an administrator can enforce earlier |
+| Q5 | When do the new rule families change from record to enforce? | All at once in 07-P2-13, when every state has data or an explicit entry and sites had the import and the report of 07-P1-23. Opt-outs and do-not-call lists enforce from the first path and wait for nothing | As recommended; an administrator can enforce earlier |
 | Q6 | Is the building block named Outbound Rules? | Yes: it covers calls and texts and does not sound like Contact Center | `CrestApps.OrchardCore.OutboundRules` |
 | Q7 | May tenants write their own rules? | Only stricter ones: narrower hours, lower caps, extra lists | Stricter only |
 
@@ -662,6 +671,6 @@ A builder who sees a failure count may ask for the failing category, not the cas
 - Where Orchard Core's own code sends texts was read from type names in the 4.0.0-preview-19273 packages, not from its source.
 - The simulator's speed is unknown; 2 calls per second per worker is a planning figure, not a measurement, and could be wrong by several times in either direction. The number of free CI jobs that may run at once is to confirm against the project's GitHub plan.
 - Telnyx's webhook order and `command_id` behavior are as the adapter code assumes them; 07-P5-2 checks them against recordings.
-- No public per-number lookup API was found for the United States or Canadian registry; both document downloads and a web search for subscribers. The addresses the two providers call were not verified. Confirm with an account before 07-P1-6 relies on them; if there is none, a download-and-import provider is a new work item.
+- No public per-number lookup API was found for the United States or Canadian registry; both document downloads and a web search for subscribers. The addresses the two providers call were not verified. Confirm with an account before a site relies on them; if there is none, 07-P1-24 builds a provider that reads downloaded copies.
 - SIPp's licence and its use as a separate tool in CI are to confirm.
 - The 2 second, 15 second and 3% values already in the dialer match the search results for the federal rule; the lawyer confirms them with the rest.

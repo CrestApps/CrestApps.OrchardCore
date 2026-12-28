@@ -1,6 +1,6 @@
 # 02. Prove that every unreleased change works
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (6479b172) and #1711 (13825ea7) at their heads late on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and against the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (6479b172) and #1711 (13825ea7) at their heads late on that date. Progress is tracked in [#1734](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1734).
 
 This plan gives the maintainer an answer, with evidence, to one question: does everything that changed since release v2.1.5 work, and does each large open pull request change only what it means to change? It covers `main` since v2.1.5, #1319 and #1558, on SQLite, PostgreSQL and SQL Server, with upgrades from real v2.1.5 sites. Maintainer's decision: Claude tests all of the changes to ensure everything works correctly. It also builds two pieces that the other projects use: test sites on three databases with an upgrade rehearsal (S1), and a private place for checks that builders cannot see (S4).
 
@@ -449,44 +449,56 @@ One page, in this order. 02-P0-4 writes the first one by hand; 02-P4-9 makes it 
 
 The first verdicts come first: 02-P0-1 to 02-P0-6 need no other item outside P0, no private repository and no new database. P1 (databases) and P2 (sealed checks) serve other projects and start beside them. P3 needs P1; P4 can start with P1 half done; P5 to P8 are the use of P3 and P4. Within a phase, items without a stated need can run in parallel.
 
+**First pass.** The cheapest set that would catch most defects that break a release, in this order; the rest of the plan follows it and is not a condition for merging #1319, #1706 or #1558:
+
+| Step | What | Items |
+| --- | --- | --- |
+| 1 | The date test repaired, and full CI on #1319 | 02-P0-1, and the label asked for in 02-P0-4 |
+| 2 | An upgrade from v2.1.5 with data, on SQLite | 02-P0-3 |
+| 3 | What each side declares, compared, and first verdicts | 02-P0-2, 02-P0-4, 02-P0-5, 02-P0-6 |
+| 4 | The existing suites on a second database | 02-P1-1, 02-P1-6, 02-P1-7 |
+| 5 | Every feature alone, off and on again, and together; every admin page opened and its errors listed | 02-P1-5, 02-P5-2, 02-P5-19 |
+
+Sealed defects (P2), screenshot comparison and the changelog ledger (02-P5-12 to 02-P5-14) wait until this pass is done.
+
 ### P0 First verdicts and true ground
 
 Goal: an early answer on #1319, #1558 and their combination; then a `main` that is green on any date, and a list of what must be proven. Entry: none. Exit: two published first verdicts, `main` passes on the dates of 5.7 except for listed items, and the inventory is published.
 
-- [ ] **02-P0-1 Repair the renewal test that fails on some days** (size S)
+- **02-P0-1 Repair the renewal test that fails on some days** (size S)
   - Build: in `AgreementBillingTests`, #1706's repair without its change to a job: a price that is a whole amount per day of the month the renewal starts in. It holds by construction, where #1558's price holds by search. Tell both authors, so that only one repair remains; if either pull request merges first, close this item.
   - Checks: a theory computes the first partial month for each of the 1,461 days from 2026-01-01 to 2029-12-31 and none ends in an amount the provider treats specially, while 300 does on 58 of them; the integration job reaches and passes the three suites after Agreements. 02-P0-7 later proves it under a moved clock. Do this before 31 December, the next failing day.
-- [ ] **02-P0-2 What two sides declare, side by side** (size M)
+- **02-P0-2 What two sides declare, side by side** (size M)
   - Build: the first form of `SiteProbe`: started in a worktree of a side, it sets up one tenant on SQLite, turns on every feature that can be on together, and writes sorted JSON files: features with their dependencies, permissions with default roles, routes with methods and authorization metadata, admin menu, recipe and deployment steps, workflow activities, background tasks, tables with columns and indexes, public API of the built CrestApps assemblies, warnings in the log. `Verification declared <a> <b>` prints the differences by kind. A feature that can't be turned on is listed with its error.
   - Checks: `main` against itself gives nothing; a sample branch that renames a permission, drops a route and adds a column gives exactly those three; run on #1319 it shows 2 new features and on #1558 it shows 37.
-- [ ] **02-P0-3 First upgrades on SQLite** (size M)
+- **02-P0-3 First upgrades on SQLite** (size M)
   - Build: `tests/legacy/first-upgrade.ps1`: builds the sample site `Cms.Web` of tag v2.1.5 (.NET 10 SDK) and of `main`, sets each up, fills them through their own recipes and pages, copies the data folder, and starts it with `main`, #1319 and #1558. It writes 30 facts before (records, a setting, a protected key, users and roles) and reads them after. P3 replaces the script and keeps the facts.
   - Checks: v2.1.5 to `main`, `main` to #1319 and `main` to #1558 each end with every data migration at the version a new site has, every table with at least the rows it had, no error in the log and each admin menu page answering; a copy with one fact changed by hand is reported.
-- [ ] **02-P0-4 First verdict on #1319** (size L; needs 02-P0-2, 02-P0-3)
+- **02-P0-4 First verdict on #1319** (size L; needs 02-P0-2, 02-P0-3)
   - Build: ask the maintainer for the `full-ci` label, so that Windows, browser and distributed suites run on its head. A manifest of each item in the PR's own list with its files and tests, made by an agent that did not write it. The declared differences, sorted by hand. Ten items from different areas proven by taking the change back (5.9). The page of 5.13, with "what was not checked" filled in. It is large: the review documents of #1319 number about 90 findings, and it changes about 1,600 files under `src`. Where the manifest is kept until the merge (5.9) has to be settled first (Q5).
   - Checks: no item of the list is missing from the manifest; each changed file of `src` belongs to an item, to "merge from `main`" or to "not on the list", which goes to the author as questions; a second agent repeats three of the ten proofs; no declared difference is unsorted.
-- [ ] **02-P0-5 First verdict on #1558** (size M; needs 02-P0-2, 02-P0-3)
+- **02-P0-5 First verdict on #1558** (size M; needs 02-P0-2, 02-P0-3)
   - Build: a ledger with a row for each "Done when" of `docs/engineering/psa/psa-implementation-guide.md`, each line of the pull request's description and each documentation page it adds, filled where an existing test proves it. The declared differences twice: with the PSA features off (the 40 existing modules it changes) and on. Its integration suite on SQL Server in a local container, because its CI job runs only after a push to `main`. The page, which says whether its full run fits the merge queue's 60 minutes.
   - Checks: rows come from a script; with the PSA features off, every new menu entry, permission default or table is explained by the pull request or listed as a question; a second agent repeats 20 rows.
-- [ ] **02-P0-6 The recommended order, merged every night** (size M)
+- **02-P0-6 The recommended order, merged every night** (size M)
   - Build: `tests/merge-rehearsal.ps1 main 1319 1706 1558`: merges in a temporary clone, applies kept resolutions (`git rerere`; the first ones, for the 47 conflicted files of 2.2 in this order, are made here), then build, unit suite and guards; a workflow by hand and nightly that lists conflicts per pair and since when. It pushes nothing. 02-P4-1 takes the merging over.
   - Checks: the conflict counts of 2.2 come out for the heads named at the top; a failing guard on the combination names the pull request that has to act; a resolution is not applied to a conflict whose text changed, and the file is listed.
-- [ ] **02-P0-7 Run the suites on other dates** (size M; needs 02-P0-1)
+- **02-P0-7 Run the suites on other dates** (size M; needs 02-P0-1)
   - Build: `tests/run-at-date.ps1 -Offset 90d -Suite unit|activation|integration` (loads the pinned `libfaketime`, checks its checksum, starts with a five-line self-test for date and delay, and runs in the normal build folder) and a workflow `date_shift.yml`, by hand and nightly, with the dates of 5.7.
   - Checks: the self-test fails on version 0.9.7, which hangs, and on a wrong offset; with 02-P0-1 taken back, the integration run at the 28th of a 31-day month fails that test; the unit run at 90 days has no failure (2.5); the summary lists failures by date.
-- [ ] **02-P0-8 Repair what the other dates show** (size M; needs 02-P0-7)
+- **02-P0-8 Repair what the other dates show** (size M; needs 02-P0-7)
   - Build: repairs by the rule of 5.7, expected mostly in the site suites, since the unit suite had none at 90 days. If there are more than about 15, split by area. The stale comment in `InvoiceDeliveryTests` goes too.
   - Checks: all dates pass; each repaired test is shown failing at its date before the repair. A failure that comes from product code is not repaired in the test but filed for its owner.
-- [ ] **02-P0-9 Guard against new date-dependent tests** (size S; needs 02-P0-8)
+- **02-P0-9 Guard against new date-dependent tests** (size S; needs 02-P0-8)
   - Build: `RealClockInTestsRatchetTests` with an allowlist and the two refused patterns; a paragraph in "Testing Practices" of `AGENTS.md`.
   - Checks: adding `DateTime.UtcNow.AddMonths(1)` to a listed file fails; removing a use without lowering its entry fails; the guard's own examples include the renewal test as it was.
-- [ ] **02-P0-10 Inventory of the unreleased change** (size M)
+- **02-P0-10 Inventory of the unreleased change** (size M)
   - Build: `Verification inventory --from v2.1.5 --to <commit>`: modules (new, changed, gone), features, migration classes with their versions, recipe steps, permissions declared, public types, and per module the tests that name it. Output `inventory.json` and one Markdown table in `docs/engineering/verification/main-since-2.1.5.md`.
   - Checks: it gives the figures of 2.1 for the same commits, or the difference is explained in this plan; a made-up module without a row makes it fail; a run on #1319 and #1558 works too.
-- [ ] **02-P0-11 Fixes of the release branch** (size S)
+- **02-P0-11 Fixes of the release branch** (size S)
   - Build: a table of the 23 commits that v2.1.5 has and `main` does not: the pull request on `main` with the same change, or "replaced by", or "missing". For each missing one, a pull request to `main` with its test.
   - Checks: for each row the behaviour, not the title, is checked on `main`; the table is part of the inventory.
-- [ ] **02-P0-12 Flaky tests: count, label, quarantine** (size S)
+- **02-P0-12 Flaky tests: count, label, quarantine** (size S)
   - Build: `tests/quarantine.json`, its reader for the xUnit suites, the single labelled re-run, and a weekly job that reads the last 200 runs and lists tests that both passed and failed on one commit.
   - Checks: a deliberately random test in a sample project is labelled, keeps the job red, and after an entry reports without blocking; an eleventh entry or an entry of 31 days fails.
 
@@ -494,28 +506,28 @@ Goal: an early answer on #1319, #1558 and their combination; then a `main` that 
 
 Goal: any suite runs on any of the three databases, and a site can be kept and started again. Entry: none. Exit: the nightly run is green on the three databases or each failure has an owner.
 
-- [ ] **02-P1-1 PostgreSQL in the test host** (size M)
+- **02-P1-1 PostgreSQL in the test host** (size M)
   - Build: `OrchardTestHostOptions.Database`, `CRESTAPPS_TEST_POSTGRES_CONNECTION`, a database per run with a prefix per tenant, disposal, the name length check, `Npgsql` in [`CrestApps.OrchardCore.Testing.csproj`](../../../tests/CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj), and the sentences in `AGENTS.md` that say "SQLite or SQL Server".
   - Checks: one small suite of the host itself runs on all three in one process; existing suites are unchanged without variables; both variables set and no choice is an error; a killed run leaves a database that the next run's clean-up removes after a day.
-- [ ] **02-P1-2 Start on existing data** (size S; needs 02-P1-1)
+- **02-P1-2 Start on existing data** (size S; needs 02-P1-1)
   - Build: `SharedDataPath` and a restart (`StopAsync`, then a new host on the same folder and database). Agree with project 09 (09-P2-1): one option, built once.
   - Checks: set up a site, write a record and a protected value, stop, start: the record is there, the value decrypts, a signed-in cookie still works. The folder is not deleted.
-- [ ] **02-P1-3 Schema capture for three databases** (size M; needs 02-P1-1)
+- **02-P1-3 Schema capture for three databases** (size M; needs 02-P1-1)
   - Build: `SqliteSchemaSnapshot` moves to `Testing` as `SchemaSnapshot` with three readers; its present users follow.
   - Checks: a column that differs only in length, nullability or default shows on each database; existing users stay green; the text of one database never depends on row data.
-- [ ] **02-P1-4 Site snapshots** (size M; needs 02-P1-2)
+- **02-P1-4 Site snapshots** (size M; needs 02-P1-2)
   - Build: `SiteSnapshot` capture and restore for three databases, as one archive with a manifest (side, commit, features, checksum).
   - Checks: restore on another machine and folder starts; ten restores in a row are equal; restoring onto a database with other tables is refused.
-- [ ] **02-P1-5 Shared catchers** (size S)
+- **02-P1-5 Shared catchers** (size S)
   - Build: `HttpEgressRecorder` moves to `Testing`; an option refuses every outside host not named; an e-mail and SMS catcher that tests can read.
   - Checks: the activation suite is unchanged; a test that calls an outside host fails with the host's name; in CI the job also runs once without network.
-- [ ] **02-P1-6 Nightly run on PostgreSQL and SQL Server** (size M; needs 02-P1-1)
+- **02-P1-6 Nightly run on PostgreSQL and SQL Server** (size M; needs 02-P1-1)
   - Build: `databases.yml` with service containers: all integration suites and the activation suite on both, the Tenant Hierarchy provisioning tests with their variables set, and the Surveys tests of the unit suite that now need LocalDB pointed at the container.
   - Checks: the number of tests run equals the number on SQLite, minus a printed list of those that are about SQLite only; nothing is skipped for a missing connection.
-- [ ] **02-P1-7 Work off what the two databases show** (size M; needs 02-P1-6)
+- **02-P1-7 Work off what the two databases show** (size M; needs 02-P1-6)
   - Build: test-side repairs here; product defects as issues with the smallest failing test, in batches by module. Split when a batch is larger than M.
   - Checks: the nightly run is green, or each red test has an issue and an owner.
-- [ ] **02-P1-8 New equals upgraded, for every migration chain** (size M; needs 02-P1-3)
+- **02-P1-8 New equals upgraded, for every migration chain** (size M; needs 02-P1-3)
   - Build: for each migration class with an `UpdateFrom` step, build the tables from the class's first version where the code still shows it, walk the chain with `MigrationChainRunner`, and compare with a new site.
   - Checks: runs on three databases; classes whose first version can't be rebuilt are listed and left to P3; removing one step of a sample migration makes it fail.
 
@@ -523,28 +535,28 @@ Goal: any suite runs on any of the three databases, and a site can be kept and s
 
 Goal: a private place with a runner that gives only scores, and a first measurement. Entry: the maintainer made the private repository (section 9); 02-P2-1 does not need it. Exit: a project's pack can be scored, and the base line of today's checks is known.
 
-- [ ] **02-P2-1 Rules, in public** (size S)
+- **02-P2-1 Rules, in public** (size S)
   - Build: `docs/engineering/verification/sealed-checks.md`: 5.8.1 as rules, how to hand in a pack, what a score means, how a failure is explained.
   - Checks: an author from another project reads it and says without help what they must deliver; it reveals no pack.
-- [ ] **02-P2-2 Runner and pack contract** (size M; needs 02-P2-1; private repository)
+- **02-P2-2 Runner and pack contract** (size M; needs 02-P2-1; private repository)
   - Build: one workflow, started by hand with a commit and a pack: `pack.json` and `score.json` schemas, the build step and the closed container, the log of scored runs, the refusal of a second run for one commit, an example pack of ten cases.
   - Checks: code under test that tries to read the pack, reach an outside host or write to the score fails to; a pack that writes a case name into `score.json` is refused; a forced repeat gives the same score.
-- [ ] **02-P2-3 Publishing a score, and custody** (size S; needs 02-P2-2)
+- **02-P2-3 Publishing a score, and custody** (size S; needs 02-P2-2)
   - Build: a table of scores in `docs/engineering/verification/`, changed by an ordinary pull request with the runner's counts, so no app and no token is needed; marker strings and the weekly search.
   - Checks: a small area is merged into "other"; a marker put into a test pull request is found by the next search and the pack is marked as open.
-- [ ] **02-P2-4 Planted defects: format and scoring** (size M; needs 02-P2-2)
+- **02-P2-4 Planted defects: format and scoring** (size M; needs 02-P2-2)
   - Build: patch, witness and control formats; apply, build, run a detector, judge; Wilson interval; retirement of patches that no longer work. A detector is any command that ends in a list of findings, so CI, an AI review, the comparison or project 09's suites can each be scored.
   - Checks: with a detector that finds everything, nothing or a known half, the score is right; a finding in the right file that describes something else does not count as found.
-- [ ] **02-P2-5 The first 20 defects** (size M; needs 02-P2-4; written by an author who builds nothing in P0, P1, P3 or P4)
+- **02-P2-5 The first 20 defects** (size M; needs 02-P2-4; written by an author who builds nothing in P0, P1, P3 or P4)
   - Build: 20 defects and 15 controls as 5.8.3 describes, across at least 12 modules, 5 of them in migrations, databases or order of features.
   - Checks: every witness fails with and passes without; every patched tree builds without warnings; a second author confirms by reading and by running that no control changes behaviour, and that each defect is something a user would notice.
-- [ ] **02-P2-6 Base line** (size S; needs 02-P2-5)
+- **02-P2-6 Base line** (size S; needs 02-P2-5)
   - Build: today's CI and today's AI review on the set.
   - Checks: the score with its interval is published, by sort. It does not name a defect.
-- [ ] **02-P2-7 The full set** (size L; needs 02-P2-6)
+- **02-P2-7 The full set** (size L; needs 02-P2-6)
   - Build: up to 60 defects and 40 controls, across at least 25 modules, 15 of them in migrations, databases or order; the mix follows what the first round taught (too easy, too hard).
   - Checks: as 02-P2-5; the base line is repeated on it.
-- [ ] **02-P2-8 Sealed scenarios for this project** (size M; needs 02-P2-2, 02-P4-7)
+- **02-P2-8 Sealed scenarios for this project** (size M; needs 02-P2-2, 02-P4-7)
   - Build: 30 scenarios and 10 seeded old sites that are not in the public library, for the comparison and the upgrades.
   - Checks: they pass on `main` compared with itself; the author did not write 02-P3-2 to 02-P3-6 or 02-P4-7.
 
@@ -552,31 +564,31 @@ Goal: a private place with a runner that gives only scores, and a first measurem
 
 Goal: a real v2.1.5 site, upgraded, with everything still there. Entry: 02-P1-4. Exit: U1 is green on three databases.
 
-- [ ] **02-P3-1 Make a v2.1.5 site from packages** (size M; needs 02-P1-4)
+- **02-P3-1 Make a v2.1.5 site from packages** (size M; needs 02-P1-4)
   - Build: `tests/legacy/v2.1.5` with isolated build files, .NET 10, Orchard Core 3.0.x from nuget.org; the bare site and the everything site; a snapshot of each on three databases. Decide linked `OrchardTestHost` or plain setup (5.3).
   - Checks: the site answers with version 2.1.5 packages only (listed from the running process); every one of the 75 features is on in one of the sites or listed with why not; two builds give equal snapshots after noise removal.
-- [ ] **02-P3-2 Seed: AI** (size M; needs 02-P3-1)
+- **02-P3-2 Seed: AI** (size M; needs 02-P3-1)
   - Build: the facts of 02-P0-3, and connections with keys, deployments, profiles, templates, tool instances, data sources, MCP and A2A connections, prompts and resources, chat sessions with extracted data and metrics, chat interactions, documents, memory, usage. Facts file.
   - Checks: at least one record for each stored kind that v2.1.5 has in these modules, checked against its index and document types; facts are written by an author who did not write the AI migrations; keys are random per run.
-- [ ] **02-P3-3 Seed: CRM, telephony and the rest** (size M; needs 02-P3-1)
+- **02-P3-3 Seed: CRM, telephony and the rest** (size M; needs 02-P3-1)
   - Build: contacts with several addresses and preferences, campaigns, groups, subjects, dispositions, endpoints, activities in each status, batches in each state, messages, do-not-call lists, telephony interactions and user tokens, phone verification, content access rules, content imports and exports, time zone map, users with display names, role pickers. Facts file. Dialpad on in one site.
   - Checks: as 02-P3-2; and at least one record that stands in the middle of something, such as a batch half loaded, a paused import, an unfinished call.
-- [ ] **02-P3-4 Upgrade and judge** (size L; needs 02-P3-2, 02-P1-3, 02-P1-5)
+- **02-P3-4 Upgrade and judge** (size L; needs 02-P3-2, 02-P1-3, 02-P1-5)
   - Build: `tests/CrestApps.OrchardCore.UpgradeTests` with the rules 1 to 6 of 5.5.3, for a path given as data. The facts reader for the new side.
   - Checks: with a migration step removed from the new side on purpose, the rehearsal fails and names the module; with a fact changed in the snapshot, it names the fact; allowed leftovers without a reason fail.
-- [ ] **02-P3-5 U1, and what it shows** (size M; needs 02-P3-4, 02-P3-3)
+- **02-P3-5 U1, and what it shows** (size M; needs 02-P3-4, 02-P3-3)
   - Build: the nightly job on three databases, issues for product defects with the shortest case, repairs of the rehearsal itself.
   - Checks: green, or each failure has an owner. Every sentence in the changelog that tells a site owner to do something before or after the upgrade is done once, and once left out, and the result of leaving it out is written down.
-- [ ] **02-P3-6 Killed, repeated, two servers** (size M; needs 02-P3-5)
+- **02-P3-6 Killed, repeated, two servers** (size M; needs 02-P3-5)
   - Build: rules 7 and 8: stop the process at 20 seeded points (after a commit, between tenants, inside a long copy step), start again; two processes at once on one database with Redis locks. S2's fault points where they exist, a process kill otherwise.
   - Checks: the end state equals the state of an undisturbed upgrade; a site without a distributed lock is reported as not supported, not as passed.
-- [ ] **02-P3-7 Paths from `main`** (size S; needs 02-P3-4)
+- **02-P3-7 Paths from `main`** (size S; needs 02-P3-4)
   - Build: a site of `main` with the data of the shipped sample recipes, S3's company later; paths U6 to U9 as data.
   - Checks: a counter shows that every `UpdateFrom` step added by the pull request ran at least once with rows in its tables.
-- [ ] **02-P3-8 Upgrade at size** (size S; needs 02-P3-5)
+- **02-P3-8 Upgrade at size** (size S; needs 02-P3-5)
   - Build: a generator for 1,000, 100,000 and 1,000,000 activities with their contacts and messages in the old site; time, disk and longest lock per database.
   - Checks: numbers in `docs/engineering/verification/`; a step that holds a table for longer than the request timeout of a default site is filed.
-- [ ] **02-P3-9 Upgrade page for site owners** (size S; needs 02-P3-5)
+- **02-P3-9 Upgrade page for site owners** (size S; needs 02-P3-5)
   - Build: one page in the documentation: what to do before, what changes by itself, what to do after, how to go back (restore), made from what U1 showed. Not a release step.
   - Checks: an agent that has only this page upgrades the everything site by hand and reports each place where it had to guess.
 
@@ -584,37 +596,37 @@ Goal: a real v2.1.5 site, upgraded, with everything still there. Entry: 02-P1-4.
 
 Goal: two sides in, sorted differences and a page out. Entry: 02-P1-2. Exit: A5 holds, and one real pull request of ordinary size was compared from start to end.
 
-- [ ] **02-P4-1 Sides and the probe** (size M; needs 02-P0-2, 02-P0-6, 02-P1-2, 02-P1-5)
+- **02-P4-1 Sides and the probe** (size M; needs 02-P0-2, 02-P0-6, 02-P1-2, 02-P1-5)
   - Build: a control endpoint for `SiteProbe`, `Verification sides build <commit|main+N+M>`, worktrees and the merge of 02-P0-6, the artifact with its manifest, the shared world of 5.3 with the stub AI provider.
   - Checks: base and branch run at once; building the same commit twice gives probes that report the same; a conflict stops with the list of files; no push and no change to the caller's checkout.
-- [ ] **02-P4-2 Noise removal and differences** (size M)
+- **02-P4-2 Noise removal and differences** (size M)
   - Build: `Comparison` library: the rules of 5.4.2, grouping, fingerprints.
   - Checks: for each rule a pair that must be equal and a pair that must not; a reference to a different record with the same shape shows; removing any one rule makes the self-comparison fail, so no rule is decoration.
-- [ ] **02-P4-3 Static surfaces** (size M; needs 02-P4-1, 02-P4-2)
+- **02-P4-3 Static surfaces** (size M; needs 02-P4-1, 02-P4-2)
   - Build: the surfaces of 02-P0-2 for each of the 12 feature sets and three databases, through the noise rules and grouping; schemas of recipe and deployment steps from the exporter in `utilities`; jobs; package dependencies. No new public API baselines.
   - Checks: compared with the 20 approved baselines, the API reader agrees; a sample branch that renames a permission, drops a route and makes a recipe property required gives exactly three groups; the text differences of 02-P0-2 for the same pair are all there.
-- [ ] **02-P4-4 Crawl** (size M; needs 02-P4-1, 02-P4-2)
+- **02-P4-4 Crawl** (size M; needs 02-P4-1, 02-P4-2)
   - Build: the crawl of 5.4.3 with limits per page kind, three kinds of user, HTML trees, status and headers; it never submits a form and never follows a link that changes something.
   - Checks: the list of page kinds visited covers every admin route that takes no required value and at least 80% of the others on the 12 feature sets, with the rest listed; two crawls are equal.
-- [ ] **02-P4-5 Data, exports and messages** (size M; needs 02-P4-1, 02-P4-2)
+- **02-P4-5 Data, exports and messages** (size M; needs 02-P4-1, 02-P4-2)
   - Build: document and index rows after a scenario, whole-site export, the old export into the new side, e-mails, texts, webhooks.
   - Checks: a field that is saved but no longer indexed shows; an old export with a renamed step shows as "old exports no longer import".
-- [ ] **02-P4-6 Screenshots** (size M; needs 02-P4-4)
+- **02-P4-6 Screenshots** (size M; needs 02-P4-4)
   - Build: pictures by `SitePage` at two widths and two color schemes for pages whose tree changed plus a fixed list of 100; comparison with a tolerance for smoothing, with masks only where a noise rule already applies; before, after and marked picture side by side.
   - Checks: fonts and animations are fixed, so a self-comparison is empty; a changed margin of 4 pixels and a lost icon are found.
-- [ ] **02-P4-7 Scenario library** (size L; needs 02-P4-1)
+- **02-P4-7 Scenario library** (size L; needs 02-P4-1)
   - Build: `IComparisonScenario`, the 12 feature sets, the 56 recipes, and the first 25 tasks. Split at 25; the other 35 are 02-P4-8.
   - Checks: each task ends in at least one stored record, one page and one message or export that is compared; each runs on three databases on `main`; none references a module's assembly.
-- [ ] **02-P4-8 The other scenarios** (size L; needs 02-P4-7)
+- **02-P4-8 The other scenarios** (size L; needs 02-P4-7)
   - Build: 35 more tasks, so that each product area of the user manual has one.
   - Checks: as 02-P4-7; a table maps manual sections to scenarios.
-- [ ] **02-P4-9 Sorting and the page** (size M; needs 02-P4-2)
+- **02-P4-9 Sorting and the page** (size M; needs 02-P4-2)
   - Build: the decision file, the two-agent routine with its instructions, the sample for a person, `Verification verdict` for the page of 5.13, pages of before and after as an artifact.
   - Checks: on a sample branch with ten intended and five other changes, all five are sorted as not intended; a decision survives a push that does not touch it and is asked again after one that does; the page of the sample fits on one printed page.
-- [ ] **02-P4-10 Workflow and impact map** (size M; needs 02-P4-3, 02-P4-9)
+- **02-P4-10 Workflow and impact map** (size M; needs 02-P4-3, 02-P4-9)
   - Build: `verify.yml`, by hand and with the label `verify`; the impact map; "commits behind"; costs in the summary. It has no write access and no secret, because it builds a pull request's code. The agents' sorting runs in a session that reads its artifact, not in this workflow.
   - Checks: a change to one module runs its scenarios and those of its dependents only; a change to `src/Core` runs all; for 10 merged pull requests from history, the partial run finds everything the full run finds.
-- [ ] **02-P4-11 First real use, and the first score** (size M; needs 02-P4-4 to 02-P4-6, 02-P4-10)
+- **02-P4-11 First real use, and the first score** (size M; needs 02-P4-4 to 02-P4-6, 02-P4-10)
   - Build: #1711 compared from start to end; then the planted set with the comparison as detector; repairs of noise and blind spots.
   - Checks: A5. If 02-P2-6 is done, the score beside its base line; if not, 02-P9-3 gives the first one, so that no merge waits for the sealed sets. A class of defects that is missed gets a new surface or scenario, never a hint from the sealed set.
 
@@ -622,58 +634,61 @@ Goal: two sides in, sorted differences and a page out. Entry: 02-P1-2. Exit: A5 
 
 Goal: each unreleased module has evidence. Entry: 02-P0-10, 02-P1-1. Exit: A6 and A7, and a verdict page for `main`.
 
-- [ ] **02-P5-1 Measure site coverage while tests run** (size S; needs 02-P1-1)
+- **02-P5-1 Measure site coverage while tests run** (size S; needs 02-P1-1)
   - Build: `OrchardTestHost` writes which features were on in each tenant and which routes were called; a report joins it over all suites.
   - Checks: it replaces the scan of names in section 13; a feature that came along as a dependency is shown as "on, not used" when none of its routes or tasks ran.
-- [ ] **02-P5-2 Every feature alone, off, and on again** (size M; needs 02-P1-5)
+- **02-P5-2 Every feature alone, off, and on again** (size M; needs 02-P1-5)
   - Build: `ModuleContractTests` point 1 and 5 of 5.6 over the live list of features, spread over jobs like the unit suite.
   - Checks: the number of features tested equals the number of the inventory; a module added without a test appears by itself.
-- [ ] **02-P5-3 Orders** (size M; needs 02-P5-2)
+- **02-P5-3 Orders** (size M; needs 02-P5-2)
   - Build: point 6 of 5.6 (pairs from `[RequireFeatures]`, both orders) and 20 seeded orders, with shrinking.
   - Checks: a sample pair of features that works only in one order is found and shrunk to those two; end states are compared by schema, registered services and menu.
-- [ ] **02-P5-4 Pages, settings, records, export** (size L; needs 02-P5-2, 02-P4-4)
+- **02-P5-19 Open every admin page** (size M; needs 02-P5-2)
+  - Build: a run that signs in as an administrator on a site with the features of one group on, follows the admin menu and every link of a list or detail page once, and records the status, the server log and the browser's console for each page; once on an empty site and once on the upgraded site of 02-P0-3. It needs no comparison tool. 02-P5-4 builds on it.
+  - Checks: a page made to throw, a view made to miss a shape and a script error are each reported with the page and the module; the number of pages opened per module is printed, and a module with menu entries and no page opened fails the run.
+- **02-P5-4 Pages, settings, records, export** (size L; needs 02-P5-19, 02-P4-4)
   - Build: points 2, 3, 4 and 7 of 5.6 and the register of exceptions.
   - Checks: every exception has a reason, and the register may only shrink; a sample module with a field missing from its export fails; both list layouts are driven.
-- [ ] **02-P5-5 Store modules without a site test** (size L; needs 02-P5-4)
+- **02-P5-5 Store modules without a site test** (size L; needs 02-P5-4)
   - Build: a main-task test over HTTP and a journey each for Checkout.MailingLists, Downloads, Fulfillment, PayLater, PointOfSale, Receipts, Reviews. Journeys: `Commerce/*` in the site browser suite.
   - Checks: each test names the documentation sentence it proves; taking out the deciding line makes it fail.
-- [ ] **02-P5-16 Selling and membership modules without a site test** (size L; needs 02-P5-4)
+- **02-P5-16 Selling and membership modules without a site test** (size L; needs 02-P5-4)
   - Build: the same for Classifieds, Fundraising, Marketing, Marketplace, Markets, Memberships. Journeys: `Commerce/*`.
   - Checks: as 02-P5-5.
-- [ ] **02-P5-6 Field service, workforce and people** (size M; needs 02-P5-4)
+- **02-P5-6 Field service, workforce and people** (size M; needs 02-P5-4)
   - Build: the same for Bookings, Dispatch, OrTools, Workforce.ContactCenter, Tickets.ContactCenter, Consent, Wizard. Journeys: `FieldService/*`, `Bookings/*`.
   - Checks: as 02-P5-5. Forecast and schedule quality belong to project 12.
-- [ ] **02-P5-7 CRM and messaging** (size M; needs 02-P5-4)
+- **02-P5-7 CRM and messaging** (size M; needs 02-P5-4)
   - Build: the same for Omnichannel.Sms, Omnichannel.EventGrid, Outreach, MailingLists.Mailchimp, PhoneNumbers, PhoneNumbers.Verifications, against recorded servers.
   - Checks: as 02-P5-5. Calling rules belong to project 07.
-- [ ] **02-P5-8 AI chat, documents and memory** (size L; needs 02-P5-4)
+- **02-P5-8 AI chat, documents and memory** (size L; needs 02-P5-4)
   - Build: the same for AI.Chat.Interactions, AI.Documents with its readers, AI.Memory, AI.Prompting, AI.WebMcp, AI.FileSources.Ftp and .Sftp, NLWeb, with one stub AI provider.
   - Checks: as 02-P5-5. Answer quality belongs to project 04.
-- [ ] **02-P5-17 AI providers** (size M; needs 02-P5-4)
+- **02-P5-17 AI providers** (size M; needs 02-P5-4)
   - Build: one shared test per contract (chat, embedding, speech) for AI.Chat.Claude, AI.Chat.Copilot, AzureAIInference, OpenAI, OpenAI.Azure, Ollama, Cartesia, ElevenLabs, against stub servers that speak each provider's format.
   - Checks: the same cases pass for each; a stub that answers with an error, slowly, or half a stream gives the message the docs promise.
-- [ ] **02-P5-9 Search and vector adapters** (size M; needs 02-P1-6)
+- **02-P5-9 Search and vector adapters** (size M; needs 02-P1-6)
   - Build: one shared test per contract (index, search, vectors), run against PostgreSQL, Elasticsearch and Lucene in CI and Azure AI Search as a recorded server.
   - Checks: the same cases pass for every adapter of a contract; recorded servers note when and from what they were recorded.
-- [ ] **02-P5-18 Storage and map adapters** (size M; needs 02-P5-4)
+- **02-P5-18 Storage and map adapters** (size M; needs 02-P5-4)
   - Build: blob storage through its emulator (ContentTransfer.Azure, ProtectedFiles.Azure, DncRegistry.Azure, AI.Documents.Azure, Omnichannel.Messaging.Azure); Azure Maps, Google Maps and OSRM as recorded servers, one shared test for geocoding and one for routes.
   - Checks: as 02-P5-9.
-- [ ] **02-P5-10 Platform modules** (size M; needs 02-P5-4)
+- **02-P5-10 Platform modules** (size M; needs 02-P5-4)
   - Build: the same for ContentFields, ContentTransfer.OpenXml, DataConnectors with SqlServer, ExchangeRates, Plaid, Reports.OpenXml and .Pdf, Roles, SiteResources, TimeZones.
   - Checks: as 02-P5-5.
-- [ ] **02-P5-11 Old recipes and old code against `main`** (size M; needs 02-P3-1, 02-P4-3)
+- **02-P5-11 Old recipes and old code against `main`** (size M; needs 02-P3-1, 02-P4-3)
   - Build: for the 49 modules that v2.1.5 had: old exports and recipes into `main`; the public API of the 75 old projects against today's; permissions and features that disappeared.
   - Checks: each removal or stricter rule is in the changelog's "Breaking Changes", or a changelog line is proposed.
-- [ ] **02-P5-12 Claims of the changelog: what breaks** (size L; needs 02-P5-4)
+- **02-P5-12 Claims of the changelog: what breaks** (size L; needs 02-P5-4)
   - Build: a ledger with one row per bullet under "Breaking Changes" and each "Upgrade" note: proven by test, by rehearsal, by reading, or not proven. New tests where a user would lose something.
   - Checks: rows are made by script from the file, so none is left out; a random 20 are repeated by another agent with the same result in at least 19.
-- [ ] **02-P5-13 Claims of the changelog: new modules** (size L; needs 02-P5-5 to 02-P5-10, 02-P5-16 to 02-P5-18)
+- **02-P5-13 Claims of the changelog: new modules** (size L; needs 02-P5-5 to 02-P5-10, 02-P5-16 to 02-P5-18)
   - Build: the same for "New Modules".
   - Checks: as 02-P5-12.
-- [ ] **02-P5-14 Claims of the changelog: change logs** (size L; needs 02-P5-12)
+- **02-P5-14 Claims of the changelog: change logs** (size L; needs 02-P5-12)
   - Build: the same for "Change Logs". Split by area into pull requests of at most 150 rows.
   - Checks: as 02-P5-12.
-- [ ] **02-P5-15 Verdict for `main`** (size S; needs 02-P3-6, 02-P5-3, 02-P5-11 to 02-P5-14)
+- **02-P5-15 Verdict for `main`** (size S; needs 02-P3-6, 02-P5-3, 02-P5-11 to 02-P5-14)
   - Build: the page, from the inventory with every row filled.
   - Checks: A1; the maintainer can answer after reading it what was not proven.
 
@@ -681,26 +696,26 @@ Goal: each unreleased module has evidence. Entry: 02-P0-10, 02-P1-1. Exit: A6 an
 
 Goal: each item of its list proven, and nothing else changed. Entry: 02-P0-4; 02-P6-6 also needs 02-P4-11. Exit: a full verdict for its head. If it merges before this phase is done, the rest runs on `main` against the commit before the merge, and the findings go to `main`.
 
-- [ ] **02-P6-1 Proof runner** (size M; needs 02-P0-4)
+- **02-P6-1 Proof runner** (size M; needs 02-P0-4)
   - Build: `Verification prove <manifest>` with the four kinds of 5.9, run in a session or in the private repository, never in a public workflow.
   - Checks: on three merged pull requests of history with a known repair, the proof passes; with a test that never fails, it says "not proven"; a test that fails for another reason than the item's is not accepted; the ten proofs of 02-P0-4 come out the same.
-- [ ] **02-P6-2 Proofs: checkout, payments and orders** (size L; needs 02-P6-1)
+- **02-P6-2 Proofs: checkout, payments and orders** (size L; needs 02-P6-1)
   - Build: a proof for each item of the manifest in this area, including payment rate limits.
   - Checks: A8 for these items; a second agent repeats a random fifth. Limits are tried at one below, at and one above the limit.
-- [ ] **02-P6-3 Proofs: AI, data and integrations** (size L; needs 02-P6-1)
+- **02-P6-3 Proofs: AI, data and integrations** (size L; needs 02-P6-1)
   - Build and checks: as 02-P6-2 for these items.
-- [ ] **02-P6-4 Proofs: platform, contact center, workforce and tenants** (size L; needs 02-P6-1)
+- **02-P6-4 Proofs: platform, contact center, workforce and tenants** (size L; needs 02-P6-1)
   - Build and checks: as 02-P6-2 for these items.
-- [ ] **02-P6-5 Proofs: guards, reuse, pages** (size M; needs 02-P6-1)
+- **02-P6-5 Proofs: guards, reuse, pages** (size M; needs 02-P6-1)
   - Build: one offending sample per guard; before and after for each page item.
   - Checks: each guard fails on its sample with a message that says what to do; the allowlists hold no entry that is not needed.
-- [ ] **02-P6-6 Compare with `main`** (size M; needs 02-P4-11)
+- **02-P6-6 Compare with `main`** (size M; needs 02-P4-11)
   - Build: all surfaces and scenarios; every difference sorted; questions to the author.
   - Checks: A9 for this pull request. Changes that an existing store or site must act on are in its upgrade notes.
-- [ ] **02-P6-7 Upgrades** (size S; needs 02-P3-7)
+- **02-P6-7 Upgrades** (size S; needs 02-P3-7)
   - Build: U2 and U6 on three databases; a store that does not turn on the new optional features, and one that does.
   - Checks: rules 1 to 7 of 5.5.3; the seven new steps ran with rows.
-- [ ] **02-P6-8 Full verdict** (size S; needs 02-P6-2 to 02-P6-7)
+- **02-P6-8 Full verdict** (size S; needs 02-P6-2 to 02-P6-7)
   - Build: the page for the head that enters the queue.
   - Checks: A8, A9, A14, A15; the last run was complete, not partial.
 
@@ -708,13 +723,13 @@ Goal: each item of its list proven, and nothing else changed. Entry: 02-P0-4; 02
 
 Goal: the order of merging holds in practice. Entry: 02-P4-11. Exit: a verdict for #1706, for #1711 and for the combination.
 
-- [ ] **02-P7-1 #1706: jobs** (size L; needs 02-P3-7, 02-P4-11)
+- **02-P7-1 #1706: jobs** (size L; needs 02-P3-7, 02-P4-11)
   - Build: comparison; U4 and U8 with tasks turned off, rescheduled and running; each job run once with work to do and once without; two servers with a stop in the middle of a job. 148 tasks became jobs: split the runs with work to do by area.
   - Checks: rule 9 of 5.5.3; for each of the tasks that became a job, the same work was done by task and job from the same start; the number of stored runs per day on a site with every feature on is measured against the figure in its description.
-- [ ] **02-P7-2 #1711: verdict** (size S; needs 02-P4-11)
+- **02-P7-2 #1711: verdict** (size S; needs 02-P4-11)
   - Build: sorted differences, U1 on it, its files checked against the published standard by an agent that did not write it. If it merges earlier, this runs on `main`.
   - Checks: ACH output is byte for byte what it was.
-- [ ] **02-P7-3 All together** (size M; needs 02-P6-8, 02-P7-1, 02-P8-5)
+- **02-P7-3 All together** (size M; needs 02-P6-8, 02-P7-1, 02-P8-5)
   - Build: comparison of the combination with the sum of the single ones; U5 and U9.
   - Checks: a difference that appears only in the combination is listed first; each has an owner.
 
@@ -722,19 +737,19 @@ Goal: the order of merging holds in practice. Entry: 02-P4-11. Exit: a verdict f
 
 Goal: the PSA platform does what its guide says, and existing modules change only as it says. Entry: 02-P0-5, 02-P4-11. Exit: a full verdict for its head. It should be based on #1319 and #1706 by then; if not, the page says so.
 
-- [ ] **02-P8-1 Prove the open claims** (size L; needs 02-P0-5)
+- **02-P8-1 Prove the open claims** (size L; needs 02-P0-5)
   - Build: a test for each row of the ledger of 02-P0-5 that has none, offered to the author as patches; a row that only a person can check says so.
   - Checks: no row is empty; a sample of 20 is repeated by another agent. The month-end lines that its golden fixture still expects differently are settled by the fixture's owner, not by a builder.
-- [ ] **02-P8-2 Compare the existing modules** (size M; needs 02-P4-11)
+- **02-P8-2 Compare the existing modules** (size M; needs 02-P4-11)
   - Build: `main` against the branch with all PSA modules off: 57 modules are touched, 17 of them new, so 40 existing ones may differ.
   - Checks: A9 for these modules, on all surfaces of 5.4.1.
-- [ ] **02-P8-3 Module check and orders for the 17 new modules** (size M; needs 02-P5-4)
+- **02-P8-3 Module check and orders for the 17 new modules** (size M; needs 02-P5-4)
   - Build: 5.6 on the branch; the PSA recipe on a new site and on a site that already uses tickets, agreements and invoicing.
   - Checks: A6 and A7 for its 37 new features, on three databases.
-- [ ] **02-P8-4 One month of a service business, by someone else** (size L; needs 02-P4-7)
+- **02-P8-4 One month of a service business, by someone else** (size L; needs 02-P4-7)
   - Build: scenario from the client's request to the paid invoice: estimate, signed proposal, agreement, project, time, approval, expenses, month end, invoice, payment, reports, portal. Expected amounts are worked out by hand from the documentation by an author who has not read the code. Journey: `Psa/MonthInAServiceBusiness`.
   - Checks: every amount, balance and report total equals the hand-made answer on three databases; run twice, nothing is billed twice; two people working at once give the same totals. Later on S3's company.
-- [ ] **02-P8-5 Upgrades and full verdict** (size M; needs 02-P8-1 to 02-P8-4, 02-P3-7)
+- **02-P8-5 Upgrades and full verdict** (size M; needs 02-P8-1 to 02-P8-4, 02-P3-7)
   - Build: U3 and U7; the page.
   - Checks: rules 1 to 8 of 5.5.3 with rows in Accounts, Approvals, Assets, Inventory, CRM, Tickets and Time Tracker before the upgrade; A9, A14.
 
@@ -742,13 +757,13 @@ Goal: the PSA platform does what its guide says, and existing modules change onl
 
 Goal: the same for each large change from now on. Entry: P6 done. Exit: the check has run on five further pull requests.
 
-- [ ] **02-P9-1 When it runs, and what it costs** (size S; needs 02-P4-10)
+- **02-P9-1 When it runs, and what it costs** (size S; needs 02-P4-10)
   - Build: `verify` is set by itself for a pull request that changes more than 5,000 lines of `src`, a migration, a permission or a package version; advice in the pull request, then a required check when A12 holds and the maintainer agrees. The ceilings of 5.12 are replaced by measured ones.
   - Checks: documentation-only pull requests never start it; the paths agree with [`classify_changes.yml`](../../../.github/workflows/classify_changes.yml); the weekly report shows each lane under its ceiling or names the change.
-- [ ] **02-P9-2 Runbook** (size S; needs 02-P6-8)
+- **02-P9-2 Runbook** (size S; needs 02-P6-8)
   - Build: `docs/engineering/verification/README.md` and a skill under `.agents/skills`: how to run, sort, repair noise, add a surface, read a page.
   - Checks: an agent with only the runbook makes a correct verdict for a small pull request.
-- [ ] **02-P9-3 Score again** (size S; needs 02-P2-7, 02-P4-11)
+- **02-P9-3 Score again** (size S; needs 02-P2-7, 02-P4-11)
   - Build: a score on the full set after P6 and after P8, with a quarter of the set replaced in between.
   - Checks: A10 and A11 on the set as replaced; the trend is on the results page.
 

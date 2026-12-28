@@ -1,6 +1,6 @@
 # 11. Learning passes the official conformance tests
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b. Open pull requests that touch the same files: PR #1706 (background tasks become jobs, `SigningKeys`, Learning) and PR #1319 (Learning startup files and the External Tools list), both at their heads on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b. Open pull requests that touch the same files: PR #1706 (background tasks become jobs, `SigningKeys`, Learning) and PR #1319 (Learning startup files and the External Tools list), both at their heads on that date. Progress is tracked in [#1742](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1742).
 
 This project takes the standards the learning modules already implement (SCORM 1.2 and 2004, xAPI, cmi5, LTI Advantage, Open Badges 3.0, QTI) and proves each one with the official test for it, fixes what fails, builds the missing part (SCORM 2004 sequencing and navigation), and publishes an honest accessibility report. It is for site owners who are asked "does it pass?" by a school, an agency or a content vendor, and for the people who then run other vendors' packages and tools on the site. The maintainer's decision: agreed, implement it.
 
@@ -223,40 +223,40 @@ Order: P0 first, and its results published. Then P1, P2, P3 to P4, P5, P6, P7 an
 
 Goal: a public score per standard for the unchanged build. Entry: none. No product code changes in this phase. Exit: the results page shows every row, and the expected-failures files equal the measured failures.
 
-- [ ] **11-P0-1 Conformance test project and pinned suites** (size M)
+- **11-P0-1 Conformance test project and pinned suites** (size M)
   - Build: `tests/CrestApps.OrchardCore.Learning.ConformanceTests` with a `ConformanceSite` fixture on `OrchardTestHost` (all learning features, OpenID server with client credentials, an application for the LRS, a course, two learners, staff); `ConformanceReport`; the expected-failures reader; `tests/conformance/suites.json` with address, commit and licence per suite, and a script that clones and verifies them.
   - Checks: unit tests of the comparison: a new failure fails, a fixed entry fails, an unknown id fails, equal passes. A changed hash stops the script. Without the folder variable every test skips with its reason.
-- [ ] **11-P0-2 xAPI baseline** (size S; needs 11-P0-1)
+- **11-P0-2 xAPI baseline** (size S; needs 11-P0-1)
   - Build: run the LRS suite for 1.0.3 and 2.0.0 and turn its JSON log into a report. Rate limits stay off in the fixture, and a separate check records what happens with them on, because the suite sends more requests than a normal client.
   - Checks: the number of tests run is asserted for each profile. Predicted: XAPI-00148 fails for 1.0.3, and nearly all of 2.0.0 fails. A run with a wrong password must fail, or the harness is not checking.
-- [ ] **11-P0-3 cmi5 baseline** (size M; needs 11-P0-1)
+- **11-P0-3 cmi5 baseline** (size M; needs 11-P0-1)
   - Build: `lms.custom.js` that calls a small HTTP adapter in the fixture (import a package into a new item, publish it, enroll the learner, launch an AU, read the LRS address and credential). The test hands over an actor and a launch mode of its own choice; the adapter maps the actor to a test learner, completes the enrollment to get Review, and reports Browse as not supported. `hasWaive` and `hasAbandon` answer false for now.
   - Checks: the run covers 2 valid and 19 invalid packages and the 13 required runtime packages. The report names each failing requirement id; compare with G8 and G9 and correct this plan where it was wrong.
-- [ ] **11-P0-4 SCORM 2004 test case reader and packages** (size M; needs 11-P0-1)
+- **11-P0-4 SCORM 2004 test case reader and packages** (size M; needs 11-P0-1)
   - Build: `AdlTestCase` reads ADL's `.properties` files (activity and visit order, `I`, `SET`, `GET`, expected value and error, user action, interface questions and answers) and ADL's own dictionary of their abbreviations (`Commands.properties`, read by `LMSParser.java`). A SCO page of ours that runs those commands with the API and reports the outcome replaces the applet pages when a package is zipped. ADL's applet archive (`LMSTest.jar`) and schemas stay out of the zip. The case becomes a list of steps that both a browser and, later, the engine can replay.
   - Checks: all 189 packages are zipped; 188 test cases parse with no unknown command; DDMa and DDMb share one case. A package zipped by the builder imports by hand.
-- [ ] **11-P0-12 SCORM 2004 browser runner and baseline** (size M; needs 11-P0-4)
+- **11-P0-12 SCORM 2004 browser runner and baseline** (size M; needs 11-P0-4)
   - Build: a runner that imports each package, launches it as a learner and follows its steps: the SCO's commands, the control the learner presses, relaunches, and the interface questions. It stops at the first step the site cannot do and records it.
   - Checks: the report has 189 lines, each with the last step reached. SX-08a is reported as refused at import. A case with one changed expected value is reported as failed.
-- [ ] **11-P0-5 Open Badges baseline** (size S; needs 11-P0-1)
+- **11-P0-5 Open Badges baseline** (size S; needs 11-P0-1)
   - Build: the public validator in a container on the host's network; submit the JWT, the JSON-LD and the status list of three credentials (plain; image, alignments and expiry; revoked).
   - Checks: each report's outcome and every failed probe by name. A credential with a changed payload must be reported invalid, or the harness is not checking.
-- [ ] **11-P0-6 QTI baseline on our own items** (size M; needs 11-P0-1)
+- **11-P0-6 QTI baseline on our own items** (size M; needs 11-P0-1)
   - Build: our own item set under `tests/fixtures/qti`, written from the specification: in 3.0, one plain item for every interaction QTI defines; for the eight we import also one with a mapped score, one with an image and the same items in 2.2. Import each; write one line per item: imported with its question type, or the refusal. The runner also takes a folder of outside packages, which stays empty until the licence question of section 9 is answered.
   - Checks: the item count is asserted. No item disappears without a line. Once 1EdTech's examples may be used, the same runner reports the 57 items of their version 3 `items` package.
-- [ ] **11-P0-7 LTI baseline with independent tools** (size M; needs 11-P0-1)
+- **11-P0-7 LTI baseline with independent tools** (size M; needs 11-P0-1)
   - Build: two container tools, on PyLTI1p3 and on ltijs, each doing launch, deep linking, roster, line items, score and result. Registered through `IExternalToolManager`. The site gets a test certificate the containers trust if a library refuses plain HTTP.
   - Checks: a matrix of tool by step with pass or the library's own error. A launch with a changed `deployment_id` in the tool's settings must fail.
-- [ ] **11-P0-8 Axe engine and a learning browser site** (size M)
+- **11-P0-8 Axe engine and a learning browser site** (size M)
   - Build: an `AxeChecker` in `CrestApps.OrchardCore.Testing.Playwright` that runs axe-core with the WCAG 2.0, 2.1 and 2.2 A and AA rule tags, and the summary of `AccessibilityChecker` corrected to name it; a `LearningSiteFixture` of the site browser suite with the learning features, one course that holds every item kind, a learner, an instructor and an author.
   - Checks: a page with a planted defect of each of ten rules is caught. One journey opens the course page at desktop and phone width.
-- [ ] **11-P0-11 Accessibility baseline of the learning pages** (size M; needs 11-P0-8)
+- **11-P0-11 Accessibility baseline of the learning pages** (size M; needs 11-P0-8)
   - Build: journeys that visit: catalog, course page, player with each item kind, the exam runner with every question control, coursework hand-in, My learning, transcript, My credentials, the public verification page, the grading page, the course outline editor and the question editor.
   - Checks: findings of axe and of `AccessibilityChecker` are recorded per page, not fixed. The list of pages is asserted, so a page that no longer opens fails.
-- [ ] **11-P0-9 Conformance lane and results page** (size M; needs 11-P0-2, 11-P0-3, 11-P0-4, 11-P0-5, 11-P0-6, 11-P0-7, 11-P0-11, 11-P0-12)
+- **11-P0-9 Conformance lane and results page** (size M; needs 11-P0-2, 11-P0-3, 11-P0-4, 11-P0-5, 11-P0-6, 11-P0-7, 11-P0-11, 11-P0-12)
   - Build: the workflow of section 5.3, the results file, the generator, the page with the baseline (SCORM 1.2 shows "not run" and why), links from the four module pages that speak of conformance today (packages, xapi, lti, credentials) and from the Surveys page, and corrected text where they say a run needs a download.
   - Checks: the workflow run is linked in the pull request; the page's numbers equal the artifact's; `npm run build` of the docs passes.
-- [ ] **11-P0-10 What the original SCORM programs need** (size S; a person; does not block)
+- **11-P0-10 What the original SCORM programs need** (size S; a person; does not block)
   - Build: a person obtains ADL's SCORM 1.2 suite, its licence and its readme, and asks ADL's help desk whether logs from a rewritten runner count, and whether the adopter label is still given. Write the answers into this plan and the results page.
   - Checks: the answers are quoted with their date. Note for the person: our player uses browser features Internet Explorer never had, so the applet program cannot simply be pointed at the site.
 
@@ -264,22 +264,22 @@ Goal: a public score per standard for the unchanged build. Entry: none. No produ
 
 Entry: 11-P0-2 merged. Exit: A2.
 
-- [ ] **11-P1-1 Fix the 1.0.3 failures** (size M; needs 11-P0-2)
+- **11-P1-1 Fix the 1.0.3 failures** (size M; needs 11-P0-2)
   - Build: every baseline failure except XAPI-00148, one commit per requirement id, and the four rules the learning plan was unsure of (voiding a voiding statement, what the statement comparison ignores, canonical definitions, attachments in the comparison) answered from the suite and the specification text.
   - Checks: the file for 1.0.3 holds only XAPI-00148. A regression unit test per fix, named after the requirement.
-- [ ] **11-P1-2 Reads through the alternate request syntax** (size S; needs 11-P1-1)
+- **11-P1-2 Reads through the alternate request syntax** (size S; needs 11-P1-1)
   - Build: section 5.7's design in `XapiHttp.Unwrap` and `WriteAsync`.
   - Checks: XAPI-00148 passes. A browser test posts the form from another origin and proves that the answer is downloaded, no script runs and the opener cannot read it. The same request for 2.0 is refused. A security reviewer signs the pull request.
-- [ ] **11-P1-3 Version negotiation for 2.0** (size M; needs 11-P1-1)
+- **11-P1-3 Version negotiation for 2.0** (size M; needs 11-P1-1)
   - Build: a request-scoped `XapiVersion`; `about` lists both; the response header follows the request; `version` on stored statements; the property tables of the validator by version.
   - Checks: the suite's header, about and versioning files pass for both profiles; a 1.0.3 request with a 2.0-only property is refused; the 1.0.3 run is unchanged.
-- [ ] **11-P1-4 2.0 statements and documents** (size M; needs 11-P1-3)
+- **11-P1-4 2.0 statements and documents** (size M; needs 11-P1-3)
   - Build: `contextAgents` and `contextGroups` with their validation, in SubStatements too; RFC 3339 timestamps converted to UTC; `Last-Modified` on documents and statements; the 2.0 concurrency rules.
   - Checks: `4.1.4`, `4.1.6.*`, `4.2.2.5`, `4.2.4.2` and `4.2.7` files of the suite pass.
-- [ ] **11-P1-5 2.0 queries and stored records** (size M; needs 11-P1-4)
+- **11-P1-5 2.0 queries and stored records** (size M; needs 11-P1-4)
   - Build: `related_agents` finds context agents and group members through the agent index; statement rows, the data source, the recipe step, personal data export and erasure know the new places a person can appear.
   - Checks: the whole 2.0.0 run has 0 failures. Erasing a learner named only in `contextAgents` removes that name.
-- [ ] **11-P1-6 LRS under load of the suite and docs** (size S; needs 11-P1-5)
+- **11-P1-6 LRS under load of the suite and docs** (size S; needs 11-P1-5)
   - Build: both profiles run twice in a row on one database, and once with Rate Limits on at its default; the module page describes both versions and the exact claim.
   - Checks: no failure on the second run (the suite leaves data behind). Any 429 is reported as a setting to change for a test run, not hidden.
 
@@ -287,26 +287,26 @@ Entry: 11-P0-2 merged. Exit: A2.
 
 Entry: 11-P0-3 merged. Exit: A3.
 
-- [ ] **11-P2-1 Launched and satisfied statements** (size M; needs 11-P0-3)
+- **11-P2-1 Launched and satisfied statements** (size M; needs 11-P0-3)
   - Build: `masteryscore` and the absolute launch URL without launch parameters in `launched`; `passed` and `failed` accepted without a score, as section 9.5.1 of the specification allows; `satisfied` only for blocks and the course, with the cmi5 activity types, the publisher id in the grouping, and the session id of the launch that caused it; nested blocks.
   - Decide first: the test compares the path in `launchurl` with the address the AU was opened at. For a file of a package that path carries the session's run token, and a statement is kept for good. The item therefore gives packaged AUs an address whose path is safe to keep, and the security reviewer signs it.
   - Checks: LMS test 001 and 004-1 to 004-4 pass. Statements already stored are not touched. A registration that already has AU-level `satisfied` statements gets no second course statement.
-- [ ] **11-P2-7 The statements and requests an LMS must refuse** (size M; needs 11-P2-1)
+- **11-P2-7 The statements and requests an LMS must refuse** (size M; needs 11-P2-1)
   - Build: `Cmi5Rules` and the cmi5 statement filter complete for a launched session, one rule per requirement: id and UTC timestamp sent by the AU (9.1.0.0-1, 9.7.0.0-1, 9.7.0.0-2), an Agent with an account as actor (9.2.0.0), each verb once and one of passed and failed per session (9.3.0.0-2, 9.3.0.0-3), voiding (6.3.0.0-1), `success`, `completion`, score and duration only and always where they belong (9.5.1 to 9.5.4), the moveOn category (9.6.2.2), the mastery score extension on a judged statement that has a score (9.6.3.2-2). Learner preferences: their form, their owner, and `initialized` only after they were read (11.0.0.0, 11.1.0.0). The session's credential ends with the session for every resource (8.1.2.0-2). A cmi5 rule never applies to other xAPI clients.
   - Checks: 005-1 and 005-2 pass, and 007-1 and 007-2 still do. A table test has one row per requirement id with a statement that holds and one that breaks the rule. The refusal is 403 where the test asks for it, also where the profile resource would answer 409. The cmi5 paragraph of the module page says that content which leaves out a required duration is now refused.
-- [ ] **11-P2-2 Course structure checks and a bare cmi5.xml** (size M; needs 11-P0-3)
+- **11-P2-2 Course structure checks and a bare cmi5.xml** (size M; needs 11-P0-3)
   - Build: accept `cmi5.xml` alone when every AU URL is absolute; an AU with an `http` address imports with a warning and cannot be launched (question 8); validate against the cmi5 schema shipped as an embedded resource with no network lookups, once its licence is confirmed; read objectives and refuse duplicate ones, as blocks and AUs already are; refuse launch parameter names in the AU's query and spaces in URLs; keep error text plain.
   - Checks: the course of 101 also opens in the editor. 101, 102 and all of 201 to 210 pass, each negative one for its own reason, asserted by error code.
-- [ ] **11-P2-3 moveOn when the registration is made** (size S; needs 11-P2-1)
+- **11-P2-3 moveOn when the registration is made** (size S; needs 11-P2-1)
   - Build: create the registration and evaluate `NotApplicable` before `launched` is written; sessions made outside a launch get their own session id.
   - Checks: 004-5 passes: the first two statements are `satisfied` for the block and the course.
-- [ ] **11-P2-4 Browse, and sessions that end by themselves** (size M; needs 11-P2-1)
+- **11-P2-4 Browse, and sessions that end by themselves** (size M; needs 11-P2-1)
   - Build: a **Preview** launch for course staff with Browse, which records no result (a preview does not exist today); a **Close session** action for staff; a job that abandons sessions past their end, built on whatever PR #1706 leaves as the job pattern.
   - Checks: 006 passes in both modes and 008-1 with `hasAbandon` true, the abandoned statement's actor equal to the launch's. A `completed` sent in Browse is refused.
-- [ ] **11-P2-5 Waive an AU** (size M; needs 11-P2-3)
+- **11-P2-5 Waive an AU** (size M; needs 11-P2-3)
   - Build: **Waive** on the learner's package record with a reason, a permission of its own and an audit entry; the `waived` statement and its effect on moveOn.
   - Checks: 009-1 passes with `hasWaive` true. A learner cannot waive. The course completes when the last AU is waived, marked as a staff decision and not as reported by the browser.
-- [ ] **11-P2-6 Interoperability with real AUs** (size S; needs 11-P2-7)
+- **11-P2-6 Interoperability with real AUs** (size S; needs 11-P2-7)
   - Build: ADL's six example courses from the same repository run in the lane, framed and in their own window.
   - Checks: each reaches its expected end with the rules of 11-P2-7 on. A course that breaks a rule is reported to its owner and listed, not excused in code.
 
@@ -314,28 +314,28 @@ Entry: 11-P0-3 merged. Exit: A3.
 
 Entry: 11-P0-12 merged. Exit: SCORM 1.2 packages with several SCOs play on every site; SCORM 2004 ones play in order where the `Sequencing` switch is on (section 5.4); single-SCO packages behave as before; every state survives an upgrade.
 
-- [ ] **11-P3-1 Map of the sequencing book to code and tests** (size M; needs 11-P0-4)
+- **11-P3-1 Map of the sequencing book to code and tests** (size M; needs 11-P0-4)
   - Build: read the 4th Edition Sequencing and Navigation book and the Run-Time book (a person supplies the PDFs if the hosts stay blocked). Write `docs/engineering/learning/scorm-sequencing-map.md`: every process with its id, its method name, its exception codes, the edition differences, and which ADL packages first need it.
   - Checks: every process of the appendix is listed; every one of the 189 packages is in exactly one stage; each "to confirm" of section 5.4 to 5.6 has an answer with a page number. The stage lists of P4 below came from a script that read the manifests and test cases for features, so correct them here.
-- [ ] **11-P3-2 Manifest to activity tree** (size L; needs 11-P3-1)
+- **11-P3-2 Manifest to activity tree** (size L; needs 11-P3-1)
   - Build: `ActivityTree` and its parser: nested items, assets, `isvisible`, parameters, control modes, rules, limit conditions, rollup rules and considerations, objectives with maps, randomization, delivery controls, `IDRef` merging, `adlseq`, `adlnav`, `adlcp:data`, completion threshold; `PackageStructureProvider`. `ScormManifestParser` keeps its public result, and still refuses an asset-only package until 11-P3-8.
   - Checks: a snapshot of the tree for each of ADL's 189 manifests; values out of the schema's range are refused at import with a plain reason; a stored package from before the change gives a tree. Existing parser tests pass unchanged.
-- [ ] **11-P3-3 A record per activity** (size L; needs 11-P3-2)
+- **11-P3-3 A record per activity** (size L; needs 11-P3-2)
   - Build: `PackageActivityRecord` and the `Sequencing` property of section 5.4, index, migration, store, lazy move of old states, `LearningPackageRuntimeStates` recipe and deployment steps, personal data export and erasure, the 1 MB limit per record. The records for objectives and shared data come with 11-P4-17 and 11-P4-11.
   - Checks: characterization tests written first on today's code, then green on the new store: resume, new attempt, review, attempt limit, a package replaced by another standard. An old state file imported by the recipe resumes at its bookmark. Two tabs never mix records. Runs on SQLite here and on S1's databases when they exist.
-- [ ] **11-P3-4 Engine core: start, continue, previous, exit** (size L; needs 11-P3-2)
+- **11-P3-4 Engine core: start, continue, previous, exit** (size L; needs 11-P3-2)
   - Build: tracking model, overall sequencing, navigation request, flow traversal with the forward only mode, start, continue, previous, exit, exit all, delivery, attempts, end of session and a new start after it; the trace runner that replays the steps of 11-P0-4 against the engine.
   - Checks: package CM-09ab passes as a trace. Traces of ADL packages that fail at a later stage stop at the first missing process with a clear "not built" result, never a wrong delivery. Every exception code the implemented processes can return has a test.
-- [ ] **11-P3-5 Runtime calls that carry navigation** (size M; needs 11-P3-3, 11-P3-4)
+- **11-P3-5 Runtime calls that carry navigation** (size M; needs 11-P3-3, 11-P3-4)
   - Build: the `Sequencing` switch; steps 3 and 4 of section 5.5 in `PackageRuntimeService` and `PackageRunController`; launch token `v3`; the answer with the next launch, the end of the session or the refusal.
   - Checks: integration tests over HTTP: three SCOs in order; the same call sent twice gives one navigation; a call for an activity the engine did not deliver is refused; two navigations at the same moment leave one current activity; with the switch off, every existing test passes unchanged.
-- [ ] **11-P3-8 Player that moves between activities** (size L; needs 11-P3-5)
+- **11-P3-8 Player that moves between activities** (size L; needs 11-P3-5)
   - Build: steps 1, 2 and 5 of section 5.5 in the runtime queue, the frame messages and the panel; assets as activities, and asset-only packages accepted at import; **Previous**, **Continue** and **Exit** buttons; focus and a polite status message on each change; the window mode and both origins.
   - Checks: journey `Learning/PackageNavigationJourneyTests` at desktop and phone width: play three SCOs, reload in the middle, resume; a SCO that terminates only on unload; a lost answer sent again gives one navigation; when the SCO and the learner both ask, the one the book names wins (CM-09ab in the browser).
-- [ ] **11-P3-6 SCORM 1.2 with several SCOs** (size M; needs 11-P3-8)
+- **11-P3-6 SCORM 1.2 with several SCOs** (size M; needs 11-P3-8)
   - Build: a list of the package's items with their status in words and free choice (11-P4-9 grows it into the sequenced menu), the result rule of section 5.6, prerequisites recorded and shown to the author as not applied. On for every site, for new attempts only: a learner in the middle of the first SCO keeps today's result until the attempt ends.
   - Checks: A6's journey. If 11-P0-10 gave a licence, ADL's 1.2 packages run in the lane.
-- [ ] **11-P3-7 Data model corrections** (size S; needs 11-P0-12)
+- **11-P3-7 Data model corrections** (size S; needs 11-P0-12)
   - Build: suspend data length by edition (G5) in both copies of the table, and every data model failure of the baseline packages API, DMB and DMI that does not need navigation.
   - Checks: 3rd Edition content stores and reads back 64,000 characters (the figure confirmed in ADL's book first), 2nd Edition content 4,000. A shared table of cases runs against the C# and the script version, so the two cannot differ.
 
@@ -343,55 +343,55 @@ Entry: 11-P0-12 merged. Exit: SCORM 1.2 packages with several SCOs play on every
 
 Entry: 11-P3-4 merged; browser checks also need 11-P3-8. Each item names the ADL packages whose trace becomes green with it; no package is named before every request it makes is built. With CM-09ab (11-P3-4) and the three data model packages (API, DMB, DMI) the counts add up to 189. The items run in the order below, and 11-P4-1 to 11-P4-11 change only sites with the switch on. Exit: A4 and A5.
 
-- [ ] **11-P4-1 Precondition rules** (size M; needs 11-P3-4)
+- **11-P4-1 Precondition rules** (size M; needs 11-P3-4)
   - Build: rule conditions and combinations, skip, disabled, stop forward traversal, hidden from choice.
   - Checks (4): CM-03b, SX-07a, SX-12a, SX-12c. A truth table of every condition with known, unknown and negated values.
-- [ ] **11-P4-2 Exit rules, postcondition rules, termination** (size M; needs 11-P4-1)
+- **11-P4-2 Exit rules, postcondition rules, termination** (size M; needs 11-P4-1)
   - Build: exit action rules, exit parent, exit all, retry, retry all, continue, previous after termination; ending descendant attempts; mapping a SCO's data to its activity when it ends, `cmi.exit` of suspend included, which keeps that activity's attempt open.
   - Checks (8): RU-01aa, RU-01ba, RU-01bb, RU-19a, RU-19b, SX-06, SX-07c, SX-12b.
-- [ ] **11-P4-3 Rollup of measures and objectives** (size M; needs 11-P4-2)
+- **11-P4-3 Rollup of measures and objectives** (size M; needs 11-P4-2)
   - Build: measure rollup with weights, objective rollup by measure, by rule and by default, satisfied by measure while active, status set by content, untracked activities.
   - Checks (13): MS-01 to MS-04, MS-05b, MS-06, OB-12a, OB-12b, OB-12c, CM-02b, RU-14c, SX-07d, SX-07e.
-- [ ] **11-P4-4 Rollup rules and completion** (size M; needs 11-P4-3)
+- **11-P4-4 Rollup rules and completion** (size M; needs 11-P4-3)
   - Build: rollup rules (all, any, none, at least a count or a percentage), required-for conditions, completion rollup by measure and by default.
   - Checks (31): CT-01 to CT-07, RU-01ab, RU-02a, RU-02b, RU-03a, RU-03b, RU-04aa, RU-04ab, RU-04ba, RU-04bb, RU-04bc, RU-04bd, RU-05a, RU-05b, RU-08b, RU-10, RU-11, RU-12a, RU-12b, RU-14a, RU-14d, RU-15b, RU-15c, RU-15d, RU-18b.
-- [ ] **11-P4-5 Limits and earlier attempts** (size S; needs 11-P4-4)
+- **11-P4-5 Limits and earlier attempts** (size S; needs 11-P4-4)
   - Build: attempt limits, duration limits as the book requires, use of current attempt information.
   - Checks (6): RU-06a, RU-06b, RU-07a, RU-07b, RU-07c, RU-09. With 11-P4-3 and 11-P4-4 this completes 50 packages. The author's own attempt limit still ends the item, and the page says which limit applied.
-- [ ] **11-P4-6 Objectives shared between activities and packages** (size L; needs 11-P4-5)
+- **11-P4-6 Objectives shared between activities and packages** (size L; needs 11-P4-5)
   - Build: objective maps, shared objectives as part of the engine's input and outcome, 4th Edition map extensions, rollup of the activities that share an objective.
   - Checks (69): CO-01 to CO-03, CO-04a, CO-04b, CO-05a to CO-13b, OB-01a to OB-03a, OB-03c, OB-05a, OB-05b, OB-06 to OB-07b, OB-10a to OB-11b, OB-13a to OB-17b, RU-13a, RU-13b, RU-13d, RU-13e, RU-14b, RU-15a, RU-16, RU-17a, RU-17b, SX-10a to SX-11c, T-01a. The exact list is in the map of 11-P3-1. The item is long because of its cases, not its code: split it at the 4th Edition extensions if the diff passes the size.
-- [ ] **11-P4-17 The learner's objective store** (size M; needs 11-P4-6, 11-P3-3)
+- **11-P4-17 The learner's objective store** (size M; needs 11-P4-6, 11-P3-3)
   - Build: `LearnerObjectiveRecord` with its scope, index, migration, recipe and deployment steps, personal data export and erasure; the lock order of section 5.4; the scope shown to the author at import (question 2).
   - Checks: two packages of two courses share an objective for one learner and never for another; a package that keeps its objectives to itself shares none; two packages finished at the same moment both count; erasing the learner removes the records. Runs on S1's databases when they exist.
-- [ ] **11-P4-7 Choice and its limits** (size L; needs 11-P4-6)
+- **11-P4-7 Choice and its limits** (size L; needs 11-P4-6)
   - Build: choice traversal and choice flow, choice exit, constrain choice, prevent activation.
   - Checks (10): CM-04a, CM-04c, CM-08, CM-09aa, CM-09bb, CM-10, OB-03b, RU-13c, RU-18a, SX-07b. Choice exit and prevent activation are judged by hand-written traces here, because ADL's packages for them also need the menu (CM-07a, CM-07d, CM-17b).
-- [ ] **11-P4-8 Suspend, resume, abandon** (size M; needs 11-P4-7)
+- **11-P4-8 Suspend, resume, abandon** (size M; needs 11-P4-7)
   - Build: suspend all, resume all, abandon, abandon all, clearing a suspended activity; the panel's **Resume** follows the suspended activity.
   - Checks (7): CM-05, CM-09ba, CM-09ca, CM-09cb, CM-16, SX-04a, SX-04b, and the suspend steps of DMB, DDMa and DDMb, with the state saved and read again between the two halves. An abandoned SCO's data does not count, and a new launch does not see it.
-- [ ] **11-P4-9 Menu of activities and hidden controls** (size L; needs 11-P4-8, 11-P3-6)
+- **11-P4-9 Menu of activities and hidden controls** (size L; needs 11-P4-8, 11-P3-6)
   - Build: a table of contents from the engine (visible, selectable, current, status in words), `hideLMSUI`, buttons shown, disabled or hidden as the book says, a collapsed menu on phones, real list and button elements.
   - Checks (25): CM-01, CM-02a, CM-04d, CM-06, CM-07a to CM-07f, CM-11, CM-13, CM-17b, MS-07, OB-04, OB-08a, OB-08b, OB-09a, OB-09b, RU-08a, SX-03, SX-05, SX-08a, SX-08b, SX-09. The runner answers ADL's interface questions by reading the page's accessibility tree, not our own state. Journey `Learning/PackageMenuJourneyTests`.
-- [ ] **11-P4-10 Jump and valid requests** (size M; needs 11-P4-9)
+- **11-P4-10 Jump and valid requests** (size M; needs 11-P4-9)
   - Build: the 4th Edition jump request; the table for `adl.nav.request_valid` with continue, previous, choice and jump targets.
   - Checks (10): CM-03a, CM-04b, CM-14, CM-15, CM-17a, CO-04c, MS-05a, OB-05c, SX-02, T-01b, and the reads in DMI. A 3rd Edition package gets a type error for jump. A12 is measured on T-01a.
-- [ ] **11-P4-11 Shared data stores** (size M; needs 11-P4-8, 11-P4-17)
+- **11-P4-11 Shared data stores** (size M; needs 11-P4-8, 11-P4-17)
   - Build: `PackageSharedDataRecord` with the same export, erasure and lock rules as the objectives; `adlcp:data` maps, `adl.data` in both tables, read and write access per map, scope, the size limit of each store.
   - Checks (2): DDMa, DDMb, and the shared data steps of DMI. With 11-P3-7, 11-P4-8 and 11-P4-10, API, DMB and DMI are now green, which completes 189.
-- [ ] **11-P4-12 Selection and randomization** (size M; needs 11-P4-6)
+- **11-P4-12 Selection and randomization** (size M; needs 11-P4-6)
   - Build: select children and randomize children, once or on each new attempt, with the order kept in the state.
   - Checks: no ADL package uses this, so 12 hand-written traces with page references. A fixed seed gives a fixed order; resume keeps the order; over 6,000 seeds each of 3 children comes first between 1,850 and 2,150 times.
-- [ ] **11-P4-13 Results in the course** (size M; needs 11-P4-5, 11-P3-8)
+- **11-P4-13 Results in the course** (size M; needs 11-P4-5, 11-P3-8)
   - Build: section 5.6: the mapper from the root activity, completion modes, attempts, grading method, certificate rule for browser-reported results, the changelog note about content that never reports.
   - Checks: a table of 20 root outcomes to course results. A completed enrollment never changes. A course completes once although each SCO commits.
-- [ ] **11-P4-14 Second opinion and older editions** (size M; needs 11-P4-9, 11-P4-10, 11-P4-12)
+- **11-P4-14 Second opinion and older editions** (size M; needs 11-P4-9, 11-P4-10, 11-P4-12)
   - Build: a generator of valid trees and request lists with a seed; the same input through our engine and scorm-again; a smaller failing case printed with its seed. Hand-written traces for each edition difference in the map.
   - Checks: A5. Each accepted difference names the page of the book. Reuse S2's seeded random and shrinking if project 09 or 07 has built them.
-- [ ] **11-P4-15 All packages in a browser** (size M; needs 11-P4-9, 11-P4-10, 11-P4-11, 11-P4-12, 11-P4-13)
+- **11-P4-15 All packages in a browser** (size M; needs 11-P4-9, 11-P4-10, 11-P4-11, 11-P4-12, 11-P4-13)
   - Build: the browser runner of 11-P0-12 for all 189 packages with the real import page and player, in shards; once with the opaque origin and once with a package content host.
   - Checks: A4 with an empty expected-failures file. The trace run and the browser run agree on every package. The last commit turns the `Sequencing` switch on by default, with the changelog and the author notice; a site that sets it off keeps today's player.
-- [ ] **11-P4-16 Staff view and reset** (size M; needs 11-P4-13, 11-P4-11)
+- **11-P4-16 Staff view and reset** (size M; needs 11-P4-13, 11-P4-11)
   - Build: on a learner's enrollment: activities, status, score, time, last visit in the viewer's time zone, and **Reset package** with a permission, a confirmation and an audit entry. A reset clears objectives and shared data only when no other package of the learner uses them, and says so. The author's page lists the activities and warns about rules that cannot be met.
   - Checks: journey `Learning/PackageRecordJourneyTests` with an instructor and with a person without the permission. After a reset the ADL package runs again from the start, as ADL's readme asks before a second run.
 
@@ -399,16 +399,16 @@ Entry: 11-P3-4 merged; browser checks also need 11-P3-8. Each item names the ADL
 
 Entry: 11-P0-7 merged; 11-P5-1 also needs the certification guide. Exit: A7.
 
-- [ ] **11-P5-1 Core launch and deep linking against the guide** (size M; needs 11-P0-7)
+- **11-P5-1 Core launch and deep linking against the guide** (size M; needs 11-P0-7)
   - Build: a table of every platform test in 1EdTech's conformance guide with our answer; fix the differences in claims, roles, error answers, deep linking items; answer the open rules of the learning plan (time stamps that are equal, audience of the client assertion, 201 or 200 for a line item, roles of observers, unsupported content items).
   - Checks: one integration test per table row. The two library tools stay green. The four privacy levels each launch.
-- [ ] **11-P5-2 Services against the guide** (size M; needs 11-P5-1)
+- **11-P5-2 Services against the guide** (size M; needs 11-P5-1)
   - Build: roster paging and per-link rosters, line item filters and paging links, score states, results, scopes and media types.
   - Checks: one test per row; a roster of 250 people read in pages by both libraries; a token without the scope is refused with the status the guide asks for.
-- [ ] **11-P5-3 A public test site and a rehearsal** (size S; needs 11-P5-2)
+- **11-P5-3 A public test site and a rehearsal** (size S; needs 11-P5-2)
   - Build: a guide for the person: a throwaway site with a real certificate, key rotation during a session, the tool registration for the 1EdTech suite, a course with staff and learners, evidence to keep.
   - Checks: a second person follows it with one library tool on a fresh host, without help.
-- [ ] **11-P5-4 1EdTech platform certification** (size S; a person; needs 11-P5-3)
+- **11-P5-4 1EdTech platform certification** (size S; a person; needs 11-P5-3)
   - Build: run the suite, file each failure as an item here, submit, record the certification number and its expiry date on the results page.
   - Checks: the product directory shows the listing. Until then the page says "implements".
 
@@ -416,16 +416,16 @@ Entry: 11-P0-7 merged; 11-P5-1 also needs the certification guide. Exit: A7.
 
 Entry: 11-P0-5 merged. Exit: A8.
 
-- [ ] **11-P6-1 Clean result from the public validator** (size M; needs 11-P0-5)
+- **11-P6-1 Clean result from the public validator** (size M; needs 11-P0-5)
   - Build: every failed probe; the status list at its address is answered with a proof by default (JWT as the media type the validator and the Bitstring Status List specification expect), and the unsigned form only on request; context, `typ`, `kid`, `sub` and identity type questions of the learning plan answered from the guide.
   - Checks: A8's validator half in CI. Credentials issued before the change still verify. A list with a changed bit fails.
-- [ ] **11-P6-2 What the issuer certification shows** (size S; needs 11-P6-1)
+- **11-P6-2 What the issuer certification shows** (size S; needs 11-P6-1)
   - Build: whatever the guide asks of the way a recipient fetches a credential from My credentials; a recorded walk through; award to an outside e-mail address by an award form, if the guide's test recipient needs one.
   - Checks: a person who has never seen the page downloads the credential and gets VALID from the public validator within five minutes.
-- [ ] **11-P6-3 Data Integrity proof** (size L; needs 11-P6-1; only if question 4 is answered yes)
+- **11-P6-3 Data Integrity proof** (size L; needs 11-P6-1; only if question 4 is answered yes)
   - Build: an Ed25519 algorithm in `SigningKeys`; `eddsa-rdfc-2022` over pinned contexts with no network lookups; both forms offered.
   - Checks: the test vectors of the W3C EdDSA cryptosuite; the validator's canonical form equals ours for 20 credentials with non-Latin text.
-- [ ] **11-P6-4 1EdTech issuer certification** (size S; a person; needs 11-P6-2)
+- **11-P6-4 1EdTech issuer certification** (size S; a person; needs 11-P6-2)
   - Build: submit for the issuer-only service conformance, record the number and expiry. The fuller issuer level also writes badges to another product's host API, which is out of scope (from a search summary of the guide; to confirm).
   - Checks: as 11-P5-4.
 
@@ -433,22 +433,22 @@ Entry: 11-P0-5 merged. Exit: A8.
 
 Entry: 11-P0-6 merged. Exit: A9.
 
-- [ ] **11-P7-1 Choose the certificate and write its table** (size S; needs 11-P0-6)
+- **11-P7-1 Choose the certificate and write its table** (size S; needs 11-P0-6)
   - Build: read 1EdTech's QTI 3.0 conformance document (a person supplies it if the host stays blocked), choose category and level, and write the table: every required feature, our state, the gap.
   - Checks: the maintainer confirms the choice. The items below are then cut or added to match; no interaction is built only because it exists.
-- [ ] **11-P7-2 Package forms** (size M; needs 11-P7-1)
+- **11-P7-2 Package forms** (size M; needs 11-P7-1)
   - Build: shared stimulus, items inside tests and sections (the items import; the test's structure becomes a report line unless the level asks for more), item metadata kept, 2.1, 2.2 and 3.0.
   - Checks: our own packages of each form: every item accounted for. Once 1EdTech's examples may be used, also their `sharedStimulus`, `simple`, `metaData`, `basicFeedbackTest` and `interactionMixSaxonyV3` packages.
-- [ ] **11-P7-3 Missing interactions and scoring of the level** (size M; needs 11-P7-1)
+- **11-P7-3 Missing interactions and scoring of the level** (size M; needs 11-P7-1)
   - Build: only what the table lists, as question types of Surveys with player, review, scoring and grading; response processing rules the level requires.
   - Checks: A9's three answers per item, computed by hand from the item's own rules by someone who did not write the parser. Split per interaction if the table has more than two.
-- [ ] **11-P7-4 Math, sound, video and vector images** (size M; needs 11-P7-1)
+- **11-P7-4 Math, sound, video and vector images** (size M; needs 11-P7-1)
   - Build: only what the table lists: MathML kept and shown, media with captions stored in the site's media library under the existing checks, SVG only if it can be made safe.
   - Checks: a hostile SVG and a hostile MathML item are refused or cleaned; an image keeps its text alternative.
-- [ ] **11-P7-5 Export items as QTI 3.0** (size M; needs 11-P7-2; only if the category is import and export)
+- **11-P7-5 Export items as QTI 3.0** (size M; needs 11-P7-2; only if the category is import and export)
   - Build: export of a question bank as an item-only package through the bank's export page.
   - Checks: export, import on a clean site, export again: the second file has the same items. The package validates against the published schemas.
-- [ ] **11-P7-6 1EdTech QTI certification** (size S; a person; needs 11-P7-3, 11-P7-4)
+- **11-P7-6 1EdTech QTI certification** (size S; a person; needs 11-P7-3, 11-P7-4)
   - Build: run the member test packages, submit, record.
   - Checks: as 11-P5-4.
 
@@ -456,31 +456,31 @@ Entry: 11-P0-6 merged. Exit: A9.
 
 Entry: 11-P0-11 merged. New screens of P3 and P4 are included when they exist. Exit: A10.
 
-- [ ] **11-P8-1 Learner pages** (size M; needs 11-P0-11)
+- **11-P8-1 Learner pages** (size M; needs 11-P0-11)
   - Build: fix the baseline findings on the catalog, course page, outline, lesson kinds, coursework, transcript, certificates and credentials, in light and dark mode.
   - Checks: both checkers clean at both widths, at 200% zoom and at 320 CSS pixels.
-- [ ] **11-P8-2 Question controls** (size M; needs 11-P0-11)
+- **11-P8-2 Question controls** (size M; needs 11-P0-11)
   - Build: every Surveys control used in a quiz: a name, a group name, an error tied to its field, a way without dragging for ranking, matching and gaps, and no meaning by color alone.
   - Checks: each of the controls answered, changed and reviewed with the keyboard only. A public survey uses the same controls, so its journey runs too.
-- [ ] **11-P8-3 Exam and package player** (size M; needs 11-P8-2)
+- **11-P8-3 Exam and package player** (size M; needs 11-P8-2)
   - Build: time warnings that are announced and never steal focus; extra time as a named person's setting; save messages; getting into and out of the package frame with the keyboard; a page title and a heading for each activity.
   - Checks: a timed exam with doubled time; a planted keyboard trap in a test package is detected and the page offers a way out outside the frame.
-- [ ] **11-P8-4 Authoring and grading pages** (size M; needs 11-P0-11)
+- **11-P8-4 Authoring and grading pages** (size M; needs 11-P0-11)
   - Build: outline editor, question editor, survey designer, gradebook and grading; prompts for text alternatives and captions where authors add media.
   - Checks: an author builds a course with a quiz by keyboard only. The report covers authoring against ATAG 2.0 as "evaluated" or "not evaluated", part by part.
-- [ ] **11-P8-5 People who use assistive technology** (size M; a person; needs 11-P8-1, 11-P8-2, 11-P8-3)
+- **11-P8-5 People who use assistive technology** (size M; a person; needs 11-P8-1, 11-P8-2, 11-P8-3)
   - Build: a script of six tasks (find a course, enroll, read a lesson, take a quiz, play a package with several activities, get a certificate) with NVDA and Firefox or Chrome, and VoiceOver on a phone. At least one daily screen reader user, not on the project. Fix what blocks a task here; file the rest as items.
   - Checks: each task: done alone, done with help, or not done, with the reason. A blocked task is run again after its fix, by the same person.
-- [ ] **11-P8-6 Accessibility report** (size S; needs 11-P8-4, 11-P8-5)
+- **11-P8-6 Accessibility report** (size S; needs 11-P8-4, 11-P8-5)
   - Build: a report on the VPAT 2.5Rev template, WCAG 2.2 A and AA, with the EN 301 549 tables; date, version tested, methods, known defects with item numbers; the mark ITI requires; a page in the docs.
   - Checks: a reviewer picks ten criteria at random and repeats the evidence. "Partially supports" is used wherever one learner page fails.
 
 ### P9. Claims and upkeep
 
-- [ ] **11-P9-1 Rules for claims** (size S; needs 11-P0-9)
+- **11-P9-1 Rules for claims** (size S; needs 11-P0-9)
   - Build: the three words of section 1 in the documentation guide; `tests/js/lint/learning-conformance-claims.test.js` that scans docs, manifests and views for "certified", "conformant", "compliant" and the owners' logos near these standards, with an allow-list that names a result or a certificate number and an expiry date.
   - Checks: a planted sentence fails; an expired entry fails; the product's own certificates and certifications for learners do not.
-- [ ] **11-P9-2 Yearly and suite updates** (size S; needs 11-P1-6, 11-P2-6, 11-P4-15, 11-P6-1)
+- **11-P9-2 Yearly and suite updates** (size S; needs 11-P1-6, 11-P2-6, 11-P4-15, 11-P6-1)
   - Build: a calendar in the results page: certificate expiry, report age, suite pins; an update pull request template: new pin, new score, new exceptions; the decision whether the lane joins the Merge gate.
   - Checks: moving one pin by hand follows the template and shows old and new scores side by side. The accessibility report is marked out of date after a release that changes learner pages.
 

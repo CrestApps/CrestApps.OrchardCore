@@ -2,7 +2,7 @@
 
 Status: plans only (2026-12-28), reviewed once against the code (section 10). Nothing described under "Work" in these files is merged. The plans were checked against `main` at 159a3d2b and the open pull requests #1319 (5e474404), #1558 (22254a30), #1706 (92ba0cf9) and #1711 (13825ea7) at those commits.
 
-The maintainer approved eleven projects and asked for a plan for each. This page is the index: the order, what depends on what, the work that several projects share, a checklist to track progress, and the decisions only the maintainer can make. Project 03 (releasing the unreleased modules to NuGet) is on hold, has no plan, and no plan here contains a release step.
+The maintainer approved eleven projects and asked for a plan for each. This page is the index: the order, what depends on what, the work that several projects share, where progress is tracked, and the decisions only the maintainer can make. Project 03 (releasing the unreleased modules to NuGet) is on hold, has no plan, and no plan here contains a release step.
 
 ## Contents
 
@@ -20,25 +20,25 @@ The maintainer approved eleven projects and asked for a plan for each. This page
 
 | # | Plan | What it delivers | Items (S / M / L) | Useful first stop |
 | --- | --- | --- | --- | --- |
-| 01 | [Payroll tax for every state](01-payroll-tax-all-states.md) | Federal, state and local taxes on wages, unemployment, disability and leave, returns and files, Canada in depth, and a yearly routine; each figure compared with the official table | 77 (10 / 35 / 32) | Phase 0: a pay date in 2027 is right or is stopped, and the 2026 year-end forms are right |
-| 02 | [Proof for every unreleased change](02-prove-every-unreleased-change.md) | A verdict on `main` since v2.1.5, #1319, #1706 and #1558: what differs, what is proven, and whether real sites upgrade, on three databases | 85 (20 / 47 / 18) | Phase 0: first verdicts on #1319 and #1558, and a suite that is green on any date |
+| 01 | [Payroll tax for every state](01-payroll-tax-all-states.md) | Federal, state and local taxes on wages, unemployment, disability and leave, returns and files, Canada in depth, and a yearly routine; each figure compared with the official table | 78 (10 / 36 / 32) | Phase 0: a pay date in 2027 is right or is stopped, and the 2026 year-end forms are right |
+| 02 | [Proof for every unreleased change](02-prove-every-unreleased-change.md) | A verdict on `main` since v2.1.5, #1319, #1706 and #1558: what differs, what is proven, and whether real sites upgrade, on three databases | 86 (20 / 48 / 18) | Phase 0: first verdicts on #1319 and #1558, and a suite that is green on any date |
 | 04 | [An AI that does office work](04-ai-does-office-work.md) | A scored test of whole office jobs, five runs each, through the in-app assistant and MCP, then the fixes that raise the score | 48 (10 / 31 / 7) | Phase 0: the reference company and an honest first score |
 | 05 | [Training business and Moodle mover](05-training-business-and-moodle-mover.md) | A branded training site that a visitor can buy and run, and a mover for a whole Moodle site with an account of everything not carried | 82 (15 / 54 / 13) | M1: a training business on its own server. Then M2: Moodle courses with their people and results |
 | 06 | [Billing audit](06-billing-audit.md) | Compares what an IT services firm delivered, agreed and invoiced; each difference has evidence and a prepared correction. Starts after #1558 is merged | 59 (9 / 42 / 8) | Phases 1 to 3: a firm uploads its exports and gets findings, whatever tools it uses |
-| 07 | [Call simulation and one calling-rules check](07-call-simulation-and-calling-rules.md) | One check, with stored evidence, for every outbound call and text; a simulator with a fake carrier, agents and customers whose failures can be replayed | 66 (9 / 49 / 8) | The check in front of every path (07, section 10 lists the items) |
+| 07 | [Call simulation and one calling-rules check](07-call-simulation-and-calling-rules.md) | One check, with stored evidence, for every outbound call and text; a simulator with a fake carrier, agents and customers whose failures can be replayed | 69 (10 / 51 / 8) | The check in front of every path (07, section 10 lists the items) |
 | 08 | [Self-hosted speech](08-self-hosted-speech.md) | Open speech models on the operator's servers behind today's call runner, built only where measured numbers beat the hosted services | 38 (7 / 29 / 2) | Gate 0: what a call really costs. Failover (08-P3-1, 08-P3-2) also helps hosted speech |
 | 09 | [Payment and permission attack tests](09-payment-and-permission-attack-tests.md) | Failures at every step of every payment, several servers, a separate judge of the money, and every kind of caller at every door | 63 (12 / 39 / 12) | Step 1 of its section 6 (5 items), then step 2: one-time checkout, end to end |
 | 10 | [General ledger](10-general-ledger.md) | Double-entry books fed by the site's own invoices, payments, payroll and stock; statements, bank reconciliation and period close | 72 (7 / 48 / 17) | Phases 0 to 2: books by hand, statements, and invoices that post themselves |
 | 11 | [Learning: the official tests](11-learning-official-conformance.md) | Scores from the official suites for xAPI, cmi5, SCORM, LTI, Open Badges and QTI, SCORM 2004 sequencing, and an honest accessibility report | 72 (18 / 46 / 8) | Phase 0: a published score for today's build |
 | 12 | [Contact center scheduling](12-contact-center-scheduling.md) | Forecasts that are measured, staffing for agents with several skills by simulation, and schedules with the fewest paid hours for the same service | 65 (4 / 47 / 14) | 12-P0-2 to 12-P0-5: corrections that help every site that schedules from a forecast |
 
-One item is one session and one reviewable pull request: S is up to about 500 changed lines, M about 1,500, L about 3,000, tests included. **727 items in all is a large programme, far more than one maintainer can review quickly**, and several items will likely split when built (the review expects about twice the listed pull requests for project 01), so the first stops matter more than the totals. Each is worth having if the project ends there.
+One item is one session and one reviewable pull request: S is up to about 500 changed lines, M about 1,500, L about 3,000, tests included. **732 items in all is a large programme, far more than one maintainer can review quickly**, and several items will likely split when built (the review expects about twice the listed pull requests for project 01), so the first stops matter more than the totals. Each is worth having if the project ends there.
 
 ## 2. Recommended order
 
 **Now, in small pull requests that need nothing else**
 
-1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). The 2027 federal figures (01-P0-2) are written and tested and merge first, then 01-P0-1, which stops a run that has no current rule. The Canadian figures wait for official documents that could not be opened from the build environment.
+1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). The 2027 federal figures (01-P0-2) are in #1731 and merge first, then 01-P0-1, which stops a run that has no current rule. The Canadian figures wait for official documents that could not be opened from the build environment.
 2. **02-P0-1: an integration test on `main` that fails on some calendar days**, next on 31 December, and stops the merge queue with it, as it did on 2026-12-28. Its failure also skips the test suites that run after it. #1706 and #1558 each contain a different fix.
 3. **12-P0-2 to 12-P0-5: forecast demand and the auto-scheduler use different interval lengths**, so part of the demand is lost on the way. This was run too (12, section 2). The correction makes some sites plan more hours, not fewer.
 4. **05-P0-6: Moodle completion rules** are read from a path that real backups do not use, so their completion rules are lost.
@@ -100,141 +100,21 @@ New building blocks these plans propose: Site Limits, Site Backups and a Moodle 
 
 ## 5. Status
 
-Tick a phase here when its exit check passes; the items are ticked in the project's file by the pull request that delivers them.
+These files say what to build; GitHub issues say how far it is. [#1732](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1732) is the overview, with one issue under it per project. Each project issue lists its items with a checkbox, by phase. The files hold no checkboxes, so progress is kept in one place.
 
-### 01 [Payroll tax for every state](01-payroll-tax-all-states.md)
-
-- [ ] **P0** Before the first 2027 pay date, and the 2026 year end (14 items)
-- [ ] **P1** Sources, proof and status (6 items)
-- [ ] **P2** Engine extensions (10 items)
-- [ ] **P3** State income tax, in families (14 items)
-- [ ] **P4** Unemployment, disability, leave (5 items)
-- [ ] **P5** Local income taxes (6 items)
-- [ ] **P6** Deposits, returns and files (United States) (12 items)
-- [ ] **P7** Canada in depth (6 items)
-- [ ] **P8** Keeping it current (4 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 02 [Proof for every unreleased change](02-prove-every-unreleased-change.md)
-
-- [ ] **P0** First verdicts and true ground (12 items)
-- [ ] **P1** Three databases (S1) (8 items)
-- [ ] **P2** Sealed checks (S4) (8 items)
-- [ ] **P3** Upgrade rehearsal (S1) (9 items)
-- [ ] **P4** Comparison (11 items)
-- [ ] **P5** `main` since v2.1.5 (18 items)
-- [ ] **P6** Pull request #1319 (8 items)
-- [ ] **P7** The other two, and all together (3 items)
-- [ ] **P8** Pull request #1558 (5 items)
-- [ ] **P9** Keep it (3 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 04 [An AI that does office work](04-ai-does-office-work.md)
-
-- [ ] **P0** Company, harness and baseline (14 items)
-- [ ] **P1** The full set, both lanes and CI (9 items)
-- [ ] **P2** Missing tools (8 items)
-- [ ] **P3** Right five times out of five (8 items)
-- [ ] **P4** External clients that finish the job (4 items)
-- [ ] **P5** Publish, shadow and pilot (5 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 05 [Training business and Moodle mover](05-training-business-and-moodle-mover.md)
-
-- [ ] **P0** Baseline, decisions and proofs (6 items)
-- [ ] **P1** Hosting building blocks (9 items)
-- [ ] **P2** Running the business (10 items)
-- [ ] **P3** Operating many sites (11 items)
-- [ ] **P4** The training solution (12 items)
-- [ ] **P5** Mover foundations (12 items)
-- [ ] **P6** Carrying each kind of record (13 items)
-- [ ] **P7** Proof and cut-over (6 items)
-- [ ] **P8** Acceptance (3 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 06 [Billing audit](06-billing-audit.md)
-
-- [ ] **P0** Re-check after the merge, decide, and set the sealed work going (5 items)
-- [ ] **P1** The engine, pure and neutral (10 items)
-- [ ] **P2** Module, evidence store, files and mappings (7 items)
-- [ ] **P3** Findings and a firm that keeps its tools (7 items)
-- [ ] **P4** The records CrestApps already has (8 items)
-- [ ] **P5** Corrections (8 items)
-- [ ] **P6** Connections instead of files (5 items)
-- [ ] **P7** Switching with invoices that match (5 items)
-- [ ] **P8** Proof at size, and one real firm (4 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 07 [Call simulation and one calling-rules check](07-call-simulation-and-calling-rules.md)
-
-- [ ] **P0** Map, contracts and rule data (5 items)
-- [ ] **P1** The gate (21 items)
-- [ ] **P2** Every path through the gate (14 items)
-- [ ] **P3** The simulator core (11 items)
-- [ ] **P4** Real adapters, two nodes, whole site (7 items)
-- [ ] **P5** Reality (5 items)
-- [ ] **P6** Pacing under the cap (3 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 08 [Self-hosted speech](08-self-hosted-speech.md)
-
-- [ ] **P0** Baseline: what a minute costs, how long callers wait, how good it is (10 items)
-- [ ] **P1** Compare open options (6 items)
-- [ ] **P2** Gateway and provider (9 items)
-- [ ] **P3** Routing, limits and failover (5 items)
-- [ ] **P4** Small models tuned for phone audio (4 items)
-- [ ] **P5** Shadow, canary and rollout (4 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 09 [Payment and permission attack tests](09-payment-and-permission-attack-tests.md)
-
-- [ ] **P0** Rules, proof of approach, money rules (3 items)
-- [ ] **P1** Simulation kit (S2 core) (4 items)
-- [ ] **P2** Test cluster (8 items)
-- [ ] **P3** Fakes of the outside world (7 items)
-- [ ] **P4** Money oracle (4 items)
-- [ ] **P5** Money scenarios (14 items)
-- [ ] **P6** Access matrix (18 items)
-- [ ] **P7** Runs, score and upkeep (5 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 10 [General ledger](10-general-ledger.md)
-
-- [ ] **P0** Policy and the event contract (7 items)
-- [ ] **P1** Manual books and statements (11 items)
-- [ ] **P2** Posting from invoicing and payments (10 items)
-- [ ] **P3** Orders, stored value, processors and sales tax (9 items)
-- [ ] **P4** Payroll, banking, expenses and other sources (6 items)
-- [ ] **P5** Supplier bills and stock cost (7 items)
-- [ ] **P6** Bank lines and reconciliation (8 items)
-- [ ] **P7** Close (8 items)
-- [ ] **P8** Scale and proof (6 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 11 [Learning: the official tests](11-learning-official-conformance.md)
-
-- [ ] **P0** Baseline before any change (12 items)
-- [ ] **P1** XAPI: clean on 1.0.3 and 2.0 (6 items)
-- [ ] **P2** Cmi5: clean LMS test (7 items)
-- [ ] **P3** SCORM: the ground for sequencing (8 items)
-- [ ] **P4** SCORM: the sequencing behaviours (17 items)
-- [ ] **P5** LTI Advantage platform (4 items)
-- [ ] **P6** Open Badges 3.0 issuer (4 items)
-- [ ] **P7** QTI import (6 items)
-- [ ] **P8** Accessibility (6 items)
-- [ ] **P9** Claims and upkeep (2 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
-
-### 12 [Contact center scheduling](12-contact-center-scheduling.md)
-
-- [ ] **P0** Corrected baseline, judge and data (13 items)
-- [ ] **P1** Forecasting (12 items)
-- [ ] **P2** Staffing several skills together (12 items)
-- [ ] **P3** Shift optimization (14 items)
-- [ ] **P4** The planner's work (6 items)
-- [ ] **P5** During the day (4 items)
-- [ ] **P6** Prove it in real use (4 items)
-- [ ] Accepted: every criterion of section 4 is met or its exception is agreed
+| # | Project | Issue | Phases | Items |
+| --- | --- | --- | --- | --- |
+| 01 | [Payroll tax for every state](01-payroll-tax-all-states.md) | [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733) | 9 | 78 |
+| 02 | [Proof for every unreleased change](02-prove-every-unreleased-change.md) | [#1734](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1734) | 10 | 86 |
+| 04 | [An AI that does office work](04-ai-does-office-work.md) | [#1735](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1735) | 6 | 48 |
+| 05 | [Training business and Moodle mover](05-training-business-and-moodle-mover.md) | [#1736](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1736) | 9 | 82 |
+| 06 | [Billing audit](06-billing-audit.md) | [#1737](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1737) | 9 | 59 |
+| 07 | [Call simulation and one calling-rules check](07-call-simulation-and-calling-rules.md) | [#1738](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1738) | 7 | 69 |
+| 08 | [Self-hosted speech](08-self-hosted-speech.md) | [#1739](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1739) | 6 | 38 |
+| 09 | [Payment and permission attack tests](09-payment-and-permission-attack-tests.md) | [#1740](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1740) | 8 | 63 |
+| 10 | [General ledger](10-general-ledger.md) | [#1741](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1741) | 9 | 72 |
+| 11 | [Learning: the official tests](11-learning-official-conformance.md) | [#1742](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1742) | 10 | 72 |
+| 12 | [Contact center scheduling](12-contact-center-scheduling.md) | [#1743](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1743) | 7 | 65 |
 
 ## 6. Decisions for the maintainer
 
@@ -259,9 +139,9 @@ Ordered by when they block work. Every plan has the full list in its section 11,
 | 15 | 08: is a 30% saving at the real call volume enough, and do open models hosted by a third party count? | Yes to both; report the result against 80% | Gates 0 and 1 |
 | 16 | 11: 1EdTech membership, and for which certificates? | Decide when the public checks are green; LTI first | Certificates only |
 | 17 | 12: is the corrected system the right comparison for 5% fewer paid hours? | Yes, with today's system shown beside it, because the corrections alone change the hours. For agents with several skills, run both comparison set-ups and take the better (12, question 12) | Every claim of project 12 |
-| 18 | 01: ship the states that today's method already fits (Michigan, Virginia, Massachusetts) before the rest of the groundwork? | Yes, right after 01-P1-2 and 01-P2-1; in the plan's order the first state tax is a long way off | When employers see any state tax |
-| 19 | 02: start with the cheap set in section 2 and defer sealed planted defects, screenshot comparison and the changelog ledger? | Yes | How soon the open pull requests can merge |
-| 20 | 07: turn on opt-out and do-not-call enforcement before consent records (split 07-P1-6)? And how are existing consents imported, since automated telemarketing is refused without them? | Split it; plan the import before 07-P2-13 | The first enforcement; live campaigns |
+| 18 | 01: ship the states that today's method already fits (Michigan, Virginia, Massachusetts) before the rest of the groundwork? | Yes, right after 01-P1-2 and 01-P2-1. The plan is now written this way (01-P3-1, 01-P3-15); say so if you prefer another order | When employers see any state tax |
+| 19 | 02: start with the cheap set and defer sealed planted defects, screenshot comparison and the changelog ledger? | Yes. The plan now starts with it (02, section 6, "First pass") | How soon the open pull requests can merge |
+| 20 | 07: turn on opt-out and do-not-call enforcement before consent records exist, and give sites an import of the consents they already have before those are required? | Yes to both. The plan is now written this way (07-P1-6, 07-P1-22, 07-P1-23) | The first enforcement; live campaigns |
 | 21 | 04: may an AI tool lock timesheets? Today locking a pay period stays on admin pages | Decide before 04 phase 2 | One item of 04 |
 | 22 | 06: a guided upload with its own column profiles, or destination steps for Orchard's data pipelines (06, question 12)? | Pipelines, unless billing staff must upload without an administrator's setup | 06 phase 2 |
 
@@ -280,7 +160,7 @@ Ordered by when they block work. Every plan has the full list in its section 11,
 
 ## 8. How to work with these plans
 
-- **One item, one pull request.** The pull request names the item (`01-P0-1`), meets its checks, and ticks its box in the plan. If building shows that the plan is wrong, correct the plan in the same pull request and say why.
+- **One item, one pull request.** The pull request names the item (`01-P0-1`), and its issue, and meets its checks. The box in the issue is ticked when it is merged. If building shows that the plan is wrong, correct the plan in the same pull request and say why.
 - **Check before you start.** The plans describe `main` on one day. Open the files an item names first; if the code has moved, update section 2 of the plan.
 - **Repository rules apply to every item** and are not repeated: [`AGENTS.md`](../../../AGENTS.md), [`CLAUDE.md`](../../../CLAUDE.md) and [`building-blocks.md`](../building-blocks.md), including browser journeys, UX checklists, recipes and documentation.
 - **Builders do not see sealed checks**, and whoever writes them does not build that project. A score is reported, never the cases (S4).

@@ -1,6 +1,6 @@
 # 05. Training business and Moodle mover
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and pull requests #1319 (5e474404), #1558 (22254a30) and #1706 (at 92ba0cf9) on that date.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b, and pull requests #1319 (5e474404), #1558 (22254a30) and #1706 (at 92ba0cf9) on that date. Progress is tracked in [#1736](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1736).
 
 This plan delivers two things. The first is a training business in a box: a visitor picks a plan on a public page, pays, and gets a branded site of their own where they import a course package, sell it, are paid into their own payment account, and issue certificates, while the operator runs every site from one console. The second is a Moodle mover that carries a whole Moodle site (people, roles, cohorts, courses, enrolments, completion, grades, attempts, certificates, files, learning plans) and lists, record by record, everything it could not carry. The maintainer's decision: extend the learning system into a training business that can be charged for, with a Moodle mover, built on the existing LMS and Surveys modules.
 
@@ -343,22 +343,22 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** know what is true before building on it. **Entry:** none. 05-P0-2 and 05-P0-3 matter to hosting only, 05-P0-4 and 05-P0-5 to the mover only. **Exit:** each spike has a written answer in this file (a "Findings" line under the item), numbers in section 4 are fixed, and Q1 and Q4 are decided.
 
-- [ ] **05-P0-1 Baseline of today's path** (size S; needs nothing)
+- **05-P0-1 Baseline of today's path** (size S; needs nothing)
   - Build: a scripted walk of buying a site and importing one course backup on current `main` with the Test payments provider, using `OrchardTestHost`; a table of each manual step between "paid" and "first course sold" and between "Moodle backup" and "learner sees their history".
   - Checks: the script runs twice with the same result; the table names every step a person had to do; the proposed numbers of section 4 are confirmed or changed with a reason.
-- [ ] **05-P0-2 Spike: sell from a parent tenant** (size S; needs PR #1319 merged)
+- **05-P0-2 Spike: sell from a parent tenant** (size S; needs PR #1319 merged)
   - Build: a throwaway branch where a parent tenant takes a plan purchase and creates the child through `ChildTenantAutomationService`, with `DefaultTenantOnly` lifted.
   - Checks: answers written for: does a checkout with each payment provider finish in a parent; do the provisioning job's payment rules of PR #1319 work outside Default; how a parent confirms a plan's feature profile (PR #1319 refuses a sale without one it can confirm, and a parent can't enable Orchard Core's Feature Profiles); which of its address rules move into TenantHierarchy; can an existing ordinary tenant be adopted as a child.
-- [ ] **05-P0-3 Spike: weight of a site** (size S; needs nothing)
+- **05-P0-3 Spike: weight of a site** (size S; needs nothing)
   - Build: a script that creates 25, 50, 100 and 200 sites, each set up with a setup recipe and then **Learning setup** (which is not a setup recipe), and measures memory per loaded site, start time cold and warm, database connections, and the same with `ShellWarmup` on, on SQLite and PostgreSQL.
   - Checks: a table with the server's CPU and memory; a decision for 5.9 (scheduler or staggered warm-up); repeated after PR #1706 merges, because it changes how background work runs.
-- [ ] **05-P0-4 Moodle test lab** (size M; needs a machine that can pull container images, see section 9)
+- **05-P0-4 Moodle test lab** (size M; needs a machine that can pull container images, see section 9)
   - Build: `tests/moodle-lab/` with a compose file per version (4.1, 4.5, 5.3; MariaDB and PostgreSQL), a seeding script that uses Moodle's own test generator and scripted learners to create people, cohorts, enrolments, attempts, grades, submissions, completions, certificates (the custom certificate plug-in), badges and learning plans from a fixed seed, and a file of expected answers.
   - Checks: two runs with one seed give the same expected-answers file; it covers every row of the table in 5.11; at least one course has a quiz whose question was edited after attempts, one a person with two enrolment methods, one an overridden grade, one a suspended enrolment, one duplicate e-mail.
-- [ ] **05-P0-5 Today's importer against real backups** (size S; needs 05-P0-4)
+- **05-P0-5 Today's importer against real backups** (size S; needs 05-P0-4)
   - Build: import the lab's course backups with today's feature; list what breaks per version.
   - Checks: a table of version by activity type with result; each defect becomes a failing test in 05-P5-1.
-- [ ] **05-P0-6 Read course completion where Moodle writes it** (size S; needs nothing)
+- **05-P0-6 Read course completion where Moodle writes it** (size S; needs nothing)
   - Build: `MoodleBackupReader` reads `completion.xml` at the root of the backup, and the old place only when the root has none; `MoodleBackupBuilder` writes it at the root; the completion file is named in the report when it is missing from a course that has completion turned on; the documentation page lists the right path.
   - Checks: a test with the root path fails before the change and passes after; a course with an activity criterion, a grade criterion and a role criterion imports all three; a course without the file and with completion on is reported instead of silently set to never complete (Moodle also leaves the file out when an activity was left out of the backup); confirmed on the first backup of 05-P0-4.
 
@@ -366,31 +366,31 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** a parent tenant can sell, name, limit and measure sites. **Entry:** PR #1319 merged; 05-P0-2 answered. **Exit:** in the integration host, a plan bought in a parent gives a running child with limits, two hosts and an invited owner, with no training feature enabled.
 
-- [ ] **05-P1-1 A contract for creating and changing children** (size M; needs 05-P0-2)
+- **05-P1-1 A contract for creating and changing children** (size M; needs 05-P0-2)
   - Build: `IChildTenantProvisioner` (`EnsureCreatedAsync`, `EnsureSuspendedAsync`, `EnsureResumedAsync`, `EnsureRemovedAsync`, `FindByOwnerAsync`) and `IChildTenantObserver` (created, failed, suspended, resumed, removed) in `TenantHierarchy.Abstractions`; implemented by the existing automation service; workflow tasks call the same contract.
   - Checks: the existing workflow and lifecycle integration tests pass unchanged; a repeated create with the same key gives one child under two parallel calls; an architecture test fails when a hosting project references a Learning project.
-- [ ] **05-P1-2 Plan settings per child** (size M; needs 05-P1-1)
+- **05-P1-2 Plan settings per child** (size M; needs 05-P1-1)
   - Build: `ChildTenantPlan` in the child's shell settings written only by the broker; Orchard Core's feature profile set per child from the names the parent policy allows (5.3), with the parent's blocked features still on top; the plan shown on the child's edit page and read-only inside the child; recipe and deployment support as for owners.
   - Checks: two children of one parent with different profiles can enable different features; a profile name that does not exist or that the policy does not allow is refused, never written; a child administrator's attempts through settings, recipe and API leave the plan unchanged; the removed feature of a downgrade is listed, not silently switched off.
-- [ ] **05-P1-3 The first local administrator** (size M; needs 05-P1-1)
+- **05-P1-3 The first local administrator** (size M; needs 05-P1-1)
   - Build: a broker call that creates the owner as a local user in the child without a password; a single-use invitation (7 days) through `ITemplatedEmailSender`; resend and change of e-mail from the parent before acceptance; audit entries.
   - Checks: the link works once, expires, is void after a resend, and never appears in the parent's log or output; the owner is an administrator of that child only. Journey: `OwnerInvitationJourneyTests`.
-- [ ] **05-P1-4 Sites are sold through the broker** (size L; needs 05-P1-2, 05-P1-3)
+- **05-P1-4 Sites are sold through the broker** (size L; needs 05-P1-2, 05-P1-3)
   - Build: **Subscriptions - Sites** runs in a parent tenant, which needs `DefaultTenantOnly` and its dependency on Orchard Core's Default-only `OrchardCore.Tenants` feature removed; the job uses `IChildTenantProvisioner`; the checkout step loses the password fields and shows the final address; the entitlement applier suspends and resumes through the contract with an automation actor, so a person's suspension is respected; the address rules of PR #1319 that belong to any tenant move into TenantHierarchy. Sites already sold from Default keep running and being suspended by their agreement; new sales from Default follow Q1.
   - Checks: the subscription and hierarchy suites pass; purchase to ready child in one integration test; ten parallel purchases of one name give one site and nine clear refusals; each point where the process can stop (after payment, after settings, during setup, before the invitation) recovers to exactly one site. Journey: `BuyASiteJourneyTests`.
-- [ ] **05-P1-5 Hosts, custom domains and certificates** (size L; needs 05-P1-4)
+- **05-P1-5 Hosts, custom domains and certificates** (size L; needs 05-P1-4)
   - Build: `ChildTenantHost` records in the parent registry; verified hosts written by the broker to the child's Orchard Core `RequestUrlHost` (a comma list, today one host), so Orchard Core does the routing; `IChildTenantHostService` (add, verify, make primary, remove), DNS lookup behind `IDnsTxtLookup`, weekly check, page **Domains** in the child for its owner (through the broker) and in the parent; host rules reuse the Public Suffix List code PR #1319 adds (`PublicSuffixRules`), moved with the other address rules in 05-P1-4; redirects from other hosts to the primary one; the `ask` endpoint on a loopback-only port of the host; `deploy/reference/Caddyfile` with wildcard and on-demand sections and settings documentation for other proxies.
   - Checks: unit tests for states with a fake lookup, including a record that disappears and returns; a host in use, reserved, an IP address or a public suffix is refused; a child cannot name another child's host; international names are compared in their encoded form; the endpoint answers verified, unverified, removed, unknown and malformed hosts correctly and is not reachable through any tenant host; an end-to-end run against a local ACME test server (Pebble) gets a certificate for a verified host and none for another. Journey: `CustomDomainJourneyTests`.
-- [ ] **05-P1-6 A package content host for every site** (size S; needs 05-P1-5)
+- **05-P1-6 A package content host for every site** (size S; needs 05-P1-5)
   - Build: the open purpose `PackageContent` created with the site from a second pattern in the parent policy; Learning Packages takes the host from a small provider interface in its own Abstractions when its setting is empty; the bridge lives in `Learning.Packages` behind `[RequireFeatures]`.
   - Checks: a synthetic multi-frame package runs in a new child with no setting entered; every other route on that host still answers 404 (existing tests run with the provided host).
-- [ ] **05-P1-7 Site Limits block** (size M; needs 05-P1-2)
+- **05-P1-7 Site Limits block** (size M; needs 05-P1-2)
   - Build: the three projects of 5.2; `ISiteLimitService.CheckAsync(kind, amount)`, warnings at 80% and 95%, dated exceptions, a **Plan and usage** page in the site; recipe and deployment steps; telemetry; docs and catalog row.
   - Checks: unlimited when no plan is set, so self-hosted sites see no change; concurrent checks at the last free unit admit one; an exception ends at its date in the site's time zone. Journey: `PlanAndUsageJourneyTests`.
-- [ ] **05-P1-8 Meters for storage, staff and e-mail** (size M; needs 05-P1-7)
+- **05-P1-8 Meters for storage, staff and e-mail** (size M; needs 05-P1-7)
   - Build: a storage meter over the tenant file stores with a nightly recount that corrects the running number; a staff meter from users and roles; an e-mail meter that counts in `IEmailServiceEvents.SentAsync`, refuses at the hard cap in `ValidatingAsync`, and gives Outreach a sending limit to ask before a bulk send.
   - Checks: running number equals recount after uploads, replacements, deletions and a failed upload; a held bulk mail goes out when the month turns; a password mail is sent at the bulk limit.
-- [ ] **05-P1-9 Work that is due in quiet sites** (size M; needs 05-P0-3)
+- **05-P1-9 Work that is due in quiet sites** (size M; needs 05-P0-3)
   - Build: `SiteActivationScheduler` as decided in 05-P0-3: next-due time per site, limited parallel starts, release of idle sites, exclusion of gated and suspended sites, metrics.
   - Checks: after a restart with no visitors, 50 sites each with a reminder due in the next hour send it within 10 minutes; at most N start together; an idle site is released and still wakes; works with two nodes and one shared lock.
 
@@ -398,34 +398,34 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** money, access and people in step, with one console. **Entry:** 05-P1-4. **Exit:** A4 passes with the test payment provider and a virtual clock (S2).
 
-- [ ] **05-P2-1 Plans grant more than roles** (size M; needs nothing)
+- **05-P2-1 Plans grant more than roles** (size M; needs nothing)
   - Build: `ISubscriptionEntitlementSource` (reads the purchased plan version and adds entitlements) used by the activation handler; the role part and the tenant entitlement move onto it; appliers that fail are retried from a leased work queue.
   - Checks: existing role tests pass; a planted applier failure is retried until it succeeds and applied once; a plan edited after purchase does not change what an agreement has.
-- [ ] **05-P2-2 Change of plan** (size L; needs 05-P2-1)
+- **05-P2-2 Change of plan** (size L; needs 05-P2-1)
   - Build: `ISubscriptionPlanChangeService` with `PreviewAsync` (new amount, credit, charge today, what is lost) and `ChangeAsync`; upgrade now with proration, downgrade at period end; the gateway is changed first through `UpdateRecurringAsync` and the agreement after its answer; pending change shown and cancellable; limits updated through `IChildTenantProvisioner`; pages for the customer and staff; workflow event.
   - Checks: preview equals what the Stripe test mode invoice says to the cent for monthly to monthly, monthly to yearly, during a trial, in the last hour of a period and with a coupon; a crash between gateway and agreement is healed by the webhook; two clicks give one change; a downgrade below present use shows what will stop growing. Journey: `ChangePlanJourneyTests`.
-- [ ] **05-P2-3 Notices for late payment and trials** (size M; needs nothing)
+- **05-P2-3 Notices for late payment and trials** (size M; needs nothing)
   - Build: the three Follow-ups kinds of 5.5 in Subscriptions behind `[RequireFeatures]` of Follow-ups; their e-mail kinds with editable templates; the grace days on **Settings** → **Subscriptions** (the reminder days are Follow-ups' own setting); defaults of 7 days and 1 day before a trial ends; a link to update the card that signs nobody in by itself; the follow-ups shown on the agreement's page.
   - Checks: with a virtual clock, a failed renewal gives each stage in order, inside the send window and in the owner's language; paying at any stage cancels the rest; a second failure in the same window does not restart it; a process stopped between sending and recording repeats at most that one step; turning Follow-ups off leaves the lifecycle unchanged.
-- [ ] **05-P2-4 A suspended site that explains itself** (size M; needs 05-P1-4)
+- **05-P2-4 A suspended site that explains itself** (size M; needs 05-P1-4)
   - Build: host pages for "suspended", "being created" and "in maintenance", with neutral text for visitors, a pay link for the owner after they sign in at the seller tenant, correct status codes (503 or 404), `noindex`; light and dark.
   - Checks: no page names the reason to a visitor; an owner goes from the page to paid and back to a running site in one journey; an unknown host still gets the unavailable page the host answers with today. Journey: `SuspendedSiteJourneyTests`.
-- [ ] **05-P2-5 Reconciler** (size S; needs 05-P2-2)
+- **05-P2-5 Reconciler** (size S; needs 05-P2-2)
   - Build: a daily job and **Check now** comparing agreement, gateway subscription and site state; certain repairs applied and audited; others listed.
   - Checks: a table of all state combinations with the expected action; run twice, the second finds nothing.
-- [ ] **05-P2-6 Usage history and the console list** (size L; needs 05-P1-8)
+- **05-P2-6 Usage history and the console list** (size L; needs 05-P1-8)
   - Build: a nightly usage snapshot per child kept in the parent (18 months), a data set for the Report Builder, and an optional post to an Invoicing usage meter, off by default; columns and filters on the child tenants list by display drivers: plan, agreement state, use against limits, last visit, build version, last backup, open problems (a column shows nothing until its module exists); saved filters; export; bulk actions that already exist.
   - Checks: a snapshot equals the site's own page; a child that is suspended or fails is marked, not counted as zero; 500 seeded children page and filter within the page budget without opening a child; a driver whose module is off adds nothing. Journey: `SiteConsoleListJourneyTests`.
-- [ ] **05-P2-7 Operator console: one site** (size M; needs 05-P2-6)
+- **05-P2-7 Operator console: one site** (size M; needs 05-P2-6)
   - Build: a site page with cards from each module (agreement, use, hosts, backups, versions, health, support access, timeline with internal notes) and actions with confirmation and reason.
   - Checks: each card respects its own permission; every action appears in the audit trail with the person and reason. Journey: `SiteConsoleDetailJourneyTests`.
-- [ ] **05-P2-8 Support access by consent** (size M; needs 05-P1-1)
+- **05-P2-8 Support access by consent** (size M; needs 05-P1-1)
   - Build: `AccessGrant` gains `ExpiresUtc`, `Reason` and `ConsentId`; a parent policy "Access needs the site owner's approval", on in the seller recipe, which also stops the standing grant the platform makes for the parent's Administrator role; request, approve, refuse and end; an emergency access path that needs a second person and tells the owner; a banner during a support session; a **Support access** log inside the child.
   - Checks: no session without an approved, unexpired grant; the session ends within the validation interval after expiry or withdrawal; each entry and change made during a session names the support person in both logs; the owner's log cannot be edited by support. Journey: `SupportAccessJourneyTests`.
-- [ ] **05-P2-9 Abuse handling** (size M; needs 05-P1-8)
+- **05-P2-9 Abuse handling** (size M; needs 05-P1-8)
   - Build: a report form on the seller tenant linked from every site's footer in the seller recipe; signals (mail complaints and bounces, sudden mail or sign-up volume, many failed cards, blocked uploads) shown on the console; suspension with a reason code, a message to the owner and a review step; new sites start with a low mail cap that rises with age.
   - Checks: each signal fires on its planted case and not on the normal profile; a suspended site cannot send mail or run jobs; reports are rate limited and reach a person.
-- [ ] **05-P2-10 Accepting terms** (size S; needs nothing)
+- **05-P2-10 Accepting terms** (size S; needs nothing)
   - Build: the checkout and the first sign-in record acceptance of a dated version of the terms, the privacy notice and the data processing terms with `AssentEvidence`; a new version asks owners again; the recipe ships empty documents marked "not approved", and a plan cannot be published for live payments while they are.
   - Checks: evidence shows the exact text accepted; a purchase in live mode is refused with unapproved documents.
 
@@ -433,37 +433,37 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** backups, upgrades and capacity that are proven, not described. **Entry:** 05-P1-4; S1 for the PostgreSQL and SQL Server runs. **Exit:** A6, A7, A8 and A9 have a dated report in the repository.
 
-- [ ] **05-P3-1 Backup a site** (size L; needs 05-P1-1)
+- **05-P3-1 Backup a site** (size L; needs 05-P1-1)
   - Build: the Site Backups projects; SQLite and PostgreSQL providers; file store by content hash; encryption; a store in a folder that may be a mounted volume; the database copied before the files (5.7); the client tools of each supported PostgreSQL version in the host image, chosen by the server's version; schedule and retention per plan; a deferred job that never blocks the site; settings page and console card; docs and catalog row.
   - Checks: a backup taken under constant writes restores to a consistent database (invariants checked: every enrollment has its progress, every order its lines); a full disk, a lost connection and a killed process leave no half backup listed as good; a second daily backup of an unchanged site stores no file twice.
-- [ ] **05-P3-2 Restore one site** (size M; needs 05-P3-1)
+- **05-P3-2 Restore one site** (size M; needs 05-P3-1)
   - Build: restore to a new database and folder, compare with the manifest, switch, keep the old one; restore to a chosen time by the way of 5.7 for PostgreSQL; hold outbound mail, webhooks and payment jobs for a person's confirmation after a restore; weekly automatic drill of one random site to a scratch place.
   - Checks: another site's data and uptime are unaffected; users can sign in and protected settings can be read after the restore (keys came back); a tampered or truncated backup is refused; a renewal charged after the restore point is recognized, not charged again; the time to restore one of 5, 50 and 200 databases on a PostgreSQL server to a chosen minute is measured and written next to A8. Journey: `RestoreSiteJourneyTests`.
-- [ ] **05-P3-3 Taking your site with you** (size M; needs 05-P3-1)
+- **05-P3-3 Taking your site with you** (size M; needs 05-P3-1)
   - Build: **Export this site** for the owner: whole-site package under a passphrase, CSV and Excel files, course packages; a command that restores a package on an empty installation; expiring download link; one export at a time.
   - Checks: export from the test host, import on a second empty host, counts equal and the owner signs in; the export of a site at its storage limit works; another tenant's administrator cannot fetch it.
-- [ ] **05-P3-4 Removing a site for good** (size M; needs 05-P3-3)
+- **05-P3-4 Removing a site for good** (size M; needs 05-P3-3)
   - Build: end of agreement → read-only export period → removal through the hierarchy's grace days → deletion of database, files, hosts, certificates and backups after retention, with a removal record that holds no personal data; a hold for legal reasons; personal data requests to the operator use the Personal Data block.
   - Checks: a scanner that knows every place a site can leave data (listed in one class, extended by providers) finds none; a retained database (`RetainRemovedDatabases`) is included.
-- [ ] **05-P3-5 Versions and migrations per site** (size M; needs nothing)
+- **05-P3-5 Versions and migrations per site** (size M; needs nothing)
   - Build: `SiteVersionRecord`; at activation the site reports build, migrations run, resumable steps still pending and failures; console column; a command that activates sites in order and waits for each.
   - Checks: a migration that throws is recorded with the site and does not stop others; a site with pending resumable steps is "finishing", not "done".
-- [ ] **05-P3-6 The release gate and waves** (size L; needs 05-P3-5, 05-P3-2)
+- **05-P3-6 The release gate and waves** (size L; needs 05-P3-5, 05-P3-2)
   - Build: first the proof, as the first commit: a middleware and shell host check that keeps chosen tenants from being activated by a request, the background service or another tenant. Then the gate as host configuration; waves in the console; smoke checks per site (`ISiteReadinessCheck`: home page, sign-in page, a query per main collection, module checks); stop on failure; go-back command; maintenance page.
   - Checks: with a build that has one extra migration, a gated tenant's database file has the same hash after 30 minutes with traffic and background work, and after release its migration has run; if that cannot be met with public contracts, stop and bring back the two-installation design of 5.8; the planted failing migration of A7; go-back leaves every unreleased database byte-identical; the seller tenant itself fails: nothing else is released.
-- [ ] **05-P3-7 Health and alerts** (size M; needs 05-P3-5)
+- **05-P3-7 Health and alerts** (size M; needs 05-P3-5)
   - Build: per-site health from the readiness checks, failed jobs, queue age, certificate and domain state, backup age; metrics that carry the tenant only through Orchard Core's own switch ([`observability.md`](../../../src/CrestApps.Docs/docs/observability.md)), with its cost at 200 tenants measured; alert rules file for a common collector; an operator page and mail for problems.
   - Checks: each alert fires on its planted fault within its window and clears; 200 healthy sites give no alert for 8 hours.
-- [ ] **05-P3-8 Reference deployment** (size M; needs 05-P1-5)
+- **05-P3-8 Reference deployment** (size M; needs 05-P1-5)
   - Build: a container image for `CrestApps.OrchardCore.Cms.Web`, `deploy/reference/` with compose (host, PostgreSQL, Redis, proxy, collector), non-root, health probes, secrets from files; an operator guide in the docs site: install, first seller tenant, DNS, mail, backup store, upgrade, incidents.
   - Checks: CI builds the image and runs the A2 journey's first steps against it; the guide is followed on a clean machine by someone else (A18 later).
-- [ ] **05-P3-9 Load harness** (size M; needs 05-P0-3)
+- **05-P3-9 Load harness** (size M; needs 05-P0-3)
   - Build: `tests/CrestApps.OrchardCore.LoadTests`: a seeder for the profile of 5.9 (using S2's seeded random source and S3's people where they fit), scripted learners, buyers and staff, faults (restart, database pause, full mail queue), a report of latency, errors, memory, connections and lateness of due work.
   - Checks: the same seed gives the same data; a run with a planted slow query and one with a planted leak are both flagged; it can run at 20 sites in CI and at 200 on demand.
-- [ ] **05-P3-10 The capacity run and the upgrade rehearsal** (size S; needs 05-P3-6, 05-P3-9, 05-P1-9, S1, a server from section 9)
+- **05-P3-10 The capacity run and the upgrade rehearsal** (size S; needs 05-P3-6, 05-P3-9, 05-P1-9, S1, a server from section 9)
   - Build: runs at 50, 100, 200 sites and the breaking point; 200 sites from the previous build's database copies upgraded by the procedure, once with the planted failure and once clean; `docs/engineering/big-bets/evidence/05-capacity-and-upgrade.md` with server, build, settings, results, the first limit found and the length of the closed period.
   - Checks: A6 numbers met at 200 or the largest number that meets them is stated; a second run on another day is within 15%; A7.
-- [ ] **05-P3-11 Backups on SQL Server and in cloud storage** (size M; needs 05-P3-2, S1)
+- **05-P3-11 Backups on SQL Server and in cloud storage** (size M; needs 05-P3-2, S1)
   - Build: the SQL Server provider (full and log backups of one database, restore to a chosen time; a hosted server without native backup named as handled by its own restore service), and a store in Azure Blob through `AddTenantFileStore`'s pattern.
   - Checks: the backup and restore tests of 05-P3-1 and 05-P3-2 pass unchanged with this provider and this store; a store that refuses writes leaves no backup listed as good.
 
@@ -471,40 +471,40 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** a new customer reaches the first sale without help. **Entry:** none for the items that need nothing or only P4, which also serve self-hosted sites; hosting and Subscriptions items where named. **Exit:** A2 passes.
 
-- [ ] **05-P4-1 Training site setup recipe** (size M; needs nothing)
+- **05-P4-1 Training site setup recipe** (size M; needs nothing)
   - Build: module `CrestApps.OrchardCore.Learning.Business` with `TrainingBusiness` (`issetuprecipe: true`) as in 5.10, home page with course catalog, menus, roles from **Learning roles**, a default certificate template, draft legal pages.
   - Checks: set up on SQLite, PostgreSQL and SQL Server through `OrchardTestHost`; every feature's migrations ran without a restart; anonymous, learner, instructor and owner see the expected menus; no lesson file is public. Journey: `TrainingSiteFirstLookJourneyTests` in light and dark.
-- [ ] **05-P4-2 Setup guide steps for training** (size M; needs 05-P4-1)
+- **05-P4-2 Setup guide steps for training** (size M; needs 05-P4-1)
   - Build: the six steps of 5.10 as `IStoreSetupStep`s in the modules that own them; importing a package in the guide creates the course, its item and the outline in one action.
   - Checks: each step knows when it is done from data, not from a click; on a self-hosted site set up only through the guide, a learner buys the course with the Test payments provider, completes it and gets a certificate that the public page verifies; skipping an optional step does not block; the guide on a store without Learning is unchanged. Journey: `TrainingSetupGuideJourneyTests`.
-- [ ] **05-P4-3 Seller recipes** (size M; needs 05-P1-4, 05-P1-7, 05-P2-10)
+- **05-P4-3 Seller recipes** (size M; needs 05-P1-4, 05-P1-7, 05-P2-10)
   - Build: `SiteSellerStore` with the hosting layer and `TrainingSellerStore` in the solution module: plans page, three plans with placeholder prices and limits, onboarding part, notices, console roles, terms.
   - Checks: a fresh parent tenant sells a site in test mode after the recipe and the Stripe keys only; placeholder prices show a warning and block live mode.
-- [ ] **05-P4-4 Subscriptions and memberships that open courses** (size M; needs 05-P2-1)
+- **05-P4-4 Subscriptions and memberships that open courses** (size M; needs 05-P2-1)
   - Build: `LearningAccessPart` on a plan or membership product: named courses, paths, categories or every published course; an entitlement kind `Learning`; an enrollment source that grants on first open for "all courses" (no bulk enrollment) and ends when the entitlement ends; what happens to a course in progress is a plan setting (keep or pause).
   - Checks: join, open, lapse, return; a completed course keeps its record and certificate; two sources on one course end independently; 10,000 subscribers and 500 courses add no enrollment until opened.
-- [ ] **05-P4-5 Seats and refunds for paths and bundles** (size M; needs nothing)
+- **05-P4-5 Seats and refunds for paths and bundles** (size M; needs nothing)
   - Build: licence pools for a learning path and for a list of courses; pool top-up on repeat purchase; refund of a purchased path through `ILearningPathService.StopAsync`, keeping completed courses.
   - Checks: the seat ledger balances after give, remove, refund and top-up in any order (property test, 1,000 sequences); partial refund of seats takes only free seats and says so.
-- [ ] **05-P4-6 Selling a place in a class** (size L; needs nothing)
+- **05-P4-6 Selling a place in a class** (size L; needs nothing)
   - Build: a session as something to buy: the cart line names the session, an `ICheckoutPaymentGate` holds the place while the buyer pays (as coupons are held; the hold itself is added to Scheduling, which owns places and the waitlist), payment registers the buyer or gives an account N places to name later; waitlist offers can be paid; cancellation rules with refund share; sold sessions listed with dates in the visitor's time zone.
   - Checks: 50 buyers for the last 5 places give 5 sales and no charge to the others; an expired hold frees the place; a cancelled session refunds each buyer once; moved sessions notify. Journey: `BuyAClassPlaceJourneyTests`.
-- [ ] **05-P4-7 Paid renewals of certification** (size M; needs nothing)
+- **05-P4-7 Paid renewals of certification** (size M; needs nothing)
   - Build: a product grant of kind `CertificationPath` for the first cycle and for a renewal; the renewal notice links to it; an account can renew for its people; a renewal opened but unpaid does not enroll.
   - Checks: with a virtual clock, one renewal is charged and enrolled once; an early renewal keeps the anniversary rule; a refund before completion closes the cycle, after issue it asks a person.
-- [ ] **05-P4-8 The client's training page** (size M; needs nothing)
+- **05-P4-8 The client's training page** (size M; needs nothing)
   - Build: an account page for a client's training contact: their people by course and requirement, expiring certificates, download of certificates as a zip and of the list as Excel; permission by account role; required learning rules can target an account's members through an audience rule source.
   - Checks: a contact sees only their account, also for a person in two accounts; a person can leave the account and disappears from the list the same day; no answers or attempts are shown. Journey: `ClientTrainingContactJourneyTests`.
-- [ ] **05-P4-9 Evaluation before, at the end and weeks later** (size M; needs nothing)
+- **05-P4-9 Evaluation before, at the end and weeks later** (size M; needs nothing)
   - Build: survey templates seeded by Learning Surveys: training needs assessment, follow-up for the learner, follow-up for the manager; for the end of the course, the existing **Course feedback** template (already rating, content and instructor) gains venue and recommendation questions instead of a second template; stable question names so reports join across courses; needs assessment answers can suggest courses by a scoring category to course mapping; `EvaluationRule` in Learning Surveys (survey, courses or categories, who: learner or manager, days after completion, do not ask more than once per N days), which schedules a Follow-ups kind `LearningEvaluation` on the enrollment when a course is completed; the step calls `ISurveyInvitationService`, so opt-outs, reminders and links stay those of Survey Invitations.
   - Checks: a second run of the templates changes nothing an administrator edited; the recommendation question uses the existing Net Promoter Score metric; virtual clock over 120 days; a completion written without notices (a recipe today, the mover later) schedules none; a withdrawn learner or a removed manager gets none; the manager's answer is not shown to the learner unless the rule says so; screen reader pass on one survey. Journey: `CourseEvaluationJourneyTests`.
-- [ ] **05-P4-10 Training reports** (size M; needs 05-P4-9)
+- **05-P4-10 Training reports** (size M; needs 05-P4-9)
   - Build: data sets and three coded reports: evaluation by course, instructor and class with response rate and Surveys' own minimum group size, 5 by default here; sales by course from Orders with refunds; certificates and renewals due by client. No ledger export (S6 owns that).
   - Checks: totals equal Orders for the seeded store; a group of 4 is never shown alone, also by subtracting two filters; dates in the site's time zone.
-- [ ] **05-P4-11 Business buyers end to end** (size S; needs nothing)
+- **05-P4-11 Business buyers end to end** (size S; needs nothing)
   - Build: tests and fixes for buying training on an account: purchase order number, approval, invoice with terms, seats usable before or after payment by setting, tax exemption certificate, credit note taking seats back.
   - Checks: each combination in one table-driven integration test; anything that needs new design is a new item, not a silent change.
-- [ ] **05-P4-12 The first sale journey** (size M; needs 05-P4-2, 05-P4-3, 05-P1-6)
+- **05-P4-12 The first sale journey** (size M; needs 05-P4-2, 05-P4-3, 05-P1-6)
   - Build: `FirstSaleJourneyTests` for A2 with two Stripe test accounts, and the same with the Test payments provider for CI; screenshots; a User Manual guide "Start a training business".
   - Checks: A2; the operator's account shows no payment of the learner; both viewports pass `PageAssert.NoFindings`.
 
@@ -512,40 +512,40 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** a source in, a full plan and an honest account out, before any record type is carried. **Entry:** 05-P0-4. 05-P5-1, 05-P5-3, 05-P5-6, 05-P5-7, 05-P5-10 and 05-P5-11 are enough for the first move (milestone M2); the other items can follow. **Exit:** a dry run over a lab package lists every row with an outcome, all "not carried yet", and the totals match Moodle.
 
-- [ ] **05-P5-1 One home for the Moodle code** (size M; needs 05-P0-5)
+- **05-P5-1 One home for the Moodle code** (size M; needs 05-P0-5)
   - Build: `CrestApps.OrchardCore.Learning.Moodle.Core` and module; the readers and mappers move from `Learning.Core` and `Learning.Assessments.Core`; the feature id stays; `IMoodleRecordSource` with rows by table name and source id; the reader streams large files instead of loading each whole; fixes for 05-P0-5.
   - Checks: existing Moodle tests pass from their new place; a backup with 200,000 attempts is read within a fixed memory budget; Assessments no longer mentions Moodle; catalog row updated.
-- [ ] **05-P5-2 The package format** (size M; needs nothing)
+- **05-P5-2 The package format** (size M; needs nothing)
   - Build: `docs/engineering/learning/moodle-site-package.md` with a JSON schema; `MoodleSitePackageReader` with the safe archive rules of `Learning.Core`; volumes, hashes, encryption; a small hand-written sample package for tests.
   - Checks: missing, reordered, truncated, altered and oversized volumes are refused with the name of the part; an unknown newer format version is refused; reading never writes outside its folder.
-- [ ] **05-P5-3 Course backups with people as a source** (size M; needs 05-P5-1)
+- **05-P5-3 Course backups with people as a source** (size M; needs 05-P5-1)
   - Build: an `IMoodleRecordSource` over one or more `.mbz` files made with people: `users.xml`, `roles.xml` and `course/roles.xml`, `groups.xml`, `user_enrolments`, course and activity completion, `gradebook.xml` grades, attempts, submissions and SCORM tracks, given as the same rows the tables would give; uploaded through ContentTransfer's chunked upload; it states which kinds this source cannot have (2.4) and counts its own rows for the report.
   - Checks: on every lab version, row counts equal the lab's expected answers for the courses in the files; one person in five backups is one person; a backup made without people is said to be so and still imports content; backups of two different Moodle sites in one run are refused; an anonymized backup is recognized and refused for people.
-- [ ] **05-P5-4 Exporter: records** (size L; needs 05-P5-2, 05-P5-3)
+- **05-P5-4 Exporter: records** (size L; needs 05-P5-2, 05-P5-3)
   - Build: `utilities/CrestApps.OrchardCore.MoodleExporter` (.NET console, built as one self-contained file for Linux and Windows): reads plain values of `config.php` as text and asks for those it computes (or takes them as options), connects read-only to MySQL, MariaDB or PostgreSQL, checks the Moodle version, exports the tables of 5.11 with explicit column lists per version in one consistent snapshot, counts each table with a separate query, and prints a preview first; options to leave out passwords, courses, or people inactive since a date.
   - Checks: against every lab version; counts equal the lab's expected answers; for one course, the records equal those of 05-P5-3 except the listed kinds; the account needs only `SELECT`; an unknown extra column or a missing table is reported, not fatal; a table prefix other than `mdl_` works.
-- [ ] **05-P5-5 Exporter: courses, files, volumes** (size M; needs 05-P5-4)
+- **05-P5-5 Exporter: courses, files, volumes** (size M; needs 05-P5-4)
   - Build: runs Moodle's own backup command per course before the tables are read, one at a time with a pause option, copies only referenced files by hash, writes volumes, resumes after a stop, and makes a later package that carries only new files; a guide for a site whose owner has no shell access (web backups plus a database dump).
   - Checks: killed at random points 20 times and resumed, the package equals an uninterrupted one; a missing file in Moodle's store is reported with its owner record.
-- [ ] **05-P5-6 Import Ledger** (size M; needs nothing)
+- **05-P5-6 Import Ledger** (size M; needs nothing)
   - Build: first the shared key for "this outside record is that record here" (source, kind, outside ID, `RecordRef`) and its one lookup, beside `RecordRef`, as shared work S7 in the [index](README.md) describes, so the mappings of 06-P2-4 use the same key. Then the ContentTransfer feature of 5.2: runs, entries, totals per kind and outcome, paging, CSV and Excel through the existing exporter, retention, deployment exclusion; `IImportLedger.RecordAsync` and `FindAsync`.
   - Checks: one million entries page within budget on each database; an entry cannot be recorded twice in a run; ledger totals are computed by the database, not by the caller.
-- [ ] **05-P5-7 Writing past learning records** (size M; needs nothing)
+- **05-P5-7 Writing past learning records** (size M; needs nothing)
   - Build: `ILearnerRecordImporter` in `Learning.Abstractions`, extracted from `LearningEnrollmentsRecipeStep`, which then uses it; `Enrollment.ImportedFrom`; the certification, credit and competency upkeep skip completions that carry it unless a person chooses otherwise per path; the inactivity, access-ending, due and overdue notices skip dates that had passed when the record was carried.
   - Checks: the recipe round trip test passes unchanged; importing 1,000 completions sends nothing and issues nothing, also after every upkeep task has run with the clock moved 14 days on; a later real completion by the same person issues normally.
-- [ ] **05-P5-8 Writing past attempts and submissions** (size M; needs 05-P5-7)
+- **05-P5-8 Writing past attempts and submissions** (size M; needs 05-P5-7)
   - Build: `ISurveyResponseImporter`, `ISubmissionImporter`, `IPackageStateImporter`, extracted the same way; an imported response is excluded from rescoring and says so on its page.
   - Checks: recipe tests unchanged; **Score versions again** leaves imported responses untouched; anonymous surveys keep their rules.
-- [ ] **05-P5-9 Certificates from another system** (size M; needs nothing)
+- **05-P5-9 Certificates from another system** (size M; needs nothing)
   - Build: `ICertificateImporter` in `Skills.Abstractions`; the existing `CertificationRecord.Source` and `SourceId` say where a record came from; new `ExternalCode` (64 characters, indexed) and `ExternalIssuer`; an expired certificate is written as expired and the reminders whose day has passed are written as raised, so no expiry notice follows; the public page finds a certificate by either code and says who issued it; number sequence untouched; optional original PDF as a private attachment.
   - Checks: the migration runs on S1's databases with existing rows; two systems with the same code are told apart; a withdrawn original imports as withdrawn; a certificate that expired last year and one that expires in 10 days cause no notice for the reminders already past, after the hourly check has run; a renewal reminder still to come is sent on its day.
-- [ ] **05-P5-10 The run** (size L; needs 05-P5-3, 05-P5-6)
+- **05-P5-10 The run** (size L; needs 05-P5-3, 05-P5-6)
   - Build: the **Move from Moodle** page (choose a source, runs, progress); `IMoodleRecordCarrier` (kind, order, `PlanAsync`, `CarryAsync`), stages as leased work, dry run as the same code with a store that refuses writes, pause, resume, repeat a stage, stop on an error rate; no observers, mail or webhooks inside a run, enforced by a scope flag; permission `MoveFromMoodle`, given to no role by default.
   - Checks: A13's dry run comparison with a carrier stub; killed at every stage boundary and resumed; two runs at once refused; the scope flag test plants a handler that sends mail and sees none sent. Journey: `MoodleRunJourneyTests`.
-- [ ] **05-P5-11 Mapping** (size L; needs 05-P5-10)
+- **05-P5-11 Mapping** (size L; needs 05-P5-10)
   - Build: mapping pages with suggested answers and counts: people conflicts, profile fields, roles by level, sign-in, categories, groups, scales, certificate types, activity types without a home, course selection; saved as a version; export and import of a mapping for the final run.
   - Checks: an unanswered required question blocks the real run and not the dry run; a role that opens the admin needs a second confirmation; a mapping made on the rehearsal applies to the final package. Journey: `MoodleMappingJourneyTests`.
-- [ ] **05-P5-12 Getting the package in** (size M; needs 05-P5-2, 05-P5-10)
+- **05-P5-12 Getting the package in** (size M; needs 05-P5-2, 05-P5-10)
   - Build: the upload part of the **Move from Moodle** page: volumes in chunks (ContentTransfer's chunked upload, extended so an interrupted file resumes), or read them from a host folder an operator allowed; storage counted against the plan with a temporary allowance; stored encrypted; deleted 30 days after the last run or on request.
   - Checks: a dropped connection resumes; two people uploading the same volume do not corrupt it; a stored package is deleted on its day. Journey: `MoodlePackageUploadJourneyTests`.
 
@@ -553,43 +553,43 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** every row of the table in 5.11, from either source where it has the rows. **Entry:** 05-P5-10 and 05-P5-11. **Exit:** on each lab site, outcomes equal the expected-answers file. Every item adds its rows to that file, supports repeat runs and conflicts, and covers its archive rule. Common checks for all: dry run predicts the run, second run unchanged, totals match.
 
-- [ ] **05-P6-1 People and cohorts** (size M; needs 05-P5-11)
+- **05-P6-1 People and cohorts** (size M; needs 05-P5-11)
   - Build: users, names, language, time zone, mapped profile fields, picture (when avatars are on), state, consent records as evidence notes; cohorts and members through `ICohortService` with observers off until the end of the run.
   - Checks: duplicates, changed case, missing or invalid e-mail, a person who already exists on the site, deleted accounts with records; an existing person's roles and password are never changed; a cohort used by a course's sync enrolls nobody twice.
-- [ ] **05-P6-2 Signing in after the move** (size M; needs 05-P6-1)
+- **05-P6-2 Signing in after the move** (size M; needs 05-P6-1)
   - Build: 5.12, plus a planned invitation wave a person starts after cut-over (batches, sender limits).
   - Checks: bcrypt and SHA-512 crypt test vectors, with and without pepper, including passwords beyond ASCII; hash replaced at first sign-in; lockout and two-factor rules apply; cleared after 90 days; hashes appear in no log, export, recipe or ledger entry.
-- [ ] **05-P6-3 Categories and all courses** (size M; needs 05-P5-10)
+- **05-P6-3 Categories and all courses** (size M; needs 05-P5-10)
   - Build: the category tree through `CourseCategoryService` (a course backup gives only the course's own category, which goes under a chosen parent); the course importer driven from the run for each backup, unpublished until the course check passes; failed rows recorded in the ledger under the course.
   - Checks: two categories with one name under different parents stay two; the same result as uploading each backup by hand; one broken backup does not stop the others; a course already imported by hand is adopted.
-- [ ] **05-P6-4 Roles and course staff** (size M; needs 05-P6-1, 05-P6-3)
+- **05-P6-4 Roles and course staff** (size M; needs 05-P6-1, 05-P6-3)
   - Build: role assignments at system, category and course level as 5.11; role and expansion report.
   - Checks: a table of context level by role with the expected result; nobody gains access to a course they could not teach before; custom roles without a mapping are reported per person.
-- [ ] **05-P6-5 Enrolments and completion** (size L; needs 05-P6-3, 05-P5-7)
+- **05-P6-5 Enrolments and completion** (size L; needs 05-P6-3, 05-P5-7)
   - Build: enrolments with several grants, periods, suspended and expired states; item progress and course completion with dates and "carried" snapshots; percentage recomputed for open ones.
   - Checks: A12's completion and enrolment numbers on every lab site; a completion older than the course's present outline is complete; time zones: dates equal to the second in UTC and the same day in the site's zone.
-- [ ] **05-P6-6 Grades** (size M; needs 05-P6-5)
+- **05-P6-6 Grades** (size M; needs 05-P6-5)
   - Build: item scores, manual items without an activity as a completed sign-off item or in the archive (choice), final grades, letters to a grade scale, weights and categories where they map (weighted mean, drop lowest), overridden and excluded grades noted.
   - Checks: A12's grade number; each aggregation method Moodle has is in the expected answers, and those our calculator lacks are reported per course with the size of the difference.
-- [ ] **05-P6-7 Attempts and answers of surveys: results and readable history** (size L; needs 05-P5-8, 05-P6-5)
+- **05-P6-7 Attempts and answers of surveys: results and readable history** (size L; needs 05-P5-8, 05-P6-5)
   - Build: every quiz attempt with number, times, state, score and result, and the readable transcript; attempts never finished; grading method outcome checked against Moodle's `quiz_grades`; responses of identified and anonymous feedback and choice activities.
   - Checks: attempt counts and best grades equal; a transcript opens for staff and for the learner under the quiz's review settings only; totals per feedback and choice option equal; an anonymous answer cannot be tied to a person through dates, order or the ledger (the ledger keeps a count, not ids).
-- [ ] **05-P6-8 Quiz attempts: answers** (size L; needs 05-P6-7)
+- **05-P6-8 Quiz attempts: answers** (size L; needs 05-P6-7)
   - Build: answers of the question types the importer maps, from the question attempt steps, including shuffled choices, partial marks and comments of graders; used only when the attempt's question is the imported version.
   - Checks: for each type, the score of the mapped answer under our scorer equals Moodle's or the attempt keeps the transcript only, and the ledger says which; item analysis does not mix versions.
-- [ ] **05-P6-9 Course package history** (size M; needs 05-P5-8, 05-P6-5)
+- **05-P6-9 Course package history** (size M; needs 05-P5-8, 05-P6-5)
   - Build: SCORM attempts from both table layouts to run-time states and scores; resume data as 5.11.
   - Checks: attempt scores and completion equal on 4.1 and 4.5 packages; a learner continues a half-finished package after the move.
-- [ ] **05-P6-10 Assignments** (size M; needs 05-P5-8, 05-P6-5)
+- **05-P6-10 Assignments** (size M; needs 05-P5-8, 05-P6-5)
   - Build: submissions, versions, files, grades, feedback text and files, extensions, blind marking identity handled.
   - Checks: file hashes equal; a team submission reaches each member and is counted once; a submission file is readable only by those who may read submissions.
-- [ ] **05-P6-11 Certificates and badges** (size M; needs 05-P5-9, 05-P6-1)
+- **05-P6-11 Certificates and badges** (size M; needs 05-P5-9, 05-P6-1)
   - Build: readers for the custom certificate plug-in and for core badges, a reader interface for other plug-ins, mapping of a certificate activity to a certification, expiry dates, original PDF.
   - Checks: A12's certificate number; an expired one shows expired; the old verification code works at the new page; no notice goes to holders.
-- [ ] **05-P6-12 Competencies and learning plans** (size M; needs 05-P6-5)
+- **05-P6-12 Competencies and learning plans** (size M; needs 05-P6-5)
   - Build: frameworks, ratings, templates, plans and cohort links as 5.11; the current framework file import is reused.
   - Checks: a completed plan is a completed path with its date; a plan with no courses is reported with its people; ratings below proficiency do not grant a skill.
-- [ ] **05-P6-13 The archive** (size M; needs 05-P6-3)
+- **05-P6-13 The archive** (size M; needs 05-P6-3)
   - Build: forums, glossaries, wikis, databases and other content as static HTML with files per course in a protected file area, a **Moodle archive** page for course staff, search by text.
   - Checks: scripts removed; counts in the ledger; a removed person's posts can be anonymized through the Personal Data block.
 
@@ -597,22 +597,22 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** a site owner can decide with evidence and switch in one evening. **Entry:** P6 items for the kinds in the lab. **Exit:** A11 to A16 on the lab sites and on one real site.
 
-- [ ] **05-P7-1 The report** (size M; needs 05-P5-6)
+- **05-P7-1 The report** (size M; needs 05-P5-6)
   - Build: per kind and course: carried, changed, not carried by reason, failed; every row downloadable; a one-page summary for the owner; a list of things to finish by hand with links and check boxes.
   - Checks: A11 by an independent script that reads only the package and the exported report; reasons are sentences a training manager understands. Journey: `MoodleReportJourneyTests`.
-- [ ] **05-P7-2 Reconciliation** (size M; needs 05-P7-1, 05-P6-6)
+- **05-P7-2 Reconciliation** (size M; needs 05-P7-1, 05-P6-6)
   - Build: compare the site with the counts and values of the source (the exporter's separate counts for a package, the files' own for backups): people, enrolments, completions, grades, attempts, certificates, files by hash; sampling with side-by-side view; accept a difference with a name and reason; sign-off document.
   - Checks: ten planted differences (a grade off by 0.02, a completion a day later, a missing file and others) are all found and nothing else.
-- [ ] **05-P7-3 Newer packages** (size M; needs 05-P7-1)
+- **05-P7-3 Newer packages** (size M; needs 05-P7-1)
   - Build: compare by source hash, carry only changes, conflicts, records deleted in Moodle listed and never deleted here.
   - Checks: A13's last sentence on a lab site after a scripted week of activity; a person working on the new site during the rehearsal loses nothing.
-- [ ] **05-P7-4 Old addresses** (size M; needs 05-P6-3)
+- **05-P7-4 Old addresses** (size M; needs 05-P6-3)
   - Build: feature **Moodle Addresses**: course, activity, category, profile, sign-in, file, badge and certificate addresses answered from the ledger with a permanent redirect or an explaining page; works under a path prefix.
   - Checks: A15; a redirect never leaves the site and never tells whether a hidden course exists.
-- [ ] **05-P7-5 Cut-over guide and rehearsal** (size S; needs 05-P7-2, 05-P7-3)
+- **05-P7-5 Cut-over guide and rehearsal** (size S; needs 05-P7-2, 05-P7-3)
   - Build: User Manual page and checklist: rehearsal, dry run, owner's review, notice to learners, Moodle in maintenance mode, final package, run, reconciliation, sign-off, DNS change, invitations, what to watch, when and how to go back, how long Moodle stays readable.
   - Checks: rehearsed on a lab site with a stopwatch; the go-back step is performed, not only written.
-- [ ] **05-P7-6 The mover on a customer site** (size S; needs 05-P5-12, 05-P1-7)
+- **05-P7-6 The mover on a customer site** (size S; needs 05-P5-12, 05-P1-7)
   - Build: the feature allowed in the training profile; limits checked in the dry run ("this site has 340 learners, the plan allows 200"); run speed limited so other sites do not notice.
   - Checks: the load harness at 100 sites with two runs in progress stays within A6.
 
@@ -620,13 +620,13 @@ Each item is headed (size; what it needs first). Sizes: S up to about 500 change
 
 **Goal:** complete, judged by people and checks that did not build it. **Entry:** P1 to P7 done. **Exit:** section 4 signed off.
 
-- [ ] **05-P8-1 Real packages and real Moodle data** (size S; needs 05-P4-12, 05-P7-3, permissions from section 9)
+- **05-P8-1 Real packages and real Moodle data** (size S; needs 05-P4-12, 05-P7-3, permissions from section 9)
   - Build: private runs with real course packages and at least one real Moodle site; only counts, categories of difference and fixes come back to the repository.
   - Checks: A2 with each package; A11 to A16 on the real site.
-- [ ] **05-P8-2 Sealed checks** (size S; needs S4)
+- **05-P8-2 Sealed checks** (size S; needs S4)
   - Build: hand the build to the holder of section 7.2; fix what they report without seeing the case.
   - Checks: A17.
-- [ ] **05-P8-3 A stranger operates it** (size S; needs 05-P3-8, 05-P7-5)
+- **05-P8-3 A stranger operates it** (size S; needs 05-P3-8, 05-P7-5)
   - Build: the A18 pass, then corrections of the guides.
   - Checks: second pass without help.
 

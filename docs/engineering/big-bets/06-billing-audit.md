@@ -1,6 +1,6 @@
 # 06. Billing audit: work done and never invoiced
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b and against PR #1558 (the PSA platform) at its head on that date, 22254a304, with its open stacked pull requests #1705, #1712, #1715, #1716, #1717, #1719 and #1722 looked at for what they would change here (section 12 says how closely).
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b and against PR #1558 (the PSA platform) at its head on that date, 22254a304, with its open stacked pull requests #1705, #1712, #1715, #1716, #1717, #1719 and #1722 looked at for what they would change here (section 12 says how closely). Progress is tracked in [#1737](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1737).
 
 This delivers a billing audit for an IT services firm: it compares what the firm delivered (seats, devices, licences, hours, expenses, products) with what its contracts say and with what it invoiced, and lists each difference with the evidence, an owner and a prepared correction. It works inside the CrestApps PSA, and also for a firm that keeps its current tools and only uploads their exports. Maintainer's decision: build it, after the PSA module (PR #1558) is merged. So the entry condition of every phase below is that #1558 is in `main`; section 6 lists what could technically start earlier (the default is that nothing does) and which planned packages on top of that branch each phase should wait for.
 
@@ -317,19 +317,19 @@ Default: none of them starts early. Every phase also needs the exit check of the
 
 Goal: this plan matches the merged code. Entry: #1558 merged.
 
-- [ ] **06-P0-1 Re-check every `[PR]` and `[stack]` fact** (size S; needs #1558 merged)
+- **06-P0-1 Re-check every `[PR]` and `[stack]` fact** (size S; needs #1558 merged)
   - Build: update sections 2, 3 and 5 of this file against `main`. Go through this list: `BillableItem` fields and review states, `BillableItemSource`, `IBillingReviewService`; WP-02a and WP-11 (billing review and approvals); WP-10a (one billable rule), WP-20a and WP-20b (time billing as a feature; `PostedBillableItemId` leaves the entry), WP-26 (one charge target), WP-13b (licence installs become record links), WP-16a and WP-16b (monitoring without Tickets; the provider in its own module), WP-17 (`Inventory.Abstractions`), WP-21a (Insights block), WP-29a (record scope filter), WP-34 (assets); section 27 of the PSA plan (P-14, P-17, PN-5) from #1712; `SoftwareLicense`, `RmmDevice`, `AccountingMapping`, `SupplierPriceList`; the migration templates; whether background work is jobs (#1706); issue #1725's proposed Invoicing seams.
   - Checks: a script opens every path and searches every type name in this file and reports none missing; each `[PR]` mark becomes `[main]` or the text changes; items whose design changed are listed in the pull request.
-- [ ] **06-P0-2 Record the decisions of section 11 and reserve the owners** (size S; needs 06-P0-1)
+- **06-P0-2 Record the decisions of section 11 and reserve the owners** (size S; needs 06-P0-1)
   - Build: the maintainer's answers in section 11; rows for Billing audit and external record mappings in [building-blocks.md](../building-blocks.md), marked planned; P-14 in the PSA plan points here.
   - Checks: no concept has two owners in the catalog; docs check passes.
-- [ ] **06-P0-3 File formats, the scoring contract and the mix** (size S; needs 06-P0-2)
+- **06-P0-3 File formats, the scoring contract and the mix** (size S; needs 06-P0-2)
   - Build: `docs/engineering/big-bets/06-evidence-formats.md`: the four CSV layouts (delivered, contracted, billed, cost) with units, signs, dates, control totals and one worked example each; the shape of an answer file (leaks, look-alikes, what the files can't show, exact amounts); how A1 to A6 are counted, ties and partial finds included; and the mix of the sets (leaks per rule, look-alikes per family, clean firms), fixed here and not changed after the first score.
   - Checks: a reviewer who has not read section 5 computes the worked examples by hand and gets the stated amounts.
-- [ ] **06-P0-4 Order the sealed firms** (size S; needs 06-P0-3)
+- **06-P0-4 Order the sealed firms** (size S; needs 06-P0-3)
   - Build: a request to the S4 owner for the sets of section 7.2 and for a scorer written from 06-P0-3 alone, naming the separate authors. No firm data is committed.
   - Checks: the request names author, content, size and due phase of every set; someone other than the builders accepts it.
-- [ ] **06-P0-5 An open practice firm** (size M; needs 06-P0-3)
+- **06-P0-5 An open practice firm** (size M; needs 06-P0-3)
   - Build: one firm of 20 customers and 6 months for builders in `tests/fixtures/billing-audit/open-firm`, with leaks for every rule and look-alikes of every family, written by an agent that builds nothing here; a README of how values were obtained and a checksum manifest, as `tests/fixtures/psa` does.
   - Checks: the manifest test passes; two independent programs give the same expected findings.
 
@@ -339,34 +339,34 @@ Exit: every P0 item merged; sealed authors have started.
 
 Goal: rows in, findings out, with no database. Entry: P0 exit.
 
-- [ ] **06-P1-1 Projects and the evidence model** (size M; needs 06-P0-3)
+- **06-P1-1 Projects and the evidence model** (size M; needs 06-P0-3)
   - Build: the Abstractions and Core projects in the solution; `EvidenceRow`, `ExternalKey`, `EvidenceIntake`, `EvidenceCoverage`, `AuditItem`, `CountRule`, `AuditPeriod`; validation (dates in order, a currency with every amount, known sides); the test folder `tests/CrestApps.OrchardCore.Tests/BillingAudit`.
   - Checks: layering tests pass with no PSA, Agreements or Invoicing reference in Abstractions; a row with an amount and no currency is refused; public API baseline added.
-- [ ] **06-P1-2 Spans, counting and comparisons** (size M; needs 06-P1-1)
+- **06-P1-2 Spans, counting and comparisons** (size M; needs 06-P1-1)
   - Build: `EvidenceSpans` (merge sightings, end on a complete intake, stale on an incomplete one), `QuantityByDay`, the four count rules with grace and filters, `ComparisonBuilder` (customer × item × period, split at each change), with periods from a contracted row: monthly, quarterly or yearly, on the calendar or from an anchor day.
   - Checks: table tests for a device added on the 14th under each count rule in a 28, 30 and 31 day month; a missing day inside a complete series; February 29; a yearly period anchored on 15 March and a monthly one anchored on the 31st; property: the order and batching of intakes never change the spans.
-- [ ] **06-P1-3 Explained matching** (size M; needs 06-P1-1)
+- **06-P1-3 Explained matching** (size M; needs 06-P1-1)
   - Build: `NameNormalizer`, `MatchCandidateFinder` (keys and rare words), `MatchScorer` with reasons, `MatchDecision` (single strong key confirms; close seconds never do). Culture-invariant; no network, no model.
   - Checks: 60 hand-written pairs, half of them different companies with near names ("Northwind Dental" and "Northwind Dental Group" in two countries) of which none is confirmed; symmetric; renaming one side to the other's exact name never lowers a score; for 20,000 × 5,000 names the test asserts the number of candidates compared, so an all-pairs loop fails it; a benchmark reports the time.
-- [ ] **06-P1-4 Rule contract and count rules R01 to R04** (size M; needs 06-P1-2)
+- **06-P1-4 Rule contract and count rules R01 to R04** (size M; needs 06-P1-2)
   - Build: `IBillingAuditRule`, `AuditClaim`, `BillingAuditEngine`, precedence between rules, R01 to R04, tiers.
   - Checks: the arithmetic of each rule against hand values with 0, 2 and 3 decimal currencies through [CurrencyScale](../../../src/Abstractions/CrestApps.OrchardCore.Abstractions/Currencies/CurrencyScale.cs); a missing or incomplete billed intake gives a "could not compare" note and no claim (A9); two rules on the same units give one claim.
-- [ ] **06-P1-5 Price, discount, cost and part-month rules R05 to R07, R13 and R14** (size M; needs 06-P1-4)
+- **06-P1-5 Price, discount, cost and part-month rules R05 to R07, R13 and R14** (size M; needs 06-P1-4)
   - Build: the five rules; dated prices with uplift; pro-rata by the formula Agreement Billing documents (parts of a period add up to the whole).
   - Checks: parts of a period sum to the whole for 1,000 random splits; R07 never has direction OwedByCustomer; R14 never has an amount.
-- [ ] **06-P1-6 Rules on what customers are owed, R15 to R18** (size M; needs 06-P1-4)
+- **06-P1-6 Rules on what customers are owed, R15 to R18** (size M; needs 06-P1-4)
   - Build: duplicates (same contract line and days; same amount alone is only Check), too many, after the end, cost with no customer.
   - Checks: two identical seats on two lines are not a duplicate; one line split in two is not; minimum quantity respected; a credit note removes the claim exactly.
-- [ ] **06-P1-9 Rules on time, products and ended contracts, R08 to R12** (size M; needs 06-P1-4)
+- **06-P1-9 Rules on time, products and ended contracts, R08 to R12** (size M; needs 06-P1-4)
   - Build: the five rules on rows alone, so that a firm that only uploads files has them: delivery after a contract ended, delivered serials, time and expense rows with a status and an age, written off work, hours over a closed allowance.
   - Checks: each rule against hand values; R08 to R11 without a price give no amount; a time row waiting in a review queue is R10 only after N days and never R02; P4 adds sources for these rules, not rules.
-- [ ] **06-P1-7 Explanations, first half** (size M; needs 06-P1-5 and 06-P1-6)
+- **06-P1-7 Explanations, first half** (size M; needs 06-P1-5 and 06-P1-6)
   - Build: `IBillingAuditExplanation`, one class per look-alike family 1 to 6, partial explanations, and the text codes the page shows.
   - Checks: for each family, a test where it explains all, a part and nothing; the unexplained rest equals claim minus explained; removing the explanation's data turns Ready into Check, not into silence.
-- [ ] **06-P1-10 Explanations, second half** (size M; needs 06-P1-7 and 06-P1-9)
+- **06-P1-10 Explanations, second half** (size M; needs 06-P1-7 and 06-P1-9)
   - Build: families 7 to 12 from rows: coverage and no-charge status, internal and trial use, supplier terms, double and moved devices, rounding and currency, a "billed from" day.
   - Checks: the same three tests per family; a device moved on the 14th explains nothing for the days it was there; two explanations never explain the same unit and day twice.
-- [ ] **06-P1-8 Engine properties and the open firm** (size S; needs 06-P1-10, 06-P1-3 and 06-P0-5)
+- **06-P1-8 Engine properties and the open firm** (size S; needs 06-P1-10, 06-P1-3 and 06-P0-5)
   - Build: seeded property tests; a test runner that reads the CSV files and an answer file and prints A1 to A6.
   - Checks: identical input gives byte-equal output; splitting a customer's rows over two sources changes nothing; adding a leak adds one finding and changes no other; swapping delivered and billed turns R01 into R16 with the same amount; the open firm has no missed leak and no false alarm; the sealed runner's own scorer gives the same numbers on the open firm.
 
@@ -376,25 +376,25 @@ Exit: the open firm passes; the first sealed set is scored once, with only the t
 
 Goal: a firm's files become trusted evidence. Entry: P1 exit.
 
-- [ ] **06-P2-1 Module, permissions and access** (size M; needs 06-P1-1)
+- **06-P2-1 Module, permissions and access** (size M; needs 06-P1-1)
   - Build: `CrestApps.OrchardCore.BillingAudit` with manifest and feature constants, the permissions of section 5.9, `IBillingAuditAccessService` with its scope filter, menu `Commerce > Billing audit`, module README and manual pages, lines in the solution and targets files.
   - Checks: feature activation test with only Accounts, Reports and Resources; the feature turns on and off cleanly; an isolation probe for the empty lists.
-- [ ] **06-P2-2 Evidence store** (size L; needs 06-P2-1 and 06-P1-2)
+- **06-P2-2 Evidence store** (size L; needs 06-P2-1 and 06-P1-2)
   - Build: `EvidenceSourceDefinition` (name, side, time zone, counts only, item kind), `EvidenceIntake` and `EvidencePage` with indexes and migration, `IEvidenceStore` (replace a month, read a customer, list coverage), control totals, retention job, personal data contributor, recipe and deployment steps for definitions (never for rows).
   - Checks: integration on SQLite, PostgreSQL and SQL Server (S1): replacing a month twice equals once; a crash between pages leaves the previous month readable; 200,000 rows for 2,000 customers load within 10 minutes; erasing a person leaves counts unchanged.
-- [ ] **06-P2-3 Import targets made from saved settings** (size M; needs 06-P0-2)
+- **06-P2-3 Import targets made from saved settings** (size M; needs 06-P0-2)
   - Build: in Content Transfer, `IContentTransferImportTargetProvider` beside the registered importers, read by `DefaultContentTransferImportTargetResolver` for find, list and permission; docs of the seam.
   - Checks: existing Content Transfer tests unchanged; a provider's target imports, pauses, resumes and returns failed rows; a target whose settings were deleted fails its running import with a clear reason; a person without the target's permission neither lists nor opens it.
-- [ ] **06-P2-7 Column profiles in Content Transfer** (size M; needs 06-P2-3)
+- **06-P2-7 Column profiles in Content Transfer** (size M; needs 06-P2-3)
   - Build: `ImportColumnProfile` in Content Transfer: column to field, constants, date and number format, sign or separate debit and credit columns, a preview of sample rows; editor shape, recipe and deployment step. Nothing in it is about billing, so project 10 can use it for bank files.
   - Checks: 1.234,56 and 1,234.56 need the profile's setting and are never guessed; a missing column is named; 03/04/2026 is read by the profile's format only; round trip through the recipe step.
-- [ ] **06-P2-4 External record mappings as a shared block** (size M; needs 06-P0-2)
+- **06-P2-4 External record mappings as a shared block** (size M; needs 06-P0-2)
   - Build: `ExternalRecordMapping`, `IExternalRecordMappingService`, `IExternalRecordMappingSource`, store, index unique on source, kind and external ID, recipe and deployment step. Agree the key with project 05's Import Ledger first (Q10).
   - Checks: two people confirming different targets at once leaves one and tells the other; a refused pair is never suggested; a deleted account leaves its mapping open again, not pointing nowhere; a source that answers wins over a suggestion and never over a person's decision.
-- [ ] **06-P2-5 Import profiles and the four templates** (size L; needs 06-P2-2 and 06-P2-7)
+- **06-P2-5 Import profiles and the four templates** (size L; needs 06-P2-2 and 06-P2-7)
   - Build: `EvidenceImportProfile` (a column profile of 06-P2-7 plus side, source, exclusive end and status words to keep or drop), one import target per profile, four ready profiles with template files, a coverage and control total step before an intake is accepted, a page of intakes with a month by source grid of what is present.
   - Checks: the open firm's files import; a file with changed headers is refused with the missing column named; an exclusive end of 1 April is stored as 31 March; an intake whose total differs can be saved but is not complete; journey `BillingAudit/ImportJourneyTests` (upload, map columns, preview, accept) at both widths.
-- [ ] **06-P2-6 Items and the mapping list** (size L; needs 06-P2-4 and 06-P1-3)
+- **06-P2-6 Items and the mapping list** (size L; needs 06-P2-4 and 06-P1-3)
   - Build: `AuditItem` records with editor, list and recipe step; the mapping list (customers, items, devices) with suggestions, reasons, amount held back, confirm, refuse, pick another and bulk confirm of strong-key matches only.
   - Checks: bulk confirm never touches a name-only suggestion; undoing a confirmed mapping puts its rows back on the list; keyboard-only pass; journey `BillingAudit/MappingJourneyTests`; probe: a person limited to their accounts can't open the list.
 
@@ -404,25 +404,25 @@ Exit: the open firm's five files (devices and licences share the delivered layou
 
 Goal: A9, A10 and A11 without any PSA feature. Entry: P2 exit.
 
-- [ ] **06-P3-1 Findings, states and exceptions in the store** (size L; needs 06-P2-1 and 06-P1-7)
+- **06-P3-1 Findings, states and exceptions in the store** (size L; needs 06-P2-1 and 06-P1-7)
   - Build: `AuditFinding`, `AuditException`, managers, `TransitionTable`, stable IDs and fingerprints, history on Timeline, a "settle the missing fact" step for a Check finding, record source for `RecordRef`, observers.
   - Checks: a second run on the same data writes nothing; a changed quantity reopens a dismissed finding with only the new part; an exception of 5 seats leaves 2 of 7; an exception past its end stops explaining on that day.
-- [ ] **06-P3-2 The run** (size M; needs 06-P3-1 and 06-P2-2)
+- **06-P3-2 The run** (size M; needs 06-P3-1 and 06-P2-2)
   - Build: `BillingAuditRunner`: customers in turn under a lock each, resumable, only customers whose evidence, mappings or exceptions changed unless a full run is asked; a run record with counts, notes on what could not be compared and engine version; monthly and nightly job (a job of #1706 when that is merged, else a background task).
   - Checks: a mapping that was undone clears the findings made with it; two runs at once give each customer one result; a stop half-way resumes; an engine change re-evaluates and shows what moved; one customer's failure doesn't stop the others.
-- [ ] **06-P3-3 The finding list and page** (size L; needs 06-P3-2)
+- **06-P3-3 The finding list and page** (size L; needs 06-P3-2)
   - Build: the list on `<admin-list>` with filters for rule, tier, state, direction, owner and month, grouped by customer and problem; the page with the arithmetic line by line, a day strip of delivered, contracted and billed quantity, evidence rows with file and row number, what was explained, assign, dismiss, make an exception.
   - Checks: journey `BillingAudit/FindingJourneyTests`: find the largest finding, explain where each number comes from, dismiss it, run again; amounts formatted by `IMoneyFormatter`; costs hidden without `ViewBillingAuditCosts`; probes for list, page, search and posted IDs.
-- [ ] **06-P3-4 Exceptions and rule settings** (size M; needs 06-P3-1)
+- **06-P3-4 Exceptions and rule settings** (size M; needs 06-P3-1)
   - Build: list and editor of exceptions with an end-date reminder as a follow-up kind; settings per rule (on, limits, smallest amount per currency) and per item (margin floor).
   - Checks: turning a rule off keeps its findings and marks them; the smallest amount applies to a group's sum, so many small leaks are not hidden; recipe round trip.
-- [ ] **06-P3-5 Charges to add, and closing from the next export** (size M; needs 06-P3-3)
+- **06-P3-5 Charges to add, and closing from the next export** (size M; needs 06-P3-3)
   - Build: export of chosen findings through `CsvWriter` with a reference per row; state FixPrepared; matching the reference, or customer, item, period and amount, in the next billed intake.
   - Checks: a value that starts with `=` is neutralized; exporting twice keeps one reference; a billed row that covers half leaves half open.
-- [ ] **06-P3-6 Reports** (size M; needs 06-P3-3)
+- **06-P3-6 Reports** (size M; needs 06-P3-3)
   - Build: data sets for findings, exceptions and runs through `IndexedReportDataSet`; reports "Billing audit summary" (found, dismissed, prepared, invoiced, paid; owed by and owed to customers side by side; per currency) and "Dismissed by reason"; figures and trend widgets.
   - Checks: totals equal the list's for every filter; no sum over two currencies; probe per data set.
-- [ ] **06-P3-7 Start page and the standalone recipe** (size M; needs 06-P3-5 and 06-P3-6)
+- **06-P3-7 Start page and the standalone recipe** (size M; needs 06-P3-5 and 06-P3-6)
   - Build: a Get Started page (sources, files, mappings, first run), a recipe that sets up the audit without PSA features, the Technical Manual page and the User Manual page "Find work you did not bill", and a made-up sample firm to try.
   - Checks: journey `BillingAudit/StandaloneJourneyTests` on a fresh tenant from the recipe reaches a reviewed finding and an export (A11).
 
@@ -432,28 +432,28 @@ Exit: A9, A10 and A11 pass; the second sealed set (standalone firms) is scored.
 
 Goal: A12. Entry: P3 exit. All sources here are `[RequireFeatures]` startups of the module; most read `[PR]` types.
 
-- [ ] **06-P4-1 An agreement's terms by day, as a contract** (size M; needs 06-P0-1)
+- **06-P4-1 An agreement's terms by day, as a contract** (size M; needs 06-P0-1)
   - Build: move `AgreementTermsTimeline` to `Agreements.Core` behind `IAgreementTermsHistory` in `Agreements.Abstractions` (`GetAsync(agreementId)`: the lines in force on each day, through its renewals, which are agreements of their own); Agreement Billing uses it.
   - Checks: every Agreements and Agreement Billing test unchanged; an amendment dated earlier and one dated later than another give the same history in either order; a renewal with an uplift shows the old price through its last day and the new one after it.
-- [ ] **06-P4-2 Contracted from Agreements** (size M; needs 06-P4-1 and 06-P3-2)
+- **06-P4-2 Contracted from Agreements** (size M; needs 06-P4-1 and 06-P3-2)
   - Build: `AgreementEvidenceSource`: recurring lines with price, frequency, timing, pro-rata and count rule; entitlements as coverage; status and end days; `BillFrom` and `AgreementBillingRecord.Skipped` and `Problem` as explanations or R03 facts; closed periods with their overage for R12.
   - Checks: suspended, renewed early, renewed with uplift and cancelled agreements against hand values; a line billed whole is never R13; family 12 explained.
-- [ ] **06-P4-3 Billed from Invoicing** (size M; needs 06-P3-2)
+- **06-P4-3 Billed from Invoicing** (size M; needs 06-P3-2)
   - Build: `IssuedFrom` and `IssuedThrough` on `InvoiceQuery` and its store; `InvoiceEvidenceSource`: issued lines with discounts and service days, drafts and pending ones as "on its way", credit notes, replaced and void invoices; billable items by state for R10 and R11.
   - Checks: an invoice revised twice counts once; a credit on one of two equal lines hits the right one; an item waiting in billing review is never R02 (section 2, conclusion on overlap).
-- [ ] **06-P4-4 Daily record of counted things** (size M; needs 06-P2-2)
+- **06-P4-4 Daily record of counted things** (size M; needs 06-P2-2)
   - Build: one recorder job over `ICountedThingSource`s: monitored devices, assets that count on agreements, software licences with seats, contacts; complete only when the sync it follows succeeded.
   - Checks: a failed device sync records no removal; a device moved between customers on the 14th is counted for each on its days; running twice a day records once.
-- [ ] **06-P4-5 Time and expenses** (size M; needs 06-P4-3)
+- **06-P4-5 Time and expenses** (size M; needs 06-P4-3)
   - Build: `TimeEvidenceSource` and `ExpenseEvidenceSource`; the steps of R10 (not submitted, not approved, posting error, no customer, deferred past its day) and reasons for R11; explanations of family 7 from the billing rules and coverage the owners expose, never re-computed here.
   - Checks: the month-end golden data, read on 2 January 2027 with the default N of 30 days, gives zero R10 and R11 (its 47 items after the cut-off are young, not stuck); each step has a planted case that links to the page that resolves it.
-- [ ] **06-P4-6 Products and supplier costs** (size M; needs 06-P4-3)
+- **06-P4-6 Products and supplier costs** (size M; needs 06-P4-3)
   - Build: deliveries with serials for R09, read from `TrackedUnit.Issues` `[PR]`, which keeps past ones (`IStockIssueObserver` hears only new ones), supplier price lists and received purchase orders as Cost rows for R07 and R18.
   - Checks: a product on a sales order that is invoiced through Orders is not R09; a price list that starts next month gives no R07 today.
-- [ ] **06-P4-8 Existing mappings answer first** (size S; needs 06-P2-4)
+- **06-P4-8 Existing mappings answer first** (size S; needs 06-P2-4)
   - Build: an `IExternalRecordMappingSource` in the monitoring, accounting sync and assets modules, over `RmmAccountMapping`, `AccountingMapping` and `AssetExternalKey`.
   - Checks: a customer mapped in the monitoring settings is not asked for here; changing it there changes the answer here; each source is off with its feature.
-- [ ] **06-P4-7 The PSA month, clean and with leaks** (size M; needs 06-P4-2, 06-P4-3, 06-P4-4, 06-P4-5, 06-P4-6 and 06-P4-8)
+- **06-P4-7 The PSA month, clean and with leaks** (size M; needs 06-P4-2, 06-P4-3, 06-P4-4, 06-P4-5, 06-P4-6 and 06-P4-8)
   - Build: a loader that puts the month-end input on a tenant from the PSA recipe and lets the product bill it (today's golden test builds billable items in a harness, and leaves the overage of hour allowances out because Agreement Billing invoices that when the period closes); an added file of counted things, deliveries and supplier costs that agree with it, and 12 leaks, from an author who builds nothing here; the audit in the PSA recipe's features and roles.
   - Checks: A12, with the audit run after Agreement Billing closed December. Every rule that can apply in-house has at least one of the 12. The golden files are not edited.
 
@@ -463,28 +463,28 @@ Exit: A12 passes on all three databases.
 
 Goal: A7 and A8. Entry: P4 exit.
 
-- [ ] **06-P5-1 Invoicing: a service period and sources that are always reviewed** (size M; needs 06-P0-1)
+- **06-P5-1 Invoicing: a service period and sources that are always reviewed** (size M; needs 06-P0-1)
   - Build: `ServiceStart` and `ServiceEnd` on `BillableItem`, `BillableCandidate` and the invoice line made from them (empty keeps today's behavior); `RequiresReview` on `BillableItemSource`, honored where rules are listed, saved, imported and run.
   - Checks: existing Invoicing and month-end tests unchanged; a rule for such a source is refused by the editor and the recipe step and does nothing when it is already stored; the printed invoice shows the period.
-- [ ] **06-P5-2 One-off charges** (size M; needs 06-P5-1 and 06-P3-3)
+- **06-P5-2 One-off charges** (size M; needs 06-P5-1 and 06-P3-3)
   - Build: the Fixes feature, `IAuditFixProvider`, preview, `ChargeFixProvider` with one billable item per finding group and price, tax category from the contract line or product, agreement and project set so grouping policies work, and the look-back setting.
   - Checks: a price goes in `PriceOverride` and the contract line's cost in `UnitCost`, so margins stay right; 3 seats at 12.35 for 17 of 31 days gives the same cents as Agreement Billing; preparing twice makes one item; a month found in the same group after that gets an item of its own; an item adjusted in review updates the finding's expected amount; a finding that changed since it was opened is refused with the new numbers; one older than the look-back limit needs the second permission; journey `BillingAudit/ChargeFixJourneyTests` through to a draft invoice.
-- [ ] **06-P5-8 Agreement Billing: what a change will still bill** (size M; needs 06-P4-1)
+- **06-P5-8 Agreement Billing: what a change will still bill** (size M; needs 06-P4-1)
   - Build: `IAgreementBillingPreview.PreviewAsync(agreementId, changed agreement, day)` in Agreement Billing's Abstractions, on the reader that billing itself uses and the real billing record: the charges and credits of the running and next period, by line and days. It saves nothing. The amendment editor may show it too.
   - Checks: for the five rows of the table in section 5.8, and a suspended, a renewed and an automatically collected agreement, the preview equals what the next runs then bill; the record is unchanged after a preview.
-- [ ] **06-P5-3 Contract changes by approval** (size L; needs 06-P5-2 and 06-P5-8)
+- **06-P5-3 Contract changes by approval** (size L; needs 06-P5-2 and 06-P5-8)
   - Build: approval type `BillingAuditAgreementChange` with sign-in required, a subject version from `JsonFingerprint` `[PR]`, changes to quantity, source, price, new line and end day; the split of section 5.8, computed again at approval, with the amendment and the one-off charge in one step that can be resumed; hand-over to a renewal proposal when the change needs a signature.
   - Checks: for every row of that table and 200 random days between asking and approving, charge plus later agreement invoices equal the full amount with no day twice and none missing; a one-off charge made earlier for the same days is taken off; the agreement changed while the request waited can't be approved; the requester can't approve; an approver who may not make the change is refused with the reason; the approval page says which later invoices Agreement Billing will issue, and that they are charged when it collects automatically.
-- [ ] **06-P5-4 Draft credits** (size M; needs 06-P5-2)
+- **06-P5-4 Draft credits** (size M; needs 06-P5-2)
   - Build: `CreditFixProvider` on `CreateDraftAsync(invoiceId, amounts, reason)`; an existing draft credit note is shown, not replaced.
   - Checks: never more than is creditable; tax credited at the line's own rates; a line already credited by hand gives nothing.
-- [ ] **06-P5-5 From prepared to paid** (size M; needs 06-P5-2 and 06-P5-4)
+- **06-P5-5 From prepared to paid** (size M; needs 06-P5-2 and 06-P5-4)
   - Build: an `IInvoiceObserver` and an `IBillingReviewObserver` that move findings (deleting a draft raises no invoice event, so billed items and the repair cover it); a nightly repair that compares findings with their records; report columns for invoiced and paid.
   - Checks: void, delete draft, take the line off, full credit, write off and reinstate each give the right state, and so do adjust, defer and non-billable in billing review; a missed event is repaired; a part-paid invoice stays Invoiced.
-- [ ] **06-P5-6 Proof of no posting and no double billing** (size M; needs 06-P5-3 and 06-P5-5)
+- **06-P5-6 Proof of no posting and no double billing** (size M; needs 06-P5-3 and 06-P5-5)
   - Build: the integration suite of A7 and A8 with fault points after each write and two concurrent sessions (the S2 kit when it exists, else fixed fault points).
   - Checks: A7 and A8 on SQLite, PostgreSQL and SQL Server; the suite fails when either lock or the re-evaluation is removed (tried once by the reviewer).
-- [ ] **06-P5-7 Workflow events and read-only AI tools** (size M; needs 06-P5-5)
+- **06-P5-7 Workflow events and read-only AI tools** (size M; needs 06-P5-5)
   - Build: events Billing Audit Finished and Billing Audit Finding Changed; read-only tools to list and explain findings with the same scope; no tool prepares a fix (project 04 may propose it later under its own rules).
   - Checks: tool access tests; a tool's answer contains no other account's name; probes.
 
@@ -494,19 +494,19 @@ Exit: A7 and A8 pass; the third sealed set (in-house firms, corrections) is scor
 
 Goal: the same evidence without uploads. Entry: P3 exit. P6 can run beside P4 and P5; 06-P6-2 and 06-P6-5 wait for the P4 items they name.
 
-- [ ] **06-P6-1 Intake from a connected data set** (size M; needs 06-P2-5)
+- **06-P6-1 Intake from a connected data set** (size M; needs 06-P2-5)
   - Build: the Connections feature: an import profile that reads a connected data set by month after a successful refresh; coverage from the query; incomplete when a page failed.
   - Checks: a source that returns half its pages and then fails gives no complete intake; the same data by file and by connection gives equal evidence; the reader's data set permission is respected.
-- [ ] **06-P6-2 A quantity per line, from evidence** (size M; needs 06-P4-1 and 06-P2-6)
+- **06-P6-2 A quantity per line, from evidence** (size M; needs 06-P4-1 and 06-P2-6)
   - Build: `IAdditionQuantitySource` gains a default method that receives the line and calls today's method; `ReadQuantityAsync`, the one place every caller reads a count through, passes the line; `EvidenceQuantitySource` ("Counted by Billing audit") returns the item's count on the billing day from a complete intake, else nothing, so the line waits as it does today. This is P-14's quantity source.
   - Checks: existing sources unchanged; two lines with two products get their own counts; an old count is not used silently: the line waits and says which intake is missing.
-- [ ] **06-P6-3 A profile for standard cost files** (size S; needs 06-P2-5)
+- **06-P6-3 A profile for standard cost files** (size S; needs 06-P2-5)
   - Build: a ready import profile for FOCUS cost and usage exports (charge period, billed cost, consumed quantity, SKU, sub-account), with the version named.
   - Checks: the specification's own sample data imports with matching totals; exclusive ends converted.
-- [ ] **06-P6-4 First provider: a cloud licence marketplace** (size L; needs 06-P6-1; blocked until the maintainer approves the provider and its name in public code, Q4)
+- **06-P6-4 First provider: a cloud licence marketplace** (size L; needs 06-P6-1; blocked until the maintainer approves the provider and its name in public code, Q4)
   - Build: a module of its own on `IDataConnectionHttpSender` `[PR]`: customers, subscriptions with quantity, term and price, and cost lines; its webhooks, if any, through the provider inbox.
   - Checks: contract tests on recorded, scrubbed responses, including paging, throttling, a removed customer and an expired sign-in; one read-only run against the provider's test account.
-- [ ] **06-P6-5 Monitoring counts by month** (size S; needs 06-P4-4)
+- **06-P6-5 Monitoring counts by month** (size S; needs 06-P4-4)
   - Build: device kind as an attribute for count rules and a filter for devices without contact, from the monitoring records the PSA already syncs; documentation of using a second monitoring tool by file.
   - Checks: servers and workstations of one customer map to two items; a device silent for 31 days with a 30-day filter stops counting on day 31.
 
@@ -516,19 +516,19 @@ Exit: one source of the open firm runs by connection with the same findings as b
 
 Goal: A13. Entry: P5 exit. 06-P7-1, 06-P7-2 and 06-P7-5 need nothing of the audit and also help a firm that switches without it, so they may go earlier.
 
-- [ ] **06-P7-1 Recurring lines in the agreements import** (size M; needs 06-P0-1)
+- **06-P7-1 Recurring lines in the agreements import** (size M; needs 06-P0-1)
   - Build: columns for a recurring line (product, description, quantity or source, price, cost, frequency, timing, pro-rata, start, end, tax category) in Agreements' own import target and the PSA template; rows of one agreement may carry an entitlement, a line, or both; a contract by which another module adds columns to this target. An agreement with a recurring line is added as a draft unless the row says Active, because Agreement Billing invoices active ones.
   - Checks: today's template still imports as it does now; a file with lines and no status starts no billing; a line with a price and no currency fails its row; the toolkit's sample test covers the new columns.
-- [ ] **06-P7-5 The first day billed, from the file** (size S; needs 06-P7-1)
+- **06-P7-5 The first day billed, from the file** (size S; needs 06-P7-1)
   - Build: Agreement Billing adds the columns "Billed from" and "Collection" (by hand unless stated) through that contract, writing `AgreementBillingTerms`.
   - Checks: an agreement activated with "Billed from" 1 April gets no invoice for March and one for April; automatic collection from a file needs the same permission as on the page.
-- [ ] **06-P7-2 Opening usage of an entitlement** (size M; needs 06-P7-1)
+- **06-P7-2 Opening usage of an entitlement** (size M; needs 06-P7-1)
   - Build: used hours, money or incidents before the go-live day, imported with the agreement and counted once by an Agreements usage provider for the running period only.
   - Checks: 12 of 20 hours used leaves 8; the next period starts full; rollover counts what was really left; balances golden files unchanged.
-- [ ] **06-P7-3 The switch check** (size L; needs 06-P7-2, 06-P7-5 and 06-P4-3)
+- **06-P7-3 The switch check** (size L; needs 06-P7-2, 06-P7-5 and 06-P4-3)
   - Build: the Switching feature: for each past month and customer, expected lines from the imported draft agreements plus imported time and expenses at the imported rates, against the old tool's billed rows; per line Same, Explained (rounding rule, order of discount, text only, billed on another day) or Different with the first cause found. Recurring lines come from `IAgreementBillingForecaster`, once per month on an unsaved copy that holds that month's counts, prices and quantities from the evidence, because the forecaster has one count for the whole span and an imported agreement knows only today's terms. A contract on other than calendar periods (G15) is Different with that cause. Nothing is saved as an agreement charge or an invoice.
   - Checks: the open switching firm (added to 06-P0-5's folder by the same author) matches at 0.00 net; a price raised in month 4 matches in months 3 and 4; a yearly contract from 15 March is reported as such; one cent of difference is Different, never rounded away; ten planted causes are each named; the check changes no agreement, billing record or number sequence.
-- [ ] **06-P7-4 Report, parallel month and guide** (size M; needs 06-P7-3)
+- **06-P7-4 Report, parallel month and guide** (size M; needs 06-P7-3)
   - Build: a report of customers ready to switch, with the differences left; a parallel run for the current month; the manual page beside "Moving from another PSA"; what is not carried over, stated on the page.
   - Checks: journey `BillingAudit/SwitchJourneyTests`; a customer with one open difference is never listed as ready.
 
@@ -538,16 +538,16 @@ Exit: A13 passes on the sealed switching firm.
 
 Goal: A1 to A6, A14, A15 and A16. Entry: P5 exit for the first three; P7 for the last.
 
-- [ ] **06-P8-1 Scale run** (size M; needs 06-P5-6)
+- **06-P8-1 Scale run** (size M; needs 06-P5-6)
   - Build: a seeded generator of counted things and invoices on top of the PSA reference data; benchmarks for the engine and an opt-in load test for the run and pages; results in `docs/engineering/psa/performance.md`'s form.
   - Checks: A14, with memory and database round trips per customer reported; numbers say which machine and database.
-- [ ] **06-P8-2 Isolation, permissions and privacy** (size M; needs 06-P5-7)
+- **06-P8-2 Isolation, permissions and privacy** (size M; needs 06-P5-7)
   - Build: probes for every way in; a two-tenant test; the export and erasure test of a customer's employee; a threat model page beside the PSA's.
   - Checks: A15; the test that lists controllers, endpoints, data sets, tools and import targets of the module fails when one has no probe.
-- [ ] **06-P8-3 Sealed score** (size M; needs 06-P8-1 and 06-P8-2)
+- **06-P8-3 Sealed score** (size M; needs 06-P8-1 and 06-P8-2)
   - Build: the S4 runner scores final set A. Builders get totals per rule and look-alike family, never cases. A failed criterion is repaired in this item when it is small, else in an item added below it; each repair adds an open test that the builders write from the rule, not from a sealed case. The repaired product is scored on final set B, never again on A.
   - Checks: A1 to A6 on one final set, with the exact limits, the rate per firm and the number of tries beside the result.
-- [ ] **06-P8-4 One firm's real month** (size M; needs 06-P7-4 and 06-P8-3; blocked until section 9's firm and agreement exist)
+- **06-P8-4 One firm's real month** (size M; needs 06-P7-4 and 06-P8-3; blocked until section 9's firm and agreement exist)
   - Build: the audit on the firm's own site; the count of A1 and A2 by a person at the firm; anonymous counts per rule in this document, if the firm agrees.
   - Checks: A16; no file, name, code or amount of the firm in the repository, an issue or a log.
 

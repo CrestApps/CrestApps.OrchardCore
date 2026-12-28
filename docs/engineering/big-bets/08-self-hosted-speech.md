@@ -1,6 +1,6 @@
 # 08. Self-hosted speech for AI phone calls
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b and the `CrestApps.Core` packages at 2.0.0-preview.430 that it references.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is built. Checked against `main` at 159a3d2b and the `CrestApps.Core` packages at 2.0.0-preview.430 that it references. Progress is tracked in [#1739](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1739).
 
 This delivers a second way to hear and speak on AI phone calls: open speech models on servers the operator runs, connected through the same deployments and the same call runner as today, with a hosted provider standing by. It is for operators with enough AI phone minutes to keep a server busy.
 
@@ -302,35 +302,35 @@ Sizes: S up to about 500 changed lines, M about 1,500, L about 3,000, tests incl
 
 Goal: true numbers for today's engines, and the bench to repeat them. Entry: none; P0-1 to P0-7 and P0-10 need no account or budget. The cost half (P0-8) comes first and decides gate 0 on its own, because it needs test calls but no corpus.
 
-- [ ] **08-P0-1 Correct cost of each AI call** (size M; needs nothing)
+- **08-P0-1 Correct cost of each AI call** (size M; needs nothing)
   - Build: an `IAIVoiceCallCostCalculator` in `AI.Core` that adds the metered usage records of the call's AI session, each priced by its own deployment through `AIUsageCostEstimator` (both in the package), plus carrier minutes. The records are found by session id: `IAICompletionUsageStore` reads by date only, but `AICompletionUsageIndex` has the column, so a small query beside it does, with a database index on it. The report joins them in memory today and moves to the same calculator. Split into listening, language model, speaking, realtime audio, review after the call, and carrier. Store the split on `AIVoiceSessionSummary`. Records that arrive after the summary (the review runs later) are added by a follow-up recalculation. Two currencies are kept apart, never added.
   - Checks: a realtime call with token prices, a cascade with three priced legs, a turn-based call and an unpriced deployment each give a hand-computed amount; a call handed to a second profile prices each deployment's part; a record of each cascade leg carries the call's session id; a late record changes the total once; the documentation page matches. First write the failing tests for G1 and G2. A data upgrade is not needed: older summaries keep their stored estimate and are marked as such in the report.
-- [ ] **08-P0-2 Meter carrier speech and other per-call charges** (size M; needs 08-P0-1)
+- **08-P0-2 Meter carrier speech and other per-call charges** (size M; needs 08-P0-1)
   - Build: `TelephonyCostSettings` gains optional prices for transcription per minute, spoken text per character, media streaming per minute and machine detection per call. The turn-based loop meters characters it speaks and the time transcription is on. Settings editor, recipe schema (`TelephonyCostSettingsSchema`); the new prices start empty, so no migration. Journey `Telephony/CallCosts`.
   - Checks: a scripted turn-based call with known text and listening spans gives the exact characters and seconds; a failed start of transcription counts nothing; a provider call with no detection is not charged for it; a repeated webhook does not count twice.
-- [ ] **08-P0-3 Reply delay measured from the recording** (size M; needs nothing)
+- **08-P0-3 Reply delay measured from the recording** (size M; needs nothing)
   - Build: in `VoiceBench`, a reader for two-channel call audio that finds speech spans per channel and reports reply delay, overlap, cut-ins and dead air. It uses no platform timestamps, so it judges every engine alike.
   - Checks: synthetic files with known gaps from 200 ms to 3 s, with noise at 10, 20 and 30 dB, are measured within 20 ms; swapped channels are detected; a mono file is refused.
-- [ ] **08-P0-4 Stage times per reply** (size M; needs nothing)
+- **08-P0-4 Stage times per reply** (size M; needs nothing)
   - Build: a `VoiceTurnTiming` per reply: voice stopped, turn taken, first model text, first speech bytes, first packet written, session deployment. Percentiles per stage on the summary; new stage tag on the metrics. For turn-based calls, use the event's own time and say which stages cannot be seen (G5). Both report data sets and the usage page show it.
   - Checks: with a fake clock and scripted events, the stages add up to the reply delay to the millisecond; an interrupted reply is not counted; a missing stage is empty, not zero.
-- [ ] **08-P0-5 Play a recorded caller through the real runner** (size L; needs 08-P0-3)
+- **08-P0-5 Play a recorded caller through the real runner** (size L; needs 08-P0-3)
   - Build: `VoiceBench` hosts a site with `OrchardTestHost` and registers a media provider named `VoiceBench` that feeds 8 kHz mu-law frames at real speed and captures the answer. The media is `IContactCenterVoiceMediaSession`, as on a live call. A caller script is a small state machine: play a clip, wait for the assistant to stop, branch on what it said, interrupt at a moment, stay silent, answer as a voicemail. Network delay, jitter and loss are options. Tools are mocked as `AIConversationSimulator` does. Uses the seeded scheduler of S2 if it exists; otherwise a seed parameter with the same shape.
   - Checks: with fake deployments, the same seed gives the same event order twice; barge-in, voicemail, handoff and hangup scripts reach the expected outcome; 20 calls in parallel keep frame timing within 5 ms at p95 on the build machine, else the run is marked invalid.
-- [ ] **08-P0-6 Corpus rules, consent text and recording kit** (size M; needs nothing)
+- **08-P0-6 Corpus rules, consent text and recording kit** (size M; needs nothing)
   - Build: a data statement (what, who, accents, noise, languages), draft consent for the lawyer, a manifest schema (participant, consent version, expiry, licence, device, network, labels), a recording script with prompts for names, numbers, dates, e-mail addresses, hesitations, short answers, interruptions and phone greetings, and a checker. Files live in private storage; the repository holds only the schema, the scripts and invented sample files.
   - Checks: the checker rejects a file without consent, past expiry, not 8 kHz mono per channel, or with a participant in both the development and the sealed part.
   - Target size: development part, 60 people, 10 hours, 3,000 caller turns. Sealed part, 40 other people, 2,000 turns, 1,000 human greetings and 600 machine greetings. At least 30 minutes per accent group reported.
-- [ ] **08-P0-7 Scoring library** (size M; needs nothing)
+- **08-P0-7 Scoring library** (size M; needs nothing)
   - Build: word error rate with a written normaliser, exact match for names, numbers, dates, e-mail addresses and yes/no, cut-in and wait for end of turn, confusion counts for answerers, task result from the mocked tools' calls. All with 95% intervals resampled by call, not by word, and by accent group.
   - Checks: hand-scored examples for every measure ("two five" and "25" are the same number, "fifteen" and "fifty" are not); a fixed seed gives fixed intervals; an empty group is reported as not measured.
-- [ ] **08-P0-10 Meter speech that was cancelled (`CrestApps.Core`)** (size S; needs nothing; other repository)
+- **08-P0-10 Meter speech that was cancelled (`CrestApps.Core`)** (size S; needs nothing; other repository)
   - Build: the text-to-speech usage wrapper records the characters sent and the audio received also when the stream is stopped early or fails (G4); then the version update here.
   - Checks: a stream stopped after the first bytes leaves one record with the full character count; a finished one still leaves one; a refused request leaves none.
-- [ ] **08-P0-8 Cost and delay baseline, and gate 0** (size S; needs 08-P0-1, 08-P0-2, 08-P0-3, 08-P0-4)
+- **08-P0-8 Cost and delay baseline, and gate 0** (size S; needs 08-P0-1, 08-P0-2, 08-P0-3, 08-P0-4)
   - Build: at least 50 live test calls on each engine in use, held by people who agreed in writing to be recorded for this; where the engine in use is speech-to-speech, run the same calls on a hosted cascade too, for the chat cost of 5.8; reconcile the cost with the providers' usage records (A1); measure the delay from the recordings (A2); write the report to `docs/engineering/telephony/` with inputs, not with commercial terms. It states speech's share `s`, the operator's monthly minutes and busiest hour, and both volumes of section 5.8.
   - Checks: another person repeats the calculation from the exports and gets the same result; A1 and A2 pass, or the report names the part that does not reconcile and by how much.
-- [ ] **08-P0-9 Quality baseline** (size S; needs 08-P0-5, 08-P0-6, 08-P0-7, 08-P0-8)
+- **08-P0-9 Quality baseline** (size S; needs 08-P0-5, 08-P0-6, 08-P0-7, 08-P0-8)
   - Build: run the recorded development set through each engine in use on the bench; fill in the baseline column of section 4 for A4 to A9. The voice row waits for 08-P1-3.
   - Checks: another person repeats one run and gets the same conclusions; every row has its interval and its number of calls.
 
@@ -342,22 +342,22 @@ Exit: both baselines published, gate 0 decided in writing. Gate 0 does not wait 
 
 Goal: a decision with numbers. Entry: gate 0, GPU access, development corpus. 08-P1-4 needs only the corpus and a CPU, and goes on whatever gate 0 says.
 
-- [ ] **08-P1-1 Licence ledger and engine runner** (size M; needs 08-P0-3, 08-P0-7)
+- **08-P1-1 Licence ledger and engine runner** (size M; needs 08-P0-3, 08-P0-7)
   - Build: `models.lock.json` and a licence ledger (licence text hash, commercial use, attribution, training-data notes, reviewer, date), a test that fails for a model without an approved entry, and `VoiceBench` adapters to start each engine from a pinned image and stream audio at real speed.
   - Checks: an unapproved or changed file is refused; LiveKit's detector and TEN VAD are recorded as excluded with the reason.
-- [ ] **08-P1-2 Speech-to-text comparison** (size M; needs 08-P1-1, 08-P0-9)
+- **08-P1-2 Speech-to-text comparison** (size M; needs 08-P1-1, 08-P0-9)
   - Build: run the 5.7 list on the development set and the allowed public sets, at 8 kHz input, with each chunk size. Include the hosted baseline and one open model served by a third-party host.
   - Checks: A4, A5, delay to partial and to final text, behaviour on silence and noise (invented words per minute of non-speech, target 0), all with intervals. Keyword boosting is tested where a model offers it. At most three go on.
-- [ ] **08-P1-3 Text-to-speech comparison** (size M; needs 08-P1-1)
+- **08-P1-3 Text-to-speech comparison** (size M; needs 08-P1-1)
   - Build: 200 sentences of real call kinds (greetings, disclosures, prices, dates, addresses, spelled names), synthesised, passed through the outgoing 8 kHz path, and played blind.
   - Checks: first-byte time, sentences misread (transcribed back and checked by a person), preference and opinion score by at least 24 listeners. The number of listeners is to be confirmed against ITU-T P.808. Every voice has a licence. At most two go on.
-- [ ] **08-P1-4 Voice activity, end of turn and answerer comparison** (size M; needs 08-P0-9)
+- **08-P1-4 Voice activity, end of turn and answerer comparison** (size M; needs 08-P0-9)
   - Build: Silero, Smart Turn v3.2, fixed silences of 500, 700 and 900 ms, the transcriber's own turn events and the hosted detectors on the same turns; the carrier's detection, a timing-only classifier and an embedding classifier on the same greetings. Runs on CPU.
   - Checks: A6 and A7 curves (cut-ins against wait; false machine against time), by language and by device. The result says whether training in P4 is needed at all.
-- [ ] **08-P1-5 Load and cost model** (size M; needs 08-P1-2, 08-P1-3)
+- **08-P1-5 Load and cost model** (size M; needs 08-P1-2, 08-P1-3)
   - Build: raise the number of parallel streams until A3 breaks, on two GPU classes and on CPU; record safe streams, memory and start-up time. A calculator turns measured load, safe streams, redundancy and hours on into cost per minute as in 5.8. Prices are typed in by the operator and are not stored in the repository.
   - Checks: the calculator reproduces the worked example; a one-hour run at the safe limit shows no drift in delay or memory; results name the exact image, driver and model hash.
-- [ ] **08-P1-6 Decision record and gate 1** (size S; needs 08-P1-2, 08-P1-3, 08-P1-4, 08-P1-5)
+- **08-P1-6 Decision record and gate 1** (size S; needs 08-P1-2, 08-P1-3, 08-P1-4, 08-P1-5)
   - Build: one page: winner, runner-up, rejected and why, cost at the real load, what would change the decision, date to look again.
   - Checks: someone who ran none of the tests recomputes the table from the raw files.
 
@@ -369,31 +369,31 @@ Exit: gate 1 decided in writing.
 
 Goal: a self-hosted deployment that a cascade can name like any other. Entry: gate 1. P2-1 can start earlier, for P4.
 
-- [ ] **08-P2-1 Small-model building block** (size M; needs 08-P1-4)
+- **08-P2-1 Small-model building block** (size M; needs 08-P1-4)
   - Build: `SpeechModels.Abstractions` and `SpeechModels.Core` with Silero and the chosen end-of-turn model on ONNX Runtime CPU, hash check, one session shared by calls, bounded threads. Catalogue entry in `building-blocks.md`.
   - Checks: outputs match the reference Python run within 1e-3 on 100 clips; 200 parallel streams stay under 10 ms a frame at p95 for voice activity on 4 cores; a wrong hash stops the load with a clear error; memory is flat over a million frames; a layering test forbids ONNX Runtime anywhere else.
-- [ ] **08-P2-2 Protocol and gateway with a fake engine** (size L; needs 08-P2-1)
+- **08-P2-2 Protocol and gateway with a fake engine** (size L; needs 08-P2-1)
   - Build: the written protocol, the gateway app with keys, tenant limits, capacity, health, metrics, graceful drain, and a fake engine that answers from a script.
   - Checks: contract tests for every event; a slow reader does not block other streams; an oversize or malformed frame closes only its own stream; a wrong key is refused before any audio is read; a tenant at its limit gets a clear "full" answer; drain refuses new streams and lets old ones finish.
-- [ ] **08-P2-3 Speech-to-text adapter with turn detection** (size M; needs 08-P2-2)
+- **08-P2-3 Speech-to-text adapter with turn detection** (size M; needs 08-P2-2)
   - Build: the winning engine behind `ITranscriptionEngine`; resampling once from 8 kHz; end of turn from the model with a longest-wait limit; `speech_started` early enough for barge-in; stage times in the final event.
   - Checks: the P1-2 score is reproduced through the gateway within 0.3 points; an engine crash ends its streams with an error within 1 s; a turn never stays open longer than the limit; silence gives no text.
-- [ ] **08-P2-4 Text-to-speech adapter and voice packs** (size M; needs 08-P2-2)
+- **08-P2-4 Text-to-speech adapter and voice packs** (size M; needs 08-P2-2)
   - Build: the winning engine behind `ISynthesisEngine`, cancellation that frees the GPU, voice packs with manifest and licence, a cache only for lines marked as fixed text.
   - Checks: first byte at p95 within the P1-5 figure at the safe load; cancelled speech stops within 100 ms and is metered up to that point; a pack without licence or consent reference is refused; numbers, dates and money are read as in the P1-3 list.
-- [ ] **08-P2-5 Provider client** (size M; needs 08-P2-2)
+- **08-P2-5 Provider client** (size M; needs 08-P2-2)
   - Build: `SelfHostedSpeech.Core` with an `IAIClientProvider` for client name `SelfHostedSpeech`: transcription session, streaming speech, voices, usage in audio seconds and characters, availability provider.
   - Checks: the provider passes the same behaviour tests as a cascade leg with a fake server: partial text interrupts, final text answers, a dropped socket gives an error event, a refused key gives a readable message. `VoiceBench` completes 20 scripted calls through a cascade using it.
-- [ ] **08-P2-6 Module, deployment editor and status page** (size M; needs 08-P2-5)
+- **08-P2-6 Module, deployment editor and status page** (size M; needs 08-P2-5)
   - Build: the `SelfHostedSpeech` module: address, key (`StoredSecret`, cleared when the address moves to another server, as the Cartesia editor does), model, a "Test connection" action that sends a short clip and shows heard text, delay and voices, and a status page with streams, limit, versions and last failure. Recipe schema, README, docs page, user manual. Journey `SelfHostedSpeech/AddDeployment`.
   - Checks: a tenant can set it up with only a recipe and a secret; the status page works when the server is down; permission tests for every action.
-- [ ] **08-P2-7 Images, compose file and sizing guide** (size M; needs 08-P2-3, 08-P2-4)
+- **08-P2-7 Images, compose file and sizing guide** (size M; needs 08-P2-3, 08-P2-4)
   - Build: container builds for the gateway and pinned engine images, a compose file for one server, a resource in the [Aspire host](../../../src/Startup/CrestApps.Aspire.AppHost/Program.cs), settings for weights by mount or object store, encrypted traffic between services, a CPU-only profile, and a guide with the measured table from P1-5.
   - Checks: a clean machine reaches "ready" from the guide alone; A14; the containers run without root and without internet once weights are present; an image scan has no known critical finding on the build date.
-- [ ] **08-P2-8 Cost of a server on the report** (size M; needs 08-P0-1, 08-P2-5)
+- **08-P2-8 Cost of a server on the report** (size M; needs 08-P0-1, 08-P2-5)
   - Build: hourly price and number of servers per self-hosted deployment, hours on and stream time from the gateway, and a monthly line on the usage report: cost, minutes, utilisation, cost per minute, and the break-even against the fallback deployment's prices.
   - Checks: a month with known hours and minutes gives the hand-computed figure; an idle month shows the full cost, not zero; the part of the month before the server existed is not charged; a deployment is priced one way only, per unit or per server.
-- [ ] **08-P2-9 Framework changes** (size M; needs 08-P0-8; other repository)
+- **08-P2-9 Framework changes** (size M; needs 08-P0-8; other repository)
   - Build: the last three changes of 5.10 in `CrestApps.Core`, then the version update here.
   - Checks: the gap between two fragments of one reply is under 50 ms at p95 with a fake engine; existing cascade tests pass unchanged.
 
@@ -403,19 +403,19 @@ Exit: 100 scripted calls through the self-hosted path with no platform error; A1
 
 Goal: no caller notices a server problem beyond one short apology. Entry: P3-1 and P3-2 need only P0, and also help hosted deployments.
 
-- [ ] **08-P3-1 Choose the deployment before the call** (size M; needs 08-P0-4)
+- **08-P3-1 Choose the deployment before the call** (size M; needs 08-P0-4)
   - Build: `IVoiceDeploymentRouter`, `IAIDeploymentAvailabilityProvider`, `AIVoiceRoutingSettings` (fallback deployment, canary deployment and share, most calls at once), settings editor with permission and recipe schema, reason on the summary. If the first session cannot open, the fallback is tried before the turn-based loop. Journey `Omnichannel/VoiceRouting`.
   - Checks: no settings means the same deployment as today in every existing test; an unavailable first choice adds at most 200 ms before the fallback opens; the canary share over 10,000 activity ids is within 1 point; the greeting is asked for once.
-- [ ] **08-P3-2 Continue a call on the fallback** (size M; needs 08-P3-1)
+- **08-P3-2 Continue a call on the fallback** (size M; needs 08-P3-1)
   - Build: the recovery path accepts another deployment, as in 5.5, with that deployment's voice and turn detection. It shares one method with the profile handover, which already opens a session elsewhere and goes back on failure; the summary lists each deployment with its minutes so the cost is right.
   - Checks: loss while the caller speaks, while the assistant speaks, during a tool call, during the opening notice, during a voicemail message and during a handoff each end as written in a table in the test; a tool that already ran is not run again; two losses do not loop.
-- [ ] **08-P3-3 Limits by tenant and by server** (size M; needs 08-P2-5, 08-P3-1)
+- **08-P3-3 Limits by tenant and by server** (size M; needs 08-P2-5, 08-P3-1)
   - Build: the gateway's per-key limit decides; the tenant setting is an extra, lower limit. A reservation is made at selection and freed at the end, or after a short time if the call never starts. Alerts for "full" and for the share of calls sent to the fallback.
   - Checks: 200 calls starting together on two web nodes never exceed the limit; a crashed web node's reservations are freed; one tenant at its limit does not affect another.
-- [ ] **08-P3-4 Break it on purpose** (size M; needs 08-P3-2, 08-P2-7)
+- **08-P3-4 Break it on purpose** (size M; needs 08-P3-2, 08-P2-7)
   - Build: `VoiceBench` faults: kill the gateway, kill an engine, freeze an engine, add 2 s of delay, fill the server, expire the key, cut the network, restart during deployment.
   - Checks: A10 and A15; a frozen engine is found within 2 s, not at a socket timeout; every case leaves a summary with the true outcome.
-- [ ] **08-P3-5 Scale and update without dropping calls** (size S; needs 08-P3-3, 08-P2-7)
+- **08-P3-5 Scale and update without dropping calls** (size S; needs 08-P3-3, 08-P2-7)
   - Build: scale on streams in use, keep one spare server during calling hours, drain before stopping, warm up before "ready". Documented for compose and for a container platform.
   - Checks: a rolling update under 50 calls drops none; going from one to two servers keeps A3; if warm-up takes longer than load takes to rise, the guide says to schedule capacity instead.
 
@@ -425,16 +425,16 @@ Exit: A10, A11 and A15 pass in the lab.
 
 Goal: fewer cut-ins, shorter waits and fewer people taken for machines, whatever provider speaks. Entry: 08-P1-4. Does not depend on gate 0 or gate 1.
 
-- [ ] **08-P4-1 Listen beside the call, in shadow** (size M; needs 08-P2-1)
+- **08-P4-1 Listen beside the call, in shadow** (size M; needs 08-P2-1)
   - Build: `ICallerAudioObserver`, the `AnswererDetection` module in shadow mode, verdict and time stored next to the carrier's, and a report that compares them. Audio is not kept.
   - Checks: an observer that throws or is slow changes no frame timing; the module off means no ONNX file is loaded; the verdict is stored once per call; the report counts the calls where the two disagree.
-- [ ] **08-P4-2 Train end of turn on phone audio** (size M; needs 08-P1-4)
+- **08-P4-2 Train end of turn on phone audio** (size M; needs 08-P1-4)
   - Build: scripts that prepare consented 8 kHz turns, fine-tune the chosen model, export ONNX, and write a model card (data, licences, languages, results by group, limits, hash). Data that may not be used for training is refused by its manifest. A model trained on public data alone is always the comparison.
   - Checks: A6 on the development set by people not used in training; a second recording source confirms the gain (5.7); a re-run with the same seed is within 0.5 points; ONNX and training outputs match.
-- [ ] **08-P4-3 Train the answerer model** (size M; needs 08-P1-4, 08-P0-6)
+- **08-P4-3 Train the answerer model** (size M; needs 08-P1-4, 08-P0-6)
   - Build: timing features first, then embeddings if they add something; call screening by phone assistants, phone menus, silence, fax tones and music as classes of their own; model card.
   - Checks: A7 on the development set; results by accent, by device and for short answers such as "yes?" and a cough; unsure is a possible answer and is counted.
-- [ ] **08-P4-4 Use the verdict** (size M; needs 08-P4-1, 08-P4-3)
+- **08-P4-4 Use the verdict** (size M; needs 08-P4-1, 08-P4-3)
   - Build: the rule of 5.6, a site setting (off, shadow, active), and an alert when machine verdicts are later contradicted more often than a set share.
   - Checks: a table of every combination of carrier, local and phrase verdict with its result; one source alone never ends the call; project 07's scenarios run with this on; at least 1,000 shadow calls were reviewed before "active" can be chosen on the reference site.
 
@@ -446,16 +446,16 @@ Goal: proof on real calls, with a way back. Entry: gate 2.
 
 **Gate 2.** Exits of P2 and P3 met, legal answers for section 9 received, rollback rehearsed.
 
-- [ ] **08-P5-1 Shadow transcription** (size M; needs 08-P2-5, 08-P4-1)
+- **08-P5-1 Shadow transcription** (size M; needs 08-P2-5, 08-P4-1)
   - Build: for a share of calls, the caller's audio also goes to the self-hosted transcriber. Its text is compared in memory with the live transcript and dropped; only counts, delays and lengths are kept. Allowed only where the site's recording and AI notice covers it.
   - Checks: shadow cannot delay or end a call, with the shadow server frozen, slow or down; no text is written; the share is respected.
-- [ ] **08-P5-2 Canary with automatic return** (size M; needs 08-P3-1, 08-P2-8)
+- **08-P5-2 Canary with automatic return** (size M; needs 08-P3-1, 08-P2-8)
   - Build: watch calls on the canary against calls on the main deployment at the same time: lost sessions, reply delay p95, callers hanging up in the first 20 seconds, asks to repeat, handoffs, voicemail share, opt-outs. Past a limit the canary share goes to zero and the owner is told.
   - Checks: replayed days with a planted fault are stopped; replayed normal days are not stopped more than once in 30; every automatic stop names the measure.
-- [ ] **08-P5-3 Sealed acceptance run** (size S; needs 08-P3-4, 08-P4-4, 08-P5-2)
+- **08-P5-3 Sealed acceptance run** (size S; needs 08-P3-4, 08-P4-4, 08-P5-2)
   - Build: nothing new: the sealed-check runner (S4) scores A3 to A9 and A11 and returns numbers only.
   - Checks: the people who run it did not build the path; a failed row gets a fix and a new sealed sample, not a second try on the same one.
-- [ ] **08-P5-4 One month and gate 3** (size S; needs 08-P5-1, 08-P5-3)
+- **08-P5-4 One month and gate 3** (size S; needs 08-P5-1, 08-P5-3)
   - Build: 1%, 10%, 50% of eligible calls, each step held for at least 500 answered calls and 7 days, then a full month at the final share. A report with cost, utilisation, quality and incidents.
   - Checks: A12 from invoices, not from the estimate.
 

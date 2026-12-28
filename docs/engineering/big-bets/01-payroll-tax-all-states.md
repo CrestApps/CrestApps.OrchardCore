@@ -1,6 +1,6 @@
 # 01. Payroll tax for every state, proven against the official tables
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is on `main`. 01-P0-2 (federal 2027 rules) is written on branch `claude/tax-rules-2027` (commit c2639865d), where the unit tests passed; it is not merged. Checked against `main` at 159a3d2b, and PR #1711 at 13825ea7.
+Status: plan, not started (2026-12-28). Nothing described under "Work" is on `main`. 01-P0-2 (federal 2027 rules) is in pull request #1731, not merged. Checked against `main` at 159a3d2b, and PR #1711 at 13825ea7. Progress is tracked in [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733).
 
 This project makes the Payroll and Taxation modules calculate the taxes on wages for the 50 states, the District of Columbia and the main territories, keep them current every year, and prepare the returns and files that go with them. It also keeps federal and Canadian payroll correct when the year changes. It is for a business that runs its own payroll on this platform. The maintainer decided: build payroll tax for all 50 states, prove every number against the official tables, and improve or add what the existing Payroll and Taxation modules miss.
 
@@ -308,7 +308,7 @@ Families: **N** no tax on wages. **F** flat rate. **B** annual brackets. **W4** 
 | Louisiana | R-1306 (L-4) | F: E1 | P3-3 | | | |
 | Maine | Withholding Tables for Individual Income Tax (W-4ME) | B: E1, E4 | P3-7 | Paid leave (both, by size) | | |
 | Maryland | Employer Withholding Guide (MW507) | O: E3 or E1, E4, with the county rate | P3-13 | Paid leave: contributions start 2027-01-01 | Counties and Baltimore City, inside the state tax | DC, PA, VA, WV |
-| Massachusetts | Circular M (M-4) | F with a surtax; the current method fits | P3-3 | Paid family and medical leave (both, by size); medical assistance contribution (employer) | | |
+| Massachusetts | Circular M (M-4) | F with a surtax; the current method fits | P3-15 | Paid family and medical leave (both, by size); medical assistance contribution (employer) | | |
 | Michigan | 446 guide (MI-W4) | F; the current method fits | P3-1 | | 24 cities (list to confirm) | IL, IN, KY, MN, OH, WI |
 | Minnesota | Withholding Tax Instructions and Tables (W-4MN) | B: E1 | P3-6 | Paid leave (both) | | MI, ND |
 | Mississippi | Publication 89-700 (89-350) | F above an amount: E1 | P3-3 | | | |
@@ -333,7 +333,7 @@ Families: **N** no tax on wages. **F** flat rate. **B** annual brackets. **W4** 
 | Texas | none | N | P4-1 | | | |
 | Utah | Publication 14 (federal W-4) | W4: E4, E6 | P3-4 | | | |
 | Vermont | Withholding Instructions, GB-1210 (W-4VT) | B: E1 | P3-5 | Child care contribution (both); health care fund contribution (employer, by uncovered employees, to confirm) | | |
-| Virginia | Withholding Guide for Employers (VA-4) | B; the current method fits | P3-5 | Paid leave: contributions start 2028-04-01 (Va. Code title 60.2, chapter 8) | | DC, KY, MD, PA, WV |
+| Virginia | Withholding Guide for Employers (VA-4) | B; the current method fits | P3-15 | Paid leave: contributions start 2028-04-01 (Va. Code title 60.2, chapter 8) | | DC, KY, MD, PA, WV |
 | Washington | none | N today. A tax on income over 1,000,000 starts 2028-01-01; whether employers withhold it is to be confirmed | P4-5 | Paid leave (both, by size); long-term care (employee, with exemption); workers' compensation per hour: E14 | | |
 | West Virginia | IT-100.1A (WV/IT-104) | B: E1 | P3-5 | | City service fees per week | KY, MD, OH, PA, VA |
 | Wisconsin | W-166 (WT-4) | O: E1, E4 | P3-8 | | | IL, IN, KY, MI |
@@ -413,15 +413,15 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 
 - **Exit check:** on a site upgraded from `main` with the 2026 recipes, a run paid 2027-01-01 is blocked with the tax codes named; after the 2027 recipes run, it calculates the amounts in section 2.2. 2026 W-2 and 940 figures match the worked examples below.
 
-- [ ] **01-P0-1 An ended rule blocks the run** (size M; needs nothing)
+- **01-P0-1 An ended rule blocks the run** (size M; needs nothing)
   - Build: `IncomeTaxProblem`, `IncomeTaxResult.Problems`, `IIncomeTaxProvider.GetProblemsAsync` and `IncomeTaxRule.EndsForGood` in Taxation.Abstractions, with the recipe schema, editor field and deployment. Only the code `RuleEnded`, found as in section 5.2. `PayCalculationContext.Blockers`; mapping in `DefaultPayRunService.CalculateAsync`; the same check in `ProcessAsync` for every draft, before anything changes. The profile check for a missing certificate uses the run's pay date (a new optional parameter on `GetBlockersAsync`), not today. The preview page lists problems. The upgrade notes and both manuals say what the block means and how to clear it. The four existing "not worked out" warnings do not change here.
   - Checks: US 2026 rules only: 2026-12-31 has no problem; 2027-01-01 has one per tax code (7 for an employee, 1 for a contractor withheld on). Canada on 2027-01-01: 8 for an Ontario employee, 11 for a Quebec employee of an employer registered in `CA` and `CA-QC`. A hand-entered open-ended rule does not hide the others. `EndsForGood` gives none. A rule that starts 2027-01-01 does not block 2026-12-31. A gap between two versions blocks inside the gap. An ended resident city rule with a nonresident rule in effect still blocks. Every row of the site table in section 5.2, first column. A run approved before the check existed is refused by Process with nothing changed. The scheduled-run workflow takes its `Blocked` outcome. All existing Payroll and Taxation tests should pass unchanged, because their pay dates are in 2026 or their rules have no last day; one that does not is explained in the pull request.
   - Journey: `Payroll/ExpiredTaxRules` (calculate, see the blocker, follow its link to the rules, add a later version, calculate again, submit).
-- [ ] **01-P0-11 Other taxes that were not calculated, and exceptions** (size M; needs 01-P0-1)
+- **01-P0-11 Other taxes that were not calculated, and exceptions** (size M; needs 01-P0-1)
   - Build: the other codes of section 5.2. The four existing warnings (no provider, table not in effect, no payer rate, no place of work) become problems. `AddIncomeTaxCoverage` for US and Canada. "No provider" is a blocker when the employer is registered in a covered jurisdiction. `Employer.TaxExceptions` with its card, handler rules, recipe schema and deployment. The warning for an employer with no registration (G27).
   - Checks: the second column of the site table. An exception turns the blocker into a warning until its last day, and blocks the day after. Tests that change on purpose, to be named in the pull request: the golden case `14-no-tax-provider.json`, and the warning checks in `IncomeTaxTests`, `CanadaIncomeTaxTests` and `PayEngineTests`. Journey: `Payroll/TaxException`.
   - Also: a person with no home address and no work site, whom a rule below the country would match only for that reason (G31), gets `NoPlaceOfWork` and no such line. Check: an employer registered in two states, a person with neither: a blocker and no state tax.
-- [ ] **01-P0-2 Federal rules for 2027** (size S; needs nothing). Written in commit c2639865d, not merged.
+- **01-P0-2 Federal rules for 2027** (size S; needs nothing). Written in commit c2639865d, not merged.
   - Build: `income-tax-united-states-2027.recipe.json`, a copy of the 2026 file with new ids, dates 2027-01-01 to 2027-12-31 and these figures. Source: Publication 15-T (2027), dated December 2, 2026, page 12, and Publication 15 (2027), dated December 8, 2026, "What's New" and "Reminders". Every figure below was read a second time from both publications, downloaded again from `www.irs.gov` on 2026-12-28.
     - The recipe uses only fields that exist today, so a site can import it before it updates.
     - Standard tables, lower limits for 0, 10, 12, 22, 24, 32, 35 and 37%. Married filing jointly: 0; 20,300; 45,900; 124,350; 238,550; 436,950; 549,400; 813,950. Single: 0; 8,000; 20,800; 60,025; 117,125; 216,325; 272,550; 669,375. Head of household: 0; 16,325; 34,575; 85,975; 125,425; 224,625; 280,875; 677,675.
@@ -429,7 +429,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
     - Unchanged: line 1g amounts 12,900 and 8,600 and the allowance of 4,300 (Publication 15-T, page 11); 22% and 37% over 1,000,000, Medicare 1.45% and backup withholding 24% (Publication 15, pages 1 and 3); Additional Medicare 0.9% over 200,000 (section 9); FUTA 0.6% on 7,000 after the full state credit (section 14). Changed: nonresident alien amount 16,600 (Publication 15-T, page 6, table 2, annual); Social Security 6.2% on a wage base of 192,300 (Publication 15, page 1).
     - The sample recipe points at 2027 as well, and its Texas unemployment rule is handled as section 11, question 5 says.
   - Checks: import through the real recipe step; 2,000.00 biweekly, single gives 153.54, 124.00, 29.00 and 12.00; Social Security stops at 11,922.60; every id is a valid 26-character id not used in the 2026 file; importing both years gives no overlap error. The reviewer opens the two publications and compares each figure.
-- [ ] **01-P0-3 Canadian rules for 2027** (size M; needs nothing, but `www.canada.ca` and `www.revenuquebec.ca` must be reachable or the documents supplied)
+- **01-P0-3 Canadian rules for 2027** (size M; needs nothing, but `www.canada.ca` and `www.revenuquebec.ca` must be reachable or the documents supplied)
   - Build: `income-tax-canada-2027.recipe.json` from T4127 (the January 2027 edition, reported as the 124th) and TP-1015.F for 2027. Every bracket, constant, basic amount, credit and maximum is read again, not copied.
   - **Every figure in this table is to confirm** against the named document before it enters a recipe. Neither host could be opened from this environment; the figures come from search excerpts.
 
@@ -445,38 +445,38 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - CPP and QPP now have different base rates. If the CPP cut is confirmed, the parameters that split base and enhanced contributions (`CppRate`, `CppBaseRate`, `CppBaseMaximum`) change in the federal rule and in all twelve provincial and territorial rules, and `QppRate` stays.
   - British Columbia, Newfoundland and Labrador and Prince Edward Island each have one version for January, with full-year amounts from the January edition, not the July 2026 ones (G3).
   - Checks: the existing cases re-worked for 2027 by a second agent; 12 PDOC results (Ontario, British Columbia, Alberta, Nova Scotia; three pay levels) and 6 WebRAS results for Quebec, entered by a person if the calculators cannot be reached; maximums reached in the year.
-- [ ] **01-P0-4 Tell people before the rules run out** (size S; needs 01-P0-1)
+- **01-P0-4 Tell people before the rules run out** (size S; needs 01-P0-1)
   - Build: a daily check (as an Orchard job once PR #1706 is merged, as a background task until then) that finds employers with a registered jurisdiction whose rules end within 45 days and have no later version. It sends a new notification type, `TaxRulesEnding`, to people who may manage income tax rules, and shows a banner on **Pay runs** and **Income tax rules** with a link to the recipe when one is shipped.
   - Checks: with a fake clock: 46 days before, nothing; 45 days, one notice; again next day, no second notice; a later version added, no banner. Journey: `Payroll/RulesEndingBanner`.
-- [ ] **01-P0-5 W-2 for 2026: codes TA and TP, box 14b, and new fields on existing sites** (size M; needs nothing)
+- **01-P0-5 W-2 for 2026: codes TA and TP, box 14b, and new fields on existing sites** (size M; needs nothing)
   - Build: fields 12TA, 12TP and 12TT in the W-2 form (12TT stays empty until 01-P0-13, and can be typed). TP is the amount of pay codes of kind `Tips` (cash tips reported, including charged and shared tips; a mandatory service charge is not a tip and must not use that kind). TA comes from a pay code box `W2:12TA`.
   - Text boxes: `PayrollFilingPerson.Codes` (name to text) and `EmployeePayProfile.TippedOccupationCodes`, up to two of three digits, with "000" allowed. The W-2 filing notes a person with TP and no code.
   - A migration adds missing fields to a site's shipped W-2 form by field number, and changes nothing a site edited.
   - Checks: Tips 340.00 charged and 60.00 cash: TP 400.00, and boxes 1 and 5 unchanged. A site with an edited W-2 form keeps its edits. Journey: `Payroll/W2Tips`.
-- [ ] **01-P0-13 Qualified overtime, code TT** (size M; needs 01-P0-5)
+- **01-P0-13 Qualified overtime, code TT** (size M; needs 01-P0-5)
   - Build: TT is only the part of overtime above the regular rate that section 7 of the Fair Labor Standards Act requires. Record `PayStatementLine.QualifiedOvertime` when overtime is calculated (the regular rate step already knows it). For 2026 statements made before this change, derive it from the hours, rate and multiplier of each week, with a list for a person to correct. Overtime owed only under state law or a contract is left out. A setting on the profile says a person is exempt from the federal rule.
   - Checks: 50 hours at 20.00 with 10 at time and a half: TT is 100.00, not 300.00. The same week with a bonus that raises the regular rate: the hand-worked half of the higher rate. Double time by contract over 8 hours a day but under 40 a week: TT is 0. Double time on hours over 40: only the half. Journey: `Payroll/W2Overtime`.
-- [ ] **01-P0-12 Form 1099-NEC for 2026: boxes 1b, 1c and 1d** (size S; needs 01-P0-5)
+- **01-P0-12 Form 1099-NEC for 2026: boxes 1b, 1c and 1d** (size S; needs 01-P0-5)
   - Build: the three boxes in the form record, from pay codes and text codes as on the W-2, added to existing sites by the same migration step. Source: Instructions for Forms 1099-MISC and 1099-NEC (Rev. December 2026), "What's New" and boxes 1b to 1d. A filing of ten or more information returns of any kind must be electronic, and from January 1, 2027 only through IRIS: the filing page says so and links to the IRS portal, where a person can type them until 01-P6-10.
   - Checks: a contractor with no tips or overtime has the same form as before; tips of 500.00 inside 3,000.00 show in 1b with a code in 1c, and box 1 stays 3,000.00; tips with no code are noted.
-- [ ] **01-P0-6 The EFW2 file for tax year 2026** (size M; needs 01-P0-5, and SSA Publication 42-007 for tax year 2026)
+- **01-P0-6 The EFW2 file for tax year 2026** (size M; needs 01-P0-5, and SSA Publication 42-007 for tax year 2026)
   - Build: every RW amount the W-2 form can hold, the RO and RU records, the fields for box 14b, and the optional employer signature PIN, all from the SSA document with a page reference per field. The retirement plan indicator also counts codes AA and BB.
   - Read first: what the document says about codes TA, TP and TT. Secondary sources disagree. Some say each has a field in RO and a total in RU; one says the SSA lists them among the amounts it does not keep. They also report that codes A and B, one field until now, are split. So each W-2 amount gets one of three marks: has a field; the SSA says not to send it (the file is written, with a note); unknown (the file is refused, as today). Refusing every tipped employee's file because an amount has no field would be wrong.
   - Checks: a field table test (record, start, length, kind) for every field against a fixture extracted from the SSA document; totals of RT and RU equal the sums; a file with codes D, W, DD, TP and TT; an amount of each mark. A person runs AccuWage Online (section 9). Until this ships, a person can type W-2s on the SSA's own site.
-- [ ] **01-P0-7 Form 940 credit reduction** (size M; needs nothing)
+- **01-P0-7 Form 940 credit reduction** (size M; needs nothing)
   - Build: Form 940 lines 9 to 11 and Schedule A. `VALUES` by state and year in the form (2026: California 0.015, all others 0), in the form record so a site can correct it. A function for FUTA wages by state, using the state of the statement's unemployment line, else the profile's work state at the time, with a note naming the people it guessed. Wages the state excludes from its unemployment tax do not count. The 7,000 limit is applied once per person, in pay date order across states. The liability list adds the credit reduction to the fourth quarter.
   - Checks: one California employee with 50,000: 7,000 of FUTA wages, 42.00 before adjustments, 105.00 credit reduction, 147.00 in total. An employee who moves from Texas (5,000) to California (6,000): 2,000 in California, 30.00. The two examples on page 2 of Schedule A: three people with 20,000 each give 21,000 of FUTA wages and 315.00; 4,000 in a state without a reduction and then 44,000 in one with it give 3,000 of wages there. No California staff: line 11 is 0.
-- [ ] **01-P0-8 Form values for 2027, and a note when a value is old** (size S; the T4 values need the sources of 01-P0-3, the rest nothing)
+- **01-P0-8 Form values for 2027, and a note when a value is old** (size S; the T4 values need the sources of 01-P0-3, the rest nothing)
   - Build: T4 maximum insurable and pensionable earnings for 2027 (from the source confirmed in 01-P0-3); the 1099-NEC threshold of 2,100 for 2027 (Publication 15 (2027), "What's New"). A `TaxFormValue.Yearly` flag: a yearly value older than the filing year adds a note to the filing, and "Mark as filed" asks to confirm.
   - Checks: a 2027 T4 with no 2027 value has the note; rates that really do not change (6.2%) do not.
-- [ ] **01-P0-9 Find pay that went out without its taxes** (size L; needs 01-P0-1 and 01-P0-2)
+- **01-P0-9 Find pay that went out without its taxes** (size L; needs 01-P0-1 and 01-P0-2)
   - Build: a page under **Liabilities and filings** that recalculates final statements of a period with the rules in effect now and lists differences by person and tax. A new kind of run input, a **tax adjustment** (tax code, taxable wages, employee and employer amounts, the statement it corrects), because a Correction run pays salaries and pay items again and cannot carry a tax alone. For each person the employer chooses: take the employee's share from later pay, in one or more pays; or record the tax with the employer paying the employee's share. A statement is never made with net pay below zero. Nothing is corrected by itself.
   - The page quotes Publication 15 (2027), section 13: the employer owes the underpayment, may make it up from later pay, and must recover income tax and Additional Medicare before the end of the calendar year. An employee's share the employer pays can itself be taxable pay; the page sends the person to their adviser and does not calculate it.
   - Checks: a statement paid 2027-01-01 with no tax, then the recipe: the page shows 153.54, 124.00 and 29.00 for the employee and 124.00, 29.00 and 12.00 for the employer. After the adjustment in the next run the page is empty, 941 lines 3, 5a and 5c are right, and the wage base counts the first pay. An adjustment larger than the next net pay is split. In the next calendar year, income tax is no longer offered for recovery. Journey: `Payroll/FindMissingTaxes`.
-- [ ] **01-P0-10 Exempt claims end** (size S; needs 01-P0-1)
+- **01-P0-10 Exempt claims end** (size S; needs 01-P0-1)
   - Build: an election field set can say that an "exempt" claim lasts for the year with a date in the next year. For Form W-4 that is February 15, whatever the weekday (section 9 and the calendar of Publication 15). From February 16 the method treats the form as single with no adjustments, and the profile has a warning from January 1. State certificates set their own rule in phase 3.
   - Checks: a form exempt from 2026-03-01: exempt on 2027-02-15, withheld on 2027-02-16. A new exempt form entered on 2027-02-10 stays exempt.
-- [ ] **01-P0-14 Two federal rules the pack misses** (size S; needs 01-P0-2)
+- **01-P0-14 Two federal rules the pack misses** (size S; needs 01-P0-2)
   - Build: the Publication 15-T table 1 amount for a nonresident alien first paid before 2020 with an older form (12,300 a year for 2027, page 6), as a second optional parameter (G28). A rule field for a yearly payment total below which nothing is withheld and from which the whole payment is, set on `US-BWH` for both years (G30). Read the exceptions first (26 U.S.C. 3406(b)(6): a return was owed for the payee for the year before, or withholding applied then) and let the profile say one applies.
   - Checks: the nonresident alien example on page 6. A contractor with no tax id paid 1,500.00 and then 700.00 in 2027: nothing, then 24% of the whole 700.00. With an exception recorded: 24% of the first payment.
 
@@ -486,59 +486,59 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P0-2 merged.
 - **Exit check:** the federal and Canadian rules are at least "Compared", and the pattern a state builder follows is written down with one complete example.
 
-- [ ] **01-P1-1 Source register and recipe guard** (size M; needs nothing)
+- **01-P1-1 Source register and recipe guard** (size M; needs nothing)
   - Build: `sources.json`, `IncomeTaxRule.SourceId`, `SourcePage` and `Evidence`; the recipe schema; an architecture test for A10 over every income tax recipe; the income tax rules list shows the level; the decision table in [`payroll-plan.md`](../payroll/payroll-plan.md) updated. A skill, `.agents/skills/crestapps-payroll-tax-state`, that says how to add a state from start to finish.
   - Checks: the guard fails for a rule with no source, with no last day, and for a source whose edition is older than the rule's first day.
-- [ ] **01-P1-2 Table extraction and the cell test runner** (size L; needs 01-P1-1)
+- **01-P1-2 Table extraction and the cell test runner** (size L; needs 01-P1-1)
   - Build: a script in `utilities` that turns a table in a PDF into the fixture CSV, with the page and row it read. `TaxTableCellTests` that finds every fixture folder, loads the shipped recipe through the real step, and applies the rules in section 5.6. It prints the first 20 differences with page and row.
   - Checks: a changed cell in a copy of a fixture fails the test and names the page; a dropped row fails the count.
-- [ ] **01-P1-3 Federal proof** (size M; needs 01-P1-2)
+- **01-P1-3 Federal proof** (size M; needs 01-P1-2)
   - Build: fixtures for Publication 15-T 2026 and 2027, sections 2 and 3 (allowances 0 to 10), and the worked examples in Publication 15 sections 6, 7 and 9.
   - Checks: section 2 cells 4,794 (2026) and 4,686 (2027) with one listed exception; section 3 counted and complete; supplemental examples match.
-- [ ] **01-P1-4 Canada proof** (size M; needs 01-P1-2, 01-P0-3)
+- **01-P1-4 Canada proof** (size M; needs 01-P1-2, 01-P0-3)
   - Build: fixtures from the T4032 tables for each province and Revenu Québec's TP-1015.TI, and the examples in T4127. Replace the unconfirmed figures listed in the payroll plan with confirmed ones.
   - Checks: every cell, or a listed exception; each previously unconfirmed figure now has a source id and page.
-- [ ] **01-P1-5 Sealed checks for tax** (size S; needs S4 from project 02)
+- **01-P1-5 Sealed checks for tax** (size S; needs S4 from project 02)
   - Build: the case format (request in, expected lines out), the adapter from the sealed runner to the provider, and the score output per jurisdiction.
   - Checks: a planted wrong bracket lowers the score; the output holds no case data.
-- [ ] **01-P1-6 Status page** (size M; needs 01-P1-1)
+- **01-P1-6 Status page** (size M; needs 01-P1-1)
   - Build: **Commerce** > **Taxation** > **Payroll tax coverage**: each jurisdiction, its programs, evidence level, last day, source link and what is not supported, as an `<admin-list>`. The same data is generated into the documentation.
   - Checks: a jurisdiction with an "Entered" rule is never shown as ready. Journey: `Payroll/TaxCoverage`.
 
 ### Phase 2: engine extensions
 
-- **Goal:** everything in section 5.3 exists and is tested with made-up figures, before any state uses it.
-- **Entry condition:** 01-P1-2.
+- **Goal:** everything in section 5.3 exists and is tested with made-up figures, before a state that needs it uses it.
+- **Entry condition:** 01-P1-2. 01-P2-1 comes first; the first three states (phase 3) start as soon as it is merged.
 - **Exit check:** all existing tax and payroll tests pass unchanged except those named in an item; requests that do not use the new fields give the same results.
 
-- [ ] **01-P2-1 Keep zero tax lines with their wages** (size M; needs 01-P0-1)
+- **01-P2-1 Keep zero tax lines with their wages** (size M; needs 01-P0-1)
   - Build: `IncomeTaxLine.SubjectIncome` and `PayStatementLine.SubjectWages` (before the wage base) beside the taxable wages. A tax that applied and came to zero is kept as a line. Stubs, checks and the journal hide zero lines; accumulators, forms and data sets read them. A new index column with a migration. The pay history import takes both, so a business that starts mid-year has right state wages on its W-2s.
   - Checks: state wages with no tax reach W-2 box 16; a 0% unemployment rate uses up the wage base; stub PDFs do not change for existing cases; golden files change only by added zero lines.
-- [ ] **01-P2-2 The state formula method** (size L; needs 01-P2-1)
+- **01-P2-2 The state formula method** (size L; needs 01-P2-1)
   - Build: `UnitedStatesStateFormula` with E1 to E4 and E6 to E9 as ordered steps: annualize, low-income test, deductions by status, percent deduction, allowances, phase-out, brackets, credits, recapture, minimum, divide, round. Tables and amounts by `{Key}.{Status}`. A `Rounding` setting per step. Ratios such as "tax over 26 pays" keep full precision until a named rounding step.
   - Checks: one worked case per step, alone and combined; every case of the existing state method written again with the new method gives the same result.
-- [ ] **01-P2-3 Certificates per state** (size M; needs 01-P2-2)
+- **01-P2-3 Certificates per state** (size M; needs 01-P2-2)
   - Build: field sets for each state with its own form (section 5.4), as data in Taxation.Core `UnitedStates/Certificates`. The default when no form is on file, per state. A method can ask for the federal W-4 with `ElectionOf("US")` without taking its exempt or extra amounts. Old `US-*` elections keep reading. My Pay shows the state's own words.
   - Checks: each state's field set matches the list in its form (a fixture of field names); a person with an old generic election calculates as before. Journey: `Payroll/StateCertificates`.
-- [ ] **01-P2-4 Federal tax as a deduction, and an order by dependency** (size S; needs 01-P2-2)
+- **01-P2-4 Federal tax as a deduction, and an order by dependency** (size S; needs 01-P2-2)
   - Build: E5. The provider orders rules by what they read (`DeductedTaxCodes`, `ShareOfTaxCode`, resident credit) instead of three passes. A cycle is refused when a rule is saved. `IncomeTaxToDate` also gains the period's earlier tax: a second pay in a period works the formula on the period's total, so it must deduct the federal tax and the named taxes of both pays, not only this one's.
   - Checks: Canada and Massachusetts results do not change; a cycle is refused with both tax codes named.
-- [ ] **01-P2-5 Tax treatment of pay codes by state** (size M; needs nothing)
+- **01-P2-5 Tax treatment of pay codes by state** (size M; needs nothing)
   - Build: E16. `PayrollPayCodeSettings.TaxTreatment` accepts a key `{Category}@{Jurisdiction}` before `{Category}`. Shipped defaults by benefit kind (retirement deferral, cafeteria health, dependent care, health savings account, group life) and state, each with a source. The pay code editor shows the federal answer and only the states that differ. The engine changes too: the request holds one wage figure per category, so Payroll sends a `{Category}@{Jurisdiction}` figure (regular, supplemental, year to date and regular pay per period) where any pay code differs, and `IncomeTaxRulesProvider` reads it before the category's. A code with no entry for the state uses its `{Category}` treatment, not the class default.
   - Checks: a 401(k) deferral lowers federal wages and not Pennsylvania's; existing pay codes give the same wages.
-- [ ] **01-P2-6 Wages by place** (size L; needs 01-P2-1)
+- **01-P2-6 Wages by place** (size L; needs 01-P2-1)
   - Build: `IncomeTaxRequest.Places` and Payroll's split (section 5.5). Hours in the request, for E14. Shares in one period add up to the whole with `Money.Allocate`.
   - Checks: 60 hours in one state and 20 in another: 75% and 25%, no cent lost; a bonus with no hours follows the period's split, or the main site; a request with no places gives the old result.
-- [ ] **01-P2-7 Home state, work state, reciprocity and credit** (size L; needs 01-P2-3, 01-P2-4, 01-P2-6)
+- **01-P2-7 Home state, work state, reciprocity and credit** (size L; needs 01-P2-3, 01-P2-4, 01-P2-6)
   - Build: residences with dates, reciprocity records with the list in section 5.4 confirmed state by state, the certificate on file, the resident credit, and the "convenience" setting per state. A warning when the employer is not registered in a state where a person lives or works.
   - Checks: the 60 pairs in section 7.2, including: lives in New Jersey and works in New York; lives in Pennsylvania and works in New Jersey with and without the certificate; lives in Virginia and works in DC; moves in the middle of a period. Journey: `Payroll/TwoStates`.
-- [ ] **01-P2-8 Unemployment state, wage bases and disposable earnings** (size M; needs 01-P2-6)
+- **01-P2-8 Unemployment state, wage bases and disposable earnings** (size M; needs 01-P2-6)
   - Build: `UnemploymentState` on the profile, with a suggestion and the reason. Unemployment rules read it, not the address. Wages already taxed by the same employer in another state in the year count toward the new state's base, where the state allows it. Migration: existing hand-entered unemployment rules keep working and are listed once for review.
   - Checks: a mid-year move from a 7,000 to a 9,000 base after 6,000 of wages; one state charged, never two; garnishment cases with a state tax added give the hand-worked amounts.
-- [ ] **01-P2-9 Contributions by size, plan, week and hour** (size M; needs 01-P2-6)
+- **01-P2-9 Contributions by size, plan, week and hour** (size M; needs 01-P2-6)
   - Build: E13 to E15. `Employer.Facts`, dated (headcount by state, private plan approvals), read by the rule through `PayerValue`-style keys; an employee exemption on the certificate; `PeriodMaximum` as an amount per week scaled to the pay period; a rate per hour with employee and employer shares.
   - Checks: an employer with 14, 15, 24, 25, 49 and 50 people; a weekly cap on a semi-monthly pay; an exempt employee; an hourly rate with 37.5 hours.
-- [ ] **01-P2-10 Two supplemental rates and local codes** (size M; needs 01-P2-3)
+- **01-P2-10 Two supplemental rates and local codes** (size M; needs 01-P2-3)
   - Build: E17 by pay code kind. `TaxJurisdiction` gains `LocalCode` (school district number, political subdivision code, county code) and the home resolver gives those codes. A person can set the local code by hand, with a note when the address disagrees.
   - Checks: a stock option payment and a bonus in one run at two rates; a hand-set code wins and is reported.
 
@@ -546,39 +546,44 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 
 - **Goal:** the 42 jurisdictions with a tax on wages (41 states and DC), and the territories.
 - **Entry condition:** 01-P1-1 and 01-P1-2 (not the rest of phase 1: the Canadian proof and the sealed checks of project 02 do not hold up a state), and the extensions named in each item. Families are in order of difficulty; items in different families can run at the same time.
-- **Pull requests:** an item that names several jurisdictions is one pull request per jurisdiction, and its box is ticked when the last one merges. Five or six states with their tables, certificates and documents cannot be reviewed together. The same applies to 01-P4-3, 01-P6-6 and 01-P6-7.
+- **The first states come early.** Michigan (01-P3-1), then Virginia and Massachusetts (01-P3-15), fit today's method, so they start right after 01-P1-2 and 01-P2-1, before the rest of phase 2. 01-P4-1 needs no state income tax and can run beside them. When 01-P2-2, 01-P2-3 and 01-P1-6 land, the three states move onto them with unchanged results.
+- **Pull requests:** an item that names several jurisdictions is one pull request per jurisdiction, and its box in the issue is ticked when the last one merges. Five or six states with their tables, certificates and documents cannot be reviewed together. The same applies to 01-P4-3, 01-P6-6 and 01-P6-7.
 - **Exit check for every item:** the recipe for the current year, the certificate, the default when no certificate is on file, supplemental treatment, residency versions, source register entries, all published cells and examples, held-back score, W-2 state wages, the jurisdiction's documentation page. A state's item is not merged with the evidence level "Entered".
 
-- [ ] **01-P3-1 The pattern: Michigan** (size M; needs 01-P1-6, 01-P2-3)
-  - Build: Michigan state tax for the current year, end to end, with the withholding tables as fixtures. It is the example the skill in 01-P1-1 points at. Cities come in 01-P5-1.
+- **01-P3-1 The pattern: Michigan** (size M; needs 01-P1-2, 01-P2-1)
+  - Build: Michigan state tax for the current year, end to end, with the withholding tables as fixtures, on today's state method and today's state certificate fields (`UnitedStatesStateCertificateFields`). It is the example the skill in 01-P1-1 points at. Cities come in 01-P5-1.
+  - Until 01-P2-7 exists, the state supports people who live and work in it. For a person with a home in one state and work in another, the coverage of 01-P0-11 reports "not calculated" as a problem that blocks the run, unless an exception is recorded. The documentation page says so.
   - Checks: every cell; the hand-worked 2025 case in the test project still passes with 2025 figures.
-- [ ] **01-P3-2 Flat rate, simple: Illinois, Indiana, Kentucky, North Carolina, Pennsylvania** (size L; needs 01-P3-1, 01-P2-5)
+- **01-P3-15 The other two that fit today's method: Virginia, Massachusetts** (size M; needs 01-P3-1)
+  - Build: as 01-P3-1, one pull request each, with the same limit until 01-P2-7. Massachusetts deducts Social Security and Medicare and has a surtax.
+  - Checks: every published cell or example of each guide; the hand-worked 2025 cases in the test project still pass with 2025 figures; the Massachusetts surtax above its threshold.
+- **01-P3-2 Flat rate, simple: Illinois, Indiana, Kentucky, North Carolina, Pennsylvania** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Build: five recipes. Indiana needs two dependent amounts. North Carolina rounds to the dollar.
   - Checks: as the exit check; Pennsylvania wages include a retirement deferral.
-- [ ] **01-P3-3 Flat rate with a status: Georgia, Idaho, Iowa, Louisiana, Massachusetts, Mississippi** (size L; needs 01-P3-1)
-  - Checks: the Massachusetts surtax above its threshold, and its deduction of Social Security and Medicare.
-- [ ] **01-P3-4 Flat or nearly flat, with a twist: Arizona, Colorado, Ohio, Utah** (size L; needs 01-P3-1, 01-P2-3)
+- **01-P3-3 Flat rate with a status: Georgia, Idaho, Iowa, Louisiana, Mississippi** (size L; needs 01-P3-1, 01-P2-3)
+  - Checks: as the exit check; each filing status of each state, and no certificate on file.
+- **01-P3-4 Flat or nearly flat, with a twist: Arizona, Colorado, Ohio, Utah** (size L; needs 01-P3-1, 01-P2-3)
   - Build: Arizona's chosen percent; Colorado from the final 2027 DR 1098, with brackets; Ohio's state tax only; Utah's credit that phases out.
   - Checks: Colorado on 2026-12-31 and 2027-01-01 with the old and new shape; no Arizona form on file uses the state's default.
-- [ ] **01-P3-5 Brackets, allowances lower the income: Hawaii, Kansas, Oklahoma, Vermont, Virginia, West Virginia** (size L; needs 01-P3-1)
-- [ ] **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-5)
+- **01-P3-5 Brackets, allowances lower the income: Hawaii, Kansas, Oklahoma, Vermont, West Virginia** (size L; needs 01-P3-1, 01-P2-3)
+- **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Checks: Nebraska's minimum withholding check; New Jersey's rate table letter; Rhode Island's exemption at high income.
-- [ ] **01-P3-7 Brackets with federal W-4 answers or phase-outs: Maine, Montana, New Mexico, North Dakota** (size M; needs 01-P3-1, 01-P2-3)
-- [ ] **01-P3-8 Credits and rounding: Arkansas, Delaware, South Carolina, Wisconsin** (size L; needs 01-P3-1)
+- **01-P3-7 Brackets with federal W-4 answers or phase-outs: Maine, Montana, New Mexico, North Dakota** (size M; needs 01-P3-1, 01-P2-3)
+- **01-P3-8 Credits and rounding: Arkansas, Delaware, South Carolina, Wisconsin** (size L; needs 01-P3-1, 01-P2-3)
   - Checks: Arkansas income rounded to the middle of its range; Wisconsin on both sides of each deduction step.
-- [ ] **01-P3-9 Federal tax as a deduction: Alabama, Oregon** (size L; needs 01-P2-4, 01-P3-1)
+- **01-P3-9 Federal tax as a deduction: Alabama, Oregon** (size L; needs 01-P2-3, 01-P2-4, 01-P3-1)
   - Checks: a pay where federal tax is zero, at the cap, and past the phase-out; a second pay in the same period.
-- [ ] **01-P3-10 California** (size L; needs 01-P2-10, 01-P3-1)
+- **01-P3-10 California** (size L; needs 01-P2-10, 01-P3-1)
   - Build: Method B with low-income exemption, estimated deductions, standard deduction, tax and exemption credits by status, plus the two supplemental rates.
   - Checks: Method A tables as cells against Method B, with the document's own statement of the expected difference; the worked examples in DE 44.
-- [ ] **01-P3-11 New York State, New York City, Yonkers** (size L; needs 01-P2-7, 01-P3-1)
+- **01-P3-11 New York State, New York City, Yonkers** (size L; needs 01-P2-7, 01-P3-1)
   - Build: the exact calculation method with its top-income steps, the city tables, and Yonkers for residents and nonresidents.
   - Checks: residents of the city, of Yonkers and of neither; a nonresident working part of the period in the state.
-- [ ] **01-P3-12 Connecticut** (size L; needs 01-P2-2, 01-P3-1)
+- **01-P3-12 Connecticut** (size L; needs 01-P2-3, 01-P3-1)
   - Checks: each withholding code (A to F), at each step of every phase-out and recapture table.
-- [ ] **01-P3-13 Maryland with its counties** (size L; needs 01-P2-7, 01-P2-10, 01-P3-1)
+- **01-P3-13 Maryland with its counties** (size L; needs 01-P2-7, 01-P2-10, 01-P3-1)
   - Checks: every county and Baltimore City; a nonresident; a resident who works in Delaware.
-- [ ] **01-P3-14 Puerto Rico, US Virgin Islands, Guam, American Samoa, Northern Mariana Islands** (size L; needs 01-P2-2, 01-P3-1)
+- **01-P3-14 Puerto Rico, US Virgin Islands, Guam, American Samoa, Northern Mariana Islands** (size L; needs 01-P2-3, 01-P3-1)
   - Build: Puerto Rico's own formula; the US Virgin Islands and Guam from the federal tables, remitted to the territory (`CollectedBy`); the Northern Mariana Islands' own wage tax with its credit against the mirrored federal tax; American Samoa from its own tables. Social Security and Medicare stay federal. A territory whose documents cannot be read stays "not supported". Forms W-2AS, W-2CM, W-2GU, W-2VI and 499R-2/W-2PR are listed as not prepared until asked for.
   - Checks: FUTA charged for Puerto Rico and the US Virgin Islands and, once confirmed, not for the other three; no US federal income tax on the same wages.
 
@@ -588,18 +593,18 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P2-8, 01-P2-9, except 01-P4-1, which needs only 01-P1-1 and 01-P0-11 and can ship before any state income tax.
 - **Exit check:** each program's own rate notice is a source; each has a case under, at and over its wage base.
 
-- [ ] **01-P4-1 Unemployment in the states with no income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Wyoming** (size M; needs 01-P1-1, 01-P0-11)
+- **01-P4-1 Unemployment in the states with no income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Wyoming** (size M; needs 01-P1-1, 01-P0-11)
   - Build: a rule per state with the year's wage base, `PayerValue` rate, and the new-employer rate only as a hint in the editor, never as a silent default. Alaska's employee share. Surcharges on the same base as separate tax codes. With it an employer whose people all live and work in one of these states has every payroll tax it must calculate, so this is the first complete result for a user. An employer with people in two states waits for 01-P2-8, and the coverage page says so.
   - Checks: with no assigned rate the run is blocked; wages under, at and over each base; each base against the state's own notice; the sample recipe uses the shipped Texas rule.
-- [ ] **01-P4-5 Unemployment in the other states, DC, Puerto Rico and the US Virgin Islands** (size L; needs 01-P4-1, 01-P2-8)
+- **01-P4-5 Unemployment in the other states, DC, Puerto Rico and the US Virgin Islands** (size L; needs 01-P4-1, 01-P2-8)
   - Build: the same for the rest. Employee shares in New Jersey and Pennsylvania. This includes Washington, whose other programs are in 01-P4-3 and 01-P4-4.
   - Checks: all 53 wage bases against the comparison published by the Department of Labor and each state's notice; one state charged for a person who lives in one and works in another.
-- [ ] **01-P4-2 Disability programs: California, Hawaii, New Jersey, New York, Puerto Rico, Rhode Island** (size L; needs 01-P2-9, 01-P4-5)
+- **01-P4-2 Disability programs: California, Hawaii, New Jersey, New York, Puerto Rico, Rhode Island** (size L; needs 01-P2-9, 01-P4-5)
   - Checks: Hawaii and New York weekly limits; no wage cap where the law removed it; New Jersey's separate employee and employer bases.
-- [ ] **01-P4-3 Paid leave: Colorado, Connecticut, Delaware, District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon, Washington** (size L; needs 01-P2-9, 01-P4-5)
+- **01-P4-3 Paid leave: Colorado, Connecticut, Delaware, District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon, Washington** (size L; needs 01-P2-9, 01-P4-5)
   - Build: with size thresholds, private plans and the employer's choice to pay the employee's share (an employer contribution, not a wage). Maryland from 2027-01-01 and Virginia from 2028-04-01, each once its rate is published.
   - Checks: each size boundary; the wage base where the state follows Social Security's; W-2 box 14a labels for the states that require them.
-- [ ] **01-P4-4 Other statewide wage taxes** (size M; needs 01-P4-5)
+- **01-P4-4 Other statewide wage taxes** (size M; needs 01-P4-5)
   - Build: California training tax; Oregon statewide transit tax and workers' benefit fund; Washington long-term care and workers' compensation per hour; Vermont child care contribution; New Mexico quarterly fee; Massachusetts medical assistance contribution; the New York commuter transportation tax.
   - Checks: per hour amounts; a quarterly fee taken once; the commuter tax by quarterly payroll size and zone.
 
@@ -609,17 +614,17 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P2-10 and the state's phase 3 item.
 - **Exit check:** for each family, 20 real public addresses (government buildings) resolve to the right code, and wrong ones say so.
 
-- [ ] **01-P5-1 Cities with an earnings tax: Michigan cities, Kansas City, St. Louis, Wilmington** (size M; needs 01-P3-1, 01-P3-6, 01-P3-8)
-- [ ] **01-P5-2 Indiana counties** (size M; needs 01-P3-2, 01-P2-7)
+- **01-P5-1 Cities with an earnings tax: Michigan cities, Kansas City, St. Louis, Wilmington** (size M; needs 01-P3-1, 01-P3-6, 01-P3-8)
+- **01-P5-2 Indiana counties** (size M; needs 01-P3-2, 01-P2-7)
   - Checks: residence and work county on January 1; a move in March changes nothing until next year; out-of-state residents, with county tax still withheld for one from a reciprocal state.
-- [ ] **01-P5-3 Ohio school districts and municipalities** (size L; needs 01-P3-4)
+- **01-P5-3 Ohio school districts and municipalities** (size L; needs 01-P3-4)
   - Build: both school district bases; municipal tax by work place with the rule for occasional days (20 days, to confirm) and a credit choice for the home city. Rates are imported from the state's rate files, not typed.
   - Checks: day 20 and day 21 in one city; a district with the earned income base.
-- [ ] **01-P5-4 Pennsylvania local taxes** (size L; needs 01-P3-2, 01-P2-7)
+- **01-P5-4 Pennsylvania local taxes** (size L; needs 01-P3-2, 01-P2-7)
   - Build: E18. Earned income tax as the higher of the home resident rate and the work nonresident rate; local services tax per period with its low-income exemption; Philadelphia and Pittsburgh. Rates imported from the state's register by subdivision code.
   - Checks: both directions of the higher-of rule; a services tax at its yearly maximum spread over 26 pays; Philadelphia's mid-year change.
-- [ ] **01-P5-5 Kentucky, Alabama and West Virginia local taxes** (size M; needs 01-P3-2, 01-P3-5, 01-P3-9)
-- [ ] **01-P5-6 Regional and employer local taxes: Oregon transit districts, Portland area income taxes and Eugene's payroll tax, Colorado occupational taxes, Newark and Jersey City** (size M; needs 01-P3-4, 01-P3-6, 01-P3-9)
+- **01-P5-5 Kentucky, Alabama and West Virginia local taxes** (size M; needs 01-P3-2, 01-P3-5, 01-P3-9)
+- **01-P5-6 Regional and employer local taxes: Oregon transit districts, Portland area income taxes and Eugene's payroll tax, Colorado occupational taxes, Newark and Jersey City** (size M; needs 01-P3-4, 01-P3-6, 01-P3-9)
 
 ### Phase 6: deposits, returns and files (United States)
 
@@ -627,35 +632,35 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P2-1; state items need the states they cover.
 - **Exit check:** the reconciliation of A8 passes on the reference company.
 
-- [ ] **01-P6-1 Deposit rules and the tax calendar** (size L; needs 01-P0-1)
+- **01-P6-1 Deposit rules and the tax calendar** (size L; needs 01-P0-1)
   - Build: `TaxAgency` on a tax code (who is paid) so a leave agency has its own liability row (G22). Lookback period suggestion for monthly or semiweekly, the 100,000 next-day rule, the 2,500 rule, the 500 FUTA rule, a semiweekly period cut at the quarter's end, federal and state holidays, and each state's deposit schedules as data. Due dates and filings appear on the existing Payroll calendar source and can remind people. Nothing is paid. The deposit form has the date, amount and confirmation number a person needs for EFTPS or the state's site.
   - Checks: the examples in Publication 15 (2027) section 11; a pay date on Friday, October 1, 2027 with a quarter's end inside the period; a holiday Monday. Journey: `Payroll/TaxCalendar`.
-- [ ] **01-P6-2 Forms 941 Schedule B, 943 and 944** (size M; needs 01-P6-1)
+- **01-P6-2 Forms 941 Schedule B, 943 and 944** (size M; needs 01-P6-1)
   - Checks: Schedule B's total equals line 12; a filer moved from 944 to 941; farm workers only on 943.
-- [ ] **01-P6-3 Corrections: Forms W-2c, W-3c, 941-X and the EFW2C file** (size L; needs 01-P0-6)
+- **01-P6-3 Corrections: Forms W-2c, W-3c, 941-X and the EFW2C file** (size L; needs 01-P0-6)
   - Build: an amended W-2 filing gives previous and correct amounts per box. 941-X from the difference between two versions of a quarter.
   - Checks: only changed boxes on the W-2c; a changed name or number with no amounts; field table test against the SSA document.
-- [ ] **01-P6-4 State and local W-2 records** (size L; needs 01-P0-6, 01-P2-1, 01-P3-1)
+- **01-P6-4 State and local W-2 records** (size L; needs 01-P0-6, 01-P2-1, 01-P3-1)
   - Build: the RS record, with a table of each state's variations as data (accepted, required fields, own trailer, due date), and a second W-2 for a third state or locality.
   - Checks: a field table test per state variation; boxes 16 and 17 equal the state's returns; states with no W-2 filing are skipped.
-- [ ] **01-P6-5 Payroll filings as an e-filing document, and combined returns** (size M; needs nothing)
+- **01-P6-5 Payroll filings as an e-filing document, and combined returns** (size M; needs nothing)
   - Build: an `IEFileTargetProvider` for payroll filings, with the manual channel first, so a file, its answer and its confirmation number are kept. An `ITaxReturnDataProvider` in Payroll that gives withholding figures to a state's combined return (for example Michigan's sales, use and withholding return). It adds only withholding lines; sales figures come from whoever owns sales.
   - Checks: accepting a submission marks the filing filed; a test submission does not; a combined return has withholding once. Journey: `Payroll/FileByHand`.
-- [ ] **01-P6-6 State withholding returns, first group: the states of 01-P3-1 to 01-P3-4** (size L; needs 01-P6-1, 01-P6-5)
+- **01-P6-6 State withholding returns, first group: the states of 01-P3-1 to 01-P3-4** (size L; needs 01-P6-1, 01-P6-5)
   - Build: periodic return and yearly reconciliation as `TaxForm` records, one recipe per state, with a source.
   - Checks: quarterly boxes add up to the yearly form and the state W-2 totals.
-- [ ] **01-P6-7 State withholding returns, second group: the other states with an income tax** (size L; needs 01-P6-6, 01-P3-5, 01-P3-6, 01-P3-7, 01-P3-8, 01-P3-9, 01-P3-10, 01-P3-11, 01-P3-12, 01-P3-13)
-- [ ] **01-P6-8 Unemployment wage files** (size L; needs 01-P4-5, 01-P6-5)
+- **01-P6-7 State withholding returns, second group: the other states with an income tax** (size L; needs 01-P6-6, 01-P3-5, 01-P3-6, 01-P3-7, 01-P3-8, 01-P3-9, 01-P3-10, 01-P3-11, 01-P3-12, 01-P3-13)
+- **01-P6-8 Unemployment wage files** (size L; needs 01-P4-5, 01-P6-5)
   - Build: two layouts, EFW2-style (RS) and ICESA/NASWA (S records), written as data file formats, with a table of state differences: hours, weeks, occupation code, county, plant. States that take only their own CSV are listed and done as CSV. Start with California, Texas, Florida, New York, Michigan and Washington.
   - Checks: a fixture per state from its document; wages above the base reported as total and excess; a person with no wages in the quarter left out.
-- [ ] **01-P6-9 State unemployment and leave returns** (size L; needs 01-P6-8, 01-P4-3)
-- [ ] **01-P6-10 1099-NEC file for IRIS** (size M; needs 01-P6-5)
+- **01-P6-9 State unemployment and leave returns** (size L; needs 01-P6-8, 01-P4-3)
+- **01-P6-10 1099-NEC file for IRIS** (size M; needs 01-P6-5)
   - Build: the XML for the IRS's IRIS intake system from the schemas for the tax year, as a file to upload or a channel to send. The IRS page on its older system (FIRE), updated November 20, 2026, says it no longer accepts returns and that IRIS must be used from January 1, 2027, corrections included. A transmitter code issued for FIRE does not work there.
   - Checks: valid against the IRS schema and business rules; a correction; the IRS's own test scenarios for the year.
-- [ ] **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
+- **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
   - Build: XML from the IRS schemas for the tax year, business rule checks, and a channel with test mode.
   - Checks: the IRS assurance test scenarios for the year (Publication 5078), run by the enrolled person.
-- [ ] **01-P6-12 New hires list** (size S; needs nothing)
+- **01-P6-12 New hires list** (size S; needs nothing)
   - Build: a report of hires and rehires with the fields federal law asks for and a due date by state, marked as reported by hand.
   - Checks: a rehire after 60 days is listed; no tax id is shown without the permission.
 
@@ -664,18 +669,18 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P0-3, 01-P1-4.
 - **Exit check:** T4 and RL-1 totals equal the remittances of the year on the Canadian reference employer.
 
-- [ ] **01-P7-1 Employees who change province, start late or stop contributing** (size M; needs 01-P1-4)
+- **01-P7-1 Employees who change province, start late or stop contributing** (size M; needs 01-P1-4)
   - Build: CPP and QPP proration, and the T4127 factors for a person who moves between Quebec and another province.
-- [ ] **01-P7-2 Commission employees and small bonuses** (size M; needs 01-P1-4)
+- **01-P7-2 Commission employees and small bonuses** (size M; needs 01-P1-4)
   - Build: the TD1X and TP-1015.R.13.1 methods, and the special rate for a year's pay under the CRA's limit, once the exact test is read in T4127.
-- [ ] **01-P7-3 Employer levies** (size M; needs 01-P1-4, 01-P2-9)
+- **01-P7-3 Employer levies** (size M; needs 01-P1-4, 01-P2-9)
   - Build: Ontario, British Columbia, Manitoba and Newfoundland and Labrador employer health taxes with their exemptions; Quebec labour standards and training contributions.
-- [ ] **01-P7-4 Remittance statement and deposit rules** (size S; needs 01-P6-1)
+- **01-P7-4 Remittance statement and deposit rules** (size S; needs 01-P6-1)
   - Build: the figures of a PD7A and of Revenu Québec's remittance slip, the remitter type suggestion, and due dates moved off weekends and public holidays.
-- [ ] **01-P7-5 Record of Employment** (size L; needs 01-P1-4)
+- **01-P7-5 Record of Employment** (size L; needs 01-P1-4)
   - Build: insurable hours and earnings by period, the last day paid, reasons for separation, and the payroll extract XML version 2.0 for ROE Web.
   - Checks: valid against `PayrollExtractXmlV2.xsd`; weekly, two-weekly and semi-monthly pay; vacation pay paid out.
-- [ ] **01-P7-6 RL-1 file and T4 corrections** (size L; needs 01-P0-8)
+- **01-P7-6 RL-1 file and T4 corrections** (size L; needs 01-P0-8)
   - Build: RL-1 XML from Revenu Québec's documents; amended and cancelled T4 and RL-1 slips. The T4 file is checked against the CRA's schema.
   - Checks: Revenu Québec's certification cases, run by the registered person. Revenu Québec's site says more than 50 RL-1 slips must be sent online with authorized software.
 
@@ -685,16 +690,16 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **Entry condition:** 01-P1-2. 01-P8-1 can start with the federal and Canadian sources.
 - **Exit check:** two rehearsals recorded (01-P8-2).
 
-- [ ] **01-P8-1 The watch list** (size M; needs 01-P1-2)
+- **01-P8-1 The watch list** (size M; needs 01-P1-2)
   - Build: a scheduled job outside the product (a repository workflow) that fetches each address in the register, compares the hash, and opens an issue with the document, the text difference and the rules that use it. It runs daily from November to January and weekly otherwise. An address that cannot be reached is itself reported. It never changes a figure.
   - Checks: a changed local copy opens one issue, not two; a moved page is reported as unreachable.
-- [ ] **01-P8-2 Year change and mid-year change, rehearsed** (size M; needs 01-P8-1, 01-P3-4)
+- **01-P8-2 Year change and mid-year change, rehearsed** (size M; needs 01-P8-1, 01-P3-4)
   - Build: the written routine: change found, new document in the register, new recipe (or new dated versions for a mid-year change), fixtures extracted by a second agent, tests, review, merge, notice to sites. A script that creates next year's empty recipe with the right ids, dates and source slots.
   - Checks: run it for the 2027 to 2028 federal change with made-up figures, and for one real past mid-year change, such as Ohio's withholding tables of 2026-08-01.
-- [ ] **01-P8-3 Late and retroactive changes** (size M; needs 01-P0-9)
+- **01-P8-3 Late and retroactive changes** (size M; needs 01-P0-9)
   - Build: when a rule for a past pay date is added or changed, the page of 01-P0-9 opens for the affected employers with the reason. The employer chooses: correct in the next run, a correction run, or leave it. The choice is recorded.
   - Checks: a rate change effective last month; the closed-year rule still refuses changes; a filed 941 shows that a 941-X may be needed.
-- [ ] **01-P8-4 Delivery of new figures to a running site** (size M; needs 01-P0-4)
+- **01-P8-4 Delivery of new figures to a running site** (size M; needs 01-P0-4)
   - Build: with the new package installed, a person with the permission gets a page listing new figures per jurisdiction, with a difference to the rules in use, and adds them in one step. Figures a site edited are never overwritten: they are shown side by side.
   - Checks: an edited rate stays; a jurisdiction the employers do not use is not offered. Journey: `Payroll/AddNewYear`.
 
@@ -785,7 +790,7 @@ Host names not listed in the check above are from memory and are confirmed when 
 | --- | --- | --- | --- |
 | 1 | May an employer continue when a rule is missing? | Yes, with a named exception, a reason and a last day (section 5.2) | Built as recommended |
 | 2 | File 94x forms electronically from the software? | Not yet. Prepare the figures; most small employers can type them. Decide after one full year of correct figures, because it needs enrolment and yearly testing by a business | 01-P6-11 is not started |
-| 3 | Which states first after the pattern? | 01-P4-1 first (eight states complete with one item), then Michigan, then by family as in phase 3, since each family shares code and review. If real users wait on a state, move its item up | The recommended order |
+| 3 | Which states first after the pattern? | 01-P4-1 first (eight states complete with one item), then Michigan, Virginia and Massachusetts (01-P3-1, 01-P3-15), then by family as in phase 3, since each family shares code and review. If real users wait on a state, move its item up | The recommended order |
 | 4 | Is every local tax in scope? | Yes for the families in phase 5. A local tax with no official machine-readable rates stays manual entry | As recommended |
 | 5 | The payroll sample: keep a Texas unemployment rule in it for 2027? | Yes. The Texas wage base of 9,000 is set by statute and does not change from year to year (Texas Workforce Commission), and the 01-P0-2 commit moves the rule's last day to 2027-12-31. 01-P4-1 still checks it against the agency's notice | The sample carries the rule through 2027 |
 | 6 | Round federal withholding to whole dollars? | No. Publication 15-T allows it if used consistently; cents are exact and already used | Cents |
