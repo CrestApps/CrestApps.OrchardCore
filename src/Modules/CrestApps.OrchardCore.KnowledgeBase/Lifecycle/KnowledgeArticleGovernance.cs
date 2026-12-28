@@ -62,12 +62,13 @@ public interface IKnowledgeArticleLifecycleObserver
 
 /// <summary>
 /// The articles of the request that may publish or be retired: one approved to publish (the approval publishes it), one
-/// being retired. Kept for the request.
+/// being imported, one being retired. Kept for the request.
 /// </summary>
 public sealed class KnowledgeArticlePublishGate
 {
     private readonly HashSet<string> _approved = new(StringComparer.Ordinal);
     private readonly HashSet<string> _retiring = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _importing = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Lets an article publish in this request although its category is governed.
@@ -81,6 +82,25 @@ public sealed class KnowledgeArticlePublishGate
     /// <param name="contentItemId">The article.</param>
     /// <returns>Whether it may.</returns>
     public bool IsApproved(string contentItemId) => _approved.Contains(contentItemId);
+
+    /// <summary>
+    /// Marks an article as being imported, so it publishes as it was imported although its category is governed.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void BeginImport(string contentItemId) => _importing.Add(contentItemId);
+
+    /// <summary>
+    /// Ends the import of an article.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void EndImport(string contentItemId) => _importing.Remove(contentItemId);
+
+    /// <summary>
+    /// Gets whether an article is being imported.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsImporting(string contentItemId) => _importing.Contains(contentItemId);
 
     /// <summary>
     /// Marks an article as being retired, so its unpublishing retires it.
@@ -156,8 +176,8 @@ public class KnowledgeArticleGovernance
 
 /// <summary>
 /// Keeps an article's lifecycle state with its publishing: publishing an article of a governed category is held for
-/// approval (it is in review meanwhile) unless the approval publishes it; a published article is Published; an article
-/// unpublished to retire it is Retired, otherwise a Draft again.
+/// approval (it is in review meanwhile) unless the approval publishes it or an import brings it in; a published article
+/// is Published; an article unpublished to retire it is Retired, otherwise a Draft again.
 /// </summary>
 public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
 {
@@ -186,6 +206,24 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
     }
 
     /// <inheritdoc/>
+    public override Task ImportingAsync(ImportContentContext context)
+    {
+        // An import brings content in as it was published elsewhere. Orchard announces the publish after it replaced the
+        // previous version and does not ask whether it was canceled, so it is not held.
+        _gate.BeginImport(context.ContentItem.ContentItemId);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override Task ImportedAsync(ImportContentContext context)
+    {
+        _gate.EndImport(context.ContentItem.ContentItemId);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
     public override async Task PublishingAsync(PublishContentContext context)
     {
         var article = context.ContentItem;
@@ -198,11 +236,16 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
         var part = article.GetOrCreate<KnowledgeArticleLifecyclePart>();
 
         if (!_gate.IsApproved(article.ContentItemId)
+            && !_gate.IsImporting(article.ContentItemId)
             && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
             && await _governance.IsGovernedAsync(article))
         {
             // Held: the approval publishes it. It is in review meanwhile, unless the request was refused.
             context.Cancel = true;
+
+            // Creating a content item published saves it as published first and does not ask whether the publish was
+            // canceled, so it is made a draft again. A publish of a draft has not marked it published yet.
+            article.Published = false;
 
             var contentManager = _services.GetRequiredService<IContentManager>();
             var previous = part.State;

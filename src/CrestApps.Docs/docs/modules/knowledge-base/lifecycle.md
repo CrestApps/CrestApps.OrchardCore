@@ -22,6 +22,15 @@ The **Knowledge Base Lifecycle** feature (`CrestApps.OrchardCore.KnowledgeBase.L
 
 A category whose **Publishing needs approval** is checked (`KnowledgeCategoryGovernancePart.RequiresApproval`) governs its articles and those of the categories under it (`KnowledgeArticleGovernance`). With [Approvals](../approvals.md) on, publishing such an article is cancelled and an approval request of the **Knowledge article** type (`KnowledgeArticle`) is asked about it through `IKnowledgeArticleApprovalGateway`; the article is In review meanwhile and the editor says so. Once the request is approved, the approval type's handler publishes the article (`KnowledgeArticlePublishGate` lets it through); refused or canceled, it is a Draft again. The policy that decides is the Approvals policy matching the Knowledge article type, as for any approval. Without Approvals, governed articles publish as any other.
 
+### Ways of publishing that do not ask
+
+Orchard Core honors a canceled publish only in `IContentManager.PublishAsync`, which the editor, the content API, the workflow content tasks, **Publish Later**, Content Transfer file imports and the AI tools use. The other ways in save the article as published first and announce the publish afterwards:
+
+| Way in | Governed article |
+| --- | --- |
+| `CreateAsync(article, VersionOptions.Published)`, such as the `createContentItem` script function told to publish, or the data pipeline step **Save content items** creating published items | Held: the handler saves it as a draft again and approval is asked, as for any publish. Orchard still runs its "published" handlers, so the **Content Published** workflow event starts and the audit trail records a publish, and code in the same request can still read the article as published |
+| An import: a recipe's or a deployment's **Content** step | Published as it is, without asking. Importing is an administrator's act that brings content in as it was published elsewhere, and Orchard has already replaced the previous version by the time the publish is announced |
+
 ### An approval is for the reviewed text
 
 An article can be edited while it is In review, and a draft edited in place keeps its version id. So the request keeps a fingerprint of the article in `ApprovalRequest.SubjectVersion`, and the handler's `DecidingAsync` compares it with the article as it is now:
