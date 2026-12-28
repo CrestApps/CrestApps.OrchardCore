@@ -8,7 +8,7 @@ Theme drafts over Orchard Core's front-end templates, admin templates and the si
 | --- | --- | --- |
 | Theme Designer | `CrestApps.OrchardCore.ThemeDesigner` | A per-user draft of template and site resource changes, previewed by its designer on the front end and the admin (kept out of Dynamic Cache for everyone else), and one list of everything live or drafted, to add, edit, compare, publish, restore and remove. |
 
-The feature depends on `OrchardCore.Templates` and `CrestApps.OrchardCore.SiteResources`. Admin templates also need `OrchardCore.AdminTemplates`.
+The feature depends on `OrchardCore.Templates` and `CrestApps.OrchardCore.SiteResources.Core`, not on the Site Resources admin pages. Admin templates also need `OrchardCore.AdminTemplates`.
 
 ## Admin
 

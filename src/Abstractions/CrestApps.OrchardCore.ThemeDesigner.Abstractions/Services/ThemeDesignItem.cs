@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -34,9 +35,10 @@ public sealed class ThemeDesignItem
     public bool IsLive { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the live site resource.
+    /// Gets or sets the site resource the row describes, the draft's when the draft adds or changes it, or
+    /// <see langword="null"/> for a template.
     /// </summary>
-    public string LiveResourceId { get; set; }
+    public SiteResource Resource { get; set; }
 
     /// <summary>
     /// Gets or sets why the live item changes nothing.

@@ -8,7 +8,7 @@ public static class ThemeDesignerConstants
     /// <summary>
     /// The path, under the tenant, that serves the site resources of the signed-in designer's draft.
     /// </summary>
-    public const string DraftResourcesRoutePrefix = "theme-designer/resources";
+    public const string DraftResourcesRoutePrefix = "appearance-customizations/resources";
 
     /// <summary>
     /// The feature identifiers of the Theme Designer module.

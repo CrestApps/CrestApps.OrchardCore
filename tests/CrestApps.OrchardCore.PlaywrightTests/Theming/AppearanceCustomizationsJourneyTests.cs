@@ -52,7 +52,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
         // Act: add a stylesheet from the empty list.
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await Expect(admin.Page.GetByText("Nothing here!")).ToBeVisibleAsync();
         await CheckAsync(admin, "appearance-empty", _filters);
         await AddAsync(admin, "Stylesheet");
@@ -60,6 +60,8 @@ public sealed class AppearanceCustomizationsJourneyTests
         await TypeAsync(admin, ".designed { color: rgb(1, 2, 3); }");
         await SaveAsync(admin);
         await Expect(Row(admin, "site-colors")).ToContainTextAsync("Added in your draft");
+        await Expect(Row(admin, "site-colors")).ToContainTextAsync("Front end, every page");
+        await Expect(admin.Page.Locator("a[href*='/site-resources']")).ToHaveCountAsync(0);
 
         // Act: a template that asks for a stylesheet nothing defines would fail every page, so it is not saved.
         await AddAsync(admin, "Front-end template");
@@ -78,23 +80,30 @@ public sealed class AppearanceCustomizationsJourneyTests
         // Assert: only the designer sees the draft.
         await admin.GotoAsync("");
         await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
+        await Expect(admin.Page.Locator("link[href*='/appearance-customizations/resources/site-colors']")).ToHaveCountAsync(1);
+        Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
         await visitor.GotoAsync("");
         await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
 
         // Act: publishing the template takes the stylesheet it asks for along.
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await ActAsync(admin, TemplateName, "Publish");
-        await Expect(admin.Page.Locator("[data-theme-publish-required]")).ToContainTextAsync("site-colors");
+        await Expect(admin.Page.Locator("[data-appearance-publish-required]")).ToContainTextAsync("site-colors");
         await CheckAsync(admin, "appearance-publish");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(Row(admin, TemplateName)).ToContainTextAsync("Live");
+
+        // Assert: the list keeps people in its own editors, because Orchard Core's save straight to the live site.
+        await Expect(Row(admin, TemplateName).Locator("a[href*='/appearance-customizations/history']")).ToHaveCountAsync(1);
+        await Expect(Row(admin, TemplateName).Locator("a[href*='/Templates/']")).ToHaveCountAsync(0);
+        Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
 
         // Assert
         await visitor.GotoAsync("");
         await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
         await Expect(visitor.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
 
-        // Act: someone changes the live template on Orchard Core's own page while the designer drafts another change.
+        // Act: someone changes the live template elsewhere while the designer drafts another change.
         await ActAsync(admin, TemplateName, "Edit");
         await TypeAsync(admin, "<h1 class=\"designed\">Second design</h1>");
         await SaveAsync(admin);
@@ -104,7 +113,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
             return true;
         });
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await Expect(Row(admin, TemplateName)).ToContainTextAsync("Newer version live");
         await ActAsync(admin, TemplateName, "Compare with live");
         await Expect(admin.Page.GetByText("Made elsewhere")).ToBeVisibleAsync();
@@ -155,7 +164,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await AddAsync(admin, "Stylesheet");
         await admin.Page.Locator("input[name$='Name']").First.FillAsync("site-colors");
         await TypeAsync(admin, ".designed { color: rgb(1, 2, 3); }");
@@ -199,7 +208,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         // Act: nothing live asks for the stylesheet, but the draft does, so it can be neither removed nor restored to
         // when there was none.
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await ActAsync(admin, "site-colors", "History");
         await RemoveLiveAsync(admin);
         await ExpectDraftNeedsItAsync(admin);
@@ -212,7 +221,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await CheckAsync(admin, "appearance-restore-refused");
 
         // Act: without the change in the draft, it can.
-        await admin.GotoAsync("Admin/theme-designer");
+        await admin.GotoAsync("Admin/appearance-customizations");
         await ActAsync(admin, TemplateName, "Drop from draft");
         await ConfirmAsync(admin);
         await ActAsync(admin, "site-colors", "History");

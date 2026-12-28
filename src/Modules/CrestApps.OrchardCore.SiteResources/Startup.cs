@@ -21,7 +21,12 @@ using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.SiteResources;
 
-public sealed class Startup : StartupBase
+/// <summary>
+/// Keeps the site resources, serves them and adds them to pages. It holds their editor as well, which other modules
+/// show, but no admin page.
+/// </summary>
+[Feature(SiteResourcesConstants.Features.Core)]
+public sealed class CoreStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
@@ -29,13 +34,12 @@ public sealed class Startup : StartupBase
 
         services
             .AddScoped<ICatalogEntryHandler<SiteResource>, SiteResourceHandler>()
-            .AddDisplayDriver<SiteResource, SiteResourceDisplayDriver>();
+            .AddDisplayDriver<SiteResource, SiteResourceEditorDisplayDriver>();
 
         // Adds the global resources to every page and lets templates ask for the on-demand ones by name.
         services.Configure<MvcOptions>(options => options.Filters.Add<SiteResourcesFilter>());
 
         services.AddPermissionProvider<SiteResourcesPermissionsProvider>();
-        services.AddNavigationProvider<SiteResourcesAdminMenu>();
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
@@ -47,6 +51,20 @@ public sealed class Startup : StartupBase
     }
 }
 
+/// <summary>
+/// Design › Site resources: the admin pages that change the live resources.
+/// </summary>
+[Feature(SiteResourcesConstants.Features.SiteResources)]
+public sealed class Startup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDisplayDriver<SiteResource, SiteResourceDisplayDriver>();
+        services.AddNavigationProvider<SiteResourcesAdminMenu>();
+    }
+}
+
+[Feature(SiteResourcesConstants.Features.Core)]
 [RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {
@@ -56,6 +74,7 @@ public sealed class RecipesStartup : StartupBase
     }
 }
 
+[Feature(SiteResourcesConstants.Features.Core)]
 [RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DeploymentStartup : StartupBase
 {
@@ -68,6 +87,7 @@ public sealed class DeploymentStartup : StartupBase
 /// <summary>
 /// Describes the SiteResources recipe and deployment steps to CrestApps Recipes, so the recipe editor and the AI can validate them.
 /// </summary>
+[Feature(SiteResourcesConstants.Features.Core)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipeSchemasStartup : StartupBase
 {

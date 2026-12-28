@@ -75,6 +75,23 @@ public sealed class ThemeDesignOverviewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ListAsync_DescribesTheDraftsVersionOfAStylesheet_AndTheLiveOneWhenTheDraftRemovesIt()
+    {
+        // Arrange
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "changed", Content = "a{}", Target = SiteResourceTarget.Frontend });
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "removed", Content = "a{}", Target = SiteResourceTarget.Admin });
+        var result = await _harness.Drafts.SaveResourceAsync(new SiteResource { Name = "changed", Content = "b{color:red}", Target = SiteResourceTarget.Everywhere });
+        Assert.True(result.Succeeded);
+        Assert.True((await _harness.Drafts.RemoveResourceAsync("removed")).Succeeded);
+
+        // Act
+        var items = await _harness.Overview.ListAsync();
+
+        // Assert
+        Assert.Equal([SiteResourceTarget.Everywhere, SiteResourceTarget.Admin], items.Select(item => item.Resource.Target));
+    }
+
+    [Fact]
     public async Task ListAsync_WithoutThePermissionOfAKind_ShowsOnlyTheUsersOwnDraftOfIt()
     {
         // Arrange
