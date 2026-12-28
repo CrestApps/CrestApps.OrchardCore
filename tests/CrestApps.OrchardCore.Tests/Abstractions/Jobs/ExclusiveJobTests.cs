@@ -81,6 +81,45 @@ public sealed class ExclusiveJobTests
     }
 
     [Fact]
+    public async Task ARun_ThatFails_LogsWhy_AndKeepsItOutOfWhatIsStored()
+    {
+        // Arrange
+        var logger = new RecordingLogger();
+        var factory = new Mock<ILoggerFactory>();
+        factory.Setup(value => value.CreateLogger(It.IsAny<string>())).Returns(logger);
+        await using var services = new ServiceCollection()
+            .AddSingleton(factory.Object)
+            .AddSingleton<IDistributedLock>(new KeyedDistributedLock())
+            .BuildServiceProvider();
+        var error = new TimeoutException("Server=db;Password=secret");
+        var job = new TestJob((_, _) => throw error);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => job.RunAsync(services, TestContext.Current.CancellationToken));
+
+        // Assert: Orchard Core stores the message and the whole text of what is thrown.
+        Assert.Contains(nameof(TimeoutException), exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", exception.ToString(), StringComparison.Ordinal);
+        Assert.Same(error, Assert.Single(logger.Errors));
+    }
+
+    [Fact]
+    public async Task ARun_ThatIsCanceled_EndsAsCanceled()
+    {
+        // Arrange
+        await using var services = CreateServices(new KeyedDistributedLock());
+        using var cancellation = new CancellationTokenSource();
+        var job = new TestJob(async (_, _) =>
+        {
+            await cancellation.CancelAsync();
+            cancellation.Token.ThrowIfCancellationRequested();
+        });
+
+        // Act & Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job.RunAsync(services, cancellation.Token));
+    }
+
+    [Fact]
     public async Task TheItemsOfARun_AreInItsLogAndResult()
     {
         // Arrange
@@ -120,7 +159,7 @@ public sealed class ExclusiveJobTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => job.ExecuteAsync(context, TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.Same(error, exception.InnerException);
+        Assert.DoesNotContain(error.Message, exception.ToString(), StringComparison.Ordinal);
         Assert.Contains((LogLevel.Information, "sent: 3"), context.Entries);
         Assert.False(await distributedLock.IsLockAcquiredAsync(_lockKey));
     }
@@ -160,6 +199,25 @@ public sealed class ExclusiveJobTests
             .AddLogging()
             .AddSingleton(distributedLock)
             .BuildServiceProvider();
+
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<Exception> Errors { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state)
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+            {
+                Errors.Add(exception);
+            }
+        }
+    }
 
     private sealed class TestJob : ExclusiveJob
     {

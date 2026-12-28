@@ -61,7 +61,10 @@ public sealed class ActivityBatchLoadWatchdogJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<ActivityBatchLoadWatchdogJob>("Omnichannel activity load watchdog");
         job.Description = LocalizationSource.Create<ActivityBatchLoadWatchdogJob>("Resumes activity loads that stopped part-way, for example because the server restarted.");
-        job.Schedule = "* * * * *";
+
+        // A load counts as stopped after ten minutes, so looking for one each minute finds nothing sooner that matters.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "3-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

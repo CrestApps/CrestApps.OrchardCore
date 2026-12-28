@@ -439,7 +439,7 @@ Each published product has one search record, with one row per attribute value, 
 
 - Publishing, unpublishing, deleting or importing a product refreshes its record.
 - Publishing a taxonomy refreshes the products filed under it, so a renamed term shows its new name and slug.
-- The index is rebuilt in the background when a product type, a field's listing settings or a taxonomy's terms change. Records are replaced product by product, so a listing never shows empty during a rebuild.
+- The index is rebuilt in the background, within about five minutes, when a product type, a field's listing settings or a taxonomy's terms change. Records are replaced product by product, so a listing never shows empty during a rebuild.
 - Search results are kept in memory for a few minutes per tenant and per set of filters, and dropped as soon as a record changes. On a web farm another node can show a result up to five minutes old.
 - Each record carries the product's culture from its `LocalizationPart`. A listing shows the products of the request's UI culture and the products that are not localized, and a product's breadcrumb uses a listing in the product's own culture.
 

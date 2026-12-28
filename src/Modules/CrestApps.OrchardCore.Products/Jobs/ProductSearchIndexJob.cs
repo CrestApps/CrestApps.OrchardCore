@@ -36,7 +36,10 @@ public sealed class ProductSearchIndexJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<ProductSearchIndexJob>("Product search indexing");
         job.Description = LocalizationSource.Create<ProductSearchIndexJob>("Rebuilds the product search index when product types or their attributes change.");
-        job.Schedule = "* * * * *";
+
+        // Looking for a change costs a stored run, and a changed product type can wait a few minutes.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "1-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

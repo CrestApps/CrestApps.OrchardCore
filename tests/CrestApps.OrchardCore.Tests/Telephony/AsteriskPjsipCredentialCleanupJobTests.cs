@@ -31,11 +31,10 @@ public sealed class AsteriskPjsipCredentialCleanupJobTests
         await using var serviceProvider = CreateServiceProvider(credentialIssuer);
 
         // Act
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new AsteriskPjsipCredentialCleanupJob().RunAsync(serviceProvider, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new AsteriskPjsipCredentialCleanupJob().RunAsync(serviceProvider, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(1, credentialIssuer.CleanupCallCount);
-        Assert.Equal("cleanup failed", exception.Message);
     }
 
     private static ServiceProvider CreateServiceProvider(IAsteriskPjsipCredentialIssuer credentialIssuer)

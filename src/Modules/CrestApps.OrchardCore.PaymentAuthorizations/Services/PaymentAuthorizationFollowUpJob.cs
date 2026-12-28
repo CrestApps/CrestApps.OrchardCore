@@ -29,7 +29,10 @@ internal sealed class PaymentAuthorizationFollowUpJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<PaymentAuthorizationFollowUpJob>("Payment authorization follow-ups");
         job.Description = LocalizationSource.Create<PaymentAuthorizationFollowUpJob>("Sends copies and tells the modules concerned that an authorization was granted, revoked or ended, when that failed at the time.");
-        job.Schedule = "* * * * *";
+
+        // The first try is made at once, elsewhere. This only repeats what failed, and each run is stored.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "3-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

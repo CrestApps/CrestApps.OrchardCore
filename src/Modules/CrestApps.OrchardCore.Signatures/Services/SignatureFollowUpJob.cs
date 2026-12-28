@@ -29,7 +29,10 @@ internal sealed class SignatureFollowUpJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<SignatureFollowUpJob>("Signature follow-ups");
         job.Description = LocalizationSource.Create<SignatureFollowUpJob>("Makes the certificates of signed documents, and tells the modules concerned about an answer, when that failed at the time.");
-        job.Schedule = "* * * * *";
+
+        // The first try is made at once, elsewhere. This only repeats what failed, and each run is stored.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "4-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Jobs;
+using NCrontab;
 using OrchardCore.Modules;
 using ManifestFeatureAttribute = OrchardCore.Modules.Manifest.FeatureAttribute;
 using ModuleAttribute = OrchardCore.Modules.Manifest.ModuleAttribute;
@@ -94,6 +95,20 @@ public sealed class JobsArchitectureTests
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Job).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Task).Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(replacements, replacement => tasks.Contains(replacement.Task));
+    }
+
+    [Fact]
+    public void EveryJobSchedule_IsOneOrchardCoreCanRead()
+    {
+        // Arrange & Act
+        var schedules = SourceFiles("src", "*Job.cs")
+            .SelectMany(file => Regex.Matches(file.Text, @"job\.Schedule = ""(?<cron>[^""]+)""").Select(match => match.Groups["cron"].Value))
+            .ToList();
+
+        // Assert
+        Assert.True(schedules.Count > 100, $"Only {schedules.Count} schedules were found.");
+        Assert.All(schedules, schedule => Assert.NotNull(CrontabSchedule.TryParse(schedule)));
+        Assert.Equal([2, 7, 12], CrontabSchedule.Parse("2-59/5 * * * *").GetNextOccurrences(DateTime.UnixEpoch, DateTime.UnixEpoch.AddMinutes(15)).Select(time => time.Minute));
     }
 
     [Fact]

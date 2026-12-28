@@ -29,7 +29,10 @@ internal sealed class BankDebitWorkJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<BankDebitWorkJob>("Bank debit follow-ups");
         job.Description = LocalizationSource.Create<BankDebitWorkJob>("Tells the modules concerned that a bank debit changed, when that failed at the time.");
-        job.Schedule = "* * * * *";
+
+        // The first try is made at once, elsewhere. This only repeats what failed, and each run is stored.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "2-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

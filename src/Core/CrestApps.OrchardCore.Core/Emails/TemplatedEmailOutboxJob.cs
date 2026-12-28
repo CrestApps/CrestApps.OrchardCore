@@ -40,7 +40,10 @@ public sealed class TemplatedEmailOutboxJob : ExclusiveJob
     {
         job.Title = LocalizationSource.Create<TemplatedEmailOutboxJob>("Send templated e-mails");
         job.Description = LocalizationSource.Create<TemplatedEmailOutboxJob>("Tries again the e-mails the e-mail service didn't take, and gives up after six tries.");
-        job.Schedule = "* * * * *";
+
+        // The first try is made at once, elsewhere. This only repeats what failed, and each run is stored.
+        // Not on the minute of the other five-minute jobs.
+        job.Schedule = "1-59/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 

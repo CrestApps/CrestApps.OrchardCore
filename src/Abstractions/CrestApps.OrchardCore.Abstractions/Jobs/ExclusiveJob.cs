@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Locking;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Jobs;
 using OrchardCore.Locking.Distributed;
@@ -25,6 +26,11 @@ namespace CrestApps.OrchardCore.Jobs;
 /// <para>
 /// A run that reports an error (<see cref="MeasuredTaskRun.ReportError"/>) fails once its work is saved, so the admin
 /// shows the failure.
+/// </para>
+/// <para>
+/// A run that fails is stored for weeks, and people who may only see jobs read it, so it says that it failed and never
+/// why: the text of an exception can carry a connection string, an address or a customer's data. The application log
+/// has the exception that left the job. One that is reported is logged by the job itself, which knows what to leave out.
 /// </para>
 /// <para>
 /// Every run is measured as the background tasks are (<see cref="BackgroundTaskTelemetry"/>), and its log and result
@@ -52,15 +58,26 @@ public abstract class ExclusiveJob : IJob
 
         MeasuredTaskRun measured = null;
 
-        await BackgroundTaskTelemetry.RunAsync(
-            GetType().Name,
-            run =>
-            {
-                measured = run;
+        try
+        {
+            await BackgroundTaskTelemetry.RunAsync(
+                GetType().Name,
+                run =>
+                {
+                    measured = run;
 
-                return ExecuteLockedAsync(context, run, cancellationToken);
-            },
-            MeasuresLockUtilization ? LockExpiration : null);
+                    return ExecuteLockedAsync(context, run, cancellationToken);
+                },
+                MeasuresLockUtilization ? LockExpiration : null);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            context.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(GetType())
+                .LogError(exception, "The run '{RunId}' of the job '{JobName}' failed.", context.Run?.RunId, context.Run?.JobName);
+
+            // Without the exception as its cause: Orchard Core stores the whole of what is thrown here on the run.
+            throw new InvalidOperationException($"The run failed ({exception.GetType().Name}). The application log has the details.");
+        }
 
         if (measured.Error is null && measured.Outcome != CrestAppsOrchardCoreTelemetry.OutcomeError)
         {
@@ -71,9 +88,7 @@ public abstract class ExclusiveJob : IJob
 
         // The work logged a failure and went on. What it did is saved and the lock is released by now, so failing the run
         // loses nothing. As a success it would hide the failure, and a job that keeps no succeeded runs would delete it.
-        throw new InvalidOperationException(
-            measured.Error?.Message ?? "Some of the work failed. The application log has the details.",
-            measured.Error);
+        throw new InvalidOperationException("Some of the work failed. The application log has the details.");
     }
 
     /// <summary>
@@ -82,7 +97,7 @@ public abstract class ExclusiveJob : IJob
     /// <param name="serviceProvider">The services of the scope the work executes in.</param>
     /// <param name="run">Where the work reports the items it processed, that it had nothing to do, or a failure it logged.</param>
     /// <param name="cancellationToken">A token that is canceled when the run is canceled, or its server stops.</param>
-    /// <returns>A task that completes when the work is done. An exception fails the run.</returns>
+    /// <returns>A task that completes when the work is done. An exception fails the run, and is logged.</returns>
     protected abstract Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken);
 
     private async Task ExecuteLockedAsync(JobExecutionContext context, MeasuredTaskRun run, CancellationToken cancellationToken)
