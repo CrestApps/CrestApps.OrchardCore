@@ -31,7 +31,7 @@ using OrchardCore.Workflows.Helpers;
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// Registers billing review (plan M17) with the Billing feature: the review and posting service, the review queue and
+/// Registers billing review with the Billing feature: the review and posting service, the review queue and
 /// its rows, the posting rules with their page and hourly task, and the billing review settings.
 /// </summary>
 [Feature(InvoicingConstants.Features.Billing)]
@@ -134,7 +134,7 @@ public sealed class BillingReviewDeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the billing review settings and the billing posting rules recipe and deployment steps to CrestApps Recipes.
+/// Describes the billing posting rules recipe and deployment steps and the billing review settings to CrestApps Recipes.
 /// </summary>
 [Feature(InvoicingConstants.Features.Billing)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]

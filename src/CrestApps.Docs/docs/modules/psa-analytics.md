@@ -14,24 +14,37 @@ PSA Analytics owns no business records. Each block publishes its records as a da
 
 ## KPIs
 
-The formulas are those of plan section 19 and the golden fixture `tests/fixtures/psa/analytics/kpis.json`. Percents are rounded to two places, half away from zero; a KPI whose denominator is zero is empty, never zero. Days are taken in the site's time zone.
+What a block computes itself is taken as the block gives it, so a KPI and the block's own page never disagree: whether a service-level target was met, the balance of an entitlement, the profitability of an agreement, and a project's actual cost and forecast. The other formulas are those of the golden fixture `tests/fixtures/psa/analytics/kpis.json`. Percents are rounded to two places, half away from zero; a KPI whose denominator is zero is empty, never zero. Days are taken in the site's time zone.
 
 | KPI | From | Formula |
 | --- | --- | --- |
 | Utilization | `TimeApproval.TimeEntries`, `ResourcePlanning.CapacityDays` | Approved minutes on stages in the **Billable** category over capacity minutes of the period's days, per person and in total. |
-| Service level attainment | `Tickets.TicketServiceLevelAttainment` | Timers met over timers completed in the period, by metric and priority. |
-| First response and resolution times | `Tickets.TicketServiceLevelAttainment` | Median and 90th percentile (nearest rank) of the elapsed business time. |
+| Service level attainment | `ServiceLevels.ServiceLevelTimers` | Targets of tickets met over targets that ended in the period, by metric and priority. A target is met when it ended without a breach, as in the [Ticket service level compliance](./tickets/service-level-attainment.md) report. |
+| First response and resolution times | `ServiceLevels.ServiceLevelTimers` | Median and 90th percentile (nearest rank) of the business time the targets that ended in the period took. |
 | Backlog aging | `Tickets.Tickets` | Open tickets by local days since they were opened: 0-1, 2-7, 8-30, 31+. |
 | First contact resolution, CSAT, reopen rate | `Tickets.Tickets` | Solved tickets with at most one reply before the solve; average rating and response rate; solved tickets reopened. |
 | Billable realization | Time entries, rates, `Invoicing.BillingReviewItems` | Amount billed for billable time over its value at standard rates. |
-| Effective hourly rate and agreement profitability | Time entries, `Invoicing.BillingReviewItems`, `Invoicing.InvoiceLines`, `Expenses.ExpenseItems` | Revenue per hour worked; revenue less labor at cost rates, expenses and parts. Computed by the Agreements block's `AgreementProfitabilityCalculator`, the same one as the agreement's own profitability. |
-| Entitlement consumption | Time entries, `Agreements.AgreementBalances` | Minutes used over minutes granted, with the forecast day the hours run out at the pace so far. |
+| Effective hourly rate and agreement profitability | `Agreements.AgreementRegister`, the Agreements block's `AgreementProfitabilityService` | Revenue per hour worked; revenue less labor at cost, expenses and parts, of each agreement in force in the period. See [Agreement profitability](#agreement-profitability). |
+| Entitlement consumption | `Agreements.AgreementBalances` | The balance of each hours and incidents entitlement in the period that holds today, whatever the report's dates: its allowance, what was used, the share used of everything available (the allowance, what was carried over and what was bought), and the day it runs out at the pace so far when that is before the period ends. |
 | MRR, ARR and churn | `Agreements.AgreementRegister`, `Agreements.AgreementRecurringLines` | Monthly recurring revenue at the start and end, new and churned, ARR = 12 × MRR at the end. See [Recurring revenue](#recurring-revenue). |
-| Project margin and EAC | `Projects.Projects`, `Projects.ProjectTasks`, `Projects.ProjectBudgetLines` | Earned value (BAC × percent complete), CPI, EAC = BAC / CPI, ETC, VAC, forecast margin. |
+| Project margin and EAC | `Projects.Projects`, `Projects.ProjectTasks`, `Projects.ProjectBudgets`, `Agreements.AgreementMilestones` | The budget (BAC), the actual cost and the forecast at completion (EAC) are those the [project's page](./projects.md#budgets-actuals-and-change-orders) shows, as of now. From them come the earned value (BAC × percent complete), CPI, ETC, VAC and forecast margin. An invoiced agreement milestone counts for the project whose milestone it is due on. |
 | Unbilled work | `Invoicing.BillingReviewItems` | Approved items not on an invoice, aged from the item's day: 0-30, 31-60, 61-90, 91+. Items waiting for review, deferred or marked non-billable are not counted. |
 | DSO and receivables aging | `Invoicing.Invoices`, `Invoicing.InvoicePayments`, `Invoicing.CreditNotes` | Receivables over credit sales × days in the period; receivables by days past due. What an invoice owed on a day is its total less the payments recorded and credit notes issued by then. See [Money](#money). |
 | Time approval compliance | `TimeApproval.TimeApprovalCompliance` | Weeks submitted by the day after the week ends over weeks expected. |
 | Change success rate | `Changes.Changes` | Changes implemented in the period without a back-out. |
+
+### Agreement profitability
+
+Every module that knows revenue or costs of an agreement registers an `IAgreementProfitabilitySource`, so the figures are the agreement's own. They need `ViewAgreementFinancials`; without it the report says that no profitability is shown. Each source counts an amount on its own day:
+
+| Amount | From | Counted on |
+| --- | --- | --- |
+| Labor cost | Time Approval: approved and posted time charged to the agreement, at the cost rate it was approved at | The day the work started, in the time zone of the person's approval |
+| Expenses | Expenses: approved expenses of the agreement, or of a project of it | The day of the expense |
+| Revenue of time, expenses and other billed work | Agreement Billing: billing review items posted to an issued invoice, less what was credited | The day of the item, which is the day of the work or the expense |
+| Recurring lines, milestones and overage | Agreement Billing: what it invoiced for the agreement, less what was credited | The first day of the service, or the due day when it has none |
+
+So the cost of work and what was billed for it count in the same period, whatever day the invoice was issued. Amounts are before tax. One in another currency than the agreement's is converted at the rate of its day; an agreement with an amount no rate is known for is left out, and the report says so. The result is converted to the reporting currency at the rate of the period's last day.
 
 ### Recurring revenue
 
@@ -53,19 +66,19 @@ All money is in one reporting currency: the base currency of [Exchange Rates](./
 - An invoice is taken at the rate it was issued at (`TotalInBaseCurrency`), and its lines, payments and credits at that same rate. Drafts, invoices waiting for approval and void ones are left out.
 - An invoice line belongs to the agreement and project of the billable item it came from. A line [Agreement Billing](./agreements-invoicing.md) made belongs to its agreement, and a milestone's line also to the project of the task the milestone is due on. The rest of the total, such as tax, belongs to none.
 - A payment counts on the day it was recorded, a credit note on the day it was issued. Anything else that lowered what is due, such as an adjustment, counts on the invoice's issue day.
-- Billable items, expenses, budget lines and recurring lines in another currency are converted at the rate of their day (recurring lines and budgets at the period's last day).
+- Billable items in another currency are converted at the rate of their day; recurring lines, project budgets and costs, and the profitability of agreements at the rate of the period's last day.
 
 An amount with no exchange rate to the reporting currency is left out, never added as is.
 
 ### Incomplete data
 
-When a data set can't be read, has more than 200,000 rows (only the first are read), or has amounts with no exchange rate, the report starts with an **Incomplete data** table that names the data set and what is left out, so a figure that is too low doesn't look complete. The PSA KPIs report lists only what affects it (it shows no money).
+When a data set can't be read, has more than 200,000 rows (only the first are read), or has amounts with no exchange rate, or the profitability of an agreement can't be shown, the report starts with an **Incomplete data** table that names the data set and what is left out, so a figure that is too low doesn't look complete. The PSA KPIs report lists only what affects it (it shows no money).
 
 ### What the data sets don't publish yet
 
-Some inputs of plan section 19 have no data set yet, so the reports leave them out rather than guess:
+Some inputs have no data set or source yet, so the reports leave them out rather than guess:
 
-- **Parts cost** and **first-time fix** need the work order visits and parts of Dispatch and Inventory.
+- **Parts cost** is 0 until a module registers an `IAgreementProfitabilitySource` that adds the parts used under an agreement, and **first-time fix** needs the work order visits of Dispatch.
 - **Account health** needs the signal providers of each block; the score itself is computed (and tested against the fixture) once signals are given.
 - **Schedule performance (SPI)** needs a published project baseline; without one the planned value is 0 and SPI is empty.
 - The **Tickets** data set has no first-solve time or agent reply count before it, so the last solve and the public replies stand in for them.
@@ -81,7 +94,7 @@ Both are under **Reports** → **Executive**. They run on a date range (the last
 
 | Report | Tables |
 | --- | --- |
-| **PSA KPIs** | Service levels, utilization by person, entitlement consumption (each agreement that grants hours: hours a month, hours used, percent used and the day they run out at the pace so far). |
+| **PSA KPIs** | Service levels, utilization by person, entitlement consumption (each entitlement of hours or incidents: allowance, used, percent used and the day it runs out at the pace so far). An entitlement of money isn't shown here, as this report shows no money. |
 | **PSA financial KPIs** | Agreement profitability (each agreement with revenue, time or costs in the period), project margin (budget, actual cost, estimate at completion, forecast margin and billed to date of each project with a budget or costs), receivables aging, unbilled work by age. |
 
  Each figure links to the list it comes from, so a tile on the [admin dashboard](./reports.md#dashboard-widgets) opens the tickets, time approvals, billing review, invoices or changes behind it. The [PSA recipe](./psa.md#role-dashboards) adds a **PSA KPIs** tile for the managers and a **Financial KPIs** tile for Finance and Executive. A KPI with nothing to measure, such as first contact resolution when no ticket was solved, has no value: its figure says **No data** and leaves out the line under it, such as "90% within ..." or "0 of 0 solved tickets."; a table cell shows `-`. How service level attainment and DSO are worked out is the tooltip of the information icon beside their names.
@@ -111,8 +124,8 @@ Every night (02:45 by default) the **PSA Insight Cards** background task looks f
 | --- | --- | --- |
 | Entitlement burn | An entitlement (not Unlimited) has at least 50% used, and 25 points more used than the share of its period gone. The card says the day it runs out at this rate. | High when all used |
 | Ending without renewal | Its last day is within 60 days and no agreement renews it. | High within 14 days |
-| Loss or low margin | Over the last 90 days it lost money, or its margin is under 20%, as the Agreements block's profitability calculator measures it. **Financial.** | Loss high, low margin medium |
-| Service level breaches | 3 or more of its account's tickets created in the last 30 days are over a service level target. | High at twice the minimum |
+| Loss or low margin | Over the last 90 days it lost money, or its margin is under 20%, as the [agreement's own profitability](#agreement-profitability) gives it. **Financial.** | Loss high, low margin medium |
+| Service level breaches | 3 or more of its account's tickets created in the last 30 days breached a service level target, running or ended. | High at twice the minimum |
 | Rising tickets | Its account has a ticket volume spike. | As the spike |
 
 Set the thresholds, or turn the detection off, under **Settings** → **PSA analytics** (`ManagePsaAnalyticsSettings`). A value out of its range is refused on the form; one a recipe's `Settings` step imports as `PsaInsightSettings` is brought into its range.
@@ -143,8 +156,8 @@ Use it, for example, to notify the service manager when service level attainment
 
 ## Testing
 
-`PsaKpiGoldenTests` runs every case of `tests/fixtures/psa/analytics/kpis.json` on its fixed data set `dec-2026` and compares the whole result in the fixture's shape.
+`PsaKpiGoldenTests` runs every case of `tests/fixtures/psa/analytics/kpis.json` on its fixed data set `dec-2026` and compares the whole result in the fixture's shape. The fixture's values for what the blocks compute are worked out in the test with the blocks' own calculators. The fixture also covers first-time fix, account health, the schedule index and quarterly and yearly recurring amounts, which no report shows yet.
 
-`PsaKpiLoaderTests` (in `CrestApps.OrchardCore.Psa.IntegrationTests`) stores records on a tenant set up from the PSA recipe through the blocks' own services and runs the real loader and reports over them: agreements in every status, a renewal, a line priced per contact, invoices and work in two currencies, a payment after the period, items that are not billable and capacity over a past period. `PsaKpiDataLoaderTests` checks that a data set that fails or is cut off is reported.
+`PsaKpiLoaderTests` (in `CrestApps.OrchardCore.Psa.IntegrationTests`) stores records on a tenant set up from the PSA recipe through the blocks' own services and runs the real loader and reports over them: agreements in every status, a renewal, a line priced per contact, invoices and work in two currencies, a payment after the period, items that are not billable and capacity over a past period. `PsaKpiDataLoaderTests` checks that a data set that fails or is cut off is reported, and that met targets, profitability and project costs are the blocks' own.
 
 `PsaInsightDetectorTests` runs the detection on `tests/fixtures/psa/analytics/insights.json`: a spike on one account and its desk, steady and quiet accounts that are not spikes, and one agreement for each at-risk reason (and some that must not be flagged), with every expected card and figure. `PsaInsightsTests` (PSA integration tests) runs the nightly detection on a tenant, dismisses a card through the signal changing, and opens the Insights page and the dashboard as people with and without the financial and agreement permissions.

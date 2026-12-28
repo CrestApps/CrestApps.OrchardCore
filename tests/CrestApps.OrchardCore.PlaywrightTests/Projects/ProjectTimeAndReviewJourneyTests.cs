@@ -98,7 +98,7 @@ public sealed class ProjectTimeAndReviewJourneyTests
 
         // Act: the project's page, for an administrator who may otherwise decide change orders.
         await OpenAsync(admin, changesPath);
-        await Assertions.Expect(admin.Page.GetByText("This change order is waiting for review")).ToBeVisibleAsync();
+        await Assertions.Expect(admin.Page.GetByText("The change order is waiting in Approvals")).ToBeVisibleAsync();
         var decisions = await admin.Page.Locator("a[href*='/change-orders/'][href$='/approve'], a[href*='/change-orders/'][href$='/reject']").CountAsync();
         var menus = await admin.Page.Locator("form[data-list-management] [data-bs-toggle='dropdown']").CountAsync();
         await CheckAsync(admin, changesPath, "project-change-order-in-review");

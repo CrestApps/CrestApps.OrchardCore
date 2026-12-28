@@ -72,29 +72,27 @@ Assets are the configuration items (CIs) the service desk, changes and agreement
 
 The Software Licenses feature keeps `SoftwareLicense` records in the `Assets` collection: `Number` (the next `SL-00042` when empty), `Product`, `Version`, `Publisher`, `Reference` (the order or contract, never the license key), `Seats` (0 for no limit), `ExpiresOn`, `AccountId`, `AssetIds` and `Notes`. A license can't be installed on more assets than its seats, nor on an asset that doesn't exist. `SoftwareLicenseIndex` (number, product, account, last day) and `SoftwareLicenseAssetIndex` (one row per asset) back the list under **Assets** → **Software licenses** (`assets/software-licenses`, View assets; Manage assets to change), the **Software licenses** card of an asset's page, and `SoftwareLicenseAssetUsage`, which keeps an asset a license is installed on from being deleted.
 
-## Expiry notices
+## Expiry follow-ups
 
-`AssetExpiryNotices.SendDueAsync(today)` tells each `IAssetExpiryNotifier` that a warranty or a software license ends within the lead days, once for each end date: the date told is kept on the record (`WarrantyNoticeSentFor`, `ExpiryNoticeSentFor`), so a second run sends nothing and a renewed date is told again. The **Asset expiry notices** background task runs it hourly with today in the site's time zone. With Notifications on, the administrators and the users of the roles that grant Manage assets get a notification; with Software Licenses and Workflows on, the **Asset Warranty Expiring** and **Software License Expiring** events start.
+With [Follow-ups](./follow-ups.md) on, a warranty or a software license that ends soon is a follow-up of the asset or the license. Without Follow-ups, nobody is told.
 
-```json
-{
-  "OrchardCore": {
-    "CrestApps": {
-      "Assets": {
-        "LeadDays": 30
-      }
-    }
-  }
-}
-```
+| Kind | Follows | Tells |
+| --- | --- | --- |
+| **Asset warranty ending** (`AssetWarrantyEnding`) | `Asset.Warranty.EndDate` of an asset in use | The administrators and the users of the roles that grant Manage assets, one notice each |
+| **Software license expiring** (`SoftwareLicenseExpiring`, Software Licenses feature) | `SoftwareLicense.ExpiresOn` | The same people |
 
-`LeadDays` (default 30) is read from the tenant's configuration (`OrchardCore__CrestApps__Assets__LeadDays`).
+- **When.** The steps of a follow-up come after its start, so the days are counted from 90 days before the last day, at midnight in the site's time zone. The default schedule has one step at 60 days: 30 days before the last day. Under **Settings** → **Follow-ups**, 76 tells people 14 days before, 90 on the last day itself, and several days tell them several times. A date entered later than its step is told at the next open send window.
+- **Scheduled on save.** A handler of the asset and license catalogs schedules the follow-up, so the editor, recipes, imports, discovery and AI tools all count. Only a changed last day schedules it again. Clearing the day, moving it to the past, retiring or disposing of the asset, or deleting the record cancels it. A day already past schedules nothing.
+- **Checked when it is sent.** The handler reads the record again and stops when the last day is another one, the asset is no longer in use, or the record is gone.
+- **Records from before.** The first time Follow-ups is on together with the feature, a background step reads the records already there, 200 a run, and schedules theirs. It runs once: a last day changed while Follow-ups or the kind is off gets its follow-up the next time the record is saved with it on.
+
+The list of licenses marks a license that ends within 30 days (`AssetsConstants.ExpiringSoonDays`), whatever the follow-up's schedule is. With Workflows on too, each step that goes out starts **Asset Warranty Expiring** or **Software License Expiring**.
 
 ## Discovery
 
 The Asset Discovery feature keeps assets up to date from other systems. A module registers an `IAssetDiscoverySource` (`Name`, `DisplayName`, `DiscoverAsync`) with `services.AddAssetDiscoverySource<TSource>()`; the **Asset discovery** background task asks each source hourly and calls `IAssetDiscoveryService.UpsertAsync(source, device)` for each `DiscoveredAsset` (`Key`, `AssetTypeId`, `Name`, `SerialNumber`, `Manufacturer`, `Model`, `OwnerKind`/`OwnerId`, `Status`, `LifecycleState`, `Attributes`):
 
-- The device is matched by the source's name and its key, under a lock on the key, so two runs create it once. With no asset of that key, a device with a serial number is matched to the one asset with that serial number that has no key from the source (an asset delivered before its monitoring agent was installed, such as a serialized unit Inventory delivered on a requisition, an order or a work order), and that asset gets the key: the device is not made a second asset and counted twice. Inventory's delivery does the same the other way round: a unit delivered with the serial number of a device already reported takes that asset. Two or more assets with the serial number match none. A new device needs an asset type; it gets the key as its external key.
+- The device is matched by the source's name and its key, under a lock on the key, so two runs create it once. With no asset of that key, a device with a serial number is matched to the one asset of its owner, or of no customer (`Internal`), with that serial number, whose maker agrees and that has no key from the source (an asset delivered before its monitoring agent was installed, such as a serialized unit Inventory delivered on a requisition, an order or a work order), and that asset gets the key: the device is not made a second asset and counted twice. Inventory's delivery does the same the other way round: a unit delivered with the serial number of a device already reported takes that asset. Two or more such assets match none. Makers agree when either is left out or the words of the shorter name start the longer one, in any case (`Dell` and `DELL Inc.`). Another customer's asset is never matched by serial number, and neither is any customer's asset for a device reported without an owner, such as one of an RMM organization nobody mapped yet: the device becomes an asset of its own. A new device needs an asset type; it gets the key as its external key.
 - A value left `null` is not reported. A field in `ManualFields` is never written.
 - An asset whose values already match is not saved: a second upsert of the same device returns `Unchanged`.
 
@@ -118,11 +116,11 @@ With Agreements on, an agreement's recurring line can take its quantity from **A
 - `IAssetUsage`: keeps an asset your records point to from being deleted (see above).
 - `IAssetImpactService`: what a failure of an asset impacts (see [Configuration items](#configuration-items)).
 - `IAssetDiscoverySource` and `IAssetDiscoveryService`: keep assets up to date from another system (see [Discovery](#discovery)).
-- `IAssetExpiryNotifier` (`services.AddAssetExpiryNotifier<T>()`): hear about warranties and licenses that end soon, once per end date.
+- `IFollowUpObserver`: hear about the follow-ups of warranties and licenses that end soon (see [Expiry follow-ups](#expiry-follow-ups) and [Follow-ups](./follow-ups.md)).
 
 ## Workflows and data source
 
-With Software Licenses and Workflows on: the events **Software License Created**, **Software License Updated**, **Software License Deleted**, **Software License Expiring** (input `LicenseId`, `Number`, `Product`, `AccountId`, `Seats`, `AssetIds`, `ExpiresOn`) and **Asset Warranty Expiring** (`AssetId`, `Number`, `Name`, `EndDate`), and the task **Assign Software License** (license id, asset id, remove; outcomes `Done`, `NotFound`, `Refused` when the seats are used).
+With Software Licenses and Workflows on: the events **Software License Created**, **Software License Updated**, **Software License Deleted**, **Software License Expiring** (input `LicenseId`, `Number`, `Product`, `AccountId`, `Seats`, `AssetIds`, `ExpiresOn`) and **Asset Warranty Expiring** (`AssetId`, `Number`, `Name`, `EndDate`), the last two when [Follow-ups](./follow-ups.md) is on, and the task **Assign Software License** (license id, asset id, remove; outcomes `Done`, `NotFound`, `Refused` when the seats are used).
 
 With Data Pipelines on, the **Assets** data source has the **Asset register** data set (number, name, type, owner, state, life cycle state, warranty end) and, with Software Licenses on, **Software licenses** (product, seats, seats used, expiry, account). Both need View assets.
 

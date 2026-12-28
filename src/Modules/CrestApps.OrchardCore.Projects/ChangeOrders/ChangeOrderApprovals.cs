@@ -4,6 +4,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.Projects.Core;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -79,8 +80,7 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
             return;
         }
 
-        changeOrder.Status = ChangeOrderStatus.Draft;
-        changeOrder.SubmittedUtc = null;
+        changeOrder.ReturnToDraft();
 
         await _manager.UpdateAsync(changeOrder, null, cancellationToken);
 
@@ -138,33 +138,11 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 }
 
 /// <summary>
-/// Holds the decision of a change order while its approval request is pending: its approvers decide it, not the project's
-/// page, the customer's portal or a workflow. Their own decision closes the request before the change order moves.
-/// </summary>
-internal sealed class PendingApprovalDecisionCheck : IChangeOrderDecisionCheck
-{
-    private readonly IApprovalRequestManager _requests;
-
-    internal readonly IStringLocalizer S;
-
-    public PendingApprovalDecisionCheck(IApprovalRequestManager requests, IStringLocalizer<PendingApprovalDecisionCheck> stringLocalizer)
-    {
-        _requests = requests;
-        S = stringLocalizer;
-    }
-
-    public async Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default)
-        => await _requests.FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: cancellationToken) is null
-            ? null
-            : S["This change order is waiting for review, so it can't be approved or rejected here."].Value;
-}
-
-/// <summary>
 /// Asks Approvals for a decision when a change order is submitted. Without a matching policy, someone with
-/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page. Nobody decides a change order
-/// anywhere else while its request is pending (<see cref="PendingApprovalDecisionCheck"/>); one that was decided in the
-/// moment before its request was made, or imported decided, withdraws the request, so no approver is left deciding
-/// something already decided.
+/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page, or the customer in the
+/// portal. While a request waits, <see cref="ChangeOrderPendingApprovalCheck"/> lets nobody decide it elsewhere; should
+/// one be decided at the moment its request is made, the request is withdrawn, so no approver is left deciding something
+/// already decided.
 /// </summary>
 internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 {
@@ -236,6 +214,32 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 }
 
 /// <summary>
+/// Keeps a change order that waits in Approvals from being decided anywhere else (the project's page, the customer's
+/// portal or a workflow): that would skip the stages left. The approvers' own decision closes the request first.
+/// </summary>
+internal sealed class ChangeOrderPendingApprovalCheck : IChangeOrderDecisionCheck
+{
+    private readonly IApprovalRequestManager _requests;
+
+    internal readonly IStringLocalizer S;
+
+    public ChangeOrderPendingApprovalCheck(IApprovalRequestManager requests, IStringLocalizer<ChangeOrderPendingApprovalCheck> stringLocalizer)
+    {
+        _requests = requests;
+        S = stringLocalizer;
+    }
+
+    public async Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changeOrder);
+
+        return await _requests.FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: cancellationToken) is null
+            ? null
+            : S["The change order is waiting in Approvals. Decide it on its approval request."];
+    }
+}
+
+/// <summary>
 /// Registers the <c>ChangeOrder</c> approval type when Approvals is on.
 /// </summary>
 [RequireFeatures(ApprovalsConstants.Features.Approvals)]
@@ -252,7 +256,7 @@ public sealed class ApprovalsStartup : StartupBase
             // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
             type.RequireSignedInDecision = true;
         });
-        services.AddChangeOrderDecisionCheck<PendingApprovalDecisionCheck>();
         services.AddProjectObserver<ChangeOrderApprovalRequestObserver>();
+        services.AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>();
     }
 }

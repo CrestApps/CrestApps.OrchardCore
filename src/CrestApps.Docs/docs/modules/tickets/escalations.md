@@ -31,7 +31,7 @@ A step has an `Id` (given on save, stable across edits), a `Name`, a `Trigger` (
 
 1. The ticket records the key `escalation:{timer}:{chain}:{step}` with `ITicketService.TryMarkOnceAsync`, under the ticket's lock; a key it has already means the step ran for the timer, and nothing is done again.
 2. The ticket's changes (team, priority, level) go through `ITicketService.UpdateAsync` with the reason "Escalation step … of …", so the ticket's rules, timeline and observers apply.
-3. The people are told through `ITicketEscalationNotifier`, which the Tickets feature implements with Orchard's notifications (notification type **Service-level targets**) when Notifications is on. A step that only tells people writes an internal event on the timeline.
+3. The people are told through `ITicketEscalationNotifier`, which the Tickets feature implements with Orchard's notifications (notification type **Service-level targets**) when Notifications is on. Someone the same warning or breach was already told to, such as the ticket's assignee or, for an unassigned ticket, its team, isn't told a second time. A step that only tells people writes an internal event on the timeline.
 4. `ITicketEscalationObserver.StepRunAsync` is called for each step that ran.
 
 ## Pages and permission

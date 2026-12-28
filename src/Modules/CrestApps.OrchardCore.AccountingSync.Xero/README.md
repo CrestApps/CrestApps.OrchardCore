@@ -6,8 +6,8 @@ Connects the [Accounting Sync](../CrestApps.OrchardCore.AccountingSync/README.md
 - Feature: `CrestApps.OrchardCore.AccountingSync.Xero` (needs Accounting Sync and the HTTP Data Connector).
 - **Connection.** Create an HTTP API data connection with OAuth 2 authentication: the app's client ID and client secret
   (the token URL defaults to `https://identity.xero.com/connect/token`). In **Settings > Integrations > Accounting**
-  choose Xero, the connection, the tenant ID of the organisation, the secret that holds the refresh token and the secret
-  that holds the webhook key, and the revenue and deferred revenue account codes. The sync refreshes the access token
+  choose Xero, the connection, the tenant ID of the organisation, the secret that holds the refresh token, the webhook key
+  (typed, or a secret), and the revenue and deferred revenue account codes. The sync refreshes the access token
   under a lock and saves each rotated refresh token back to its secret.
 - **What is sent.** Contacts (found by name, else created), items (found by code, else created; the code is the item
   id, at most 30 characters), invoices (`ACCREC`, authorised), credit notes (`ACCRECCREDIT`, allocated to their

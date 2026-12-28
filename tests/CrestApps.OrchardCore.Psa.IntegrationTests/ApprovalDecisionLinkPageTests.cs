@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Core.Services;
@@ -8,21 +9,34 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.KnowledgeBase;
+using CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Changes.Services;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
+using OrchardCore.Entities;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
 /// The page an e-mailed Approve link opens, over HTTP on a real tenant: an expense report moves money, so the link asks
 /// a visitor who is not signed in to sign in; the approver it was sent to, signed in, confirms with the page's own form
-/// (its antiforgery token included), and the decision says it came from a link.
+/// (its antiforgery token included), and the decision says it came from a link. A change, a knowledge article and a kind
+/// a workflow asked for, which no module registered, ask for sign-in the same way: a forwarded link decides nothing.
 /// </summary>
 /// <remarks>
 /// Every role of the Psa recipe that approves expenses (Service Manager, Project Manager, Finance) is in Orchard Core's
@@ -35,6 +49,10 @@ public sealed partial class ApprovalDecisionLinkPageTests
     private const string AccountId = "acc-link";
 
     private const string ApproverRole = "Project Manager";
+
+    private const string WorkflowKind = "VendorContract";
+
+    private const string PolicyName = "LinkKindApproval";
 
     private readonly PsaTestHost _host;
 
@@ -120,11 +138,57 @@ public sealed partial class ApprovalDecisionLinkPageTests
         Assert.Empty(request.Decisions);
     }
 
+    [Theory]
+    [InlineData(TicketsCmdbConstants.Changes.ApprovalType)]
+    [InlineData(KnowledgeLifecycleConstants.ApprovalType)]
+    [InlineData(WorkflowKind)]
+    public async Task Link_OfAnyKind_DecidesOnlyForTheSignedInApprover(string kind)
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync();
+        var approver = await UserAsync(tenant, "kind-manager", "Service Manager", twoFactor: true);
+        var other = await UserAsync(tenant, "kind-other", "Service Manager", twoFactor: true);
+        var (requestId, token) = await PendingKindLinkAsync(tenant, kind, approver);
+        var signIn = await SignInCookiesAsync(tenant, approver);
+        var otherSignIn = await SignInCookiesAsync(tenant, other);
+
+        // Act: whoever holds the forwarded link opens it, and posts it with a genuine antiforgery token of the site.
+        using var opened = await SendAsync(tenant, HttpMethod.Get, token, cookies: [], form: null);
+        var (anonymousCookies, anonymousForm) = await ReadFormAsync(tenant, "Login", cookies: []);
+        using var posted = await SendAsync(tenant, HttpMethod.Post, token, anonymousCookies, anonymousForm);
+        var afterForwarded = await FindRequestAsync(tenant, requestId);
+
+        // Someone else who is signed in gets no form.
+        using var openedByOther = await SendAsync(tenant, HttpMethod.Get, token, otherSignIn, form: null);
+        var otherPage = await openedByOther.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // The approver, signed in, decides.
+        var (cookies, form) = await ReadFormAsync(tenant, DecisionPath(token), signIn);
+        using var decided = await SendAsync(tenant, HttpMethod.Post, token, cookies, form);
+        var answer = await decided.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var after = await FindRequestAsync(tenant, requestId);
+
+        // Assert: both answers send the visitor to sign in and back to the decision, and nothing was decided.
+        AssertSignInAndReturn(opened);
+        AssertSignInAndReturn(posted);
+        Assert.Equal(ApprovalStatus.Pending, afterForwarded.Status);
+        Assert.Empty(afterForwarded.Decisions);
+        Assert.Empty(afterForwarded.UsedDecisionLinks);
+
+        Assert.Equal(HttpStatusCode.OK, openedByOther.StatusCode);
+        Assert.Contains("The link was sent to someone else", otherPage, StringComparison.Ordinal);
+        Assert.DoesNotContain(WebUtility.HtmlEncode(afterForwarded.Title), otherPage, StringComparison.Ordinal);
+
+        Assert.Contains("You approved the request", answer, StringComparison.Ordinal);
+        Assert.Equal(ApprovalStatus.Approved, after.Status);
+        Assert.Equal(approver.UserId, Assert.Single(after.Decisions).UserId);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]
     private static partial Regex AntiforgeryField();
 
     // A submitted expense report under the receipt limit, pending in Approvals, and an Approve link for the approver.
-    private async Task<(string RequestId, string Token)> PendingLinkAsync(PsaTenant tenant, string employeeName, User approver)
+    private async Task<(string RequestId, string Token)> PendingLinkAsync(TestTenant tenant, string employeeName, User approver)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var employee = await UserAsync(tenant, employeeName, "Field Technician");
@@ -151,12 +215,172 @@ public sealed partial class ApprovalDecisionLinkPageTests
         });
     }
 
-    private async Task<HttpResponseMessage> SendAsync(PsaTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
+    // A pending request of a kind, asked for as the site does, and an Approve link for the approver.
+    private async Task<(string RequestId, string Token)> PendingKindLinkAsync(TestTenant tenant, string kind, User approver)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // The policy is saved first, as a site's administrator would have.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
+
+            policy.Name = PolicyName;
+            policy.Title = "Decided by the service manager";
+            policy.Types = [kind];
+            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Users, Value = approver.UserId }];
+            await policies.CreateAsync(policy, cancellationToken);
+
+            return true;
+        });
+
+        return await _host.InTenantAsync(tenant, async services =>
+        {
+            var requestId = kind switch
+            {
+                TicketsCmdbConstants.Changes.ApprovalType => await RequestChangeAsync(services),
+                KnowledgeLifecycleConstants.ApprovalType => await RequestArticleAsync(services),
+                _ => await RequestByWorkflowAsync(services, kind),
+            };
+            var request = await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, cancellationToken);
+            var token = await services.GetRequiredService<ApprovalDecisionLinks>().CreateTokenAsync(request, approver.UserId, ApprovalDecisionKind.Approve);
+
+            return (requestId, token);
+        });
+    }
+
+    // A normal change with its window set, submitted by the administrator.
+    private static async Task<string> RequestChangeAsync(IServiceProvider services)
+    {
+        var users = services.GetRequiredService<UserManager<IUser>>();
+        var admin = (User)await users.FindByNameAsync(TestSiteLogin.UserName);
+        var desk = (await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken)).OrderBy(item => item.Name, StringComparer.Ordinal).First();
+        var item = await services.GetRequiredService<IContentManager>().NewAsync(TicketsCmdbConstants.Changes.ContentType);
+        var start = DateTime.UtcNow.Date.AddDays(1).AddHours(22);
+
+        item.Apply(new ChangePart
+        {
+            Type = ChangeType.Normal,
+            Reason = "Vendor security update.",
+            ImplementationPlan = "Install the update and restart.",
+            BackoutPlan = "Restore the saved configuration.",
+            PlannedStartUtc = start,
+            PlannedEndUtc = start.AddHours(2),
+        });
+
+        var created = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest
+        {
+            Ticket = item,
+            ContentType = TicketsCmdbConstants.Changes.ContentType,
+            Subject = "Upgrade the edge firewall",
+            Body = "The firewall vendor published a security update.",
+            DeskId = desk.ItemId,
+            Channel = TicketsConstants.Channels.Agent,
+            CreatedBy = new PartyRef(PartyKinds.User, admin.UserId),
+        }, TestContext.Current.CancellationToken);
+        Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+        var submitted = await services.GetRequiredService<ChangeService>().MoveAsync(created.Ticket.ContentItemId, ChangeState.Assessment, await PrincipalAsync(services, admin), TestContext.Current.CancellationToken);
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+
+        return (await services.GetRequiredService<ITicketService>().GetAsync(created.Ticket.ContentItemId)).GetOrCreate<ChangePart>().ApprovalRequestId;
+    }
+
+    // A draft article, asked about as publishing it in a governed category does.
+    private static async Task<string> RequestArticleAsync(IServiceProvider services)
+    {
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var article = await contentManager.NewAsync(KnowledgeBaseConstants.ArticleType);
+
+        article.DisplayText = "Reset the edge firewall";
+        await contentManager.CreateAsync(article, VersionOptions.Draft);
+
+        var errors = await services.GetRequiredService<IKnowledgeArticleApprovalGateway>().RequestAsync(article, TestContext.Current.CancellationToken);
+        Assert.True(errors.Count == 0, string.Join(" ", errors));
+
+        var request = await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(KnowledgeLifecycleConstants.ApprovalType, article.ContentItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        return request.ItemId;
+    }
+
+    // The Request Approval task of a workflow takes any kind, with an amount, whether or not a module registered it.
+    private static async Task<string> RequestByWorkflowAsync(IServiceProvider services, string kind)
+    {
+        var workflowType = new WorkflowType
+        {
+            WorkflowTypeId = Guid.NewGuid().ToString("n"),
+            Name = "Vendor contract",
+            IsEnabled = true,
+            Activities =
+            [
+                new ActivityRecord
+                {
+                    ActivityId = Guid.NewGuid().ToString("n"),
+                    Name = "RequestApprovalTask",
+                    IsStart = true,
+                    Properties = new JsonObject
+                    {
+                        ["Policy"] = PolicyName,
+                        ["SubjectKind"] = kind,
+                        ["SubjectId"] = "contract-1",
+                        ["Title"] = "Sign the backup vendor contract",
+                        ["Amount"] = "5000",
+                        ["Currency"] = "USD",
+                    },
+                },
+            ],
+        };
+
+        await services.GetRequiredService<IWorkflowTypeStore>().SaveAsync(workflowType);
+
+        var context = await services.GetRequiredService<IWorkflowManager>().StartWorkflowAsync(workflowType);
+
+        Assert.True(context.Output.TryGetValue("ApprovalRequestId", out var requestId), $"The workflow asked for nothing: {context.LastResult}");
+
+        return Assert.IsType<string>(requestId);
+    }
+
+    private Task<ApprovalRequest> FindRequestAsync(TestTenant tenant, string requestId)
+        => _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, TestContext.Current.CancellationToken));
+
+    private static void AssertSignInAndReturn(HttpResponseMessage response)
+    {
+        var location = Uri.UnescapeDataString(response.Headers.Location?.ToString() ?? string.Empty);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Login?ReturnUrl=", location, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/approvals/decision/", location, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string DecisionPath(string token)
+        => $"approvals/decision/{Uri.EscapeDataString(token)}";
+
+    // The cookies and the antiforgery field a page gives a browser, to post a form with.
+    private async Task<(List<string> Cookies, Dictionary<string, string> Form)> ReadFormAsync(TestTenant tenant, string path, List<string> cookies)
+    {
+        using var page = await SendPathAsync(tenant, HttpMethod.Get, path, cookies, form: null);
+        var field = AntiforgeryField().Match(await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.True(field.Success, $"{path} has no antiforgery field.");
+
+        var antiforgery = page.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.Select(value => value.Split(';', 2)[0]).Where(value => value.Contains("Antiforgery", StringComparison.OrdinalIgnoreCase))
+            : [];
+
+        return ([.. cookies, .. antiforgery], new Dictionary<string, string> { ["__RequestVerificationToken"] = WebUtility.HtmlDecode(field.Groups["token"].Value) });
+    }
+
+    private Task<HttpResponseMessage> SendAsync(TestTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
+        => SendPathAsync(tenant, method, DecisionPath(token), cookies, form);
+
+    private async Task<HttpResponseMessage> SendPathAsync(TestTenant tenant, HttpMethod method, string path, List<string> cookies, Dictionary<string, string> form)
     {
         var settings = _host.GetSettings(tenant.Name);
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
         using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress };
-        using var request = new HttpRequestMessage(method, $"{settings.RequestUrlPrefix}/approvals/decision/{Uri.EscapeDataString(token)}");
+        using var request = new HttpRequestMessage(method, $"{settings.RequestUrlPrefix}/{path}");
 
         if (cookies.Count > 0)
         {
@@ -177,7 +401,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     }
 
     // The sign-in cookie of a user, made as the site makes it.
-    private Task<List<string>> SignInCookiesAsync(PsaTenant tenant, User user)
+    private Task<List<string>> SignInCookiesAsync(TestTenant tenant, User user)
         => _host.InTenantAsync(tenant, async services =>
         {
             var principal = await PrincipalAsync(services, user);
@@ -191,11 +415,11 @@ public sealed partial class ApprovalDecisionLinkPageTests
             return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role, bool twoFactor = false)
+    private Task<User> UserAsync(TestTenant tenant, string name, string role, bool twoFactor = false)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 

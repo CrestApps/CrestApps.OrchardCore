@@ -206,6 +206,7 @@ pre-create blank rows for the user to fill, or ask them to save to get more rows
   with `__KEY__` for the key; a `data-repeater-add` button labelled "Add <Thing>"; optional `data-repeater-table` and
   `data-repeater-empty` ("No rates yet.") shown with and without rows.
 - Render the saved rows (key = index) and the template (key = `__KEY__`) from one partial.
+- The script starts the pickers of a new row (`select.selectpicker` and `ItemSelector`); a view adds no script for them.
 - The model binder reads the list from the `.Index` keys, so new keys need not be numbers and removed rows leave no
   gap. Drop incomplete rows on the server.
 - Contract, Razor example and script events: the "Repeater" section of

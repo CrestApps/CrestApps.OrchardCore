@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
 /// The integration permission is defined once on a PSA tenant, where both the accounting sync and the RMM integration
-/// are on (WP16-T10). Before, both features returned it from their own provider and Orchard Core logged an error that
+/// are on. Before, both features returned it from their own provider and Orchard Core logged an error that
 /// the permission was registered twice.
 /// </summary>
 [Collection(PsaCollection.Name)]

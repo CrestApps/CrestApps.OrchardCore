@@ -6,11 +6,11 @@ technical_manual:
   - modules/tickets/service-level-attainment
 ---
 
-Attainment is the share of targets met: of the first responses and resolutions completed in a period, how many were done within their target. Each policy can have a goal, such as 95 %, to compare against.
+Attainment is the share of targets met: of the first responses and resolutions that ended in a period, how many ended within their target. Each policy can have a goal, such as 95 %, to compare against.
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Operations** → **Ticket service level attainment**; the goal is on the policy under the service-level policies |
+| **Menu** | **Reports** → **Operations** → **Ticket service level compliance**; the goal is on the policy under the service-level policies |
 | **Permission** | **View ticket reports**; editing a policy for the goal |
 | **Feature** | Tickets, Reports |
 
@@ -24,10 +24,10 @@ Attainment is the share of targets met: of the first responses and resolutions c
 
 ## Read the report
 
-1. Go to **Reports** → **Operations** → **Ticket service level attainment** and choose the period.
-2. **Summary** shows the targets completed, how many were met, and the attainment.
-3. The table shows, for each policy, target and priority, the targets completed, the ones met, the attainment, the goal and whether it was reached.
+1. Go to **Reports** → **Operations** → **Ticket service level compliance** and choose the period.
+2. **Summary** shows the targets that ended, the share that was met, how many were breached, and the running ones that are late or close to it.
+3. **By policy, target and priority** shows the targets that ended, the ones met, the share met, the goal and whether it was reached. **By target** and **By account** show the same targets grouped another way.
 
-A target counts in the period it was completed. It is met when the work took no longer than the target allowed, counted in the policy's business hours. Targets still running don't count. You only see the tickets you may see.
+A target counts in the period it ended. It is met when it ended before it was due, counted in the policy's business hours. Targets still running don't count. You only see the tickets you may see.
 
-To group attainment by account or by month, build a report on the **Ticket service level attainment** data set in the Report Builder: sum **Met** and **Completed** and divide.
+To group targets another way, such as by month, build a report on the **Service-level timers** data set in the Report Builder and count the rows that were met.

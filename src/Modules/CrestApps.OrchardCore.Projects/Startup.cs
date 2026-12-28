@@ -231,6 +231,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IProjectsReportDataSet, ProjectsDataSet>()
             .AddScoped<IProjectsReportDataSet, ProjectTasksDataSet>()
             .AddScoped<IProjectsReportDataSet, ProjectBudgetLinesDataSet>()
+            .AddScoped<IProjectsReportDataSet, ProjectBudgetsDataSet>()
             .AddScoped<IProjectsReportDataSet, ChangeOrdersDataSet>();
     }
 }

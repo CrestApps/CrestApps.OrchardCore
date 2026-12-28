@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.Templates;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -156,13 +157,12 @@ public sealed class ProjectReferencesAndDecisionsTests
         var changeOrder = await SubmittedAsync(tenant, project.ItemId, staff.UserId);
 
         // Act: the page, the portal and the service (which a workflow calls) while the request is pending.
-        using var staffSession = await PsaAdminSession.SignInAsync(_host, tenant, staff.UserName);
-        using var customerSession = await PsaAdminSession.SignInAsync(_host, tenant, customer.UserName);
-        var token = Token((await staffSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html);
-        var tab = await staffSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=changes");
-        var page = await staffSession.PostAsync($"Admin/projects/change-orders/{changeOrder.ItemId}/approve", [token]);
+        using var staffSession = await _host.CreateClientAsync(tenant, staff.UserName);
+        var token = Token((await GetAsync(staffSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html);
+        var tab = await GetAsync(staffSession, $"Admin/projects/detail/{project.ItemId}?tab=changes");
+        var page = await PostAsync(staffSession, $"Admin/projects/change-orders/{changeOrder.ItemId}/approve", [token]);
         var afterPage = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
-        var portalPage = await customerSession.GetAsync($"account/projects/{project.ItemId}");
+        var portalPage = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectPortalService>().FindAsync(customer.UserId, project.ItemId, TestContext.Current.CancellationToken));
         var portal = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ProjectPortalService>().DecideAsync(customer.UserId, customer.UserName, project.ItemId, changeOrder.ItemId, approve: true, null, TestContext.Current.CancellationToken));
         var service = await ApproveAsync(tenant, changeOrder.ItemId);
         var afterRefusals = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
@@ -190,16 +190,15 @@ public sealed class ProjectReferencesAndDecisionsTests
         // Assert: refused everywhere, and told so.
         Assert.Equal([staff.UserId], first.SubjectUserIds);
         Assert.Equal(HttpStatusCode.OK, tab.Status);
-        Assert.Contains("waiting for review", tab.Html, StringComparison.Ordinal);
+        Assert.Contains("waiting in Approvals", tab.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("/approve", tab.Html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.Redirect, page.Status);
         Assert.Contains("tab=changes", page.Location, StringComparison.Ordinal);
         Assert.Equal(ChangeOrderStatus.Submitted, afterPage.Status);
-        Assert.Equal(HttpStatusCode.OK, portalPage.Status);
-        Assert.Contains("Waiting for review.", portalPage.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"approve\"", portalPage.Html, StringComparison.Ordinal);
-        Assert.Contains("waiting for review", Assert.Single(portal.Errors), StringComparison.Ordinal);
-        Assert.Contains("waiting for review", Assert.Single(service.Errors), StringComparison.Ordinal);
+        Assert.True(portalPage.CanDecideChangeOrders);
+        Assert.Equal((true, false), Assert.Single(portalPage.ChangeOrders.Select(item => (item.WaitingForReview, item.CanDecide))));
+        Assert.Contains("isn't ready for your decision yet", Assert.Single(portal.Errors), StringComparison.Ordinal);
+        Assert.Contains("waiting in Approvals", Assert.Single(service.Errors), StringComparison.Ordinal);
         Assert.Equal(ChangeOrderStatus.Submitted, afterRefusals.Status);
 
         Assert.True(canceled);
@@ -222,12 +221,12 @@ public sealed class ProjectReferencesAndDecisionsTests
         var path = $"Admin/projects/change-orders/{changeOrder.ItemId}/approve";
 
         // Act
-        using var authorSession = await PsaAdminSession.SignInAsync(_host, tenant, author.UserName);
-        using var otherSession = await PsaAdminSession.SignInAsync(_host, tenant, other.UserName);
-        var refused = await authorSession.PostAsync(path, [Token((await authorSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        using var authorSession = await _host.CreateClientAsync(tenant, author.UserName);
+        using var otherSession = await _host.CreateClientAsync(tenant, other.UserName);
+        var refused = await PostAsync(authorSession, path, [Token((await GetAsync(authorSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
         var afterAuthor = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
-        var notice = await authorSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=changes");
-        await otherSession.PostAsync(path, [Token((await otherSession.GetAsync($"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var notice = await GetAsync(authorSession, $"Admin/projects/detail/{project.ItemId}?tab=changes");
+        await PostAsync(otherSession, path, [Token((await GetAsync(otherSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
         var afterOther = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
 
         // Assert
@@ -252,16 +251,16 @@ public sealed class ProjectReferencesAndDecisionsTests
         var path = $"Admin/projects/tasks/{taskId}/time";
 
         // Act
-        using var memberSession = await PsaAdminSession.SignInAsync(_host, tenant, member.UserName);
-        using var viewerSession = await PsaAdminSession.SignInAsync(_host, tenant, viewer.UserName);
-        var memberTab = await memberSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=tasks");
-        var viewerTab = await viewerSession.GetAsync($"Admin/projects/detail/{project.ItemId}?tab=tasks");
-        var form = PsaAdminSession.ReadForm((await memberSession.GetAsync(path)).Html, actionContains: null).Fields;
-        var viewerPage = await viewerSession.GetAsync(path);
-        var viewerPost = await viewerSession.PostAsync(path, With(form, ("StageId", ownStage)));
-        var wrongStage = await memberSession.PostAsync(path, With(form, ("StageId", managersOnly)));
+        using var memberSession = await _host.CreateClientAsync(tenant, member.UserName);
+        using var viewerSession = await _host.CreateClientAsync(tenant, viewer.UserName);
+        var memberTab = await GetAsync(memberSession, $"Admin/projects/detail/{project.ItemId}?tab=tasks");
+        var viewerTab = await GetAsync(viewerSession, $"Admin/projects/detail/{project.ItemId}?tab=tasks");
+        var form = TestForm.Read((await GetAsync(memberSession, path)).Html, actionContains: null).Fields;
+        var viewerPage = await GetAsync(viewerSession, path);
+        var viewerPost = await PostAsync(viewerSession, path, With(form, ("StageId", ownStage)));
+        var wrongStage = await PostAsync(memberSession, path, With(form, ("StageId", managersOnly)));
         var afterRefusals = await EntriesAsync(tenant, taskId);
-        var logged = await memberSession.PostAsync(path, With(form, ("StageId", ownStage)));
+        var logged = await PostAsync(memberSession, path, With(form, ("StageId", ownStage)));
         var entry = Assert.Single(await EntriesAsync(tenant, taskId));
 
         // Assert
@@ -278,27 +277,42 @@ public sealed class ProjectReferencesAndDecisionsTests
         Assert.Equal((member.UserId, ownStage), (entry.UserId, entry.StageId));
     }
 
-    private async Task<(HttpStatusCode Status, string Html, string Location)> SaveProjectAsync(PsaTenant tenant, string userName, string projectId, string accountId, string agreementId)
+    private async Task<(HttpStatusCode Status, string Html, string Location)> SaveProjectAsync(TestTenant tenant, string userName, string projectId, string accountId, string agreementId)
     {
-        using var session = await PsaAdminSession.SignInAsync(_host, tenant, userName);
-        var page = await session.GetAsync($"Admin/projects/detail/{projectId}/edit");
+        using var session = await _host.CreateClientAsync(tenant, userName);
+        var page = await GetAsync(session, $"Admin/projects/detail/{projectId}/edit");
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
 
-        var form = PsaAdminSession.ReadForm(page.Html, actionContains: null);
+        var form = TestForm.Read(page.Html, actionContains: null);
 
         // The pickers write their hidden fields with a script; a browser posts them with the form.
         var prefix = form.Fields.Single(field => field.Key.EndsWith(".BillingMethod", StringComparison.Ordinal)).Key[..^nameof(Project.BillingMethod).Length];
-        var saved = await session.PostAsync($"Admin/projects/detail/{projectId}/edit", With(form.Fields, (prefix + nameof(Project.AccountId), accountId), (prefix + nameof(Project.AgreementId), agreementId)));
+        var saved = await PostAsync(session, $"Admin/projects/detail/{projectId}/edit", With(form.Fields, (prefix + nameof(Project.AccountId), accountId), (prefix + nameof(Project.AgreementId), agreementId)));
 
         return (saved.Status, WebUtility.HtmlDecode(saved.Html), saved.Location);
+    }
+
+    private static async Task<(HttpStatusCode Status, string Html)> GetAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static async Task<(HttpStatusCode Status, string Html, string Location)> PostAsync(HttpClient client, string path, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        using var content = new FormUrlEncodedContent(fields);
+        using var response = await client.PostAsync(path, content, TestContext.Current.CancellationToken);
+
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), response.Headers.Location?.ToString());
     }
 
     private static List<KeyValuePair<string, string>> With(IEnumerable<KeyValuePair<string, string>> fields, params (string Name, string Value)[] changed)
         => [.. fields.Where(field => !changed.Any(change => change.Name == field.Key)), .. changed.Select(change => new KeyValuePair<string, string>(change.Name, change.Value))];
 
     private static KeyValuePair<string, string> Token(string html)
-        => PsaAdminSession.ReadForm(html, actionContains: null).Fields.First(field => field.Key == "__RequestVerificationToken");
+        => TestForm.Read(html, actionContains: null).Fields.First(field => field.Key == "__RequestVerificationToken");
 
     private static string Error(IResult result, string field)
         => Assert.Single(Assert.IsType<ValidationProblem>(result).ProblemDetails.Errors[field]);
@@ -310,7 +324,7 @@ public sealed class ProjectReferencesAndDecisionsTests
         => ProjectsApiEndpoints.UpdateAsync(projectId, request, context, services.GetRequiredService<IProjectAccessService>(), services.GetRequiredService<ProjectStore>(), services.GetRequiredService<IProjectService>(), services.GetRequiredService<IProjectScheduleService>(), services.GetRequiredService<ProjectReferenceCheck>());
 
     // Runs an endpoint in the tenant's scope as a request of the user would.
-    private Task<T> CallAsync<T>(PsaTenant tenant, string userName, Func<HttpContext, IServiceProvider, Task<T>> call)
+    private Task<T> CallAsync<T>(TestTenant tenant, string userName, Func<HttpContext, IServiceProvider, Task<T>> call)
         => _host.InTenantAsync(tenant, async services =>
         {
             var context = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
@@ -323,24 +337,21 @@ public sealed class ProjectReferencesAndDecisionsTests
     private static async Task<ClaimsPrincipal> PrincipalAsync(IServiceProvider services, string userName)
         => await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName));
 
-    // A user with a role of their own that has the permissions; a second factor is set, so no page stops to ask for one.
-    private Task<User> UserAsync(PsaTenant tenant, string name, params string[] permissions)
+    // A user with a role of their own that has the permissions.
+    private Task<User> UserAsync(TestTenant tenant, string name, params string[] permissions)
         => _host.InTenantAsync(tenant, async services =>
         {
             var role = await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(new Role { RoleName = "Role of " + name, RoleClaims = [.. permissions.Select(permission => RoleClaim.Create(permission))] });
             Assert.True(role.Succeeded, string.Join(" ", role.Errors.Select(error => error.Description)));
 
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = ["Role of " + name] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = ["Role of " + name] }, TestSiteLogin.Password);
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
-            var user = (User)await users.FindByNameAsync(name);
-            await users.SetTwoFactorEnabledAsync(user, true);
-
-            return user;
+            return (User)await users.FindByNameAsync(name);
         });
 
-    private Task<string> AccountAsync(PsaTenant tenant, string name, User administrator = null)
+    private Task<string> AccountAsync(TestTenant tenant, string name, User administrator = null)
         => _host.InTenantAsync(tenant, async services =>
         {
             var contentManager = services.GetRequiredService<IContentManager>();
@@ -358,7 +369,7 @@ public sealed class ProjectReferencesAndDecisionsTests
             return account.ContentItemId;
         });
 
-    private Task<string> AgreementAsync(PsaTenant tenant, string accountId, string name)
+    private Task<string> AgreementAsync(TestTenant tenant, string accountId, string name)
         => _host.InTenantAsync(tenant, async services =>
         {
             var agreements = services.GetRequiredService<IAgreementManager>();
@@ -376,7 +387,7 @@ public sealed class ProjectReferencesAndDecisionsTests
             return agreement.ItemId;
         });
 
-    private Task<Project> ProjectAsync(PsaTenant tenant, Action<Project> configure = null)
+    private Task<Project> ProjectAsync(TestTenant tenant, Action<Project> configure = null)
         => _host.InTenantAsync(tenant, async services =>
         {
             var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -393,7 +404,7 @@ public sealed class ProjectReferencesAndDecisionsTests
             return result.Value;
         });
 
-    private Task<string> TaskAsync(PsaTenant tenant, string projectId)
+    private Task<string> TaskAsync(TestTenant tenant, string projectId)
         => _host.InTenantAsync(tenant, async services =>
         {
             var task = await services.GetRequiredService<ICatalogManager<ProjectTask>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -409,7 +420,7 @@ public sealed class ProjectReferencesAndDecisionsTests
             return result.Value.ItemId;
         });
 
-    private Task<string> StageAsync(PsaTenant tenant, string name, bool selfService)
+    private Task<string> StageAsync(TestTenant tenant, string name, bool selfService)
         => _host.InTenantAsync(tenant, async services =>
         {
             var stages = services.GetRequiredService<ITimeStageManager>();
@@ -422,10 +433,10 @@ public sealed class ProjectReferencesAndDecisionsTests
             return stage.ItemId;
         });
 
-    private Task<IReadOnlyList<TimeEntry>> EntriesAsync(PsaTenant tenant, string taskId)
+    private Task<IReadOnlyList<TimeEntry>> EntriesAsync(TestTenant tenant, string taskId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { Source = ProjectsConstants.TimeSource, SourceRefs = [ProjectTime.SourceRefOf(taskId)] }, TestContext.Current.CancellationToken));
 
-    private Task PolicyAsync(PsaTenant tenant, User approver)
+    private Task PolicyAsync(TestTenant tenant, User approver)
         => _host.InTenantAsync(tenant, async services =>
         {
             var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
@@ -438,7 +449,7 @@ public sealed class ProjectReferencesAndDecisionsTests
             await policies.CreateAsync(policy, TestContext.Current.CancellationToken);
         });
 
-    private async Task<ChangeOrder> SubmittedAsync(PsaTenant tenant, string projectId, string authorId)
+    private async Task<ChangeOrder> SubmittedAsync(TestTenant tenant, string projectId, string authorId)
     {
         var changeOrder = await _host.InTenantAsync(tenant, async services =>
         {
@@ -463,7 +474,7 @@ public sealed class ProjectReferencesAndDecisionsTests
         return changeOrder;
     }
 
-    private Task SubmitAsync(PsaTenant tenant, string changeOrderId)
+    private Task SubmitAsync(TestTenant tenant, string changeOrderId)
         => _host.InTenantAsync(tenant, async services =>
         {
             var submitted = await services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, null, TestContext.Current.CancellationToken);
@@ -471,10 +482,10 @@ public sealed class ProjectReferencesAndDecisionsTests
             Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
         });
 
-    private Task<ProjectResult<ChangeOrder>> ApproveAsync(PsaTenant tenant, string changeOrderId)
+    private Task<ProjectResult<ChangeOrder>> ApproveAsync(TestTenant tenant, string changeOrderId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "Workflow", null, TestContext.Current.CancellationToken));
 
-    private async Task<ApprovalRequest> PendingAsync(PsaTenant tenant, string changeOrderId)
+    private async Task<ApprovalRequest> PendingAsync(TestTenant tenant, string changeOrderId)
     {
         var pending = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrderId, cancellationToken: TestContext.Current.CancellationToken));
 
@@ -483,10 +494,10 @@ public sealed class ProjectReferencesAndDecisionsTests
         return pending;
     }
 
-    private Task<Project> FindProjectAsync(PsaTenant tenant, string projectId)
+    private Task<Project> FindProjectAsync(TestTenant tenant, string projectId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken));
 
-    private Task<ChangeOrder> FindChangeOrderAsync(PsaTenant tenant, string changeOrderId)
+    private Task<ChangeOrder> FindChangeOrderAsync(TestTenant tenant, string changeOrderId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ChangeOrderStore>().FindByIdAsync(changeOrderId, TestContext.Current.CancellationToken).AsTask());
 
     // Gives each setting of a workflow task as it is written, without running Liquid.

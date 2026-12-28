@@ -19,7 +19,9 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -217,6 +219,53 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal(keepsLogin, metadata["PrivateKey"] is not null);
         Assert.Equal(keepsLogin, metadata["Passphrase"] is not null);
         Assert.Equal(keepsProxyPassword, metadata["ProxyPassword"] is not null);
+    }
+
+    // What the data brings for the new server is used, and an administrator has nothing to enter again.
+    [Theory]
+    [InlineData(FtpIngestionConnector.ConnectorName, "FtpConnectionMetadata", "Password")]
+    [InlineData(SftpIngestionConnector.ConnectorName, "SftpConnectionMetadata", "Password")]
+    [InlineData(SftpIngestionConnector.ConnectorName, "SftpConnectionMetadata", "PrivateKey")]
+    public async Task FileSources_AMoveThatBringsItsOwnCredential_KeepsItAndLogsNothing(string connector, string metadataName, string credential)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var stored = Add(target, connector, metadataName, new JsonObject { ["Host"] = "old.example.test", [credential] = "stored" });
+        var logger = new RecordingLogger<FileSourcesStep>();
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target, logger), Recipe($$"""{ "{{metadataName}}": { "Host": "new.example.test", "{{credential}}": "brought" } }""", connector));
+
+        // Assert
+        Assert.Equal("new.example.test", Metadata(stored, metadataName)["Host"].GetValue<string>());
+        Assert.Equal("brought", Metadata(stored, metadataName)[credential].GetValue<string>());
+        Assert.Empty(logger.At(LogLevel.Warning));
+    }
+
+    [Theory]
+    [InlineData(FtpIngestionConnector.ConnectorName, "FtpConnectionMetadata", "Password")]
+    [InlineData(SftpIngestionConnector.ConnectorName, "SftpConnectionMetadata", "PrivateKey")]
+    public async Task FileSources_RemovingACredential_IsLoggedWithoutItsValue(string connector, string metadataName, string credential)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<FileSource>();
+        var logger = new RecordingLogger<FileSourcesStep>();
+
+        Add(target, connector, metadataName, new JsonObject { ["Host"] = "old.example.test", [credential] = "stored-value" });
+
+        // Act
+        await RecipeRoundTrip.RunAsync(CreateStep(target, logger), Recipe($$"""{ "{{metadataName}}": { "Username": "reader" } }""", connector));
+        var whileOnTheServer = logger.At(LogLevel.Warning).Count();
+        await RecipeRoundTrip.RunAsync(CreateStep(target, logger), Recipe($$"""{ "{{metadataName}}": { "Host": "new.example.test" } }""", connector));
+
+        // Assert
+        Assert.Equal(0, whileOnTheServer);
+
+        var warning = Assert.Single(logger.At(LogLevel.Warning));
+
+        Assert.Contains($"{metadataName}.{credential}", warning, StringComparison.Ordinal);
+        Assert.Contains(SourceId, warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored-value", warning, StringComparison.Ordinal);
     }
 
     // Both connectors look for the secret under the name of the credential, so the one of the FTP server would be sent to
@@ -444,13 +493,19 @@ public sealed class IngestionSourceRecipeRoundTripTests
             """).AsObject();
 
     private static FileSourcesStep CreateStep(InMemorySourceManager<FileSource> target)
-        => new(target, ConnectorOptions(), NullLogger<FileSourcesStep>.Instance, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        => CreateStep(target, NullLogger<FileSourcesStep>.Instance);
+
+    private static FileSourcesStep CreateStep(InMemorySourceManager<FileSource> target, ILogger<FileSourcesStep> logger)
+        => new(target, ConnectorOptions(), logger, RecipeRoundTrip.Localizer<FileSourcesStep>());
 
     private static FileSource AddFtp(InMemorySourceManager<FileSource> target, string password = "stored")
-    {
-        var source = new FileSource { ItemId = SourceId, Source = FtpIngestionConnector.ConnectorName, DisplayText = "Policies" };
+        => Add(target, FtpIngestionConnector.ConnectorName, "FtpConnectionMetadata", new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = password });
 
-        source.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = password };
+    private static FileSource Add(InMemorySourceManager<FileSource> target, string connector, string metadataName, JsonObject metadata)
+    {
+        var source = new FileSource { ItemId = SourceId, Source = connector, DisplayText = "Policies" };
+
+        source.Properties[metadataName] = metadata;
         target.Entries.Add(source);
 
         return source;

@@ -177,6 +177,28 @@ public sealed class HoursScheduleEvaluatorTests
         Assert.Equal([new HoursScheduleOption("a", "Support")], await service.ListSchedulesAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task FindSchedule_ReturnsTheScheduleOfTheFirstSourceThatKnowsIt()
+    {
+        var support = Weekdays(9, 17);
+        var service = new DefaultOpenHoursService([new Source("b", "Sales", new HoursSchedule()), new Source("a", "Support", support), new Source("a", "Shadow", new HoursSchedule())]);
+
+        Assert.Same(support, await service.FindScheduleAsync("a", TestContext.Current.CancellationToken));
+        Assert.Null(await service.FindScheduleAsync("unknown", TestContext.Current.CancellationToken));
+        Assert.Null(await service.FindScheduleAsync(null, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void OfficeWeek_IsOpenMondayToFriday_NineToFive()
+    {
+        var schedule = HoursSchedule.OfficeWeek("America/New_York");
+        var stretches = Enumerable.Range(0, 7).Select(day => HoursScheduleEvaluator.GetDayStretches(schedule, _monday.AddDays(day)).ToArray()).ToArray();
+
+        Assert.Equal("America/New_York", schedule.TimeZoneId);
+        Assert.All(stretches.Take(5), day => Assert.Equal((540, 1020), Assert.Single(day)));
+        Assert.All(stretches.Skip(5), day => Assert.Empty(day));
+    }
+
     private static HoursSchedule Weekdays(int openHour, int closeHour)
         => new()
         {

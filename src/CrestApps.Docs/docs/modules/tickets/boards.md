@@ -1,7 +1,7 @@
 ---
 sidebar_label: Boards
 title: Boards
-description: "Ticket boards on the Boards building block: columns of statuses, moves that change a ticket's status, who sees each board, live updates, pins and permissions."
+description: "Ticket boards on the Boards building block: move cards to change status, choose which tickets each board shows, live updates, pins and permissions."
 user_manual: user-manual/service-desk/boards
 ---
 

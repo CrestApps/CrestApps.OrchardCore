@@ -5,8 +5,8 @@ description: >
   (CrestApps.OrchardCore.Integrations.Rmm and its Abstractions): implementing IRmmProvider (organizations, devices,
   webhook alerts and delivery ids, the webhook signature header and scheme) and registering it with
   services.AddRmmProvider<T>() in its own feature, reading the tool's address and credentials from the connection's
-  HTTP API Data Connection (DataConnectorContext, HttpConnectionSettings, secrets), calling it through the egress-guarded
-  RmmConstants.HttpClientName client, turning webhooks into RmmAlertEvent (raise or clear, by alert key), and hearing
+  HTTP API Data Connection (DataConnectorContext, HttpConnectionSettings, secrets), calling it through
+  Data Connectors' IDataConnectionHttpSender, turning webhooks into RmmAlertEvent (raise or clear, by alert key), and hearing
   alerts and syncs with IRmmObserver. NinjaOne is the reference provider. Use this skill whenever the request is to
   "add <tool> as an RMM provider", "sync devices from <tool>", "open tickets from <tool> alerts" or extend the RMM
   Integration.
@@ -43,8 +43,8 @@ public sealed class NinjaOneStartup : StartupBase
 }
 ```
 
-A provider in another module references only `CrestApps.OrchardCore.Integrations.Rmm.Abstractions` (and
-DataConnectors' abstractions for the connection), never the RMM module. The connection editor lists every registered
+A provider in another module references `CrestApps.OrchardCore.Integrations.Rmm.Abstractions` and
+`CrestApps.OrchardCore.DataConnectors.Core` (for the connection and its sender), never the RMM module. The connection editor lists every registered
 provider by `DisplayName`, and stores its `Name` on the `RmmConnection`.
 
 ## 2. The contract
@@ -68,9 +68,17 @@ the connection says so, and an organization nobody mapped goes to the triage des
 
 `DataConnectorContext connection` is the connection's HTTP API Data Connection: read its address and client id with
 `connection.Connection.GetOrCreate<HttpConnectionSettings>()` and its secrets with `connection.Secrets.Get(...)`
-(`HttpAuthenticationSecrets.ClientSecret`). Call the tool only over `https`, with
-`IHttpClientFactory.CreateClient(RmmConstants.HttpClientName)`, the egress-guarded client, so the site's own network is
-refused. Cache an access token per connection until shortly before it expires; never log it.
+(`HttpAuthenticationSecrets.ClientSecret`). Call the tool only over `https`, with `IDataConnectionHttpSender`:
+
+```csharp
+using var document = await sender.SendForJsonAsync(
+    new DataConnectionHttpRequest(connection, "v2/organizations") { Settings = settings },
+    cancellationToken);
+```
+
+It signs in, caches the token, asks for a new one after a `401`, tries again after a `429` or a server error, and refuses
+the site's own network. Never build an HTTP client, a token request or a token cache in a provider. Set `Settings` only
+when the tool always signs in one way, as NinjaOne does; leave it out to use the connection's saved settings.
 
 ## 4. Observers
 

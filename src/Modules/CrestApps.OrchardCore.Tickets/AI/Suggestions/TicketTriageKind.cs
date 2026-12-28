@@ -1,6 +1,5 @@
-using CrestApps.Core;
-using OrchardCore.Security.Permissions;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
@@ -17,8 +16,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
-using OrchardCore.Entities;
 using OrchardCore.Localization;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
@@ -57,9 +56,9 @@ public abstract class TicketSuggestionKind : AISuggestionKindBase
 }
 
 /// <summary>
-/// Ticket triage: the category, priority and desk a model suggests for a ticket, with its confidence. A person accepts
-/// it, or, when the desk sets a threshold and the model is at least that sure, a rule applies it on its own; either way
-/// the suggestion records what was changed so it can be undone.
+/// Ticket triage: the category, priority and desk the desk's AI assistant suggests for a ticket, with its confidence. A
+/// person accepts it; for the workflow task, the desk's settings say what is set without one. Either way the suggestion
+/// records what was changed so it can be undone.
 /// </summary>
 public sealed class TicketTriageKind : TicketSuggestionKind
 {
@@ -75,6 +74,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
+    private readonly TicketAssistant _assistant;
     private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
@@ -90,6 +90,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         ICatalog<TicketDesk> desks,
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
+        TicketAssistant assistant,
         IServiceProvider services,
         IStringLocalizer<TicketTriageKind> stringLocalizer)
     {
@@ -100,6 +101,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         _desks = desks;
         _authorizationService = authorizationService;
         _suggestions = suggestions;
+        _assistant = assistant;
         _services = services;
         S = stringLocalizer;
     }
@@ -119,7 +121,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Edit, cancellationToken) is not null;
+        return await _reader.CanAskAsync(context, TicketOperation.Edit, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -127,71 +129,138 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context, TicketOperation.Edit, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Edit, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not change it."]);
         }
 
-        // Without the access check (an AI tool's), every desk is offered, as to a rule.
-        return await TriageAsync(ticket, context.User, context.CheckAccess ? context.User : null, context.AllowAutoApply, cancellationToken);
+        return await TriageAsync(ticket, context.User, cancellationToken);
     }
 
     /// <summary>
-    /// Triages a ticket for a rule, such as a workflow when a ticket arrives: with every desk to choose from, kept under
-    /// the site, and applied on its own when the desk's threshold allows.
+    /// Triages a ticket for the <b>Triage Ticket With AI</b> workflow task: with every desk to choose from, kept under the
+    /// site and noted on the ticket. What it sets on its own is the desk's choice: the priority when the desk lets a
+    /// triage set it, within the assistant's limit (<see cref="TicketAssistant.PriorityToApply"/>), and the category and
+    /// the desk when the model is as sure as the desk asks.
     /// </summary>
     /// <param name="ticketId">The ticket.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The suggestion, or why there is none.</returns>
-    public async Task<AISuggestionResult> TriageForRuleAsync(string ticketId, CancellationToken cancellationToken = default)
-        => await _tickets.GetAsync(ticketId) is { } ticket
-            ? await TriageAsync(ticket, null, deskUser: null, allowAutoApply: true, cancellationToken)
-            : AISuggestionResult.Fail(S["The ticket doesn't exist."]);
-
-    // The user is who asks; the desk user, whose desks are offered, is null for every desk.
-    private async Task<AISuggestionResult> TriageAsync(ContentItem ticket, ClaimsPrincipal user, ClaimsPrincipal deskUser, bool allowAutoApply, CancellationToken cancellationToken)
+    /// <returns>The suggestion, or why there is none, and the note it left on the ticket.</returns>
+    public async Task<(AISuggestionResult Result, string Note)> TriageForRuleAsync(string ticketId, CancellationToken cancellationToken = default)
     {
-        var options = await OptionsAsync(ticket, deskUser, cancellationToken);
+        if (await _tickets.GetAsync(ticketId) is not { } ticket)
+        {
+            return (AISuggestionResult.Fail(S["The ticket doesn't exist."]), null);
+        }
+
+        // Read before the triage moves the ticket to another desk.
+        var settings = await _assistant.SettingsAsync(ticket);
+        var result = await TriageAsync(ticket, user: null, cancellationToken);
+
+        return result.Succeeded
+            ? await ApplyForRuleAsync(ticket, settings, result.Suggestion, cancellationToken)
+            : (result, null);
+    }
+
+    private async Task<(AISuggestionResult Result, string Note)> ApplyForRuleAsync(ContentItem ticket, TicketDeskAISettings settings, AISuggestion suggestion, CancellationToken cancellationToken)
+    {
+        var part = ticket.GetOrCreate<TicketPart>();
+        var value = suggestion.Result ?? [];
+        var priorities = (await _priorities.GetAllAsync(cancellationToken)).ToList();
+        var priorityId = AISuggestionGuards.String(value, "priority");
+        var (priority, refused) = await _assistant.PriorityToSetAsync(ticket, settings, priorities.FirstOrDefault(item => item.ItemId == priorityId), priorities);
+
+        var categoryId = Changed(AISuggestionGuards.String(value, "category"), part.CategoryId);
+        var deskId = Changed(AISuggestionGuards.String(value, "desk"), part.DeskId);
+        var filing = categoryId is not null || deskId is not null;
+        var sure = settings?.AutoApplyConfidence is { } threshold && suggestion.Confidence is { } confidence && confidence >= threshold;
+        var update = new TicketUpdate
+        {
+            PriorityId = priority?.ItemId,
+            CategoryId = sure ? categoryId : null,
+            DeskId = sure ? deskId : null,
+            Reason = S["Set by AI triage."],
+        };
+        var previous = Previous(part, update);
+        var decided = previous.Count > 0 && (sure || !filing);
+
+        if (previous.Count > 0)
+        {
+            var updated = await _tickets.UpdateAsync(ticket.ContentItemId, update, _assistant.Actor(), cancellationToken);
+
+            if (!updated.Succeeded)
+            {
+                decided = false;
+                sure = false;
+            }
+        }
+
+        var note = new StringBuilder(_assistant.TriageNote(AISuggestionGuards.String(value, "summary") ?? suggestion.Text, AISuggestionGuards.String(value, "priorityName"), refused));
+
+        if (AISuggestionGuards.String(value, "categoryName") is { } category)
+        {
+            note.AppendLine().Append(S["Suggested category: {0}.", category]);
+        }
+
+        if (AISuggestionGuards.String(value, "deskName") is { } desk)
+        {
+            note.AppendLine().Append(S["Suggested desk: {0}.", desk]);
+        }
+
+        if (filing)
+        {
+            note.AppendLine().Append(sure
+                ? S["The category and desk were set: the model was {0:P0} sure.", suggestion.Confidence ?? 0]
+                : S["The category and desk wait for an agent to accept them under AI suggestions."]);
+        }
+
+        note.AppendLine().Append(S["AI suggestion {0}.", suggestion.ItemId]);
+
+        var text = note.ToString();
+
+        await _assistant.AddNoteAsync(ticket, text, cancellationToken);
+
+        // While a person still has the category or the desk to decide, the suggestion waits for them.
+        if (!decided)
+        {
+            return (new AISuggestionResult { Suggestion = suggestion }, text);
+        }
+
+        var applied = await _suggestions.DecideAsync(suggestion.ItemId, new AISuggestionDecision
+        {
+            Status = AISuggestionStatus.AutoApplied,
+            Note = S["Set on its own, as the ticket's desk allows: the model was {0:P0} sure.", suggestion.Confidence ?? 0],
+            Result = WithApplied(suggestion.Result, new JsonObject { ["previous"] = previous }),
+        }, cancellationToken);
+
+        return (applied, text);
+    }
+
+    // The user is who asks, whose desks are offered; null for a rule, which may choose any desk.
+    private async Task<AISuggestionResult> TriageAsync(ContentItem ticket, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        if (await _reader.ModelAsync(ticket, cancellationToken) is not { } model)
+        {
+            return AISuggestionResult.Fail(S["This ticket's desk has no AI assistant."]);
+        }
+
+        var options = await OptionsAsync(ticket, user, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
         var request = new AISuggestionRequest
         {
             Kind = KindName,
             Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
             UserId = user is null ? AISuggestionsConstants.SiteUserId : AISuggestionUsersOf(user),
+            Model = model,
             TemplateId = TicketAIComposer.TriageTemplate,
             Input = TicketAIComposer.TriageInput(read, options),
             Read = answer => TicketAIComposer.ReadTriage(answer, options, S["The AI model's triage couldn't be read. Try again."]),
         };
 
-        var result = await _suggestions.SuggestAsync(request, cancellationToken);
+        request.Arguments["SummaryRule"] = TicketAssistant.TriageSummaryRule;
+        request.Arguments["PriorityRule"] = TicketAssistant.TriagePriorityRule;
 
-        if (!result.Succeeded || !allowAutoApply)
-        {
-            return result;
-        }
-
-        // A desk that sets a threshold lets a sure enough triage apply itself; it is recorded as applied by a rule.
-        var desk = await _desks.FindByIdAsync(ticket.GetOrCreate<TicketPart>().DeskId, cancellationToken);
-        var threshold = desk?.TryGet<TicketDeskTriageSettings>(out var settings) == true ? settings.AutoApplyConfidence : null;
-
-        if (threshold is null || result.Suggestion.Confidence is not { } confidence || confidence < threshold)
-        {
-            return result;
-        }
-
-        var applied = await ApplyAsync(result.Suggestion, ticket.ContentItemId, deskUser, TicketActor.Site, S["Applied by AI triage ({0:P0} sure).", confidence], cancellationToken);
-
-        if (!applied.Succeeded)
-        {
-            return result;
-        }
-
-        return await _suggestions.DecideAsync(result.Suggestion.ItemId, new AISuggestionDecision
-        {
-            Status = AISuggestionStatus.AutoApplied,
-            Note = S["Applied on its own: the model was {0:P0} sure; the desk applies at {1:P0}.", confidence, threshold.Value],
-            Result = WithApplied(result.Suggestion.Result, applied.Result),
-        }, cancellationToken);
+        return await _suggestions.SuggestAsync(request, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -222,9 +291,10 @@ public sealed class TicketTriageKind : TicketSuggestionKind
             return S["Nothing was recorded to put back."];
         }
 
+        // Only what the triage changed is recorded, so later changes by a person to the rest stay.
         var result = await _tickets.UpdateAsync(suggestion.Subject.Id, new TicketUpdate
         {
-            CategoryId = AISuggestionGuards.String(previous, "category"),
+            CategoryId = previous.ContainsKey("category") ? AISuggestionGuards.String(previous, "category") ?? string.Empty : null,
             PriorityId = AISuggestionGuards.String(previous, "priority"),
             DeskId = AISuggestionGuards.String(previous, "desk"),
             Reason = S["AI triage undone."],
@@ -274,20 +344,15 @@ public sealed class TicketTriageKind : TicketSuggestionKind
             deskId = null;
         }
 
-        var previous = new JsonObject
+        var update = new TicketUpdate
         {
-            ["category"] = part.CategoryId,
-            ["priority"] = part.PriorityId,
-            ["desk"] = part.DeskId,
-        };
-
-        var result = await _tickets.UpdateAsync(ticketId, new TicketUpdate
-        {
-            CategoryId = AISuggestionGuards.String(value, "category"),
-            PriorityId = AISuggestionGuards.String(value, "priority"),
-            DeskId = deskId,
+            CategoryId = Changed(AISuggestionGuards.String(value, "category"), part.CategoryId),
+            PriorityId = Changed(AISuggestionGuards.String(value, "priority"), part.PriorityId),
+            DeskId = Changed(deskId, part.DeskId),
             Reason = reason,
-        }, actor, cancellationToken);
+        };
+        var previous = Previous(part, update);
+        var result = await _tickets.UpdateAsync(ticketId, update, actor, cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -315,6 +380,32 @@ public sealed class TicketTriageKind : TicketSuggestionKind
         };
     }
 
+    private static string Changed(string suggestedId, string currentId)
+        => suggestedId is null || string.Equals(suggestedId, currentId, StringComparison.Ordinal) ? null : suggestedId;
+
+    // What an update replaces, for undoing it.
+    private static JsonObject Previous(TicketPart part, TicketUpdate update)
+    {
+        var previous = new JsonObject();
+
+        if (update.CategoryId is not null)
+        {
+            previous["category"] = part.CategoryId;
+        }
+
+        if (update.PriorityId is not null)
+        {
+            previous["priority"] = part.PriorityId;
+        }
+
+        if (update.DeskId is not null)
+        {
+            previous["desk"] = part.DeskId;
+        }
+
+        return previous;
+    }
+
     private static JsonObject WithApplied(JsonObject result, JsonObject applied)
     {
         var value = result?.DeepClone() as JsonObject ?? [];
@@ -325,16 +416,4 @@ public sealed class TicketTriageKind : TicketSuggestionKind
 
     internal static string AISuggestionUsersOf(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier);
-}
-
-/// <summary>
-/// The AI triage settings of a desk, kept in its properties: from which confidence a triage applies itself.
-/// </summary>
-public sealed class TicketDeskTriageSettings
-{
-    /// <summary>
-    /// Gets or sets the confidence, from 0 to 1, from which a triage applies itself, or <see langword="null"/> to always
-    /// wait for a person.
-    /// </summary>
-    public decimal? AutoApplyConfidence { get; set; }
 }

@@ -7,13 +7,14 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The procurement workflow end to end on a real tenant (WP12-T05, plan M16 O): an accepted quote's hardware section
+/// The procurement workflow end to end on a real tenant: an accepted quote's hardware section
 /// becomes a purchase requisition for the quote, the requisition a purchase order, the receipt records the serial
 /// numbers, and delivering the requisition makes the customer's assets, linked to the requisition. Converting the
 /// section again makes nothing more.
@@ -84,14 +85,14 @@ public sealed class QuoteHardwareToAssetsTests
         Assert.Equal(PurchaseRequisitionStatus.Delivered, final.Status);
     }
 
-    private Task<EstimateCommandResult> ConvertAsync(PsaTenant tenant, string estimateId)
+    private Task<EstimateCommandResult> ConvertAsync(TestTenant tenant, string estimateId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "hardware", InventoryConstants.RecordKinds.PurchaseRequisition, TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Creates, sends and accepts a quote for the account <c>acc-msp</c> with a hardware section of two routers
     /// (SKU <c>RTR-100</c>, 249.00 each, costing 180.00) and their installation.
     /// </summary>
-    private async Task<string> AcceptedHardwareQuoteAsync(PsaTenant tenant)
+    private async Task<string> AcceptedHardwareQuoteAsync(TestTenant tenant)
     {
         var estimateId = await _host.InTenantAsync(tenant, async services =>
         {

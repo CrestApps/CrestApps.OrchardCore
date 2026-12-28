@@ -106,6 +106,7 @@ public sealed class ProjectPortalService
         foreach (var (shown, changeOrder) in portal.ChangeOrders.Zip(changeOrders).Where(pair => pair.Second.Status == ChangeOrderStatus.Submitted))
         {
             shown.WaitingForReview = await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null;
+            shown.CanDecide = canDecide && !shown.WaitingForReview;
         }
 
         return portal;
@@ -142,9 +143,10 @@ public sealed class ProjectPortalService
             return ProjectResult<ChangeOrder>.Failure(S["This change order was decided already."]);
         }
 
-        if (await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is { } blocker)
+        // The blocker is worded for the provider's staff; the customer only hears that it isn't their turn yet.
+        if (await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null)
         {
-            return ProjectResult<ChangeOrder>.Failure(blocker);
+            return ProjectResult<ChangeOrder>.Failure(S["This change order isn't ready for your decision yet."]);
         }
 
         var actor = string.IsNullOrWhiteSpace(userName) ? userId : userName;
@@ -268,6 +270,9 @@ public sealed class PortalChangeOrder
 
     /// <summary>Gets or sets what it changes.</summary>
     public string Description { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user may approve or reject it now.</summary>
+    public bool CanDecide { get; set; }
 
     /// <summary>Gets or sets the hours of work it adds, or takes away when negative.</summary>
     public decimal EffortDeltaHours { get; set; }

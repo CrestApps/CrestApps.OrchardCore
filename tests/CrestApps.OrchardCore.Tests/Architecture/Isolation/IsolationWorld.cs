@@ -345,9 +345,11 @@ internal sealed class IsolationWorld : IAsyncDisposable
             CreatedUtc = CalendarTestHarness.Now,
         };
     }
+
     private Agreement Agreement(string id, string side, AgreementStatus status)
     {
         _owners[id] = side;
+        _owners["milestone-" + id] = side;
 
         return new Agreement
         {
@@ -357,6 +359,7 @@ internal sealed class IsolationWorld : IAsyncDisposable
             AccountId = AccountOf(side),
             Status = status,
             StartDate = new DateOnly(2026, 1, 1),
+            Milestones = [new AgreementMilestone { Id = "milestone-" + id, Name = "Delivery", Amount = 100m }],
         };
     }
 }

@@ -44,7 +44,7 @@ public sealed class TimeApprovalPayInputState
 }
 
 /// <summary>
-/// Hands approved time to payroll (plan M13 rule 5): with a pay code chosen in the settings, each approved day of a
+/// Hands approved time to payroll: with a pay code chosen in the settings, each approved day of a
 /// person with a pay profile becomes a pay input of the hours of their Payable stages. People whose time a time clock
 /// keeps are paid from their timesheets, so they get none here.
 /// </summary>
@@ -141,10 +141,11 @@ internal sealed class TimeApprovalPayInputSource : IPayInputSource
             }
 
             var entries = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [approval.UserId], FromUtc = approval.PeriodStartUtc, ToUtc = approval.PeriodEndUtc }, cancellationToken))
-                .Where(entry => entry.ApprovalId == approval.ItemId && entry.EndUtc is not null)
+                .Where(entry => entry.ApprovalId == approval.ItemId && entry.EndUtc is not null && entry.Source != TimeTrackerConstants.Sources.TimeOff)
                 .ToList();
 
-            // Time a clock keeps is paid from that clock's timesheets.
+            // Time a clock keeps is paid from that clock's timesheets. Time off, which has its own pay inputs, says nothing about
+            // how the rest of the week is paid.
             if (entries.Any(entry => entry.ManagedBy is not null))
             {
                 continue;

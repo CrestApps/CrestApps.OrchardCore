@@ -80,7 +80,6 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
                 ("Source", Text("The system, such as a discovery source's name.")),
                 ("Key", Text("Its key in that system."))), "The keys other systems know it by; each source and key names one asset.")),
             ("ManualFields", Strings("The fields a person set by hand, which discovery doesn't overwrite.")),
-            ("WarrantyNoticeSentFor", OptionalDate("The warranty end date a notice was sent for.")),
             ("Fleet", OptionalObject(
                 "Its fleet data, for vehicles, equipment and tools the business owns.",
                 ("Schedulable", Flag("Whether it is booked for visits, with its own Equipment calendar that refuses double-booking.")),

@@ -196,14 +196,14 @@ To change a sent estimate, click **Revise**: you get a copy to change, sent as *
 An estimate can be a full quote. On each line, **Quote options** (the sliders button) lets you:
 
 - tick **Optional** so the customer chooses whether they want it, and **Included** to offer it already chosen; on a **Section heading** line it makes the whole section optional;
-- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months. Recurring lines are shown under the one-time total, as **Recurring each month** and so on, and are never on the invoice of the work;
+- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months;
 - make a **Labor** line for a **Work role** (and a **Stage**): with Rates on, its hourly price comes from the rate cards for the customer. Type another price to override it; clear it to take the card's price again;
 - type the **Unit cost**, if you may see costs. The customer never sees it;
 - on a section heading, choose what accepting makes of the section, such as **Agreement**, or **Order** for a section of products when the store takes orders.
 
 When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate approval** allows, it can't be sent yet: click **Submit for approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. A line with a price but no cost always asks for approval, since its margin is unknown, and so do optional lines that would bring the margin below the lowest allowed if the customer chose them. People who may see costs see a **Margin** card on its page.
 
-The customer opens the link, ticks the options they want, clicks **Update totals** to see the new totals, types their name, ticks the box and clicks **Accept and sign**. If they change the options and don't update the totals first, the page shows them the new totals to accept. The estimate keeps the name, the time, what the estimate said with the options chosen, and its fingerprint; its page shows them.
+The customer opens the link, ticks the options they want, clicks **Update totals** to see the new totals, types their name and clicks **Accept**. The **Accepted** card of the estimate's page shows who accepted it and a fingerprint (SHA-256) of what the estimate said then.
 
 When the quote is accepted, each section that names what it becomes is made into it once, such as a draft agreement with the section's recurring services. The estimate's page and its document show what each section comes to, in the estimate's currency, under the section. The **Sections** card of the estimate's page shows what each section became, with a link to it, and lets you **Convert** a section or **Try again** if it failed, saying why it failed.
 
@@ -254,7 +254,7 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 
 ## Review and post billing
 
-**Commerce** → **Billing review** is where the work you will bill waits: approved time, rebillable expenses, charges from other modules and charges entered by hand. What an agreement bills itself (its recurring lines, the hours past the plan, milestones and top-ups) goes straight to its invoices: see [Agreement Billing](../administration/agreement-billing.md). Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
+**Commerce** → **Billing review** is where the work you will bill waits: approved time, rebillable expenses and charges entered by hand. What an agreement itself bills (its recurring charges, overage and milestones) goes on invoices through [Agreement Billing](../administration/agreement-billing.md) instead. Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
 
 - **Approve** it for the next posting.
 - **Adjust** the quantity, description or (with **Adjust billable rates**) the price, with a reason; the item keeps what it was before and after.
@@ -263,8 +263,6 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 For the items you tick, choose the action from the list's **Actions** menu. **Mark non-billable**, **Defer** and **Reverse** open a dialog for an optional **Reason**, kept in each item's history; click **Continue** to run the action.
 
 Click **Post to invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
-
-When a total for an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
 
 **Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
 

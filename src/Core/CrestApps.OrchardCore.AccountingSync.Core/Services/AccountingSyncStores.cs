@@ -150,24 +150,31 @@ public sealed class AccountingSyncEntryStore : DocumentCatalog<AccountingSyncEnt
     }
 
     /// <summary>
-    /// Lists the entries of one of the site's records, newest first.
+    /// Lists the site's invoices that earlier checks of a payment found it recorded on.
     /// </summary>
-    /// <param name="kind">The kind of entry.</param>
-    /// <param name="localId">The site's record.</param>
+    /// <param name="providerName">The provider.</param>
+    /// <param name="paymentId">The payment's id at the accounting package.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The entries.</returns>
-    public async Task<IReadOnlyList<AccountingSyncEntry>> ListByLocalIdAsync(string kind, string localId, CancellationToken cancellationToken = default)
+    /// <returns>The ids of the invoices.</returns>
+    public async Task<IReadOnlyCollection<string>> ListInvoiceIdsOfPaymentAsync(string providerName, string paymentId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(localId))
+        if (string.IsNullOrEmpty(paymentId))
         {
             return [];
         }
 
-        var entries = await Session.Query<AccountingSyncEntry, AccountingSyncEntryIndex>(index => index.Kind == kind && index.LocalId == localId, collection: CollectionName)
-            .OrderByDescending(index => index.CreatedUtc)
+        var kind = AccountingSyncConstants.EntryKinds.Payment;
+
+        var checks = await Session.Query<AccountingSyncEntry, AccountingSyncEntryIndex>(
+            index => index.ProviderName == providerName && index.Kind == kind && index.ExternalId == paymentId,
+            collection: CollectionName)
             .ListAsync(cancellationToken);
 
-        return await LoadedAsync(entries);
+        // The check of an invoice's payments may have the same id: a package numbers each kind of record on its own.
+        return checks
+            .Where(check => string.Equals(check.ExternalKind, AccountingSyncConstants.ChangeKinds.Payment, StringComparison.Ordinal))
+            .SelectMany(check => check.InvoiceIds ?? [])
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>

@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
 /// Prices the lines of a draft estimate before its totals are worked out, such as a labor line priced by the rate cards
-/// for its work role (plan M10). Every pricer runs on every draft save and when the estimate is sent. Modules register
+/// for its work role. Every pricer runs on every draft save and when the estimate is sent. Modules register
 /// theirs with <see cref="EstimateLinePricerExtensions.AddEstimateLinePricer{TPricer}"/>.
 /// </summary>
 public interface IEstimateLinePricer

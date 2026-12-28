@@ -131,7 +131,7 @@ public sealed class TicketRecordKindsTests
             DefaultTeamId = "team-1",
             PriorityMatrix = [new TicketPriorityRule { Impact = TicketLevel.High, Urgency = TicketLevel.High, PriorityId = "urgent" }],
         };
-        desk.Put(new TicketDeskAISettings { ProfileId = "profile-1", ApplyPriority = true });
+        desk.Put(new TicketDeskAISettings { ProfileId = "profile-1", ApplyPriority = true, AutoApplyConfidence = 0.9m });
         desk.Put(new TicketDeskTimeSettings { StageId = "stage-1" });
         desk.Properties["TicketDeskQueueSettings"] = new JsonObject { ["QueueId"] = "CANARY-queue" };
 
@@ -155,20 +155,23 @@ public sealed class TicketRecordKindsTests
         Assert.Equal("team-1", record.GetProperty("defaultTeamId").GetString());
         Assert.Equal("profile-1", record.GetProperty("ai").GetProperty("profileId").GetString());
         Assert.True(record.GetProperty("ai").GetProperty("applyPriority").GetBoolean());
+        Assert.Equal(0.9m, record.GetProperty("ai").GetProperty("autoApplyConfidence").GetDecimal());
         Assert.Equal("stage-1", record.GetProperty("time").GetProperty("stageId").GetString());
         Assert.Equal("urgent", Assert.Single(record.GetProperty("priorityMatrix").EnumerateArray()).GetProperty("priorityId").GetString());
         Assert.Equal("TicketDeskQueueSettings", Assert.Single(record.GetProperty("otherSettings").EnumerateArray()).GetString());
     }
 
-    [Fact]
-    public async Task ADeskSave_ThatChangesItsAIProfile_IsRefused()
+    [Theory]
+    [InlineData("profile-2", null)]
+    [InlineData("profile-1", 60)]
+    public async Task ADeskSave_ThatChangesItsAIProfileOrWhatAISetsOnItsOwn_IsRefused(string profileId, int? confidencePercent)
     {
         // Arrange
         var stored = Desk();
         stored.Put(new TicketDeskAISettings { ProfileId = "profile-1" });
 
         var candidate = Desk();
-        candidate.Put(new TicketDeskAISettings { ProfileId = "profile-2" });
+        candidate.Put(new TicketDeskAISettings { ProfileId = profileId, AutoApplyConfidence = confidencePercent / 100m });
 
         using var services = BuildValidation(stored);
 

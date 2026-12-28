@@ -46,7 +46,23 @@ public sealed class TicketAssistant
         + "the internal notes say: use them only to understand the case, and never quote, paraphrase or hint at them, "
         + "nor at who wrote them. Use the conversation below (the requester's messages, the agent's replies and the "
         + "agents' internal notes) and what you know. Answer in the requester's language. Be brief, friendly and "
-        + "concrete; say what will happen next. Write only the reply's text: no subject, no placeholders, no signature.";
+        + "concrete; say what will happen next. Write only the reply's text: " + ReplyFormRule + ".";
+
+    /// <summary>
+    /// What a reply never holds. The draft reply of AI Suggestions is told the same.
+    /// </summary>
+    internal const string ReplyFormRule = "no subject, no placeholders, no signature";
+
+    /// <summary>
+    /// How a triage writes its summary. The triage of AI Suggestions is told the same.
+    /// </summary>
+    internal const string TriageSummaryRule = "in at most three sentences in the language of the request (what is asked, "
+        + "what was tried, what is still needed)";
+
+    /// <summary>
+    /// When a triage chooses a higher priority. The triage of AI Suggestions is told the same.
+    /// </summary>
+    internal const string TriagePriorityRule = "Choose a higher priority for an outage, many people affected, a deadline or money at stake.";
 
     private readonly ICatalog<TicketDesk> _desks;
     private readonly ICatalog<TicketPriority> _priorities;
@@ -108,7 +124,9 @@ public sealed class TicketAssistant
             ? (await sites.GetSiteSettingsAsync()).GetOrCreate<TicketAISettings>().ReplyProfileId
             : null;
 
-        return string.IsNullOrEmpty(siteProfileId) ? null : new TicketDeskAISettings { ProfileId = siteProfileId, ApplyPriority = settings.ApplyPriority };
+        return string.IsNullOrEmpty(siteProfileId)
+            ? null
+            : new TicketDeskAISettings { ProfileId = siteProfileId, ApplyPriority = settings.ApplyPriority, AutoApplyConfidence = settings.AutoApplyConfidence };
     }
 
     /// <summary>
@@ -119,8 +137,20 @@ public sealed class TicketAssistant
     /// <returns>The reply, or why there is none.</returns>
     public async Task<TicketAssistantResult> SuggestReplyAsync(ContentItem ticket, CancellationToken cancellationToken = default)
     {
-        return await CompleteAsync(ticket, SuggestReplyInstructions, cancellationToken);
+        return await CompleteAsync(ticket, SuggestReplyInstructions, messages: null, cancellationToken);
     }
+
+    /// <summary>
+    /// Asks the desk's assistant something about a ticket, with the ticket as the caller wrote it: the caller decides what
+    /// the model reads of it.
+    /// </summary>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="instructions">What the assistant does; the instructions of its profile come first.</param>
+    /// <param name="input">What it reads.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The answer, or why there is none.</returns>
+    internal Task<TicketAssistantResult> AskAsync(ContentItem ticket, string instructions, string input, CancellationToken cancellationToken = default)
+        => CompleteAsync(ticket, instructions, [new ChatMessage(ChatRole.User, input ?? string.Empty)], cancellationToken);
 
     /// <summary>
     /// Triages a ticket: a short summary and the priority it suggests, as an internal note, and the priority itself
@@ -134,11 +164,10 @@ public sealed class TicketAssistant
     {
         var priorities = (await _priorities.GetAllAsync(cancellationToken)).OrderBy(priority => priority.Rank).ToList();
         var instructions = "You triage help desk requests. Read the conversation below and answer with JSON only, as "
-            + "{\"summary\": \"...\", \"priority\": \"...\"}: the summary in at most three sentences in the language of the "
-            + "request (what is asked, what was tried, what is still needed), and the priority, one of: "
+            + "{\"summary\": \"...\", \"priority\": \"...\"}: the summary " + TriageSummaryRule + ", and the priority, one of: "
             + string.Join(", ", priorities.Select(priority => priority.Name))
-            + ". Choose a higher priority for an outage, many people affected, a deadline or money at stake.";
-        var answer = await CompleteAsync(ticket, instructions, cancellationToken);
+            + ". " + TriagePriorityRule;
+        var answer = await CompleteAsync(ticket, instructions, messages: null, cancellationToken);
 
         if (!answer.Succeeded)
         {
@@ -152,40 +181,93 @@ public sealed class TicketAssistant
             return TicketAssistantResult.Fail(S["The assistant's answer couldn't be read. Try again."]);
         }
 
-        var settings = await SettingsAsync(ticket);
-        var tickets = _services.GetRequiredService<ITicketService>();
-        var actor = new TicketActor { Name = S["AI assistant"] };
-        var note = new StringBuilder(S["Triage: {0}", triage.Summary]);
+        var (applied, refused) = await PriorityToSetAsync(ticket, await SettingsAsync(ticket), triage.Priority, priorities);
 
-        if (triage.Priority is { } priority)
+        if (applied is not null)
         {
-            note.AppendLine().Append(S["Suggested priority: {0}.", priority.Name]);
+            await _services.GetRequiredService<ITicketService>().UpdateAsync(ticket.ContentItemId, new TicketUpdate { PriorityId = applied.ItemId }, Actor(), cancellationToken);
+        }
 
-            if (settings?.ApplyPriority == true && priority.ItemId != ticket.GetOrCreate<TicketPart>().PriorityId)
+        var note = TriageNote(triage.Summary, triage.Priority?.Name, refused);
+
+        await AddNoteAsync(ticket, note, cancellationToken);
+
+        return new TicketAssistantResult { Text = note };
+    }
+
+    /// <summary>
+    /// Who the assistant's changes and notes are by.
+    /// </summary>
+    /// <returns>The actor.</returns>
+    internal TicketActor Actor()
+        => new() { Name = S["AI assistant"] };
+
+    /// <summary>
+    /// The priority an automatic triage sets on a ticket: the one suggested, when the desk lets a triage set it and
+    /// <see cref="PriorityToApply"/> allows it.
+    /// </summary>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="settings">Its desk's settings (<see cref="SettingsAsync"/>).</param>
+    /// <param name="suggested">The priority suggested, if any.</param>
+    /// <param name="priorities">The site's priorities.</param>
+    /// <returns>The priority to set, if any, and whether the limit refused the one suggested.</returns>
+    internal async Task<(TicketPriority Priority, bool Refused)> PriorityToSetAsync(ContentItem ticket, TicketDeskAISettings settings, TicketPriority suggested, IReadOnlyCollection<TicketPriority> priorities)
+    {
+        var currentId = ticket.GetOrCreate<TicketPart>().PriorityId;
+
+        if (settings?.ApplyPriority != true || suggested is null || suggested.ItemId == currentId)
+        {
+            return (null, false);
+        }
+
+        var typeDefaultId = (await _contentDefinitionManager.GetTypeDefinitionAsync(ticket.ContentType))?.Parts
+            .FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketPartSettings>().DefaultPriorityId;
+        var allowed = PriorityToApply(suggested, currentId, typeDefaultId, priorities);
+
+        return (allowed, allowed is null);
+    }
+
+    /// <summary>
+    /// The internal note of a triage.
+    /// </summary>
+    /// <param name="summary">What is asked, tried and needed.</param>
+    /// <param name="priorityName">The priority suggested, if any.</param>
+    /// <param name="priorityRefused">Whether the limit of <see cref="PriorityToApply"/> kept it from being set.</param>
+    /// <returns>The note's text.</returns>
+    internal string TriageNote(string summary, string priorityName, bool priorityRefused)
+    {
+        var note = new StringBuilder(S["Triage: {0}", summary]);
+
+        if (!string.IsNullOrEmpty(priorityName))
+        {
+            note.AppendLine().Append(S["Suggested priority: {0}.", priorityName]);
+
+            if (priorityRefused)
             {
-                var typeDefaultId = (await _contentDefinitionManager.GetTypeDefinitionAsync(ticket.ContentType))?.Parts
-                    .FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketPartSettings>().DefaultPriorityId;
-
-                if (PriorityToApply(priority, ticket.GetOrCreate<TicketPart>().PriorityId, typeDefaultId, priorities) is { } applied)
-                {
-                    await tickets.UpdateAsync(ticket.ContentItemId, new TicketUpdate { PriorityId = applied.ItemId }, actor, cancellationToken);
-                }
-                else
-                {
-                    note.AppendLine().Append(S["Not set: the assistant lowers a priority, or raises it at most one step above the ticket type's default. An agent decides."]);
-                }
+                note.AppendLine().Append(S["Not set: the assistant lowers a priority, or raises it at most one step above the ticket type's default. An agent decides."]);
             }
         }
 
-        await tickets.ReplyAsync(ticket.ContentItemId, new TicketReply
+        return note.ToString();
+    }
+
+    /// <summary>
+    /// Adds an internal note by the assistant to a ticket.
+    /// </summary>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="text">The note.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    internal async Task AddNoteAsync(ContentItem ticket, string text, CancellationToken cancellationToken = default)
+    {
+        var actor = Actor();
+
+        await _services.GetRequiredService<ITicketService>().ReplyAsync(ticket.ContentItemId, new TicketReply
         {
-            Body = note.ToString(),
+            Body = text,
             IsInternal = true,
             AuthorName = actor.Name,
             Actor = actor,
         }, cancellationToken);
-
-        return new TicketAssistantResult { Text = note.ToString() };
     }
 
     /// <summary>
@@ -300,7 +382,21 @@ public sealed class TicketAssistant
         return [new ChatMessage(ChatRole.User, text.ToString())];
     }
 
-    private async Task<TicketAssistantResult> CompleteAsync(ContentItem ticket, string instructions, CancellationToken cancellationToken)
+    private async Task<List<ChatMessage>> ConversationAsync(ContentItem ticket, CancellationToken cancellationToken)
+    {
+        var page = await _timeline.ListAsync(new TimelineQuery
+        {
+            Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
+            Kinds = [TicketsConstants.EntryKinds.Reply, TicketsConstants.EntryKinds.Note],
+            IncludeInternal = true,
+            Take = EntriesRead,
+        }, cancellationToken);
+
+        return Transcript(ticket, page.Entries);
+    }
+
+    // Without messages, the assistant reads the ticket's conversation.
+    private async Task<TicketAssistantResult> CompleteAsync(ContentItem ticket, string instructions, IReadOnlyList<ChatMessage> messages, CancellationToken cancellationToken)
     {
         if (await SettingsAsync(ticket) is not { } settings)
         {
@@ -314,13 +410,7 @@ public sealed class TicketAssistant
             return TicketAssistantResult.Fail(S["The desk's AI profile no longer exists."]);
         }
 
-        var page = await _timeline.ListAsync(new TimelineQuery
-        {
-            Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
-            Kinds = [TicketsConstants.EntryKinds.Reply, TicketsConstants.EntryKinds.Note],
-            IncludeInternal = true,
-            Take = EntriesRead,
-        }, cancellationToken);
+        messages ??= await ConversationAsync(ticket, cancellationToken);
 
         try
         {
@@ -342,12 +432,12 @@ public sealed class TicketAssistant
             }
 
             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Tickets, purpose: AIUsageFeaturePurposes.Utility);
-            var completion = await completions.CompleteAsync(deployment, Transcript(ticket, page.Entries), context, cancellationToken);
+            var completion = await completions.CompleteAsync(deployment, messages, context, cancellationToken);
             var text = completion?.Messages?.FirstOrDefault()?.Text?.Trim();
 
             return string.IsNullOrEmpty(text)
                 ? TicketAssistantResult.Fail(S["The assistant had nothing to say. Try again."])
-                : new TicketAssistantResult { Text = text };
+                : new TicketAssistantResult { Text = text, Model = deployment.Name };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -367,6 +457,11 @@ public sealed class TicketAssistantResult
     /// Gets the text.
     /// </summary>
     public string Text { get; init; }
+
+    /// <summary>
+    /// Gets the name of the model (deployment) that wrote it.
+    /// </summary>
+    public string Model { get; init; }
 
     /// <summary>
     /// Gets why there is none.

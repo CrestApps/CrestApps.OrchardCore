@@ -22,6 +22,6 @@ internal sealed class KnowledgeCategoryGovernancePartSchemaDefinition : PartSche
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildPartSchemaCore()
         => Record(
-            "Whether the articles of a knowledge category need approval before they are published.",
+            "Whether the articles of a knowledge base category, and of the categories under it, are approved before they are published.",
             (nameof(KnowledgeCategoryGovernancePart.RequiresApproval), Flag("Whether publishing an article of the category needs approval.")));
 }

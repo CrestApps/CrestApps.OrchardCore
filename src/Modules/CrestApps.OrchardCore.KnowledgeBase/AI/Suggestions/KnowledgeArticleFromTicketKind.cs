@@ -41,6 +41,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAISuggestionService _suggestions;
+    private readonly ITicketAIModelProvider _models;
     private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
@@ -55,6 +56,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         IAISuggestionService suggestions,
+        ITicketAIModelProvider models,
         IServiceProvider services,
         IStringLocalizer<KnowledgeArticleFromTicketKind> stringLocalizer)
     {
@@ -64,6 +66,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _suggestions = suggestions;
+        _models = models;
         _services = services;
         S = stringLocalizer;
     }
@@ -93,7 +96,8 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
             && context.User?.Identity?.IsAuthenticated == true
             && await _tickets.GetAsync(context.SubjectId) is { } ticket
             && await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
-            && await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType));
+            && await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType))
+            && await _models.FindAsync(ticket, cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -101,14 +105,19 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // A request the site makes (CheckAccess off) checks no one's rights; the ticket must still be solved.
         if (string.IsNullOrEmpty(context.SubjectId)
             || context.User?.Identity?.IsAuthenticated != true
             || await _tickets.GetAsync(context.SubjectId) is not { } ticket
-            || context.CheckAccess && !await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
-            || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType)))
+            || !await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
+            || !await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType)))
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it or write articles."]);
+        }
+
+        // The desk's AI assistant reads its tickets, and no other model does.
+        if (await _models.FindAsync(ticket, cancellationToken) is not { } model)
+        {
+            return AISuggestionResult.Fail(S["This ticket's desk has no AI assistant."]);
         }
 
         var part = ticket.GetOrCreate<TicketPart>();
@@ -133,6 +142,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
             Kind = KindName,
             Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
             UserId = context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+            Model = model,
             TemplateId = KnowledgeArticleComposer.Template,
             Input = KnowledgeArticleComposer.Input(ticket.DisplayText, thread, removed),
             RemovedTermReplacement = KnowledgeArticleComposer.Replacement,
@@ -204,14 +214,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
 
         return [.. page.Entries
             .Where(entry => entry.Visibility != TimelineVisibility.Internal && !string.IsNullOrWhiteSpace(entry.Body))
-            .Select(entry => new TicketAIMessage
-            {
-                Author = entry.AuthorName,
-                FromCustomer = !part.Requester.IsEmpty && entry.Author.Kind == part.Requester.Kind && entry.Author.Id == part.Requester.Id
-                    || entry.Author.IsEmpty && !string.IsNullOrEmpty(entry.AuthorName) && entry.AuthorName == part.RequesterContact?.Name,
-                SentUtc = entry.CreatedUtc,
-                Text = entry.Body.Trim(),
-            })
+            .Select(entry => TicketAIMessage.From(part, entry))
             .OrderBy(message => message.SentUtc)];
     }
 

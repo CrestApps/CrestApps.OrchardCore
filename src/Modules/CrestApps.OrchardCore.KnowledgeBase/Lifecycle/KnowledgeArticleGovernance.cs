@@ -24,6 +24,16 @@ public interface IKnowledgeArticleApprovalGateway
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Why it couldn't be asked, or none when it was.</returns>
     Task<IReadOnlyList<string>> RequestAsync(ContentItem article, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether an article changed since approval was asked, so its pending request can't be decided any more and
+    /// publishing it again asks about it as it is now.
+    /// </summary>
+    /// <param name="article">The latest version of the article.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when nothing is asked, or the request is about the article as it is.</returns>
+    Task<bool> HasChangedSinceRequestAsync(ContentItem article, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
 }
 
 /// <summary>
@@ -42,7 +52,7 @@ public interface IKnowledgeArticleLifecycleObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// An article is due for review and its owner was reminded.
+    /// An article is due for review: a step of its follow-up went out, after its owner was told.
     /// </summary>
     /// <param name="article">The article.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -194,12 +204,30 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
             // Held: the approval publishes it. It is in review meanwhile, unless the request was refused.
             context.Cancel = true;
 
-            var errors = await gateway.RequestAsync(article);
+            var contentManager = _services.GetRequiredService<IContentManager>();
             var previous = part.State;
 
-            part.State = errors.Count == 0 ? KnowledgeArticleState.InReview : part.State;
+            // Saved first: what other modules complete on a save, such as Autoroute's path, is then part of what the
+            // approvers are asked about, not a change made after it.
+            part.State = KnowledgeArticleState.InReview;
             article.Apply(part);
-            await _services.GetRequiredService<IContentManager>().UpdateAsync(article);
+            await contentManager.UpdateAsync(article);
+
+            var errors = await gateway.RequestAsync(article);
+
+            // Asking about a changed article withdraws the earlier request, which makes the article a draft again.
+            part = article.GetOrCreate<KnowledgeArticleLifecyclePart>();
+
+            var state = errors.Count == 0
+                ? KnowledgeArticleState.InReview
+                : part.State == KnowledgeArticleState.InReview ? previous : part.State;
+
+            if (part.State != state)
+            {
+                part.State = state;
+                article.Apply(part);
+                await contentManager.UpdateAsync(article);
+            }
 
             if (_services.GetService<INotifier>() is { } notifier)
             {

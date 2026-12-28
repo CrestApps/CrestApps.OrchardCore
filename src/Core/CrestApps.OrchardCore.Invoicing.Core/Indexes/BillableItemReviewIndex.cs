@@ -4,7 +4,7 @@ using YesSql.Indexes;
 namespace CrestApps.OrchardCore.Invoicing.Core.Indexes;
 
 /// <summary>
-/// Indexes a billable item for billing review (plan M17): its state, customer, currency, day, source, agreement, project,
+/// Indexes a billable item for billing review: its state, customer, currency, day, source, agreement, project,
 /// subject and amount, so the review queue filters and posting finds what to post in SQL.
 /// </summary>
 public sealed class BillableItemReviewIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex

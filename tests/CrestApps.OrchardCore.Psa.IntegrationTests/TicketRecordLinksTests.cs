@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -10,7 +11,7 @@ using OrchardCore.Documents;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Ticket links on the shared record links (WP01-T02), on a real tenant: the step copies the links tickets made before
+/// Ticket links on the shared record links, on a real tenant: the step copies the links tickets made before
 /// record links existed, each once however often it runs, and its report counts the same links on both sides; then the
 /// tickets read the record links, and a new link is written to both.
 /// </summary>
@@ -96,7 +97,7 @@ public sealed class TicketRecordLinksTests
         => new(TicketsConstants.RecordKind, id);
 
     // Runs the step to its end, a batch per scope as the background task does, keeping its cursor between batches.
-    private async Task RunStepAsync(PsaTenant tenant)
+    private async Task RunStepAsync(TestTenant tenant)
     {
         var context = new ResumableStepContext();
 
@@ -117,13 +118,13 @@ public sealed class TicketRecordLinksTests
         Assert.Fail("The ticket links step didn't finish.");
     }
 
-    private Task<IReadOnlyList<RecordLink>> RecordLinksAsync(PsaTenant tenant)
+    private Task<IReadOnlyList<RecordLink>> RecordLinksAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IRecordLinkStore>().ListPageAsync(0, 100, TestContext.Current.CancellationToken));
 
-    private Task<IReadOnlyList<string>> IncidentsAsync(PsaTenant tenant, string problemId)
+    private Task<IReadOnlyList<string>> IncidentsAsync(TestTenant tenant, string problemId)
         => _host.InTenantAsync(tenant, services => new TicketLinkReader(services).LinkingTicketIdsAsync(problemId, TicketLinkKinds.Problem, TestContext.Current.CancellationToken));
 
-    private Task LinkAsync(PsaTenant tenant, string ticketId, RecordRef record, string kind)
+    private Task LinkAsync(TestTenant tenant, string ticketId, RecordRef record, string kind)
         => _host.InTenantAsync(tenant, async services =>
         {
             var result = await services.GetRequiredService<ITicketService>().LinkAsync(ticketId, record, kind, cancellationToken: TestContext.Current.CancellationToken);
@@ -131,7 +132,7 @@ public sealed class TicketRecordLinksTests
             Assert.True(result.Succeeded, string.Join("; ", result.Errors));
         });
 
-    private Task<string> CreateTicketAsync(PsaTenant tenant, string subject)
+    private Task<string> CreateTicketAsync(TestTenant tenant, string subject)
         => _host.InTenantAsync(tenant, async services =>
         {
             var result = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Insights;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 
@@ -210,7 +211,7 @@ public sealed class PsaInsightDetectorTests
 
         foreach (var staff in fixture["staff"].AsArray())
         {
-            data.Staff.Add(new KpiStaff(staff["id"].GetValue<string>(), null, DecimalOf(staff["costRate"]).Value, 0));
+            data.Staff.Add(new KpiStaff(staff["id"].GetValue<string>(), null, 0));
         }
 
         foreach (var batch in fixture["ticketBatches"].AsArray())
@@ -232,7 +233,7 @@ public sealed class PsaInsightDetectorTests
                     KpiTicket.Open,
                     false,
                     null,
-                    [new KpiTimer("Resolution", 3_600, index < breached ? 7_200 : 60, null)],
+                    [new KpiTimer("Resolution", Met: false, Breached: index < breached, ElapsedSeconds: null, EndedUtc: null)],
                     batch["desk"].GetValue<string>(),
                     batch["deskName"].GetValue<string>()));
             }
@@ -248,7 +249,6 @@ public sealed class PsaInsightDetectorTests
                 agreement["cancelledOn"] is { } cancelled ? Date(cancelled) : null,
                 null,
                 KpiFrequency.Month,
-                null,
                 Number: agreement["number"].GetValue<string>(),
                 Name: agreement["name"].GetValue<string>(),
                 End: agreement["end"] is { } end ? Date(end) : null,
@@ -278,7 +278,7 @@ public sealed class PsaInsightDetectorTests
                 invoice["account"].GetValue<string>(),
                 issued,
                 issued.AddDays(30),
-                [.. invoice["lines"].AsArray().Select(line => new KpiInvoiceLine("Agreement:" + line["agreement"].GetValue<string>(), line["agreement"].GetValue<string>(), null, DecimalOf(line["amount"]).Value))],
+                [.. invoice["lines"].AsArray().Select(line => new KpiInvoiceLine("Agreement:" + line["agreement"].GetValue<string>(), null, DecimalOf(line["amount"]).Value))],
                 []));
         }
 
@@ -289,13 +289,39 @@ public sealed class PsaInsightDetectorTests
                 entry["staff"].GetValue<string>(),
                 Date(entry["date"]),
                 null,
-                entry["minutes"].GetValue<long>(),
-                entry["agreement"].GetValue<string>(),
-                null,
-                null));
+                entry["minutes"].GetValue<long>()));
         }
 
+        data.AgreementEconomics.AddRange(Economics(fixture));
+
         return data;
+    }
+
+    // The profitability of each agreement over the days its margin is measured, by the Agreements block's calculator.
+    private static IEnumerable<AgreementEconomics> Economics(JsonObject fixture)
+    {
+        var period = PsaInsightDetector.MarginPeriod(Settings(fixture), AsOf(fixture));
+        var currency = fixture["currency"].GetValue<string>();
+        var costRates = fixture["staff"].AsArray().ToDictionary(staff => staff["id"].GetValue<string>(), staff => DecimalOf(staff["costRate"]).Value, StringComparer.Ordinal);
+
+        foreach (var agreement in fixture["agreements"].AsArray())
+        {
+            var id = agreement["id"].GetValue<string>();
+            var result = AgreementProfitabilityCalculator.Calculate(new AgreementProfitabilityInput
+            {
+                Currency = currency,
+                PeriodStart = period.Start,
+                PeriodEnd = period.End,
+                Revenue = [.. fixture["invoices"].AsArray().SelectMany(invoice => invoice["lines"].AsArray()
+                    .Where(line => line["agreement"].GetValue<string>() == id)
+                    .Select(line => new ProfitabilityRevenue("Addition", Date(invoice["issueDate"]), DecimalOf(line["amount"]).Value, currency, true)))],
+                Time = [.. fixture["timeEntries"].AsArray()
+                    .Where(entry => entry["agreement"].GetValue<string>() == id)
+                    .Select(entry => new ProfitabilityTime(Date(entry["date"]), entry["minutes"].GetValue<long>(), costRates[entry["staff"].GetValue<string>()], currency))],
+            });
+
+            yield return new AgreementEconomics(id, result.Revenue, (long)result.Minutes, result.EffectiveHourlyRate, result.TimeCost, result.ExpenseCost, result.PartsCost, result.GrossProfit, result.MarginPercent);
+        }
     }
 
     internal static JsonObject LoadFixture()

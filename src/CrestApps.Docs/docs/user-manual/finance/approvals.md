@@ -1,7 +1,7 @@
 ---
 sidebar_label: Approvals
 title: Approvals
-description: "Approve pay runs, tickets and other requests on the site or from the e-mail, set who approves each type and in what stages, and hand approvals over while away."
+description: "Approve pay runs, tickets and other requests, by e-mail too, set who approves each type and when, delegate while away and test policies."
 technical_manual:
   - modules/approvals
 ---
@@ -36,7 +36,7 @@ You don't need any Approvals permission to decide what a policy asks you to deci
 
 ### Decide from the e-mail
 
-When a notice that asks you to decide comes by e-mail, it has an **Approve** and a **Reject** link. Choose one: a page shows what is asked and asks you to confirm (write why for a rejection), then **Approve** or **Reject** decides, with the same rules as the request page. Each link works once, only for you, and for 72 hours unless your administrator changed it; after that, or once the request moved to another stage, open the request instead. Some types of request ask you to sign in first.
+When a notice that asks you to decide comes by e-mail, it has an **Approve** and a **Reject** link. Choose one and sign in if you aren't signed in yet: the site brings you back to a page that shows what is asked and asks you to confirm (write why for a rejection), then **Approve** or **Reject** decides, with the same rules as the request page. Each link works once, only for you, and for 72 hours unless your administrator changed it. A link that no longer works says why: choose **Open the request** or **Open your approvals** to decide there. Nobody can decide with a link you forward, because it only works for you, signed in.
 
 ## Follow and withdraw your requests
 

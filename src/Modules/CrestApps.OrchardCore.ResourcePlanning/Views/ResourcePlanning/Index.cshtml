@@ -266,11 +266,11 @@
                                             <span class="text-body-secondary">@T["{0} h, {1} to {2}", Hours(demand.Minutes), demand.Start.ToString("d", culture), demand.End.ToString("d", culture)]</span>
                                             @if (Model.CanBook && demand.Title is not null && demand.AllocationId is null)
                                             {
-                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Create" asp-route-workItem="@demand.WorkItem.ToString()" asp-route-workRoleId="@role.WorkRoleId" asp-route-start="@Day(demand.Start)" asp-route-end="@Day(demand.End)" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
+                                                <a class="btn btn-sm btn-outline-primary ms-1" asp-controller="Allocations" asp-action="Create" asp-route-workItem="@demand.WorkItem.ToString()" asp-route-workRoleId="@role.WorkRoleId" asp-route-start="@Day(demand.Start)" asp-route-end="@Day(demand.End)" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
                                             }
                                             else if (Model.CanBook && demand.AllocationId is not null)
                                             {
-                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Edit" asp-route-id="@demand.AllocationId" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
+                                                <a class="btn btn-sm btn-outline-primary ms-1" asp-controller="Allocations" asp-action="Edit" asp-route-id="@demand.AllocationId" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
                                             }
                                         </li>
                                     }

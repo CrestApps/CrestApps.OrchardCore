@@ -63,7 +63,7 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Reply, cancellationToken) is not null;
+        return await _reader.CanAskAsync(context, TicketOperation.Reply, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -71,16 +71,21 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context, TicketOperation.Reply, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Reply, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not reply to it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
+        if (await _reader.ModelAsync(ticket, cancellationToken) is not { } model)
+        {
+            return AISuggestionResult.Fail(S["This ticket's desk has no AI assistant."]);
+        }
+
+        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
 
         // The customer reads the reply: only what they may read is used.
-        var sources = await TicketAISources.FindAsync(_sources, ticket, context, viewer, read, customerFacing: true, cancellationToken);
+        var sources = await TicketAISources.FindAsync(_sources, ticket, context.User, viewer, read, customerFacing: true, cancellationToken);
         var tone = context.Values.TryGetValue("tone", out var chosenTone) && chosenTone is "formal" ? "formal" : "friendly";
         var language = context.Values.TryGetValue("language", out var chosenLanguage) && !string.IsNullOrWhiteSpace(chosenLanguage) ? chosenLanguage.Trim().ToLowerInvariant() : null;
 
@@ -89,6 +94,7 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
             Kind = KindName,
             Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
             UserId = viewer.UserId,
+            Model = model,
             TemplateId = TicketAIComposer.ReplyTemplate,
             Input = TicketAIComposer.ReplyInput(viewer, read, sources, tone, language),
             Read = answer => TicketAIComposer.ReadReply(answer, sources, language, S["The AI model wrote no reply. Try again."]),
@@ -96,6 +102,7 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
 
         request.Arguments["Tone"] = tone;
         request.Arguments["Language"] = language ?? string.Empty;
+        request.Arguments["ReplyFormRule"] = TicketAssistant.ReplyFormRule;
 
         foreach (var source in sources)
         {

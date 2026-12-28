@@ -9,26 +9,29 @@ The **PSA Portal** feature (`CrestApps.OrchardCore.Psa.Portal`, module `CrestApp
 
 ## The portal page
 
-`/portal` (route `PsaPortal`, signed-in users) shows the sections a user may open, in order. A section is registered with `AddPsaPortalSection(name, title, description, icon, url, position, administratorsOnly, accountMenuPosition)`, which also adds it as a page section of the `PsaPortal` page (`AddPageSection`):
+`/portal` (route `PsaPortal`, signed-in users) shows the sections a user may open, in order. Every section shows one item of the **account menu** (`UsersConstants.Account.MenuName`, the menu of `/account`): the tile takes the item's title, icon and link, and shows only when the menu has the item for the user, so a page its own module hides (a permission, a feature that is off) has no tile either. The section adds what the page is for, its place on the portal and whether only an account's portal administrators see it (`PsaPortalSection`; `PsaPortalOptions.CreateTiles` matches them).
 
-| Section | Leads to | Who | Account menu |
+| Section | Leads to | Who | Account menu item |
 | --- | --- | --- | --- |
-| **My requests** | `~/account/requests` (Tickets Portal: one's own requests, and the account's for its administrators or when the account shares them) | Everyone | **Requests**, from the Tickets Portal |
-| **Request a service** | `~/account/requests/new` (the service catalog: ticket types, then categories offered to the account) | Everyone | On the Requests page |
-| **Help center** | `~/help` (Knowledge Base, when it is on) | Everyone | 45 |
-| **Approvals** | `~/portal/approvals` | Portal administrators | 41 |
-| **People** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators | **Account members**, from Accounts |
-| **My invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators | **Invoices**, from Invoicing |
-| **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on | 42 |
-| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject once no approval request at the provider is pending; decisions are held to 30 per user in ten minutes through Orchard Core's Rate Limits, which the Project Portal turns on) | Everyone, with the Project Portal on | 43 |
-| **Quotes** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its signed page to accept, sign or decline) | Portal administrators, with Estimates on | **Estimates**, from Invoicing |
-| **Your account** | `~/account` (Users My Account: the account's overview, with every page the modules add to it) | Everyone | Is the account |
+| **Requests** | `~/account/requests` (Tickets Portal: one's own requests, and the account's for its administrators or when the account shares them) | Everyone | `account-tickets`, from the Tickets Portal |
+| **Request a service** | `~/account/requests/new` (the service catalog: ticket types, then categories offered to the account) | Everyone | The portal's, at 40.5 |
+| **Help center** | `~/help` (Knowledge Base, when it is on) | Everyone | The portal's, at 45 |
+| **Approvals** | `~/portal/approvals` | Portal administrators | The portal's, at 41 |
+| **Account members** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators | `account-members`, from Account Members |
+| **Invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators | `account-invoices`, from Invoicing |
+| **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on | The portal's, at 42 |
+| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject once no approval request at the provider is pending; decisions are held to 30 per user in ten minutes through Orchard Core's Rate Limits, which the Project Portal turns on) | Everyone, with the Project Portal on | The portal's, at 43 |
+| **Estimates** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its own page to accept or decline) | Portal administrators, with Estimates on | `account-estimates`, from Invoicing |
+| **Your account** | `~/account` (Users My Account: the account's overview, with every page the modules add to it) | Everyone | `account-home`, from Users |
 
 ## The portal in the account
 
-The portal and the storefront account (`/account`, Users **My account**) are one set of pages with two ways in. `PsaPortalAccountMenu`, a navigation provider of the account menu (`UsersConstants.Account.MenuName`), adds **Client portal** (`~/portal`, position 1, id `account-portal`) for signed-in users, and each section with an `AccountMenuPosition` (id `account-portal-{name}`), shown to the same people as on the portal: an administrators' section only when `PsaPortalAccess.GetViewerAsync` says the user administers their account. A section whose page another module already adds to the account menu (Requests, Invoices, Estimates, Account members) has no position, so the account never lists a page twice. The account's overview shows every item as a tile, and the account pages list them beside each page. The portal's **Your account** section leads back to `/account`.
+The portal and the storefront account (`/account`, Users **My account**) are one set of pages with two ways in: the account lists every page the modules add, the portal the ones a client of the PSA needs. `PsaPortalAccountMenu`, a navigation provider of the account menu, adds **Client portal** (`~/portal`, position 1, id `account-portal`) for signed-in users, and the pages no other module lists there (id `account-portal-{name}`), an administrators' page only when `PsaPortalAccess.GetViewerAsync` says the user administers their account. The portal's **Your account** section leads back to `/account`.
 
-The last four sections are registered by the portal's own startups when their feature is on (`[RequireFeatures]`); the pages belong to their modules: `MyAgreementsController` with `AgreementPortalService` (Agreements.Core), `ProjectPortalController` with `ProjectPortalService` (Projects.Core, feature `CrestApps.OrchardCore.Projects.Portal`), and `MyEstimatesController` with `EstimatePortalService` (Invoicing.Core). Each service reads the user's parties through `IPartyMembershipService`: agreements and projects of the accounts the user is a member of, estimates and change-order decisions only for billing access (an account's administrators). A record of another account is not found (404), drafts are never shown, and the portal models carry only what a customer may read: no prices of additions, costs, budget amounts, health comments, team or usage entries.
+- A page a module already lists in the account menu: `AddPsaPortalSection(name, menuItemId, description, position, administratorsOnly, title)`.
+- A page only the portal lists: `AddPsaPortalPage(name, title, description, icon, url, position, accountMenuPosition, administratorsOnly)`, which adds it to the account menu too.
+
+The Agreements, Projects, Invoices and Estimates sections are registered by the portal's own startups when their feature is on (`[RequireFeatures]`); the pages belong to their modules: `MyAgreementsController` with `AgreementPortalService` (Agreements.Core), `ProjectPortalController` with `ProjectPortalService` (Projects.Core, feature `CrestApps.OrchardCore.Projects.Portal`), and `MyEstimatesController` with `EstimatePortalService` (Invoicing.Core). Each service reads the user's parties through `IPartyMembershipService`: agreements and projects of the accounts the user is a member of, estimates and change-order decisions only for billing access (an account's administrators). A record of another account is not found (404), drafts are never shown, and the portal models carry only what a customer may read: no prices of additions, costs, budget amounts, health comments, team or usage entries.
 
 A portal administrator is an account member with the **Admin** role (`AccountMembersPart`); `PsaPortalAccess.GetViewerAsync` reads it through `IAccountMemberService`. The PSA feature sets `AccountMembersOptions.AdministratorRoleName` to **Portal Administrator** (unless the tenant's configuration names another role), so Accounts puts every account admin in that site role and takes them out when no account makes them an admin (see [Accounts](./accounts.md#account-members)).
 
@@ -38,7 +41,7 @@ The account's **Client portal** part (`PsaPortalAccountPart.ShareTicketsWithMemb
 
 ## Approvals
 
-A service catalog category or ticket type's approval step can name **The account's administrators** (`TicketApprovalStepDefinition.AccountAdministrators`): `TicketApprovalStarter` adds the administrators of the ticket's account as the step's approvers. `/portal/approvals` lists the account's requests (desks that serve customers, waiting or on hold) whose current step waits for the administrator, and posts the decision to `ITicketService.DecideApprovalAsync` (`POST portal/approvals/{id}`, antiforgery, rate-limit group `psa-portal`, 60 a user in ten minutes). A request of another account, or one not waiting for the user, answers 404.
+A service catalog category or ticket type's approval step can name **The account's administrators** (`TicketApprovalStepDefinition.AccountAdministrators`): `TicketApprovalStarter` adds the administrators of the ticket's account as the step's approvers. `/portal/approvals` lists every one of the account's requests (desks that serve customers, in any status that isn't solved or closed) whose current step waits for the administrator, and the portal page counts the same requests. `PsaPortalAccess.ListApprovalsAsync` reads the account's requests from `ITicketService.ListAsync` a page at a time until all are read, since the ticket index doesn't hold a step's approvers. The page posts the decision to `ITicketService.DecideApprovalAsync` (`POST portal/approvals/{id}`, antiforgery, rate-limit group `psa-portal`, 60 a user in ten minutes). A request of another account, or one not waiting for the user, answers 404.
 
 ## Security
 

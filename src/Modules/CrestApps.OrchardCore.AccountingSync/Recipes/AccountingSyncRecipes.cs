@@ -72,13 +72,14 @@ internal sealed class AccountingSyncSettingsSchema : SiteSettingsSchemaBase
     protected override JsonSchemaBuilder BuildSchemaCore()
         => new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
-            .Description("The accounting sync. No credential is here: the connection is a Data Connection and the refresh token and webhook key are text secrets named here.")
+            .Description("The accounting sync. No clear-text credential is here: the connection is a Data Connection, and the refresh token and the webhook key are text secrets named here.")
             .Properties(
                 (nameof(AccountingSyncSettings.ProviderName), Text("The accounting package's technical name, such as QuickBooksOnline or Xero. Empty turns the sync off.")),
                 (nameof(AccountingSyncSettings.ConnectionId), Text("The id of the HTTP API data connection with the package's API address and OAuth app.")),
                 (nameof(AccountingSyncSettings.CompanyId), Text("The id of the company or organization in the package.")),
                 (nameof(AccountingSyncSettings.RefreshTokenSecretName), Text("The name of the text secret that holds the OAuth refresh token.")),
-                (nameof(AccountingSyncSettings.WebhookSecretName), Text("The name of the text secret that holds the webhook signing key.")),
+                (nameof(AccountingSyncSettings.WebhookKey), Text("The key the package signs its webhooks with, encrypted with the site's data protection keys. A clear-text key set by a recipe can't be read, so name a secret in 'WebhookKeySecretName' or enter the key under Settings in the admin instead; a value exported from another site only works where the same data protection keys are used.")),
+                (nameof(AccountingSyncSettings.WebhookKeySecretName), SecretName("accounting webhook key")),
                 (nameof(AccountingSyncSettings.ExportInvoices), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether issued invoices are sent.")),
                 (nameof(AccountingSyncSettings.ExportCreditNotes), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether issued credit notes are sent.")),
                 (nameof(AccountingSyncSettings.ImportPayments), new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether payments recorded in the package are brought back to their invoices.")),

@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
-using OrchardCore.Entities;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Tickets.Notifications;
@@ -130,7 +129,7 @@ internal sealed class TicketNotificationObserver : ITicketObserver
                 info.Metric = metric;
                 info.Breached = breached;
             },
-            skip: notification => notification.TryGet<TicketNotificationInfo>(out var sent) && sent.Metric == metric && sent.Breached == breached,
+            skip: notification => TicketNotificationSender.IsServiceLevelNotice(notification, metric, breached),
             cancellationToken: cancellationToken);
     }
 

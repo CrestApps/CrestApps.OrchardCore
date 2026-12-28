@@ -60,7 +60,7 @@ public sealed class ChangeOrderDecisionTests
 
         // Assert
         Assert.False(held.Succeeded);
-        Assert.Contains("waiting for review", Assert.Single(held.Errors), StringComparison.Ordinal);
+        Assert.Contains("waiting in Approvals", Assert.Single(held.Errors), StringComparison.Ordinal);
         Assert.Equal((ChangeOrderStatus.Submitted, null, null), (stillSubmitted.Status, stillSubmitted.DecidedUtc, stillSubmitted.DecidedBy));
         Assert.Empty(budget);
         Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
@@ -110,9 +110,9 @@ public sealed class ChangeOrderDecisionTests
         var decided = await PortalAsync(kit, portal => portal.DecideAsync("customer", "Casey Customer", project.ItemId, changeOrder.ItemId, approve: true, null, TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.True(Assert.Single(waiting.ChangeOrders).WaitingForReview);
-        Assert.False(refused.Succeeded);
-        Assert.False(Assert.Single(open.ChangeOrders).WaitingForReview);
+        Assert.Equal((true, false), Assert.Single(waiting.ChangeOrders.Select(item => (item.WaitingForReview, item.CanDecide))));
+        Assert.Contains("isn't ready for your decision yet", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal((false, true), Assert.Single(open.ChangeOrders.Select(item => (item.WaitingForReview, item.CanDecide))));
         Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
     }
 
@@ -240,7 +240,7 @@ public sealed class ChangeOrderDecisionTests
 
     private Task<ProjectsKit> KitAsync()
         => ProjectsKit.CreateAsync(services => services
-            .AddChangeOrderDecisionCheck<PendingApprovalDecisionCheck>()
+            .AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>()
             .AddSingleton(_requests.Object));
 
     private static async Task<(Project Project, ChangeOrder ChangeOrder)> SubmittedAsync(ProjectsKit kit)

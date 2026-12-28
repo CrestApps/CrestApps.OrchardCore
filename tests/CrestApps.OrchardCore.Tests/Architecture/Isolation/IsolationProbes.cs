@@ -38,7 +38,7 @@ internal static class IsolationProbes
         yield return new InvoicesAdminListProbe();
         yield return new InvoiceDetailProbe();
         yield return new AccountInvoicesTabProbe();
-        yield return new TicketAttainmentDataSetProbe();
+        yield return new TicketTimersDataSetProbe();
         yield return new PortalSharedAccountTicketsProbe();
         yield return new ProjectListProbe();
         yield return new ProjectsDataSetProbe(tasks: false);
@@ -181,6 +181,7 @@ internal static class IsolationProbes
                 Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IProjectTaskService>(),
                 Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IChangeOrderService>(),
                 PortalMembership(user),
+                [],
                 new global::CrestApps.OrchardCore.Tests.AccountingSync.PassThroughStringLocalizer<global::CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService>());
 
             return [.. (await portal.ListAsync(user.UserId, TestContext.Current.CancellationToken)).Select(project => project.Id)];
@@ -364,43 +365,32 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// The ticket service level attainment data set (WP04-T05): the reader's ticket scope, then the rows of the tickets in
-    /// it.
+    /// The timers data set of Service Levels, for the timers of tickets: those of the tickets in the reader's scope.
     /// </summary>
-    internal sealed class TicketAttainmentDataSetProbe : IIsolationProbe
+    internal sealed class TicketTimersDataSetProbe : IIsolationProbe
     {
-        public string Name => "Tickets: service level attainment data set";
+        public string Name => "Service levels: timers of tickets data set";
 
         public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
         {
             var session = services.GetRequiredService<ISession>();
             var authorization = services.GetRequiredService<IAuthorizationService>();
-            var definitions = new Mock<global::OrchardCore.ContentManagement.Metadata.IContentDefinitionManager>();
-            definitions.Setup(value => value.ListTypeDefinitionsAsync()).ReturnsAsync([]);
-            var access = new global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketReportAccess(
-                new DefaultTicketAccessService(authorization, Desks(), services),
+            var dataSet = new global::CrestApps.OrchardCore.ServiceLevels.Reports.ServiceLevelTimersReportDataSet(
                 session,
-                Desks(),
-                Empty<TicketStatus>(),
-                Empty<TicketPriority>(),
-                Mock.Of<global::CrestApps.OrchardCore.Tickets.Services.ITicketCategoryService>(),
-                definitions.Object);
-            var dataSet = new global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet(session, authorization, access, services, global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet>());
+                authorization,
+                [new TicketServiceLevelTimerAccess(new DefaultTicketAccessService(authorization, Desks(), services), session)],
+                global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.ServiceLevels.Reports.ServiceLevelTimersReportDataSet>());
             var table = await new ProbeDataSource(dataSet).ReadRowsAsync(new global::OrchardCore.DataSources.DataSourceQuery
             {
-                DataSet = global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet.DataSetName,
+                DataSet = global::CrestApps.OrchardCore.ServiceLevels.Reports.ServiceLevelReportDataSource.TimersDataSet,
                 Fields = new HashSet<string>(StringComparer.Ordinal),
+                Conditions = [new global::OrchardCore.DataSources.DataCondition { Field = "SubjectKind", Operator = global::OrchardCore.DataSources.DataFilterOperator.Equals, Values = [global::CrestApps.OrchardCore.Tickets.TicketsConstants.RecordKind] }],
                 MaxRows = 100,
                 Context = new global::OrchardCore.DataSources.DataSourceContext { User = user.Principal },
             }, 100, TestContext.Current.CancellationToken);
-            var ticketField = table.Fields.Select((field, index) => (field.Name, index)).FirstOrDefault(field => field.Name == global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketReportDataSets.TicketIdField, (null, -1)).index;
+            var ticketField = table.Fields.Select((field, index) => (field.Name, index)).FirstOrDefault(field => field.Name == "SubjectId", (null, -1)).index;
 
-            if (ticketField < 0)
-            {
-                return [];
-            }
-
-            return [.. table.Rows.Select(row => row[ticketField]?.ToString()).Distinct(StringComparer.Ordinal)];
+            return ticketField < 0 ? [] : [.. table.Rows.Select(row => row[ticketField]?.ToString()).Distinct(StringComparer.Ordinal)];
         }
     }
 
@@ -480,15 +470,6 @@ internal static class IsolationProbes
         public static global::OrchardCore.Localization.LocalizationSource Description { get; } = global::OrchardCore.Localization.LocalizationSource.Create<ProbeDataSource>("Isolation probe");
 
         protected override IEnumerable<global::OrchardCore.DataSources.IRecordDataSet> DataSets => _dataSets;
-    }
-
-    private static ICatalog<T> Empty<T>()
-        where T : global::CrestApps.Core.Models.CatalogItem
-    {
-        var catalog = new Mock<ICatalog<T>>();
-        catalog.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
-
-        return catalog.Object;
     }
 
     private static ICatalog<TicketDesk> Desks()

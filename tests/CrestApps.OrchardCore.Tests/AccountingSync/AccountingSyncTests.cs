@@ -263,8 +263,7 @@ public sealed class AccountingSyncTests
         var start = harness.Clock.UtcNow;
 
         // Act and assert: the first try fails and waits a minute.
-        Assert.Equal(AccountingSyncStepOutcome.Failed, await harness.RunEntryAsync(queued.ItemId));
-        var waiting = Assert.Single(await harness.ListEntriesAsync());
+        var waiting = await harness.RunEntryAsync(queued.ItemId);
         Assert.Equal(LeasedWorkItemStatus.Pending, waiting.Status);
         Assert.Equal(1, waiting.AttemptCount);
         Assert.Equal(start.AddMinutes(1), waiting.NextAttemptUtc);
@@ -319,6 +318,44 @@ public sealed class AccountingSyncTests
     }
 
     [Fact]
+    public async Task AFailedTry_KeepsTheCustomerItMapped()
+    {
+        // Arrange: the package makes the customer, then goes down before the invoice.
+        await using var harness = await AccountingSyncHarness.CreateAsync();
+        harness.AddIssuedInvoice("inv-12", "INV-0012", 80m);
+        harness.Provider.FailNextDocuments = 1;
+        var queued = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportInvoiceAsync("inv-12", TestContext.Current.CancellationToken));
+
+        // Act
+        var failed = await harness.RunEntryAsync(queued.ItemId);
+
+        // Assert
+        Assert.Equal(1, failed.AttemptCount);
+        Assert.Equal("cust-Account:acme", Assert.Single(await harness.ListMappingsAsync()).ExternalId);
+        Assert.Empty(harness.Observer.Completed);
+        Assert.Empty(harness.Observer.Failed);
+    }
+
+    [Fact]
+    public async Task Retry_OfAnEntryAWorkerHolds_IsRefused()
+    {
+        // Arrange
+        await using var harness = await AccountingSyncHarness.CreateAsync();
+        harness.AddIssuedInvoice("inv-13", "INV-0013", 80m);
+        var queued = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportInvoiceAsync("inv-13", TestContext.Current.CancellationToken));
+        var claim = await harness.RunAsync(services => services.GetRequiredService<ILeasedWorkQueue<AccountingSyncEntry>>().TryClaimAsync(queued.ItemId, TimeSpan.FromMinutes(10), TestContext.Current.CancellationToken));
+
+        // Act
+        var retried = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().RetryAsync(queued.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert: the claim still holds.
+        Assert.False(retried);
+        var entry = Assert.Single(await harness.ListEntriesAsync());
+        Assert.Equal(LeasedWorkItemStatus.Claimed, entry.Status);
+        Assert.Equal(claim.OwnerToken, entry.OwnerToken);
+    }
+
+    [Fact]
     public async Task ALineWithNoItem_Waits_WithoutUsingAnAttempt()
     {
         // Arrange: no default item, and nothing mapped to the line's kind.
@@ -327,11 +364,10 @@ public sealed class AccountingSyncTests
         var queued = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportInvoiceAsync("inv-8", TestContext.Current.CancellationToken));
 
         // Act
-        var outcome = await harness.RunEntryAsync(queued.ItemId);
+        var waiting = await harness.RunEntryAsync(queued.ItemId);
 
         // Assert
-        Assert.Equal(AccountingSyncStepOutcome.Wait, outcome);
-        var waiting = Assert.Single(await harness.ListEntriesAsync());
+        Assert.Equal(LeasedWorkItemStatus.Pending, waiting.Status);
         Assert.Equal(0, waiting.AttemptCount);
         Assert.Contains("Map the 'Service' lines", waiting.LastError, StringComparison.Ordinal);
         Assert.Empty(harness.Provider.CreateCalls);
@@ -367,7 +403,8 @@ public sealed class AccountingSyncTests
         await harness.RunDueAsync();
 
         // Assert
-        Assert.Equal(AccountingSyncStepOutcome.Wait, first);
+        Assert.Equal(LeasedWorkItemStatus.Pending, first.Status);
+        Assert.Equal(0, first.AttemptCount);
         var credit = harness.Provider.Documents.Values.Single(document => document.Kind == AccountingSyncConstants.EntryKinds.CreditNote);
         Assert.Equal("ext-1", credit.RelatedExternalId);
     }

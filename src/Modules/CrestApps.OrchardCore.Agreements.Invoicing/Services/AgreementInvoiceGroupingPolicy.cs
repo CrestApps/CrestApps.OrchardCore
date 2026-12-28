@@ -4,8 +4,9 @@ using CrestApps.OrchardCore.Invoicing.Services;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// Groups billable items by the agreement their work was charged to, so each agreement's work is invoiced on its own; items
-/// under no agreement are left to the default grouping.
+/// Groups billable items by the agreement they were done under, such as rebilled expenses, so the work of each agreement is
+/// invoiced on its own; items of no agreement are left to the default grouping. What the agreement itself bills has
+/// invoices of its own.
 /// </summary>
 internal sealed class AgreementInvoiceGroupingPolicy : IInvoiceGroupingPolicy
 {

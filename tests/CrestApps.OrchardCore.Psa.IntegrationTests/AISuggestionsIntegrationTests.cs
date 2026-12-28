@@ -1,10 +1,10 @@
-using System.Net;
 using CrestApps.OrchardCore.AI.Suggestions;
+using CrestApps.OrchardCore.Testing;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// AI Suggestions (WP15-T04) on a real tenant: its list renders without any AI deployment configured.
+/// AI Suggestions on a real tenant: its list renders without any AI deployment configured.
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class AISuggestionsIntegrationTests
@@ -19,13 +19,13 @@ public sealed class AISuggestionsIntegrationTests
     [Fact]
     public async Task SuggestionsList_Renders()
     {
-        // Arrange: a bare tenant (no session policy, so a cookie signs in) with only AI Suggestions asked for.
-        var tenant = await _host.CreateTenantFromRecipeAsync(PsaTestHost.BlankRecipeName, AISuggestionsConstants.Feature.Area);
+        // Arrange: a bare tenant with only AI Suggestions asked for.
+        var tenant = await _host.CreateTenantFromRecipeAsync(OrchardTestHost.BlankRecipe, AISuggestionsConstants.Feature.Area);
 
         // Act
-        var status = await PsaAdminPages.GetAsync(_host, tenant, "Admin/ai/suggestions");
+        var failures = await PsaAdminPages.FindFailuresAsync(_host, tenant, "Admin/ai/suggestions");
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Empty(failures);
     }
 }

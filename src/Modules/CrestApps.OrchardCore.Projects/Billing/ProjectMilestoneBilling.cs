@@ -18,9 +18,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Projects.Billing;
 
 /// <summary>
-/// Bills a fixed-price project's milestones through its agreement (plan M11 G, W5): when a milestone is achieved, the
-/// agreement milestone due on it becomes billable, and Agreement Billing puts it on an invoice, once. Agreements marks it
-/// under the agreement's lock and only ever moves it forward, so achieving, retrying or racing bills it once.
+/// Bills a fixed-price project's milestones through its agreement: when a milestone is achieved, the agreement milestone
+/// due on it becomes billable, and Agreement Billing puts it on an invoice, once. Projects makes no charge of its own.
 /// </summary>
 public sealed class ProjectMilestoneBillingService
 {
@@ -48,33 +47,32 @@ public sealed class ProjectMilestoneBillingService
     }
 
     /// <summary>
-    /// Makes billable the agreement milestone due on a project milestone that was achieved.
+    /// Makes billable the agreement milestone due on a project milestone that was achieved. One that is billable or billed
+    /// already is left as it is, so asking again changes nothing.
     /// </summary>
     /// <param name="taskId">The project milestone.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The agreement milestone's id, or <see langword="null"/> when none was made billable.</returns>
-    public async Task<string> PostAsync(string taskId, CancellationToken cancellationToken = default)
+    /// <returns>Whether the agreement milestone is billable, or billed.</returns>
+    public async Task<bool> MarkBillableAsync(string taskId, CancellationToken cancellationToken = default)
     {
         if (await _tasks.FindByIdAsync(taskId, cancellationToken) is not { IsMilestone: true, AchievedUtc: not null } milestone
             || await _projects.FindByIdAsync(milestone.ProjectId, cancellationToken) is not { } project
             || project.BillingMethod != ProjectBillingMethod.FixedPrice
             || string.IsNullOrEmpty(project.AgreementId)
             || await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is not { } agreement
-            || agreement.Milestones?.FirstOrDefault(candidate => IsDueOn(candidate, milestone)) is not { } due)
+            || agreement.Milestones?.Find(candidate => IsDueOn(candidate, milestone)) is not { } due)
         {
-            return null;
+            return false;
         }
 
         var result = await _milestones.MarkAsync(agreement.ItemId, due.Id, MilestoneStatus.Billable, cancellationToken: cancellationToken);
 
         if (!result.Succeeded)
         {
-            _logger.LogWarning("The milestone {TaskId} couldn't be made billable on the agreement {AgreementId}; it is tried again when someone tries to close the project: {Errors}", taskId, agreement.ItemId, string.Join(" ", result.Errors));
-
-            return null;
+            _logger.LogWarning("The agreement milestone of the project milestone {TaskId} couldn't be made billable: {Errors}", taskId, string.Join(" ", result.Errors));
         }
 
-        return due.Id;
+        return result.Succeeded;
     }
 
     // An agreement milestone is due on a project milestone it names as Kind:Id (ProjectTask:...), by id or by number.
@@ -99,16 +97,16 @@ internal sealed class ProjectMilestoneBillingObserver : IProjectObserver
 
         var taskId = milestone.ItemId;
 
-        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(taskId));
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(taskId));
 
         return Task.CompletedTask;
     }
 }
 
 /// <summary>
-/// Keeps a project with billable work not invoiced from closing (plan M11 D rule 6): its achieved billing milestones
-/// whose agreement milestone was not made billable (the agreement was busy or refused it; it is tried again after this
-/// check), and those that are billable but not on an invoice yet.
+/// Keeps a project with billable work not invoiced from closing: its achieved billing milestones whose agreement
+/// milestone was not made billable (it failed or was busy; it is tried again after this check), and the billable
+/// ones Agreement Billing has not put on an invoice yet.
 /// </summary>
 internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 {
@@ -137,9 +135,9 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
         {
             foreach (var due in (agreement.Milestones ?? []).Where(candidate => ProjectMilestoneBillingService.IsDueOn(candidate, milestone)))
             {
-                // Agreement Billing marks it billed once it is on an invoice, and leaves out one of no amount.
                 if (due.Status == MilestoneStatus.Billable)
                 {
+                    // Agreement Billing leaves out a milestone of no amount, so it would wait forever.
                     unbilled += due.Amount > 0 ? 1 : 0;
                 }
                 else if (billsMilestones && due.Status == MilestoneStatus.Pending && milestone.AchievedUtc is not null)
@@ -153,10 +151,10 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 
         if (notBilled.Count > 0)
         {
-            // Billing the achievement failed or was busy: it is tried again once this request's work is saved.
+            // Making it billable failed or was busy: it is tried again once this request's work is saved.
             foreach (var taskId in notBilled.Distinct(StringComparer.Ordinal))
             {
-                ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(taskId));
+                ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(taskId));
             }
 
             blockers.Add(new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} achieved milestones are not billed yet. Billing them was tried again; try closing the project again in a moment.", notBilled.Count], notBilled.Count));
@@ -190,7 +188,7 @@ public sealed class BillingStartup : StartupBase
 }
 
 /// <summary>
-/// Groups billable items by their project (plan M17), so each project is invoiced on its own; items of no project are
+/// Groups billable items by their project, so each project is invoiced on its own; items of no project are
 /// left to the default grouping.
 /// </summary>
 internal sealed class ProjectInvoiceGroupingPolicy : IInvoiceGroupingPolicy

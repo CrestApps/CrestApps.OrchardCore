@@ -132,10 +132,14 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             new BusinessDocumentColumn(_amount, S["Amount"], BusinessDocumentAlignment.End, 16),
         ];
 
-        var leftOut = estimate is null ? null : EstimateSections.LeftOutLines(estimate).ToHashSet();
+        // An estimate shows the optional lines left out too, for the customer to choose from. One a signature accepts was
+        // fixed when it was sent, so what is signed holds only what is in the offer.
+        var isFixed = estimate?.RequiresSignature == true;
+        var lines = isFixed ? EstimateSections.IncludedLines(estimate) : document.Lines;
+        HashSet<DocumentLine> leftOut = estimate is null ? [] : EstimateSections.LeftOutLines(estimate).ToHashSet();
 
         // An estimate of several titled sections shows what each section comes to, under its last line.
-        var sectionSubtotals = estimate is not null && document.Lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
+        var sectionSubtotals = estimate is not null && lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
         DocumentLine currentSection = null;
         var sectionLines = 0;
         var sectionAmount = 0m;
@@ -156,7 +160,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             }
         }
 
-        foreach (var line in document.Lines)
+        foreach (var line in lines)
         {
             if (line is null)
             {
@@ -170,7 +174,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 sectionLines = 0;
                 sectionAmount = 0m;
             }
-            else if (line.HasAmount && (leftOut is null || !leftOut.Contains(line)))
+            else if (line.HasAmount && !leftOut.Contains(line))
             {
                 sectionLines++;
                 sectionAmount += line.Net;
@@ -180,7 +184,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
 
             if (estimate is not null)
             {
-                DescribeEstimateLine(row, line, leftOut);
+                DescribeEstimateLine(row, line, isFixed, leftOut.Contains(line));
             }
 
             business.Rows.Add(row);
@@ -278,17 +282,16 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
-    // What the customer is asked to choose on an estimate: optional lines and sections, and how a recurring line recurs.
-    // Never its cost.
-    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, HashSet<DocumentLine> leftOut)
+    // What the customer may choose on an estimate, and how a recurring line recurs. Never what it costs the business.
+    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, bool isFixed, bool isLeftOut)
     {
         var notes = new List<string>();
 
-        if (line.EstimateOptions?.Optional == true)
+        if (!isFixed && line.EstimateOptions is { Optional: true } options)
         {
             notes.Add(line.Kind == DocumentLineKind.Section
-                ? (line.EstimateOptions.Selected ? S["Optional section, included"].Value : S["Optional section, not included"].Value)
-                : leftOut.Contains(line) ? S["Optional, not included"].Value : S["Optional, included"].Value);
+                ? (options.Selected ? S["Optional section, included"].Value : S["Optional section, not included"].Value)
+                : isLeftOut ? S["Optional, not included"].Value : S["Optional, included"].Value);
         }
 
         if (line.Kind == DocumentLineKind.Recurring)
