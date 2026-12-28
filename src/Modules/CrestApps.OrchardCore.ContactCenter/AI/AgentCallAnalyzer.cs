@@ -170,10 +170,17 @@ internal static class AgentCallAnalyzer
         {
             var reason = string.IsNullOrWhiteSpace(agent.PresenceReason) ? string.Empty : $" ({agent.PresenceReason})";
 
+            // Routing sets Reserved itself while an offer is open. The offer is the reason then, and nobody should be told to
+            // change the presence.
+            var heldByOffer = agent.PresenceStatus == AgentPresenceStatus.Reserved && facts.Reservations.Any(reservation => reservation.ExpiresUtc > facts.NowUtc);
+
             findings.Add(new ToolFinding(
                 "NotAvailable",
-                Likelihood.Certain,
-                $"{name}'s presence is {agent.PresenceStatus}{reason}{(agent.PresenceChangedUtc.HasValue ? $" since {times.Format(agent.PresenceChangedUtc)}" : string.Empty)}. Routing only offers work to agents who are Available.",
+                heldByOffer ? Likelihood.Informational : Likelihood.Certain,
+                $"{name}'s presence is {agent.PresenceStatus}{reason}{(agent.PresenceChangedUtc.HasValue ? $" since {times.Format(agent.PresenceChangedUtc)}" : string.Empty)}. " +
+                    (heldByOffer
+                        ? "Routing set it for the offer that is open and clears it when the offer is answered or expires, so they have nothing to change."
+                        : "Routing only offers work to agents who are Available."),
                 new { presence = agent.PresenceStatus.ToString(), reason = agent.PresenceReason, sinceUtc = agent.PresenceChangedUtc }));
         }
 

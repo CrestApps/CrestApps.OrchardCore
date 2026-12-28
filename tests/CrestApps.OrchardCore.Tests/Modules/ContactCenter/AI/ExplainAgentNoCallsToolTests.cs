@@ -423,6 +423,31 @@ public sealed class ExplainAgentNoCallsToolTests
         Assert.DoesNotContain("Payroll", result.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(25, "informational")]
+    [InlineData(-25, "certain")]
+    public async Task InvokeAsync_WhenRoutingReservedTheAgent_BlamesTheOfferAndNotTheirPresence(int expiresInSeconds, string presenceLikelihood)
+    {
+        // Arrange: an offer that is open, and one that expired and was never released.
+        var agent = ContactCenterToolHost.Agent("maria", "Maria", AgentPresenceStatus.Reserved, QueueId);
+        var host = new ContactCenterToolHost();
+        host.WithAvailability(
+            [agent],
+            [ContactCenterToolHost.LiveSession(agent, QueueId)],
+            new Dictionary<string, int>(),
+            queues: [new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true }],
+            reservations: [new ActivityReservation { ItemId = "res-1", ActivityItemId = "act-1", QueueId = QueueId, AgentId = agent.ItemId, CreatedUtc = ContactCenterToolHost.Now.AddSeconds(-35), ExpiresUtc = ContactCenterToolHost.Now.AddSeconds(expiresInSeconds) }]);
+        host.WithDecisionLog();
+
+        // Act
+        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "Maria"));
+
+        // Assert
+        var presence = Assert.Single(result.GetProperty("findings").EnumerateArray(), entry => entry.GetProperty("code").GetString() == "NotAvailable");
+        Assert.Equal(presenceLikelihood, presence.GetProperty("likelihood").GetString());
+        Assert.Contains("res-1", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
     private static ContactCenterToolHost HostFor(
         AgentProfile agent,
         AgentSession session,
