@@ -23,6 +23,11 @@
         <dl class="row small mb-2">
             <dt class="col-5 fw-normal text-body-secondary">@T["Type"]</dt>
             <dd class="col-7 mb-1">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.Type)</dd>
+            @if (part.IsTemplate && part.TemplateApproval is { } approval)
+            {
+                <dt class="col-5 fw-normal text-body-secondary">@T["Approved"]</dt>
+                <dd class="col-7 mb-1 change-template-approved">@await DisplayAsync(await New.DateTime(Utc: approval.ApprovedUtc, Format: "g"))</dd>
+            }
             @if (!part.IsTemplate)
             {
                 <dt class="col-5 fw-normal text-body-secondary">@T["State"]</dt>
@@ -92,6 +97,14 @@
         else if (part.State == ChangeState.AwaitingApproval)
         {
             <span class="hint d-block">@T["Waiting for every stage of its CAB to approve."]</span>
+        }
+
+        @if (Model.CanMakeTemplate)
+        {
+            <form asp-area="CrestApps.OrchardCore.Tickets.Changes" asp-controller="Changes" asp-action="MakeTemplate" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit mt-2">
+                <button type="submit" class="btn btn-sm btn-outline-secondary change-make-template" aria-describedby="change-make-template-hint">@T["Make template"]</button>
+                <span class="hint d-block" id="change-make-template-hint">@T["Copies the approved plan to a new standard change template. This change goes on as it is."]</span>
+            </form>
         }
     </div>
 </div>

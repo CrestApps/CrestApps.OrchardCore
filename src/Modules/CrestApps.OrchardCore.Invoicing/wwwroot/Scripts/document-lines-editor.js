@@ -346,8 +346,13 @@
 					}
 				} else if (row && button.matches("[data-line-product-id]")) pick(row, button.getAttribute("data-line-product-id"));
 			});
+			function fit() {
+				editor.classList.toggle("document-lines-narrow", isNarrow(editor.clientWidth, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+			}
 			rows().forEach(showKind);
 			update();
+			fit();
+			if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(editor);
 		}
 		function start() {
 			document.querySelectorAll("[data-document-lines]").forEach(setUp);

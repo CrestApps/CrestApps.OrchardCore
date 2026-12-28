@@ -44,12 +44,12 @@ When creating an SFTP resource in the admin UI, you can configure:
 |-------|-------------|
 | **Host** | The SFTP server hostname or IP address |
 | **Port** | The SSH port (default: 22) |
-| **Host key fingerprint** | Required. The fingerprint of the server's host key, such as `SHA256:...` (see [Host key fingerprint](#host-key-fingerprint)) |
+| **Host key fingerprint** | Required. The fingerprint the server's host key must have, such as `SHA256:...` (see [Host key fingerprint](#host-key-fingerprint)) |
 | **Username** | SSH authentication username |
 | **Password** | SSH authentication password (encrypted in storage) |
 | **Private key** | SSH private key for key-based authentication (encrypted in storage) |
 
-The stored credentials are only sent to the server they were entered for. When you change the host, the port or the proxy on the resource's page, enter the password or the private key again. When you change the proxy, enter its password again too, or remove the saved one.
+The stored credentials are only sent to the server they were entered for. When you change the host, the port, the host key fingerprint or the proxy on the resource's page, enter the password or the private key again. When you change the proxy, enter its password again too, or remove the saved one.
 
 ## Usage
 
@@ -62,7 +62,7 @@ The stored credentials are only sent to the server they were entered for. When y
    - Display Text: A friendly name for the resource
    - URI: `sftp://auto-generated-id/path/to/file.txt`
    - Name: The MCP resource name
-   - Host, Port, Host key fingerprint, Username, Password or Private Key
+   - Host, Port, Host key fingerprint, Username, Password or Private key
 5. Save the resource
 
 ### Creating an SFTP Resource via Recipe
@@ -103,17 +103,19 @@ Passwords, private keys and passphrases given in the recipe are encrypted when t
 
 > **Note**: Passwords and private keys are not exported for security reasons. You must manually set them after importing into a site that does not have the resource yet.
 
+`SftpConnectionMetadata` also takes the optional `MaxResourceBytes`, the most bytes one read downloads (5 MB when it is left out). It is set by a recipe only, and saving the resource in the admin keeps it.
+
 ## Host key fingerprint
 
-The fingerprint proves that the site talks to your server and not to another one in between. A connection without one is refused, and so is a server that shows another key, so the credentials never go to a server that was not verified.
+The site connects only when the server shows a host key with the fingerprint you entered, so nobody who intercepts the connection can pose as the server and read the credentials. A resource without a fingerprint can't be saved in the admin, and one that a recipe imported without it never connects.
 
-Ask the server's administrator for it, or read it yourself and check it with them:
+To get the fingerprint, run this command and copy the `SHA256:...` part of a line it prints:
 
-```powershell
-ssh-keyscan sftp.example.com | ssh-keygen -lf -
+```bash
+ssh-keyscan -p 22 ssh.example.com | ssh-keygen -lf -
 ```
 
-Copy the part that starts with `SHA256:`. To change the server's key without an interruption, enter the old and the new fingerprint, separated by a comma. SFTP [file sources](../file-sources.md#ftp-and-sftp-connectors) have the same field.
+Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the fingerprint of the new server. When you add or change the fingerprint or the proxy of a saved connection, enter its password or private key again. To accept more than one key, such as during a key change, separate the fingerprints with commas. The older MD5 form is accepted too.
 
 ## Authentication Methods
 
@@ -129,11 +131,17 @@ Provide a username and the contents of your private key file. The private key ca
 - ECDSA key
 - Ed25519 key
 
-For keys with a passphrase, include the passphrase in the password field.
+For keys with a passphrase, enter it in the **Passphrase** field.
+
+### The folder a resource reads under
+
+The **Folder** field on the **Server** card (`RootPath` in `SftpConnectionMetadata`) is the folder on the server the resource reads under, such as `/public/reports`. A request can't reach outside it, and a folder with a segment made only of dots or spaces is refused when you save. A resource without a folder reads from the server's root, where every file the account can open is reachable, so set one on every resource.
 
 ## Security Considerations
 
 - **Credential Encryption**: Passwords and private keys are encrypted at rest using ASP.NET Core Data Protection
+- **Server check**: The site connects only to a server whose host key has the stored fingerprint
+- **Stored credentials**: A stored password or key is used only for the server it was entered for; changing the host or port asks for it again
 - **Export Safety**: Sensitive credentials are automatically removed during deployment/recipe export
 - **Key-Based Auth**: Prefer private key authentication over passwords when possible
 - **Key Protection**: Keep private keys secure and consider using passphrase-protected keys

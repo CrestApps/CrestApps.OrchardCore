@@ -1,4 +1,5 @@
 @model CreditNoteDetailViewModel
+@using CrestApps.OrchardCore.Invoicing.Core.Services
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @inject OrchardCore.Modules.ILocalClock LocalClock
 
@@ -26,6 +27,13 @@
         CreditNoteDisposition.RefundedElsewhere => T["Record a refund already made, such as the order's"],
         _ => T["Lower what is owed on the invoice"],
     };
+
+    // A refund that stopped part way leaves a draft that already gave some of its credit.
+    var isRefundStarted = creditNote.Status == CreditNoteStatus.Draft && creditNote.AmountRefunded > 0m;
+    var toGive = CreditNoteRules.GetAmountToGive(creditNote);
+    var issueMessage = isRefundStarted
+        ? T["Issue the credit note for {0}? {1} was already refunded, so {2} is refunded now. It gets its number and can't be changed after.", Money(creditNote.Totals?.Total ?? 0m), Money(creditNote.AmountRefunded), Money(toGive)]
+        : T["Issue the credit note for {0}? It gets its number and the credit is given; it can't be changed after.", Money(creditNote.Totals?.Total ?? 0m)];
 }
 
 <zone Name="Title">
@@ -69,6 +77,15 @@
 
                         <dt class="col-sm-4">@T["Total credited"]</dt>
                         <dd class="col-sm-8 fw-semibold">@Money(creditNote.Totals?.Total ?? 0m)</dd>
+
+                        @if (isRefundStarted)
+                        {
+                            <dt class="col-sm-4">@T["Already refunded"]</dt>
+                            <dd class="col-sm-8">@Money(creditNote.AmountRefunded)</dd>
+
+                            <dt class="col-sm-4">@T["Still to refund"]</dt>
+                            <dd class="col-sm-8 fw-semibold">@Money(toGive)</dd>
+                        }
                     </dl>
                 </div>
             </div>
@@ -111,7 +128,14 @@
             <div class="card mb-3">
                 <div class="card-header">@T["Draft"]</div>
                 <div class="card-body">
-                    <p class="text-muted">@T["A draft credit note credits nothing until it is issued. Issuing it gives it its number and gives the credit."]</p>
+                    @if (isRefundStarted)
+                    {
+                        <p class="text-muted">@T["The refund of this credit note stopped part way. Issuing it refunds only what is left. When that can't be refunded, edit the draft, lower it to what was already refunded, and issue it."]</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted">@T["A draft credit note credits nothing until it is issued. Issuing it gives it its number and gives the credit."]</p>
+                    }
                     <div class="d-flex flex-wrap gap-2">
                         @if (Model.CanEdit)
                         {
@@ -122,10 +146,13 @@
                             <form asp-action="Issue" method="post">
                                 <input type="hidden" name="itemId" value="@creditNote.ItemId" />
                                 <button type="submit" class="btn btn-primary"
-                                        data-url-af="RemoveUrl" data-title="@T["Issue credit note"]" data-message="@T["Issue the credit note for {0}? It gets its number and the credit is given; it can't be changed after.", Money(creditNote.Totals?.Total ?? 0m)]" data-ok-text="@T["Issue"]" data-cancel-text="@T["Cancel"]">
+                                        data-url-af="RemoveUrl" data-title="@T["Issue credit note"]" data-message="@issueMessage" data-ok-text="@T["Issue"]" data-cancel-text="@T["Cancel"]">
                                     @T["Issue"]
                                 </button>
                             </form>
+                        }
+                        @if (Model.CanDelete)
+                        {
                             <form asp-action="Delete" method="post">
                                 <input type="hidden" name="itemId" value="@creditNote.ItemId" />
                                 <button type="submit" class="btn btn-outline-danger"

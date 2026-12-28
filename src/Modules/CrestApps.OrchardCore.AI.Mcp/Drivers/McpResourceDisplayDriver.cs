@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,7 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 {
     private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<McpResourceDisplayDriver>("Source");
 
+    private readonly ICatalog<McpResource> _resources;
     private readonly McpOptions _mcpOptions;
 
     internal readonly IStringLocalizer S;
@@ -23,12 +25,15 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
     /// <summary>
     /// Initializes a new instance of the <see cref="McpResourceDisplayDriver"/> class.
     /// </summary>
+    /// <param name="resources">The resources.</param>
     /// <param name="mcpOptions">The mcp options.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceDisplayDriver(
+        ICatalog<McpResource> resources,
         IOptions<McpOptions> mcpOptions,
         IStringLocalizer<McpResourceDisplayDriver> stringLocalizer)
     {
+        _resources = resources;
         _mcpOptions = mcpOptions.Value;
         S = stringLocalizer;
     }
@@ -121,6 +126,10 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
         if (string.IsNullOrWhiteSpace(model.Name))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
+        }
+        else if (await Handlers.McpResourceIds.IsAnotherResourceIdAsync(_resources, entry, model.Name))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name can't be the id of a resource."]);
         }
 
         entry.DisplayText = model.DisplayText ?? string.Empty;

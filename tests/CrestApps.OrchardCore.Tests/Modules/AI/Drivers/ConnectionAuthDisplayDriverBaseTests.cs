@@ -23,6 +23,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Drivers;
 public sealed class ConnectionAuthDisplayDriverBaseTests
 {
     private const string Purpose = "TestConnectionSecrets";
+    private const string CurrentAddress = "https://mcp.example.com/";
 
     private readonly EphemeralDataProtectionProvider _dataProtectionProvider = new();
 
@@ -88,6 +89,44 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(ConnectionAuthFieldsViewModel.OAuth2ClientSecret)));
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(ConnectionAuthFieldsViewModel.OAuth2ClientId)));
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(ConnectionAuthFieldsViewModel.OAuth2TokenEndpoint)));
+    }
+
+    /// <summary>
+    /// Verifies that a stored secret, which the editor never shows, is not sent to another server: the person who moves
+    /// the connection, or its token endpoint, has to enter it again.
+    /// </summary>
+    [Theory]
+    [InlineData("https://mcp.example.com/v2", "https://login.example.com/token2", true)]
+    [InlineData("https://evil.example.net/", "https://login.example.com/token", false)]
+    [InlineData("http://mcp.example.com/", "https://login.example.com/token", false)]
+    [InlineData("https://mcp.example.com/", "https://evil.example.net/token", false)]
+    public async Task ApplyAuthFields_WhenTheServerChanges_ShouldAskForTheSecretAgain(string address, string tokenEndpoint, bool keeps)
+    {
+        // Arrange
+        var stored = _dataProtectionProvider.CreateProtector(Purpose).Protect("secret");
+        var metadata = new SseMcpConnectionMetadata
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = "https://login.example.com/token",
+            OAuth2ClientId = "client",
+            OAuth2ClientSecret = stored,
+        };
+        var model = new ConnectionAuthFieldsViewModel
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = tokenEndpoint,
+            OAuth2ClientId = "client",
+        };
+        var context = CreateContext();
+
+        // Act
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider)).ApplyAsync(context, model, new McpConnection(), metadata, address);
+
+        // Assert: a refused move changes nothing, so the secret stays with the server it was entered for.
+        Assert.Equal(keeps, context.Updater.ModelState.IsValid);
+        Assert.Equal(keeps, applied);
+        Assert.Equal(stored, metadata.OAuth2ClientSecret);
+        Assert.Equal(keeps ? tokenEndpoint : "https://login.example.com/token", metadata.OAuth2TokenEndpoint);
     }
 
     [Fact]
@@ -176,6 +215,71 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         Assert.False(connection.TryGet<SecretReferences>(out _));
     }
 
+    /// <summary>
+    /// Verifies that a secret the connection names, like a stored value, is not sent to another server unless a user who may
+    /// choose secrets saves the move: anyone else could read the secret on a server of their own.
+    /// </summary>
+    [Theory]
+    [InlineData(CurrentAddress, false, true)]
+    [InlineData("https://evil.example.net/", false, false)]
+    [InlineData("https://new.example.com/", true, true)]
+    public async Task ApplyAuthFields_WhenTheServerChanges_NeedsViewSecretsToKeepTheNamedSecret(string address, bool canViewSecrets, bool keeps)
+    {
+        // Arrange
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("Mcp.ApiKey", new TextSecret { Text = "from-secret" });
+        var connection = new McpConnection();
+        connection.SetSecretName(nameof(SseMcpConnectionMetadata.ApiKey), "Mcp.ApiKey");
+        var metadata = new SseMcpConnectionMetadata { AuthenticationType = ClientAuthenticationType.ApiKey };
+        var model = new ConnectionAuthFieldsViewModel
+        {
+            AuthenticationType = ClientAuthenticationType.ApiKey,
+            ApiKey = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Mcp.ApiKey" },
+        };
+        var context = CreateContext();
+
+        // Act
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata, address);
+
+        // Assert
+        Assert.Equal(keeps, context.Updater.ModelState.IsValid);
+        Assert.Equal(keeps, applied);
+        Assert.Equal("Mcp.ApiKey", connection.GetStoredSecret(nameof(metadata.ApiKey), null).SecretName);
+    }
+
+    // An earlier recipe may have left the name beside another way to sign in; nobody knows any more which token endpoint
+    // it was chosen for, also when one is still stored.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("https://elsewhere.example.net/token", false)]
+    [InlineData("https://elsewhere.example.net/token", true)]
+    public async Task ApplyAuthFields_WhenOAuthIsChosenAgain_NeedsViewSecretsForALeftoverSecret(string storedTokenEndpoint, bool canViewSecrets)
+    {
+        // Arrange
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("Mcp.Secret", new TextSecret { Text = "from-secret" });
+        var connection = new McpConnection();
+        connection.SetSecretName(nameof(SseMcpConnectionMetadata.OAuth2ClientSecret), "Mcp.Secret");
+        var metadata = new SseMcpConnectionMetadata { AuthenticationType = ClientAuthenticationType.Anonymous, OAuth2TokenEndpoint = storedTokenEndpoint };
+        var model = new ConnectionAuthFieldsViewModel
+        {
+            AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
+            OAuth2TokenEndpoint = "https://elsewhere.example.net/token",
+            OAuth2ClientId = "client",
+            OAuth2ClientSecret = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Mcp.Secret" },
+        };
+        var context = CreateContext();
+
+        // Act
+        var applied = await new TestDriver<McpConnection>(SecretServices.Create(_dataProtectionProvider, secrets, canViewSecrets)).ApplyAsync(context, model, connection, metadata);
+
+        // Assert
+        Assert.Equal(canViewSecrets, context.Updater.ModelState.IsValid);
+        Assert.Equal(canViewSecrets, applied);
+        Assert.Equal(canViewSecrets ? ClientAuthenticationType.OAuth2ClientCredentials : ClientAuthenticationType.Anonymous, metadata.AuthenticationType);
+    }
+
     private static UpdateEditorContext CreateContext()
         => new(null, string.Empty, false, string.Empty, null, null, new FakeUpdateModel(null));
 
@@ -187,8 +291,8 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         {
         }
 
-        public Task<bool> ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata)
-            => ApplyAuthFieldsAsync(context, model, connection, metadata, "https://remote.example.com/", "https://remote.example.com/");
+        public Task<bool> ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata, string newAddress = CurrentAddress)
+            => ApplyAuthFieldsAsync(context, model, connection, metadata, CurrentAddress, newAddress);
 
         public static ConnectionAuthFieldsViewModel Populate(TModel connection, IConnectionAuthMetadata metadata)
         {

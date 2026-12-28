@@ -5,16 +5,14 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
-using Fluid;
-using Fluid.Values;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Automation;
@@ -34,7 +32,7 @@ public sealed class AutomatedConversationProcessor : IOmnichannelProcessor
     private readonly ICatalog<OmnichannelCampaign> _campaignCatalog;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IContentManager _contentManager;
     private readonly IContactOptOutResolver _optOutResolver;
     private readonly IClock _clock;
@@ -51,7 +49,7 @@ public sealed class AutomatedConversationProcessor : IOmnichannelProcessor
     /// <param name="campaignCatalog">The campaign catalog.</param>
     /// <param name="subjectFlowSettingsService">The subject flow settings service.</param>
     /// <param name="endpointManager">The manager of the business's addresses.</param>
-    /// <param name="liquidTemplateManager">The Liquid template manager the opening message is rendered with.</param>
+    /// <param name="textRenderer">Renders the opening message the profile's author wrote.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="optOutResolver">The resolver of a contact's opt-outs.</param>
     /// <param name="clock">The clock.</param>
@@ -65,7 +63,7 @@ public sealed class AutomatedConversationProcessor : IOmnichannelProcessor
         ICatalog<OmnichannelCampaign> campaignCatalog,
         ISubjectFlowSettingsService subjectFlowSettingsService,
         IOmnichannelChannelEndpointManager endpointManager,
-        ILiquidTemplateManager liquidTemplateManager,
+        IAIProfileTextRenderer textRenderer,
         IContentManager contentManager,
         IContactOptOutResolver optOutResolver,
         IClock clock,
@@ -79,7 +77,7 @@ public sealed class AutomatedConversationProcessor : IOmnichannelProcessor
         _campaignCatalog = campaignCatalog;
         _subjectFlowSettingsService = subjectFlowSettingsService;
         _endpointManager = endpointManager;
-        _liquidTemplateManager = liquidTemplateManager;
+        _textRenderer = textRenderer;
         _contentManager = contentManager;
         _optOutResolver = optOutResolver;
         _clock = clock;
@@ -253,22 +251,22 @@ public sealed class AutomatedConversationProcessor : IOmnichannelProcessor
         AIChatSession chatSession,
         CancellationToken cancellationToken)
     {
-        var templateContext = new Dictionary<string, FluidValue>
+        var templateContext = new Dictionary<string, object>
         {
-            ["Activity"] = ObjectValue.Create(activity),
-            ["Contact"] = ObjectValue.Create(contact),
-            ["FlowSettings"] = ObjectValue.Create(flowSettings),
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(chatSession),
+            ["Activity"] = activity,
+            ["Contact"] = contact,
+            ["FlowSettings"] = flowSettings,
+            ["Profile"] = profile,
+            ["Session"] = chatSession,
         };
 
         if (!string.IsNullOrWhiteSpace(activity.CampaignId) &&
             await _campaignCatalog.FindByIdAsync(activity.CampaignId, cancellationToken) is { } campaign)
         {
-            templateContext["Campaign"] = ObjectValue.Create(campaign);
+            templateContext["Campaign"] = campaign;
         }
 
-        var rendered = await _liquidTemplateManager.RenderStringAsync(pattern, NullEncoder.Default, templateContext);
+        var rendered = await _textRenderer.RenderAsync(pattern, templateContext);
 
         return rendered?.Trim();
     }

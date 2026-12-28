@@ -103,6 +103,86 @@ public sealed class PsaPortalTests
         Assert.False(PsaPortalAccess.IsWaitingFor(Waiting("acme", "u-ben"), member));
     }
 
+    [Fact]
+    public async Task Approvals_FindTheOldestRequestWaitingForTheViewer_BehindHundredsOfNewerOnes()
+    {
+        // Arrange: 250 requests, newest first. The newest, one in the middle and the oldest wait for Ana, the others for
+        // somebody else.
+        var requests = Enumerable.Range(0, 250)
+            .Select(index => Waiting("acme", index is 0 or 125 or 249 ? "u-ana" : "u-someone", $"t-{index}"))
+            .ToList();
+        var (access, queries) = AccessOver(requests);
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ana", "ana", "acme", "Acme", IsAdministrator: true), TestContext.Current.CancellationToken);
+
+        // Assert: every page is read, each of the viewer's account and of the desks that serve customers only.
+        Assert.Equal(["t-0", "t-125", "t-249"], waiting.Select(ticket => ticket.ContentItemId));
+        Assert.All(queries, query => Assert.Equal("acme", query.AccountId));
+        Assert.All(queries, query => Assert.Equal(["customers"], query.DeskIds));
+    }
+
+    [Fact]
+    public async Task Approvals_ListARequestOnce_WhenANewOneMovesItToTheNextPage()
+    {
+        // Arrange: a request is made after the first page is read, so its last request is on the second page as well.
+        var requests = Enumerable.Range(0, 150).Select(index => Waiting("acme", "u-ana", $"t-{index}")).ToList();
+        var (access, _) = AccessOver(requests, afterFirstPage: () => requests.Insert(0, Waiting("acme", "u-ana", "t-new")));
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ana", "ana", "acme", "Acme", IsAdministrator: true), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(Enumerable.Range(0, 150).Select(index => $"t-{index}"), waiting.Select(ticket => ticket.ContentItemId));
+    }
+
+    [Fact]
+    public async Task Approvals_ReadNoRequest_ForAMemberWhoDoesNotAdministerTheAccount()
+    {
+        // Arrange
+        var (access, queries) = AccessOver([Waiting("acme", "u-ben", "t-1")]);
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ben", "ben", "acme", "Acme", IsAdministrator: false), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(waiting);
+        Assert.Empty(queries);
+    }
+
+    [Theory]
+    [InlineData("new")]
+    [InlineData("open")]
+    [InlineData("pending")]
+    public async Task Approvals_ListARequest_InWhicheverStatusItWaits(string statusId)
+    {
+        // Arrange: a ticket type may name any status that isn't solved or closed as the one its requests wait in.
+        await using var kit = await CreateAsync(shares: false);
+        var ticketId = await CreateTicketAsync(kit, "u-ben", "acme");
+        var started = await kit.RunAsync(services => services.GetRequiredService<ITicketService>().StartApprovalAsync(
+            ticketId,
+            [new TicketApprovalStep { Name = "Customer", ApproverIds = ["u-ana"] }],
+            statusId,
+            cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(started.Succeeded, string.Join(" ", started.Errors));
+        Assert.Equal(statusId, started.Ticket.GetOrCreate<TicketPart>().StatusId);
+
+        // Act
+        var waiting = await kit.ReadAsync(async services =>
+        {
+            var access = new PsaPortalAccess(
+                services.GetServices<IAccountMemberService>(),
+                services.GetRequiredService<ITicketService>(),
+                services.GetRequiredService<CrestApps.Core.Services.ICatalog<TicketDesk>>());
+            var ana = await access.GetViewerAsync(CalendarTestHarness.User("u-ana"), TestContext.Current.CancellationToken);
+
+            return (await access.ListApprovalsAsync(ana, TestContext.Current.CancellationToken)).Select(ticket => ticket.ContentItemId).ToList();
+        });
+
+        // Assert
+        Assert.Equal([ticketId], waiting);
+    }
+
     [Theory]
     [InlineData("u-ana", true)]
     [InlineData("u-ben", false)]
@@ -215,9 +295,39 @@ public sealed class PsaPortalTests
             RecipeRoundTrip.Localizer<PsaPortalAccountMenu>());
     }
 
-    private static ContentItem Waiting(string accountId, string approverId)
+    // The portal's access over an account's requests, newest first, read a page at a time as the ticket service reads them.
+    private static (PsaPortalAccess Access, List<(string AccountId, IReadOnlyList<string> DeskIds)> Queries) AccessOver(List<ContentItem> requests, Action afterFirstPage = null)
     {
-        var ticket = new ContentItem { ContentItemId = "t-" + accountId, ContentType = TicketsConstants.DefaultContentType };
+        var queries = new List<(string AccountId, IReadOnlyList<string> DeskIds)>();
+        var tickets = new Mock<ITicketService>();
+        tickets.Setup(service => service.ListAsync(It.IsAny<TicketScopedQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TicketScopedQuery scoped, CancellationToken _) =>
+            {
+                queries.Add((scoped.Query.AccountId, scoped.AllDeskIds));
+                var page = requests.Skip(scoped.Query.Skip).Take(scoped.Query.Take).ToList();
+                var total = requests.Count;
+
+                if (queries.Count == 1)
+                {
+                    afterFirstPage?.Invoke();
+                }
+
+                return (page, total);
+            });
+
+        var desks = new Mock<CrestApps.Core.Services.ICatalog<TicketDesk>>();
+        desks.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new TicketDesk { ItemId = "customers", Audience = TicketDeskAudience.Customers },
+            new TicketDesk { ItemId = "internal", Audience = TicketDeskAudience.Internal },
+        ]);
+
+        return (new PsaPortalAccess([], tickets.Object, desks.Object), queries);
+    }
+
+    private static ContentItem Waiting(string accountId, string approverId, string id = null)
+    {
+        var ticket = new ContentItem { ContentItemId = id ?? "t-" + accountId, ContentType = TicketsConstants.DefaultContentType };
         ticket.Apply(new TicketPart
         {
             AccountId = accountId,

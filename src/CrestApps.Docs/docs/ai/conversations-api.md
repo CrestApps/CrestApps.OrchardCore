@@ -37,8 +37,8 @@ This video makes a server key and a browser key and manages them. The User Manua
 
 Under **Artificial intelligence** → **API keys**, an admin with **Manage AI API keys** makes two kinds of key:
 
-- A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It is shown once, when it is made; the list shows only its start and when it was last used.
-- A **browser key** (`cpk_...`) is public, for a web page. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
+- A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It gets exactly those roles' permissions and what visitors may do, never the **Authenticated** role's. A role a service may not act as (the **Administrator** role, or a role with a security-critical permission or one that runs the site) is ignored and logged, and a key with no usable role acts as a visitor. It is shown once, when it is made; the list shows only its start and when it was last used. Someone who may not choose one of the key's roles can still disable or shorten the key, but can't add an area, enable it again or make it last longer.
+- A **browser key** (`cpk_...`) is public, for a web page, and acts as a visitor. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
 
 Send a key in the `X-Api-Key` header, or as `Authorization: Bearer cak_...`:
 
@@ -61,6 +61,12 @@ X-Api-Key: cak_1a2b3c4d_...
 | `ai.contacts` | `contacts/{id}/memory` | **Manage AI profiles** |
 | `ai.chat` | `api/ai/completion/chat`, `api/ai/completion/utility`, `api/ai/chat/session` | **Query any AI profile** |
 | `ai.recordings` | `recordings` | **Listen to anyone's call recordings** |
+
+A template prompt profile sent to `api/ai/completion/chat` runs in the chat of the profile named by `sessionProfileId`, so the caller needs **Query any AI profile** for both profiles; with a browser key, both must be among the key's profiles. The chat hub applies the same rule.
+
+### Rate limit
+
+With Orchard Core's **Rate Limits** feature on, each caller may make 600 calls a minute to `api/ai/completion/chat` and `api/ai/v1/agui` together; more get `429 Too Many Requests`. The endpoint belongs to the `ai-chat-api` rate-limit group, so a **Group** policy under **Tools** → **Rate Limits** can set a stricter limit for it. The limiter runs before the endpoint checks the caller's credentials, so a client that sends an API key or an access token is counted by its IP address, and clients behind one address share the limit; a signed-in browser user is counted by user.
 
 ## Profiles
 
@@ -154,6 +160,8 @@ A conversation as listed:
 | `DELETE profiles/{profileId}/documents/{documentId}` | Removes a document and its chunks from the index. |
 | `GET`, `POST data-sources`; `GET`, `PUT`, `DELETE data-sources/{id}` | Data sources, in the shape their recipe step takes. Creating one needs its `Source`. `GET` takes `source` to list one kind. |
 | The same on `file-sources` and `web-crawlers` | File sources and web crawlers. |
+
+A password, key or other secret of these records is never returned, not even in its protected form. A `PUT` changes only the settings it sends, so one that leaves a secret out keeps the stored one; send `null` to remove a setting or a secret. A `PUT` that moves a record to another server (another host, port, URL or proxy) and leaves its credential out answers `400` with the name of each credential, such as `Properties.SftpConnectionMetadata.Password`: send it again, or `null` to remove it. The stored one is never sent to a new server. Send an FTP or SFTP credential in clear text; it is protected when it is stored.
 
 ## Phone numbers
 

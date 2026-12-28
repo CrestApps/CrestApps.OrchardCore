@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TimeTracker.Approvals.Models;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -25,11 +26,13 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// (<see cref="IBillableCoverage"/>), such as time that waits for a renewal. Other time draws nothing, so it is billed.</item>
 /// <item>A Money entitlement (a retainer) covers what its remaining amount buys at each entry's rate: an entry posted
 /// before is covered as the balance counted it (<see cref="TimeAgreementUsageProvider"/> reports posted time as money);
-/// an entry posted now draws what its period has left, in start order.</item>
+/// an entry posted now draws what its period has left, in start order, or, once that closed, the period open now, which
+/// is the one that counts it.</item>
 /// <item>A per-incident agreement (an Incidents entitlement and nothing for time) covers all its time: the incident is
 /// what is counted.</item>
 /// <item>Otherwise (time and materials) none is covered.</item>
 /// </list>
+/// An entry posted before its period closed keeps the cover it was posted with.
 /// </summary>
 internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvider
 {
@@ -77,6 +80,12 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
             balances.AddRange(await _balances.GetEntitlementBalancesAsync(agreement, day, cancellationToken));
         }
 
+        // What is logged for a period after it closed draws the one open now.
+        if (balances.Exists(balance => balance.Periods.Any(period => period.ClosedPeriodId is not null)))
+        {
+            balances.AddRange(await _balances.GetEntitlementBalancesAsync(agreement, cancellationToken: cancellationToken));
+        }
+
         if (balances.Any(balance => balance.Entitlement.Kind == EntitlementKind.Unlimited))
         {
             coverage.Kind = TimeCoverageKind.Unlimited;
@@ -116,11 +125,7 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
     // An entry that counts in the hours is the agreement's, overage included: Agreement Billing bills that.
     private async Task<Dictionary<string, int>> CoverHoursAsync(Agreement agreement, List<EntitlementBalance> hours, IReadOnlyList<TimeEntry> entries, int rounding, CancellationToken cancellationToken)
     {
-        var usage = hours
-            .SelectMany(balance => balance.Periods)
-            .SelectMany(period => period.Entries)
-            .Where(counted => counted.Usage is not null && counted.Usage.Unit == AgreementUsageUnit.Minutes)
-            .ToList();
+        var usage = CoverOf(agreement, hours).Where(counted => counted.Usage?.Unit == AgreementUsageUnit.Minutes).ToList();
         var covered = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var entry in entries)
@@ -163,7 +168,8 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
     }
 
     // An entry the balance counts already (posted before) is covered for what it drew; the others draw what their period
-    // has left, in start order, at their rate. Covered minutes are whole: what the amount buys, rounded down.
+    // has left, or the one open now when theirs closed, in start order, at their rate. Covered minutes are whole: what the
+    // amount buys, rounded down.
     private static Dictionary<string, int> CoverMoney(List<EntitlementBalance> money, IReadOnlyList<TimeEntry> entries, int rounding, string timeZoneId)
     {
         var periods = money
@@ -175,6 +181,7 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
             .SelectMany(balance => balance.Current.Entries)
             .Where(entry => entry.Usage is not null && entry.Usage.Unit == AgreementUsageUnit.Money)
             .ToList();
+        var closed = periods.Where(balance => balance.Current.ClosedPeriodId is not null).Select(balance => balance.Current).ToList();
         var left = periods.ToDictionary(balance => (balance.Entitlement.Id, balance.Current.Start), balance => Math.Max(0m, balance.Current.Left));
         var covered = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -192,6 +199,16 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
 
             var sourceRef = TimeAgreementUsageProvider.SourceRefOf(entry);
 
+            var day = TimeApprovalDays.DayOf(entry.StartUtc, timeZoneId);
+            var isClosed = closed.Exists(period => period.Start <= day && day <= period.End);
+
+            if (isClosed && PostedCover(entry, rounding) is { } kept)
+            {
+                covered[entry.ItemId] = kept;
+
+                continue;
+            }
+
             if (counted.FirstOrDefault(candidate => string.Equals(candidate.Usage.SourceRef, sourceRef, StringComparison.Ordinal)) is { } posted)
             {
                 covered[entry.ItemId] = Math.Min(minutes, (int)Math.Floor(Math.Max(0m, posted.Counted - posted.Overage) * 60m / rate));
@@ -199,8 +216,7 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
                 continue;
             }
 
-            var day = TimeApprovalDays.DayOf(entry.StartUtc, timeZoneId);
-            var period = periods.FirstOrDefault(balance => balance.Current.Start <= day && (balance.Current.End is null || day <= balance.Current.End));
+            var period = periods.FirstOrDefault(balance => balance.Current.ClosedPeriodId is null && (isClosed || balance.Current.Start <= day && (balance.Current.End is null || day <= balance.Current.End)));
 
             if (period is null)
             {

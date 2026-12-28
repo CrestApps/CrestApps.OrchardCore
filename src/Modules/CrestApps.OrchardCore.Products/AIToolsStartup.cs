@@ -77,6 +77,7 @@ public sealed class AIToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<EditProductPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveProductVariantsTool.TheName));
 
         services.AddCoreAITool<UpdateProductPricingTool>(UpdateProductPricingTool.TheName)
             .WithTitle(S["Update product pricing"])
@@ -85,6 +86,7 @@ public sealed class AIToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<EditProductPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(UpdateProductPricingTool.TheName));
     }
 
     // The handler's rules (a three-letter ISO 4217 code and a display name), then the check the Currencies page makes

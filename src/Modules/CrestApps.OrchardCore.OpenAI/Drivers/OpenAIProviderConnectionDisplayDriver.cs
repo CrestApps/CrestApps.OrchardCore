@@ -65,6 +65,7 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (string.IsNullOrEmpty(model.Endpoint))
         {
@@ -79,12 +80,22 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             metadata.Endpoint = endpoint;
         }
 
-        var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server.
+        var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        if (!apiKey.IsSet)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
-        }
+        apiKey = await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            AIConstants.ConnectionProtectorName,
+            apiKey,
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["API key is required field."]);
 
         metadata.ApiKey = apiKey.ProtectedValue;
         connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);

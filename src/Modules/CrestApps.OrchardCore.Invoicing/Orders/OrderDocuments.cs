@@ -543,6 +543,14 @@ public sealed class OrderDocumentBridge
             return false;
         }
 
+        // Someone's draft whose refund stopped part way: writing over it would lose what it was refunding.
+        if (creditNote.AmountRefunded > 0m)
+        {
+            _logger.LogWarning("No credit note was issued for order '{OrderNumber}' on {Number}: the refund of its draft credit note '{CreditNoteId}' stopped part way. Finish that one first.", order.OrderNumber, document.Number, creditNote.ItemId);
+
+            return false;
+        }
+
         creditNote.Disposition = disposition;
         creditNote.Reason = reason;
 
@@ -647,7 +655,7 @@ public sealed class OrderDocumentBridge
             }
         }
 
-        if (EstimatesEnabled && await FindEstimateAsync(order, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.Sent } estimate)
+        if (EstimatesEnabled && await FindEstimateAsync(order, cancellationToken) is { Status: EstimateStatus.Draft or EstimateStatus.PendingApproval or EstimateStatus.Sent } estimate)
         {
             await using var scope = _serviceProvider.CreateAsyncScope();
 

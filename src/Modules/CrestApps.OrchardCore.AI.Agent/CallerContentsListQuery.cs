@@ -1,0 +1,139 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Access;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Contents.Services;
+
+namespace CrestApps.OrchardCore.AI.Agent;
+
+/// <summary>
+/// Gives the tools the query service of the admin Content Items page for the caller of the tool. That page is always for
+/// the user of the request, and its filters read them from the request: which content types they may view, and whose items
+/// are "owned by me". A tool can run for someone else, such as a visitor on the phone while a staff member's request
+/// starts the turn, or a service identity after a chat, and it lists only what that caller may see.
+/// </summary>
+/// <remarks>
+/// The user of the request is not replaced, because other work of the request runs at the same time. Instead the query
+/// service is built again, from its own registration, with a service provider that has the caller as the request's user.
+/// </remarks>
+internal sealed class CallerContentsListQuery
+{
+    // An ID no user has. A caller without one would otherwise own every content item that has no owner.
+    private const string NobodyId = "nobody-is-signed-in";
+
+    private readonly IServiceCollection _registrations;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CallerContentsListQuery"/> class.
+    /// </summary>
+    /// <param name="registrations">The registrations of the tenant, which are read when a tool lists content items.</param>
+    public CallerContentsListQuery(IServiceCollection registrations)
+    {
+        ArgumentNullException.ThrowIfNull(registrations);
+
+        _registrations = registrations;
+    }
+
+    /// <summary>
+    /// Gets the query service of the admin Content Items page, for the caller of the tool.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <returns>The query service.</returns>
+    public static IContentsAdminListQueryService GetQueryService(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var requestContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+        var caller = AIToolCallerPrincipal.Get(services);
+
+        if (caller is not null && ReferenceEquals(caller, requestContext?.User) && HasId(caller))
+        {
+            return services.GetRequiredService<IContentsAdminListQueryService>();
+        }
+
+        return services.GetRequiredService<CallerContentsListQuery>().Create(services, caller);
+    }
+
+    private IContentsAdminListQueryService Create(IServiceProvider services, ClaimsPrincipal caller)
+    {
+        caller ??= new ClaimsPrincipal(new ClaimsIdentity());
+
+        if (!HasId(caller))
+        {
+            caller = new ClaimsPrincipal(caller.Identities.Append(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, NobodyId)])));
+        }
+
+        var registration = Find(typeof(IContentsAdminListQueryService))
+            ?? throw new InvalidOperationException($"No '{nameof(IContentsAdminListQueryService)}' is registered.");
+
+        return (IContentsAdminListQueryService)new CallerServiceProvider(this, services, caller).Create(registration);
+    }
+
+    private ServiceDescriptor Find(Type serviceType)
+        => _registrations.LastOrDefault(registration => !registration.IsKeyedService && registration.ServiceType == serviceType);
+
+    private static bool HasId(ClaimsPrincipal caller)
+        => !string.IsNullOrEmpty(caller.FindFirstValue(ClaimTypes.NameIdentifier));
+
+    /// <summary>
+    /// The services of the request, except that the user of the request is the caller of the tool. A service that reads the
+    /// request itself is built again, so it reads the caller too.
+    /// </summary>
+    private sealed class CallerServiceProvider : IServiceProvider
+    {
+        private readonly CallerContentsListQuery _owner;
+        private readonly IServiceProvider _services;
+        private readonly CallerHttpContextAccessor _httpContextAccessor;
+
+        public CallerServiceProvider(CallerContentsListQuery owner, IServiceProvider services, ClaimsPrincipal caller)
+        {
+            _owner = owner;
+            _services = services;
+            _httpContextAccessor = new CallerHttpContextAccessor
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = caller,
+                    RequestServices = this,
+                },
+            };
+        }
+
+        public object GetService(Type serviceType)
+        {
+            if (serviceType == typeof(IServiceProvider))
+            {
+                return this;
+            }
+
+            if (serviceType == typeof(IHttpContextAccessor))
+            {
+                return _httpContextAccessor;
+            }
+
+            return _owner.Find(serviceType) is { Lifetime: not ServiceLifetime.Singleton, ImplementationType: { IsGenericTypeDefinition: false } implementationType } registration && ReadsTheRequest(implementationType)
+                ? Create(registration)
+                : _services.GetService(serviceType);
+        }
+
+        public object Create(ServiceDescriptor registration)
+        {
+            return registration switch
+            {
+                { ImplementationInstance: { } instance } => instance,
+                { ImplementationFactory: { } factory } => factory(this),
+                _ => ActivatorUtilities.CreateInstance(this, registration.ImplementationType),
+            };
+        }
+
+        private static bool ReadsTheRequest(Type implementationType)
+            => implementationType.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(IHttpContextAccessor)));
+    }
+
+    // Not the accessor of ASP.NET Core: that one keeps its context for the whole request, so setting it would change the
+    // request itself.
+    private sealed class CallerHttpContextAccessor : IHttpContextAccessor
+    {
+        public HttpContext HttpContext { get; set; }
+    }
+}

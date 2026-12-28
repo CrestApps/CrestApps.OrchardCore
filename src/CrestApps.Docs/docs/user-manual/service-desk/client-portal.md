@@ -26,7 +26,7 @@ The client portal is one page, `/portal`, where your customers find everything: 
 
 A portal administrator also sees:
 
-- **Approvals**: the account's requests waiting for their approval, to approve or refuse with a comment.
+- **Approvals**: every request of the account waiting for their approval, newest first, to approve or refuse with a comment. The portal page says how many there are.
 - **Account members**: the account's portal users, to invite, make an admin or a member, or remove. The account always keeps one admin: make someone else an admin before the last one steps down or leaves.
 - **Invoices**: the account's invoices, to read, download and pay.
 - **Estimates**: the estimates (quotes) sent to the account, each opening on its page to accept or decline, with Estimates on.

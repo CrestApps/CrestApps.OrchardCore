@@ -37,6 +37,41 @@ public sealed class ProtectedSettingExtensionsTests
     }
 
     [Fact]
+    public void OnlyASecretOfThisTenant_AndPurpose_CanBeUnprotected()
+    {
+        // Arrange
+        var provider = new EphemeralDataProtectionProvider();
+
+        // Act & Assert
+        Assert.True(provider.CanUnprotectSetting(Purpose, provider.ProtectSetting(Purpose, "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, provider.ProtectSetting("Tests.Other", "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, new EphemeralDataProtectionProvider().ProtectSetting(Purpose, "sk_test_123")));
+        Assert.False(provider.CanUnprotectSetting(Purpose, "sk_test_123"));
+        Assert.False(provider.CanUnprotectSetting(Purpose, null));
+    }
+
+    /// <summary>
+    /// Verifies that protected text is recognized however it is written, so nobody can pass it off as clear text.
+    /// </summary>
+    [Fact]
+    public void ProtectedText_IsRecognized_HoweverItIsWritten()
+    {
+        // Arrange
+        var stored = new EphemeralDataProtectionProvider().ProtectSetting(Purpose, "sk_test_123");
+
+        // Act & Assert
+        Assert.True(ProtectedSettingExtensions.IsProtectedSetting(stored));
+        Assert.True(ProtectedSettingExtensions.IsProtectedSetting("    " + stored));
+        Assert.True(ProtectedSettingExtensions.IsProtectedSetting(stored + "\r\n"));
+        Assert.True(ProtectedSettingExtensions.IsProtectedSetting(stored.Insert(2, " \t").Insert(40, "\n")));
+        Assert.True(ProtectedSettingExtensions.IsProtectedSetting(stored.Replace('-', '+').Replace('_', '/') + "=="));
+        Assert.False(ProtectedSettingExtensions.IsProtectedSetting("CfDJ8"));
+        Assert.False(ProtectedSettingExtensions.IsProtectedSetting(new string(' ', 100) + "CfDJ8"));
+        Assert.False(ProtectedSettingExtensions.IsProtectedSetting("sk_test_" + new string('a', 100)));
+        Assert.False(ProtectedSettingExtensions.IsProtectedSetting(null));
+    }
+
+    [Fact]
     public void ASettingProtectedWithOtherKeys_ThrowsOrIsTreatedAsNotEntered()
     {
         // Arrange

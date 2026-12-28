@@ -19,8 +19,8 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 /// { "name": "WebCrawlers", "Crawlers": [ { "ItemId": "...", "Source": "Sitemap", "DisplayText": "Help center", "AIDataSourceId": "...",
 ///   "Enabled": true, "ReindexIntervalMinutes": 1440, "Properties": { ... } } ] }
 /// </code>
-/// Secrets in a crawler's settings are never exported; a recipe that leaves them out and
-/// changes no other setting next to them keeps the stored ones.
+/// Secrets in a crawler's settings are never exported; a recipe that leaves them out keeps the stored ones, unless
+/// it moves the crawler to another server.
 /// </remarks>
 internal sealed class WebCrawlersStep : IngestionSourceRecipeStep<WebCrawler>
 {
@@ -35,10 +35,9 @@ internal sealed class WebCrawlersStep : IngestionSourceRecipeStep<WebCrawler>
     public WebCrawlersStep(
         ISourceCatalogManager<WebCrawler> manager,
         IOptions<WebCrawlerStrategyOptions> strategyOptions,
-        IOptions<IngestionSourceSecretOptions> secretOptions,
         ILogger<WebCrawlersStep> logger,
         IStringLocalizer<WebCrawlersStep> stringLocalizer)
-        : base(StepKey, EntriesName, manager, secretOptions, logger)
+        : base(StepKey, EntriesName, manager, logger)
     {
         _strategyOptions = strategyOptions.Value;
         S = stringLocalizer;

@@ -69,8 +69,20 @@ public sealed class SendSmsTool : AIFunction
         var smsService = arguments.Services.GetRequiredService<ISmsService>();
         var phoneFormatValidator = arguments.Services.GetRequiredService<IPhoneFormatValidator>();
 
+        // A caller without the permission, a visitor on a phone call or a text conversation included, texts only the
+        // customer of this conversation, at the number the conversation has, whatever the call names.
+        var recipients = await SendSmsRecipientRule.Instance.DecideAsync(arguments.Services, arguments);
+
+        if (!recipients.IsAllowed)
+        {
+            return ConversationRecipientRule.Refusal;
+        }
+
+        var phone = recipients.OnlyTo;
+
         // On a phone call or a text thread the customer's own number is the one to text when the model names none.
-        if (!arguments.TryGetFirstString("phone", out var phone) &&
+        if (phone is null &&
+            !arguments.TryGetFirstString("phone", out phone) &&
             AIConversationScope.Current is { Channel: AIConversationChannels.Phone or AIConversationChannels.Sms } conversation &&
             !string.IsNullOrWhiteSpace(conversation.CustomerAddress))
         {

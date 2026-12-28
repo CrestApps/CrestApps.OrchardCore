@@ -1,7 +1,13 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -9,8 +15,10 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Contents;
 using Usr = OrchardCore.Users;
 using YSession = YesSql.ISession;
 
@@ -141,7 +149,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        // An existing item is looked up on its latest version. Its draft is asked for after every check, because asking for a
+        // An existing item is looked up on its latest version. Its draft is asked for only after every check: asking for a
         // required draft already queues a new version to be saved.
         var existing = string.IsNullOrWhiteSpace(contentItemId)
             ? null
@@ -167,6 +175,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}': Invalid content type '{ContentType}'.", TheName, contentType);
 
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
+        }
+
+        if (await ContentItemPayloadRules.GetErrorAsync(contentDefinitionManager, contentDefinition, inputNode) is { } payloadError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The content item JSON for '{ContentType}' was refused: {Reason}", TheName, contentDefinition.Name, payloadError.SanitizeLogValue());
+
+            return payloadError;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(
@@ -202,9 +217,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             return $"Nothing was saved: {nestedItemError}";
         }
 
-        // The tools of one chat turn share a session, so what this one saves can't be taken back without what the others saved,
-        // before and after it. The result is validated on a copy first.
+        // The change is made to a copy first, so a refusal leaves nothing behind: no draft and no change.
         var copy = await contentItemPreparationService.PrepareCopyAsync(contentDefinition, inputNode, existing, cancellationToken);
+
+        if (!await ContentItemEditAuthorization.MaySaveAsync(arguments.Services, copy, existing, isDraft))
+        {
+            return Refuse(logger, contentDefinition);
+        }
 
         if (existing is null)
         {
@@ -225,6 +244,10 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         if (existing is null)
         {
+            // The content items of their own that the payload names get their change in a draft, which has to be undone when the
+            // new item can't be saved after all.
+            await ContentItemChange.SaveEarlierWorkAsync(arguments.Services, cancellationToken);
+
             contentItem = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
                 inputNode,
@@ -239,6 +262,8 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
             if (error is not null)
             {
+                await ContentItemChange.UndoAsync(arguments.Services);
+
                 return error;
             }
 
@@ -247,26 +272,21 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            contentItem = await contentItemPreparationService.PrepareAsync(
-                contentDefinition,
-                inputNode,
-                await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired),
-                cancellationToken);
-
-            await contentManager.UpdateAsync(contentItem);
-
-            // The handlers of the update can still change the content item. Its draft is saved by now, so the message says so.
-            error = await GetValidationErrorAsync(
+            // The handlers of the update can still make the content item invalid. Nothing of the change is kept then.
+            (contentItem, var result) = await ContentItemChange.ApplyAsync(
                 arguments.Services,
-                contentDefinition,
-                contentItem,
-                "The changes were saved as a draft, but the content item can't be published,",
-                logger,
-                cancellationToken);
+                existing.ContentItemId,
+                draft => contentItemPreparationService.PrepareAsync(contentDefinition, inputNode, draft, cancellationToken),
+                cancellationToken: cancellationToken);
 
-            if (error is not null)
+            if (contentItem is null)
             {
-                return error;
+                return $"Nothing was saved: no content item with the ID '{contentItemId}' was found.";
+            }
+
+            if (!result.Succeeded)
+            {
+                return await CreateValidationErrorAsync(arguments.Services, contentDefinition, result, operation, logger, cancellationToken);
             }
         }
 
@@ -281,9 +301,9 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            await contentManager.PublishAsync(contentItem);
-
-            response = $"A content item with id '{contentItem.ContentItemId}' was successfully published.";
+            response = await contentManager.PublishAsync(contentItem)
+                ? $"A content item with id '{contentItem.ContentItemId}' was successfully published."
+                : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
         }
 
         // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
@@ -328,6 +348,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         return response;
     }
 
+    private static string Refuse(ILogger logger, ContentTypeDefinition contentDefinition)
+    {
+        logger.LogWarning("AI tool '{ToolName}': The caller may not save the '{ContentType}' content item with the given content.", TheName, contentDefinition.Name);
+
+        return ContentItemEditAuthorization.Refusal;
+    }
+
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)
     {
         ArgumentNullException.ThrowIfNull(jsonObject);
@@ -344,16 +371,34 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     }
 
     /// <summary>
-    /// Attempts to resolve a content owner from optional tool parameters when no user is authenticated.
-    /// This allows the AI model to specify who should own the content item when invoked from anonymous contexts.
+    /// Sets the owner of a new content item. When the tool's caller is the person of the request, Orchard Core's content
+    /// handlers make them the owner. Otherwise (a visitor, or work that runs as a service identity, such as a
+    /// post-session task a staff member's click started) the owner comes only from the optional tool parameters, and
+    /// never from the person of the request.
     /// </summary>
     private static async Task TrySetOwnerAsync(AIFunctionArguments arguments, ContentItem contentItem)
     {
         var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
         var principal = httpContextAccessor.HttpContext?.User;
+        var callerPrincipal = AIModuleTools.GetCaller(arguments.Services);
+        var callerIsTheRequestsPerson = IsTheRequestsPerson(AIToolCallerPrincipal.GetCaller(callerPrincipal), principal);
 
-        // If a user is already authenticated, the content handlers will set the owner automatically.
+        if (callerIsTheRequestsPerson)
+        {
+            return;
+        }
+
         if (principal?.Identity?.IsAuthenticated == true)
+        {
+            // Orchard Core made the person of the request the owner, and fills an empty owner with them on create: an
+            // empty value keeps them out.
+            contentItem.Owner = string.Empty;
+            contentItem.Author = string.Empty;
+        }
+
+        // The model may name an owner only for a caller who may change the owner of this item, as the owner editor of
+        // the edit page requires; otherwise a prompt could hand the item to anyone.
+        if (!await MayChangeOwnerAsync(arguments.Services, callerPrincipal, contentItem))
         {
             return;
         }
@@ -382,6 +427,46 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             contentItem.Owner = await userManager.GetUserIdAsync(user);
             contentItem.Author = user.UserName;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the caller of the tool may change the owner of a content item: it may edit the item and edit its
+    /// owner.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="caller">The caller of the tool.</param>
+    /// <param name="contentItem">The content item.</param>
+    /// <returns><see langword="true"/> when the caller may change the owner.</returns>
+    internal static async Task<bool> MayChangeOwnerAsync(IServiceProvider services, ClaimsPrincipal caller, ContentItem contentItem)
+    {
+        if (caller is null)
+        {
+            return false;
+        }
+
+        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+
+        return await authorizationService.AuthorizeAsync(caller, CommonPermissions.EditContentOwner, contentItem) &&
+            await authorizationService.AuthorizeAsync(caller, CommonPermissions.EditContent, contentItem);
+    }
+
+    /// <summary>
+    /// Determines whether the gated caller of the tool is the signed-in person of the request.
+    /// </summary>
+    /// <param name="caller">The caller of the tool.</param>
+    /// <param name="requestPrincipal">The principal of the request.</param>
+    /// <returns><see langword="true"/> when they are the same signed-in person.</returns>
+    internal static bool IsTheRequestsPerson(AIToolCaller caller, ClaimsPrincipal requestPrincipal)
+    {
+        if (caller?.Trust != AIToolCallerTrust.User || requestPrincipal?.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var callerId = caller.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return !string.IsNullOrEmpty(callerId) &&
+            string.Equals(callerId, requestPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value, StringComparison.Ordinal);
     }
 
     private static async Task<string> CreateIncorrectStructureResponseAsync(
@@ -424,11 +509,17 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     {
         var result = await services.GetRequiredService<IContentManager>().ValidateAsync(contentItem);
 
-        if (result.Succeeded)
-        {
-            return null;
-        }
+        return result.Succeeded ? null : await CreateValidationErrorAsync(services, contentDefinition, result, operation, logger, cancellationToken);
+    }
 
+    private static async Task<string> CreateValidationErrorAsync(
+        IServiceProvider services,
+        ContentTypeDefinition contentDefinition,
+        ContentValidateResult result,
+        string operation,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
         var errors = string.Join(", ", result.Errors.Select(error => error.ErrorMessage));
 
         logger.LogWarning("AI tool '{ToolName}': {Operation} due to validation errors: {Errors}.", TheName, operation, errors);

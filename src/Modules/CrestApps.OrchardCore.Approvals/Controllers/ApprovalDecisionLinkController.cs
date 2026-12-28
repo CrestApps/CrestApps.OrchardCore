@@ -14,8 +14,9 @@ namespace CrestApps.OrchardCore.Approvals.Controllers;
 
 /// <summary>
 /// The page an e-mailed Approve or Reject link opens. Opening it decides nothing (mail scanners open links); the
-/// approver confirms with a button, and the link is spent once it decided. The link works without signing in, as the
-/// approver it was sent to, unless the request's approval type requires a signed-in decision.
+/// approver confirms with a button, and the link is spent once it decided. The approver signs in first and comes back
+/// here; only an approval type registered to allow it is decided without signing in, as the approver the link was sent
+/// to. Nothing of the request shows to anyone else.
 /// </summary>
 [AllowAnonymous]
 public sealed class ApprovalDecisionLinkController : Controller
@@ -55,9 +56,9 @@ public sealed class ApprovalDecisionLinkController : Controller
     {
         var (link, request, error) = await _links.OpenAsync(token, HttpContext.RequestAborted);
 
-        if (error is null && _links.RequiresSignIn(request) && User.Identity?.IsAuthenticated != true)
+        if (Refuse(token, link, request) is { } refused)
         {
-            return Challenge();
+            return refused;
         }
 
         return View(new ApprovalDecisionLinkViewModel
@@ -76,6 +77,12 @@ public sealed class ApprovalDecisionLinkController : Controller
     public async Task<IActionResult> IndexPost(string token, ApprovalDecisionLinkViewModel model)
     {
         var (link, request, error) = await _links.OpenAsync(token, HttpContext.RequestAborted);
+
+        if (Refuse(token, link, request) is { } refused)
+        {
+            return refused;
+        }
+
         var viewModel = new ApprovalDecisionLinkViewModel
         {
             Token = token,
@@ -95,12 +102,7 @@ public sealed class ApprovalDecisionLinkController : Controller
 
         if (approver is null)
         {
-            if (_links.RequiresSignIn(request) && User.Identity?.IsAuthenticated != true)
-            {
-                return Challenge();
-            }
-
-            viewModel.Message = S["The link was sent to someone else. Sign in as yourself and open the request."];
+            viewModel.Message = S["The person the link was sent to can't decide the request any more."];
 
             return View(nameof(Index), viewModel);
         }
@@ -122,13 +124,35 @@ public sealed class ApprovalDecisionLinkController : Controller
         return View(nameof(Index), viewModel);
     }
 
-    // The approver the link was sent to: the signed-in person when it is them, or the link's approver loaded for this
-    // decision when nobody is signed in and the type allows it. A different signed-in person gets nobody.
+    // Who may not see what the link decides: a visitor who must sign in first, who comes back to the link once they did,
+    // and a signed-in person the link was not sent to. Null lets the page go on.
+    private IActionResult Refuse(string token, ApprovalDecisionLink link, ApprovalRequest request)
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return _links.RequiresSignIn(request) ? Challenge() : null;
+        }
+
+        if (link is null || string.Equals(User.FindFirstValue(ClaimTypes.NameIdentifier), link.UserId, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return View(nameof(Index), new ApprovalDecisionLinkViewModel
+        {
+            Token = token,
+            Kind = link.Kind,
+            Message = S["The link was sent to someone else. Only they can decide with it, signed in as themselves."],
+        });
+    }
+
+    // The approver the link was sent to: the signed-in person, whom the page already checked, or the link's approver
+    // loaded for this decision when nobody is signed in and the type allows it.
     private async Task<ClaimsPrincipal> ApproverAsync(ApprovalDecisionLink link, ApprovalRequest request)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return string.Equals(User.FindFirstValue(ClaimTypes.NameIdentifier), link.UserId, StringComparison.Ordinal) ? User : null;
+            return User;
         }
 
         // A disabled or locked-out account decides nothing, even with a link sent before it was.

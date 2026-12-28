@@ -43,7 +43,8 @@ public sealed class McpResourceRecipeStep : IRecipeStep
             .Properties(
                 ("FtpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildFtpConnectionMetadataSchema()),
                 ("SftpConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildSftpConnectionMetadataSchema()),
-                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.FileTransferCredentials)))
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.FileTransferCredentials)),
+                ("McpCapabilityAccessMetadata", AIToolAccessRecipeSchemas.BuildCallerSettingsSchema("Which clients of the MCP server may list and read the resource. A resource without it needs its own permission (AccessMcpResource_{ItemId}).")))
             .AdditionalProperties(true);
 
         var resourceSchema = new JsonSchemaBuilder()

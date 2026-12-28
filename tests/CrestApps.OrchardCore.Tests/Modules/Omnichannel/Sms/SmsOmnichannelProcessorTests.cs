@@ -1,4 +1,3 @@
-using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI;
@@ -7,21 +6,18 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Fluid;
-using Fluid.Values;
-using Microsoft.AspNetCore.Html;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Infrastructure;
-using OrchardCore.Liquid;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Sms;
@@ -247,11 +243,11 @@ public sealed class SmsOmnichannelProcessorTests
             new[] { "Activity", "Contact", "FlowSettings", "Profile", "Session" },
             harness.Liquid.Properties.Keys.OrderBy(key => key, StringComparer.Ordinal));
 
-        Assert.Same(activity, harness.Liquid.Properties["Activity"].ToObjectValue(new TemplateContext()));
-        Assert.Same(contact, harness.Liquid.Properties["Contact"].ToObjectValue(new TemplateContext()));
-        Assert.Same(harness.FlowSettings.Find(activity.SubjectContentType), harness.Liquid.Properties["FlowSettings"].ToObjectValue(new TemplateContext()));
-        Assert.Same(harness.Profiles.Find("profile-1"), harness.Liquid.Properties["Profile"].ToObjectValue(new TemplateContext()));
-        Assert.Same(Assert.Single(harness.Sessions.Saved), harness.Liquid.Properties["Session"].ToObjectValue(new TemplateContext()));
+        Assert.Same(activity, harness.Liquid.Properties["Activity"]);
+        Assert.Same(contact, harness.Liquid.Properties["Contact"]);
+        Assert.Same(harness.FlowSettings.Find(activity.SubjectContentType), harness.Liquid.Properties["FlowSettings"]);
+        Assert.Same(harness.Profiles.Find("profile-1"), harness.Liquid.Properties["Profile"]);
+        Assert.Same(Assert.Single(harness.Sessions.Saved), harness.Liquid.Properties["Session"]);
     }
 
     [Fact]
@@ -274,7 +270,7 @@ public sealed class SmsOmnichannelProcessorTests
         await harness.CreateProcessor().StartAsync(activity, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Same(campaign, harness.Liquid.Properties["Campaign"].ToObjectValue(new TemplateContext()));
+        Assert.Same(campaign, harness.Liquid.Properties["Campaign"]);
     }
 
     [Fact]
@@ -606,7 +602,7 @@ public sealed class SmsOmnichannelProcessorTests
 
         public RecordingSmsService Sms { get; } = new();
 
-        public CapturingLiquidTemplateManager Liquid { get; } = new();
+        public CapturingTextRenderer Liquid { get; } = new();
 
         public Dictionary<string, ContentItem> Contacts { get; } = new(StringComparer.Ordinal);
 
@@ -668,56 +664,27 @@ public sealed class SmsOmnichannelProcessorTests
     }
 
     /// <summary>
-    /// A template manager that keeps the template and the names published to it, and renders whatever it is told
-    /// to render. The rendering itself belongs to OrchardCore; what this file is about is which names the
+    /// A renderer that keeps the template and the names published to it, and renders whatever it is told
+    /// to render. The rendering itself belongs to AIProfileTextRenderer; what this file is about is which names the
     /// processor puts within reach of whoever authored the template.
     /// </summary>
-    private sealed class CapturingLiquidTemplateManager : ILiquidTemplateManager
+    private sealed class CapturingTextRenderer : IAIProfileTextRenderer
     {
         public string Rendered { get; set; } = "Hi Dana, following up on your quote request.";
 
         public string Template { get; private set; }
 
-        public IReadOnlyDictionary<string, FluidValue> Properties { get; private set; } =
-            new Dictionary<string, FluidValue>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, object> Properties { get; private set; } = new Dictionary<string, object>(StringComparer.Ordinal);
 
         public int RenderCount { get; private set; }
 
-        public Task<string> RenderStringAsync(
-            string template,
-            TextEncoder encoder,
-            object model,
-            IEnumerable<KeyValuePair<string, FluidValue>> properties)
+        public Task<string> RenderAsync(string text, IReadOnlyDictionary<string, object> models)
         {
             RenderCount++;
-            Template = template;
-            Properties = properties is null
-                ? new Dictionary<string, FluidValue>(StringComparer.Ordinal)
-                : properties.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
+            Template = text;
+            Properties = models ?? new Dictionary<string, object>(StringComparer.Ordinal);
 
             return Task.FromResult(Rendered);
-        }
-
-        public Task<IHtmlContent> RenderHtmlContentAsync(
-            string template,
-            TextEncoder encoder,
-            object model,
-            IEnumerable<KeyValuePair<string, FluidValue>> properties)
-            => throw new NotSupportedException();
-
-        public Task RenderAsync(
-            string template,
-            TextWriter writer,
-            TextEncoder encoder,
-            object model,
-            IEnumerable<KeyValuePair<string, FluidValue>> properties)
-            => throw new NotSupportedException();
-
-        public bool Validate(string template, out IEnumerable<string> errors)
-        {
-            errors = Array.Empty<string>();
-
-            return true;
         }
     }
 

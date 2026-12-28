@@ -32,8 +32,6 @@ public static class OrchardCoreFeatureIds
 
     public const string ContentLocalizationContentCulturePicker = "OrchardCore.ContentLocalization.ContentCulturePicker";
 
-    public const string ContentManagement = "OrchardCore.ContentManagement";
-
     public const string ContentPreview = "OrchardCore.ContentPreview";
 
     public const string Contents = "OrchardCore.Contents";

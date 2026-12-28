@@ -157,6 +157,46 @@
                   },
                   "additionalProperties": true,
                   "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
+                },
+                "A2AConnectionAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the connection\u0027s remote agents, what they do and whether each call needs an approval. A connection without it needs its own permission (AccessA2AConnection_{id}) and is External.",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    },
+                    "Kind": {
+                      "type": "string",
+                      "enum": [
+                        "Unspecified",
+                        "Read",
+                        "Write",
+                        "External",
+                        "Destructive",
+                        "Security"
+                      ],
+                      "description": "What the remote tools do. Unspecified reads as External."
+                    },
+                    "RequiresApproval": {
+                      "type": "boolean",
+                      "description": "Whether a person approves each call, on top of what the kind needs."
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
               "additionalProperties": true
@@ -959,6 +999,30 @@
                   },
                   "additionalProperties": true
                 },
+                "AIAgentAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the agent. An agent without it needs its own permission (AccessAIAgent_{name}).",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    }
+                  },
+                  "additionalProperties": true
+                },
                 "AIProfileMetadata": {
                   "type": "object",
                   "description": "Known prompt and model tuning metadata for the profile.",
@@ -1291,9 +1355,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",
@@ -1395,6 +1459,17 @@
                     "IsRemovable": {
                       "type": "boolean",
                       "description": "Controls whether the profile can be deleted from the admin UI."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIClientToolSettings": {
+                  "type": "object",
+                  "description": "Whether the profile offers the model the tools an AG-UI client declares and runs itself. Off when missing.",
+                  "properties": {
+                    "AllowClientTools": {
+                      "type": "boolean",
+                      "description": "Offer the tools a client declares."
                     }
                   },
                   "additionalProperties": true
@@ -1568,6 +1643,17 @@
                         "additionalProperties": true
                       },
                       "description": "Tasks executed after the chat session closes."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
                     }
                   },
                   "additionalProperties": true
@@ -2051,6 +2137,30 @@
                   },
                   "additionalProperties": true
                 },
+                "AIAgentAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the agent. An agent without it needs its own permission (AccessAIAgent_{name}).",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    }
+                  },
+                  "additionalProperties": true
+                },
                 "AIProfileMetadata": {
                   "type": "object",
                   "description": "Known prompt and model tuning metadata for the profile.",
@@ -2383,9 +2493,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",
@@ -2642,6 +2752,17 @@
                   },
                   "additionalProperties": true
                 },
+                "AIClientToolSettings": {
+                  "type": "object",
+                  "description": "Whether the profile offers the model the tools an AG-UI client declares and runs itself. Off when missing.",
+                  "properties": {
+                    "AllowClientTools": {
+                      "type": "boolean",
+                      "description": "Offer the tools a client declares."
+                    }
+                  },
+                  "additionalProperties": true
+                },
                 "ResponseHandlerProfileSettings": {
                   "type": "object",
                   "description": "Known response handler settings.",
@@ -2811,6 +2932,17 @@
                         "additionalProperties": true
                       },
                       "description": "Tasks executed after the chat session closes."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
                     }
                   },
                   "additionalProperties": true
@@ -3790,6 +3922,46 @@
                   },
                   "additionalProperties": true,
                   "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
+                },
+                "AIToolInstanceAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the instance, what it does and whether each call needs an approval. An instance without it needs its own permission (AccessAITool_{name}) and has its source\u0027s minimum kind.",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    },
+                    "Kind": {
+                      "type": "string",
+                      "enum": [
+                        "Unspecified",
+                        "Read",
+                        "Write",
+                        "External",
+                        "Destructive",
+                        "Security"
+                      ],
+                      "description": "What the instance does. Raised to its source\u0027s minimum, never lowered."
+                    },
+                    "RequiresApproval": {
+                      "type": "boolean",
+                      "description": "Whether a person approves each call, on top of what the kind needs."
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
               "additionalProperties": true,
@@ -3912,6 +4084,30 @@
                     "AllowToolInvocation": {
                       "type": "boolean",
                       "description": "When true, the agent runs its own selected tools when another assistant calls it. When false or missing, it runs without tools."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIAgentAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the agent. An agent without it needs its own permission (AccessAIAgent_{name}).",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
                     }
                   },
                   "additionalProperties": true
@@ -4248,9 +4444,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",
@@ -4352,6 +4548,17 @@
                     "IsRemovable": {
                       "type": "boolean",
                       "description": "Controls whether the profile can be deleted from the admin UI."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIClientToolSettings": {
+                  "type": "object",
+                  "description": "Whether the profile offers the model the tools an AG-UI client declares and runs itself. Off when missing.",
+                  "properties": {
+                    "AllowClientTools": {
+                      "type": "boolean",
+                      "description": "Offer the tools a client declares."
                     }
                   },
                   "additionalProperties": true
@@ -4525,6 +4732,17 @@
                         "additionalProperties": true
                       },
                       "description": "Tasks executed after the chat session closes."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
                     }
                   },
                   "additionalProperties": true
@@ -5149,6 +5367,108 @@
                   },
                   "additionalProperties": true,
                   "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
+                },
+                "McpConnectionAccessMetadata": {
+                  "type": "object",
+                  "description": "Who may call the connection\u0027s remote tools, what they do and whether each call needs an approval, with per-tool overrides. A connection without it needs its own permission (AccessMcpConnection_{id}) and is External.",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    },
+                    "Kind": {
+                      "type": "string",
+                      "enum": [
+                        "Unspecified",
+                        "Read",
+                        "Write",
+                        "External",
+                        "Destructive",
+                        "Security"
+                      ],
+                      "description": "What the remote tools do. Unspecified reads as External."
+                    },
+                    "RequiresApproval": {
+                      "type": "boolean",
+                      "description": "Whether a person approves each call, on top of what the kind needs."
+                    },
+                    "Tools": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "The rule of one remote tool. Callers Default and Kind Unspecified fall back to the connection\u0027s.",
+                        "properties": {
+                          "Callers": {
+                            "type": "string",
+                            "enum": [
+                              "Default",
+                              "Anyone",
+                              "SignedInUsers",
+                              "Permissions"
+                            ],
+                            "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                          },
+                          "Permissions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                          },
+                          "Kind": {
+                            "type": "string",
+                            "enum": [
+                              "Unspecified",
+                              "Read",
+                              "Write",
+                              "External",
+                              "Destructive",
+                              "Security"
+                            ],
+                            "description": "What the remote tools do. Unspecified reads as External."
+                          },
+                          "RequiresApproval": {
+                            "type": "boolean",
+                            "description": "Whether a person approves each call, on top of what the kind needs."
+                          }
+                        },
+                        "additionalProperties": true
+                      },
+                      "description": "Per-tool overrides, keyed by the remote tool\u0027s name."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "McpConnectionToolPins": {
+                  "type": "object",
+                  "description": "The remote tools an administrator accepted: a hash of each tool\u0027s name, description and input schema. A tool that is new or changed is not offered until it is accepted.",
+                  "properties": {
+                    "Tools": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The accepted hash of each tool, keyed by the tool\u0027s name."
+                    },
+                    "AcceptedUtc": {
+                      "type": "string",
+                      "description": "When tools were last accepted."
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
               "additionalProperties": true
@@ -5281,7 +5601,33 @@
             },
             "Properties": {
               "type": "object",
-              "description": "Additional prompt metadata. No built-in MCP prompt metadata objects are currently exported here, but extra keys are allowed for future extensions.",
+              "description": "Additional prompt metadata, grouped by metadata object name. Extra keys are allowed for future extensions.",
+              "properties": {
+                "McpCapabilityAccessMetadata": {
+                  "type": "object",
+                  "description": "Which clients of the MCP server may list and read the prompt. A prompt without it needs its own permission (AccessMcpPrompt_{ItemId}).",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
               "additionalProperties": true
             }
           },
@@ -5383,6 +5729,10 @@
                       "type": "string",
                       "description": "FTP or FTPS server host name."
                     },
+                    "RootPath": {
+                      "type": "string",
+                      "description": "The folder on the server a resource reads under, such as /public/reports. A request can\u0027t reach outside it. Missing reads from the server\u0027s root."
+                    },
                     "Port": {
                       "type": "integer",
                       "description": "Optional FTP server port. Common defaults are 21 for FTP and 990 for implicit FTPS."
@@ -5433,6 +5783,14 @@
                     "RetryAttempts": {
                       "type": "integer",
                       "description": "How many times failed FTP operations should be retried."
+                    },
+                    "MaxResourceBytes": {
+                      "type": "integer",
+                      "description": "The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB."
+                    },
+                    "MaxFileBytes": {
+                      "type": "integer",
+                      "description": "The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB."
                     }
                   },
                   "additionalProperties": true
@@ -5445,13 +5803,17 @@
                       "type": "string",
                       "description": "SFTP server host name."
                     },
+                    "RootPath": {
+                      "type": "string",
+                      "description": "The folder on the server a resource reads under, such as /public/reports. A request can\u0027t reach outside it. Missing reads from the server\u0027s root."
+                    },
                     "Port": {
                       "type": "integer",
                       "description": "Optional SFTP server port. The usual default is 22."
                     },
                     "HostKeyFingerprint": {
                       "type": "string",
-                      "description": "Fingerprint of the server\u0027s host key, such as \u0027SHA256:...\u0027 as \u0027ssh-keygen -lf\u0027 prints it, or several separated by commas. The connection is refused without one, and when the server shows another key."
+                      "description": "Fingerprint of the server\u0027s host key, such as SHA256:..., as ssh-keyscan -p PORT HOST | ssh-keygen -lf - prints it, or several separated by commas. The connection is refused without one, and when the server shows another key."
                     },
                     "Username": {
                       "type": "string",
@@ -5502,6 +5864,14 @@
                     "KeepAliveInterval": {
                       "type": "integer",
                       "description": "Optional keep-alive interval in seconds to keep idle SFTP sessions active."
+                    },
+                    "MaxResourceBytes": {
+                      "type": "integer",
+                      "description": "The most bytes an MCP resource read downloads from this server. A larger file is refused. Missing allows 5 MB."
+                    },
+                    "MaxFileBytes": {
+                      "type": "integer",
+                      "description": "The most bytes of one file that a file source reads from this server. A larger file is not ingested. Missing allows 100 MB."
                     }
                   },
                   "additionalProperties": true
@@ -5532,6 +5902,30 @@
                   },
                   "additionalProperties": true,
                   "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
+                },
+                "McpCapabilityAccessMetadata": {
+                  "type": "object",
+                  "description": "Which clients of the MCP server may list and read the resource. A resource without it needs its own permission (AccessMcpResource_{ItemId}).",
+                  "properties": {
+                    "Callers": {
+                      "type": "string",
+                      "enum": [
+                        "Default",
+                        "Anyone",
+                        "SignedInUsers",
+                        "Permissions"
+                      ],
+                      "description": "Who may call: Default (the record\u0027s own permission), Anyone, SignedInUsers, or Permissions (any of the permissions listed)."
+                    },
+                    "Permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of Orchard Core permissions, any of which lets a caller in, when Callers is Permissions. Unknown names let nobody in."
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
               "additionalProperties": true

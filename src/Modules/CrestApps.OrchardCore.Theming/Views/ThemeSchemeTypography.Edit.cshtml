@@ -1,0 +1,58 @@
+@model ThemeSchemeViewModel
+
+<datalist id="ThemeSchemeFonts">
+    <option value="@ThemeTypography.SystemFont" label="@T["System font"]"></option>
+    @foreach (var font in ThemeTypography.SuggestedFonts)
+    {
+        <option value="@font"></option>
+    }
+</datalist>
+
+<div class="ocat-wrapper" asp-validation-class-for="FontFamily">
+    <label asp-for="FontFamily" class="ocat-label">@T["Font"]</label>
+    <div class="ocat-end">
+        <input asp-for="FontFamily" class="form-control" list="ThemeSchemeFonts" autocomplete="off" spellcheck="false" placeholder="@T["System font"]" />
+        <span asp-validation-for="FontFamily"></span>
+        <span class="hint">@T["The font of the text. Type the name of any font your visitors' devices have, or several separated by commas. The visitor's system font when empty."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="HeadingFontFamily">
+    <label asp-for="HeadingFontFamily" class="ocat-label">@T["Heading font"]</label>
+    <div class="ocat-end">
+        <input asp-for="HeadingFontFamily" class="form-control" list="ThemeSchemeFonts" autocomplete="off" spellcheck="false" placeholder="@T["Same as the text"]" />
+        <span asp-validation-for="HeadingFontFamily"></span>
+        <span class="hint">@T["The font of headings. The font of the text when empty."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="FontScale">
+    <label asp-for="FontScale" class="ocat-label">@T["Font size"]</label>
+    <div class="ocat-limited">
+        <select asp-for="FontScale" asp-items="Model.FontScaleOptions" class="form-select"></select>
+        <span asp-validation-for="FontScale"></span>
+        <span class="hint">@T["The size of the text. Headings and controls follow it."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="RadiusScale">
+    <label asp-for="RadiusScale" class="ocat-label">@T["Corners"]</label>
+    <div class="ocat-limited">
+        <select asp-for="RadiusScale" asp-items="Model.RadiusScaleOptions" class="form-select"></select>
+        <span asp-validation-for="RadiusScale"></span>
+        <span class="hint">@T["How round the corners of cards, buttons and fields are."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Density">
+    <label asp-for="Density" class="ocat-label">@T["Density"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Density" asp-items="Model.DensityOptions" class="form-select"></select>
+        <span asp-validation-for="Density"></span>
+        <span class="hint">@T["How much space controls, lists and tables take."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ContentWidth">
+    <label asp-for="ContentWidth" class="ocat-label">@T["Content width"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ContentWidth" asp-items="Model.ContentWidthOptions" class="form-select"></select>
+        <span asp-validation-for="ContentWidth"></span>
+        <span class="hint">@T["How wide the content can be on a large screen."]</span>
+    </div>
+</div>

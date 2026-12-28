@@ -1,0 +1,20 @@
+@model ThemeSchemeColorViewModel
+
+@{
+    // The name is known only at run time, so the field is written from the prefix of the editor rather than with asp-for.
+    var name = Html.Name(Model.Name);
+    var id = Html.Id(Model.Name);
+    var hasError = ViewData.ModelState.TryGetValue(name, out var entry) && entry.Errors.Count > 0;
+}
+
+<div class="ocat-wrapper@(hasError ? " has-validation-error is-invalid" : string.Empty)">
+    <label for="@id" class="ocat-label@(Model.IsRequired ? " ocat-label-required" : string.Empty)">@Model.Label</label>
+    <div class="ocat-end">
+        <div class="cs-color-field">
+            <input type="color" id="@(id)_Picker" class="form-control form-control-color" value="@(string.IsNullOrEmpty(Model.Value) ? "#ffffff" : Model.Value)" data-scheme-color-picker="@id" aria-label="@T["Pick the color: {0}", Model.Label.Value]" />
+            <input type="text" id="@id" name="@name" class="form-control" value="@Model.Value" maxlength="7" spellcheck="false" autocomplete="off" data-scheme-color-hex pattern="@(Model.IsRequired ? "^#[0-9a-fA-F]{6}$" : "^(#[0-9a-fA-F]{6})?$")" placeholder="@(Model.IsRequired ? "#0d6efd" : T["Automatic"].Value)" required="@Model.IsRequired" />
+        </div>
+        @Html.ValidationMessage(Model.Name)
+        <span class="hint">@Model.Hint</span>
+    </div>
+</div>

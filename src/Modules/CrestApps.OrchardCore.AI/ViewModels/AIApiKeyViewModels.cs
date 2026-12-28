@@ -67,6 +67,11 @@ public class AIApiKeyViewModel
     /// Gets or sets the profiles to choose from.
     /// </summary>
     public IList<SelectListItem> AvailableProfiles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how many profiles of the key are not listed because the editor may not query them. They stay on the key.
+    /// </summary>
+    public int HiddenProfileCount { get; set; }
 }
 
 /// <summary>

@@ -1,0 +1,29 @@
+@model CrestApps.OrchardCore.AI.AuditTrail.AIToolAuditEventViewModel
+@using Microsoft.AspNetCore.Mvc.Localization
+
+@{
+    var data = Model.Data;
+}
+
+<div class="small text-muted">
+    @if (!string.IsNullOrEmpty(data.ToolName))
+    {
+        <span class="me-2"><i class="fa-solid fa-screwdriver-wrench fa-fw" aria-hidden="true"></i> @data.ToolName</span>
+    }
+    @if (!string.IsNullOrEmpty(data.Reason))
+    {
+        <span class="me-2">@T["Reason: {0}", data.Reason]</span>
+    }
+    @if (!string.IsNullOrEmpty(data.Path))
+    {
+        <span class="me-2">@T["Path: {0}", data.Path]</span>
+    }
+    @if (!string.IsNullOrEmpty(data.CallerTrust))
+    {
+        <span class="me-2">@T["Caller: {0}", data.CallerTrust]</span>
+    }
+    @if (data.DeniedToolCount > 0)
+    {
+        <span class="me-2">@T.Plural(data.DeniedToolCount, "1 tool not offered", "{0} tools not offered", data.DeniedToolCount)</span>
+    }
+</div>

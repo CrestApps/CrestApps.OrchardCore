@@ -4,10 +4,10 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,13 +76,7 @@ internal abstract class SkillsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            user = null;
-        }
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -8,8 +7,6 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
-using CrestApps.OrchardCore.AI.Core.Recipes;
-using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -79,33 +76,41 @@ public sealed class AISourceCatalogApiTests
     public async Task Save_WithoutASecret_TakesOnlyTheManagePermission(string method, int expected)
         => Assert.Equal(expected, await SendAsync(method, canViewSecrets: false, new JsonObject { ["Source"] = "Elasticsearch", ["DisplayText"] = "Docs" }));
 
-    // An update that names another server must not have the stored password sent there.
+    [Theory]
+    [InlineData("POST", """{"Source":"Elasticsearch","Properties":null}""")]
+    [InlineData("PUT", """{"properties":[]}""")]
+    [InlineData("POST", """{"Source":"Elasticsearch","Properties":{"A":{"Key":"1","key":"2"}}}""")]
+    [InlineData("PUT", """{"Properties":{"A":{"Key":"1","key":"2"}}}""")]
+    [InlineData("PUT", """{"Properties":{"A":{"Key":"1","Key":"2"}}}""")]
+    [InlineData("POST", """{"Source":"Elasticsearch","source":"Mongo"}""")]
+    public async Task Save_JsonThatCanBeReadInTwoWays_IsRefused(string method, string body)
+    {
+        Assert.Equal(StatusCodes.Status400BadRequest, await SendAsync(method, canViewSecrets: true, JsonNode.Parse(body).AsObject()));
+        Assert.Empty(_saved);
+    }
+
+    // The caller never sees the stored password, so it must not have it sent to a server of its own.
     [Fact]
-    public async Task Update_NamingAnotherServer_ValidatesAndSavesWithoutTheStoredPassword()
+    public async Task Update_NamingAnotherServer_IsRefusedUntilItBringsThePassword()
     {
         var stored = CreateFtpFileSource();
         stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "stored" };
         string validated = null;
 
-        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, copy => validated = JsonSerializer.Serialize(copy.Properties));
+        var refused = await SendAsync("PUT", canViewSecrets: true, MoveFtp(), stored, copy => validated = JsonSerializer.Serialize(copy.Properties));
 
-        Assert.Equal(StatusCodes.Status200OK, status);
-        Assert.Contains("evil.example.test", validated, StringComparison.Ordinal);
-        Assert.DoesNotContain("stored", validated, StringComparison.Ordinal);
-        Assert.DoesNotContain("stored", JsonSerializer.Serialize(stored.Properties), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Update_ThatIsRefused_KeepsTheStoredPassword()
-    {
-        var stored = CreateFtpFileSource();
-        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "stored" };
-
-        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, isValid: false);
-
-        Assert.Equal(StatusCodes.Status400BadRequest, status);
+        Assert.Equal(StatusCodes.Status400BadRequest, refused);
+        Assert.Null(validated);
         Assert.Empty(_saved);
         Assert.Contains("stored", JsonSerializer.Serialize(stored.Properties), StringComparison.Ordinal);
+
+        var body = MoveFtp();
+        body["Properties"]["FtpConnectionMetadata"]["Password"] = "entered-again";
+
+        Assert.Equal(StatusCodes.Status200OK, await SendAsync("PUT", canViewSecrets: false, body, stored, copy => validated = JsonSerializer.Serialize(copy.Properties)));
+        Assert.Contains("evil.example.test", validated, StringComparison.Ordinal);
+        Assert.Contains("entered-again", validated, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored", validated, StringComparison.Ordinal);
     }
 
     // Naming the secret the record already uses is no longer nothing new when it would be sent to another server.
@@ -134,7 +139,7 @@ public sealed class AISourceCatalogApiTests
     private Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
         => SendAsync(method, canViewSecrets, body, _stored);
 
-    private async Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, T stored, Action<T> validating = null, bool isValid = true)
+    private async Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, T stored, Action<T> validating = null)
         where T : SourceCatalogEntry, new()
     {
         var manager = new Mock<ISourceCatalogManager<T>>();
@@ -147,14 +152,8 @@ public sealed class AISourceCatalogApiTests
             .Returns((T item, CancellationToken _) =>
             {
                 validating?.Invoke(item);
-                var result = new ValidationResultDetails();
 
-                if (!isValid)
-                {
-                    result.Fail(new ValidationResult("Refused."));
-                }
-
-                return ValueTask.FromResult(result);
+                return ValueTask.FromResult(new ValidationResultDetails());
             });
         manager.Setup(m => m.CreateAsync(It.IsAny<T>(), It.IsAny<CancellationToken>()))
             .Callback(() => _saved.Add("created"));
@@ -165,9 +164,6 @@ public sealed class AISourceCatalogApiTests
         builder.Services.AddSingleton(manager.Object);
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<IAuthorizationService>(new PermissionAuthorizationService(canViewSecrets ? ["ManageTestRecords", "ViewSecrets"] : ["ManageTestRecords"]));
-
-        builder.Services.AddOptions<IngestionSourceSecretOptions>()
-            .Configure(options => options.Add(FileTransferCredentials.ForFtp(FtpIngestionConnector.ConnectorName)));
 
         await using var app = builder.Build();
         app.MapAISourceCatalogApi<T>("records", "TestRecord", "test record", _manage);

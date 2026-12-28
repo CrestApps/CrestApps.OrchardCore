@@ -95,6 +95,7 @@ public sealed class ProjectsDataSet : IndexedReportDataSet<Project, ProjectIndex
         AddField(nameof(Project.Number), S["Number"], DataFieldType.Text, row => row.Number, project);
         AddField(nameof(Project.Name), S["Name"], DataFieldType.Text, row => row.Name, project);
         AddField(nameof(Project.AccountId), S["Account ID"], DataFieldType.Text, row => row.AccountId, project).Identifier();
+        AddField(nameof(Project.AgreementId), S["Agreement ID"], DataFieldType.Text, row => row.AgreementId, project).Identifier();
         AddField(nameof(Project.TypeId), S["Project type ID"], DataFieldType.Text, row => row.TypeId, project).Identifier();
         AddField(nameof(Project.Status), S["Status"], DataFieldType.Text, row => row.Status.ToString(), project);
         AddField(nameof(Project.Health), S["Health"], DataFieldType.Text, row => row.Health.ToString(), project);

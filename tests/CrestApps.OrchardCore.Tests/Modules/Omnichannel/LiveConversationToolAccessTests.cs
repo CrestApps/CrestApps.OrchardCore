@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Environment.Shell.Configuration;
@@ -35,11 +36,15 @@ public sealed class LiveConversationToolAccessTests
         // Arrange
         await using var services = BuildServices();
         var tool = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[toolName];
-        var customer = new ClaimsPrincipal(new ClaimsIdentity());
-        var context = new AIToolAccessContext(tool, customer, new AIFunctionArguments { Services = services }, services);
+        var customer = AIToolCaller.FromPrincipal(new ClaimsPrincipal(new ClaimsIdentity()));
+        var gate = services.GetService<IAIToolAccessGate>() ?? new DefaultAIToolAccessGate(services, NullLogger<DefaultAIToolAccessGate>.Instance);
 
         // Act
-        var decision = await services.GetRequiredService<IAIToolCallAuthorizer>().AuthorizeAsync(context, TestContext.Current.CancellationToken);
+        var decision = await gate.CanCallAsync(
+            AIToolAccessSubject.ForDefinition(tool),
+            customer,
+            new AIFunctionArguments { Services = services },
+            TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(decision.IsAllowed);

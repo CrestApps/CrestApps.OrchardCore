@@ -43,7 +43,7 @@ internal sealed class AgreementRenewalProposalDisplayDriver : DisplayDriver<Agre
 
         var user = _httpContextAccessor.HttpContext?.User;
 
-        if (user is null || !await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewInvoices))
+        if (user is null || !await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewEstimates))
         {
             return null;
         }

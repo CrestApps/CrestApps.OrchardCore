@@ -185,7 +185,7 @@ column refers to the delivery plan below.
 | Feature | WooCommerce | Shopify | Us | Slice |
 | --- | --- | --- | --- | --- |
 | A guided setup for a new store: what you sell, where, how you're paid | Core | Core | Partial: sample recipes | PN1 |
-| A storefront theme made for commerce | Core (Storefront theme) | Core | Partial: listings render in Bootstrap themes | PN1 |
+| A storefront theme made for commerce | Core (CrestApps Theme) | Core | Partial: listings render in Bootstrap themes | PN1 |
 | Staff permission presets (warehouse, support, marketing) | Ext | Core | Partial: permissions, no presets | PN1 |
 | A documented way for third parties to extend checkout and the storefront | Core | Core (extensibility) | Partial: drivers and seams, not documented as an extension guide | PN2 |
 
@@ -582,7 +582,7 @@ One branch, a commit per slice:
   Progress and skipped steps are kept in site settings.
 - **PN1c staff presets.** Store manager, Warehouse, Customer support and Marketing, created from the guide with their permissions as role claims (`StaffRolePresets`).
 - **PN1b the Storefront theme and the Online store setup recipe.**
-  - The theme is built on TheTheme. Its Layout has a sticky store header with search, the Navbar's cart, market and account, the main menu, the Title zone for breadcrumbs, and a footer with the store's contact details from the receipt settings.
+  - The theme is built on TheTheme. Its Layout has a sticky store header with search, the Navbar's cart, market and account, the main menu, the Title zone for breadcrumbs, and a footer with the store's contact details from the receipt settings. Removed before release: the CrestApps Theme took its place.
   - The setup recipe enables the commerce features and the theme, defines a Product type, and makes an empty catalog the home page.
 - **PN2 the extension guide.** Extending commerce, in the Technical Manual: which seam fits which job, a worked example (a cart line handler and an order handler), and the traps (order handler DI cycles, commits during a request, invariant amounts, detail keys, discounts, admin lists).
 

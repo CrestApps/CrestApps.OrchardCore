@@ -2,8 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -140,6 +144,22 @@ public sealed class SaveAIApiKeyTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", errors.Select(error => error.ErrorMessage))} Change the key on its page: {AIApiKeyToolSupport.GetEditPath(services, key.ItemId)}";
         }
 
+        if (key.Kind == AIApiKeyKind.Browser &&
+            AIApiKeyProfileLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.AllowedOrigins).Count > 0)
+        {
+            var lockedProfileIds = await AIApiKeyProfileLock.GetLockedProfileIdsAsync(
+                services.GetRequiredService<IAuthorizationService>(),
+                services.GetRequiredService<IAIProfileManager>(),
+                AIToolCallerPrincipal.Get(services),
+                key.AllowedProfileIds,
+                cancellationToken);
+
+            if (lockedProfileIds.Count > 0)
+            {
+                return "Nothing was saved: the key names a profile the user may not chat with, so they can't enable it again or make it last longer. Someone who may chat with all its profiles can.";
+            }
+        }
+
         var refusal = await CheckBrowserReachAsync(services, key, changed, cancellationToken);
 
         if (refusal is not null)
@@ -171,10 +191,32 @@ public sealed class SaveAIApiKeyTool : AIFunction
             });
         }
 
+        if (key.Kind == AIApiKeyKind.Server &&
+            AIApiKeyRoleLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.Scopes).Count > 0)
+        {
+            var lockedRoles = await AIApiKeyRoleLock.GetLockedRolesAsync(
+                services.GetRequiredService<AIServiceIdentityRoles>(),
+                AIToolCallerPrincipal.Get(services),
+                key.Roles);
+
+            if (lockedRoles.Count > 0)
+            {
+                return $"Nothing was saved: the key acts as a role the user can't choose ({string.Join(", ", lockedRoles)}), so they can't enable it again or make it last longer. Someone who holds that role's permissions can.";
+            }
+        }
+
+        var before = AIApiKeyAccessSettings.Get(key);
+
         key.Enabled = changed.Enabled;
         key.ExpiresUtc = changed.ExpiresUtc;
 
         await store.UpdateAsync(key, cancellationToken);
+
+        // Enabling a key again or moving its expiry later lets more in, so it is recorded like a change on the key's page.
+        if (services.GetService<AIToolAccessChangeRecorder>() is { } recorder)
+        {
+            await recorder.ChangedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, before, AIApiKeyAccessSettings.Get(key), cancellationToken);
+        }
 
         var localClock = services.GetRequiredService<ILocalClock>();
 

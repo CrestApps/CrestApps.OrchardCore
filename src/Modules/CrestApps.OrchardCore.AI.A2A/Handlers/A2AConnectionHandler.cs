@@ -4,11 +4,13 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.A2A.Services;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
@@ -37,6 +39,9 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
     private readonly IA2AAgentCardCacheService _cacheService;
     private readonly ILogger _logger;
+
+    // The connections that lost a credential because the data moved them to another server.
+    private readonly HashSet<A2AConnection> _moved = [];
 
     internal readonly IStringLocalizer S;
 
@@ -113,6 +118,13 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
             context.Result.Fail(new ValidationResult(S["The endpoint must be a valid HTTP or HTTPS URL."], [nameof(A2AConnection.Endpoint)]));
         }
 
+        if (_moved.Contains(context.Model) && LacksItsCredential(context.Model))
+        {
+            context.Result.Fail(new ValidationResult(
+                S["The address changed to another server, so enter this credential again. The saved one is not sent to a new server."],
+                [nameof(A2AConnection.Endpoint)]));
+        }
+
         return Task.CompletedTask;
     }
 
@@ -122,6 +134,8 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
         {
             StampCreated(connection);
         }
+
+        _moved.Remove(connection);
 
         var displayText = data[nameof(A2AConnection.DisplayText)]?.ToString();
 
@@ -171,7 +185,7 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
         var hasSettings = TryGetStoredSettings(connection, out var stored);
         stored ??= new A2AConnectionMetadata();
 
-        var movesEndpoint = RemoteServerAddress.IsMove(connection.Endpoint, endpoint ?? connection.Endpoint);
+        var movesEndpoint = CredentialDestination.IsAnotherServer(connection.Endpoint, endpoint ?? connection.Endpoint);
         var moved = _credentials;
 
         if (!movesEndpoint)
@@ -188,7 +202,7 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
                 tokenEndpoint = stored.OAuth2TokenEndpoint;
             }
 
-            if (!RemoteServerAddress.IsMove(stored.OAuth2TokenEndpoint, tokenEndpoint))
+            if (!CredentialDestination.IsAnotherServer(stored.OAuth2TokenEndpoint, tokenEndpoint))
             {
                 return;
             }
@@ -206,6 +220,13 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
             clear(stored);
 
+            // The stored text sent back is not the credential entered again: it is the encrypted one itself. A blank one is
+            // none either.
+            if (settings?[name]?.ToString() is { } brought && (string.IsNullOrWhiteSpace(brought) || string.Equals(brought, before[name]?.ToString(), StringComparison.Ordinal)))
+            {
+                settings.Remove(name);
+            }
+
             if (!named.Contains(name))
             {
                 removed |= connection.GetStoredSecret(name, protectedValue: null).SecretName is not null;
@@ -214,6 +235,8 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
             if (removed && string.IsNullOrEmpty(settings?[name]?.ToString()) && !named.Contains(name))
             {
+                _moved.Add(connection);
+
                 _logger.LogWarning(
                     "The stored credential '{Credential}' of the A2A connection '{ConnectionId}' was removed, because an import changed the server it was entered for. Enter it again.",
                     name,
@@ -222,8 +245,9 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
         }
 
         // A custom header often carries a credential too.
-        if (movesEndpoint)
+        if (movesEndpoint && stored.AdditionalHeaders is { Count: > 0 })
         {
+            _moved.Add(connection);
             stored.AdditionalHeaders = null;
         }
 
@@ -231,6 +255,20 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
         {
             connection.Put(stored);
         }
+    }
+
+    private static bool LacksItsCredential(A2AConnection connection)
+    {
+        var metadata = connection.GetOrCreate<A2AConnectionMetadata>();
+
+        if (metadata.AuthenticationType == ClientAuthenticationType.CustomHeaders)
+        {
+            return metadata.AdditionalHeaders is not { Count: > 0 } headers || headers.Values.Any(string.IsNullOrWhiteSpace);
+        }
+
+        return ConnectionAuthCredentials.GetUsed(metadata.AuthenticationType) is [var required, ..] &&
+            connection.GetStoredSecret(required, protectedValue: null).SecretName is null &&
+            string.IsNullOrEmpty((JsonSerializer.SerializeToNode(metadata) as JsonObject)?[required]?.ToString());
     }
 
     // Stored settings that can't be read can't be compared with the imported ones, so none of them are kept. Left in place,
@@ -294,6 +332,16 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
                 // Removed first, because the object keeps the spelling of a name it already has.
                 settings.Remove(name);
                 settings[name] = value?.DeepClone();
+            }
+        }
+
+        // A header without a value keeps the stored one too, because its value is often a token.
+        if (settings[nameof(A2AConnectionMetadata.AdditionalHeaders)] is JsonObject headers &&
+            stored[nameof(A2AConnectionMetadata.AdditionalHeaders)] is JsonObject storedHeaders)
+        {
+            foreach (var name in headers.Where(header => string.IsNullOrWhiteSpace(header.Value?.ToString()) && storedHeaders.ContainsKey(header.Key)).Select(header => header.Key).ToArray())
+            {
+                headers[name] = storedHeaders[name]?.DeepClone();
             }
         }
     }

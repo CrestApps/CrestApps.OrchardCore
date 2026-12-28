@@ -13,5 +13,7 @@ public class CreditNoteDetailViewModel
 
     public bool CanIssue { get; set; }
 
+    public bool CanDelete { get; set; }
+
     public bool CanViewInvoice { get; set; }
 }

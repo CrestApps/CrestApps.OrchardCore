@@ -42,6 +42,8 @@ When AI profiles are configured with data sources, the system needs to search an
 
 The data source editor is described in the User Manual under [Data sources](../../user-manual/ai/knowledge.md#data-sources).
 
+A stored credential is used only for the server it was entered for: when you change the address (the URL or the Elastic Cloud ID) to another server, enter it again.
+
 ## Use a data connection
 
 When the **Data Connectors** feature is on, the source editor also offers **Data connection**: pick an **Elasticsearch** connection from **Data Connectors** and the data source reads everything but the index name from the connection. Its own URL and credentials stay stored, unused, so switching back to its own settings loses nothing; a deployment plan leaves its own password and keys out while the connection is used. The URL, the authentication (none, Basic, an API key in a header, or a bearer token), the extra headers and the timeout are the connection's, so one set of credentials serves the AI data sources, the connected data sets and the Report Builder. The connection's secrets stay protected in the connection and are never written to the data source or to a deployment plan.

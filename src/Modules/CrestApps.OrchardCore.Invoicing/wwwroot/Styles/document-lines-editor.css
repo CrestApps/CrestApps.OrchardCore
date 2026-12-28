@@ -1,11 +1,7 @@
 /*
  * The line items editor: compact, aligned columns when the editor is wide, and one stacked card per line when it is
- * narrow (decided by the editor's own width, so it works beside the admin menu and on a phone alike).
+ * narrow (its script sets document-lines-narrow from the editor's own width).
  */
-.document-lines-card {
-  container-type: inline-size;
-}
-
 .document-lines {
   table-layout: fixed;
   width: 100%;

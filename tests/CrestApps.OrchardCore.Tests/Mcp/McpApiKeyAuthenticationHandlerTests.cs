@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
 using OrchardCore.Secrets;
 
@@ -331,6 +333,193 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     // ───────────────────────────────────────────────────────────────
     // Helpers
     // ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_CorrectKey_Succeeds()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {ValidApiKey}",
+            settings: new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.True(result.Succeeded);
+        AssertValidTicket(result);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_WrongKey_ReturnsFail()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            "Bearer wrong-key",
+            settings: new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.False(result.Succeeded);
+        Assert.NotNull(result.Failure);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_ThePresentedHashIsNotTheKey()
+    {
+        // Someone who read the stored hash can't sign in with it.
+        var hash = AIApiKeys.Hash(ValidApiKey);
+
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {hash}",
+            settings: new McpServerSettings { ApiKeyHash = hash });
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyAnOlderVersionStoredInPlainText_StillSignsIn()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {ValidApiKey}",
+            settings: new McpServerSettings { ApiKey = ValidApiKey });
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyFromTheShellConfiguration_WinsOverTheStoredHash()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey, ApiKey = "configured-key" },
+            $"Bearer {ValidApiKey}",
+            settings: new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyAnOlderVersionStoredWithSpaces_SignsInWithTheTrimmedKey()
+    {
+        // The site trims a key before hashing it, and the handler trims the presented key, so both sides agree.
+        var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
+        Protect(settings);
+
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer  {ValidApiKey}  ",
+            settings);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Protect_ReplacesAPlainKeyWithItsHash()
+    {
+        var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
+
+        Assert.True(Protect(settings));
+        Assert.Null(settings.ApiKey);
+        Assert.Equal(AIApiKeys.Hash(ValidApiKey), settings.ApiKeyHash);
+        Assert.False(Protect(settings));
+    }
+
+    /// <summary>
+    /// Verifies that a plain key stored by an older version or a recipe is replaced by its hash in the site settings, and
+    /// that settings already holding only a hash are not saved again.
+    /// </summary>
+    [Fact]
+    public async Task ProtectStoredKeyAsync_SavesTheHashInPlaceOfAStoredPlainKey_Once()
+    {
+        // Arrange
+        var site = new global::OrchardCore.Settings.SiteSettings();
+        site.Put(new McpServerSettings { ApiKey = ValidApiKey });
+        var siteService = new Moq.Mock<global::OrchardCore.Settings.ISiteService>();
+        siteService.Setup(service => service.LoadSiteSettingsAsync()).Returns(Task.FromResult<global::OrchardCore.Settings.ISite>(site));
+
+        // Act
+        await McpServerApiKeys.ProtectStoredKeyAsync(siteService.Object, new EphemeralDataProtectionProvider(), NullLogger.Instance);
+        await McpServerApiKeys.ProtectStoredKeyAsync(siteService.Object, new EphemeralDataProtectionProvider(), NullLogger.Instance);
+
+        // Assert
+        var stored = site.As<McpServerSettings>();
+        Assert.Null(stored.ApiKey);
+        Assert.Equal(AIApiKeys.Hash(ValidApiKey), stored.ApiKeyHash);
+        siteService.Verify(service => service.UpdateSiteSettingsAsync(site), Moq.Times.Once());
+    }
+
+    /// <summary>
+    /// Verifies that both ways a plain key reaches the database outside the settings page, the upgrade of an older site
+    /// and a recipe's Settings step, hash it: the migration and the recipe event each call the shared protect step.
+    /// </summary>
+    [Fact]
+    public void TheMigrationAndTheRecipeEvent_BothProtectAStoredPlainKey()
+    {
+        // Arrange
+        var root = CrestApps.OrchardCore.Tests.Architecture.ProjectReferenceRulesTests.FindRepositoryRoot();
+        var module = Path.Combine(root, "src", "Modules", "CrestApps.OrchardCore.AI.Mcp");
+
+        // Act
+        var migration = File.ReadAllText(Path.Combine(module, "Migrations", "McpServerApiKeyMigrations.cs"));
+        var recipeEvent = File.ReadAllText(Path.Combine(module, "Recipes", "McpServerApiKeyRecipeEvents.cs"));
+        var startup = File.ReadAllText(Path.Combine(module, "Startup.cs"));
+
+        // Assert
+        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", migration, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", recipeEvent, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeyMigrations", startup, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeyRecipeEvents", startup, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that a key an earlier version stored encrypted becomes the hash of the key, not of the encrypted text, and
+    /// that the encrypted text, which others may read, never signs anyone in.
+    /// </summary>
+    [Fact]
+    public async Task Protect_ReplacesAnEncryptedKeyWithTheHashOfTheKey()
+    {
+        // Arrange
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+        var encrypted = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, ValidApiKey);
+        var settings = new McpServerSettings { ApiKey = encrypted };
+        var options = new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey };
+
+        // Act
+        var before = await AuthenticateAsync(options, $"Bearer {encrypted}", settings);
+        var changed = McpServerApiKeys.Protect(settings, dataProtectionProvider, NullLogger.Instance);
+        var withTheText = await AuthenticateAsync(options, $"Bearer {encrypted}", settings);
+        var withTheKey = await AuthenticateAsync(options, $"Bearer {ValidApiKey}", settings);
+
+        // Assert
+        Assert.False(before.Succeeded);
+        Assert.True(changed);
+        Assert.Null(settings.ApiKey);
+        Assert.Equal(AIApiKeys.Hash(ValidApiKey), settings.ApiKeyHash);
+        Assert.False(withTheText.Succeeded);
+        Assert.True(withTheKey.Succeeded);
+    }
+
+    [Fact]
+    public void Protect_RemovesAnEncryptedKeyThatCannotBeRead()
+    {
+        var encrypted = new EphemeralDataProtectionProvider().ProtectSetting(McpServerSettings.ProtectionPurpose, ValidApiKey);
+        var settings = new McpServerSettings { ApiKey = encrypted };
+
+        Assert.True(Protect(settings));
+        Assert.Null(settings.ApiKey);
+        Assert.Null(settings.ApiKeyHash);
+        Assert.False(McpServerApiKeys.HasKey(settings));
+    }
+
+    [Fact]
+    public void Protect_WhenTheKeyIsInASecret_RemovesTheKeyLeftBehind()
+    {
+        var settings = new McpServerSettings { ApiKey = ValidApiKey, ApiKeySecretName = "McpServer.ApiKey" };
+
+        Assert.True(Protect(settings));
+        Assert.Null(settings.ApiKey);
+        Assert.Null(settings.ApiKeyHash);
+        Assert.True(McpServerApiKeys.HasKey(settings));
+    }
+
+    private static bool Protect(McpServerSettings settings)
+        => McpServerApiKeys.Protect(settings, new EphemeralDataProtectionProvider(), NullLogger.Instance);
 
     private static Task<AuthenticateResult> AuthenticateWithSecretAsync(ISecretManager secrets, string presentedKey, string configuredKey = null)
         => AuthenticateWithSecretAsync(secrets, presentedKey, new McpServerApiKeyCache(new StubClock()), configuredKey);

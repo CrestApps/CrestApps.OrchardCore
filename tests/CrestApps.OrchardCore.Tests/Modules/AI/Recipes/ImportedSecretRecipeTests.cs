@@ -15,9 +15,11 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Deployments;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.Core.Security;
@@ -165,6 +167,30 @@ public sealed class ImportedSecretRecipeTests
         // Assert
         Assert.True(entry.TryGet<FtpConnectionMetadata>(out var after));
         Assert.Equal("clear-password", site.Unprotect(FtpResourceConstants.DataProtectionPurpose, after.Password));
+    }
+
+    // Whoever has encrypted text, such as from an old export, may not know the key it stands for.
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("https://agents.example.com", "stored-key")]
+    [InlineData("https://elsewhere.example.org", null)]
+    public async Task A2AConnectionStep_WhenTheRecipeCarriesEncryptedText_ShouldNotStoreIt(string storedOn, string expected)
+    {
+        // Arrange
+        using var site = Site.Create();
+        var foreign = site.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(A2AConstants.DataProtectionPurpose).Protect("key-of-another-connection");
+
+        if (storedOn is not null)
+        {
+            await site.ImportConnectionAsync(Connection(new JsonObject { ["ApiKey"] = "stored-key" }, endpoint: storedOn));
+        }
+
+        // Act
+        await site.ImportConnectionAsync(Metadata(new JsonObject { ["apiKey"] = foreign }));
+
+        // Assert
+        Assert.Equal(expected, site.ReadStoredValue("ApiKey") is null ? null : site.ReadCredential("ApiKey"));
+        Assert.Contains(site.Warnings, message => message.Contains("are encrypted in the recipe"));
     }
 
     [Fact]
@@ -525,7 +551,8 @@ public sealed class ImportedSecretRecipeTests
         var errors = await site.ImportConnectionAsync(update);
 
         // Assert
-        Assert.Empty(errors);
+        // Without the endpoint the sign-in stays OAuth 2.0, which now has no secret, so the import says so.
+        Assert.Equal(bringsEndpoint, errors.Count == 0);
         Assert.Null(site.ReadStoredValue("OAuth2ClientSecret"));
     }
 
@@ -821,6 +848,8 @@ public sealed class ImportedSecretRecipeTests
             services.AddSingleton(Mock.Of<IIngestionItemStateStore>());
             services.AddSingleton(Mock.Of<IAIDeploymentManager>());
             services.AddSingleton(Mock.Of<IAIDeploymentCapabilityService>());
+            services.AddSingleton(Mock.Of<IAIToolAccessChangeSink>());
+            services.AddScoped<AIToolAccessChangeRecorder>();
 
             new FileSourcesStartup().ConfigureServices(services);
             new FtpFileSourceStartup().ConfigureServices(services);

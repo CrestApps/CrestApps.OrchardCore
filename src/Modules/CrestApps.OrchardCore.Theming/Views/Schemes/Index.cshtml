@@ -1,0 +1,50 @@
+@model ListCatalogEntryViewModel<CatalogEntryViewModel<ThemeScheme>>
+@inject IThemeSchemeService Schemes
+
+<zone Name="Title">
+    <breadcrumb name="ThemeSchemes" title="@T["Color schemes"]">
+        <breadcrumb-item id="Themes" action="Index" controller="Admin" area="OrchardCore.Themes" permission="ApplyTheme">@T["Themes"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<style asp-name="theme-schemes" at="Head"></style>
+<style asp-src="@Url.Content(await Schemes.GetStylesheetUrlAsync())" at="Head"></style>
+
+<p>@T["The color schemes of the site's theme. Visitors can pick one from the site's header when there is more than one. With a single scheme, they can only switch between light and dark."]</p>
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="Index" asp-route-pageSize="@Context.Request.Query["pageSize"]" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.BulkAction" type="hidden" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add color scheme"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="ThemeSchemes" context="Model.List"
+                bulk-actions="Model.Options.BulkActions"
+                empty-message="@T["<strong>Nothing here!</strong> There are no color schemes at the moment."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Colors" position="30" title="@T["Colors"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

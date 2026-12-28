@@ -73,7 +73,7 @@ internal sealed class SaveAppointmentTypeTool : SchedulingAdminToolBase
         "capacity": { "type": "integer", "minimum": 1, "description": "How many customers one appointment takes; above 1 it is a group session." },
         "requiresConfirmation": { "type": "boolean", "description": "Whether a booking waits for staff to confirm it." },
         "holdMinutes": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "How long a time is held while a customer books, in minutes." },
-        "allowSelfService": { "type": "boolean", "description": "Whether customers can book it themselves on the public booking page. The booking AI tools offer every enabled appointment type either way." },
+        "allowSelfService": { "type": "boolean", "description": "Whether customers can book it themselves, on the public booking page and with the booking AI tools. Staff who manage appointments can book every enabled appointment type with those tools." },
         "location": { "type": "string", "description": "Where it takes place." },
         "color": { "type": "string", "description": "The color on the calendar, such as #0b7285." },
         "enabled": { "type": "boolean", "description": "Whether it can be booked." },

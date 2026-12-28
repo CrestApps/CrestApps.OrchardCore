@@ -106,6 +106,7 @@ public sealed class AIConversationEvaluationService
     /// deployment.</param>
     /// <param name="knowledge">What the profile's knowledge base holds on what the customer asked, for the hallucination
     /// check, or <see langword="null"/> to judge the transcript alone.</param>
+    /// <param name="cohortId">The QA cohort that asks for the evaluation, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     public async Task<AIConversationEvaluation> EvaluateTurnsAsync(
         AIProfile profile,
@@ -117,6 +118,7 @@ public sealed class AIConversationEvaluationService
         string instructions,
         string judgeDeploymentName,
         string knowledge = null,
+        string cohortId = null,
         CancellationToken cancellationToken = default)
     {
         using var telemetry = TelemetryScope.Start(
@@ -133,7 +135,7 @@ public sealed class AIConversationEvaluationService
 
         try
         {
-            var evaluation = await EvaluateAndSaveAsync(profile, session, turns, criteria, passingScore, label, instructions, judgeDeploymentName, knowledge, cancellationToken);
+            var evaluation = await EvaluateAndSaveAsync(profile, session, turns, criteria, passingScore, label, instructions, judgeDeploymentName, knowledge, cohortId, cancellationToken);
 
             if (evaluation is null)
             {
@@ -166,6 +168,7 @@ public sealed class AIConversationEvaluationService
         string instructions,
         string judgeDeploymentName,
         string knowledge,
+        string cohortId,
         CancellationToken cancellationToken)
     {
         instructions ??= await GetInstructionsAsync(profile, cancellationToken);
@@ -191,6 +194,7 @@ public sealed class AIConversationEvaluationService
         evaluation.ProfileVersion = session is not null
             ? (session.TryGet<AIProfileVersionMetadata>(out var sessionVersion) ? sessionVersion.Version : null)
             : (profile is not null && profile.TryGet<AIProfileVersionMetadata>(out var profileVersion) ? profileVersion.Version : null);
+        evaluation.CohortId = cohortId;
         evaluation.Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
 
         await _store.SaveAsync(evaluation, cancellationToken);

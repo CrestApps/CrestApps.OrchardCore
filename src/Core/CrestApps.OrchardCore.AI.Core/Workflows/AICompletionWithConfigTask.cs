@@ -1,7 +1,12 @@
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Orchestration;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Fluid;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
@@ -25,6 +30,8 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
     private readonly IAICompletionService _completionService;
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IToolRegistry _toolRegistry;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -36,6 +43,8 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
     /// <param name="completionService">The AI completion service used to invoke the model.</param>
     /// <param name="deploymentManager">The deployment manager for resolving deployments.</param>
     /// <param name="liquidTemplateManager">The Liquid template manager for rendering prompt templates.</param>
+    /// <param name="toolRegistry">The tool registry, which offers the selected tools the caller may use.</param>
+    /// <param name="serviceProvider">The services, which resolve who the AI tools run as.</param>
     /// <param name="logger">The logger instance.</param>
     /// <param name="stringLocalizer">The string localizer for this task.</param>
     public AICompletionWithConfigTask(
@@ -43,6 +52,8 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         IAICompletionService completionService,
         IAIDeploymentManager deploymentManager,
         ILiquidTemplateManager liquidTemplateManager,
+        IToolRegistry toolRegistry,
+        IServiceProvider serviceProvider,
         ILogger<AICompletionWithConfigTask> logger,
         IStringLocalizer<AICompletionWithConfigTask> stringLocalizer)
     {
@@ -50,6 +61,8 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         _completionService = completionService;
         _deploymentManager = deploymentManager;
         _liquidTemplateManager = liquidTemplateManager;
+        _toolRegistry = toolRegistry;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -85,6 +98,15 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets the role the AI tools of the task run as, or <see langword="null"/> for a visitor, the default.
+    /// </summary>
+    public string RunToolsAsRoleName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
         // Saved workflows store these names in their transitions, and Orchard Core matches them case-sensitively, so a
@@ -107,7 +129,23 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         {
             var interaction = Interaction;
 
+            // The tools run as the role the task names, or as a visitor: never as whoever triggered the workflow.
+            var principal = await AIServiceIdentityWorkflows.ResolveAsync(_serviceProvider, workflowContext, RunToolsAsRoleName);
+            using var identityScope = _serviceProvider.BeginAIServiceIdentityScope(principal);
+            using var invocationScope = AIInvocationScope.Begin();
+            invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(interaction);
+
             var context = await _completionContextBuilder.BuildAsync(interaction);
+            invocationScope.Context.CompletionContext = context;
+
+            // The data source search tool reads the data source from the invocation, not from the completion context.
+            invocationScope.Context.DataSourceId = context.DataSourceId;
+
+            // The completion service is called directly, not through the orchestrator, so the tools ticked on the task are
+            // attached here or the model sees none. The registry offers only those the identity above may use, and each
+            // call is checked again for it. Every scope is opened in this method: one opened in an async helper would end
+            // when the helper returned, before the model calls a tool.
+            await AIConversationTools.AttachAsync(_toolRegistry, context, []);
 
             var deployment = await _deploymentManager.ResolveSlotAsync(
                 AIDeploymentSlotNames.Chat,
@@ -123,16 +161,16 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Workflow);
             var completion = await _completionService.CompleteAsync(deployment, [new ChatMessage(ChatRole.User, userPrompt.Trim())], context);
 
-            var bestChoice = completion.Messages.FirstOrDefault();
+            var answer = completion.GetAnswerText();
 
-            if (string.IsNullOrEmpty(bestChoice?.Text))
+            if (string.IsNullOrEmpty(answer))
             {
                 return Outcome("Drew Blank");
             }
 
             var value = new AIResponseMessage
             {
-                Content = bestChoice.Text,
+                Content = answer,
             };
 
             workflowContext.Output[ResultPropertyName ?? "ChatResponse"] = value;

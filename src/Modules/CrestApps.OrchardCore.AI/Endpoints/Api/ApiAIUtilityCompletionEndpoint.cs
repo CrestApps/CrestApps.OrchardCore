@@ -58,15 +58,9 @@ internal static class ApiAIUtilityCompletionEndpoint
 
         var profile = await chatProfileManager.FindByIdAsync(requestData.ProfileId);
 
-        if (profile is null)
+        if (await AIProfileQueryAccess.CheckAsync(authorizationService, httpContextAccessor.HttpContext, profile) is { } refusal)
         {
-            return TypedResults.NotFound();
-        }
-
-        if (!AIApiKeys.AllowsScope(httpContextAccessor.HttpContext.User, AIApiKeys.Scopes.Chat) ||
-            !await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            return TypedResults.Forbid();
+            return refusal;
         }
 
         if (profile.Type != AIProfileType.Utility)

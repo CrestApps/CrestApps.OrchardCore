@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
@@ -11,7 +12,6 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -42,9 +42,7 @@ public abstract class TicketAITool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User is { Identity.IsAuthenticated: true } caller
-            ? caller
-            : null;
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, user, cancellationToken);
     }

@@ -13,8 +13,6 @@ using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Endpoints.Models;
 using Cysharp.Text;
-using Fluid;
-using Fluid.Values;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +22,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
-using OrchardCore.Liquid;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -44,6 +42,7 @@ internal static class ApiAICompletionEndpoint
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
             .WithTags(AIConversationsApiEndpoints.ChatTag)
             .WithName("CompleteAIChat")
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi)
             .WithSummary("Sends a prompt to a chat AI profile and returns its reply, in a new or an existing session.");
 
         return builder;
@@ -76,7 +75,7 @@ internal static class ApiAICompletionEndpoint
         [FromServices] INamedCatalogManager<AIProfile> chatProfileManager,
         [FromServices] IAIChatSessionManager sessionManager,
         [FromServices] IAIChatSessionPromptStore promptStore,
-        [FromServices] ILiquidTemplateManager liquidTemplateManager,
+        [FromServices] IAIProfileTextRenderer textRenderer,
         [FromServices] IHttpContextAccessor httpContextAccessor,
         [FromServices] IAICompletionService completionService,
         [FromServices] IAICompletionContextBuilder completionContextBuilder,
@@ -96,15 +95,9 @@ internal static class ApiAICompletionEndpoint
         using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Api);
         var profile = await chatProfileManager.FindByIdAsync(requestData.ProfileId);
 
-        if (profile is null)
+        if (await AIProfileQueryAccess.CheckAsync(authorizationService, httpContextAccessor.HttpContext, profile) is { } refusal)
         {
-            return TypedResults.NotFound();
-        }
-
-        if (!AIApiKeys.AllowsScope(httpContextAccessor.HttpContext.User, AIApiKeys.Scopes.Chat) ||
-            !await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            return TypedResults.Forbid();
+            return refusal;
         }
 
         string userPrompt;
@@ -123,19 +116,28 @@ internal static class ApiAICompletionEndpoint
 
             var parentProfile = await chatProfileManager.FindByIdAsync(requestData.SessionProfileId);
 
-            if (parentProfile is null)
+            // The template prompt runs in the session profile's chat, with its tools and data: the caller must be allowed to
+            // chat with that profile too, not only to use the template.
+            if (await AIProfileQueryAccess.CheckAsync(authorizationService, httpContextAccessor.HttpContext, parentProfile) is { } sessionRefusal)
             {
-                return TypedResults.NotFound();
+                return sessionRefusal;
             }
 
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);
 
-            userPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,
-            new Dictionary<string, FluidValue>()
+            userPrompt = await textRenderer.RenderAsync(profile.PromptTemplate, new Dictionary<string, object>
             {
-                ["Profile"] = ObjectValue.Create(profile),
-                ["Session"] = ObjectValue.Create(chatSession),
+                ["Profile"] = profile,
+                ["Session"] = chatSession,
             });
+
+            if (string.IsNullOrWhiteSpace(userPrompt))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>()
+                {
+                    { nameof(requestData.ProfileId), ["The prompt template of the profile is empty, isn't valid Liquid, or uses a filter that isn't available."] },
+                });
+            }
         }
         else
         {

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Psa;
 using CrestApps.OrchardCore.Psa.Drivers;
@@ -13,6 +14,8 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using OrchardCore.Contents;
+using OrchardCore.Contents.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
@@ -41,11 +44,21 @@ public sealed class PsaModuleTests
         "Portal Administrator",
     ];
 
+    // Orchard Core makes these for each securable content type, so no field holds them.
+    private static readonly string[] _accountPermissions =
+    [
+        ContentTypePermissionsHelper.CreateDynamicPermissionOf(CommonPermissions.EditContent.Name, AccountsConstants.ContentTypes.Account).Name,
+        ContentTypePermissionsHelper.CreateDynamicPermissionOf(CommonPermissions.PublishContent.Name, AccountsConstants.ContentTypes.Account).Name,
+    ];
+
     [Fact]
     public void RoleTemplates_NoUnknownPermissions()
     {
         // Arrange
         var known = KnownPermissionNames();
+
+        known.UnionWith(_accountPermissions);
+
         var roles = Step(ReadRecipe(), "Roles")["Roles"].AsArray().OfType<JsonObject>().ToList();
 
         // Act
@@ -58,6 +71,24 @@ public sealed class PsaModuleTests
         // Assert
         Assert.True(unknown.Count == 0, $"These role templates hold permissions no module defines: {string.Join(", ", unknown)}.");
         Assert.Equal(_roleTemplates, roles.Select(role => role["Name"].GetValue<string>()));
+    }
+
+    [Fact]
+    public void RoleTemplates_NoneMayEditOrPublishEveryContentType()
+    {
+        // Arrange
+        string[] siteWide = ["EditContent", "PublishContent", "DeleteContent", "EditOwnContent", "PublishOwnContent", "DeleteOwnContent"];
+        var roles = Step(ReadRecipe(), "Roles")["Roles"].AsArray().OfType<JsonObject>()
+            .ToDictionary(role => role["Name"].GetValue<string>(), role => role["Permissions"].AsArray().Select(permission => permission.GetValue<string>()).ToHashSet(StringComparer.Ordinal));
+
+        // Act
+        var withSiteWide = roles.Where(role => role.Value.Overlaps(siteWide)).Select(role => role.Key).ToList();
+        var withAccounts = roles.Where(role => _accountPermissions.All(role.Value.Contains)).Select(role => role.Key).ToList();
+
+        // Assert: a site-wide content permission reaches pages and menus; the two roles that keep accounts get the
+        // permissions of that type only.
+        Assert.Empty(withSiteWide);
+        Assert.Equal(["Account Manager", "Sales"], withAccounts);
     }
 
     [Fact]

@@ -263,6 +263,13 @@ public sealed class PsaKpiDataLoaderTests
             yield return new DataBatch([.. fields.Select(field => new DataField(field, field, DataFieldType.Text))], [.. rows]);
         }
 
+        private static async IAsyncEnumerable<DataBatch> Table(string[] fields, object[][] rows)
+        {
+            await Task.CompletedTask;
+
+            yield return new DataBatch([.. fields.Select(field => new DataField(field, field, DataFieldType.Text))], rows);
+        }
+
         private static async IAsyncEnumerable<DataBatch> Empty()
         {
             await Task.CompletedTask;

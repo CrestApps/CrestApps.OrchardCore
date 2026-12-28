@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -124,7 +124,7 @@ public sealed class RunAITestsTool : AICopilotTool
             return "None of those test cases exist.";
         }
 
-        var user = arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = AIToolCallerPrincipal.GetSignedIn(arguments.Services);
         var (batchId, runs) = await arguments.Services.GetRequiredService<AITestRunner>()
             .QueueAsync(testCases, ReadInt(arguments, "repeats", 1, 5), user?.FindFirstValue(ClaimTypes.Name) ?? "AI copilot", cancellationToken);
 

@@ -94,9 +94,6 @@ internal static class FieldServiceLookups
     public static string Local(DateTime? utc, string zone)
         => utc is { } value ? CalendarTime.ToLocal(value, zone).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture) : null;
 
-    public static string Digits(string phone)
-        => string.IsNullOrEmpty(phone) ? string.Empty : string.Concat(phone.Where(char.IsAsciiDigit));
-
     private static string Normalize(string value)
         => string.IsNullOrWhiteSpace(value) ? string.Empty : string.Join(' ', value.Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 }

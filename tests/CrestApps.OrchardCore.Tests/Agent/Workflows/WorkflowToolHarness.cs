@@ -153,6 +153,16 @@ internal sealed class WorkflowToolHarness
 
     public IList<string> Roles { get; init; } = [];
 
+    /// <summary>
+    /// Gets a value indicating whether the activity library and schemas include the AI task that runs a profile.
+    /// </summary>
+    public bool IncludeAITask { get; init; }
+
+    /// <summary>
+    /// Gets more services to register before the provider is built.
+    /// </summary>
+    public Action<IServiceCollection> ConfigureServices { get; init; }
+
     public Dictionary<string, WorkflowType> Types { get; } = new(StringComparer.Ordinal);
 
     public List<WorkflowTypeVersion> Versions { get; } = [];
@@ -204,8 +214,8 @@ internal sealed class WorkflowToolHarness
         services.AddSingleton(CreateJournal());
         services.AddSingleton(CreateWorkflowManager());
         services.AddSingleton<IDistributedLock>(Lock);
-        services.AddSingleton(CreateActivityLibrary());
-        services.AddSingleton(CreateSchemaService());
+        services.AddSingleton(CreateActivityLibrary(IncludeAITask));
+        services.AddSingleton(CreateSchemaService(IncludeAITask));
         services.AddSingleton<IWorkflowVariableTypeProvider>(new VariableTypes());
         services.AddSingleton(CreateContentManager());
 
@@ -217,10 +227,12 @@ internal sealed class WorkflowToolHarness
         activityIds.Setup(generator => generator.GenerateUniqueId(It.IsAny<ActivityRecord>())).Returns(() => "generated-activity-" + _nextId++);
         services.AddSingleton(activityIds.Object);
 
+        ConfigureServices?.Invoke(services);
+
         return services.BuildServiceProvider();
     }
 
-    private void AddWorkflowType(WorkflowType workflowType)
+    public void AddWorkflowType(WorkflowType workflowType)
     {
         workflowType.Id = _nextId++;
         Types[workflowType.WorkflowTypeId] = workflowType;
@@ -330,7 +342,7 @@ internal sealed class WorkflowToolHarness
         return manager.Object;
     }
 
-    private static IActivityLibrary CreateActivityLibrary()
+    private static IActivityLibrary CreateActivityLibrary(bool includeAITask)
     {
         var activities = new List<IActivity>
         {
@@ -351,6 +363,15 @@ internal sealed class WorkflowToolHarness
         });
         activities.Add(notify.Object);
 
+        if (includeAITask)
+        {
+            var aiTask = new Mock<ITask>();
+            aiTask.Setup(activity => activity.Name).Returns("AICompletionFromProfileTask");
+            aiTask.Setup(activity => activity.DisplayText).Returns(new LocalizedString("AICompletionFromProfileTask", "AI completion"));
+            aiTask.Setup(activity => activity.Category).Returns(new LocalizedString("AI", "AI"));
+            activities.Add(aiTask.Object);
+        }
+
         var library = new Mock<IActivityLibrary>();
         library.Setup(item => item.ListActivities()).Returns(activities);
         library.Setup(item => item.GetActivityByName(It.IsAny<string>())).Returns((string name) => activities.FirstOrDefault(activity => activity.Name == name));
@@ -368,9 +389,9 @@ internal sealed class WorkflowToolHarness
         return activity.Object;
     }
 
-    private static IWorkflowActivitySchemaService CreateSchemaService()
+    private static IWorkflowActivitySchemaService CreateSchemaService(bool includeAITask)
     {
-        IReadOnlyList<WorkflowActivityDescriptor> descriptors =
+        List<WorkflowActivityDescriptor> descriptors =
         [
             new WorkflowActivityDescriptor
             {
@@ -398,6 +419,25 @@ internal sealed class WorkflowToolHarness
                     .AdditionalProperties(false),
             },
         ];
+
+        if (includeAITask)
+        {
+            descriptors.Add(new WorkflowActivityDescriptor
+            {
+                Name = "AICompletionFromProfileTask",
+                IsEvent = false,
+                IsTask = true,
+                DisplayText = "AI completion",
+                Description = "Runs an AI profile.",
+                Outcomes = ["Done", "Failed"],
+                HasSchemaDefinition = true,
+                Properties = new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .Properties(
+                        ("ProfileId", new JsonSchemaBuilder().Type(SchemaValueType.String)),
+                        ("RunToolsAsRoleName", new JsonSchemaBuilder().Type(SchemaValueType.String))),
+            });
+        }
 
         var service = new Mock<IWorkflowActivitySchemaService>();
         service.Setup(item => item.GetActivityDescriptorsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(descriptors);

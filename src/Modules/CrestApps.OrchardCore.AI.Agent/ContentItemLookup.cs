@@ -8,8 +8,8 @@ using OrchardCore.DisplayManagement.ModelBinding;
 namespace CrestApps.OrchardCore.AI.Agent;
 
 /// <summary>
-/// Finds the content item a read tool is given by its content item ID, its alias or its title, for content items that
-/// are few and that people call by name: menus and taxonomies.
+/// Finds content items that are few and that people call by name: menus and taxonomies. It checks no permission on an item;
+/// its caller decides which version of it a user may see.
 /// </summary>
 internal static class ContentItemLookup
 {
@@ -30,11 +30,10 @@ internal static class ContentItemLookup
 
         // The list of the admin Content Items page is part of the Contents feature.
         var filterParser = services.GetService<IContentsAdminListFilterParser>();
-        var queryService = services.GetService<IContentsAdminListQueryService>();
 
         // The 'type' filter lists every content type when it is given one that does not exist.
         if (filterParser is null ||
-            queryService is null ||
+            services.GetService<IContentsAdminListQueryService>() is null ||
             await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(contentType) is null)
         {
             return [];
@@ -47,7 +46,7 @@ internal static class ContentItemLookup
 
         options.FilterResult.MapTo(options);
 
-        var query = await queryService.QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
         var contentItems = await query
             .Take(MaxListed)
             .ListAsync(services.GetRequiredService<IContentManager>());
@@ -58,65 +57,29 @@ internal static class ContentItemLookup
     }
 
     /// <summary>
-    /// Finds the latest version of the one content item that a value names: a content item ID, an alias, or the title of
-    /// a content item of the given content type.
+    /// Finds the latest version of the content item that has an ID or an alias.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="contentType">The technical name of the content type a title is looked up in.</param>
-    /// <param name="value">The content item ID, the alias or the title.</param>
-    /// <returns>The content item, or the sentence that says why none or more than one was found.</returns>
-    public static async Task<(ContentItem ContentItem, string Error)> FindAsync(IServiceProvider services, string contentType, string value)
+    /// <param name="value">The content item ID or the alias.</param>
+    /// <returns>The content item, or <see langword="null"/> when there is none.</returns>
+    public static async Task<ContentItem> FindLatestAsync(IServiceProvider services, string value)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrEmpty(contentType);
         ArgumentException.ThrowIfNullOrEmpty(value);
-
-        value = value.Trim();
 
         var contentManager = services.GetRequiredService<IContentManager>();
         var contentItem = await contentManager.GetAsync(value, VersionOptions.Latest);
 
-        if (contentItem is not null)
-        {
-            return (contentItem, null);
-        }
-
         // The alias handles are there when the Alias feature is on.
-        var handleManager = services.GetService<IContentHandleManager>();
-        var contentItemId = handleManager is null || value.Contains(':')
+        if (contentItem is not null || value.Contains(':') || services.GetService<IContentHandleManager>() is not { } handleManager)
+        {
+            return contentItem;
+        }
+
+        var contentItemId = await handleManager.GetContentItemIdAsync($"alias:{value}");
+
+        return string.IsNullOrEmpty(contentItemId)
             ? null
-            : await handleManager.GetContentItemIdAsync($"alias:{value}");
-
-        if (!string.IsNullOrEmpty(contentItemId))
-        {
-            contentItem = await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
-
-            if (contentItem is not null)
-            {
-                return (contentItem, null);
-            }
-        }
-
-        var candidates = await ListLatestAsync(services, contentType);
-        var matches = candidates
-            .Where(candidate => string.Equals(candidate.DisplayText?.Trim(), value, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        if (matches.Count == 1)
-        {
-            return (matches[0], null);
-        }
-
-        if (matches.Count > 1)
-        {
-            return (null, $"More than one {contentType} content item has the title '{value}': {Describe(matches)}. Give the content item ID of one of them.");
-        }
-
-        return candidates.Count == 0
-            ? (null, $"No content item was found for '{value}', and there are no {contentType} content items you can see.")
-            : (null, $"No content item was found for '{value}'. The {contentType} content items are: {Describe(candidates)}.");
+            : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
     }
-
-    private static string Describe(IEnumerable<ContentItem> contentItems)
-        => string.Join("; ", contentItems.Select(contentItem => $"'{contentItem.DisplayText}' ({contentItem.ContentItemId})"));
 }

@@ -399,6 +399,16 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
             await billing.AddToDraftAsync(invoice, ChargesBillableSource.SourceType, charges, cancellationToken);
         }
 
+        // A run with nothing to bill, such as a plan whose lines were all taken off, makes no invoice.
+        if (!invoice.Lines.Any(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+        {
+            record.Outcome = RecurringRunOutcome.Skipped;
+            record.Message = S["There was nothing to bill."].Value;
+            plan.Runs.Add(record);
+
+            return;
+        }
+
         await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
 
         var validation = await _invoices.ValidateAsync(invoice, cancellationToken);

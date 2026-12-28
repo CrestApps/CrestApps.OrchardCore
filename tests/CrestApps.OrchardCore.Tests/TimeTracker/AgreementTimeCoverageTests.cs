@@ -96,7 +96,7 @@ public sealed class AgreementTimeCoverageTests
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TimeEntryQuery query, CancellationToken _) => query.ApprovalState == TimeEntryApprovalState.Posted ? [posted] : []);
-        var provider = Provider(agreement, new TimeAgreementUsageProvider(new ServiceCollection().AddSingleton(tracker.Object).BuildServiceProvider()));
+        var provider = Provider(agreement, new TimeAgreementUsageProvider(new ServiceCollection().AddSingleton(tracker.Object).AddSingleton(OneVersion()).BuildServiceProvider()));
         var now = Entry("e2", _nine.AddDays(1), 60, 150m);
 
         // Act
@@ -179,6 +179,94 @@ public sealed class AgreementTimeCoverageTests
         // Assert
         Assert.Equal(60, cover.CoveredMinutes["e1"]);
         Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("e2"));
+    }
+
+    [Fact]
+    public async Task Hours_SomethingElseBillsTheirOverage_CoverAllTheTimeCounted()
+    {
+        // Arrange: 45 minutes a month, billed by Agreement Billing; 60 minutes counted, and 60 no module counts.
+        var agreement = Block(45);
+        var billing = new Mock<IBillableCoverage>();
+        billing.Setup(coverage => coverage.IsCoveredAsync(It.Is<BillableCandidate>(candidate => candidate.Kind == DocumentLineKind.Time && candidate.ChargedTo == Ref("agr")), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var counted = Entry("e1", _nine, 60, 150m);
+        var provider = Provider(agreement, [billing.Object], new ListedUsage(counted));
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [counted, Entry("e2", _nine.AddHours(2), 60, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert: the 15 minutes over are billed when the period closes, not now.
+        Assert.Equal(60, cover.CoveredMinutes["e1"]);
+        Assert.Equal(0, cover.CoveredMinutes["e2"]);
+    }
+
+    [Fact]
+    public async Task Hours_OfAClosedPeriod_CoverItsEntriesInOrder_AndLateOnesFromTheOpenPeriod()
+    {
+        // Arrange: 90 minutes a month. November closed with 60 and 60 minutes counted, 30 of them over; 60 more were logged
+        // for it since, which December gives. The clock is 6 December.
+        var agreement = Block(90);
+        var november = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
+        TimeEntry[] entries = [Entry("e1", november, 60, 150m), Entry("e2", november.AddDays(1), 60, 150m), Entry("late", november.AddDays(2), 60, 150m)];
+
+        agreement.ClosedPeriods =
+        [
+            new AgreementClosedPeriod
+            {
+                Id = "nov",
+                EntitlementId = "hrs",
+                Kind = EntitlementKind.Hours,
+                Period = EntitlementPeriod.Month,
+                Start = new DateOnly(2026, 11, 1),
+                End = new DateOnly(2026, 11, 30),
+                Allowance = 90m,
+                Used = 120m,
+                FromAllowance = 90m,
+                Overage = 30m,
+                ClosedUtc = new DateTime(2026, 12, 4, 6, 0, 0, DateTimeKind.Utc),
+                Counted = [.. entries.Take(2).Select(entry => new AgreementCountedUsage { Source = "Listed", EntryId = entry.ItemId, SourceRef = entry.SourceRef, UserId = entry.UserId, StartUtc = entry.StartUtc, Amount = 60m })],
+            },
+        ];
+        agreement.StartDate = new DateOnly(2026, 11, 1);
+        var provider = Provider(agreement, new ListedUsage(entries));
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), entries, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((60, 30, 60), (cover.CoveredMinutes["e1"], cover.CoveredMinutes["e2"], cover.CoveredMinutes["late"]));
+    }
+
+    private static Agreement Block(decimal minutes)
+        => new()
+        {
+            ItemId = "agr",
+            Kind = AgreementKinds.BlockHours,
+            StartDate = new DateOnly(2026, 1, 1),
+            Entitlements = [new AgreementEntitlement { Id = "hrs", Kind = EntitlementKind.Hours, Amount = minutes, Period = EntitlementPeriod.Month }],
+        };
+
+    private static IAgreementVersionService OneVersion()
+    {
+        var versions = new Mock<IAgreementVersionService>();
+        versions.Setup(service => service.ListIdsAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>())).ReturnsAsync((Agreement agreement, CancellationToken _) => [agreement.ItemId]);
+
+        return versions.Object;
+    }
+
+    private sealed class ListedUsage(params TimeEntry[] entries) : IAgreementUsageProvider
+    {
+        public string Name => "Listed";
+
+        public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<AgreementUsage>>([.. entries.Select(entry => new AgreementUsage
+            {
+                Source = Name,
+                EntryId = entry.ItemId,
+                SourceRef = entry.SourceRef,
+                UserId = entry.UserId,
+                StartUtc = entry.StartUtc,
+                Minutes = (entry.EndUtc.Value - entry.StartUtc).TotalMinutes,
+            })]);
     }
 
     private static AgreementTimeCoverageProvider Provider(Agreement agreement, params IAgreementUsageProvider[] usage)

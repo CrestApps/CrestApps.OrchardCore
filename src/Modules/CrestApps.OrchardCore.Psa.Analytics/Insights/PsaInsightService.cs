@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 /// Keeps the insight cards: the nightly detection stores what <see cref="PsaInsightDetector"/> finds, computed as the
 /// site's super user, and a person dismisses a card, marks it handled or accepts an AI explanation for it. A card a
 /// person dismissed or handled stays so while its signal (<see cref="PsaInsight.Fingerprint"/>) is the same; a card
-/// whose signal is no longer found is cleared.
+/// whose signal is no longer found is cleared, and one whose data set couldn't be read is left as it is.
 /// </summary>
 public sealed class PsaInsightService
 {
@@ -81,7 +81,7 @@ public sealed class PsaInsightService
 
         await NameAccountsAsync(found);
 
-        var open = await KeepAsync(found, cancellationToken);
+        var open = await KeepAsync(found, data.Issues, cancellationToken);
 
         await _session.SaveChangesAsync(cancellationToken);
 
@@ -90,15 +90,17 @@ public sealed class PsaInsightService
 
     /// <summary>
     /// Keeps what a detection found: a new signal is a new open card; a card whose signal changed opens again; a card
-    /// whose signal is the same keeps its state, with the latest figures; a card no longer found is cleared. The caller
-    /// saves the session.
+    /// whose signal is the same keeps its state, with the latest figures; a card no longer found is cleared. A card with
+    /// a reason, kept or found, from a data set that couldn't be read stays as it is. The caller saves the session.
     /// </summary>
     /// <param name="found">The insights the detection found.</param>
+    /// <param name="issues">What the detection's records leave out.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many insights are open.</returns>
-    public async Task<int> KeepAsync(IReadOnlyList<PsaInsight> found, CancellationToken cancellationToken = default)
+    public async Task<int> KeepAsync(IReadOnlyList<PsaInsight> found, IReadOnlyList<KpiDataIssue> issues, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(issues);
 
         var now = _clock.UtcNow;
         var cleared = nameof(PsaInsightStatus.Cleared);
@@ -106,7 +108,14 @@ public sealed class PsaInsightService
             .ListAsync(cancellationToken))
             .GroupBy(Key)
             .ToDictionary(group => group.Key, group => group.First());
-        var seen = new HashSet<(PsaInsightKind, string, string)>();
+
+        // Without its data set nobody knows whether a card's signal is gone or changed: cleared or changed now, a card
+        // someone dismissed would open again once the data set reads again.
+        var seen = current.Values
+            .Concat(found.Where(insight => current.ContainsKey(Key(insight))))
+            .Where(insight => PsaInsightDataSets.AnyUnreadable(insight, issues))
+            .Select(Key)
+            .ToHashSet();
 
         foreach (var insight in found)
         {

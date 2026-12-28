@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
 using CrestApps.OrchardCore.AI.Agent.Profiles.Access;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -33,7 +34,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.TryAddScoped<IPublishedChatWidgetFinder, PublishedChatWidgetFinder>();
+        services.AddAIProfileReachProviders();
 
         services.AddCoreAITool<ListAIToolsTool>(ListAIToolsTool.TheName)
             .WithTitle(S["List AI tools"])
@@ -47,8 +48,8 @@ public sealed class AIProfilesToolsStartup : StartupBase
             .WithTitle(S["Save AI profile"])
             .WithDescription(S["Creates a profile or agent (from scratch, or from a profile template with templateId), or updates one by ID: title, description, type, instructions, welcome message, deployments, model parameters, persona and prompt templates. It does not change tools, agents or connections (use setAIProfileCapabilities) and cannot change the assistant that is running or its agents."])
             .WithCategory(S["AI profiles"])
-            .AsWrite()
-            .RequirePermission(AIPermissions.ManageAIProfiles)
+            .AsSecurity()
+            .RequirePolicy<SaveAIProfilePolicy>()
             .Selectable();
 
         services.AddCoreAITool<SetAIProfileCapabilitiesTool>(SetAIProfileCapabilitiesTool.TheName)
@@ -88,7 +89,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
             .WithDescription(S["Restores a profile to a saved version; the restore is saved as a new version, so it can be undone. It can bring back earlier tools and instructions, so the same refusals as setAIProfileCapabilities apply."])
             .WithCategory(S["AI profiles"])
             .AsSecurity()
-            .RequirePermission(AIPermissions.ManageAIProfiles)
+            .RequirePolicy<RestoreAIProfileVersionPolicy>()
             .Selectable();
 
         services.AddCoreAITool<TestAIProfileTool>(TestAIProfileTool.TheName)
@@ -111,7 +112,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
             .WithTitle(S["Save AI profile template"])
             .WithDescription(S["Creates or updates a stored template of source Profile or SystemPrompt, including a speaking style or guardrail topic (set category). A SystemPrompt template changes every profile that selects it from the next message, so it cannot be one the running assistant uses. Shipped templates cannot be changed."])
             .WithCategory(S["AI profile templates"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(AIPermissions.ManageAIProfileTemplates)
             .Selectable();
 

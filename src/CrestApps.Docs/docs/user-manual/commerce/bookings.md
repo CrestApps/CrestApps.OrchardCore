@@ -80,6 +80,8 @@ Buyers see the policy on the product's page. To cancel a booking, open it under 
 - The date is free again.
 - The buyer gets an email.
 
+When a card declines the refund, the page says why. If nothing was refunded, the booking stays booked. If only part of it was, the booking is canceled and the page says how much went back; refund the rest from its order.
+
 While a payment of the balance is still being processed, the booking can't be canceled, and its page says so. Wait until the payment clears or fails.
 
 ## Confirm each booking first

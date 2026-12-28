@@ -1,8 +1,13 @@
-﻿using A2A;
+﻿using System.Security.Claims;
+using A2A;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.A2A;
+using CrestApps.OrchardCore.AI.A2A.Handlers;
+using CrestApps.OrchardCore.AI.A2A.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,6 +21,13 @@ namespace CrestApps.Core.AI.A2A.Services;
 /// </summary>
 internal static class A2AWellKnownEndpointHandler
 {
+    // The schemes of the A2A host policy: the settings key, then OpenID access tokens.
+    private static readonly string[] _a2aHostSchemes = [A2AApiKeyAuthenticationDefaults.AuthenticationScheme, "Api"];
+
+    private static readonly string[] _apiKeySchemes = [A2AApiKeyAuthenticationDefaults.AuthenticationScheme];
+
+    private static readonly string[] _openIdSchemes = ["Api"];
+
     /// <summary>
     /// Handles the async.
     /// </summary>
@@ -23,10 +35,14 @@ internal static class A2AWellKnownEndpointHandler
     public static async Task HandleAsync(HttpContext context)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var profileManager = context.RequestServices.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent);
 
-        var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
+        // Only the agents the host exposes and the caller may chat with are listed. The caller is read as /a2a reads it,
+        // with the scheme of the host's mode, so a client that sends its key or token sees what it may use; without
+        // either, or with one /a2a refuses, the card is the anonymous view.
+        var caller = await GetCallerAsync(context);
+        var profiles = await A2AExposedAgents.GetAsync(context.RequestServices, caller, context.RequestAborted);
+
+        var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}";
 
         context.Response.ContentType = "application/json";
 
@@ -42,6 +58,53 @@ internal static class A2AWellKnownEndpointHandler
             await context.Response.WriteAsJsonAsync(cards, A2AJsonOptions.Default, context.RequestAborted);
         }
     }
+
+    internal static async Task<ClaimsPrincipal> GetCallerAsync(HttpContext context)
+    {
+        var options = context.RequestServices.GetService<IOptions<A2AHostOptions>>()?.Value ?? new A2AHostOptions();
+
+        if (!string.IsNullOrEmpty(context.Request.Headers.Authorization))
+        {
+            var schemes = options.AuthenticationType switch
+            {
+                A2AHostAuthenticationType.ApiKey => _apiKeySchemes,
+                A2AHostAuthenticationType.OpenId => _openIdSchemes,
+                _ => _a2aHostSchemes,
+            };
+
+            foreach (var scheme in schemes)
+            {
+                var result = await context.AuthenticateAsync(scheme);
+
+                if (result.Succeeded && result.Principal?.Identity?.IsAuthenticated == true)
+                {
+                    return await MayAccessTheHostAsync(context, options, result.Principal)
+                        ? result.Principal
+                        : Anonymous();
+                }
+            }
+        }
+
+        // The site's own sign-in is not one of the host's schemes, so a person signed in to the site sees the anonymous
+        // view, as /a2a treats them.
+        return Anonymous();
+    }
+
+    // In OpenID mode the host may require the permission to access it, as A2AHostAuthorizationHandler does for /a2a.
+    private static async Task<bool> MayAccessTheHostAsync(HttpContext context, A2AHostOptions options, ClaimsPrincipal caller)
+    {
+        if (options.AuthenticationType != A2AHostAuthenticationType.OpenId || !options.RequireAccessPermission)
+        {
+            return true;
+        }
+
+        var authorizationService = context.RequestServices.GetService<IAuthorizationService>();
+
+        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, A2APermissions.AccessA2AHost);
+    }
+
+    private static ClaimsPrincipal Anonymous()
+        => new(new ClaimsIdentity());
 
     private static List<AgentCard> BuildAgentCards(IEnumerable<AIProfile> profiles, string baseUrl, A2AHostOptions options)
     {

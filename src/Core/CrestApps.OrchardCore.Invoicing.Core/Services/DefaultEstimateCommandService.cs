@@ -29,7 +29,6 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     private const int MaxNumberAttempts = 1000;
     private const int ExpiryBatch = 100;
 
-
     private readonly IEstimateStore _store;
     private readonly IEstimateManager _estimates;
     private readonly IInvoiceManager _invoices;
@@ -505,7 +504,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             }
 
             // The draft shows what it comes to before anyone saves it again.
-            await EstimateCalculation.ApplyAsync(_calculator, revision, await GetSettingsAsync(), issueDate: null, cancellationToken);
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, revision, await GetSettingsAsync(), issueDate: null, cancellationToken);
             await _estimates.CreateAsync(revision);
 
             estimate.Status = EstimateStatus.Canceled;

@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Models;
@@ -42,6 +43,11 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// The longest idempotency key a balance tool takes.
     /// </summary>
     protected const int MaxKeyLength = 128;
+
+    /// <summary>
+    /// What a tool answers when someone else saved the customer first.
+    /// </summary>
+    protected const string ConcurrentChangeMessage = "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
 
     private static readonly TimeSpan _keyLifetime = TimeSpan.FromHours(24);
 
@@ -103,12 +109,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
     {
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -151,7 +152,7 @@ internal abstract class CustomersAIToolBase : AIFunction
         }
         catch (ConcurrencyException)
         {
-            return "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
+            return ConcurrentChangeMessage;
         }
     }
 

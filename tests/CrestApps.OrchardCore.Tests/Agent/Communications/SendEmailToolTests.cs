@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
@@ -244,6 +245,13 @@ public sealed class SendEmailToolTests
         services.AddSingleton(emailService);
         services.AddSingleton(httpContextAccessor);
         services.AddSingleton<ILogger<SendEmailTool>>(NullLogger<SendEmailTool>.Instance);
+
+        // The caller holds the permission to send e-mail to any address.
+        var authorization = new Mock<IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync(AuthorizationResult.Success());
+        services.AddSingleton(authorization.Object);
 
         if (userManager is not null)
         {

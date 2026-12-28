@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -46,12 +47,7 @@ internal abstract class ServiceLevelAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            user = null;
-        }
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }

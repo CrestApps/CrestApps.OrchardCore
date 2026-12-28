@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Checkout;
 /// </summary>
 public sealed class AccountPaymentMethodsJourneyTests
 {
-    private const string StorefrontTheme = "CrestApps.OrchardCore.StorefrontTheme";
+    private const string SiteTheme = "CrestApps.OrchardCore.CrestAppsTheme";
 
     private static readonly string[] _features =
     [
@@ -33,7 +33,7 @@ public sealed class AccountPaymentMethodsJourneyTests
         AccountsConstants.MembersFeature,
         CheckoutConstants.Features.TestProvider,
         InvoicingConstants.Features.Area,
-        StorefrontTheme,
+        SiteTheme,
     ];
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
@@ -133,7 +133,7 @@ public sealed class AccountPaymentMethodsJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux);
     }
 
-    // The features the journey needs, enabled once for the run, with the storefront theme as the site's theme.
+    // The features the journey needs, enabled once for the run, with the CrestApps Theme as the site's theme.
     private async Task SetUpAsync()
     {
         await _setUp.WaitAsync(TestContext.Current.CancellationToken);
@@ -152,7 +152,7 @@ public sealed class AccountPaymentMethodsJourneyTests
                 ["steps"] = new JsonArray(new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = StorefrontTheme,
+                    ["Site"] = SiteTheme,
                 }),
             });
 

@@ -112,6 +112,18 @@ public sealed class ChangePart : ContentPart
     public bool IsTemplate { get; set; }
 
     /// <summary>
+    /// Gets or sets why it may be a template: the approval of its plan by someone who didn't write it. The site keeps it
+    /// and drops it, with <see cref="IsTemplate"/>, when the plan changes.
+    /// </summary>
+    public ChangeTemplateApproval TemplateApproval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user ids of the people who wrote the plan since it was last approved, none of whom may approve it
+    /// as a template. An empty id is an unknown writer. The site keeps it.
+    /// </summary>
+    public List<string> PlanWriterIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the template a standard change was made from.
     /// </summary>
     public string TemplateId { get; set; }

@@ -54,19 +54,8 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
         var newFiles = new List<string>();
         var paths = GetPaths(context, newFiles);
 
-        // A recursive list reads every folder below the one it starts in, and each folder can have its own permission.
-        if (context.ToolName == ListMediaFilesTool.TheName &&
-            context.Arguments.GetFirstValueOrDefault("recursive", false) &&
-            paths.Count == 1)
-        {
-            await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(paths[0], includeSubDirectories: true))
-            {
-                if (entry.IsDirectory)
-                {
-                    paths.Add(entry.Path);
-                }
-            }
-        }
+        var isList = context.ToolName == ListMediaFilesTool.TheName && paths.Count == 1;
+        var isRecursive = isList && context.Arguments.GetFirstValueOrDefault("recursive", false);
 
         foreach (var path in paths)
         {
@@ -82,7 +71,29 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
             return AIToolAccessDecision.Refuse("The current user may not store a file with this extension in the media library.");
         }
 
-        return AIToolAccessDecision.Allow();
+        if (!isList)
+        {
+            return AIToolAccessDecision.Allow();
+        }
+
+        return AIToolAccessDecision.Allow(new ManageableMediaFolders(await FindManageableFoldersAsync(context, paths[0], isRecursive)));
+    }
+
+    // As the Media Library: a sub-folder the caller may not manage is left out, and its name is not shown. A recursive list
+    // reads every folder below the one it starts in, and each folder can have its own permission.
+    private async Task<HashSet<string>> FindManageableFoldersAsync(AIToolAccessContext context, string path, bool includeSubDirectories)
+    {
+        var folders = new HashSet<string>(StringComparer.Ordinal);
+
+        await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(path, includeSubDirectories))
+        {
+            if (entry.IsDirectory && await AuthorizationService.AuthorizeAsync(context.User, MediaPermissions.ManageMediaFolder, (object)entry.Path))
+            {
+                folders.Add(entry.Path);
+            }
+        }
+
+        return folders;
     }
 
     private bool IsRestricted(string fileName)

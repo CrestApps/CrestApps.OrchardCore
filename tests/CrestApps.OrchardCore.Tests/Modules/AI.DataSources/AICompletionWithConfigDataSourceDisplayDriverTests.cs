@@ -114,6 +114,8 @@ public sealed class AICompletionWithConfigDataSourceDisplayDriverTests
             completionService: null,
             deploymentManager: null,
             liquidTemplateManager: null,
+            toolRegistry: null,
+            serviceProvider: null,
             NullLogger<AICompletionWithConfigTask>.Instance,
             DataSourceRetrievalTestServices.Localizer<AICompletionWithConfigTask>());
 

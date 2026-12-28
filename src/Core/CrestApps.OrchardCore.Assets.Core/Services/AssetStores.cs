@@ -224,6 +224,32 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
+    /// Lists the assets with a serial number that belong to an owner or to no customer, in the database.
+    /// </summary>
+    /// <param name="serialNumber">The serial number, matched exactly.</param>
+    /// <param name="ownerKind">The kind of owner.</param>
+    /// <param name="ownerId">The owner; without one, only the assets of no customer are listed.</param>
+    /// <param name="take">The most to list.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListBySerialNumberAsync(string serialNumber, AssetOwnerKind ownerKind, string ownerId, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serialNumber) || take <= 0)
+        {
+            return [];
+        }
+
+        var serial = serialNumber.Trim();
+        var internalKind = nameof(AssetOwnerKind.Internal);
+        var kind = ownerKind.ToString();
+        var query = ownerKind == AssetOwnerKind.Internal || string.IsNullOrEmpty(ownerId)
+            ? Session.Query<Asset, AssetIndex>(index => index.SerialNumber == serial && index.OwnerKind == internalKind, collection: CollectionName)
+            : Session.Query<Asset, AssetIndex>(index => index.SerialNumber == serial && (index.OwnerKind == internalKind || (index.OwnerKind == kind && index.OwnerId == ownerId)), collection: CollectionName);
+
+        return await LoadedAsync(await query.Take(take).ListAsync(cancellationToken));
+    }
+
+    /// <summary>
     /// Lists an owner's assets, ordered by name, in the database.
     /// </summary>
     /// <param name="ownerKind">The kind of owner.</param>

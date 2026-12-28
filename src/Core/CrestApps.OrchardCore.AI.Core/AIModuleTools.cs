@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -52,12 +53,7 @@ public static class AIModuleTools
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

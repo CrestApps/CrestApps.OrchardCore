@@ -1,0 +1,127 @@
+@model CrestApps.OrchardCore.AI.AuditTrail.AIToolAuditEventViewModel
+
+@{
+    var data = Model.Data;
+}
+
+<dl class="row mb-0">
+    @if (!string.IsNullOrEmpty(data.ToolName))
+    {
+        <dt class="col-sm-3">@T["Tool"]</dt>
+        <dd class="col-sm-9"><code>@data.ToolName</code></dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Kind))
+    {
+        <dt class="col-sm-3">@T["What it does"]</dt>
+        <dd class="col-sm-9">@data.Kind</dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Outcome))
+    {
+        <dt class="col-sm-3">@T["Outcome"]</dt>
+        <dd class="col-sm-9">@data.Outcome</dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Reason))
+    {
+        <dt class="col-sm-3">@T["Reason"]</dt>
+        <dd class="col-sm-9"><code>@data.Reason</code></dd>
+    }
+    @if (!string.IsNullOrEmpty(data.CallerTrust))
+    {
+        <dt class="col-sm-3">@T["Caller"]</dt>
+        <dd class="col-sm-9">
+            @data.CallerTrust
+            @if (!string.IsNullOrEmpty(data.CallerName))
+            {
+                <span>(@data.CallerName)</span>
+            }
+        </dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Path))
+    {
+        <dt class="col-sm-3">@T["Path"]</dt>
+        <dd class="col-sm-9">
+            @data.Path
+            @if (!string.IsNullOrEmpty(data.EntryPath) && data.EntryPath != data.Path)
+            {
+                <span class="text-muted">@T["(the request came in by {0})", data.EntryPath]</span>
+            }
+        </dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Approval) && data.Approval != "Unknown")
+    {
+        <dt class="col-sm-3">@T["Approval"]</dt>
+        <dd class="col-sm-9">
+            @data.Approval
+            @if (!string.IsNullOrEmpty(data.Approver))
+            {
+                <span>(@data.Approver)</span>
+            }
+        </dd>
+    }
+    @if (!string.IsNullOrEmpty(data.ProfileId))
+    {
+        <dt class="col-sm-3">@T["Profile"]</dt>
+        <dd class="col-sm-9"><code>@data.ProfileId</code></dd>
+    }
+    @if (!string.IsNullOrEmpty(data.InteractionId))
+    {
+        <dt class="col-sm-3">@T["Chat interaction"]</dt>
+        <dd class="col-sm-9"><code>@data.InteractionId</code></dd>
+    }
+    @if (!string.IsNullOrEmpty(data.SessionId))
+    {
+        <dt class="col-sm-3">@T["Session"]</dt>
+        <dd class="col-sm-9"><code>@data.SessionId</code></dd>
+    }
+    @if (data.ArgumentNames?.Count > 0)
+    {
+        <dt class="col-sm-3">@T["Arguments"]</dt>
+        <dd class="col-sm-9">
+            @if (data.Arguments?.Count > 0)
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var (name, value) in data.Arguments)
+                    {
+                        <li><code>@name</code>: @value</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                @string.Join(", ", data.ArgumentNames)
+            }
+        </dd>
+    }
+    @if (data.DeniedTools?.Count > 0)
+    {
+        <dt class="col-sm-3">@T["Tools not offered"]</dt>
+        <dd class="col-sm-9">
+            <ul class="list-unstyled mb-0">
+                @foreach (var name in data.DeniedTools)
+                {
+                    <li>
+                        <code>@name</code>
+                        @if (data.DeniedToolReasons?.TryGetValue(name, out var why) == true)
+                        {
+                            <span class="text-muted">@why</span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (data.DeniedToolCount > data.DeniedTools.Count)
+            {
+                <div class="text-muted">@T["And {0} more.", data.DeniedToolCount - data.DeniedTools.Count]</div>
+            }
+        </dd>
+    }
+    @if (!string.IsNullOrEmpty(data.CallId))
+    {
+        <dt class="col-sm-3">@T["Call"]</dt>
+        <dd class="col-sm-9"><code>@data.CallId</code></dd>
+    }
+    @if (!string.IsNullOrEmpty(data.TraceId))
+    {
+        <dt class="col-sm-3">@T["Trace"]</dt>
+        <dd class="col-sm-9"><code>@data.TraceId</code></dd>
+    }
+</dl>

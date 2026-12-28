@@ -8,6 +8,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
@@ -72,6 +73,7 @@ public sealed class AIChatHubGeneratedPromptStoreReleaseTests
             .AddSingleton(completionContextBuilder.Object)
             .AddSingleton(deploymentManager.Object)
             .AddSingleton(completionService.Object)
+            .AddSingleton(Mock.Of<IAIProfileTextRenderer>(renderer => renderer.RenderAsync(It.IsAny<string>(), It.IsAny<IReadOnlyDictionary<string, object>>()) == Task.FromResult("Summarize the chat.")))
             .BuildServiceProvider();
 
         var context = new Mock<HubCallerContext>();

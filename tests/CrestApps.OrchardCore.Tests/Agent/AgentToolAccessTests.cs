@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
@@ -222,21 +224,20 @@ public sealed class AgentToolAccessTests
         Assert.True(allowed.IsAllowed);
     }
 
-    [Theory]
-    [InlineData("open", true)]
-    [InlineData(null, false)]
-    public async Task ListingTheWholeMediaLibrary_NeedsEveryFolder(string path, bool expected)
+    [Fact]
+    public async Task ListingTheWholeMediaLibrary_LeavesOutTheFoldersOfOtherUsers()
     {
         // Arrange: the caller manages the normal folders and their own, not the ones of other users.
         var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString() != "_Users/other" };
-        harness.Store.AddFolder("open").AddFolder("_Users").AddFolder("_Users/other");
+        harness.Store.AddFile("open/a.txt").AddFile("_Users/other/b.txt");
         using var services = harness.Build();
 
         // Act
-        var decision = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = path, ["recursive"] = true });
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new() { ["recursive"] = true });
 
         // Assert
-        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Contains("open/a.txt", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("other", result, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -401,20 +402,104 @@ public sealed class AgentToolAccessTests
         // Arrange
         var profiles = new AIConfiguration.InMemoryProfileManager();
         profiles.Add(new AIProfile { ItemId = "profile-1", Name = "support" });
-        var instances = new Mock<INamedCatalog<AIToolInstance>>();
-        instances.Setup(catalog => catalog.FindByNameAsync("otherInstance", It.IsAny<CancellationToken>())).ReturnsAsync(new AIToolInstance { ItemId = "instance-1", Name = "otherInstance" });
+        var instances = new Mock<global::CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([new AIToolInstance { ItemId = "instance-1", Name = "otherInstance" }]);
         var evaluator = new Mock<IAIToolAccessEvaluator>();
         evaluator.Setup(access => access.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), "allowedTool")).ReturnsAsync(true);
-        using var services = CreateServices(_ => true, collection => collection
-            .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)
-            .AddSingleton(instances.Object)
-            .AddSingleton(evaluator.Object));
+        using var services = CreateServices(permission => permission.Name != "AccessAnyAITool", collection =>
+        {
+            collection
+                .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)
+                .AddSingleton(instances.Object)
+                .AddSingleton(evaluator.Object);
+            collection.AddCoreAITool<NamedStubTool>("allowedTool").WithTitle("Allowed").AnonymousSafe().Selectable();
+            collection.AddCoreAITool<NamedStubTool>("otherTool").WithTitle("Other").AnonymousSafe().Selectable();
+        });
 
         // Act
         var decision = await AIToolAccessTestServices.DecideAsync(SetAIProfileCapabilitiesTool.TheName, services, new() { ["profileId"] = "profile-1", [argument] = new[] { name } });
 
         // Assert
         Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Fact]
+    public async Task SettingAProfilesCapabilities_RefusesRemovingWhatTheCallerMayNotPick_AndAddingAnAgentTheyMayNotUse()
+    {
+        // Arrange: otherTool was chosen by someone with more access, and the caller may use no agent: billing keeps its
+        // default rule, its own permission, which the caller doesn't hold.
+        var profiles = new AIConfiguration.InMemoryProfileManager();
+        var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
+        profile.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
+        profiles.Add(profile);
+        profiles.Add(new AIProfile { ItemId = "agent-1", Name = "billing", Type = AIProfileType.Agent });
+        var instances = new Mock<global::CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var evaluator = new Mock<IAIToolAccessEvaluator>();
+        evaluator.Setup(access => access.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), "allowedTool")).ReturnsAsync(true);
+        using var services = CreateServices(permission => permission.Name is not ("AccessAnyAITool" or "AccessAnyAIAgent") && !permission.Name.StartsWith("AccessAIAgent", StringComparison.Ordinal), collection =>
+        {
+            collection
+                .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)
+                .AddSingleton(instances.Object)
+                .AddSingleton(evaluator.Object);
+            collection.AddCoreAITool<NamedStubTool>("allowedTool").WithTitle("Allowed").AnonymousSafe().Selectable();
+            collection.AddCoreAITool<NamedStubTool>("otherTool").WithTitle("Other").AnonymousSafe().Selectable();
+        });
+
+        // Act
+        var removesOther = await AIToolAccessTestServices.DecideAsync(SetAIProfileCapabilitiesTool.TheName, services, new() { ["profileId"] = "profile-1", ["toolNames"] = new[] { "allowedTool" } });
+        var keepsOther = await AIToolAccessTestServices.DecideAsync(SetAIProfileCapabilitiesTool.TheName, services, new() { ["profileId"] = "profile-1", ["toolNames"] = new[] { "otherTool" } });
+        var addsAgent = await AIToolAccessTestServices.DecideAsync(SetAIProfileCapabilitiesTool.TheName, services, new() { ["profileId"] = "profile-1", ["agentNames"] = new[] { "billing" } });
+
+        // Assert
+        Assert.False(removesOther.IsAllowed);
+        Assert.True(keepsOther.IsAllowed);
+        Assert.False(addsAgent.IsAllowed);
+    }
+
+    [Fact]
+    public async Task RestoringAProfileVersion_RefusesAVersionThatDropsWhatTheCallerMayNotPick()
+    {
+        // Arrange: otherTool was added after version 1 by someone with more access.
+        var profiles = new AIConfiguration.InMemoryProfileManager();
+        var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
+        profile.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
+        profiles.Add(profile);
+        var older = new AIProfile { ItemId = "profile-1", Name = "support" };
+        older.Put(new FunctionInvocationMetadata { Names = ["allowedTool"] });
+        var same = new AIProfile { ItemId = "profile-1", Name = "support" };
+        same.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
+        var versions = new List<AIProfileVersion>
+        {
+            new() { ItemId = "version-1", ProfileId = "profile-1", Version = 1, Snapshot = older },
+            new() { ItemId = "version-2", ProfileId = "profile-1", Version = 2, Snapshot = same },
+        };
+        var versionStore = new Mock<global::CrestApps.Core.AI.Profiles.IAIProfileVersionStore>();
+        versionStore.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => versions.FirstOrDefault(version => version.ItemId == id));
+        var instances = new Mock<global::CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var evaluator = new Mock<IAIToolAccessEvaluator>();
+        evaluator.Setup(access => access.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), "allowedTool")).ReturnsAsync(true);
+        using var services = CreateServices(permission => permission.Name is not ("AccessAnyAITool" or "AccessAIAgent"), collection =>
+        {
+            collection
+                .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)
+                .AddSingleton(versionStore.Object)
+                .AddSingleton(instances.Object)
+                .AddSingleton(evaluator.Object);
+            collection.AddCoreAITool<NamedStubTool>("allowedTool").WithTitle("Allowed").AnonymousSafe().Selectable();
+            collection.AddCoreAITool<NamedStubTool>("otherTool").WithTitle("Other").AnonymousSafe().Selectable();
+        });
+
+        // Act
+        var dropsOther = await AIToolAccessTestServices.DecideAsync(RestoreAIProfileVersionTool.TheName, services, new() { ["profileId"] = "profile-1", ["versionId"] = "version-1" });
+        var keepsOther = await AIToolAccessTestServices.DecideAsync(RestoreAIProfileVersionTool.TheName, services, new() { ["profileId"] = "profile-1", ["versionId"] = "version-2" });
+
+        // Assert
+        Assert.False(dropsOther.IsAllowed);
+        Assert.True(keepsOther.IsAllowed);
     }
 
     [Theory]
@@ -434,20 +519,22 @@ public sealed class AgentToolAccessTests
     }
 
     [Fact]
-    public async Task ARecursiveMediaList_NeedsEveryFolderBelowWhereItStarts()
+    public async Task ARecursiveMediaList_LeavesOutTheFoldersTheCallerMayNotManage_WithoutNamingThem()
     {
         // Arrange
         var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString().StartsWith("open/private", StringComparison.Ordinal) != true };
-        harness.Store.AddFolder("open").AddFolder("open/public").AddFolder("open/private");
+        harness.Store.AddFile("open/a.txt").AddFile("open/public/b.txt").AddFile("open/private/c.txt").AddFile("open/private/deep/d.txt");
         using var services = harness.Build();
 
         // Act
-        var recursive = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open", ["recursive"] = true });
-        var oneFolder = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open" });
+        var recursive = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new() { ["path"] = "open", ["recursive"] = true });
+        var fromThePrivateFolder = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open/private", ["recursive"] = true });
 
         // Assert
-        Assert.False(recursive.IsAllowed);
-        Assert.True(oneFolder.IsAllowed);
+        Assert.Contains("open/a.txt", recursive, StringComparison.Ordinal);
+        Assert.Contains("open/public/b.txt", recursive, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", recursive, StringComparison.Ordinal);
+        Assert.False(fromThePrivateFolder.IsAllowed);
     }
 
     [Theory]
@@ -535,5 +622,11 @@ public sealed class AgentToolAccessTests
         configure?.Invoke(services);
 
         return services.BuildServiceProvider();
+    }
+
+    private sealed class NamedStubTool : Microsoft.Extensions.AI.AIFunction
+    {
+        protected override ValueTask<object> InvokeCoreAsync(Microsoft.Extensions.AI.AIFunctionArguments arguments, CancellationToken cancellationToken)
+            => ValueTask.FromResult<object>(null);
     }
 }

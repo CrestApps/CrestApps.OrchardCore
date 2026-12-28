@@ -27,7 +27,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
         "appointmentTypeId": { "type": "string" },
         "startUtc": { "type": "string", "description": "The startUtc findAppointmentSlots returned." },
         "customerName": { "type": "string" },
-        "customerEmail": { "type": "string" },
+        "customerEmail": { "type": "string", "description": "Required when a customer books for themselves, as on the public booking page." },
         "customerPhone": { "type": "string" },
         "notes": { "type": "string" }
       },
@@ -50,7 +50,8 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"));
+        var managesAppointments = await ManagesAppointmentsAsync(arguments.Services);
+        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"), managesAppointments);
 
         if (type is null || !DateTimeOffset.TryParse(Read(arguments, "startUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start))
         {
@@ -67,7 +68,8 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
             Notes = Read(arguments, "notes"),
             Source = "AI",
             Actor = "AI",
-            SelfService = false,
+            // A customer books as on the public booking page: the type's limit of upcoming appointments per customer applies.
+            SelfService = !managesAppointments,
         }, cancellationToken);
 
         if (!result.Succeeded)

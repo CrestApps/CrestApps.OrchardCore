@@ -31,6 +31,12 @@ public class McpServerSettingsViewModel
     public bool ExposeAllTools { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may change <see cref="ExposeAllTools"/>: only a user who may pick every tool can.
+    /// </summary>
+    [BindNever]
+    public bool CanExposeAllTools { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored.
     /// </summary>
     public bool HasApiKey { get; set; }

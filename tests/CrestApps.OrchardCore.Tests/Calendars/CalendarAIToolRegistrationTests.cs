@@ -102,7 +102,7 @@ public sealed class CalendarAIToolRegistrationTests
     }
 
     [Fact]
-    public void NewStartups_RegisterThirteenToolsWithEightApprovals_AndTheSixExistingToolsAreUnchanged()
+    public void NewStartups_RegisterThirteenToolsWithEightApprovals_AndTheExistingToolsThatEmailAttendeesAskForApproval()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
@@ -115,7 +115,13 @@ public sealed class CalendarAIToolRegistrationTests
         Assert.Equal(
             [CancelCalendarEventTool.ToolName, CreateCalendarEventTool.ToolName, FindCalendarEventsTool.ToolName, FindFreeTimeTool.ToolName, ListCalendarsTool.ToolName, MoveCalendarEventTool.ToolName],
             existing.Keys.Order(StringComparer.Ordinal));
-        Assert.All(existing.Values, tool => Assert.False(tool.RequiresApproval));
+        // Creating, moving and canceling an event e-mails the attendees, so those tools are External and ask for approval.
+        Assert.Equal(
+            [CancelCalendarEventTool.ToolName, CreateCalendarEventTool.ToolName, MoveCalendarEventTool.ToolName],
+            existing.Values.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
+        Assert.All(
+            existing.Values.Where(tool => tool.RequiresApproval),
+            tool => Assert.Equal(AIToolKind.External, tool.Kind));
         Assert.Empty(tools.Select(tool => tool.Name).Intersect(existing.Keys));
     }
 

@@ -14,7 +14,9 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
-/// Represents the import recipe base tool.
+/// Represents the import recipe base tool. A recipe can enable features, which reloads the site, so a recipe imported
+/// during a request runs right after it, once the answer is complete: the tool checks what it can before that and says
+/// that the recipe was queued, not imported.
 /// </summary>
 public abstract class ImportRecipeBaseTool : AIFunction
 {
@@ -84,7 +86,15 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         var recipeExecutionService = services.GetRequiredService<RecipeExecutionService>();
         var recipeSchemaService = services.GetRequiredService<RecipeSchemaService>();
-        var data = JsonSerializer.Deserialize<JsonObject>(json, RecipeSerializerOptions);
+
+        if (!TryParseRecipe(json, out var data, out var error))
+        {
+            logger.LogWarning("AI tool recipe import failed: the recipe is not valid JSON.");
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
+
+            return $"Invalid recipe format. Nothing was imported: the recipe is not valid JSON. {error}";
+        }
+
         var rootSchema = await recipeSchemaService.GetRecipeSchemaAsync(cancellationToken);
 
         if (data is null)
@@ -137,7 +147,49 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         logger.LogInformation("AI tool recipe import scheduled for deferred execution.");
 
-        return "Recipe was successfully imported";
+        return GetQueuedMessage(data, recipeSchemaService);
+    }
+
+    private static bool TryParseRecipe(string json, out JsonObject recipe, out string error)
+    {
+        recipe = null;
+        error = null;
+
+        try
+        {
+            recipe = JsonSerializer.Deserialize<JsonNode>(json, RecipeSerializerOptions) as JsonObject;
+
+            // The members are read on first use, which is when a member given twice is refused.
+            _ = recipe?.Count;
+
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            error = ex.Message;
+
+            return false;
+        }
+    }
+
+    // A step name that isn't listed isn't refused: an earlier step of the recipe may enable the feature that runs it, and a
+    // module may run a step without describing it. Orchard Core skips a step nothing runs without an error, so the answer
+    // names it.
+    private static string GetQueuedMessage(JsonObject recipe, RecipeSchemaService recipeSchemaService)
+    {
+        var knownSteps = recipeSchemaService.GetStepNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unknownSteps = (recipe["steps"] as JsonArray ?? [])
+            .Select(step => step?["name"]?.ToString())
+            .Where(name => !string.IsNullOrEmpty(name) && !knownSteps.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var message = "The recipe was queued, not imported yet. It runs right after this turn, so don't say that it was imported. " +
+            "A failure is not reported here: it is written to the site's log. To confirm the result, read what the recipe changes in a later turn.";
+
+        return unknownSteps.Length == 0
+            ? message
+            : $"{message} No enabled feature describes these steps, and a step that no feature runs is skipped without an error: '{string.Join("', '", unknownSteps)}'. Check their names and features.";
     }
 
     private static async Task ExecuteDeferredRecipeAsync(ShellScope scope, string serializedRecipe)

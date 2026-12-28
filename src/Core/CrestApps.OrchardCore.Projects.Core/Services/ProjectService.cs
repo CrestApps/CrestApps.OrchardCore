@@ -119,62 +119,38 @@ public sealed class ProjectService : IProjectService
     }
 
     /// <inheritdoc/>
-    public async Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, CancellationToken cancellationToken = default)
+    public Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, CancellationToken cancellationToken = default)
+        => UpdateAsync(projectId, change, status: null, closeOverrideReason: null, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, ProjectStatus? status, string closeOverrideReason, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        var (result, _) = await ChangeAsync(projectId, async project =>
-        {
-            var status = project.Status;
-
-            await change(project);
-
-            // The status moves only through its life cycle.
-            project.Status = status;
-
-            var validation = await _manager.ValidateAsync(project, cancellationToken);
-
-            if (!validation.Succeeded)
-            {
-                // The refused copy leaves the session, so nothing later in the request reads or saves it.
-                _session.Detach(project, ProjectsConstants.CollectionName);
-
-                return (ProjectResult<Project>.Failure([.. validation.Errors.Select(error => error.ErrorMessage)]), false);
-            }
-
-            await _manager.UpdateAsync(project, null, cancellationToken);
-
-            return (ProjectResult<Project>.Success(project), true);
-        }, cancellationToken);
-
-        return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<ProjectResult<Project>> ChangeStatusAsync(string projectId, ProjectStatus status, string actor, CancellationToken cancellationToken = default)
-    {
-        if (status == ProjectStatus.Closed)
-        {
-            return await CloseAsync(projectId, null, actor, cancellationToken);
-        }
-
-        var previous = status;
+        var previous = default(ProjectStatus);
 
         var (result, changed) = await ChangeAsync(projectId, async project =>
         {
             previous = project.Status;
 
-            if (previous == status)
+            await change(project);
+
+            // The status moves only through its life cycle.
+            project.Status = previous;
+
+            var validation = await _manager.ValidateAsync(project, cancellationToken);
+            var refused = validation.Succeeded
+                ? await MoveAsync(project, status ?? previous, closeOverrideReason, cancellationToken)
+                : ProjectResult<Project>.Failure([.. validation.Errors.Select(error => error.ErrorMessage)]);
+
+            if (refused is not null)
             {
-                return (ProjectResult<Project>.Success(project), false);
+                // The refused copy leaves the session, so nothing later in the request reads or saves it.
+                _session.Detach(project, ProjectsConstants.CollectionName);
+
+                return (refused, false);
             }
 
-            if (!ProjectLifecycle.CanMove(previous, status))
-            {
-                return (ProjectResult<Project>.Failure(S["A project can't go from {0} to {1}.", previous, status]), false);
-            }
-
-            project.Status = status;
             await _manager.UpdateAsync(project, null, cancellationToken);
 
             return (ProjectResult<Project>.Success(project), true);
@@ -182,14 +158,15 @@ public sealed class ProjectService : IProjectService
 
         if (changed)
         {
-            foreach (var observer in _observers)
-            {
-                await observer.OnStatusChangedAsync(result.Value, previous, cancellationToken);
-            }
+            await TellMovedAsync(result.Value, previous, cancellationToken);
         }
 
         return result;
     }
+
+    /// <inheritdoc/>
+    public Task<ProjectResult<Project>> ChangeStatusAsync(string projectId, ProjectStatus status, string actor, CancellationToken cancellationToken = default)
+        => SaveStatusAsync(projectId, status, overrideReason: null, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ProjectCloseBlocker>> GetCloseBlockersAsync(string projectId, CancellationToken cancellationToken = default)
@@ -203,53 +180,8 @@ public sealed class ProjectService : IProjectService
     }
 
     /// <inheritdoc/>
-    public async Task<ProjectResult<Project>> CloseAsync(string projectId, string overrideReason, string actor, CancellationToken cancellationToken = default)
-    {
-        var previous = ProjectStatus.Closed;
-
-        var (result, changed) = await ChangeAsync(projectId, async project =>
-        {
-            if (project.Status == ProjectStatus.Closed)
-            {
-                return (ProjectResult<Project>.Success(project), false);
-            }
-
-            if (!ProjectLifecycle.CanMove(project.Status, ProjectStatus.Closed))
-            {
-                return (ProjectResult<Project>.Failure(S["Only a completed project can be closed."]), false);
-            }
-
-            var blockers = await BlockersAsync(project, await _tasks.ListByProjectAsync(projectId, cancellationToken), cancellationToken);
-            var reason = string.IsNullOrWhiteSpace(overrideReason) ? null : overrideReason.Trim();
-
-            if (blockers.Count > 0 && reason is null)
-            {
-                return (ProjectResult<Project>.Failure([.. blockers.Select(blocker => blocker.Message)]), false);
-            }
-
-            previous = project.Status;
-
-            project.Status = ProjectStatus.Closed;
-            project.ClosedUtc = _clock.UtcNow;
-            project.CloseOverrideReason = blockers.Count > 0 ? reason : null;
-            project.OverriddenBlockers = [.. blockers.Select(blocker => blocker.Code)];
-
-            await _manager.UpdateAsync(project, null, cancellationToken);
-
-            return (ProjectResult<Project>.Success(project), true);
-        }, cancellationToken);
-
-        if (changed)
-        {
-            foreach (var observer in _observers)
-            {
-                await observer.OnStatusChangedAsync(result.Value, previous, cancellationToken);
-                await observer.OnClosedAsync(result.Value, cancellationToken);
-            }
-        }
-
-        return result;
-    }
+    public Task<ProjectResult<Project>> CloseAsync(string projectId, string overrideReason, string actor, CancellationToken cancellationToken = default)
+        => SaveStatusAsync(projectId, ProjectStatus.Closed, overrideReason, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<ProjectResult<Project>> CaptureBaselineAsync(string projectId, string name, string actor, CancellationToken cancellationToken = default)
@@ -360,6 +292,95 @@ public sealed class ProjectService : IProjectService
                 : (ProjectResult<Project>.Failure(S["The project wasn't found."]), false), cancellationToken);
 
         return locked.Locked ? locked.Value : (ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]), false);
+    }
+
+    // Moves a project to a status and saves it alone.
+    private async Task<ProjectResult<Project>> SaveStatusAsync(string projectId, ProjectStatus status, string overrideReason, CancellationToken cancellationToken)
+    {
+        var previous = status;
+
+        var (result, changed) = await ChangeAsync(projectId, async project =>
+        {
+            previous = project.Status;
+
+            if (await MoveAsync(project, status, overrideReason, cancellationToken) is { } refused)
+            {
+                return (refused, false);
+            }
+
+            if (previous == status)
+            {
+                return (ProjectResult<Project>.Success(project), false);
+            }
+
+            await _manager.UpdateAsync(project, null, cancellationToken);
+
+            return (ProjectResult<Project>.Success(project), true);
+        }, cancellationToken);
+
+        if (changed)
+        {
+            await TellMovedAsync(result.Value, previous, cancellationToken);
+        }
+
+        return result;
+    }
+
+    // Moves the fresh copy of a project to a status, for the caller to save; gives why it can't go there, or null.
+    private async Task<ProjectResult<Project>> MoveAsync(Project project, ProjectStatus status, string overrideReason, CancellationToken cancellationToken)
+    {
+        if (project.Status == status)
+        {
+            return null;
+        }
+
+        if (!ProjectLifecycle.CanMove(project.Status, status))
+        {
+            return Refused(status == ProjectStatus.Closed
+                ? S["Only a completed project can be closed."]
+                : S["A project can't go from {0} to {1}.", project.Status, status]);
+        }
+
+        if (status == ProjectStatus.Closed)
+        {
+            var blockers = await BlockersAsync(project, await _tasks.ListByProjectAsync(project.ItemId, cancellationToken), cancellationToken);
+            var reason = string.IsNullOrWhiteSpace(overrideReason) ? null : overrideReason.Trim();
+
+            if (blockers.Count > 0 && reason is null)
+            {
+                return Refused([.. blockers.Select(blocker => blocker.Message)]);
+            }
+
+            project.ClosedUtc = _clock.UtcNow;
+            project.CloseOverrideReason = blockers.Count > 0 ? reason : null;
+            project.OverriddenBlockers = [.. blockers.Select(blocker => blocker.Code)];
+        }
+
+        project.Status = status;
+
+        return null;
+
+        static ProjectResult<Project> Refused(params string[] errors)
+            => new() { Errors = errors, Field = nameof(Project.Status) };
+    }
+
+    // Tells the observers of a project whose status changed, once it is committed.
+    private async Task TellMovedAsync(Project project, ProjectStatus previous, CancellationToken cancellationToken)
+    {
+        if (project.Status == previous)
+        {
+            return;
+        }
+
+        foreach (var observer in _observers)
+        {
+            await observer.OnStatusChangedAsync(project, previous, cancellationToken);
+
+            if (project.Status == ProjectStatus.Closed)
+            {
+                await observer.OnClosedAsync(project, cancellationToken);
+            }
+        }
     }
 
     private async Task<IReadOnlyList<ProjectCloseBlocker>> BlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken)

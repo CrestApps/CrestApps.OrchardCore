@@ -348,6 +348,11 @@ public sealed class SaveTaxonomyTermTool : AIFunction
 
         shape[nameof(ContentItem.ContentType)] = termDefinition.Name;
 
-        return await ContentItemPayloadCheck.GetErrorAsync(services, termDefinition, shape, "term content", "content", cancellationToken);
+        var error = await ContentItemPayloadCheck.GetErrorAsync(services, termDefinition, shape, "term content", "content", cancellationToken);
+
+        // The rule of the tool asks for the permission to manage taxonomies only. The term editor asks for this one too.
+        return error is null && !await ContentItemPayloadRules.MaySaveLiquidAsync(services, content)
+            ? "Nothing was saved: the content holds Liquid, and the user does not have the permission to manage Liquid templates."
+            : error;
     }
 }

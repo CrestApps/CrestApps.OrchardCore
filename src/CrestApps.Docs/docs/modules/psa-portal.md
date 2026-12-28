@@ -41,7 +41,7 @@ The account's **Client portal** part (`PsaPortalAccountPart.ShareTicketsWithMemb
 
 ## Approvals
 
-A service catalog category or ticket type's approval step can name **The account's administrators** (`TicketApprovalStepDefinition.AccountAdministrators`): `TicketApprovalStarter` adds the administrators of the ticket's account as the step's approvers. `/portal/approvals` lists the account's requests (desks that serve customers, waiting or on hold) whose current step waits for the administrator, and posts the decision to `ITicketService.DecideApprovalAsync` (`POST portal/approvals/{id}`, antiforgery, rate-limit group `psa-portal`, 60 a user in ten minutes). A request of another account, or one not waiting for the user, answers 404.
+A service catalog category or ticket type's approval step can name **The account's administrators** (`TicketApprovalStepDefinition.AccountAdministrators`): `TicketApprovalStarter` adds the administrators of the ticket's account as the step's approvers. `/portal/approvals` lists every one of the account's requests (desks that serve customers, in any status that isn't solved or closed) whose current step waits for the administrator, and the portal page counts the same requests. `PsaPortalAccess.ListApprovalsAsync` reads the account's requests from `ITicketService.ListAsync` a page at a time until all are read, since the ticket index doesn't hold a step's approvers. The page posts the decision to `ITicketService.DecideApprovalAsync` (`POST portal/approvals/{id}`, antiforgery, rate-limit group `psa-portal`, 60 a user in ten minutes). A request of another account, or one not waiting for the user, answers 404.
 
 ## Security
 

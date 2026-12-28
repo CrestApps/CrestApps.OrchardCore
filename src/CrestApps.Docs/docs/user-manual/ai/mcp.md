@@ -20,7 +20,7 @@ To give tools to an AI assistant in the web browser instead, on the pages a sign
 | | |
 | --- | --- |
 | **Menu** | **Artificial Intelligence** → **Model context protocol** → **MCP hosts**, Prompts, Resources; **Settings** → **Artificial Intelligence (the **MCP Server** section)** |
-| **Permission** | Manage MCP Connections; Manage MCP Prompts; Manage MCP Resources; Manage the MCP Server settings; Access the MCP Server (for apps that connect) |
+| **Permission** | Manage MCP connections; Manage MCP prompts; Manage MCP resources; Manage the MCP Server settings; Access the MCP Server (for apps that connect) |
 | **Feature** | Model Context Protocol (MCP) Client; Model Context Protocol (MCP) Local Client; Model Context Protocol (MCP) Server; Model Context Protocol (MCP) FTP Resource; Model Context Protocol (MCP) SFTP Resource |
 
 <AskYourAdmin />
@@ -41,11 +41,11 @@ Each part is its own feature, so you only see the menus of the features that are
    - **Standard Input/Output**: a program that runs on the site's own server (see [below](#connect-to-a-local-program)).
 3. Enter a **Title** and the **Endpoint**, which is the address of the server.
 4. Choose the **Authentication** (see [Choose how to sign in](#choose-how-to-sign-in)).
-5. Click **Save**.
+5. Click **Save**. The connection's **Tools** page opens. The new connection offers no tools until you accept them there (see [Review and accept the tools](#review-and-accept-the-tools)).
 
-The site does not contact the server when you save. A wrong address or key shows up the first time an assistant uses the connection, so try each new connection with an assistant before you rely on it.
+Saving does not check the address or the key. The **Tools** page asks the server for its tools, so a wrong address or key shows up there: the page says that the server did not answer.
 
-The list shows each connection with its **Connection type** and when it was **Last modified**. Use **Edit** to change one, and **Delete** to remove it.
+The list shows each connection with its **Connection type** and when it was **Last modified**. Use **Edit** to change one, **Tools** to review and accept the tools it offers, and **Delete** to remove it.
 
 ## Connect to a local program
 
@@ -81,6 +81,45 @@ The **Authentication** list of a **Server-Sent Events** connection offers:
 
 Secrets are stored securely and never shown again. When you edit a connection, leave a secret field blank to keep the stored value. When you change the scheme, host or port of the **Endpoint**, enter the credential again, because it was saved for the first server. The same goes for the **Token endpoint** of the OAuth 2.0 options.
 
+## Review and accept the tools
+
+A connection offers an assistant only the tools you accept. A server can add a tool, or change what one does, at any time, so a tool is offered only while the server lists it exactly as you accepted it.
+
+1. Open **Artificial intelligence** → **Model context protocol** → **MCP hosts** and click **Tools** on the connection. Creating a connection opens this page for you, and the connection editor links to it.
+2. Read each tool: its description, its inputs and, under **Full input schema**, everything the server tells the AI about it. That text can carry instructions to the AI, so accept only tools whose purpose you understand.
+3. Select the tools the connection should offer, then choose **Accept**. Each tool is accepted exactly as the page showed it.
+
+Each tool shows its state:
+
+| State | What it means |
+| --- | --- |
+| **New** | The server lists it and nobody accepted it yet. It is not offered until you accept it. |
+| **Changed** | Its description or inputs changed since it was accepted. It is not offered until you read it again and accept it. |
+| **Accepted** | The server lists it as it was accepted, so it is offered under the connection's rules. |
+| **Removed** | It was accepted, and the server no longer lists it. Accept it to forget it. |
+| **Unknown** | It was accepted, but the server did not answer, so the page can't tell whether the server still lists it. It stays accepted. You can revoke it; accepting it changes nothing until the server answers. |
+| **Will not be offered** | The assistant never gets it, even once accepted: its inputs hide characters a person cannot see, or the server lists more than 1,000 tools. |
+
+To stop offering tools, select them and choose **Revoke**. They are offered again only after someone accepts them. The page says when tools were last accepted or revoked. A tool the server changed after you opened the page is not accepted: open the page again and review it.
+
+:::warning[After an upgrade]
+Connections made before tools had to be accepted offer no tools until their tools are accepted. After upgrading the site, open the **Tools** page of each MCP connection and accept the tools it should offer. A connection imported together with its accepted tools keeps them.
+:::
+
+## Choose who may use the tools
+
+The connection editor has two cards that decide who may use the connection's tools. Every check happens again right before each call.
+
+**Who may use it** sets the rule for all the tools of the connection:
+
+- **Who may call it**: **Holders of its own permission** (the default; give the connection's own permission, or **Access the tools of any MCP connection**, to the roles that may use it), **Anyone**, **Signed-in users**, or **Holders of specific permissions**. You can only choose permissions you hold.
+- **What it does**: **Reads data**, **Changes data**, **Reaches outside the site** (the default), **Deletes data** or **Changes security settings**. Tools that delete data or change security settings are never open to anyone.
+- **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
+
+**Rules of single tools** lists the accepted tools and the tools that already have a rule of their own. Leave a tool on **Same as the connection** to use the rule above, or give it its own callers, permissions, kind or approval. For example, open one read-only search tool to signed-in users while the rest of the connection stays limited. A person a single tool's rule lets in is offered that tool alone.
+
+Only someone who holds **Access the tools of any MCP connection** can let more people call the tools, say that a tool does less than before, or turn an approval off. Without it, such a change is refused when you save.
+
 ## Give an assistant the tools
 
 <YouTube video="ai-mcp" title="Video of giving an assistant the tools of a connection" start={234} end={267} />
@@ -91,7 +130,9 @@ A connection does nothing until an assistant uses it:
 2. On the **Capabilities** tab, tick the connection under **MCP connections**.
 3. Click **Save**.
 
-The assistant now sees the tools of that server and decides by itself when to call them. Profile templates and chat interactions have the same list (in a chat interaction it is called **Connections**).
+Only someone with the **Manage MCP connections** permission can add a connection to a profile or remove one; for anyone else the save is refused.
+
+The assistant now sees the accepted tools of that server that the person chatting may use, and decides by itself when to call them. Profile templates and chat interactions have the same list (in a chat interaction it is called **Connections**).
 
 :::caution[Tools really act]
 A tool can change things on the other system. Give a connection only to the assistants that should be able to use it, and check what the server's tools do first.
@@ -105,13 +146,15 @@ With the **Model Context Protocol (MCP) Server** feature on, apps outside the si
 
 1. Open **Settings** → **Artificial intelligence** and find the **MCP server** section.
 2. Choose the **Authentication type**: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. With **API key**, enter the key that apps must send. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
+3. With **API key**, enter the key that apps must send (at least 32 characters), or click **Generate** to create one. Copy it first: the site keeps only a fingerprint of the key (a hash), so it can't show it again. To change it, enter a new key. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
 4. Under **Tools** (and **Tool instances**, when that feature is on), tick what to share, or use **Select all tools**. Nothing is shared until you pick it.
 5. Click **Save**. The site reloads its settings.
 
-Some tools need a permission, such as **Manage file sources**. An app that signs in with **OpenID Connect** has the roles of the user or the application it signs in as, and can use the tools those roles allow. An app that uses the **API key** or **None** has no roles, so it cannot use those tools, even when you tick them. Do not give the permission to the **Anonymous** or the **Authenticated** role for this: that opens the admin pages behind it to everyone who has the role. A way to let an app with an API key use such tools is planned.
+Some tools need a permission, such as **Manage file sources**. An app that signs in with **OpenID Connect** has the roles of the user or the application it signs in as, and can use the tools those roles allow. An app that uses **None** is a visitor, and so is an app that uses the **API key** unless **The settings key acts as** on the **Authentication** card names a role: it then can use the tools that role allows, but never tools that change security settings. Do not give the permission to the **Anonymous** or the **Authenticated** role for this: that opens the admin pages behind it to everyone who has the role. Create a role with only the permissions the app's tools need, and pick it as the role the settings key acts as.
 
-**Expose all tools** shares every tool and tool instance and ignores your selection. Use it only when you trust every app that connects. You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
+**Expose all tools except destructive and security ones** shares every tool and tool instance except the ones that delete data or change security settings, and ignores your selection. Use it only when you trust every app that connects. You need the **Manage the MCP Server settings** permission, and to change this switch also **Access any AI tool**.
+
+A tool or tool instance that needs an approval is never shared, and the lists don't show it, because nobody can approve an outside app's call. A shared tool instance is offered only to apps whose user or roles its **Who may use it** card allows. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
 
 ## Share prompts
 
@@ -166,8 +209,8 @@ Click **Add** on **Media** and fill in the same fields. In the **Path**, the pla
 <YouTube video="ai-mcp-resources" title="Video of adding SFTP and FTP resources" start={172} end={234} />
 
 1. Click **Add** on **SFTP**, then enter a **Display text**, a **Name** and a **Description**.
-2. Enter the **Host**, the **Port** (22 by default) and the **Username** of the file server.
-3. Sign in with a **Password**, or with a **Private key** and its **Passphrase**. Both are stored securely and never shown again.
+2. Enter the **Host**, the **Port** (22 by default), the **Host key fingerprint** and the **Username** of the file server. The fingerprint, such as `SHA256:...`, proves that the site reached the right server; your technical team or the server's owner gives it to you.
+3. Sign in with a **Password**, or with a **Private key** and its **Passphrase**. Both are stored securely and never shown again. If you later change the host or port, enter them again, and the new server's fingerprint.
 4. **Proxy Settings**, a **Connection timeout (seconds)** and a **Keep-alive interval (seconds)** are optional, and help with firewalls and slow networks.
 5. Click **Save**.
 

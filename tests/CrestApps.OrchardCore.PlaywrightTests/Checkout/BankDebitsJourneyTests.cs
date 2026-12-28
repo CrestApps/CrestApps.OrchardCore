@@ -39,7 +39,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Checkout;
 /// </summary>
 public sealed class BankDebitsJourneyTests
 {
-    private const string StorefrontTheme = "CrestApps.OrchardCore.StorefrontTheme";
+    private const string SiteTheme = "CrestApps.OrchardCore.CrestAppsTheme";
     private const string OriginatorName = "Contoso bank debits";
     private const string SmallOriginatorName = "Contoso small debits";
     private const string SignerName = "Pat Payer";
@@ -50,7 +50,7 @@ public sealed class BankDebitsJourneyTests
         AccountsConstants.MembersFeature,
         InvoicingConstants.Features.Area,
         CheckoutBankDebitsConstants.Features.Area,
-        StorefrontTheme,
+        SiteTheme,
     ];
 
     // The close button of a notification, and the status filters of admin lists, whose select Orchard Core's
@@ -439,7 +439,7 @@ public sealed class BankDebitsJourneyTests
                 ["steps"] = new JsonArray(new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = StorefrontTheme,
+                    ["Site"] = SiteTheme,
                 }),
             });
 

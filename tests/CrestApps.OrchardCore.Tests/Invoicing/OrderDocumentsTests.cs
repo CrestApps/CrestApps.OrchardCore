@@ -1,5 +1,9 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Approvals.Models;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Estimates;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Orders;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -15,11 +19,14 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -225,6 +232,43 @@ public sealed class OrderDocumentsTests
     }
 
     [Fact]
+    public async Task ARefundOfTheOrder_DoesNotWriteOverADraftCreditNoteWhoseRefundStopped()
+    {
+        // Arrange: a draft credit note of the paid invoice gave back 30 of its 50 before a card declined.
+        await using var harness = await CreateHarnessAsync();
+        var order = NewDraftOrder();
+        harness.Orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        await OnBridgeAsync(harness, bridge => bridge.SendInvoiceAsync(order, TestContext.Current.CancellationToken));
+        await PayOrderAsync(harness, order, 100m);
+        var invoice = await OnBridgeAsync(harness, bridge => bridge.FindInvoiceAsync(order.ItemId, TestContext.Current.CancellationToken));
+        await harness.InScopeAsync(async services =>
+        {
+            var drafted = await services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, new Dictionary<string, decimal> { [invoice.Lines[0].Id] = 50m }, "Damaged", cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+
+            (drafted.CreditNote.Disposition, drafted.CreditNote.AmountRefunded) = (CreditNoteDisposition.Refund, 30m);
+            await services.GetRequiredService<ICreditNoteStore>().UpdateAsync(drafted.CreditNote, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        await harness.InScopeAsync(async services =>
+        {
+            foreach (var handler in services.GetServices<IOrderEventHandler>())
+            {
+                await handler.RefundedAsync(new OrderRefundedContext(order, new OrderRefund { Amount = 20m }), TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+
+        // Assert
+        var kept = Assert.Single(await CreditNotesAsync(harness, invoice.ItemId));
+        Assert.Equal((CreditNoteStatus.Draft, CreditNoteDisposition.Refund, "Damaged", 30m, 50m), (kept.Status, kept.Disposition, kept.Reason, kept.AmountRefunded, kept.Lines.Sum(line => line.Quantity * line.UnitPrice)));
+    }
+
+    [Fact]
     public async Task AFullRefundOfATaxedOrder_CreditsTheWholeInvoiceLineForLine()
     {
         // Arrange
@@ -376,6 +420,60 @@ public sealed class OrderDocumentsTests
         Assert.All(await DebtsAsync(harness), debt => Assert.Equal(TransactionStatus.Canceled, debt.Status));
     }
 
+    [Fact]
+    public async Task CancelingTheOrder_CancelsItsEstimateWaitingForApproval_AndWithdrawsTheRequest()
+    {
+        // Arrange: a quote whose estimate needs approval before it is sent (its lines have no cost), submitted, with
+        // Approvals on and its request still open.
+        var request = new ApprovalRequest { ItemId = "request-1" };
+        var approvals = new Mock<IApprovalService>();
+        approvals.Setup(service => service.RequestAsync(It.IsAny<ApprovalSubmission>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ApprovalResult { Request = request });
+        var requests = new Mock<IApprovalRequestManager>();
+        await using var harness = await CreateHarnessAsync(configure: services =>
+        {
+            var site = new SiteSettings();
+            site.Put(new InvoicingSettings());
+            site.Put(new EstimateApprovalSettings { MinimumMarginPercent = 30m });
+
+            services.AddSingleton(Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(site)));
+            services.AddSingleton(approvals.Object);
+            services.AddSingleton(requests.Object);
+            services.AddSingleton(Mock.Of<IHttpContextAccessor>());
+            services.AddScoped<IEstimateObserver, EstimateApprovalRequestObserver>();
+        });
+        harness.CanSendEmail = false;
+        var order = NewDraftOrder();
+        order.Quote = new OrderQuote { RequestedUtc = InvoicingTestHarness.Now, Status = OrderQuoteStatus.Requested };
+        harness.Orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        await harness.InScopeAsync(services => services.GetServices<IOrderDocumentSender>().Single().SendAsync(order, TestContext.Current.CancellationToken));
+        var draft = await OnBridgeAsync(harness, bridge => bridge.FindEstimateAsync(order, TestContext.Current.CancellationToken));
+        var submitted = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateCommandService>().SubmitForApprovalAsync(draft.ItemId, "pat", TestContext.Current.CancellationToken));
+        requests.Setup(manager => manager.FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, draft.ItemId, null, It.IsAny<CancellationToken>())).ReturnsAsync(request);
+
+        // Act
+        order.Status = OrderStatus.Canceled;
+        await harness.InScopeAsync(async services =>
+        {
+            foreach (var handler in services.GetServices<IOrderEventHandler>())
+            {
+                await handler.CanceledAsync(new OrderCanceledContext(order, OrderCancelReason.CanceledByStore), TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+
+        // Assert
+        Assert.Equal(EstimateStatus.PendingApproval, submitted.Estimate.Status);
+
+        var canceled = await OnBridgeAsync(harness, bridge => bridge.FindEstimateAsync(order, TestContext.Current.CancellationToken));
+        Assert.Equal(EstimateStatus.Canceled, canceled.Status);
+        approvals.Verify(service => service.CancelAsync(request, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+
+        var approved = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateCommandService>().DecideApprovalAsync(draft.ItemId, true, "sam", null, TestContext.Current.CancellationToken));
+        Assert.False(approved.Succeeded);
+    }
+
     private static Order NewDraftOrder()
         => new()
         {
@@ -412,7 +510,7 @@ public sealed class OrderDocumentsTests
     private static Task<IReadOnlyList<CreditNote>> CreditNotesAsync(InvoicingTestHarness harness, string invoiceId)
         => harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteStore>().ListByInvoiceAsync(invoiceId, TestContext.Current.CancellationToken));
 
-    private static Task<InvoicingTestHarness> CreateHarnessAsync(bool withBridge = true, bool taxed = false, InvoicingSettings settings = null)
+    private static Task<InvoicingTestHarness> CreateHarnessAsync(bool withBridge = true, bool taxed = false, InvoicingSettings settings = null, Action<IServiceCollection> configure = null)
         => InvoicingTestHarness.CreateAsync(settings, configureServices: services =>
         {
             if (taxed)
@@ -439,6 +537,8 @@ public sealed class OrderDocumentsTests
             {
                 new OrderDocumentsStartup().ConfigureServices(services);
             }
+
+            configure?.Invoke(services);
         });
 
     private static Task<T> OnBridgeAsync<T>(InvoicingTestHarness harness, Func<OrderDocumentBridge, Task<T>> work)

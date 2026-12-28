@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
+using OrchardCore;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
@@ -78,11 +80,11 @@ public sealed class AIApiKeysTests
             Kind = AIApiKeyKind.Server,
             Scopes = [AIApiKeys.Scopes.Conversations, "nonsense"],
             Roles = ["Analyst"],
-        });
+        }, ["Analyst", "Editor"]);
 
         // Assert
         Assert.True(user.Identity.IsAuthenticated);
-        Assert.True(user.IsInRole("Analyst"));
+        Assert.Equal(["Analyst"], AIServiceIdentityPrincipals.GetGrantingRoles(user));
         Assert.True(AIApiKeys.AllowsScope(user, AIApiKeys.Scopes.Conversations));
         Assert.False(AIApiKeys.AllowsScope(user, AIApiKeys.Scopes.Calls));
         Assert.DoesNotContain(user.Claims, claim => claim.Value == "ai.nonsense");
@@ -92,7 +94,7 @@ public sealed class AIApiKeysTests
     public void AKeyWithNoScope_MayCallNothing_WhileAnOpenIdClientWithNoAIScopeMayCallEverything()
     {
         // Arrange
-        var key = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "k1", Kind = AIApiKeyKind.Server });
+        var key = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "k1", Kind = AIApiKeyKind.Server }, []);
         var client = new ClaimsPrincipal(new ClaimsIdentity([new Claim("oi_scp", "openid profile")], "Bearer"));
         var limited = new ClaimsPrincipal(new ClaimsIdentity([new Claim("oi_scp", "openid ai.calls")], "Bearer"));
 
@@ -114,7 +116,7 @@ public sealed class AIApiKeysTests
             AllowedProfileIds = ["p1"],
             Roles = ["Administrator"],
             Scopes = [AIApiKeys.Scopes.Profiles],
-        });
+        }, ["Administrator"]);
         var handler = new AIApiKeyProfileAuthorizationHandler();
 
         // Act
@@ -127,6 +129,7 @@ public sealed class AIApiKeysTests
         Assert.False(otherProfile);
         Assert.False(otherPermission);
         Assert.False(user.IsInRole("Administrator"));
+        Assert.Equal([OrchardCoreConstants.Roles.Anonymous], AIServiceIdentityPrincipals.GetGrantingRoles(user));
         Assert.False(AIApiKeys.AllowsScope(user, AIApiKeys.Scopes.Profiles));
     }
 
@@ -141,6 +144,23 @@ public sealed class AIApiKeysTests
 
         // Assert
         Assert.Equal("""{"Name":"a","Settings":{"X":1,"Y":3},"Title":"t"}""", target.ToJsonString());
+    }
+
+    /// <summary>
+    /// Verifies that a change sent in camel case changes the record's own property: the API checks the merged copy before
+    /// it saves, so a change the merge kept apart would be saved without being checked.
+    /// </summary>
+    [Fact]
+    public void Merge_MatchesNamesIgnoringCase_SoTheCheckedCopyHoldsWhatIsSaved()
+    {
+        // Arrange: the stored profile serialized with its C# names, the change as a client sends it.
+        var target = JsonNode.Parse("""{"Name":"a","Properties":{"Other":{"X":1}}}""").AsObject();
+
+        // Act
+        AISourceCatalogApi.Merge(target, JsonNode.Parse("""{"properties":{"AIAgentAccessMetadata":{"Callers":"Anyone"}}}""").AsObject());
+
+        // Assert
+        Assert.Equal("""{"Name":"a","Properties":{"Other":{"X":1},"AIAgentAccessMetadata":{"Callers":"Anyone"}}}""", target.ToJsonString());
     }
 
     private static async Task<bool> AuthorizeAsync(AIApiKeyProfileAuthorizationHandler handler, ClaimsPrincipal user, Permission permission, object resource)

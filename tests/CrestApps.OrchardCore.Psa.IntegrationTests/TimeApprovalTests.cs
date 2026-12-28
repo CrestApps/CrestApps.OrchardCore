@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Records;
@@ -15,6 +16,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -115,10 +117,25 @@ public sealed class TimeApprovalTests
     }
 
     [Fact]
+    public async Task WithAgreementBilling_TheOverageIsLeftToTheAgreement()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(agreementBilling: true);
+        var world = await WorldAsync(tenant);
+
+        // Act
+        var approval = await SubmitAndApproveAsync(tenant, world);
+
+        // Assert
+        Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
+        Assert.Empty(await ItemsAsync(tenant));
+    }
+
+    [Fact]
     public async Task Reapprove_NoDuplicates()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var approval = await SubmitAndApproveAsync(tenant, world);
 
@@ -140,7 +157,7 @@ public sealed class TimeApprovalTests
     public async Task ParallelApprovalsAndPostings_EachItemOnce()
     {
         // Arrange: two people's time on the same agreement, both submitted.
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var lead = await LeadAsync(tenant);
         var leadEntry = await AddEntryAsync(tenant, lead.UserId, "lead", world.Ticket, world.AgreementId, world.Day.AddHours(19), 50);
@@ -163,7 +180,7 @@ public sealed class TimeApprovalTests
     public async Task SubmitThenApproveThroughApprovals_Posts()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(_features);
+        var tenant = await CreateTenantAsync(agreementBilling: false);
         var world = await WorldAsync(tenant);
         var lead = await LeadAsync(tenant);
         var submitted = await SubmitAsync(tenant, world.AdminId, world.Day);

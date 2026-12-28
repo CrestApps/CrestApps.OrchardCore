@@ -28,6 +28,8 @@ public sealed class ContentsToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton(new CallerContentsListQuery(services));
+
         services.AddCoreAITool<GetContentItemTool>(GetContentItemTool.TheName)
             .WithTitle(S["Get content item"])
             .WithDescription(S["Gets one content item by its ID or by a URL, path, alias or handle (slug:about-us, alias:main-menu), and returns its ID, type, title and state; a path of / returns the home page. Add include localizations for its translation in each site culture, and nested for the outline of the widgets and items in its Flow, Bag and widget-zone parts."])

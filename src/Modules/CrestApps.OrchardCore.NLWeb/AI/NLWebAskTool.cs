@@ -110,7 +110,7 @@ public sealed class NLWebAskTool : AIFunction
 
         var askService = arguments.Services.GetRequiredService<INLWebAskService>();
 
-        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCaller.Get(arguments.Services), cancellationToken))
+        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCallerPrincipal.Get(arguments.Services), cancellationToken))
         {
             builder.Add(nlwebEvent);
         }

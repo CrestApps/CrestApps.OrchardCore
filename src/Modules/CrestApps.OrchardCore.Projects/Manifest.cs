@@ -2,6 +2,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.BusinessHours;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Resources;

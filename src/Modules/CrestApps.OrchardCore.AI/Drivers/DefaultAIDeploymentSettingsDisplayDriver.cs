@@ -1,15 +1,18 @@
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -94,6 +97,31 @@ public sealed class DefaultAIDeploymentSettingsDisplayDriver : SiteDisplayDriver
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // Work that names no deployment uses these, so someone who may not choose the role it runs as can't move them.
+        var changedSlots = new List<string>();
+
+        if (await HasChangedAsync(settings.DefaultChatDeploymentName, model.DefaultChatDeploymentName))
+        {
+            changedSlots.Add(AIDeploymentSlotNames.Chat);
+        }
+
+        if (await HasChangedAsync(settings.DefaultUtilityDeploymentName, model.DefaultUtilityDeploymentName))
+        {
+            changedSlots.Add(AIDeploymentSlotNames.Utility);
+        }
+
+        var recordLock = _httpContextAccessor.HttpContext.RequestServices?.GetService<AIServiceIdentityRecordLock>();
+        var locking = recordLock is null ? [] : await recordLock.GetLockingWorkForDefaultsAsync(changedSlots, _httpContextAccessor.HttpContext.User);
+
+        if (locking.Count > 0)
+        {
+            var field = changedSlots.Contains(AIDeploymentSlotNames.Chat) ? nameof(model.DefaultChatDeploymentName) : nameof(model.DefaultUtilityDeploymentName);
+
+            context.Updater.ModelState.AddModelError(Prefix, field, S["Work that runs as a role you may not choose uses the default deployment: {0}. It can't be changed until that work runs as a visitor or as a role you may choose.", string.Join(", ", locking)]);
+
+            return Edit(site, settings, context);
+        }
+
         settings.DefaultChatDeploymentName = model.DefaultChatDeploymentName;
         settings.DefaultUtilityDeploymentName = model.DefaultUtilityDeploymentName;
         settings.DefaultEmbeddingDeploymentName = model.DefaultEmbeddingDeploymentName;
@@ -106,6 +134,9 @@ public sealed class DefaultAIDeploymentSettingsDisplayDriver : SiteDisplayDriver
 
         return Edit(site, settings, context);
     }
+
+    private async Task<bool> HasChangedAsync(string before, string after)
+        => !string.Equals(await NormalizeDeploymentSelectorAsync(before) ?? string.Empty, await NormalizeDeploymentSelectorAsync(after) ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
     private async Task<string> NormalizeDeploymentSelectorAsync(string selector)
     {

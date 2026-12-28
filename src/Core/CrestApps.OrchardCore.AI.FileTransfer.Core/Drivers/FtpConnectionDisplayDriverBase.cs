@@ -6,19 +6,22 @@ using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 
 /// <summary>
 /// The base of a driver that edits an FTP or FTPS connection stored as <see cref="FtpConnectionMetadata"/>, such as an
 /// FTP file source or an FTP MCP resource. Both editors validate the connection the same way: a host is required and
-/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank as long as the
-/// server stays the same.
+/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank as long as
+/// the server stays the same and the connection is not less protected.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
     where TModel : ExtensibleEntity
 {
+    private const int DefaultPort = 21;
+
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
@@ -66,12 +69,13 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     }
 
     /// <summary>
-    /// Validates the posted connection fields and builds the connection to store.
+    /// Validates the posted connection fields and applies them to the stored connection, so settings the editor does not
+    /// show, such as the size limits a recipe sets, are kept.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted and the server stays the same.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted, the server stays the same and the connection is not less protected.</param>
     /// <returns>The connection to store.</returns>
     protected async Task<FtpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model, TModel record, FtpConnectionMetadata existing)
     {
@@ -89,31 +93,35 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        var connection = new FtpConnectionMetadata
-        {
-            Host = model.Host?.Trim(),
-            Port = model.Port,
-            Username = FileTransferFields.Trimmed(model.Username),
-            EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode),
-            DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType),
-            ValidateAnyCertificate = model.ValidateAnyCertificate,
-            ConnectTimeout = model.ConnectTimeout,
-            ReadTimeout = model.ReadTimeout,
-            RetryAttempts = model.RetryAttempts,
-        };
+        // A copy, so a refused change leaves the stored connection as it is.
+        var connection = FileTransferFields.Copy(existing);
 
-        // The stored password was entered for the stored server, so it is not kept for another one.
+        connection.Host = model.Host?.Trim();
+        connection.Port = model.Port;
+        connection.Username = FileTransferFields.Trimmed(model.Username);
+        connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
+        connection.DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType);
+        connection.ValidateAnyCertificate = model.ValidateAnyCertificate;
+        connection.ConnectTimeout = model.ConnectTimeout;
+        connection.ReadTimeout = model.ReadTimeout;
+        connection.RetryAttempts = model.RetryAttempts;
+
+        // The stored password was entered for the stored server, and whoever weakens the connection could read it on its way.
         var stored = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
         var sameServer = FileTransferCredentials.IsSameServer(existing, connection);
-        var passwordKey = $"{Prefix}.{nameof(model.Password)}";
-        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, sameServer ? stored : default, model.Password, context.Updater.ModelState, passwordKey, model.RemovePassword);
+        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, sameServer ? stored : default, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", model.RemovePassword);
 
-        if (!sameServer && stored.IsSet && !password.IsSet && !model.RemovePassword)
+        // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
+        var isAnonymous = connection.Username is null && model.Password?.Source is not SecretInputSource.Secret;
+
+        if (!sameServer && stored.IsSet && !password.IsSet && !model.RemovePassword && !isAnonymous)
         {
             // A missing host has its own error, and a secret the person may not choose too.
-            if (connection.Host is { Length: > 0 } && !FileTransferFields.HasErrors(context, passwordKey))
+            if (connection.Host is { Length: > 0 } && !FileTransferFields.HasErrors(context, $"{Prefix}.{nameof(model.Password)}"))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The host or the port changed. Enter the password for this server, or remove the saved one."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), CredentialDestination.IsSameServer(existing?.Host, existing?.Port, connection.Host, connection.Port, DefaultPort)
+                    ? S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]
+                    : S["The host or the port changed. Enter the password for this server, or remove the saved one."]);
             }
 
             // Nothing is saved, and the record still says that a password is stored, so the editor offers to remove it.

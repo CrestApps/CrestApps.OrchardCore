@@ -265,6 +265,41 @@ public sealed class InvoiceAutomationTests
         Assert.Contains(harness.Observed, entry => entry.StartsWith($"CreditNoteIssued:{invoice.Number}:", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task TheCreditNoteTask_FinishesADraftWhoseRefundStopped_AsARefund()
+    {
+        // Arrange: everything went back for a draft of 40, and only issuing it was left.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var invoice = await IssueAsync(harness);
+        var draftId = await harness.InScopeAsync(async services =>
+        {
+            var drafted = await services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, new Dictionary<string, decimal> { ["line-1"] = 40m }, "Goodwill", cancellationToken: TestContext.Current.CancellationToken);
+
+            (drafted.CreditNote.Disposition, drafted.CreditNote.AmountRefunded) = (CreditNoteDisposition.Refund, 40m);
+            await services.GetRequiredService<ICreditNoteStore>().UpdateAsync(drafted.CreditNote, TestContext.Current.CancellationToken);
+
+            return drafted.CreditNote.ItemId;
+        });
+
+        // Act
+        var outcome = await harness.InScopeAsync(async services => (await new CreateCreditNoteTask(
+            services.GetRequiredService<IInvoiceManager>(),
+            services.GetRequiredService<ICreditNoteCommandService>(),
+            services.GetRequiredService<ICreditNoteStore>(),
+            Evaluator(),
+            new PassThroughStringLocalizer<CreateCreditNoteTask>())
+        {
+            InvoiceId = invoice.ItemId,
+            Disposition = "ReduceBalance",
+        }.ExecuteAsync(CreateContext(), null)).Outcomes.Single());
+
+        // Assert: the balance is not lowered on top of the refund.
+        var issued = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteStore>().FindByIdAsync(draftId, TestContext.Current.CancellationToken).AsTask());
+        Assert.Equal("Done", outcome);
+        Assert.Equal((CreditNoteStatus.Issued, CreditNoteDisposition.Refund, 40m, 0m), (issued.Status, issued.Disposition, issued.AmountRefunded, issued.AmountApplied));
+        Assert.Equal(100m, (await harness.FindTransactionAsync(invoice.TransactionId)).OutstandingAmount);
+    }
+
     private static Invoice CreateInvoice()
         => new()
         {

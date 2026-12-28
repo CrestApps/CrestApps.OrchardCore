@@ -1,0 +1,29 @@
+@* The light and dark mode, and the color scheme when the site has more than one. The ids are the ones 'theme-manager' looks for. *@
+<li class="nav-item dropdown text-end">
+    <button type="button" class="nav-link dropdown-toggle ms-auto" id="bd-theme" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="@T["Toggle theme"]">
+        <span class="theme-icon-active"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></span>
+        <span class="d-none" id="bd-theme-text">@T["Toggle theme"]</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end cs-theme-menu">
+        <li>
+            <button type="button" class="dropdown-item" data-bs-theme-value="auto" aria-pressed="false">
+                <span class="theme-icon"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></span>
+                <span class="ps-2">@T["Auto"]</span>
+            </button>
+        </li>
+        <li>
+            <button type="button" class="dropdown-item active" data-bs-theme-value="light" aria-pressed="true">
+                <span class="theme-icon"><i class="fa-solid fa-sun" aria-hidden="true"></i></span>
+                <span class="ps-2">@T["Light"]</span>
+            </button>
+        </li>
+        <li>
+            <button type="button" class="dropdown-item" data-bs-theme-value="dark" aria-pressed="false">
+                <span class="theme-icon"><i class="fa-solid fa-moon" aria-hidden="true"></i></span>
+                <span class="ps-2">@T["Dark"]</span>
+            </button>
+        </li>
+        <shape type="ThemeSchemePicker" />
+        @await RenderSectionAsync("ToggleThemeItems", required: false)
+    </ul>
+</li>

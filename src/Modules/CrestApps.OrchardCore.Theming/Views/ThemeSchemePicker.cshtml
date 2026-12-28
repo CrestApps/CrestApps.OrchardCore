@@ -1,0 +1,35 @@
+@*
+    The color schemes as items of a dropdown menu, for the header of a front-end theme. It renders nothing when the site
+    has a single scheme, so visitors only switch between light and dark. A pick is kept in a cookie the server reads.
+*@
+@inject IThemeSchemeService Schemes
+
+@{
+    var schemes = await Schemes.ListAsync();
+
+    if (schemes.Count < 2)
+    {
+        return;
+    }
+
+    var current = await Schemes.GetCurrentAsync();
+    var defaultScheme = await Schemes.GetDefaultAsync();
+}
+
+<style asp-name="theme-schemes" at="Head"></style>
+<script asp-name="theme-scheme-picker" at="Foot"></script>
+
+<li><hr class="dropdown-divider" /></li>
+<li>
+    <h6 class="dropdown-header" id="theme-scheme-picker-label">@T["Color scheme"]</h6>
+    <div role="group" aria-labelledby="theme-scheme-picker-label" data-theme-scheme-picker data-scheme-attribute="@ThemingConstants.SchemeAttribute" data-cookie-name="@Schemes.CookieName" data-default-scheme="@defaultScheme.ItemId">
+        @foreach (var scheme in schemes)
+        {
+            var isCurrent = scheme.ItemId == current.ItemId;
+            <button type="button" class="dropdown-item cs-scheme-option@(isCurrent ? " active" : string.Empty)" data-theme-scheme-value="@scheme.ItemId" aria-pressed="@(isCurrent ? "true" : "false")">
+                <span>@scheme.Name</span>
+                <span class="cs-scheme-swatch" data-scheme="@scheme.ItemId" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            </button>
+        }
+    </div>
+</li>

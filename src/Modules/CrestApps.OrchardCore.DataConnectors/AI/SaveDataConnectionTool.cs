@@ -161,6 +161,7 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
 
         var id = ReadString(arguments, "id");
         DataConnection connection;
+        DataConnection stored = null;
         var isNew = id is null;
 
         if (isNew)
@@ -195,12 +196,16 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
         }
         else
         {
-            connection = await store.FindByIdAsync(id, cancellationToken);
+            stored = await store.FindByIdAsync(id, cancellationToken);
 
-            if (connection is null)
+            if (stored is null)
             {
                 return $"Nothing was saved: no data connection has the ID '{id}'. Call listDataConnections to find it.";
             }
+
+            // The change is tried on a copy: the stored connection is shared by every call of this request, so a refused
+            // change left on it would be saved by the next call.
+            connection = Copy(stored);
 
             var connector = ReadString(arguments, "connector");
 
@@ -275,6 +280,9 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
         }
         else
         {
+            TakeChanges(stored, connection);
+
+            connection = stored;
             connection.ModifiedUtc = clock.UtcNow;
             await store.UpdateAsync(connection, cancellationToken);
         }
@@ -298,6 +306,33 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
                 ? "The connection was saved. Call testDataConnection to check that it reaches its system."
                 : $"The connection was saved without its credentials ({string.Join(", ", missing)}), so it can't sign in yet. A person enters them on the connection's page: {editPath}",
         });
+    }
+
+    // The secrets and the names of those kept in Orchard Core are never changed here, so the copy shares them. The settings are replaced, never changed in place.
+    private static DataConnection Copy(DataConnection connection)
+        => new()
+        {
+            Id = connection.Id,
+            ItemId = connection.ItemId,
+            Name = connection.Name,
+            DisplayText = connection.DisplayText,
+            Description = connection.Description,
+            Connector = connection.Connector,
+            Secrets = connection.Secrets,
+            SecretNames = connection.SecretNames,
+            CreatedUtc = connection.CreatedUtc,
+            ModifiedUtc = connection.ModifiedUtc,
+            Author = connection.Author,
+            Properties = new Dictionary<string, object>(connection.Properties ?? new Dictionary<string, object>(), StringComparer.OrdinalIgnoreCase),
+        };
+
+    // Takes what the connection editor sets.
+    private static void TakeChanges(DataConnection connection, DataConnection changed)
+    {
+        connection.Name = changed.Name;
+        connection.DisplayText = changed.DisplayText;
+        connection.Description = changed.Description;
+        connection.Properties = changed.Properties;
     }
 
     private static string ApplyHttp(

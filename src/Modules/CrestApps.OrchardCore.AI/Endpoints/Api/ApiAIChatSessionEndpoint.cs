@@ -59,7 +59,7 @@ internal static class ApiAIChatSessionEndpoint
         if (!AIApiKeys.AllowsScope(httpContextAccessor.HttpContext.User, AIApiKeys.Scopes.Chat) ||
             !await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, profile))
         {
-            return TypedResults.Forbid();
+            return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
         }
 
         var prompts = await promptStore.GetPromptsAsync(chatSession.SessionId);

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -574,7 +575,18 @@ public sealed class ProfileBuilderController : Controller
             }
         }
 
+        var before = isNew ? null : profile.Clone();
+
         ProfileBuilderProfileMapper.CopyToProfile(interaction, session, profile);
+
+        // The builder applies the rule of the profile editors and the profiles API: the user adds or removes only the
+        // tools, tool instances, agents and connections they may pick.
+        var refusal = await CheckCapabilitiesAsync(HttpContext.RequestServices, before, profile, User, HttpContext.RequestAborted);
+
+        if (refusal is not null)
+        {
+            return Json(new { succeeded = false, error = refusal });
+        }
 
         var validation = await _profileManager.ValidateAsync(profile);
 
@@ -717,6 +729,23 @@ public sealed class ProfileBuilderController : Controller
 
     private string GetUserId()
         => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    /// <summary>
+    /// Checks what a Profile Builder save changes on a profile: the tools, tool instances, agents, MCP and A2A connections
+    /// and the post-session role a user adds or removes must be ones they may pick.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="before">The profile before the save, or <see langword="null"/> for a new profile.</param>
+    /// <param name="profile">The profile the save writes.</param>
+    /// <param name="user">The user saving it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The refusal to show, or <see langword="null"/> when the save is allowed.</returns>
+    internal static async Task<string> CheckCapabilitiesAsync(IServiceProvider services, AIProfile before, AIProfile profile, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(services, before, profile, user, cancellationToken);
+
+        return errors.Count > 0 ? AIProfileCapabilityAccess.ToRefusal(errors) : null;
+    }
 }
 
 /// <summary>

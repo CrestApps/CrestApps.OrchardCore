@@ -509,8 +509,19 @@
       }
     });
 
+    // The editor's own width picks the layout, so it works beside the admin menu and on a phone alike. It isn't a CSS
+    // container query: Chromium sometimes never lays out the first element of a container, and the lines were missing.
+    function fit() {
+      editor.classList.toggle('document-lines-narrow', isNarrow(editor.clientWidth, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+    }
+
     rows().forEach(showKind);
     update();
+    fit();
+
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(fit).observe(editor);
+    }
   }
 
   function start() {

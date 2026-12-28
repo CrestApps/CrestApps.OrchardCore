@@ -212,7 +212,7 @@ public sealed class AIToolInstanceParameterViewModel
             // instance editor treats credentials.
             if (string.IsNullOrEmpty(row.FixedValue))
             {
-                return FindExisting(existing, name)?.DefaultValue;
+                return FindExisting(existing, name) is { IsSecret: true } stored ? stored.DefaultValue : null;
             }
 
             return protect is null

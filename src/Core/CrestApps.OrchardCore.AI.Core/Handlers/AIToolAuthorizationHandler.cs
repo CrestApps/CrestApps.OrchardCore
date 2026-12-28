@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
 
@@ -48,9 +49,9 @@ public sealed class AIToolAuthorizationHandler : AuthorizationHandler<Permission
             return;
         }
 
-        var toolIdentifier = GetToolIdentifier(context.Resource);
+        var toolPermission = GetOwnPermission(context.Resource);
 
-        if (string.IsNullOrEmpty(toolIdentifier))
+        if (toolPermission is null)
         {
             return;
         }
@@ -59,12 +60,22 @@ public sealed class AIToolAuthorizationHandler : AuthorizationHandler<Permission
 
         // Check the specific tool permission (Permission #3)
         // Note: AccessAnyAITool is implied by the permission hierarchy and will be automatically checked
-        var toolPermission = AIPermissions.CreateAIToolPermission(toolIdentifier);
-
         if (await _authorizationService.AuthorizeAsync(context.User, toolPermission))
         {
             context.Succeed(requirement);
         }
+    }
+
+    /// <summary>
+    /// Gets the permission of a tool's own.
+    /// </summary>
+    /// <param name="resource">The tool, its definition, or its name.</param>
+    /// <returns>The permission, or <see langword="null"/> when the resource names none.</returns>
+    internal static Permission GetOwnPermission(object resource)
+    {
+        var name = GetToolIdentifier(resource);
+
+        return string.IsNullOrEmpty(name) ? null : AIPermissions.CreateAIToolPermission(name);
     }
 
     private static string GetToolIdentifier(object resource)

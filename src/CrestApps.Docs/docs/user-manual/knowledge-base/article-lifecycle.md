@@ -32,6 +32,17 @@ On the review date, the owner gets a notification, once, unless your administrat
 
 When someone publishes an article of a governed category, it isn't published yet: the article is **In review** and an approval is asked. Once approved, the article is published. If it is refused, it goes back to **Draft**.
 
+### When the article changes while it is in review
+
+An approval is for the text the approver reviewed. If someone edits the article after approval was asked, the request can't be approved or rejected any more, and the request page and the article's editor say that the article changed.
+
+To ask again:
+
+1. Open the article. On the request page, select **Open the article**.
+2. Check the text and select **Publish**. Approval is asked for the text as it is now, and the earlier request is withdrawn.
+
+Who asks again is the new requester. Unless the policy lets requesters approve their own requests, someone else decides.
+
 ## Article states
 
 | State | Meaning |

@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels
+
+@model RemoteResourceFolderViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="RootPath" class="ocat-label">@T["Folder"]</label>
+    <div class="ocat-end">
+        <input asp-for="RootPath" class="form-control" placeholder="/public/reports" />
+        <span asp-validation-for="RootPath" class="text-danger"></span>
+        <span class="hint">@T["The folder on the server this resource reads under; a request can't reach outside it. Leave it blank to read from the server's root, which any file the account can open is under."]</span>
+    </div>
+</div>

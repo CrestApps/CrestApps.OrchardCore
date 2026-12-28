@@ -24,6 +24,6 @@
     <div class="ocat-end">
         <input asp-for="HostKeyFingerprint" class="form-control font-monospace" autocomplete="off" spellcheck="false" placeholder="SHA256:..." />
         <span asp-validation-for="HostKeyFingerprint" class="text-danger"></span>
-        <span class="hint">@T["The fingerprint of the server's host key, as 'ssh-keygen -lf' prints it. Separate several with commas. The connection is refused when the server shows another key."]</span>
+        <span class="hint">@T["The site connects only when the server shows this key. To get it, run {0} and copy the SHA256:... part. Separate several with commas. When you change the host or port, enter the key of the new server.", "ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]</span>
     </div>
 </div>

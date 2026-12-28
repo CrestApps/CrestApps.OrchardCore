@@ -1,11 +1,17 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.AI.WebMcp.Models;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
+using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.WebMcp.Services;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using Microsoft.AspNetCore.Http;
@@ -13,6 +19,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -20,10 +27,13 @@ namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
 
 /// <summary>
 /// The store's AI tools are marked safe for anonymous storefront visitors, and the cart tools only ever use the cart
-/// of the visitor whose request runs them.
+/// of the visitor whose request runs them. The tools act for the caller the AI tool caller gives, so a phone customer
+/// whose turn a staff member's request started never gets the staff member's cart or checkout.
 /// </summary>
 public sealed class StoreAIToolsTests
 {
+    private static readonly ClaimsPrincipal _staff = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "staff-1")], "Test"));
+
     private static readonly string[] _storeTools =
     [
         SearchStoreProductsTool.ToolName,
@@ -160,8 +170,133 @@ public sealed class StoreAIToolsTests
         harness.Carts.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task CartTools_RefuseWhenTheCallerIsNotTheRequestsUser()
+    {
+        // Arrange: a staff member's request runs the turn of a phone customer, a visitor.
+        var harness = new CartHarness { RequestUser = _staff, PublishedCaller = new ClaimsPrincipal(new ClaimsIdentity()) };
+
+        // Act
+        var view = await harness.InvokeAsync(new GetStoreCartTool());
+        var add = await harness.InvokeAsync(new AddToStoreCartTool(), new() { ["id"] = "item-1" });
+
+        // Assert
+        Assert.DoesNotContain("{", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("{", add, StringComparison.Ordinal);
+        harness.Carts.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// Verifies that the cart tools work over WebMCP, which runs the storefront tools as a visitor whoever is signed in:
+    /// the request is the shopper's own page, so the cart is theirs.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CartTools_UseTheShoppersCart_OverWebMcp(bool isSignedIn)
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = isSignedIn ? _staff : new ClaimsPrincipal(new ClaimsIdentity()) };
+        var service = harness.CreateStorefrontService();
+
+        // Act
+        var view = await service.InvokeAsync(GetStoreCartTool.ToolName, null, TestContext.Current.CancellationToken);
+        var add = await service.InvokeAsync(AddToStoreCartTool.ToolName, new Dictionary<string, object> { ["id"] = "item-1" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(WebMcpToolInvocationStatus.Succeeded, view.Status);
+        Assert.Equal(WebMcpToolInvocationStatus.Succeeded, add.Status);
+        harness.Carts.Verify(carts => carts.GetCurrentAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce());
+        harness.Carts.Verify(carts => carts.AddAsync("product-1", null, "variant-1", 1, It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task CartTools_UseTheRequestWhenTheCallerIsTheRequestsUser()
+    {
+        // Arrange: the chat hub publishes the signed-in user whose request runs the tool.
+        var harness = new CartHarness { RequestUser = _staff, PublishedCaller = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "staff-1")], "Hub")) };
+
+        // Act
+        var json = await harness.InvokeAsync(new GetStoreCartTool());
+
+        // Assert
+        Assert.Equal(3, JsonNode.Parse(json)["item_count"].GetValue<int>());
+    }
+
+    [Fact]
+    public async Task StartStoreCheckout_ATurnAStaffMemberStarted_IsNotTheStaffMembersCheckout()
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = _staff, PublishedCaller = new ClaimsPrincipal(new ClaimsIdentity()) };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.Null(harness.CheckoutContext.UserId);
+    }
+
+    [Fact]
+    public async Task StartStoreCheckout_ASignedInCaller_OwnsTheCheckout()
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = _staff };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal("staff-1", harness.CheckoutContext.UserId);
+    }
+
+    [Theory]
+    [InlineData(false, null, false, null, false)]
+    [InlineData(true, "user-1", true, "user-1", true)]
+    [InlineData(true, "user-1", true, "user-2", false)]
+    [InlineData(false, null, true, "user-1", false)]
+    [InlineData(true, "user-1", false, null, false)]
+    public void IsSameUser_MatchesVisitorsOrTheSameSignedInUser(bool callerSignedIn, string callerId, bool requestSignedIn, string requestId, bool expected)
+        => Assert.Equal(expected, AgentCommerceToolBase.IsSameUser(Principal(callerSignedIn, callerId), Principal(requestSignedIn, requestId)));
+
+    [Fact]
+    public void IsSameUser_AVisitorIsOnlyTheSamePrincipal()
+    {
+        // Arrange
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // Act and Assert
+        Assert.True(AgentCommerceToolBase.IsSameUser(visitor, visitor));
+        Assert.False(AgentCommerceToolBase.IsSameUser(visitor, new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    [Fact]
+    public async Task CartTools_RefuseWhenAVisitorsTurnRunsOnAnotherVisitorsRequest()
+    {
+        // Arrange: a provider's webhook (a visitor's request) runs the turn of a phone customer, another visitor.
+        var harness = new CartHarness { PublishedCaller = new ClaimsPrincipal(new ClaimsIdentity()) };
+
+        // Act
+        var view = await harness.InvokeAsync(new GetStoreCartTool());
+
+        // Assert
+        Assert.DoesNotContain("{", view, StringComparison.Ordinal);
+        harness.Carts.VerifyNoOtherCalls();
+    }
+
+    private static ClaimsPrincipal Principal(bool signedIn, string userId)
+        => signedIn
+            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "Test"))
+            : new ClaimsPrincipal(new ClaimsIdentity());
+
     private sealed class CartHarness
     {
+        public ClaimsPrincipal RequestUser { get; init; } = new(new ClaimsIdentity());
+
+        public ClaimsPrincipal PublishedCaller { get; init; }
+
+        public AgentCheckoutContext CheckoutContext { get; private set; }
+
         public bool HasRequest { get; init; } = true;
 
         public bool HasCart { get; init; } = true;
@@ -181,11 +316,51 @@ public sealed class StoreAIToolsTests
             ],
         };
 
+        public StorefrontWebMcpToolService CreateStorefrontService()
+        {
+            var collection = CreateServices();
+            collection.AddSingleton<IUserAccessor, UserAccessor>();
+            collection.AddLogging();
+            collection.AddAuthorizationCore();
+            collection.AddCoreAITool<GetStoreCartTool>(GetStoreCartTool.ToolName).AnonymousSafe().Selectable();
+            collection.AddCoreAITool<AddToStoreCartTool>(AddToStoreCartTool.ToolName).AnonymousSafe().Selectable();
+
+            var services = collection.BuildServiceProvider();
+
+            return new StorefrontWebMcpToolService(
+                services,
+                services.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+                Mock.Of<IOptionsMonitor<WebMcpOptions>>(monitor => monitor.CurrentValue == new WebMcpOptions { ExposeAllTools = true }),
+                NullLogger<StorefrontWebMcpToolService>.Instance);
+        }
+
         public async Task<string> InvokeAsync(AIFunction tool, Dictionary<string, object> arguments = null)
+        {
+            var collection = CreateServices();
+
+            if (PublishedCaller is not null)
+            {
+                collection.AddSingleton<IUserAccessor>(provider => new UserAccessor(provider.GetRequiredService<IHttpContextAccessor>()) { User = PublishedCaller });
+            }
+
+            var functionArguments = new AIFunctionArguments
+            {
+                Services = collection.BuildServiceProvider(),
+            };
+
+            foreach (var (name, value) in arguments ?? [])
+            {
+                functionArguments[name] = JsonSerializer.SerializeToElement(value);
+            }
+
+            return (string)await tool.InvokeAsync(functionArguments, TestContext.Current.CancellationToken);
+        }
+
+        private IServiceCollection CreateServices()
         {
             var httpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity()),
+                User = RequestUser,
             };
 
             if (ResponseStarted)
@@ -220,23 +395,18 @@ public sealed class StoreAIToolsTests
                 .Setup(r => r.GetItemId("product-1", "variant-1", It.IsAny<string>()))
                 .Returns("item-1");
 
-            var services = new ServiceCollection()
+            var checkouts = new Mock<IAgentCheckoutService>();
+
+            checkouts
+                .Setup(service => service.CreateAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<AgentCheckoutInput>(), It.IsAny<CancellationToken>()))
+                .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) => CheckoutContext = context)
+                .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
+
+            return new ServiceCollection()
                 .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null })
                 .AddSingleton(Carts.Object)
                 .AddSingleton(resolver.Object)
-                .BuildServiceProvider();
-
-            var functionArguments = new AIFunctionArguments
-            {
-                Services = services,
-            };
-
-            foreach (var (name, value) in arguments ?? [])
-            {
-                functionArguments[name] = JsonSerializer.SerializeToElement(value);
-            }
-
-            return (string)await tool.InvokeAsync(functionArguments, TestContext.Current.CancellationToken);
+                .AddSingleton(checkouts.Object);
         }
     }
 

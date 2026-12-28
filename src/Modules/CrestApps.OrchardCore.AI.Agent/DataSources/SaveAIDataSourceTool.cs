@@ -7,6 +7,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
@@ -170,6 +171,12 @@ public sealed class SaveAIDataSourceTool : AIFunction
         // The source's own checks, which its editor and its readers apply, such as a data connection that fits.
         if (services.GetKeyedService<IAIDataSourceSourceHandler>(working.GetSourceType()) is { } sourceHandler)
         {
+            if (existing is not null)
+            {
+                // Only a person can enter a missing credential, so it doesn't stop a change of the name.
+                AIDataSourceSecrets.FillMissing(working);
+            }
+
             await sourceHandler.ValidateAsync(working, validation, cancellationToken);
         }
 

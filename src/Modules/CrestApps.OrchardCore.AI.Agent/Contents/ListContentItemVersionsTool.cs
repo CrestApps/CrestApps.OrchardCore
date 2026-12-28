@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -73,12 +75,12 @@ public sealed class ListContentItemVersionsTool : AIFunction
             return "The contentItemId argument is required.";
         }
 
-        var contentManager = services.GetRequiredService<IContentManager>();
-
-        // Each version is its own document; a higher document ID is a newer version.
-        var versions = (await contentManager.GetAllVersionsAsync(contentItemId))
-            .OrderByDescending(version => version.Id)
-            .ToList();
+        // The policy of the tool hands over the versions the caller may see. Each version is its own document; a higher
+        // document ID is a newer version.
+        var versions = arguments.GetAuthorizedRecord<ContentItemVersions>()?.All ??
+            (await services.GetRequiredService<IContentManager>().GetAllVersionsAsync(contentItemId))
+                .OrderByDescending(version => version.Id)
+                .ToList();
 
         if (versions.Count == 0)
         {

@@ -1,8 +1,11 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 
 namespace CrestApps.OrchardCore.AI.Agent.Menus;
@@ -40,7 +43,7 @@ public sealed class GetMenuTreeTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. It reads the latest version of the menu, which is a draft when the menu has unpublished changes.";
+    public override string Description => "Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. For a user who may edit the menu it reads the latest version, which is a draft when the menu has unpublished changes; for anyone else the published one. The version field says which.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -59,18 +62,20 @@ public sealed class GetMenuTreeTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!arguments.TryGetFirstString("menu", out var menuName))
+        // The policy of the tool picked the version of each menu that the caller may see.
+        var viewable = arguments.GetAuthorizedRecord<ViewableContentItems>();
+
+        if (viewable is null)
         {
-            return await ListMenusAsync(services);
+            return "Nothing was read: the user may see no menu.";
         }
 
-        var (menu, error) = await ContentItemLookup.FindAsync(services, MenuContentType, menuName);
-
-        if (error is not null)
+        if (!arguments.TryGetFirstString("menu", out _))
         {
-            return error;
+            return ListMenus(services, viewable.Items);
         }
 
+        var menu = viewable.Items[0];
         var definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(menu.ContentType);
 
         if (!MenuContent.IsMenu(definition))
@@ -86,6 +91,9 @@ public sealed class GetMenuTreeTool : AIFunction
             menuContentItemId = menu.ContentItemId,
             displayText = menu.DisplayText,
             alias = MenuContent.GetAlias(root),
+            version = menu.Published
+                ? "published"
+                : "draft",
             published = menu.Published,
             note = menu.Published
                 ? null
@@ -98,17 +106,20 @@ public sealed class GetMenuTreeTool : AIFunction
         });
     }
 
-    private static async Task<string> ListMenusAsync(IServiceProvider services)
+    private static string ListMenus(IServiceProvider services, IReadOnlyList<ContentItem> contentItems)
     {
         var menus = new List<object>();
 
-        foreach (var menu in await ContentItemLookup.ListLatestAsync(services, MenuContentType))
+        foreach (var menu in contentItems)
         {
             menus.Add(new
             {
                 menuContentItemId = menu.ContentItemId,
                 displayText = menu.DisplayText,
                 alias = MenuContent.GetAlias(NestedContentItemTree.ToJson(services, menu)),
+                version = menu.Published
+                    ? "published"
+                    : "draft",
                 published = menu.Published,
             });
         }

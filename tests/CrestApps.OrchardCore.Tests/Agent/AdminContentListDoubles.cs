@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Agent;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -26,7 +27,7 @@ internal static class AdminContentListDoubles
         this IServiceCollection services,
         Mock<IContentManager> contentManager,
         Action<ContentOptionsViewModel> onQuery,
-        params ContentItem[] contentItems)
+        params IReadOnlyList<ContentItem> contentItems)
     {
         var query = new Mock<IQuery<ContentItem>>();
         query.Setup(items => items.Take(It.IsAny<int>())).Returns(query.Object);
@@ -51,5 +52,6 @@ internal static class AdminContentListDoubles
 
         services.AddSingleton<IContentsAdminListFilterParser>(new DefaultContentsAdminListFilterParser(builder.Build()));
         services.AddSingleton(queryService.Object);
+        services.AddSingleton(new CallerContentsListQuery(services));
     }
 }

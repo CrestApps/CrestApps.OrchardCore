@@ -64,7 +64,7 @@ internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase
 
 /// <summary>
 /// Asks Approvals for a decision when an estimate is submitted for approval, and withdraws the request when the estimate
-/// is decided some other way, such as by a workflow. Its own page refuses to decide it while the request waits.
+/// is decided some other way, such as by a workflow, or canceled while it waits. Its own page refuses to decide it while the request waits.
 /// </summary>
 internal sealed class EstimateApprovalRequestObserver : IEstimateObserver
 {
@@ -103,11 +103,17 @@ internal sealed class EstimateApprovalRequestObserver : IEstimateObserver
         }
     }
 
-    public async Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+    public Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => WithdrawAsync(estimate, "The estimate was decided outside Approvals.", cancellationToken);
+
+    public Task CanceledAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => WithdrawAsync(estimate, "The estimate was canceled.", cancellationToken);
+
+    private async Task WithdrawAsync(Estimate estimate, string reason, CancellationToken cancellationToken)
     {
         if (await _requests.FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, estimate.ItemId, cancellationToken: cancellationToken) is { } pending)
         {
-            await _approvals.CancelAsync(pending, "The estimate was decided outside Approvals.", cancellationToken);
+            await _approvals.CancelAsync(pending, reason, cancellationToken);
         }
     }
 }

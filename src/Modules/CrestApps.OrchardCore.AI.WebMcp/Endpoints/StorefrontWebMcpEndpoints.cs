@@ -29,7 +29,7 @@ internal static class StorefrontWebMcpEndpoints
         ArgumentNullException.ThrowIfNull(routes);
 
         // The invoke endpoint validates the antiforgery token itself, from the header the page script sends.
-        routes.MapGet(WebMcpConstants.StorefrontToolsRoute, GetTools)
+        routes.MapGet(WebMcpConstants.StorefrontToolsRoute, GetToolsAsync)
             .DisableAntiforgery()
             .WithRateLimitGroup(WebMcpConstants.StorefrontRateLimitGroup);
 
@@ -45,10 +45,12 @@ internal static class StorefrontWebMcpEndpoints
     /// </summary>
     /// <param name="options">The WebMCP page options, which turn the storefront tools on.</param>
     /// <param name="toolService">The storefront tool service.</param>
+    /// <param name="httpContext">The HTTP context.</param>
     /// <returns>The tools, or <c>404</c> when the storefront tools are off.</returns>
-    internal static IResult GetTools(
+    internal static async Task<IResult> GetToolsAsync(
         [FromServices] IOptionsSnapshot<WebMcpPageOptions> options,
-        [FromServices] StorefrontWebMcpToolService toolService)
+        [FromServices] StorefrontWebMcpToolService toolService,
+        HttpContext httpContext)
     {
         if (!options.Value.EnableStorefrontTools)
         {
@@ -57,7 +59,7 @@ internal static class StorefrontWebMcpEndpoints
 
         return TypedResults.Ok(new WebMcpToolListResponse
         {
-            Tools = toolService.GetTools(),
+            Tools = await toolService.GetToolsAsync(httpContext.RequestAborted),
         });
     }
 

@@ -2,93 +2,60 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
-using OrchardCore.Security.Permissions;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Agent.Profiles.Access;
 
 /// <summary>
-/// Checks the permission to manage AI profiles, and that the caller may pick every tool and tool instance the call
-/// adds, as the profile editor does. A tool instance runs with its saved credentials for everyone who may chat with the
-/// profile.
+/// The access rule of setAIProfileCapabilities. The call replaces each list it gives, so a name it leaves out is a
+/// removal: a tool someone with more access chose can't be dropped that way. A tool instance runs with its saved
+/// credentials for everyone who may chat with the profile.
 /// </summary>
-internal sealed class SetAIProfileCapabilitiesPolicy : AIToolPermissionPolicy
+internal sealed class SetAIProfileCapabilitiesPolicy : AIProfileCapabilityChangePolicy
 {
-    private readonly IAIProfileManager _profileManager;
-    private readonly INamedCatalog<AIToolInstance> _toolInstances;
-    private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SetAIProfileCapabilitiesPolicy"/> class.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="profileManager">The AI profile manager.</param>
-    /// <param name="toolInstances">The tool instances.</param>
+    /// <param name="toolInstanceAccessor">The tool instances.</param>
     /// <param name="toolAccessEvaluator">Decides who may pick a tool.</param>
+    /// <param name="toolDefinitions">The registered tools.</param>
     public SetAIProfileCapabilitiesPolicy(
         IAuthorizationService authorizationService,
         IAIProfileManager profileManager,
-        INamedCatalog<AIToolInstance> toolInstances,
-        IAIToolAccessEvaluator toolAccessEvaluator)
-        : base(authorizationService)
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
+        : base(authorizationService, profileManager, toolInstanceAccessor, toolAccessEvaluator, toolDefinitions)
     {
-        _profileManager = profileManager;
-        _toolInstances = toolInstances;
-        _toolAccessEvaluator = toolAccessEvaluator;
     }
 
     /// <inheritdoc/>
-    public override Permission Permission => AIPermissions.ManageAIProfiles;
-
-    /// <inheritdoc/>
-    public override async ValueTask<AIToolAccessDecision> AuthorizeAsync(AIToolAccessContext context, CancellationToken cancellationToken = default)
+    protected override async Task<(AIProfile Before, AIProfile After)> GetChangeAsync(AIToolAccessContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
-        if (!await AuthorizationService.AuthorizeAsync(context.User, Permission))
-        {
-            return AIToolAccessDecision.Refuse();
-        }
-
         var profile = context.Arguments.TryGetFirstString("profileId", out var profileId)
-            ? await _profileManager.FindByIdAsync(profileId.Trim(), cancellationToken)
+            ? await ProfileManager.FindByIdAsync(profileId.Trim(), cancellationToken)
             : null;
 
-        // The tool refuses a profile that does not exist.
-        if (profile is null)
+        if (profile is null ||
+            !AgentToolArguments.TryReadStrings(context.Arguments, "toolNames", out var toolNames) ||
+            !AgentToolArguments.TryReadStrings(context.Arguments, "toolInstanceNames", out var instanceNames) ||
+            !AgentToolArguments.TryReadStrings(context.Arguments, "agentNames", out var agentNames))
         {
-            return AIToolAccessDecision.Allow();
+            return (null, null);
         }
 
-        var current = AIProfileCapabilities.Read(profile);
+        // The whole change is checked: an agent made always available is offered to work that runs as a role.
+        bool? alwaysAvailable = context.Arguments.TryGetFirst<bool>("alwaysAvailable", out var available) ? available : null;
+        bool? allowToolInvocation = context.Arguments.TryGetFirst<bool>("allowToolInvocation", out var allow) ? allow : null;
 
-        foreach (var name in GetAdded(context, "toolNames", current.ToolNames))
-        {
-            if (!await _toolAccessEvaluator.IsAuthorizedAsync(context.User, name))
-            {
-                return AIToolAccessDecision.Refuse($"Nothing was changed: the current user may not add the tool '{name}' to a profile.");
-            }
-        }
+        var changed = profile.Clone();
+        SetAIProfileCapabilitiesTool.Apply(changed, toolNames, instanceNames, agentNames, alwaysAvailable, allowToolInvocation);
 
-        foreach (var name in GetAdded(context, "toolInstanceNames", current.ToolInstanceNames))
-        {
-            if (await _toolInstances.FindByNameAsync(name, cancellationToken) is { } instance &&
-                !await _toolAccessEvaluator.IsAuthorizedAsync(context.User, instance.GetFunctionName()))
-            {
-                return AIToolAccessDecision.Refuse($"Nothing was changed: the current user may not add the tool instance '{name}' to a profile.");
-            }
-        }
-
-        return AIToolAccessDecision.Allow();
-    }
-
-    private static IEnumerable<string> GetAdded(AIToolAccessContext context, string argument, HashSet<string> current)
-    {
-        return AgentToolArguments.TryReadStrings(context.Arguments, argument, out var names) && names is not null
-            ? names.Where(name => !current.Contains(name))
-            : [];
+        return (profile, changed);
     }
 }

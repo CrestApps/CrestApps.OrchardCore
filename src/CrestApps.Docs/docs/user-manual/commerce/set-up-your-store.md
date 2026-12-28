@@ -27,7 +27,7 @@ When you set up a new site, choose the **Online store** recipe. Your site starts
 - Products, the cart and checkout, orders, shipping, taxes and payments turned on.
 - A **Product** type with a price, a description and pictures.
 - Your catalog as the home page, with a search and filters.
-- The **Storefront** theme.
+- The **CrestApps Theme**, with color schemes and your logo.
 
 On a site you already have, the guide shows the steps for the features you've turned on.
 
@@ -64,14 +64,6 @@ Choose **Skip this step** for a step you don't need, such as shipping when you s
 
 Each role gets what the features turned on now allow it. When a commerce feature is turned on later, the staff roles get what that feature allows them too. Give a staff member a role under **Security** → **Users**. Change what a role can do under **Security** → **Roles**. A role that was there already is left as it is.
 
-## The Storefront theme
+## How your store looks
 
-<YouTube video="set-up-your-store" title="The Storefront theme" start={244} end={266} />
-
-The Storefront theme gives your store:
-
-- A header with your store's name or logo, a search box, the cart, the market picker and the customer's account menu.
-- Your main menu under the header.
-- A footer with your store's address, email and phone.
-
-The name, logo and contact details come from **Settings** → **Commerce** → **Receipts**, the same ones on your receipts. Choose a theme under **Design** → **Themes**.
+Your store uses the [CrestApps Theme](../administration/site-theme.md). Its header has your logo and site name, your main menu, the cart, the market picker and the customer's account menu. Upload your logo and pick your colors under **Design** → **Themes**, with the **Settings** and **Schemes** buttons on the card of the theme. The logo on receipts is a separate one, under **Settings** → **Commerce** → **Receipts**.

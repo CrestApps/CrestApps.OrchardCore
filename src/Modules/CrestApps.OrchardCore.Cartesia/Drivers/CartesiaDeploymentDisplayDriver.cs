@@ -61,6 +61,8 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
 
         deployment.Properties ??= new Dictionary<string, object>();
 
+        var currentAddress = GetAddress(deployment);
+
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
             deployment.Properties.Remove(EndpointProperty);
@@ -74,16 +76,29 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
             deployment.Properties[EndpointProperty] = model.Endpoint;
         }
 
-        var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, deployment.GetStoredApiKey(), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
-
-        if (!apiKey.IsSet)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-        }
-
-        deployment.SetStoredApiKey(apiKey);
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
+        // another server must not hand the key to that server.
+        deployment.SetStoredApiKey(await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            AIConstants.ConnectionProtectorName,
+            deployment.GetStoredApiKey(),
+            model.ApiKey,
+            moved: !CredentialDestination.IsSameServer(currentAddress, GetAddress(deployment)),
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["API key is required."]));
 
         return Edit(deployment, context);
+    }
+
+    // A deployment without an endpoint of its own sends its key to the provider's default address.
+    private static string GetAddress(AIDeployment deployment)
+    {
+        var endpoint = GetProperty(deployment, EndpointProperty);
+
+        return string.IsNullOrWhiteSpace(endpoint) ? CartesiaConstants.DefaultEndpoint : endpoint;
     }
 
     private static string GetProperty(AIDeployment deployment, string key)

@@ -31,6 +31,10 @@ internal static class SupervisorAICallsEndpoints
 {
     private const int MaxLiveCalls = 200;
 
+    // The dashboard asks for new turns every two seconds, and a browser slows a page in the background down to once a
+    // minute, so the last words of a call are still read shortly after it ended.
+    private static readonly TimeSpan _endedCallWindow = TimeSpan.FromMinutes(2);
+
     public const string ListRouteName = "ContactCenterSupervisorAICalls";
     public const string TranscriptRouteName = "ContactCenterSupervisorAICallTranscript";
     public const string NoteRouteName = "ContactCenterSupervisorAICallNote";
@@ -103,6 +107,7 @@ internal static class SupervisorAICallsEndpoints
         IAuthorizationService authorizationService,
         IOmnichannelActivityStore activityStore,
         IAIChatSessionPromptStore promptStore,
+        IClock clock,
         HttpContext httpContext)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ContactCenterPermissions.MonitorContactCenter))
@@ -112,10 +117,17 @@ internal static class SupervisorAICallsEndpoints
 
         var activity = await activityStore.FindByIdAsync(activityId, httpContext.RequestAborted);
 
-        if (activity is null || string.IsNullOrEmpty(activity.AISessionId))
+        // Only a call the AI holds or held: the AI session of any other activity, such as a message conversation, is not
+        // shown here.
+        if (activity is null || !activity.Has<AILiveCall>() || string.IsNullOrEmpty(activity.AISessionId))
         {
             return TypedResults.NotFound();
         }
+
+        // Once the AI is off the call, only the words said just before it ended are returned, for a page that was
+        // following the call. The rest is read where the permissions for a finished conversation are checked.
+        var live = VoiceAgentConversationLoop.IsLiveAICall(activity);
+        var since = live ? DateTime.MinValue : clock.UtcNow - _endedCallWindow;
 
         var turns = AIConversationTranscript.GetTurns(await promptStore.GetPromptsAsync(activity.AISessionId));
         var skip = Math.Clamp(after ?? 0, 0, turns.Count);
@@ -123,8 +135,8 @@ internal static class SupervisorAICallsEndpoints
         return TypedResults.Ok(new
         {
             Total = turns.Count,
-            Live = VoiceAgentConversationLoop.IsLiveAICall(activity),
-            Turns = turns.Skip(skip).Select(turn => new
+            Live = live,
+            Turns = turns.Skip(skip).Where(turn => turn.CreatedUtc >= since).Select(turn => new
             {
                 turn.Role,
                 turn.Text,

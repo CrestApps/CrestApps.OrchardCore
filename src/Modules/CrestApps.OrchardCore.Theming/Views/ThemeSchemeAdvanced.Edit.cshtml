@@ -1,0 +1,34 @@
+@model ThemeSchemeViewModel
+
+@{
+    var colors = new ThemeSchemeColorViewModel[]
+    {
+        new() { Name = nameof(Model.OnPrimary), Value = Model.OnPrimary, Label = T["Text on primary"], Hint = T["The text of buttons. White, or a dark color on a light primary, when empty."] },
+        new() { Name = nameof(Model.Page), Value = Model.Page, Label = T["Page"], Hint = T["The page in light mode. A pale tone of the hue when empty."] },
+        new() { Name = nameof(Model.Tint), Value = Model.Tint, Label = T["Page tint"], Hint = T["Gives the page a soft gradient in light mode. No gradient when empty."] },
+        new() { Name = nameof(Model.TintDark), Value = Model.TintDark, Label = T["Dark page tint"], Hint = T["Gives the page a soft gradient in dark mode. No gradient when empty."] },
+    };
+}
+
+@foreach (var color in colors)
+{
+    <partial name="ThemeSchemeColor" model="color" />
+}
+@* Text and not number inputs: a number input posts 0.5 whatever the culture, but the form is bound in the culture of the
+   request, which writes 0,5 in some. *@
+<div class="ocat-limited-wrapper" asp-validation-class-for="Hue">
+    <label asp-for="Hue" class="ocat-label">@T["Surface hue"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Hue" type="text" inputmode="decimal" autocomplete="off" class="form-control" placeholder="@T["Automatic"]" />
+        <span asp-validation-for="Hue"></span>
+        <span class="hint">@T["The hue of the page, borders and dark surfaces, from 0 to 360. The deep color's when empty."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Saturation">
+    <label asp-for="Saturation" class="ocat-label">@T["Surface saturation"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Saturation" type="text" inputmode="decimal" autocomplete="off" class="form-control" placeholder="@T["Automatic"]" />
+        <span asp-validation-for="Saturation"></span>
+        <span class="hint">@T["How colorful those surfaces are, from 0 (gray) to 1. Worked out from the deep color when empty."]</span>
+    </div>
+</div>

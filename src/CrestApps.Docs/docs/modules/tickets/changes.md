@@ -17,7 +17,7 @@ A ticket type that carries the `ChangePart` (`Tickets.Abstractions`) is a change
 
 ## The Change part
 
-`Type` (`Standard`, `Normal`, `Emergency`), `State`, `Risk` (`Low`, `Medium`, `High`, `Critical`) and `RiskScore`, `RiskAnswers` (by question key), `Impact`, `Reason`, `ImplementationPlan`, `BackoutPlan`, `TestPlan`, `PlannedStartUtc`, `PlannedEndUtc`, `ActualStartUtc`, `ActualEndUtc`, `SubmittedUtc`, `CabPolicyId`, `ApprovalRequestId`, `ApprovalOutcome` (`None`, `Pending`, `Approved`, `Rejected`), `ReviewOutcome`, `IsTemplate`, `TemplateId` and `CalendarEventId`. The editor card edits the type, the plans, the planned window (in the site's time zone, stored in UTC) and the questionnaire's answers while the change is a draft; once it is submitted they are what was approved and are shown read-only (the driver ignores posted values), and a standard change made from a template keeps the template's plans and answers even as a draft; people with Manage changes mark a standard change as a template.
+`Type` (`Standard`, `Normal`, `Emergency`), `State`, `Risk` (`Low`, `Medium`, `High`, `Critical`) and `RiskScore`, `RiskAnswers` (by question key), `Impact`, `Reason`, `ImplementationPlan`, `BackoutPlan`, `TestPlan`, `PlannedStartUtc`, `PlannedEndUtc`, `ActualStartUtc`, `ActualEndUtc`, `SubmittedUtc`, `CabPolicyId`, `ApprovalRequestId`, `ApprovalOutcome` (`None`, `Pending`, `Approved`, `Rejected`), `ReviewOutcome`, `IsTemplate`, `TemplateApproval`, `PlanWriterIds`, `TemplateId` and `CalendarEventId`. The editor card edits the type, the plans, the planned window (in the site's time zone, stored in UTC) and the questionnaire's answers while the change is a draft; once it is submitted they are what was approved and are shown read-only (the driver ignores posted values), and a standard change made from a template keeps the template's plans and answers even as a draft; people with Manage changes mark a standard change as a template.
 
 `ChangeIndex` (a map index of the latest version of each change: desk, number, type, state, risk, planned window, template) backs the change list, the templates, the overlap check and the data source. The ticket index is unchanged.
 
@@ -39,6 +39,17 @@ The **Change** approval type (`SubjectKind` `Change`). A policy of the type has 
 - **Emergency**: submitting it asks for approval and moves it to Implementing at once; it closes only once the approval is decided.
 - A change no policy serves goes back to draft and says why.
 
+### Standard change templates
+
+What is made from a template skips approval, so a plan becomes one only after a second person saw it. The **plan** is the reason, impact, implementation, back-out and test plans and the risk answers; the planned window is not part of it. There are two ways:
+
+- **From an approved change.** **Make template** on the change's panel (`ticket/{id}/change/template`, Manage changes) runs `ChangeService.CreateTemplateAsync`, which copies the plan to a new template; the change goes on as it is. The approval request itself is read: it must be approved, about this change, and about the plan the change has now. The policy's own rules say who may approve, so a policy that lets the requester approve lets one person through here too.
+- **From a draft.** The **Standard change template** switch, for someone with Approve changes who wrote none of the plan. For anyone else it is disabled with a hint. Changing the plan in the same save counts as writing it.
+
+`TemplateApproval` keeps the version of the approved plan (`ChangePlan.VersionOf`) with who or which request approved it, and `ChangePlan.IsApprovedTemplate` is what **Use template** and submitting a standard change check. When a template's plan changes, `IsTemplate` turns off and the plan needs approval again; standard changes already made from it can no longer be submitted. Changing only line endings, the window or the ticket's other fields keeps it.
+
+The rule holds however a change is saved. A part handler runs `ChangePlanTracker` on every create and update through the content manager (the page, the contents API, an import, a recipe, a workflow): it records who wrote the plan in `PlanWriterIds`, and keeps a template only with an approval given in this request or one the site already held for the same plan. So an imported template arrives as a draft standard change, unless this site holds the same approved template, and someone approves it here. A plan saved without a signed-in person has an unknown writer (an empty id), and one person can't approve it; submit it as a normal change instead.
+
 ## Change calendar
 
 With Calendars on, a calendar of the **Changes** type (managed by code, source `Changes`) holds an event of the free type **Change** for each change that is planned or under way, kept in step after every move and every save. **Service desk** → **Change calendar** opens it, titled **Change calendar** with a breadcrumb back to **Changes** (the calendar type is registered with `WithParentPage`). `ChangeOverlapService` finds the other active changes whose planned window crosses the change's and that affect one of its assets; the change's panel lists them as a warning. Changes are never refused for overlapping.
@@ -54,6 +65,6 @@ With Calendars on, a calendar of the **Changes** type (managed by code, source `
 
 | Permission | Allows |
 | --- | --- |
-| `ManageChanges` (Manage changes) | Submit, schedule, start, complete, back out, review and close changes; keep templates. |
-| `ApproveChanges` (Approve changes) | For policies that name approvers by this permission. |
+| `ManageChanges` (Manage changes) | Submit, schedule, start, complete, back out, review and close changes; edit templates and make them of approved changes. |
+| `ApproveChanges` (Approve changes) | For policies that name approvers by this permission; make a template of a standard change someone else wrote. |
 | `ViewChanges` (View changes) | The change list and the change calendar; each change also needs its ticket's view permission. |

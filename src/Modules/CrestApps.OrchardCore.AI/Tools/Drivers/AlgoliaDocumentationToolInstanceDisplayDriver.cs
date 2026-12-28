@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
@@ -75,13 +76,6 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application ID is required."]);
         }
 
-        var apiKey = await _serviceProvider.ApplySecretAsync(DocumentationToolConstants.AlgoliaDataProtectionPurpose, instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
-
-        if (!apiKey.IsSet)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The search-only API key is required."]);
-        }
-
         if (string.IsNullOrWhiteSpace(model.IndexName))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.IndexName), S["The index name is required."]);
@@ -91,6 +85,22 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxResults), S["The maximum results must be greater than zero."]);
         }
+
+        // The editor never shows the stored key, so whoever changes the application, which names the server, may not know
+        // it. The key must not go to another server.
+        var moved = !string.IsNullOrWhiteSpace(model.ApplicationId) && ToolInstanceCredentialServers.HasAlgoliaMoved(existing.ApplicationId, model.ApplicationId);
+
+        var apiKey = await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            DocumentationToolConstants.AlgoliaDataProtectionPurpose,
+            instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey),
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["The search-only API key is required."]);
 
         instance.Put(new AlgoliaDocumentationToolSettings
         {

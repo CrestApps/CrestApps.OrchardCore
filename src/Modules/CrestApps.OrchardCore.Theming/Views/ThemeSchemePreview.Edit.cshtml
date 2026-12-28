@@ -1,0 +1,26 @@
+@model ThemeSchemeViewModel
+
+<p class="hint">@T["Where a color would be too faint for its text, the theme deepens it. The preview shows the result, and follows the form as you change it."]</p>
+
+<div class="cs-scheme-previews">
+    @foreach (var mode in new[] { "light", "dark" })
+    {
+        <div class="cs-scheme-preview" data-cs-scheme="@SchemesController.PreviewSchemeId" data-bs-theme="@mode" role="img" aria-label="@(mode == "light" ? T["Preview in light mode"] : T["Preview in dark mode"])">
+            <div class="cs-scheme-preview-navbar">
+                <span class="cs-scheme-preview-brand">@T["Your site"]</span>
+                <span>@T["About"]</span>
+                <span>@T["Contact"]</span>
+            </div>
+            <div class="cs-scheme-preview-page">
+                <div class="cs-scheme-preview-heading">@T["A page title"]</div>
+                <div>@T["Some text, with"] <span class="cs-scheme-preview-link">@T["a link"]</span>.</div>
+                <div class="cs-scheme-preview-panel">
+                    <div class="cs-scheme-preview-heading">@T["A card"]</div>
+                    <div class="cs-scheme-preview-muted">@T["Secondary text"]</div>
+                    <div class="cs-scheme-preview-field">@T["A field"]</div>
+                    <span class="cs-scheme-preview-button">@T["A button"]</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -47,7 +47,7 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"));
+        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"), await ManagesAppointmentsAsync(arguments.Services));
 
         if (type is null || !DateTimeOffset.TryParse(Read(arguments, "from"), out var from) || !DateTimeOffset.TryParse(Read(arguments, "to"), out var to))
         {

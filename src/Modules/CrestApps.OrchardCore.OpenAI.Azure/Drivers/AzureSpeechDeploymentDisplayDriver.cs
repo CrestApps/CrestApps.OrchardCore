@@ -85,6 +85,8 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
 
         deployment.Properties ??= new Dictionary<string, object>();
 
+        var currentAddress = GetPropertyString(deployment, "Endpoint");
+
         if (model.Endpoint is null || !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out _))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["A valid endpoint URL is required."]);
@@ -99,17 +101,30 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         var trimmedIdentityId = model.IdentityId?.Trim();
         deployment.Properties["IdentityId"] = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
+        // another server must not hand the key to that server. A first address counts too: nobody knows which server a key
+        // stored without one, as by a recipe, was entered for.
+        var moved = CredentialDestination.IsAnotherServer(currentAddress, GetPropertyString(deployment, "Endpoint"));
+
         // The key is on screen only for this type. Its secret may be gone, which must not stop another type from saving.
         if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
         {
-            var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, deployment.GetStoredApiKey(), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
-
-            if (!apiKey.IsSet)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-            }
-
-            deployment.SetStoredApiKey(apiKey);
+            deployment.SetStoredApiKey(await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIConstants.ConnectionProtectorName,
+                deployment.GetStoredApiKey(),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required."]));
+        }
+        else if (moved)
+        {
+            // No key is used now, so the one of the previous server is dropped without asking for it.
+            deployment.SetStoredApiKey(default);
         }
 
         return Edit(deployment, context);

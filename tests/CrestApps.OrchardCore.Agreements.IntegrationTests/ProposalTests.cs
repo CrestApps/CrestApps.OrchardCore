@@ -51,7 +51,7 @@ namespace CrestApps.OrchardCore.Agreements.IntegrationTests;
 [Collection(AgreementsCollection.Name)]
 public sealed class ProposalTests
 {
-    private const string Theme = "CrestApps.OrchardCore.StorefrontTheme";
+    private const string Theme = "CrestApps.OrchardCore.CrestAppsTheme";
 
     private static readonly string[] _features =
     [

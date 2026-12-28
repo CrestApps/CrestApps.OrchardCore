@@ -1,10 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 
@@ -64,7 +63,7 @@ public sealed class AISuggestionTool<TKind> : AIFunction
 
         // AISuggestionToolPolicy<TKind> allowed the call: a signed-in caller who may ask about this record. The kind
         // still reads only what they may see.
-        var context = CreateContext(arguments, arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User);
+        var context = CreateContext(arguments, AIToolCallerPrincipal.GetSignedIn(arguments.Services));
 
         if (context.User is null || string.IsNullOrEmpty(context.SubjectId))
         {

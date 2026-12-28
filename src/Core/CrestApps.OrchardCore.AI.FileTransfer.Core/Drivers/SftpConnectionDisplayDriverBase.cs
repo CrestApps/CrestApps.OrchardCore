@@ -14,9 +14,10 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 
 /// <summary>
 /// The base of a driver that edits an SFTP connection stored as <see cref="SftpConnectionMetadata"/>, such as an SFTP
-/// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host, its host key fingerprint
-/// and a username are required, ports are valid ports, and a password or a private key is stored. Secrets are protected,
-/// never shown, and kept when left blank as long as the server and its proxy stay the same.
+/// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host and a username are
+/// required, ports are valid ports, a password or a private key is stored, and the server's host key fingerprint is
+/// given, since a connection without one is never opened. Secrets are protected, never shown, and kept when left blank as
+/// long as the server, its host key and its proxy stay the same.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -82,12 +83,13 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
     }
 
     /// <summary>
-    /// Validates the posted connection fields and builds the connection to store.
+    /// Validates the posted connection fields and applies them to the stored connection, so settings the editor does not
+    /// show, such as the size limits a recipe sets, are kept.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
-    /// <param name="existing">The stored connection, whose secrets are kept when none is posted and their server stays the same.</param>
+    /// <param name="existing">The stored connection, whose secrets are kept when none is posted and the server, its host key and the proxy stay the same.</param>
     /// <returns>The connection to store.</returns>
     protected async Task<SftpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, SftpConnectionFieldsViewModel model, TModel record, SftpConnectionMetadata existing)
     {
@@ -105,10 +107,14 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
-        // CrestApps.Core connects to no server it can't verify, so a connection without a fingerprint never works.
-        if (!SftpHostKeys.IsConfigured(model.HostKeyFingerprint))
+        // The key is always the posted one, so an editor who changes the host or port sees the key of the previous server.
+        if (string.IsNullOrWhiteSpace(model.HostKeyFingerprint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["A host key fingerprint is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["Enter the server's host key fingerprint. Without it the site can't check that it reached the right server, so it doesn't connect. To get it, run: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
+        }
+        else if (!SftpHostKeyFingerprints.AreValid(model.HostKeyFingerprint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["The host key fingerprint is not valid. Enter only the SHA256:... part of the line that this command prints: ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Username))
@@ -121,21 +127,21 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyPort), S["The proxy port must be between 1 and 65535."]);
         }
 
-        var connection = new SftpConnectionMetadata
-        {
-            Host = model.Host?.Trim(),
-            Port = model.Port,
-            HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint),
-            Username = FileTransferFields.Trimmed(model.Username),
-            ProxyType = FileTransferFields.Trimmed(model.ProxyType),
-            ProxyHost = FileTransferFields.Trimmed(model.ProxyHost),
-            ProxyPort = model.ProxyPort,
-            ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername),
-            ConnectionTimeout = model.ConnectionTimeout,
-            KeepAliveInterval = model.KeepAliveInterval,
-        };
+        // A copy, so a refused change leaves the stored connection as it is.
+        var connection = FileTransferFields.Copy(existing);
 
-        // The stored credentials were entered for the stored server and proxy, so they are not kept for others.
+        connection.Host = model.Host?.Trim();
+        connection.Port = model.Port;
+        connection.HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint);
+        connection.Username = FileTransferFields.Trimmed(model.Username);
+        connection.ProxyType = FileTransferFields.Trimmed(model.ProxyType);
+        connection.ProxyHost = FileTransferFields.Trimmed(model.ProxyHost);
+        connection.ProxyPort = model.ProxyPort;
+        connection.ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername);
+        connection.ConnectionTimeout = model.ConnectionTimeout;
+        connection.KeepAliveInterval = model.KeepAliveInterval;
+
+        // The stored credentials were entered for the stored server, its host key and its proxy, so they are not kept for others.
         var sameServer = FileTransferCredentials.IsSameServer(existing, connection, nameof(connection.Password));
         var sameProxy = FileTransferCredentials.IsSameServer(existing, connection, nameof(connection.ProxyPassword));
         var storedPassword = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
@@ -143,9 +149,12 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         var storedProxyPassword = record.GetStoredSecret(nameof(connection.ProxyPassword), existing?.ProxyPassword);
         var storedPrivateKey = existing?.PrivateKey;
 
+        // Without a proxy its password has no use, so it is not kept.
+        var usesProxy = connection.ProxyHost is { Length: > 0 };
+
         var password = await ApplySecretAsync(context, sameServer ? storedPassword : default, model.Password, nameof(model.Password), model.RemovePassword);
         var passphrase = await ApplySecretAsync(context, sameServer ? storedPassphrase : default, model.Passphrase, nameof(model.Passphrase), model.RemovePassphrase);
-        var proxyPassword = await ApplySecretAsync(context, sameProxy ? storedProxyPassword : default, model.ProxyPassword, nameof(model.ProxyPassword), model.RemoveProxyPassword);
+        var proxyPassword = await ApplySecretAsync(context, sameProxy && usesProxy ? storedProxyPassword : default, model.ProxyPassword, nameof(model.ProxyPassword), model.RemoveProxyPassword);
 
         // A key in PEM format keeps its line breaks, which the single-line editor of a secret would drop.
         var privateKey = _serviceProvider.GetRequiredService<IDataProtectionProvider>().ApplySecret(SftpResourceConstants.DataProtectionPurpose, sameServer ? storedPrivateKey : null, model.PrivateKey);
@@ -160,7 +169,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             if (!refused || connection.Host is { Length: > 0 })
             {
                 AddError(context, nameof(model.Password), refused
-                    ? S["The server or its proxy changed. Enter the password or the private key for this server."]
+                    ? GetMovedMessage(existing, connection)
                     : S["Provide a password or a private key."]);
             }
         }
@@ -168,11 +177,11 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         // A new key without its passphrase would be saved and never work. A login with a password needs none.
         if (!sameServer && hasPrivateKey && storedPassphrase.IsSet && !passphrase.IsSet && !model.RemovePassphrase)
         {
-            AddError(context, nameof(model.Passphrase), S["The server or its proxy changed. Enter the passphrase of the private key, or remove the saved one."]);
+            AddError(context, nameof(model.Passphrase), S["The server, its host key or its proxy changed. Enter the passphrase of the private key, or remove the saved one."]);
             refused = true;
         }
 
-        if (!sameProxy && FileTransferCredentials.UsesProxy(connection) && storedProxyPassword.IsSet && !proxyPassword.IsSet && !model.RemoveProxyPassword)
+        if (!sameProxy && usesProxy && storedProxyPassword.IsSet && !proxyPassword.IsSet && !model.RemoveProxyPassword)
         {
             AddError(context, nameof(model.ProxyPassword), S["The proxy changed. Enter the password for this proxy, or remove the saved one."]);
             refused = true;
@@ -195,6 +204,12 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
 
         return connection;
     }
+
+    // The host key and the proxy decide which server answers, so a change to either asks for the login too.
+    private LocalizedString GetMovedMessage(SftpConnectionMetadata stored, SftpConnectionMetadata next)
+        => FileTransferDestination.IsSameHostKey(stored?.HostKeyFingerprint, next.HostKeyFingerprint)
+            ? S["The server or its proxy changed. Enter the password or the private key for this server."]
+            : S["The host key fingerprint changed. Enter the password or the private key again. The saved one is only sent to the server it was entered for."];
 
     // A secret the person may not choose has its own error, which says what to do.
     private void AddError(UpdateEditorContext context, string fieldName, LocalizedString message)

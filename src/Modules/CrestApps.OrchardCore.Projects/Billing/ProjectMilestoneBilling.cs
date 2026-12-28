@@ -1,7 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -9,7 +8,6 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -139,7 +137,8 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
             {
                 if (due.Status == MilestoneStatus.Billable)
                 {
-                    unbilled++;
+                    // Agreement Billing leaves out a milestone of no amount, so it would wait forever.
+                    unbilled += due.Amount > 0 ? 1 : 0;
                 }
                 else if (billsMilestones && due.Status == MilestoneStatus.Pending && milestone.AchievedUtc is not null)
                 {
@@ -171,7 +170,7 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 }
 
 /// <summary>
-/// The bridge to Agreements and Invoicing: fixed-price milestones billed through the project's agreement, and work not
+/// The bridge to Agreement Billing and Invoicing: fixed-price milestones billed through the project's agreement, and work not
 /// invoiced keeping the project from closing.
 /// </summary>
 [Feature(ProjectsConstants.Features.Billing)]

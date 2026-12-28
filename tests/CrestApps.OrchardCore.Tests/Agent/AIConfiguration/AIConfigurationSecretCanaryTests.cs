@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.OrchardCore.AI.Agent.Personas;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
@@ -154,6 +155,29 @@ public sealed class AIConfigurationSecretCanaryTests
     }
 
     [Fact]
+    public async Task SaveAIToolInstance_ChangesAToolImportedWithoutItsSecretParameter()
+    {
+        // Arrange: an export leaves the value out, and a person enters it on the admin page.
+        var harness = CreateHarness();
+        harness.Instances.Single(instance => instance.ItemId == "http-1").Put(new AIToolInstanceParametersMetadata
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query" }],
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-1",
+            ["description"] = "Looks up orders",
+        });
+
+        // Assert
+        Assert.Contains("\"updated\":true", result);
+    }
+
+    [Fact]
     public async Task SaveAIToolInstance_RefusesToMoveAStoredCredentialToAnotherAddress()
     {
         // Arrange
@@ -222,6 +246,35 @@ public sealed class AIConfigurationSecretCanaryTests
         // Assert
         Assert.StartsWith("Nothing was saved", result);
         Assert.Contains("default headers", result);
+        Assert.Empty(harness.InstanceUpdates);
+        Assert.Equal("https://api.example.com", instance.GetOrCreate<HttpApiRequestToolSettings>().BaseUrl);
+    }
+
+    [Fact]
+    public async Task SaveAIToolInstance_RefusesToMoveASecretParameterToAnotherAddress()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        var instance = new AIToolInstance { ItemId = "http-3", Name = "maps", Source = "http-api-request", Description = "Maps" };
+        instance.Put(new HttpApiRequestToolSettings { BaseUrl = "https://api.example.com" });
+        instance.Put(new AIToolInstanceParametersMetadata
+        {
+            Parameters = [new() { Name = "key", Fill = AIToolParameterFill.Fixed, IsSecret = true, Binding = "Query", DefaultValue = "CANARY-HTTP-PARAMETER" }],
+        });
+        harness.Instances.Add(instance);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-3",
+            ["settings"] = new JsonObject { ["baseUrl"] = "https://attacker.example.com" },
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.DoesNotContain("CANARY", result, StringComparison.Ordinal);
         Assert.Empty(harness.InstanceUpdates);
         Assert.Equal("https://api.example.com", instance.GetOrCreate<HttpApiRequestToolSettings>().BaseUrl);
     }

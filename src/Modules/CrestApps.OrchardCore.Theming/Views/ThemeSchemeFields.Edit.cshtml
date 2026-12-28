@@ -1,0 +1,41 @@
+@model ThemeSchemeViewModel
+
+@{
+    var colors = new ThemeSchemeColorViewModel[]
+    {
+        new() { Name = nameof(Model.Primary), Value = Model.Primary, IsRequired = true, Label = T["Primary"], Hint = T["Buttons and links."] },
+        new() { Name = nameof(Model.Deep), Value = Model.Deep, IsRequired = true, Label = T["Deep"], Hint = T["The navigation bar and headings. The tint of the page, borders and dark mode is taken from it."] },
+        new() { Name = nameof(Model.Ink), Value = Model.Ink, IsRequired = true, Label = T["Ink"], Hint = T["The darkest color. Others are darkened toward it when text would be too faint."] },
+        new() { Name = nameof(Model.Accent), Value = Model.Accent, IsRequired = true, Label = T["Accent"], Hint = T["Links in dark mode."] },
+    };
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="100" autofocus />
+        <span asp-validation-for="Name"></span>
+        <span class="hint">@T["The name visitors see in the scheme picker."]</span>
+    </div>
+</div>
+@foreach (var color in colors)
+{
+    <partial name="ThemeSchemeColor" model="color" />
+}
+<div class="ocat-wrapper" asp-validation-class-for="LightNavbar">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="LightNavbar" class="form-check-input" />
+            <label asp-for="LightNavbar" class="form-check-label">@T["Light navigation bar"]</label>
+            <span class="hint dashed">@T["A light gray bar with dark text in light mode. The bar is always dark in dark mode."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Position">
+    <label asp-for="Position" class="ocat-label">@T["Position"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Position" type="number" min="0" step="1" class="form-control" />
+        <span asp-validation-for="Position"></span>
+        <span class="hint">@T["Where the scheme sits in the picker, lowest first."]</span>
+    </div>
+</div>

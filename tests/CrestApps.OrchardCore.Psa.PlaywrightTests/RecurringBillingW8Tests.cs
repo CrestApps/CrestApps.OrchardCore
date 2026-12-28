@@ -109,7 +109,7 @@ public sealed class RecurringBillingW8Tests
         Assert.Equal(2, invoice.Lines.Count);
         Assert.False(string.IsNullOrEmpty(invoice.TransactionId), "The invoice was not issued.");
 
-        // Act 3: the invoice is in the list, and the customer's payment is recorded on what it posted.
+        // Act 2: the invoice is in the list, and the customer's payment is recorded on what it posted.
         await page.GotoAsync("Admin/invoices");
         var list = await page.Locator("body").InnerTextAsync();
         await page.GotoAsync($"Admin/transactions/Detail/{invoice.TransactionId}");

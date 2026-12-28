@@ -59,6 +59,7 @@ public sealed class EstimateConversionTests
         Assert.False(leftOut.Succeeded);
         Assert.False(unknown.Succeeded);
         Assert.Equal(2, target.Calls);
+        Assert.False(leftOut.Succeeded);
     }
 
     [Fact]

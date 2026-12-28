@@ -84,18 +84,24 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AContentItemThatItsUpdateMakesInvalid_IsReportedAsASavedDraft()
+    public async Task AContentItemThatItsUpdateMakesInvalid_SavesNothing_AndKeepsTheCallBeforeIt()
     {
         // Arrange
         await using var session = _store.CreateSession();
         using var services = CreateServices(session);
 
         // Act
+        await SaveAsync(services, """{ "ContentItemId": "article-2", "ContentType": "Article", "DisplayText": "Saved before" }""");
         var result = await SaveAsync(services, """{ "ContentItemId": "article-1", "ContentType": "Article", "DisplayText": "Not valid after the update" }""");
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.StartsWith("The changes were saved as a draft", result, StringComparison.Ordinal);
-        _contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+        Assert.StartsWith("Unable to update the content item", result, StringComparison.Ordinal);
+        _contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Once);
+
+        await using var nextSession = _store.CreateSession();
+
+        Assert.Equal(["Stored", "Saved before"], await ReadAsync(nextSession));
     }
 
     [Fact]

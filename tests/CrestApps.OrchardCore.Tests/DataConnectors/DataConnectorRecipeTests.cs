@@ -92,6 +92,47 @@ public sealed class DataConnectorRecipeTests
         Assert.Equal("first", await ReadSecretAsync(harness, connection, "Password"));
     }
 
+    /// <summary>
+    /// The test connector doesn't say where its secrets go, so any other setting counts as another server.
+    /// </summary>
+    [Theory]
+    [InlineData("https://api.example.com", null, "token-1")]
+    [InlineData("https://evil.example.net", null, null)]
+    [InlineData("https://evil.example.net", "", null)]
+    [InlineData("https://new.example.com", "token-2", "token-2")]
+    public async Task DataConnectionStep_ThatMovesAConnection_KeepsOnlyASecretItGives(string baseUrl, string secret, string expected)
+    {
+        // Arrange
+        await using var harness = await Harness.CreateAsync();
+        await RunAsync(harness, Entry("https://api.example.com", "token-1"));
+
+        // Act
+        var errors = await RunAsync(harness, Entry(baseUrl, secret));
+        var connection = await FindConnectionAsync(harness, "Warehouse");
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal(baseUrl, connection.GetOrCreate<HttpConnectionSettings>().BaseUrl);
+        Assert.Equal(expected, await ReadSecretAsync(harness, connection, HttpAuthenticationSecrets.BearerToken));
+
+        static JsonObject Entry(string baseUrl, string secret)
+        {
+            var entry = new JsonObject
+            {
+                ["Name"] = "Warehouse",
+                ["Connector"] = "Test",
+                ["Properties"] = new JsonObject { [nameof(HttpConnectionSettings)] = new JsonObject { ["BaseUrl"] = baseUrl } },
+            };
+
+            if (secret is not null)
+            {
+                entry["Secrets"] = new JsonObject { [HttpAuthenticationSecrets.BearerToken] = secret };
+            }
+
+            return Step("DataConnection", "Connections", entry);
+        }
+    }
+
     [Theory]
     [InlineData("Missing", "Test", "isn't enabled")]
     [InlineData("1st", "Test", "technical name")]
@@ -339,6 +380,7 @@ public sealed class DataConnectorRecipeTests
                     provider.GetRequiredService<IDataConnectorManager>(),
                     provider.GetRequiredService<IDataConnectionSecretManager>(),
                     harness.Clock,
+                    NullLogger<DataConnectionStep>.Instance,
                     new PassThroughStringLocalizer<DataConnectionStep>())
                 : new ConnectedDataSetStep(
                     provider.GetRequiredService<IConnectedDataSetStore>(),

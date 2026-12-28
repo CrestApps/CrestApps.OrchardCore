@@ -9,8 +9,9 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// not depend on which of those happened.
 /// </summary>
 /// <remarks>
-/// Handlers run once per refund, after it is saved as succeeded. A handler that fails is logged and does not undo the
-/// refund or stop the other handlers.
+/// Handlers run after the refund is saved as succeeded, each in a scope of its own that is saved when it returns. A handler
+/// whose save loses to another writer of the same record runs again from the start, so it reads what it changes and counts
+/// a refund (<c>ItemId</c>) once. A handler that fails is logged and does not undo the refund or stop the other handlers.
 /// </remarks>
 public interface IPaymentRefundHandler
 {

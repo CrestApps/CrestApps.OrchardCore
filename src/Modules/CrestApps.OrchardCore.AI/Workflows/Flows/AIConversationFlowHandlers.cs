@@ -100,6 +100,9 @@ public sealed class AIConversationFlowToolProvider : IToolRegistryProvider
                 Name = AIConversationFlowPrompt.ToolName,
                 Description = "Moves the conversation to the next stage of its flow.",
                 Source = ToolRegistryEntrySource.System,
+
+                // It moves only the caller's own conversation, so whoever reaches the conversation may call it.
+                AccessSubject = AIToolAccessSubject.ForSessionFunction(AIConversationFlowPrompt.ToolName),
                 CreateAsync = _ => ValueTask.FromResult<AITool>(new MoveToStageFunction(outcomes)),
             },
         ]);

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 namespace CrestApps.OrchardCore.AI.WebMcp.ViewModels;
 
 /// <summary>
@@ -9,6 +11,12 @@ public class WebMcpSettingsViewModel
     /// Gets or sets a value indicating whether every selectable tool and tool instance is given to browser agents.
     /// </summary>
     public bool ExposeAllTools { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user may change <see cref="ExposeAllTools"/>: only a user who may pick every tool can.
+    /// </summary>
+    [BindNever]
+    public bool CanExposeAllTools { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether admin pages offer WebMCP tools.

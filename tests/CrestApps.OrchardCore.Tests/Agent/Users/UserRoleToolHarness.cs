@@ -207,9 +207,20 @@ internal sealed class UserRoleToolHarness
     public UserIndexOptions QueriedOptions { get; private set; }
 
     /// <summary>
+    /// Gets the filters the query service of the Users admin page was asked for, in order.
+    /// </summary>
+    public List<QueryFilterResult<User>> QueriedFilters { get; } = [];
+
+    /// <summary>
     /// Gets or sets the users the query service of the Users admin page returns. The default is every user.
     /// </summary>
     public List<User> QueryResult { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the query service of the Users admin page finds with a filter, for a tool that asks more than
+    /// once. The default returns <see cref="QueryResult"/>.
+    /// </summary>
+    public Func<QueryFilterResult<User>, List<User>> FindUsers { get; set; }
 
     /// <summary>
     /// Gets or sets whether the site requires two-factor authentication.
@@ -406,8 +417,8 @@ internal sealed class UserRoleToolHarness
         var query = new Mock<IQuery<User>>();
         query.Setup(users => users.Skip(It.IsAny<int>())).Returns(query.Object);
         query.Setup(users => users.Take(It.IsAny<int>())).Returns(query.Object);
-        query.Setup(users => users.CountAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => (QueryResult ?? Store.Users).Count);
-        query.Setup(users => users.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => QueryResult ?? Store.Users);
+        query.Setup(users => users.CountAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => GetQueryResult().Count);
+        query.Setup(users => users.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => GetQueryResult());
 
         var queryService = new Mock<IUsersAdminListQueryService>();
         queryService
@@ -415,6 +426,7 @@ internal sealed class UserRoleToolHarness
             .ReturnsAsync((UserIndexOptions options, IUpdateModel _) =>
             {
                 QueriedOptions = options;
+                QueriedFilters.Add(options.FilterResult);
 
                 return query.Object;
             });
@@ -422,6 +434,9 @@ internal sealed class UserRoleToolHarness
         services.AddSingleton<IUsersAdminListFilterParser>(new DefaultUsersAdminListFilterParser(builder.Build()));
         services.AddSingleton(queryService.Object);
     }
+
+    private List<User> GetQueryResult()
+        => FindUsers?.Invoke(QueriedOptions.FilterResult) ?? QueryResult ?? Store.Users;
 
     private static void AddFeatures(ServiceCollection services)
     {

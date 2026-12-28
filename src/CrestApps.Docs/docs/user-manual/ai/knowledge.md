@@ -157,7 +157,7 @@ Every source has three parts:
 1. Open **Artificial intelligence** → **Data sources**, click **Add data source**, and click **Add** on **Elasticsearch**.
 2. Enter a **Name** and the **Index name**, the name of the index on the other server.
 3. Choose the **Environment type**: **Self-managed** asks for the **Elasticsearch URL**, and **Cloud-hosted** asks for the **Elastic cloud ID**.
-4. Choose the **Authentication type** your technical team gives you: **None**, **Basic** (a **Username** and **Password**), **API key**, **Base64 API key**, or **Key ID and key**. Secrets are stored securely and are not shown again. The optional **Certificate fingerprint** lets the site trust a server by its TLS certificate.
+4. Choose the **Authentication type** your technical team gives you: **None**, **Basic** (a **Username** and **Password**), **API key**, **Base64 API key**, or **Key ID and key**. Secrets are stored securely and are not shown again. If you later change the address to another server, enter the secret again. The optional **Certificate fingerprint** lets the site trust a server by its TLS certificate.
 5. Choose the **Destination index**, and type the **Content field**, **Title field** and **Key field** as they are named in the remote index.
 6. Click **Save**. The data source reads the remote index and fills its knowledge base in the background.
 
@@ -230,7 +230,7 @@ A file source reads a folder of files on a schedule and keeps a **Files** data s
 | **Language** | The language of the files, such as `en-US`, when they all use one. |
 | **Folder**, **Include sub-folders**, **Files per listing** | Which folder to read. For **File system**, the folder is inside the area your technical team set aside for this site. |
 
-For FTP and SFTP, enter the **Host**, **Port**, **Username** and **Password** (or a **Private key** for SFTP) your technical team gives you. A stored password or key is never shown again; leave the field blank to keep it.
+For FTP and SFTP, enter the **Host**, **Port**, **Username** and **Password** (or a **Private key** for SFTP) your technical team gives you. SFTP also needs the **Host key fingerprint** of the server, such as `SHA256:...`, which proves that the site reached the right server. A stored password or key is never shown again; leave the field blank to keep it. If you change the host or port, enter the password or key again, and the new server's fingerprint.
 
 <YouTube video="ai-file-sources" title="Video of the FTP and SFTP connectors" start={252} end={303} />
 

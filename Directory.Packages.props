@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <OrchardCoreVersion>4.0.0-preview-19273</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.422</CrestAppsCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.427</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.5.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -91,6 +91,7 @@
     <PackageVersion Include="OrchardCore.Module.Targets" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Rules.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Theme.Targets" Version="$(OrchardCoreVersion)" />
+    <PackageVersion Include="OrchardCore.Themes" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Media.Azure" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Mvc.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.OpenTelemetry" Version="$(OrchardCoreVersion)" />

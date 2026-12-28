@@ -28,7 +28,7 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Checkout;
 /// </summary>
 public sealed class LatePaymentsJourneyTests
 {
-    private const string StorefrontTheme = "CrestApps.OrchardCore.StorefrontTheme";
+    private const string SiteTheme = "CrestApps.OrchardCore.CrestAppsTheme";
 
     // The test provider keeps a charge that ends in .06 processing until it is two minutes old.
     private const decimal ProcessingAmount = 100.06m;
@@ -39,7 +39,7 @@ public sealed class LatePaymentsJourneyTests
         AccountsConstants.MembersFeature,
         CheckoutConstants.Features.TestProvider,
         InvoicingConstants.Features.Area,
-        StorefrontTheme,
+        SiteTheme,
     ];
 
     // The status filter of an admin list, whose select Orchard Core's bootstrap-select replaces with a button that shows no focus.
@@ -152,7 +152,7 @@ public sealed class LatePaymentsJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux, _upstreamFindings);
     }
 
-    // The features the journey needs, enabled once for the run, with the storefront theme as the site's theme.
+    // The features the journey needs, enabled once for the run, with the CrestApps Theme as the site's theme.
     private async Task SetUpAsync()
     {
         await _setUp.WaitAsync(TestContext.Current.CancellationToken);
@@ -171,7 +171,7 @@ public sealed class LatePaymentsJourneyTests
                 ["steps"] = new JsonArray(new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = StorefrontTheme,
+                    ["Site"] = SiteTheme,
                 }),
             });
 

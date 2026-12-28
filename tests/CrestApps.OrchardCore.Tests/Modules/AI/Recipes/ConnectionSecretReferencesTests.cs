@@ -28,7 +28,7 @@ public sealed class ConnectionSecretReferencesTests
         var connection = new McpConnection();
         SetSecrets(connection);
 
-        var handler = new McpConnectionHandler(new HttpContextAccessor(), new StubClock(), new PassThroughStringLocalizer<McpConnectionHandler>());
+        var handler = new McpConnectionHandler(new HttpContextAccessor(), new StubClock(), NullLogger<McpConnectionHandler>.Instance, new PassThroughStringLocalizer<McpConnectionHandler>());
 
         await handler.UpdatingAsync(new UpdatingContext<McpConnection>(connection, JsonNode.Parse(Recipe)), TestContext.Current.CancellationToken);
 

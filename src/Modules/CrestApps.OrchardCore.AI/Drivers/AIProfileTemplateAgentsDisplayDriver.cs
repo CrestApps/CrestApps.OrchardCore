@@ -3,6 +3,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -125,7 +126,8 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
 
         foreach (var agent in GetOnDemandAgents(allAgents))
         {
-            if (await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name))
+            // The agent's own rule decides who may pick it, as it decides who it is offered to.
+            if (await AIAgentPicking.MayPickAsync(_httpContextAccessor.HttpContext.RequestServices, user, agent))
             {
                 usable.Add(agent);
             }

@@ -22,6 +22,11 @@
 - Every admin form page puts its buttons (Save, Cancel, Delete...) in Orchard Core's sticky bottom action bar: `<div class="action-bar-bottom">` inside the `<form>`, with less used ones marked `action-bar-secondary`. Never end a form with an `ocat-wrapper`/`ocat-end-offset` row of buttons.
 - Follow `.agents/skills/crestapps-admin-edit-views/SKILL.md` and the "Admin Edit (Form) Page Buttons" rules in `AGENTS.md`. Modals, card sub-forms, list filters, row actions and storefront pages keep their buttons inline.
 
+## Front-End Theme
+
+- The CrestApps Theme (`CrestApps.OrchardCore.CrestAppsTheme`) is the default front-end theme. Build, review and browser-test every new module's front-end views in it, in light and dark mode.
+- Front-end views use Bootstrap's classes and variables, never fixed colors, so they follow the site's color scheme. A module never depends on the theme. Follow "Front-End Pages (the CrestApps Theme)" in `AGENTS.md`.
+
 ## UI Text Casing
 
 - Every localized string is in sentence case, as in Orchard Core (OrchardCMS/OrchardCore#20392): "Add price list", "Back to queue", "Save and continue", "Content definition". Page titles, breadcrumb items, admin menu labels, buttons, labels, tabs, cards, columns, hints and messages all follow it. Only the name of a workflow activity or event stays in Title Case.

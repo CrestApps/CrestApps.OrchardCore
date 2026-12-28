@@ -2,7 +2,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
-using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Deployments;
@@ -12,9 +12,6 @@ namespace CrestApps.OrchardCore.AI.DataSources.Deployments;
 /// </summary>
 internal sealed class AIDataSourceDeploymentSource : CatalogDeploymentSourceBase<AIDataSourceDeploymentStep, AIDataSource>
 {
-    // The names the data source settings keep their protected credentials under.
-    private static readonly string[] _storedSecretNames = ["ApiKey", "Password", "Base64ApiKey"];
-
     private readonly IAIDataSourceStore _store;
 
     /// <summary>
@@ -51,8 +48,8 @@ internal sealed class AIDataSourceDeploymentSource : CatalogDeploymentSourceBase
             { "Properties", ExportProperties(entry) },
         };
 
-    // A data source that uses a data connection keeps its own credentials stored so switching back loses nothing, but
-    // they are not in use, and they never leave the site with it.
+    // The credentials never leave the site, not even encrypted: whoever imports the file could have them sent to a server
+    // of their own.
     private static JsonNode ExportProperties(AIDataSource entry)
     {
         if (entry.Properties is null)
@@ -62,16 +59,7 @@ internal sealed class AIDataSourceDeploymentSource : CatalogDeploymentSourceBase
 
         var properties = JsonSerializer.SerializeToNode(entry.Properties);
 
-        if (AIDataSourceConnectionPicker.GetConnectionId(entry) is not null && properties is JsonObject settings)
-        {
-            foreach (var metadata in settings.Select(property => property.Value).OfType<JsonObject>())
-            {
-                foreach (var name in _storedSecretNames)
-                {
-                    metadata.Remove(name);
-                }
-            }
-        }
+        IngestionSourceSecrets.Remove(properties);
 
         return properties;
     }

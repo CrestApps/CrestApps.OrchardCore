@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Agents;
+using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -153,6 +154,10 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(MyWorkAgentName, agent =>
         {
             agent.DisplayText = S["My work agent"];
+
+            // It serves only the signed-in person's own data, so every signed-in user keeps it; each of its tools is still
+            // offered and checked for the caller.
+            agent.Callers = AIToolCallers.SignedInUsers;
             agent.Description = S["Works with the signed-in staff member's own work: clocks them in or out or onto a break and says whether they are clocked in, lists their own shifts, gives their time-off balances and asks for time off for them, lists the open shifts they can pick up and claims one or withdraws a claim, and explains their own pay statement. Hand it any job a person asks about their own time clock, schedule, time off, open shifts or pay. Pass the dates, the time-off type, the shift and the pay statement number the user gave."];
             agent.Instructions = """
                 You work with the signed-in person's own time clock, shifts, time off and pay; your tools never act for anyone else.

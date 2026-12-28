@@ -33,6 +33,11 @@ public sealed class AIConversationEvaluation
     public string Label { get; set; }
 
     /// <summary>
+    /// Gets or sets the QA cohort that asked for the evaluation, or <see langword="null"/> when none did.
+    /// </summary>
+    public string CohortId { get; set; }
+
+    /// <summary>
     /// Gets or sets the score out of 100.
     /// </summary>
     public int Score { get; set; }

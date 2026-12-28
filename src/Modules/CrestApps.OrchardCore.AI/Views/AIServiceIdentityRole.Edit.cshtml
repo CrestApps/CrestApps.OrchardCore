@@ -1,0 +1,16 @@
+@using CrestApps.OrchardCore.AI.Core.ServiceIdentity
+
+@model AIServiceIdentityRoleViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="RoleName" class="ocat-label">@Model.Label</label>
+    <div class="ocat-end">
+        <select asp-for="RoleName" asp-items="Model.Roles" class="form-select"></select>
+        @if (Model.IsLocked)
+        {
+            <span class="hint">@T["The role '{0}' was chosen by someone with more access. You may keep it, or change it to the visitor or a role you may choose, but while it stays you can't change the work that runs as it.", Model.RoleName]</span>
+        }
+        <span asp-validation-for="RoleName" class="text-danger"></span>
+        <span class="hint">@Model.Hint</span>
+    </div>
+</div>

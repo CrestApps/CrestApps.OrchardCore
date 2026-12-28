@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.WebMcp.Models;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
@@ -67,6 +69,16 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
         var accessibleTools = await _toolSelection.GetAccessibleToolsAsync(user);
         var accessibleInstances = await _toolSelection.GetAccessibleInstancesAsync();
         var selected = settings.Tools ?? [];
+        var canExposeAllTools = await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool);
+
+        var toolsNeedingApproval = await _toolSelection.GetSavedNeedingApprovalAsync(user, selected);
+
+        // The tools and instances someone with more access chose are shown, and the user can't change them.
+        var keptTools = AIToolPicker.GetKeptEntries(
+            selected,
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)).Concat(toolsNeedingApproval.Select(tool => tool.ItemId)),
+            await _toolSelection.GetKnownNamesAsync(),
+            _toolSelection.ToolDefinitions);
 
         var results = new List<IDisplayResult>
         {
@@ -82,15 +94,18 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             Initialize<WebMcpSettingsViewModel>("WebMcpSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
+                model.CanExposeAllTools = canExposeAllTools;
             }).Location(l => l.Zone("Content", "15.1").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId),
         };
 
-        if (accessibleTools.Count > 0)
+        if (accessibleTools.Count > 0 || keptTools.Length > 0 || toolsNeedingApproval.Length > 0)
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 _toolSelection.PopulateTools(model, accessibleTools, selected);
+                model.KeptTools = keptTools;
+                model.ToolsNeedingApproval = toolsNeedingApproval;
             }).Location(l => l.Zone("Content", "15.5").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId));
         }
@@ -109,6 +124,8 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, WebMcpSettings settings, UpdateEditorContext context)
     {
+        var accessBefore = GetAccessSettings(settings);
+
         var user = _httpContextAccessor.HttpContext.User;
 
         if (!await _authorizationService.AuthorizeAsync(user, WebMcpPermissionsProvider.ManageWebMcpSettings))
@@ -129,10 +146,19 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
 
         var tools = WebMcpToolSelectionService.Merge(
             settings.Tools,
-            accessibleTools.Keys,
+            accessibleTools.Keys.Concat((await _toolSelection.GetSavedNeedingApprovalAsync(user, settings.Tools)).Select(tool => tool.ItemId)),
             accessibleInstances.Select(instance => instance.Name),
+            await _toolSelection.GetKnownNamesAsync(),
             toolsModel,
-            instancesModel);
+            instancesModel,
+            _toolSelection.ToolDefinitions);
+
+        // Exposing every tool offers browser agents tools the user may not pick, so only a user who may pick every tool
+        // can change it; for anyone else the saved value stays.
+        if (!await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool))
+        {
+            model.ExposeAllTools = settings.ExposeAllTools;
+        }
 
         var changed = settings.ExposeAllTools != model.ExposeAllTools ||
             settings.EnableOnAdminPages != model.EnableOnAdminPages ||
@@ -155,6 +181,18 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             _shellReleaseManager.RequestRelease();
         }
 
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, AIToolAccessSettingsChanges.SettingsResourceType, "WebMcp", "WebMCP", accessBefore, GetAccessSettings(settings), context.Updater.ModelState);
+
         return await EditAsync(site, settings, context);
     }
+
+    // The tools pages offer, for the record of access changes.
+    internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(WebMcpSettings settings)
+        => AIToolAccessSettingsChanges.Build(
+            ("expose all tools", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllTools)),
+            ("tools", AIToolAccessSettingsChanges.ForList(settings.Tools)),
+            ("admin pages", AIToolAccessSettingsChanges.ForSwitch(settings.EnableOnAdminPages)),
+            ("front-end pages", AIToolAccessSettingsChanges.ForSwitch(settings.EnableOnFrontEndPages)),
+            ("page tools", AIToolAccessSettingsChanges.ForSwitch(settings.EnablePageTools)),
+            ("storefront tools", AIToolAccessSettingsChanges.ForSwitch(settings.EnableStorefrontTools)));
 }

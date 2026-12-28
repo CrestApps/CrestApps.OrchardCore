@@ -340,6 +340,12 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
+#### Front-End Pages (the CrestApps Theme)
+- The **CrestApps Theme** (`CrestApps.OrchardCore.CrestAppsTheme`, on the **Theming** module) is the default front-end theme. A new module with front-end views is built, reviewed and browser-tested in it, and a recipe that sets up a site uses it unless the site needs a theme of its own. Every theme is a project in `src/Themes`, never in `src/Modules`.
+- Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
+- A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
+- See `src/CrestApps.Docs/docs/modules/theming.md`.
+
 #### Quality Enforcement
 
 * Treat all warnings as errors and resolve every warning.
@@ -373,7 +379,7 @@ src/
 ├── Core/           # CrestApps.OrchardCore.{X}.Core: implementations, stores, indexes (no UI); shared platform
 │                   #   libraries CrestApps.OrchardCore.Core and CrestApps.OrchardCore.YesSql.Core
 ├── Modules/        # CrestApps.OrchardCore.{X}: about 120 Orchard Core modules (manifest, startups, drivers, views)
-├── Themes/         # CrestApps.OrchardCore.StorefrontTheme
+├── Themes/         # CrestApps.OrchardCore.CrestAppsTheme, the default front-end theme
 ├── CrestApps.Docs/ # Docusaurus documentation site (User Manual and Technical Manual)
 ├── Startup/        # Runnable hosts: Cms.Web (main app), Aspire.AppHost, Asterisk.Web (dev diagnostics),
 │                   #   Samples.McpClient, Samples.A2AClient
@@ -405,7 +411,7 @@ docs/engineering/   # Engineering plans and reviews, including building-blocks.m
 
 Modules by product area (each `X` is `src/Modules/CrestApps.OrchardCore.X`; most have matching `.Abstractions` and `.Core` projects). The building blocks other modules reuse are in **bold**; see [`docs/engineering/building-blocks.md`](docs/engineering/building-blocks.md) for what each owns and how to extend it.
 
-- **Platform**: **Recipes**, **Resources**, **ContentFields**, ContentAccessControl, **ContentTransfer** (+ Azure, OpenXml), **Wizard**, **Users**, Roles, **TimeZones**, **TenantHierarchy**, **WebSockets**, SignalR (deprecated), **Seo**, NLWeb, **DataConnectors** (+ SqlServer), **Reports** (+ OpenXml, Pdf).
+- **Platform**: **Recipes**, **Resources**, **ContentFields**, ContentAccessControl, **ContentTransfer** (+ Azure, OpenXml), **Wizard**, **Users**, Roles, **TimeZones**, **Theming**, **TenantHierarchy**, **WebSockets**, SignalR (deprecated), **Seo**, NLWeb, **DataConnectors** (+ SqlServer), **Reports** (+ OpenXml, Pdf).
 - **People and places**: **Accounts**, Accounts.B2B, **Customers**, **Teams**, **Skills**, **Addresses**, **PhoneNumbers**, PhoneNumbers.Verifications, **Geo** (+ AzureMaps, GoogleMaps, Osrm).
 - **Time and work**: **Calendars**, **Scheduling**, **TimeTracker**, Workforce, Workforce.ContactCenter, WorkOrders, Dispatch, **Assets**, OrTools.
 - **Learning**: **Learning** (courses, lessons, enrollments, progress, learner pages); **Learning Assessments** (question banks, quizzes, attempts, grading).

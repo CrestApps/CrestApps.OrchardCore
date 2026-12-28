@@ -198,12 +198,16 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
         var descriptor = connection is null ? null : connectorManager.GetDescriptor(connection.Connector);
         var errors = new List<string>();
 
-        await services.GetRequiredService<ConnectedDataSetEditor>().ApplyAsync(dataSet, model, descriptor, isNew, (_, message) => errors.Add(message));
+        // The change is tried on a copy: the stored data set is shared by every call of this request, so a refused change
+        // left on it would be saved by the next call.
+        var changed = isNew ? dataSet : Copy(dataSet);
+
+        await services.GetRequiredService<ConnectedDataSetEditor>().ApplyAsync(changed, model, descriptor, isNew, (_, message) => errors.Add(message));
 
         // A data set saved before its fields were read gets them now, so it can be read at once, as in the editor.
-        if (errors.Count == 0 && dataSet.Fields.Count == 0)
+        if (errors.Count == 0 && changed.Fields.Count == 0)
         {
-            var problem = await DiscoverFieldsAsync(services, dataSet, cancellationToken);
+            var problem = await DiscoverFieldsAsync(services, changed, cancellationToken);
 
             if (problem is not null)
             {
@@ -218,6 +222,11 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
                 saved = false,
                 errors,
             });
+        }
+
+        if (!isNew)
+        {
+            TakeChanges(dataSet, changed);
         }
 
         var importNow = dataSet.AccessMode == DataSetAccessMode.Imported && (isNew || string.IsNullOrEmpty(dataSet.Import?.ActiveVersion));
@@ -263,6 +272,58 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
                 : "The data set was saved.",
             editPath = GetAdminPath(services, "ConnectedDataSets", "Edit", dataSet.ItemId),
         });
+    }
+
+    private static ConnectedDataSet Copy(ConnectedDataSet dataSet)
+    {
+        var import = dataSet.Import ?? new DataSetImportState();
+
+        return new ConnectedDataSet
+        {
+            Id = dataSet.Id,
+            ItemId = dataSet.ItemId,
+            Name = dataSet.Name,
+            DisplayText = dataSet.DisplayText,
+            Description = dataSet.Description,
+            ConnectionId = dataSet.ConnectionId,
+            Resource = dataSet.Resource,
+            AccessMode = dataSet.AccessMode,
+            IsEnabled = dataSet.IsEnabled,
+            Fields = dataSet.Fields,
+            DefaultDateField = dataSet.DefaultDateField,
+            Refresh = dataSet.Refresh,
+            Import = new DataSetImportState
+            {
+                ActiveVersion = import.ActiveVersion,
+                PreviousVersion = import.PreviousVersion,
+                RowCount = import.RowCount,
+                Watermark = import.Watermark,
+                LastRefreshUtc = import.LastRefreshUtc,
+                LastSuccessUtc = import.LastSuccessUtc,
+                LastStatus = import.LastStatus,
+                LastError = import.LastError,
+                NextRefreshUtc = import.NextRefreshUtc,
+                RefreshRequestedUtc = import.RefreshRequestedUtc,
+            },
+            CreatedUtc = dataSet.CreatedUtc,
+            ModifiedUtc = dataSet.ModifiedUtc,
+            Author = dataSet.Author,
+            Properties = dataSet.Properties,
+        };
+    }
+
+    // Takes what the data set editor sets.
+    private static void TakeChanges(ConnectedDataSet dataSet, ConnectedDataSet changed)
+    {
+        dataSet.DisplayText = changed.DisplayText;
+        dataSet.Description = changed.Description;
+        dataSet.Resource = changed.Resource;
+        dataSet.AccessMode = changed.AccessMode;
+        dataSet.IsEnabled = changed.IsEnabled;
+        dataSet.Fields = changed.Fields;
+        dataSet.DefaultDateField = changed.DefaultDateField;
+        dataSet.Refresh = changed.Refresh;
+        dataSet.Import = changed.Import;
     }
 
     private static ConnectedDataSetFieldsViewModel ToModel(ConnectedDataSet dataSet)

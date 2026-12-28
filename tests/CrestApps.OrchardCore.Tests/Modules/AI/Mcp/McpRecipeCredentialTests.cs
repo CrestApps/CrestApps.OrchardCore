@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using A2AStartup = CrestApps.OrchardCore.AI.A2A.Startup;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A;
 using CrestApps.Core.AI.A2A.Models;
@@ -7,16 +8,22 @@ using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
+using FtpResourceStartup = CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Startup;
+using McpClientStartup = CrestApps.OrchardCore.AI.Mcp.Startup;
+using McpServerStartup = CrestApps.OrchardCore.AI.Mcp.McpServerStartup;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,10 +31,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
-using A2AStartup = CrestApps.OrchardCore.AI.A2A.Startup;
-using FtpResourceStartup = CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Startup;
-using McpClientStartup = CrestApps.OrchardCore.AI.Mcp.Startup;
-using McpServerStartup = CrestApps.OrchardCore.AI.Mcp.McpServerStartup;
 using SftpResourceStartup = CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Startup;
 using StdIoStartup = CrestApps.OrchardCore.AI.Mcp.StdIoStartup;
 
@@ -448,7 +451,7 @@ public sealed class McpRecipeCredentialTests
 
     [Theory]
     [InlineData("Host", "other.example.com", false, true)]
-    [InlineData("HostKeyFingerprint", "SHA256:other", true, true)]
+    [InlineData("HostKeyFingerprint", "SHA256:other", false, true)]
     [InlineData("ProxyHost", "other.example.com", false, false)]
     [InlineData("Port", 22, true, true)]
     public async Task McpResourceStep_WhenTheSftpServerOrProxyChanges_ShouldNotKeepItsSecrets(string member, object value, bool keepsPassword, bool keepsProxyPassword)
@@ -1115,6 +1118,10 @@ public sealed class McpRecipeCredentialTests
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
             services.AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)));
+
+            services.AddSingleton(Mock.Of<IConnectionAuthHeaderBuilder>());
+            services.AddSingleton(Mock.Of<IAIToolAccessChangeSink>());
+            services.AddScoped<AIToolAccessChangeRecorder>();
 
             new McpClientStartup(RecipeRoundTrip.Localizer<McpClientStartup>()).ConfigureServices(services);
             new StdIoStartup(RecipeRoundTrip.Localizer<StdIoStartup>()).ConfigureServices(services);

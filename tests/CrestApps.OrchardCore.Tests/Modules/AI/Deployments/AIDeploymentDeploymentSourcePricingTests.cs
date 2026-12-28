@@ -52,6 +52,29 @@ public sealed class AIDeploymentDeploymentSourcePricingTests
         Assert.Null(deployments[1]?["Pricing"]);
     }
 
+    [Fact]
+    public async Task ProcessAsync_NeverExportsTheKeyOfADeployment()
+    {
+        // Arrange
+        var deployment = new AIDeployment { ItemId = "1", Name = "speech", Source = "Cartesia" };
+        deployment.Properties["Endpoint"] = "https://speech.example.com";
+        deployment.Properties["ApiKey"] = "CfDJ8-protected-key";
+
+        var catalog = new Mock<INamedSourceCatalog<AIDeployment>>();
+        catalog
+            .Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { deployment });
+        var result = new DeploymentPlanResult(new NullFileBuilder(), new RecipeDescriptor());
+
+        // Act
+        await new AIDeploymentDeploymentSource(catalog.Object).ProcessDeploymentStepAsync(new AIDeploymentDeploymentStep { IncludeAll = true }, result);
+
+        // Assert
+        var exported = Assert.Single(result.Steps).ToJsonString();
+        Assert.Contains("https://speech.example.com", exported, StringComparison.Ordinal);
+        Assert.DoesNotContain("protected-key", exported, StringComparison.Ordinal);
+    }
+
     private sealed class NullFileBuilder : IFileBuilder
     {
         public Task SetFileAsync(string subpath, Stream stream)

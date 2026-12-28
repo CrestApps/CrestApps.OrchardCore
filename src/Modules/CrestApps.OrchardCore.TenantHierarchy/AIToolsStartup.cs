@@ -59,7 +59,7 @@ public sealed class ParentAIToolsStartup : StartupBase
             .WithTitle(S["Remove child tenant"])
             .WithDescription(S["Removes a suspended child tenant and its database, at once or after the policy's grace period. Requires the tenant's exact display name as confirmation."])
             .WithCategory(S["Tenant hierarchy"])
-            .AsDestructive()
+            .AsSecurity()
             .RequirePermission(TenantHierarchyPermissions.RemoveChildTenants)
             .Selectable();
 
@@ -83,7 +83,7 @@ public sealed class ParentAIToolsStartup : StartupBase
             .WithTitle(S["Discard child tenant"])
             .WithDescription(S["Deletes the leftovers of a child tenant that cannot be used: discards a failed setup with its registry entry, or dismisses the entry of a tenant the platform removed or moved."])
             .WithCategory(S["Tenant hierarchy"])
-            .AsDestructive()
+            .AsSecurity()
             .RequirePolicy<CreateOrManageChildTenantPolicy>()
             .Selectable();
 
@@ -188,7 +188,7 @@ public sealed class PlatformAIToolsStartup : StartupBase
             .WithTitle(S["Remove parent tenant"])
             .WithDescription(S["Removes a suspended parent tenant and all its child tenants with their data. Requires the parent's exact tenant name as confirmation."])
             .WithCategory(S["Tenant hierarchy"])
-            .AsDestructive()
+            .AsSecurity()
             .RequirePermission(TenantHierarchyPermissions.ManageTenantHierarchy)
             .Selectable();
 

@@ -49,7 +49,11 @@ Sensitive fields (API keys, passwords, secrets, private keys, certificates) are 
 
 A stored credential belongs to the server it was entered for. When you change the scheme, host or port of the endpoint, the page asks for it again. A change of the **Token endpoint** does the same for the OAuth 2.0 credentials. Another path on the same server keeps them. To use the same Orchard Core secret for another server, you need the **View secrets** permission.
 
-The `A2AConnection` recipe step encrypts them too: a credential in clear text is encrypted whatever the case its name is written in, and an update that leaves a credential out or empty keeps the stored one while the connection stays on the same server. The additional headers are kept the same way when an update leaves them out, and an empty object (`"AdditionalHeaders": {}`) removes them. An update that moves the endpoint, or the OAuth 2.0 token endpoint, to another scheme, host or port must bring the credential again; one that moves the endpoint must bring the additional headers again too.
+The `A2AConnection` recipe step encrypts them too. A credential in clear text is encrypted whatever the case its name is written in, and encrypted text, such as from an old export, is not accepted.
+
+An update that leaves a credential out or empty keeps the stored one while the connection stays on the same server. The additional headers are kept the same way when an update leaves them out, and so is the value of a header that comes without one; an empty object (`"AdditionalHeaders": {}`) removes them all.
+
+An update that moves the endpoint, or the OAuth 2.0 token endpoint, to another scheme, host or port must bring the credential again; one that moves the endpoint must bring the additional headers again too. The stored ones are removed instead of being sent to the new server, and the step reports an error when the sign-in needs one of them.
 
 For the OAuth-based options, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
 
@@ -75,6 +79,30 @@ When an AI profile has agent connections configured:
 4. **Response**: The remote agent's response is returned to the AI model as tool output.
 
 This means remote agents appear as callable tools to the AI model, just like local tools or MCP tools.
+
+---
+
+## Who may use a connection
+
+Each connection editor has a **Who may use it** card. Its rule (`A2AConnectionAccessMetadata`) decides who is offered the connection's remote agents and who may call them, on every path:
+
+- **Who may call it**: holders of the connection's own permission (the default, `AccessA2AConnection_{connectionId}`, implied by **Access the agents of any A2A connection**), anyone, signed-in users, or holders of specific permissions.
+- **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
+- **Requires approval**: a person approves each call. It is always on for connections that reach outside the site, delete data or change security settings.
+
+The connection's own permission is only the fallback: it is listed on the **Roles** page while the rule is left on its default, or is set to specific permissions but names none. When the rule names other permissions or opens the connection to signed-in users or anyone, it isn't listed. **Access the agents of any A2A connection** is always listed.
+
+In a recipe, set it in the connection's `Properties`:
+
+```json
+"Properties": {
+  "A2AConnectionAccessMetadata": {
+    "Callers": "SignedInUsers",
+    "Kind": "External",
+    "RequiresApproval": true
+  }
+}
+```
 
 ---
 

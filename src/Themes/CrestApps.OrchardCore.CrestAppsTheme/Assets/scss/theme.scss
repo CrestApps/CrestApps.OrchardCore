@@ -1,0 +1,698 @@
+// Applies the values of the current color scheme (--cs-*, written by the Theming module) to Bootstrap and to TheTheme.
+// Everything is under [data-cs-scheme], the attribute the layout puts on <html>.
+
+@use "sass:map";
+
+// On a dark box in light mode, the colors of texts and outline buttons need their light tones. The box sets them as
+// --cs-box-*, which win over the scheme's own while they are set.
+$dark-box-tones: (
+    danger: (234, 134, 143),
+    success: (117, 183, 152),
+    warning: (255, 218, 106),
+    info: (110, 223, 246),
+    muted: (206, 212, 218),
+    link: (158, 197, 254),
+);
+
+@function tone($name) {
+    @return var(--cs-box-#{$name}-rgb, var(--cs-#{$name}-rgb));
+}
+
+// An area of the page with a color mode of its own (data-bs-theme) has Bootstrap's variables set again, so they are mapped
+// again there.
+[data-cs-scheme],
+[data-cs-scheme] [data-bs-theme] {
+    --bs-primary: var(--cs-primary);
+    --bs-primary-rgb: var(--cs-primary-rgb);
+    --bs-primary-bg-subtle: var(--cs-primary-subtle);
+    --bs-primary-border-subtle: var(--cs-primary-border-subtle);
+    --bs-primary-text-emphasis: var(--cs-primary-emphasis);
+    --bs-link-color: var(--cs-link);
+    --bs-link-color-rgb: var(--cs-link-rgb);
+    --bs-link-hover-color: var(--cs-link-hover);
+    --bs-link-hover-color-rgb: var(--cs-link-hover-rgb);
+    --bs-body-color: var(--cs-text);
+    --bs-body-color-rgb: var(--cs-text-rgb);
+    --bs-body-bg: var(--cs-surface);
+    --bs-body-bg-rgb: var(--cs-surface-rgb);
+    --bs-secondary-color: var(--cs-muted);
+    --bs-secondary-color-rgb: var(--cs-muted-rgb);
+    --bs-tertiary-color: var(--cs-muted);
+    --bs-tertiary-color-rgb: var(--cs-muted-rgb);
+    --bs-code-color: var(--cs-code);
+    --bs-form-invalid-color: var(--cs-danger);
+    --bs-form-invalid-border-color: var(--cs-danger);
+    --bs-form-valid-color: var(--cs-success);
+    --bs-form-valid-border-color: var(--cs-success);
+    --bs-secondary-bg: var(--cs-secondary-bg);
+    --bs-secondary-bg-rgb: var(--cs-secondary-bg-rgb);
+    --bs-tertiary-bg: var(--cs-surface-muted);
+    --bs-tertiary-bg-rgb: var(--cs-surface-muted-rgb);
+    --bs-heading-color: var(--cs-heading);
+    --bs-border-color: var(--cs-border);
+    --bs-focus-ring-color: rgba(var(--cs-primary-rgb), 0.25);
+    --bs-body-font-family: var(--cs-font-family);
+    --bs-border-radius: calc(0.375rem * var(--cs-radius-scale));
+    --bs-border-radius-sm: calc(0.25rem * var(--cs-radius-scale));
+    --bs-border-radius-lg: calc(0.5rem * var(--cs-radius-scale));
+    --bs-border-radius-xl: calc(1rem * var(--cs-radius-scale));
+    --bs-border-radius-xxl: calc(2rem * var(--cs-radius-scale));
+    --bs-border-radius-pill: calc(50rem * var(--cs-radius-scale));
+}
+
+// Bootstrap sizes text, controls and space in rem, so all of them follow the scheme's font size. What a link or the
+// keyboard scrolls to stops below the header, which stays at the top.
+html[data-cs-scheme] {
+    scroll-padding-top: 5rem;
+    font-size: calc(100% * var(--cs-font-scale));
+}
+
+[data-cs-scheme] {
+    body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        margin-bottom: 0;
+        background: var(--cs-page) var(--cs-page-gradient) fixed;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    .h1,
+    .h2,
+    .h3,
+    .h4,
+    .h5,
+    .h6 {
+        font-family: var(--cs-heading-font-family);
+    }
+
+    // On a background of its own color a heading takes the color of the text around it, not the page's heading color. A
+    // card or a dialog inside starts over.
+    // What has a background of its own, also inside a dark box. :where() keeps the weight of these selectors, so a card that
+    // is itself dark still takes the light tones below.
+    .card:where(:not(.bg-transparent)),
+    .list-group-item:where(:not(.bg-transparent)),
+    .accordion-item:where(:not(.bg-transparent)),
+    .table:where(:not(.bg-transparent, .table-dark)),
+    .dropdown-menu,
+    .modal-content,
+    .offcanvas,
+    .bg-body,
+    .bg-body-secondary,
+    .bg-body-tertiary,
+    .bg-white,
+    .bg-light,
+    .text-bg-light {
+        --bs-heading-color: var(--cs-heading);
+        --bs-secondary-color: var(--cs-muted);
+        --bs-tertiary-color: var(--cs-muted);
+        --bs-link-color-rgb: var(--cs-link-rgb);
+        --bs-link-hover-color-rgb: var(--cs-link-hover-rgb);
+        --bs-code-color: var(--cs-code);
+
+        @each $name in map.keys($dark-box-tones) {
+            --cs-box-#{$name}-rgb: initial;
+        }
+    }
+
+    .navbar,
+    .alert,
+    .text-white,
+    .text-light,
+    .text-dark,
+    .list-group-item.active,
+    [class*="text-bg-"] {
+        --bs-heading-color: currentcolor;
+    }
+
+    // Bootstrap's text colors read on white only. These are the same colors, deepened or lightened by the scheme until they
+    // read on its page and surfaces.
+    .text-primary,
+    .link-primary {
+        color: rgba(tone(link), var(--bs-text-opacity, 1)) !important;
+    }
+
+    .text-secondary,
+    .link-secondary {
+        color: rgba(tone(muted), var(--bs-text-opacity, 1)) !important;
+    }
+
+    @each $name in danger, success, warning, info {
+        .text-#{$name},
+        .link-#{$name} {
+            color: rgba(tone($name), var(--bs-text-opacity, 1)) !important;
+        }
+
+        .btn-outline-#{$name} {
+            --bs-btn-color: rgb(#{tone($name)});
+            --bs-btn-border-color: rgb(#{tone($name)});
+            --bs-btn-disabled-color: rgb(#{tone($name)});
+            --bs-btn-disabled-border-color: rgb(#{tone($name)});
+        }
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: rgb(#{tone(muted)});
+        --bs-btn-border-color: rgb(#{tone(muted)});
+        --bs-btn-disabled-color: rgb(#{tone(muted)});
+        --bs-btn-disabled-border-color: rgb(#{tone(muted)});
+    }
+
+    .btn-outline-dark {
+        --bs-btn-color: var(--cs-text);
+        --bs-btn-border-color: var(--cs-text);
+        --bs-btn-hover-color: var(--cs-surface);
+        --bs-btn-hover-bg: var(--cs-text);
+        --bs-btn-hover-border-color: var(--cs-text);
+        --bs-btn-active-color: var(--cs-surface);
+        --bs-btn-active-bg: var(--cs-text);
+        --bs-btn-active-border-color: var(--cs-text);
+        --bs-btn-disabled-color: var(--cs-text);
+        --bs-btn-disabled-border-color: var(--cs-text);
+    }
+
+    // After the cards above, so a card that is itself dark takes the light tones.
+    .bg-dark,
+    .bg-black,
+    .text-bg-dark {
+        @each $name, $value in $dark-box-tones {
+            --cs-box-#{$name}-rgb: #{$value};
+        }
+
+        --bs-secondary-color: rgb(206, 212, 218);
+        --bs-tertiary-color: rgb(206, 212, 218);
+        --bs-link-color-rgb: 158, 197, 254;
+        --bs-link-hover-color-rgb: 197, 220, 254;
+        --bs-code-color: rgb(230, 133, 181);
+    }
+
+    .badge.bg-primary {
+        --bs-badge-color: var(--cs-on-primary);
+    }
+
+    // Header.
+    .navbar {
+        --bs-navbar-color: var(--cs-navbar-text);
+        --bs-navbar-hover-color: var(--cs-navbar-strong);
+        --bs-navbar-active-color: var(--cs-navbar-strong);
+        --bs-navbar-disabled-color: color-mix(in srgb, var(--cs-navbar-text) 50%, transparent);
+        --bs-navbar-brand-color: var(--cs-navbar-strong);
+        --bs-navbar-brand-hover-color: var(--cs-navbar-strong);
+        --bs-navbar-toggler-border-color: color-mix(in srgb, var(--cs-navbar-text) 35%, transparent);
+        --bs-navbar-toggler-icon-bg: var(--cs-navbar-toggler-icon);
+
+        color: var(--cs-navbar-text) !important;
+        background-color: var(--cs-navbar-bg) !important;
+    }
+
+    // The focus ring is drawn in the bar's text color, since the primary color can disappear against the bar.
+    .navbar .nav-link:focus-visible,
+    .navbar .navbar-brand:focus-visible,
+    .navbar .navbar-toggler:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.1875rem var(--cs-navbar-text);
+    }
+
+    .navbar-toggler-icon {
+        background-image: var(--bs-navbar-toggler-icon-bg);
+    }
+
+    .cs-navbar {
+        padding-block: calc(0.5rem * var(--cs-density));
+        border-bottom: 1px solid var(--cs-navbar-border);
+    }
+
+    .cs-brand {
+        display: inline-flex;
+        gap: 0.625rem;
+        align-items: center;
+        min-width: 0;
+        max-width: calc(100% - 5rem);
+    }
+
+    .cs-brand-logo {
+        width: auto;
+        max-width: 12rem;
+        height: 2.5rem;
+        object-fit: contain;
+    }
+
+    // The browser loads a lazy picture only once it is displayed, so a visitor downloads the logo of their own mode, and the
+    // other one if they switch.
+    .cs-brand-logo-dark {
+        display: none;
+    }
+
+    &[data-bs-theme="dark"] {
+        .cs-brand-logo-light {
+            display: none;
+        }
+
+        .cs-brand-logo-dark {
+            display: block;
+        }
+    }
+
+    .cs-brand-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // The links of the header are highlighted as buttons.
+    .cs-navbar .navbar-nav {
+        gap: 0.25rem;
+    }
+
+    .cs-navbar .nav-link {
+        padding-inline: 0.75rem;
+        border-radius: var(--bs-border-radius);
+
+        &:hover,
+        &:focus-visible,
+        &.show {
+            background-color: color-mix(in srgb, var(--cs-navbar-strong) 15%, transparent);
+        }
+    }
+
+    .cs-navbar .dropdown-menu {
+        --bs-dropdown-padding-x: 0.375rem;
+        --bs-dropdown-padding-y: 0.375rem;
+        --bs-dropdown-item-padding-x: 0.75rem;
+        --bs-dropdown-header-padding-x: 0.75rem;
+        --bs-dropdown-link-hover-bg: var(--cs-secondary-bg);
+    }
+
+    .cs-navbar .dropdown-item {
+        margin-block: 0.0625rem;
+        border-radius: var(--bs-border-radius-sm);
+    }
+
+    .cs-skip-link {
+        position: absolute;
+        z-index: 1080;
+        padding: 0.5rem 1rem;
+        color: var(--cs-on-primary);
+        background: var(--cs-primary);
+    }
+
+    .cs-theme-menu {
+        min-width: 14rem;
+    }
+
+    // Page.
+    .cs-main {
+        --oc-notify-offset-top: 4.5rem;
+
+        flex: 1 0 auto;
+        padding-block: calc(1.5rem * var(--cs-density)) calc(3rem * var(--cs-density));
+        padding-inline: calc(var(--bs-gutter-x) * 0.5);
+
+        &:focus {
+            outline: 0;
+        }
+
+        // The login form sits in the middle of the space between the bar and the footer. Messages stay at the top.
+        &:has(> .row .auth-form) {
+            display: flex;
+            flex-direction: column;
+            padding-block: calc(1.5rem * var(--cs-density));
+
+            > .row:has(.auth-form) {
+                margin-block: auto;
+            }
+        }
+    }
+
+    .cs-footer {
+        position: static;
+        height: auto;
+        padding-block: calc(1.25rem * var(--cs-density));
+        line-height: inherit;
+        color: var(--cs-muted);
+        background-color: var(--cs-surface-muted);
+        border-top: 1px solid var(--cs-border);
+    }
+
+    // TheTheme's own surfaces.
+    .bg-theme,
+    .text-bg-theme {
+        background-color: rgba(var(--cs-card-rgb), var(--bs-bg-opacity, 1));
+    }
+
+    .btn-theme {
+        --bs-btn-color: var(--cs-text);
+        --bs-btn-bg: var(--cs-surface-muted);
+        --bs-btn-border-color: var(--cs-border);
+        --bs-btn-hover-color: var(--cs-text);
+        --bs-btn-hover-bg: var(--cs-secondary-bg);
+        --bs-btn-hover-border-color: var(--cs-border);
+        --bs-btn-active-color: var(--cs-text);
+        --bs-btn-active-bg: var(--cs-secondary-bg);
+        --bs-btn-active-border-color: var(--cs-border);
+    }
+
+    // Bootstrap components that write their colors as values rather than read them from the variables above.
+    .card {
+        --bs-card-bg: var(--cs-card);
+        --bs-card-border-color: var(--cs-border);
+        --bs-card-spacer-y: calc(1rem * var(--cs-density));
+    }
+
+    .btn {
+        --bs-btn-padding-y: calc(0.375rem * var(--cs-density));
+    }
+
+    .btn-sm,
+    .btn-group-sm > .btn {
+        --bs-btn-padding-y: calc(0.25rem * var(--cs-density));
+    }
+
+    .btn-lg,
+    .btn-group-lg > .btn {
+        --bs-btn-padding-y: calc(0.5rem * var(--cs-density));
+    }
+
+    .btn-primary {
+        --bs-btn-color: var(--cs-on-primary);
+        --bs-btn-bg: var(--cs-primary);
+        --bs-btn-border-color: var(--cs-primary);
+        --bs-btn-hover-color: var(--cs-on-primary);
+        --bs-btn-hover-bg: var(--cs-primary-hover);
+        --bs-btn-hover-border-color: var(--cs-primary-hover);
+        --bs-btn-active-color: var(--cs-on-primary);
+        --bs-btn-active-bg: var(--cs-primary-active);
+        --bs-btn-active-border-color: var(--cs-primary-active);
+        --bs-btn-disabled-color: var(--cs-on-primary);
+        --bs-btn-disabled-bg: var(--cs-primary);
+        --bs-btn-disabled-border-color: var(--cs-primary);
+        --bs-btn-focus-shadow-rgb: var(--cs-primary-rgb);
+    }
+
+    .btn-outline-primary {
+        --bs-btn-color: rgb(#{tone(link)});
+        --bs-btn-border-color: rgb(#{tone(link)});
+        --bs-btn-hover-color: var(--cs-on-primary);
+        --bs-btn-hover-bg: var(--cs-primary);
+        --bs-btn-hover-border-color: var(--cs-primary);
+        --bs-btn-active-color: var(--cs-on-primary);
+        --bs-btn-active-bg: var(--cs-primary-active);
+        --bs-btn-active-border-color: var(--cs-primary-active);
+        --bs-btn-disabled-color: rgb(#{tone(link)});
+        --bs-btn-disabled-border-color: rgb(#{tone(link)});
+        --bs-btn-focus-shadow-rgb: var(--cs-primary-rgb);
+    }
+
+    .text-bg-primary {
+        color: var(--cs-on-primary) !important;
+    }
+
+    .nav-pills {
+        --bs-nav-pills-link-active-color: var(--cs-on-primary);
+        --bs-nav-pills-link-active-bg: var(--cs-primary);
+    }
+
+    .dropdown-menu {
+        --bs-dropdown-header-color: var(--cs-muted);
+        --bs-dropdown-link-active-color: var(--cs-on-primary);
+        --bs-dropdown-link-active-bg: var(--cs-primary);
+        --bs-dropdown-item-padding-y: calc(0.25rem * var(--cs-density));
+    }
+
+    .pagination {
+        --bs-pagination-active-color: var(--cs-on-primary);
+        --bs-pagination-active-bg: var(--cs-primary);
+        --bs-pagination-active-border-color: var(--cs-primary);
+    }
+
+    .list-group {
+        --bs-list-group-active-color: var(--cs-on-primary);
+        --bs-list-group-active-bg: var(--cs-primary);
+        --bs-list-group-active-border-color: var(--cs-primary);
+        --bs-list-group-item-padding-y: calc(0.5rem * var(--cs-density));
+    }
+
+    // The admin theme's marker of a required field.
+    .ocat-label-required::after {
+        color: var(--bs-danger-text-emphasis);
+        content: " *";
+    }
+
+    // TheTheme's messages have a close button of 18 by 21 pixels, too small to tap.
+    .toast .btn-close {
+        box-sizing: border-box;
+        min-width: 24px;
+        min-height: 24px;
+    }
+
+    .progress,
+    .progress-stacked {
+        --bs-progress-bar-color: var(--cs-on-primary);
+        --bs-progress-bar-bg: var(--cs-primary);
+    }
+
+    .accordion {
+        --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem rgba(var(--cs-primary-rgb), 0.25);
+        --bs-accordion-active-color: var(--cs-primary-emphasis);
+        --bs-accordion-active-bg: var(--cs-primary-subtle);
+    }
+
+    .table > :not(caption) > * > * {
+        padding-block: calc(0.5rem * var(--cs-density));
+    }
+
+    .table-sm > :not(caption) > * > * {
+        padding-block: calc(0.25rem * var(--cs-density));
+    }
+
+    // A table has the frame and the corners of a card. Inside a card, which has its own, it stays plain. Borders are drawn by
+    // the cells, since a table with collapsed borders can't be rounded.
+    .table:not(.table-borderless, .card .table) {
+        --cs-table-radius: calc(var(--bs-border-radius) - 1px);
+
+        border-spacing: 0;
+        border-collapse: separate;
+        border: 1px solid var(--cs-border);
+        border-radius: var(--bs-border-radius);
+
+        > :is(:first-child, caption + *, colgroup + *) > tr:first-child > * {
+            &:first-child {
+                border-start-start-radius: var(--cs-table-radius);
+            }
+
+            &:last-child {
+                border-start-end-radius: var(--cs-table-radius);
+            }
+        }
+
+        > :last-child > tr:last-child > * {
+            border-bottom-width: 0;
+
+            &:first-child {
+                border-end-start-radius: var(--cs-table-radius);
+            }
+
+            &:last-child {
+                border-end-end-radius: var(--cs-table-radius);
+            }
+        }
+
+        > .table-group-divider > tr:first-child > * {
+            border-top: calc(var(--bs-border-width) * 2) solid currentcolor;
+        }
+    }
+
+    .table-bordered:not(.card .table) > :not(caption) > * > * {
+        border-block-width: 0 var(--bs-border-width);
+        border-inline-width: 0 var(--bs-border-width);
+
+        &:last-child {
+            border-inline-end-width: 0;
+        }
+    }
+
+    // Forms.
+    .form-control,
+    .form-select {
+        padding-block: calc(0.375rem * var(--cs-density));
+        border-color: var(--cs-control-border);
+
+        &:focus {
+            border-color: var(--cs-primary);
+            box-shadow: 0 0 0 0.25rem rgba(var(--cs-primary-rgb), 0.25);
+        }
+
+        &.is-invalid,
+        &.input-validation-error {
+            border-color: var(--bs-form-invalid-border-color);
+
+            &:focus {
+                box-shadow: 0 0 0 0.25rem rgba(var(--cs-danger-rgb), 0.25);
+            }
+        }
+
+        &.is-valid {
+            border-color: var(--bs-form-valid-border-color);
+
+            &:focus {
+                box-shadow: 0 0 0 0.25rem rgba(var(--cs-success-rgb), 0.25);
+            }
+        }
+    }
+
+    .form-control-sm,
+    .form-select-sm,
+    .input-group-sm > .form-control,
+    .input-group-sm > .form-select {
+        padding-block: calc(0.25rem * var(--cs-density));
+    }
+
+    .form-control-lg,
+    .form-select-lg,
+    .input-group-lg > .form-control,
+    .input-group-lg > .form-select {
+        padding-block: calc(0.5rem * var(--cs-density));
+    }
+
+    .form-check-input {
+        border-color: var(--cs-control-border);
+
+        &:focus {
+            border-color: var(--cs-primary);
+            box-shadow: 0 0 0 0.25rem rgba(var(--cs-primary-rgb), 0.25);
+        }
+
+        &:checked,
+        &[type="checkbox"]:indeterminate {
+            background-color: var(--cs-primary);
+            border-color: var(--cs-primary);
+        }
+
+        &:checked[type="checkbox"]:not([role="switch"]) {
+            --bs-form-check-bg-image: var(--cs-check-icon);
+        }
+
+        // After the check mark, so a box that is both checked and indeterminate shows the dash, as in Bootstrap.
+        &:indeterminate[type="checkbox"]:not([role="switch"]) {
+            --bs-form-check-bg-image: var(--cs-indeterminate-icon);
+        }
+
+        &:checked[type="radio"] {
+            --bs-form-check-bg-image: var(--cs-radio-icon);
+        }
+
+        // The mark is drawn to be read on the primary color, so a checked box keeps it and the border shows the state.
+        @each $state, $name in (invalid: danger, valid: success) {
+            &.is-#{$state} {
+                border-color: var(--bs-form-#{$state}-border-color);
+
+                &:focus {
+                    box-shadow: 0 0 0 0.25rem rgba(var(--cs-#{$name}-rgb), 0.25);
+                }
+            }
+        }
+    }
+
+    .form-switch .form-check-input:checked {
+        --bs-form-switch-bg: var(--cs-switch-icon);
+    }
+
+    .form-floating > .form-control,
+    .form-floating > .form-select {
+        padding-block: 1rem;
+    }
+
+    .form-floating > .form-control:focus,
+    .form-floating > .form-control:not(:placeholder-shown),
+    .form-floating > .form-select {
+        padding-top: 1.625rem;
+        padding-bottom: 0.625rem;
+    }
+
+    .form-range::-webkit-slider-thumb {
+        background-color: var(--cs-primary);
+    }
+
+    .form-range::-moz-range-thumb {
+        background-color: var(--cs-primary);
+    }
+}
+
+// A wide logo leaves room for the site's name on a phone.
+@media (max-width: 575.98px) {
+    [data-cs-scheme] .cs-brand:has(.cs-brand-name) .cs-brand-logo {
+        max-width: 6.5rem;
+    }
+}
+
+// The header stays at the top, so an open menu that is taller than the screen scrolls on its own. Without this its last items
+// could never be reached.
+@media (max-width: 767.98px) {
+    [data-cs-scheme] .cs-navbar .navbar-collapse {
+        max-height: calc(100vh - 5rem);
+        max-height: calc(100dvh - 5rem);
+        padding-inline: 0.25rem;
+        margin-inline: -0.25rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    [data-cs-scheme] .cs-navbar .nav-link {
+        width: fit-content;
+        margin-inline-start: auto;
+    }
+
+    // A menu opens over the page, below its link, so the header keeps its height. It is fixed, since the header would clip it
+    // otherwise. theme-menus.js moves it up when it would leave the screen.
+    [data-cs-scheme] .cs-navbar .dropdown-menu {
+        position: fixed;
+        inset: auto 0.75rem auto auto;
+        max-width: calc(100% - 1.5rem);
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-shadow: var(--bs-dropdown-box-shadow);
+    }
+
+    [data-cs-scheme][dir="rtl"] .cs-navbar .dropdown-menu {
+        inset: auto auto auto 0.75rem;
+    }
+}
+
+// The content of the header is narrower than the screen here (Bootstrap's container), so its menus line up with it.
+@media (min-width: 576px) and (max-width: 767.98px) {
+    [data-cs-scheme] .cs-navbar .dropdown-menu {
+        right: calc(50% - 270px + 0.75rem);
+    }
+
+    [data-cs-scheme][dir="rtl"] .cs-navbar .dropdown-menu {
+        right: auto;
+        left: calc(50% - 270px + 0.75rem);
+    }
+}
+
+@media (min-width: 768px) {
+    [data-cs-scheme] .cs-theme-menu {
+        max-height: calc(100vh - 5rem);
+        max-height: calc(100dvh - 5rem);
+        overflow-y: auto;
+    }
+}
+
+// The width a scheme gives the content applies on large screens. Bootstrap's own widths apply without one.
+@media (min-width: 1200px) {
+    [data-cs-scheme] .container {
+        max-width: var(--cs-content-width, 1140px);
+    }
+}
+
+@media (min-width: 1400px) {
+    [data-cs-scheme] .container {
+        max-width: var(--cs-content-width, 1320px);
+    }
+}

@@ -125,6 +125,15 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
             }
         }
 
+        var current = connection.GetOrCreate<StdioMcpConnectionMetadata>();
+        var previous = new StdioMcpConnectionMetadata
+        {
+            Command = current.Command,
+            Arguments = current.Arguments,
+            WorkingDirectory = current.WorkingDirectory,
+            EnvironmentVariables = current.EnvironmentVariables,
+        };
+
         connection.Alter<StdioMcpConnectionMetadata>(metadata =>
         {
             metadata.Command = model.Command;
@@ -132,6 +141,13 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
             metadata.WorkingDirectory = model.WorkingDirectory;
             metadata.EnvironmentVariables = environmentVariables ?? [];
         });
+
+        if (!string.IsNullOrWhiteSpace(previous.Command) &&
+            !previous.StartsSameProgram(connection.GetOrCreate<StdioMcpConnectionMetadata>()))
+        {
+            // The tools were accepted from the previous program; those of the new one have to be reviewed.
+            connection.Properties.Remove(nameof(McpConnectionToolPins));
+        }
 
         return Edit(connection, context);
     }

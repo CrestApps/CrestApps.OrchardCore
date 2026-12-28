@@ -33,7 +33,7 @@ public sealed class AIOperationsToolRegistrationTests
         { SaveMcpConnectionTool.TheName, true },
         { DeleteMcpConnectionTool.TheName, true },
         { ListMcpPromptsTool.TheName, false },
-        { SaveMcpPromptTool.TheName, false },
+        { SaveMcpPromptTool.TheName, true },
         { DeleteMcpPromptTool.TheName, true },
         { ListMcpResourcesTool.TheName, false },
         { SaveMcpResourceTool.TheName, true },

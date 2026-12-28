@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Deployments;
@@ -10,13 +9,11 @@ using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Models;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Agent.Profiles;
@@ -108,64 +105,22 @@ internal static class AIConfigurationGuard
     }
 
     /// <summary>
-    /// Gets the ways callers who are not signed in can reach a profile. Bindings of other features, such as a phone
-    /// number or a messaging channel, are not checked here.
+    /// Gets the ways callers who are not signed in can reach a profile, from every registered
+    /// <see cref="IAIProfileReachProvider"/>: the Anonymous role, the Authenticated role when anyone can sign up, browser and
+    /// server API keys, published chat widgets, always-available agents, contact center entry points, inbound and outbound
+    /// omnichannel subjects and activity batches, and the agents the MCP server or the A2A host exposes without OpenID.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="profile">The profile as it is, or as it will be saved.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A sentence per way in; empty when only signed-in callers with a permission can reach it.</returns>
-    public static async Task<List<string>> GetUntrustedReachAsync(IServiceProvider services, AIProfile profile, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(profile);
-
-        var reasons = new List<string>();
-
-        // The real role and dynamic-permission handlers decide, as they do for a visitor's chat.
-        var authorizationService = services.GetService<IAuthorizationService>();
-        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
-
-        if (authorizationService is not null &&
-            await authorizationService.AuthorizeAsync(visitor, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            reasons.Add("the Anonymous role may chat with it");
-        }
-
-        var apiKeyStore = services.GetService<IAIApiKeyStore>();
-
-        if (apiKeyStore is not null && !string.IsNullOrEmpty(profile.ItemId))
-        {
-            var now = services.GetService<IClock>()?.UtcNow ?? (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow().UtcDateTime;
-            var keys = await apiKeyStore.GetAllAsync(cancellationToken);
-
-            if (keys.Any(key => key.Kind == AIApiKeyKind.Browser &&
-                key.Enabled &&
-                (key.ExpiresUtc is null || key.ExpiresUtc > now) &&
-                key.AllowedProfileIds?.Contains(profile.ItemId, StringComparer.Ordinal) == true))
-            {
-                reasons.Add("a browser API key, which is public, may chat with it");
-            }
-        }
-
-        var widgetFinder = services.GetService<IPublishedChatWidgetFinder>();
-
-        if (widgetFinder is not null && !string.IsNullOrEmpty(profile.ItemId) && await widgetFinder.CountAsync(profile.ItemId) > 0)
-        {
-            reasons.Add("a published content item, such as a chat widget, shows it to visitors");
-        }
-
-        if (AIProfileCapabilities.Read(profile).IsAlwaysAvailableAgent)
-        {
-            reasons.Add("it is an always-available agent, which every profile on the site can call, public ones included");
-        }
-
-        return reasons;
-    }
+    public static Task<List<string>> GetUntrustedReachAsync(IServiceProvider services, AIProfile profile, CancellationToken cancellationToken)
+        => AIProfileReach.GetUntrustedReachAsync(services, profile, cancellationToken);
 
     /// <summary>
-    /// Checks the tools a change gives a profile: on a profile untrusted callers can reach, directly or as an agent of
-    /// a profile they can reach, only tools marked safe for them may be added (rule B).
+    /// Checks the tools a change gives a profile: on a profile untrusted callers can reach, directly or as an agent of a
+    /// profile they can reach, only tools marked safe for them may be added (rule B). It checks nothing about the caller;
+    /// what the caller may pick is the tool's access rule (<see cref="Access.AIProfileCapabilityChangePolicy"/>).
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="before">The profile before the change, or <see langword="null"/> for a new profile.</param>
@@ -298,7 +253,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in added.AgentNames.Order(StringComparer.OrdinalIgnoreCase))
             {
-                var agent = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken);
+                var agent = await profileManager.FindProfileOrAgentByNameAsync(agentName, cancellationToken);
                 var agentCapabilities = AIProfileCapabilities.Read(agent);
 
                 // An agent that is not found, or that runs tools of its own, could run tools that are not marked safe
@@ -341,7 +296,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in interaction.AgentNames ?? [])
             {
-                Enqueue(await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken), 1);
+                Enqueue(await profileManager.FindProfileOrAgentByNameAsync(agentName, cancellationToken), 1);
             }
         }
         else if (resource is ExtensibleEntity entity)
@@ -380,7 +335,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in AIProfileCapabilities.Read(item.Profile).AgentNames)
             {
-                Enqueue(await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken), item.Depth + 1);
+                Enqueue(await profileManager.FindProfileOrAgentByNameAsync(agentName, cancellationToken), item.Depth + 1);
             }
         }
 

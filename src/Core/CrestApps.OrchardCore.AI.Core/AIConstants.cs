@@ -16,6 +16,34 @@ public static class AIConstants
     public const string AISettingsGroupId = "ai-settings";
 
     /// <summary>
+    /// The rate-limit groups of the AI endpoints other programs call. When Orchard Core's Rate Limits feature is on,
+    /// each has a generous built-in limit per caller (the API key or signed-in user, otherwise the IP address), and a
+    /// tenant's own Group policies can target them by name.
+    /// </summary>
+    public static class RateLimitGroups
+    {
+        /// <summary>
+        /// The MCP server, at <c>/mcp</c>.
+        /// </summary>
+        public const string McpServer = "ai-mcp-server";
+
+        /// <summary>
+        /// The A2A host, at <c>/a2a</c>.
+        /// </summary>
+        public const string A2AHost = "ai-a2a-host";
+
+        /// <summary>
+        /// The chat API: <c>api/ai/completion/chat</c> and the AG-UI endpoint <c>api/ai/v1/agui</c>.
+        /// </summary>
+        public const string ChatApi = "ai-chat-api";
+
+        /// <summary>
+        /// The calls a caller may make to each group in a minute by default.
+        /// </summary>
+        public const int RequestsPerMinute = 600;
+    }
+
+    /// <summary>
     /// The client name of the deployment provider that answers speech with speech by chaining a
     /// speech-to-text deployment, a chat deployment, and a text-to-speech deployment. A deployment created
     /// under this provider owns no connection of its own; it only names the three deployments to chain.

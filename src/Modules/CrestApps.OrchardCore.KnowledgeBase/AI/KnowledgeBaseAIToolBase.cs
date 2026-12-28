@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -55,9 +56,9 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; it falls back to the request's
-        // user outside a hub. Nobody signed in is a visitor, who reads the articles for everyone.
-        var caller = arguments.Services.GetService<IUserAccessor>()?.User ?? new ClaimsPrincipal(new ClaimsIdentity());
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user. Nobody signed in is a
+        // visitor, who reads the articles for everyone.
+        var caller = AIToolCallerPrincipal.Get(arguments.Services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {

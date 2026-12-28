@@ -1,0 +1,25 @@
+@model CrestApps.OrchardCore.AI.AuditTrail.AIToolAccessChangeEventViewModel
+
+@{
+    var data = Model.Data;
+}
+
+<div class="small text-muted">
+    <span class="me-2">@Model.ResourceType</span>
+    @if (!string.IsNullOrEmpty(data.ResourceName))
+    {
+        <span class="me-2">@data.ResourceName</span>
+    }
+    @if (!string.IsNullOrEmpty(data.Setting))
+    {
+        <span class="me-2">@T["Setting: {0}", data.Setting]</span>
+    }
+    @if (!string.IsNullOrEmpty(data.Action))
+    {
+        <span class="me-2">@data.Action</span>
+    }
+    @if (data.Loosened)
+    {
+        <span class="badge text-bg-warning">@T["Lets in more"]</span>
+    }
+</div>

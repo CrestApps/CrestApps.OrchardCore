@@ -1,0 +1,57 @@
+@model ThemeBrandingSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="ShowLogo">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShowLogo" class="form-check-input" />
+            <label asp-for="ShowLogo" class="form-check-label">@T["Show the logo"]</label>
+            <span class="hint dashed">@T["Shown in the header of the site once a logo is uploaded."]</span>
+        </div>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.LogoUrl))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Current logo"]</span>
+        <div class="ocat-end">
+            <div data-bs-theme="light">
+                <img src="@Model.LogoUrl" alt="@T["The current logo"]" class="img-thumbnail" height="64" />
+            </div>
+            <div class="form-check mt-2">
+                <input asp-for="RemoveLogo" class="form-check-input" />
+                <label asp-for="RemoveLogo" class="form-check-label">@T["Remove this logo"]</label>
+            </div>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="LogoFile">
+    <label asp-for="LogoFile" class="ocat-label">@(string.IsNullOrEmpty(Model.LogoUrl) ? T["Upload a logo"] : T["Replace the logo"])</label>
+    <div class="ocat-end">
+        <input asp-for="LogoFile" type="file" accept="@Model.AcceptedExtensions" class="form-control" />
+        <span asp-validation-for="LogoFile"></span>
+        <span class="hint">@T["A PNG, JPEG, GIF or WebP picture of at most 1 MB. It is shown 40 pixels high, so upload one at least 80 pixels high. It is used in both light and dark mode, unless you add a logo for dark mode."]</span>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.DarkLogoUrl))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Current logo for dark mode"]</span>
+        <div class="ocat-end">
+            <div data-bs-theme="dark">
+                <img src="@Model.DarkLogoUrl" alt="@T["The logo for dark mode"]" class="img-thumbnail" height="64" />
+            </div>
+            <div class="form-check mt-2">
+                <input asp-for="RemoveDarkLogo" class="form-check-input" />
+                <label asp-for="RemoveDarkLogo" class="form-check-label">@T["Remove the logo for dark mode"]</label>
+            </div>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="DarkLogoFile">
+    <label asp-for="DarkLogoFile" class="ocat-label">@(string.IsNullOrEmpty(Model.DarkLogoUrl) ? T["Upload a logo for dark mode"] : T["Replace the logo for dark mode"])</label>
+    <div class="ocat-end">
+        <input asp-for="DarkLogoFile" type="file" accept="@Model.AcceptedExtensions" class="form-control" />
+        <span asp-validation-for="DarkLogoFile"></span>
+        <span class="hint">@T["Optional. Shown instead of the logo above to visitors in dark mode."]</span>
+    </div>
+</div>

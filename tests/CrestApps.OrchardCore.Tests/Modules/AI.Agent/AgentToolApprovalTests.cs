@@ -45,6 +45,35 @@ public sealed class AgentToolApprovalTests
         Assert.False(GetTools()[toolName].RequiresApproval);
     }
 
+    /// <summary>
+    /// Verifies that the tools that run recipes or change tenants, features, roles or users are security tools behind an
+    /// admin permission: a role only an administrator holds can call them, a service never can, and no rule a user sets
+    /// on a profile makes them open to visitors or to anyone signed in.
+    /// </summary>
+    [Theory]
+    [InlineData(ImportOrchardTool.TheName, "Import")]
+    [InlineData(global::CrestApps.OrchardCore.AI.Agent.System.ApplySystemSettingsTool.TheName, "Import")]
+    [InlineData(ExecuteStartupRecipesTool.TheName, "ManageRecipes")]
+    [InlineData(SetupTenantTool.TheName, null)]
+    [InlineData(DisableFeatureTool.TheName, null)]
+    public void RecipeTenantAndFeatureTools_AreSecurityTools_BehindAnAdminPermission(string toolName, string permissionName)
+    {
+        // Act
+        var tool = GetTools()[toolName];
+
+        // Assert
+        Assert.Equal(AIToolKind.Security, tool.Kind);
+        Assert.True(tool.AccessRule.IsPermission, $"{toolName} is not behind a permission.");
+        Assert.False(tool.AccessRule.IsAnonymousSafe);
+        Assert.True(tool.RequiresApproval);
+
+        if (permissionName is not null)
+        {
+            var requirement = Assert.IsType<global::OrchardCore.Security.PermissionRequirement>(tool.AccessRule.Requirement);
+            Assert.Equal(permissionName, requirement.Permission.Name);
+        }
+    }
+
     private static IReadOnlyDictionary<string, AIToolDefinitionEntry> GetTools()
     {
         var services = new ServiceCollection();

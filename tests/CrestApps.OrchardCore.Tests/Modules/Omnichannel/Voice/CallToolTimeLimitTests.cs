@@ -80,7 +80,7 @@ public sealed class CallToolTimeLimitTests
             Source = ToolRegistryEntrySource.Local,
             CreateAsync = _ => ValueTask.FromResult<AITool>(lookup),
         };
-        var systemEntry = AIConversationTools.SystemTool("endCall", "Ends the call.");
+        var systemEntry = AIConversationTools.SystemTool(CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions().Value, "endCall", "Ends the call.");
         var context = new AICompletionContext();
         context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry> { profileEntry, systemEntry };
 

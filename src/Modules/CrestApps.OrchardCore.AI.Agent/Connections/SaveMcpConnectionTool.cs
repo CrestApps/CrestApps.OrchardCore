@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -222,6 +223,12 @@ public sealed class SaveMcpConnectionTool : AIFunction
         }
 
         connection.Put(metadata);
+
+        if (!isNew && !CredentialDestination.IsSameServer(stored.Endpoint?.ToString(), endpoint?.ToString()))
+        {
+            // The tools were accepted from the previous server; those of the new one have to be reviewed.
+            connection.Properties.Remove(nameof(McpConnectionToolPins));
+        }
 
         var validation = await manager.ValidateAsync(connection, cancellationToken);
 

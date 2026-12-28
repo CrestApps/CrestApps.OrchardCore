@@ -210,9 +210,10 @@ public sealed class ConnectionsController : Controller
         if (ModelState.IsValid)
         {
             await _manager.CreateAsync(model);
-            await _notifier.SuccessAsync(H["A new connection has been created successfully."]);
+            await _notifier.SuccessAsync(H["A new connection has been created successfully. Accept the tools it may offer."]);
 
-            return RedirectToAction(nameof(Index));
+            // A new connection offers no tool until an administrator accepts it.
+            return RedirectToAction(nameof(McpConnectionToolsController.Index), "McpConnectionTools", new { id = model.ItemId });
         }
 
         return View(viewModel);

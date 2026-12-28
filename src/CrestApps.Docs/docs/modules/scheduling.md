@@ -105,6 +105,7 @@ An appointment type can hold customers who book for themselves to stricter rules
 
 | Property | Self-service rule | Error |
 | --- | --- | --- |
+| `CustomerEmail` | A customer who books for themselves gives an email address. Staff may book with only a phone number. | "Your email address is required." |
 | `MaxUpcomingPerCustomer` | A customer can hold at most this many held, requested or confirmed appointments of the type that haven't started yet. Customers are matched by user id, email (in any case) or phone number. The check runs under a lock on the customer (`SCHEDULING_CUSTOMER_{typeId}_{identifier}`), so two bookings at once can't both slip under the limit. | Not a conflict; the message says how many the customer already has. |
 | `CancelNoticeMinutes` | A customer can't cancel within this many minutes of the start. | The message says how much notice is needed. |
 | `RescheduleNoticeMinutes` | A customer can't move the appointment once it is within this many minutes of its start. The new time still has to be open. | The message says how much notice is needed. |
@@ -114,7 +115,7 @@ Who counts as self-service:
 | Caller | Self-service |
 | --- | --- |
 | Public booking page and manage link | Always |
-| AI tools | Never: the tools do not mark their calls as self-service |
+| AI tools | For a caller without **Manage appointments**, such as a visitor; never for staff with it |
 | Admin screens, HTTP API (which needs **Manage appointments**) and workflows | Never: staff and automations aren't held to these rules |
 
 `AppointmentTypeExtensions.CustomerCanCancel` and `CustomerCanReschedule` tell a page whether to offer those actions; the manage page hides them, with a note, once the notice has passed.
@@ -288,22 +289,22 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
 
-The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
+The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book. It is open to anyone, so it needs no permission of its own.
 
 The video shows the Scheduling tools in an AI profile:
 
 <YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools and an assistant booking in a chat" start={122} end={210} />
 
-With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants, so anyone may call them, visitors included. They offer every enabled appointment type, whether or not it allows self-service, so give a public profile these tools only when every enabled type may be booked by customers.
+With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment.
 
 | Function | Title | Description |
 | --- | --- | --- |
 | `listAppointmentTypes` | List appointment types | Lists the kinds of appointments that can be booked. |
 | `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. |
 | `bookAppointment` | Book appointment | Books an appointment for the customer at a `startUtc` that `findAppointmentSlots` returned. The result names the staff, rooms and equipment it is `with`. |
-| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. The caller proves it is theirs with the manage code, or the email or phone number on the appointment (a phone number only when the saved one has digits). Staff need the same proof. |
+| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. A customer proves it is theirs with the manage code. Staff with **Manage appointments** may give the email or phone number on the appointment instead (a phone number only when the saved one has digits). |
 
-The tools do not mark their calls as self-service, so the per-customer limit and the cancel and reschedule notice of the type's [booking policies](#booking-policies) do not apply to them; the minimum notice, horizon and daily and weekly limits, which shape the open times, still do.
+For a customer, the tools mark their calls as self-service, so the per-customer limit and the cancel and reschedule notice of the type's [booking policies](#booking-policies) apply, as on the public pages. For staff with **Manage appointments** they do not. The minimum notice, horizon and daily and weekly limits, which shape the open times, apply to everyone.
 
 A second set of tools is for staff: `listAppointments`, `getAppointment`, `setAppointmentStatus`, `getAppointmentType`, `saveAppointmentType`, `deleteAppointmentType`, `listAppointmentWaitlist`, `addToAppointmentWaitlist` and `removeFromAppointmentWaitlist` (registered by `SchedulingAdminAIToolsStartup`). Listing and reading appointments needs **View appointments**, setting a status and the waitlist tools need **Manage appointments**, and the appointment type tools need **Manage scheduling**. They apply the same editor rules as the pages. `setAppointmentStatus` (confirm, completed, no-show) asks for approval and stays apart from `changeAppointment`: approval is set per tool, and a customer's cancel or move through `changeAppointment` does not ask.
 

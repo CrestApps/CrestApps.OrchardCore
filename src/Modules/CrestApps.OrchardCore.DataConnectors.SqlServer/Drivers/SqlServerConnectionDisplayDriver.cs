@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.SqlServer.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,14 +20,17 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SqlServerConnectionDisplayDriver>("Authentication");
 
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
 
     internal readonly IStringLocalizer S;
 
     public SqlServerConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         IStringLocalizer<SqlServerConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
         S = stringLocalizer;
     }
@@ -96,6 +100,8 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectTimeoutSeconds), S["The connect timeout must be between 1 and 300 seconds."]);
         }
 
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
+
         connection.Put(new SqlServerConnectionSettings
         {
             Server = model.Server?.Trim(),
@@ -108,14 +114,22 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             ConnectTimeoutSeconds = model.ConnectTimeoutSeconds,
         });
 
+        // The editor never shows the stored password, so whoever changes the server may not know it. It isn't sent to a new
+        // one, nor over a connection that protects it less, and a client secret for Microsoft Entra isn't sent to the server as a password.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
+
         // The password is only on screen for the ways to sign in that use it.
         if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal)
         {
-            await _secretManager.ApplyAsync(connection, SqlServerDataConnector.PasswordSecret, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", trim: false);
+            var field = $"{Prefix}.{nameof(model.Password)}";
 
-            if (!_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret))
+            await _secretManager.ApplyAsync(connection, SqlServerDataConnector.PasswordSecret, model.Password, context.Updater.ModelState, field, trim: false);
+
+            if (!_secretManager.Has(connection, SqlServerDataConnector.PasswordSecret) && context.Updater.ModelState.GetFieldValidationState(field) != ModelValidationState.Invalid)
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The password or client secret is required."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), removed.Count > 0
+                    ? S["The server or the way of signing in changed, or the connection is less protected than before, so enter this credential again. The saved one is only sent where, and as protected as, it was entered for."]
+                    : S["The password or client secret is required."]);
             }
         }
 

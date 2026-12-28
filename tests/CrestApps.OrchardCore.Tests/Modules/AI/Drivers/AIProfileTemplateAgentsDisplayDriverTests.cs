@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Drivers;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -100,7 +101,7 @@ public sealed class AIProfileTemplateAgentsDisplayDriverTests
 
         return new AIProfileTemplateAgentsDisplayDriver(
             profiles.Object,
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana"), RequestServices = AgentGateTestServices.ForAgents(allowed) } },
             Authorization(allowed),
             new PassThroughStringLocalizer<AIProfileTemplateAgentsDisplayDriver>());
     }

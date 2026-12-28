@@ -1,8 +1,8 @@
 using CrestApps.Core.AI.Ftp;
+using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
-using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
-using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -19,9 +19,11 @@ public sealed class Startup : StartupBase
         // Registers only the ingestion connector. Exposing FTP as an MCP resource is a separate feature,
         // and taking this one does not start an MCP server.
         services.AddCoreFtpIngestionConnector();
-        services.Configure<IngestionSourceSecretOptions>(options
-            => options.Add(FileTransferCredentials.ForFtp(FtpIngestionConnector.ConnectorName)));
 
         services.AddDisplayDriver<FileSource, FtpFileSourceDisplayDriver>();
+
+        // Encrypts the credentials that a recipe or an API call brings in clear text.
+        services.Configure<ImportedSecretOptions<FileSource>>(options
+            => options.DataProtectionPurposes[nameof(FtpConnectionMetadata)] = FtpResourceConstants.DataProtectionPurpose);
     }
 }

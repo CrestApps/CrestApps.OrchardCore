@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Agents;
+using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -35,6 +36,10 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Learning tutor agent"];
+
+            // It serves only the signed-in person's own data, so every signed-in user keeps it; each of its tools is still
+            // offered and checked for the caller.
+            agent.Callers = AIToolCallers.SignedInUsers;
             agent.Description = S["Works with the signed-in learner's own learning: lists their courses with progress, due dates, when access ends and grades, finds the next lesson they can open with a link to it, and explains their own quiz results as far as the quiz allows. It sees only the person who is signed in, never other learners. Hand it any question a learner asks about their own courses, progress, next lesson or quiz results. Pass the course or quiz the learner named, and the attempt when they gave one."];
             agent.Instructions = """
                 You work with the signed-in learner's own courses, lessons and quiz results.

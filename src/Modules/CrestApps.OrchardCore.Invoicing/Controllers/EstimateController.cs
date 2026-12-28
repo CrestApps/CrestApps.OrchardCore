@@ -62,7 +62,7 @@ public sealed class EstimateController : Controller
         // An estimate another module has signed opens on that module's page.
         foreach (var provider in HttpContext.RequestServices.GetServices<IEstimatePageProvider>())
         {
-            if (await provider.GetPageUrlAsync(estimate, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
+            if (await provider.GetPageUrlAsync(stored, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
             {
                 return LocalRedirect(pageUrl);
             }
@@ -71,18 +71,18 @@ public sealed class EstimateController : Controller
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
 
-        var document = await builder.BuildAsync(estimate, HttpContext.RequestAborted);
+        var document = await builder.BuildAsync(stored, HttpContext.RequestAborted);
 
         return View(new EstimatePublicViewModel
         {
             Estimate = estimate,
             Document = document,
-            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
+            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(stored, document)),
             Token = token,
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
-            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !estimate.RequiresSignature,
+            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !stored.RequiresSignature,
             IsExpired = expired,
-            AcceptanceStatement = GetAcceptanceStatement(estimate),
+            AcceptanceStatement = GetAcceptanceStatement(stored),
         });
     }
 
@@ -220,10 +220,25 @@ public sealed class EstimateController : Controller
         }
     }
 
-    // One place, so the evidence of an acceptance keeps the very statement the page shows. An estimate without terms shows
-    // none.
+    private static bool HasOtherOptions(Estimate estimate, string[] selected)
+        => estimate.Lines.Any(line => line.EstimateOptions is { Optional: true } options && options.Selected != selected.Contains(line.Id, StringComparer.Ordinal));
+
+    // One place, so the evidence of an acceptance keeps the very statement the page shows.
     private string GetAcceptanceStatement(Estimate estimate)
-        => string.IsNullOrWhiteSpace(estimate.Terms) ? null : H["By accepting, you agree to the terms printed on the estimate."].Value;
+    {
+        var hasTerms = !string.IsNullOrWhiteSpace(estimate.Terms);
+
+        if (estimate.Lines.Any(line => line.EstimateOptions?.Optional == true))
+        {
+            return hasTerms
+                ? H["I accept this estimate, with the options chosen above, and its terms, and sign it with my name."].Value
+                : H["I accept this estimate, with the options chosen above, and sign it with my name."].Value;
+        }
+
+        return hasTerms
+            ? H["I accept this estimate and its terms, and sign it with my name."].Value
+            : H["I accept this estimate and sign it with my name."].Value;
+    }
 
     private async Task<Estimate> FindAsync(string token)
     {

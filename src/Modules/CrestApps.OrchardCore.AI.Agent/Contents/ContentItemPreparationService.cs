@@ -193,7 +193,6 @@ internal sealed class ContentItemPreparationService
         var contentType = contentDefinition.Name;
         var contentItemId = GetStringPropertyValue(contentItemNode, nameof(ContentItem.ContentItemId));
         var contentItem = existingContentItem;
-        var isStored = false;
         string storedTitle = null;
         string storedDisplayText = null;
 
@@ -224,14 +223,12 @@ internal sealed class ContentItemPreparationService
                 contentItem.Owner = replacedItem.Owner;
                 contentItem.Author = replacedItem.Author;
                 contentItem.CreatedUtc = replacedItem.CreatedUtc;
-                isStored = true;
                 storedTitle = GetTitle((JsonObject)replacedItem.Content);
                 storedDisplayText = replacedItem.DisplayText;
             }
         }
         else
         {
-            isStored = true;
             storedTitle = GetTitle((JsonObject)contentItem.Content);
             storedDisplayText = contentItem.DisplayText;
             AddReplacedItems(JsonSerializer.SerializeToNode(contentItem, _jsonSerializerOptions.SerializerOptions).AsObject(), contentItemNode, replacedItems);
@@ -247,13 +244,11 @@ internal sealed class ContentItemPreparationService
             throw new InvalidOperationException($"The content item payload for '{contentType}' could not be mapped to a content item.");
         }
 
-        // The merge clears the owner, the author and the display text when the payload leaves them out. The owner of a stored
-        // item decides who may change it, so the payload never changes it: that is changeContentItemOwner's job, with its own
-        // permission.
-        var owner = isStored
-            ? contentItem.Owner
-            : payloadModel.Owner ?? contentItem.Owner;
-        var author = payloadModel.Author ?? contentItem.Author;
+        // The merge copies the owner and the author of the payload, and clears them and the display text when it leaves them
+        // out. The owner decides who may change an item, so neither ever comes from the payload, for a new item either: that
+        // is changeContentItemOwner's job, with its own permission.
+        var owner = contentItem.Owner;
+        var author = contentItem.Author;
         var displayText = title ?? contentItem.DisplayText;
 
         if (isUpdate)
@@ -363,7 +358,12 @@ internal sealed class ContentItemPreparationService
                 }
             }
 
-            var error = await GetNestedErrorAsync(await GetContentDefinitionAsync(ownType ?? contentType), nestedItem, contentTypes, cancellationToken);
+            var definition = await GetContentDefinitionAsync(ownType ?? contentType);
+
+            // The type of a content item of its own can differ from the one the payload claims, or the payload claims none, so
+            // the rules for the payload have not checked its parts against this one.
+            var error = await ContentItemPayloadRules.FindMisplacedContentAsync(_contentDefinitionManager, definition, nestedItem) ??
+                await GetNestedErrorAsync(definition, nestedItem, contentTypes, cancellationToken);
 
             if (error is not null)
             {

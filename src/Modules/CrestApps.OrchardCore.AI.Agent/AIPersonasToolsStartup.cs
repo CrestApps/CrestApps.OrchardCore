@@ -41,7 +41,7 @@ public sealed class AIPersonasToolsStartup : StartupBase
             .WithTitle(S["Save AI persona"])
             .WithDescription(S["Creates a persona or updates one by ID. The change reaches every linked profile from its next message, so a persona linked to the running assistant cannot be changed. The technical name cannot change."])
             .WithCategory(S["AI personas"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(AIPermissions.ManageAIPersonas)
             .Selectable();
 

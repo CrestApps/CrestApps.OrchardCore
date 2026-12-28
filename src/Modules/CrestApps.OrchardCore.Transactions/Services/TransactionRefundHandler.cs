@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Transactions.Services;
 
@@ -197,6 +198,14 @@ public sealed class TransactionRefundHandler : IPaymentRefundHandler
         }
 
         await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
+
+        // Saved before anyone is told. What an event handler throws is only logged, so a transaction someone else saved at the
+        // same moment has to show here, where the refund is then recorded again on what they saved.
+        if (_serviceProvider.GetService<ISession>() is { } session)
+        {
+            await session.SaveChangesAsync(cancellationToken);
+        }
+
         await _serviceProvider.GetServices<ITransactionEventHandler>().RefundedAsync(transaction, entry, _logger, cancellationToken);
     }
 

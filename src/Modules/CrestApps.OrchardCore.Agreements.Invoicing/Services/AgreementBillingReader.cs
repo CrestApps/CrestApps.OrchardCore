@@ -18,7 +18,7 @@ internal sealed class AgreementBillingReader
     private const int DaysBilledBack = 31;
 
     private const string OveragePrefix = "overage:";
-    private const string MilestonePrefix = "milestone:";
+    private const string MilestonePrefix = AgreementInvoicingConstants.MilestoneKeyPrefix;
     private const string TopUpPrefix = "topup:";
 
     private readonly IAgreementManager _agreements;

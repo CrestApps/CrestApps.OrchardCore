@@ -3,23 +3,38 @@
 
 @model EditToolInstancesViewModel
 
-@if (Model.Instances is null || Model.Instances.Length == 0)
+@if ((Model.Instances is null || Model.Instances.Length == 0) && (Model.KeptInstanceNames is null || Model.KeptInstanceNames.Length == 0))
 {
     return;
 }
 
-<div class="ocat-wrapper border-bottom pb-2">
+@{
+    // More than one list can be on a page, so every id starts with the list's own.
+    var listId = Html.IdFor(m => m.Instances);
+}
+
+<div class="ocat-wrapper border-bottom pb-2 tool-instance-picker">
     <div class="ocat-label">@T["Tool instances"]</div>
     <div class="ocat-end">
         <span class="hint mb-2 d-block">@T["Configured tool instances the AI model may call. Each selected instance is exposed as its own function."]</span>
 
-        @for (var i = 0; i < Model.Instances.Length; i++)
+        @for (var i = 0; i < (Model.Instances?.Length ?? 0); i++)
         {
             <div class="form-check">
                 <input type="hidden" asp-for="@Model.Instances[i].Name" />
-                <input asp-for="@Model.Instances[i].IsSelected" type="checkbox" class="form-check-input" id="tool-instance-@i" />
-                <label class="form-check-label" for="tool-instance-@i">@Model.Instances[i].Name</label>
+                <input asp-for="@Model.Instances[i].IsSelected" type="checkbox" class="form-check-input" id="@(listId)_@i" />
+                <label class="form-check-label" for="@(listId)_@i">@Model.Instances[i].Name</label>
                 <span class="hint dashed">@Model.Instances[i].Description</span>
+            </div>
+        }
+
+        @for (var i = 0; i < (Model.KeptInstanceNames?.Length ?? 0); i++)
+        {
+            @* Not posted: the instance stays chosen whatever the form says. *@
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="@(listId)_kept_@i" checked disabled />
+                <label class="form-check-label" for="@(listId)_kept_@i">@Model.KeptInstanceNames[i]</label>
+                <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
             </div>
         }
     </div>

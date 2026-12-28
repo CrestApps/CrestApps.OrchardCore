@@ -18,6 +18,8 @@ using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TimeTracker;
@@ -219,7 +221,7 @@ public sealed class ProjectsWorkflowTests
         await ChangeStatusAsync(tenant, project.ItemId, ProjectStatus.Completed);
 
         var refused = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, null, "pm-w5", TestContext.Current.CancellationToken));
-        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The go-live invoice goes out with the month-end run.", "pm-w5", TestContext.Current.CancellationToken));
+        var closed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, "The review hour is left out.", "pm-w5", TestContext.Current.CancellationToken));
         var stored = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeTrackerService>().FindAsync(entry.ItemId, TestContext.Current.CancellationToken));
         var waiting = await MilestoneAsync(tenant, agreementId);
         var invoicesBefore = await InvoicesAsync(tenant, agreementId);
@@ -245,10 +247,10 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(MilestoneStatus.Billed, billed.Status);
         Assert.Equal(4000m, Assert.Single(Assert.Single(invoicesAfter).Lines).UnitPrice);
         Assert.False(refused.Succeeded);
-        Assert.Contains(refused.Errors, error => error.Contains("invoice", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(refused.Errors, error => error.Contains("time entries", StringComparison.OrdinalIgnoreCase));
         Assert.True(closed.Succeeded, string.Join(" ", closed.Errors));
-        Assert.Equal((ProjectStatus.Closed, "The go-live invoice goes out with the month-end run."), (closed.Value.Status, closed.Value.CloseOverrideReason));
-        Assert.Contains(ProjectsConstants.CloseBlockers.UnbilledItems, closed.Value.OverriddenBlockers);
+        Assert.Equal((ProjectStatus.Closed, "The review hour is left out."), (closed.Value.Status, closed.Value.CloseOverrideReason));
+        Assert.Contains(ProjectsConstants.CloseBlockers.UnapprovedTime, closed.Value.OverriddenBlockers);
     }
 
     [Fact]

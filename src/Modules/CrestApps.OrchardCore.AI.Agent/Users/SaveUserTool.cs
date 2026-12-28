@@ -32,6 +32,10 @@ public sealed class SaveUserTool : AIFunction
           "type": "string",
           "description": "The ID of the user to update, from listUsers or getUser."
         },
+        "currentUserName": {
+          "type": "string",
+          "description": "The user name the user has now, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose account changes. It changes nothing itself: give a new user name in userName."
+        },
         "userName": {
           "type": "string",
           "description": "The new user name. Leave it out to keep the user name. The site can lock user names in Settings > Security > User Login."
@@ -46,7 +50,8 @@ public sealed class SaveUserTool : AIFunction
         }
       },
       "required": [
-        "userId"
+        "userId",
+        "currentUserName"
       ],
       "additionalProperties": false
     }
@@ -86,6 +91,14 @@ public sealed class SaveUserTool : AIFunction
         if (error is not null)
         {
             return error;
+        }
+
+        // Checked before anything else about the user is said, so an answer tells nothing about a user the call does not name.
+        arguments.TryGetFirstString("currentUserName", out var currentUserName);
+
+        if (!UserToolAccess.HasUserName(user, currentUserName))
+        {
+            return "Nothing was saved: currentUserName does not match the user with this ID. Read the user with getUser and give the user name it has now; userName is only for a new user name.";
         }
 
         var hasUserName = arguments.TryGetFirstString("userName", out var userName);

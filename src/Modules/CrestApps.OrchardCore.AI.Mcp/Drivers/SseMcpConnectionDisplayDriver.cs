@@ -1,8 +1,9 @@
-﻿using CrestApps.Core;
+using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -71,13 +72,24 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Invalid endpoint value."]);
         }
+        else if (endpoint.Scheme != Uri.UriSchemeHttp && endpoint.Scheme != Uri.UriSchemeHttps)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
+        }
 
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();
+        var currentAddress = metadata.Endpoint?.ToString();
 
-        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, metadata.Endpoint?.ToString(), endpoint?.ToString()))
+        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, currentAddress, endpoint?.ToString()))
         {
             metadata.Endpoint = endpoint;
             connection.Put(metadata);
+
+            if (!CredentialDestination.IsSameServer(currentAddress, endpoint?.ToString()))
+            {
+                // The tools were accepted from the previous server; those of the new one have to be reviewed.
+                connection.Properties.Remove(nameof(McpConnectionToolPins));
+            }
         }
 
         return Edit(connection, context);

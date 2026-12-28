@@ -4,16 +4,15 @@ using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.Taxonomies.Access;
 
 /// <summary>
-/// Checks the permission to view on the taxonomy a call names. A call that names none lists
-/// all of them, which needs the permission to view all content.
+/// Checks the permission to view on the taxonomy a call names, and picks the version the caller may see. A call that names none
+/// lists all of them, which needs the permission to view all content.
 /// </summary>
-internal sealed class ViewTaxonomyPolicy : ContentItemToolPolicy
+internal sealed class ViewTaxonomyPolicy : ViewNamedContentItemPolicy
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="ViewTaxonomyPolicy"/> class.
@@ -30,27 +29,18 @@ internal sealed class ViewTaxonomyPolicy : ContentItemToolPolicy
     }
 
     /// <inheritdoc/>
-    public override Permission Permission => CommonPermissions.ViewContent;
+    protected override string ContentType => GetTaxonomyTermsTool.TaxonomyContentType;
 
     /// <inheritdoc/>
-    protected override async ValueTask<ContentItem> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
-    {
-        return context.Arguments.TryGetFirstString("taxonomy", out var name)
-            ? (await ContentItemLookup.FindAsync(context.Services, GetTaxonomyTermsTool.TaxonomyContentType, name)).ContentItem
-            : null;
-    }
+    protected override string ArgumentName => "taxonomy";
 
     /// <inheritdoc/>
-    protected override async Task<bool> CanRunWithoutRecordAsync(AIToolAccessContext context)
-    {
-        // Without a taxonomy the tool lists all of them, so viewing some content types is not enough.
-        return !context.Arguments.TryGetFirstString("taxonomy", out _) && await AuthorizationService.AuthorizeAsync(context.User, Permission);
-    }
+    protected override Permission EditorPermission => OrchardCorePermissions.ManageTaxonomies;
 
     /// <inheritdoc/>
     protected override string GetRefusal(AIToolAccessContext context)
     {
-        context.Arguments.TryGetFirstString("taxonomy", out var name);
+        context.Arguments.TryGetFirstString(ArgumentName, out var name);
 
         return $"The user may see no taxonomy named '{name}', or more than one has that title. Call getTaxonomyTerms without a taxonomy to list the ones they may see, and give the content item ID of one of them.";
     }

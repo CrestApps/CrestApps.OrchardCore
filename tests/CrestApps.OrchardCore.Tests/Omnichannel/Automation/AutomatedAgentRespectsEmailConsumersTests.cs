@@ -3,6 +3,8 @@ using CrestApps.Core.AI.Clients;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.Omnichannel.Automation;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -14,6 +16,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -89,6 +92,11 @@ public sealed class AutomatedAgentRespectsEmailConsumersTests
             Mock.Of<ISession>(),
             Mock.Of<IClock>(),
             Options.Create(new DocumentJsonSerializerOptions()),
+            Mock.Of<IToolRegistry>(),
+            ChannelToolTestServices.CreateGate(),
+            ChannelToolTestServices.CreateToolDefinitions(),
+            Mock.Of<IOmnichannelConversationContextFactory>(),
+            Mock.Of<IUserAccessor>(),
             NullLogger<AutomatedConversationHandler>.Instance,
             new PassThroughStringLocalizer<AutomatedConversationHandler>());
 

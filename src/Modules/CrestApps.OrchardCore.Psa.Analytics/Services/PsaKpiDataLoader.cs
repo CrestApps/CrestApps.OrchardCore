@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
+using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -31,7 +32,7 @@ public sealed class PsaKpiDataLoader
     private const string TicketSubjectKind = "Ticket";
 
     // What an issue calls the profitability of agreements, which is a service of the block and not a data set.
-    private const string AgreementProfitabilityName = "AgreementProfitability";
+    internal const string AgreementProfitabilityName = "AgreementProfitability";
 
     // The most days the CapacityDays data set gives for one read.
     private const int CapacityDaysPerRead = 92;
@@ -562,7 +563,7 @@ public sealed class PsaKpiDataLoader
                 },
                 StringComparer.Ordinal);
 
-        foreach (var row in await ReadAsync(data, "Projects", "Projects", user, [], cancellationToken))
+        foreach (var row in projects)
         {
             var id = row.Text("ProjectId");
             var (budget, actual, forecast) = budgets.GetValueOrDefault(id ?? string.Empty);
@@ -694,6 +695,8 @@ public sealed class PsaKpiDataLoader
             data.Issues.Add(issue);
         }
     }
+
+    private sealed record AgreementLine(string InvoiceId, string SourceId, string AgreementId, string ProjectId, decimal Amount);
 
     /// <summary>
     /// Converts amounts to the reporting currency at the rate of their day, and counts the amounts of each data set and

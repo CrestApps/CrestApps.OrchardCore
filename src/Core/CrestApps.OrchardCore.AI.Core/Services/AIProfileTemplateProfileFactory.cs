@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,7 @@ public sealed class AIProfileTemplateProfileFactory
     private readonly IAIProfileManager _profileManager;
     private readonly IEnumerable<IAIProfileTemplateApplicationHandler> _handlers;
     private readonly DefaultAIOptions _defaultAIOptions;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -29,16 +31,19 @@ public sealed class AIProfileTemplateProfileFactory
     /// <param name="profileManager">The AI profile manager.</param>
     /// <param name="handlers">The handlers that finish a profile built from a template before it is persisted.</param>
     /// <param name="defaultAIOptions">The default AI options that fill parameters the template leaves empty.</param>
+    /// <param name="toolDefinitions">The registered tools, to leave out the ones the site doesn't have.</param>
     /// <param name="logger">The logger.</param>
     public AIProfileTemplateProfileFactory(
         IAIProfileManager profileManager,
         IEnumerable<IAIProfileTemplateApplicationHandler> handlers,
         IOptions<DefaultAIOptions> defaultAIOptions,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
         ILogger<AIProfileTemplateProfileFactory> logger)
     {
         _profileManager = profileManager;
         _handlers = handlers;
         _defaultAIOptions = defaultAIOptions.Value;
+        _toolDefinitions = toolDefinitions.Value;
         _logger = logger;
     }
 
@@ -64,6 +69,8 @@ public sealed class AIProfileTemplateProfileFactory
 
         AIProfileTemplateApplicator.Apply(profile, template);
 
+        await RemoveUnavailableAsync(profile);
+
         PopulateDefaultParameters(profile);
 
         return profile;
@@ -84,6 +91,48 @@ public sealed class AIProfileTemplateProfileFactory
         await _handlers.InvokeAsync((handler, ctx) => handler.AppliedAsync(ctx), context, _logger);
 
         await _profileManager.CreateAsync(profile);
+    }
+
+    /// <summary>
+    /// Gets the tools and agents a template names that a profile built from it doesn't have, because this site doesn't
+    /// have them now.
+    /// </summary>
+    /// <param name="profile">A profile returned by <see cref="NewFromTemplateAsync"/>.</param>
+    /// <param name="template">The template the profile was built from.</param>
+    /// <returns>The names, in order.</returns>
+    public static string[] GetLeftOut(AIProfile profile, AIProfileTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(template);
+
+        var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
+
+        return [.. (metadata.ToolNames ?? []).Except(profile.GetOrCreate<FunctionInvocationMetadata>().Names ?? [], StringComparer.OrdinalIgnoreCase)
+            .Concat((metadata.AgentNames ?? []).Except(profile.GetOrCreate<AgentInvocationMetadata>().Names ?? [], StringComparer.OrdinalIgnoreCase))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Leaves out the tools and agents this site doesn't have, such as the tools of a feature that is off. Nobody can be
+    /// given access to them, so nobody could create the profile with them; and a name kept in the profile would become a
+    /// tool nobody picked once its feature is turned on.
+    /// </summary>
+    private async Task RemoveUnavailableAsync(AIProfile profile)
+    {
+        if (profile.TryGet<FunctionInvocationMetadata>(out var tools) && tools.Names is { Length: > 0 })
+        {
+            tools.Names = [.. tools.Names.Where(name => !string.IsNullOrEmpty(name) && _toolDefinitions.TryGetTool(_toolDefinitions.ResolveToolName(name), out _))];
+            profile.Put(tools);
+        }
+
+        if (profile.TryGet<AgentInvocationMetadata>(out var agents) && agents.Names is { Length: > 0 })
+        {
+            var known = (await _profileManager.GetAsync(AIProfileType.Agent) ?? []).Select(agent => agent.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            agents.Names = [.. agents.Names.Where(name => !string.IsNullOrEmpty(name) && known.Contains(name))];
+            profile.Put(agents);
+        }
     }
 
     /// <summary>

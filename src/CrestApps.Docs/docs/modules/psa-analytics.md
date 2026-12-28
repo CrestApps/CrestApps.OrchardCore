@@ -64,6 +64,7 @@ A renewal (`ParentAgreementId` set) continues the agreement it renews: the renew
 All money is in one reporting currency: the base currency of [Exchange Rates](./exchange-rates.md) when that feature is on, else the currency most invoices, billable items and recurring lines are in.
 
 - An invoice is taken at the rate it was issued at (`TotalInBaseCurrency`), and its lines, payments and credits at that same rate. Drafts, invoices waiting for approval and void ones are left out.
+- An invoice line belongs to the agreement and project of the billable item it came from. A line [Agreement Billing](./agreements-invoicing.md) made belongs to its agreement, and a milestone's line also to the project of the task the milestone is due on. The rest of the total, such as tax, belongs to none.
 - A payment counts on the day it was recorded, a credit note on the day it was issued. Anything else that lowered what is due, such as an adjustment, counts on the invoice's issue day.
 - Billable items in another currency are converted at the rate of their day; recurring lines, project budgets and costs, and the profitability of agreements at the rate of the period's last day.
 
@@ -129,7 +130,7 @@ Every night (02:45 by default) the **PSA Insight Cards** background task looks f
 
 Set the thresholds, or turn the detection off, under **Settings** → **PSA analytics** (`ManagePsaAnalyticsSettings`). A value out of its range is refused on the form; one a recipe's `Settings` step imports as `PsaInsightSettings` is brought into its range.
 
-**Dismiss and handle.** Each card has a fingerprint: its reason codes and severity. **Dismiss** a card that needs nothing, or **Mark handled** one you dealt with; it stays so on the nights that find the same fingerprint, with its figures kept up to date, and opens again when the fingerprint changes, such as an agreement that ends in 7 days instead of 20. **Open again** undoes either. A card whose signal is gone is cleared, and deleted 180 days later.
+**Dismiss and handle.** Each card has a fingerprint: its reason codes and severity. **Dismiss** a card that needs nothing, or **Mark handled** one you dealt with; it stays so on the nights that find the same fingerprint, with its figures kept up to date, and opens again when the fingerprint changes, such as an agreement that ends in 7 days instead of 20. **Open again** undoes either. A card whose signal is gone is cleared, and deleted 180 days later. On a night a data set can't be read, the cards with a reason worked out from it stay as they are, so a dismissed card doesn't open again when the data set reads again.
 
 **Who sees what.** The cards are found as the site's super user and filtered for each viewer when they are shown, through the same data sets the KPIs read as the viewer: a person needs `ViewPsaAnalytics`; a financial reason needs `ViewPsaFinancials`; a reason built on tickets shows only to a person who sees as many tickets in its range; an agreement card only to a person who sees the agreement. A card with no reason left is hidden. Dismissing or handling a card is open to everyone who sees it.
 

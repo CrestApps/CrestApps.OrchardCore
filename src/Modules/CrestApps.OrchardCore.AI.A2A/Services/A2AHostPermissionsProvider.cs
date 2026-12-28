@@ -10,6 +10,7 @@ public sealed class A2AHostPermissionsProvider : IPermissionProvider
     private readonly IEnumerable<Permission> _allPermissions =
     [
         A2APermissions.AccessA2AHost,
+        A2APermissions.ManageA2AHostSettings,
     ];
 
     /// <summary>

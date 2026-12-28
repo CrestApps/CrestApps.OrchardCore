@@ -28,6 +28,15 @@ internal sealed class McpConnectionSignInHandler : CatalogEntryHandlerBase<McpCo
         nameof(SseMcpConnectionMetadata.AdditionalHeaders),
     ];
 
+    /// <summary>
+    /// Tells whether an update brings data of its own, as a recipe does, and not only the values this handler hands to the one
+    /// of CrestApps.Core.
+    /// </summary>
+    /// <param name="data">The data of the update.</param>
+    /// <returns><see langword="true"/> when it does; otherwise <see langword="false"/>.</returns>
+    public static bool BringsData(JsonNode data)
+        => data is JsonObject json && json.Any(member => !_fields.Contains(member.Key, StringComparer.Ordinal));
+
     public override Task UpdatingAsync(UpdatingContext<McpConnection> context, CancellationToken cancellationToken = default)
     {
         // A recipe that sends the endpoint describes the whole connection, and says there what the sign-in is.

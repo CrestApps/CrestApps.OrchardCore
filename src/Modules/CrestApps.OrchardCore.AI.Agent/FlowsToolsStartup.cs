@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
@@ -42,6 +43,7 @@ public sealed class FlowsToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<EditNestedContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveNestedContentItemTool.TheName));
 
         services.AddCoreAITool<RemoveNestedContentItemTool>(RemoveNestedContentItemTool.TheName)
             .WithTitle(S["Remove nested content item"])

@@ -7,6 +7,9 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
@@ -32,6 +35,7 @@ public sealed class ProfileBuilderService
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly IAICompletionService _completionService;
     private readonly IAICompletionContextBuilder _completionContextBuilder;
+    private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -46,6 +50,7 @@ public sealed class ProfileBuilderService
         IAIDeploymentManager deploymentManager,
         IAICompletionService completionService,
         IAICompletionContextBuilder completionContextBuilder,
+        IAIProfileTextRenderer textRenderer,
         IClock clock,
         ILogger<ProfileBuilderService> logger)
     {
@@ -56,6 +61,7 @@ public sealed class ProfileBuilderService
         _deploymentManager = deploymentManager;
         _completionService = completionService;
         _completionContextBuilder = completionContextBuilder;
+        _textRenderer = textRenderer;
         _clock = clock;
         _logger = logger;
     }
@@ -535,9 +541,14 @@ public sealed class ProfileBuilderService
         using var invocationScope = AIInvocationScope.Begin();
         using var usageScope = AIUsageScope.Begin(purpose: AIUsageFeaturePurposes.ProfileBuilderReplay);
 
+        // The settings of the replay replace the interaction's instructions, so they are rendered here as those would be.
+        var instructions = await _textRenderer.RenderAsync(
+            settings.SystemMessage,
+            AIConversationLiquidCompletionContextBuilderHandler.BuildModels(AIConversationScope.Resolve(), interaction)) ?? settings.SystemMessage;
+
         var context = await _completionContextBuilder.BuildAsync(interaction, completionContext =>
         {
-            completionContext.SystemMessage = settings.SystemMessage;
+            completionContext.SystemMessage = instructions;
             completionContext.DisableTools = true;
             completionContext.DataSourceId = null;
         }, cancellationToken);

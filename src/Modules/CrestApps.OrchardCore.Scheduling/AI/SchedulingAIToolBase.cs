@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -11,8 +13,11 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
 /// <summary>
-/// A scheduling AI tool. Its registration says who may call it. Moving or cancelling an appointment still needs its
-/// manage code, or the customer's email or phone on it, which ties the change to that customer.
+/// A scheduling AI tool for customers. Anyone may call it, a visitor included, and it does what the public booking pages
+/// allow: only the appointment types customers may book themselves, the self-service limits, and a change only with the
+/// appointment's manage code, inside the type's cancel and reschedule notice. A caller with the <b>Manage appointments</b>
+/// permission works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code
+/// or the customer's email or phone on the appointment.
 /// </summary>
 public abstract class SchedulingAIToolBase : AIFunction
 {
@@ -43,16 +48,44 @@ public abstract class SchedulingAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Finds an appointment type the AI may use.
+    /// Finds an appointment type the caller may book.
     /// </summary>
     /// <param name="services">The request's services.</param>
     /// <param name="id">The type's id.</param>
+    /// <param name="managesAppointments">Whether the caller manages appointments; otherwise only a type customers may book themselves is found.</param>
     /// <returns>The type, or <see langword="null"/>.</returns>
-    protected static async Task<AppointmentType> FindTypeAsync(IServiceProvider services, string id)
+    protected static async Task<AppointmentType> FindTypeAsync(IServiceProvider services, string id, bool managesAppointments)
     {
         var type = string.IsNullOrEmpty(id) ? null : await services.GetRequiredService<AppointmentTypeStore>().FindByIdAsync(id);
 
-        return type is { Enabled: true } ? type : null;
+        return IsBookable(type, managesAppointments) ? type : null;
+    }
+
+    /// <summary>
+    /// Determines whether the caller may book an appointment type.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <param name="managesAppointments">Whether the caller manages appointments.</param>
+    /// <returns><see langword="true"/> for an enabled type that, for a customer, may be booked online.</returns>
+    protected static bool IsBookable(AppointmentType type, bool managesAppointments)
+        => type is { Enabled: true } && (managesAppointments || type.AllowSelfService);
+
+    /// <summary>
+    /// Determines whether the caller holds <see cref="SchedulingPermissions.ManageAppointments"/>, which lets the tools work
+    /// as the admin pages do. Everyone else, a visitor included, gets what the public booking pages allow. The tools stay
+    /// open to anyone, because a customer who calls, texts or chats books with them.
+    /// </summary>
+    /// <param name="services">The services of the tool call.</param>
+    /// <returns><see langword="true"/> when the caller manages appointments.</returns>
+    protected static async Task<bool> ManagesAppointmentsAsync(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // A visitor the phone or SMS channel published stays a visitor, even when a staff member's request started the turn.
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
+
+        return user is not null &&
+            await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
     }
 
     /// <summary>

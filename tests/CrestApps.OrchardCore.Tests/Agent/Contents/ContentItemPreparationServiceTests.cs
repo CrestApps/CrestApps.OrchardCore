@@ -402,6 +402,103 @@ public sealed class ContentItemPreparationServiceTests
     }
 
     [Fact]
+    public async Task PrepareAsync_WhenANestedItemIsAlreadyInsideTheParent_ShouldKeepItsIdentityOnce()
+    {
+        // Arrange
+        var (service, _, page) = CreateBagService();
+        var parent = new ContentItem { ContentItemId = "page-1", ContentType = "Page", Owner = "editor-1" };
+        parent.Content["ContactMethods"] = JsonNode.Parse("""{ "ContentItems": [{ "ContentItemId": "email-1", "ContentType": "EmailAddress", "Owner": "owner-1", "Author": "author-1" }] }""");
+
+        // Act
+        var prepared = await service.PrepareAsync(
+            page,
+            Payload("""{ "ContentItemId": "email-1", "ContentType": "EmailAddress", "Owner": "someone-else", "Author": "someone" }, { "ContentItemId": "email-1", "ContentType": "EmailAddress" }"""),
+            parent,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var nested = GetNestedItems(prepared);
+        Assert.Equal(["email-1", "new-item"], nested.Select(item => item["ContentItemId"].GetValue<string>()));
+        Assert.Equal("owner-1", nested[0]["Owner"].GetValue<string>());
+        Assert.Equal("author-1", nested[0]["Author"].GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PrepareAsync_ShouldNeverTakeTheOwnerOrTheAuthorFromThePayload(bool isUpdate)
+    {
+        // Arrange
+        var (service, _, page) = CreateBagService();
+        ContentItem Existing() => isUpdate ? new ContentItem { ContentItemId = "page-1", ContentType = "Page", Owner = "caller-1", Author = "caller" } : null;
+
+        // Act
+        var named = await service.PrepareAsync(page, JsonNode.Parse("""{ "ContentType": "Page", "DisplayText": "Hi", "Owner": "admin-1", "Author": "admin" }""").AsObject(), Existing(), TestContext.Current.CancellationToken);
+        var cleared = await service.PrepareAsync(page, JsonNode.Parse("""{ "ContentType": "Page", "Owner": null, "Author": null }""").AsObject(), Existing(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Hi", named.DisplayText);
+        Assert.All([named, cleared], item =>
+        {
+            Assert.Equal("caller-1", item.Owner);
+            Assert.Equal("caller", item.Author);
+        });
+    }
+
+    [Fact]
+    public async Task PrepareAsync_WhenTheWidgetsAreInZones_ShouldPrepareEachZone()
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("WidgetsListPart", "WidgetsListPart"));
+        var contentManager = CreateContentManager(NewItems());
+        var service = new ContentItemPreparationService(
+            contentManager.Object,
+            CreateContentDefinitionManager(page, CreateContentTypeDefinition("EmailAddress")).Object,
+            [],
+            Options.Create(new DocumentJsonSerializerOptions()));
+
+        // Act
+        var prepared = await service.PrepareAsync(
+            page,
+            JsonNode.Parse("""{ "ContentType": "Page", "WidgetsListPart": { "Widgets": { "Header": [{ "ContentItemId": "secret-item", "ContentType": "EmailAddress", "Owner": "admin-1" }] } } }""").AsObject(),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var node = JsonSerializer.SerializeToNode(prepared, new DocumentJsonSerializerOptions().SerializerOptions);
+        var widget = node["WidgetsListPart"]["Widgets"]["Header"][0];
+        Assert.Equal("new-item", widget["ContentItemId"].GetValue<string>());
+        Assert.Equal("caller-1", widget["Owner"].GetValue<string>());
+    }
+
+    private static Dictionary<string, ContentItem> NewItems()
+        => new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Page"] = new() { ContentItemId = "new-page", ContentType = "Page", Owner = "caller-1", Author = "caller" },
+            ["EmailAddress"] = new() { ContentItemId = "new-item", ContentType = "EmailAddress", Owner = "caller-1", Author = "caller" },
+        };
+
+    private static (ContentItemPreparationService Service, Mock<IContentManager> ContentManager, ContentTypeDefinition Page) CreateBagService()
+    {
+        var page = CreateContentTypeDefinition("Page", ("ContactMethods", "BagPart"));
+        var contentManager = CreateContentManager(NewItems());
+
+        return (
+            new ContentItemPreparationService(
+                contentManager.Object,
+                CreateContentDefinitionManager(page, CreateContentTypeDefinition("EmailAddress")).Object,
+                [new BagPartSchema()],
+                Options.Create(new DocumentJsonSerializerOptions())),
+            contentManager,
+            page);
+    }
+
+    private static JsonObject Payload(string nestedItems)
+        => JsonNode.Parse($$"""{ "ContentType": "Page", "ContactMethods": { "ContentItems": [{{nestedItems}}] } }""").AsObject();
+
+    private static JsonObject[] GetNestedItems(ContentItem contentItem)
+        => [.. JsonSerializer.SerializeToNode(contentItem, new DocumentJsonSerializerOptions().SerializerOptions)["ContactMethods"]["ContentItems"].AsArray().Select(item => item.AsObject())];
+
+    [Fact]
     public async Task PrepareAsync_WhenAStoredItemIsSavedAgain_ShouldKeepTheIdsAndOwnersOfTheItemAndItsNestedItems()
     {
         // Arrange
@@ -640,6 +737,8 @@ public sealed class ContentItemPreparationServiceTests
     [InlineData("""{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
     [InlineData("""{ "ContentItemId": "made-up" }""", "must include its ContentType")]
     [InlineData("""{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    [InlineData("""{ "ContentItemId": "quote-own", "Columns": { "Title": "Not on a quote" } }""", "'Quote' has no part named 'Columns'")]
+    [InlineData("""{ "ContentItemId": "quote-own", "ContentType": "Section", "Columns": { "ContentItems": [] } }""", "'Quote' has no part named 'Columns'")]
     [InlineData("""{ "ContentType": 5 }""", "wrong type")]
     [InlineData("""{ "ContentItemId": 5, "ContentType": "Quote" }""", "wrong type")]
     [InlineData("""{ "ContentType": "Quote", "CreatedUtc": 5 }""", "wrong type")]
@@ -653,9 +752,13 @@ public sealed class ContentItemPreparationServiceTests
         contentManager
             .Setup(x => x.GetAsync(It.IsAny<IEnumerable<string>>(), VersionOptions.Latest))
             .ReturnsAsync((IEnumerable<string> contentItemIds, VersionOptions _) => contentItemIds.Contains("quote-own") ? [new ContentItem { ContentItemId = "quote-own", ContentType = "Quote" }] : []);
+        var definitions = CreateContentDefinitionManager(page, section, CreateContentTypeDefinition("Quote"));
+        definitions
+            .Setup(x => x.GetPartDefinitionAsync("Columns"))
+            .ReturnsAsync(new ContentPartDefinition("Columns", [], new JsonObject { ["ContentPartSettings"] = new JsonObject { ["Attachable"] = true } }));
 
         // Act
-        var error = await CreateService(contentManager, page, section, CreateContentTypeDefinition("Quote")).GetErrorAsync(
+        var error = await new ContentItemPreparationService(contentManager.Object, definitions.Object, [new FlowPartSchema(), new BagPartSchema()], Options.Create(new DocumentJsonSerializerOptions())).GetErrorAsync(
             page,
             JsonNode.Parse($$"""{ "ContentType": "Page", "FlowPart": { "Widgets": [{{nestedItem}}] } }""").AsObject(),
             TestContext.Current.CancellationToken);
@@ -674,7 +777,7 @@ public sealed class ContentItemPreparationServiceTests
     }
 
     [Fact]
-    public async Task PrepareAsync_WhenANewItemNamesItsOwner_ShouldKeepThatOwner()
+    public async Task PrepareAsync_WhenANewItemNamesItsOwner_ShouldBelongToTheCaller()
     {
         // Arrange
         var article = CreateContentTypeDefinition("Article");
@@ -686,11 +789,11 @@ public sealed class ContentItemPreparationServiceTests
         // Act
         var prepared = await CreateService(contentManager, article).PrepareAsync(
             article,
-            JsonNode.Parse("""{ "ContentType": "Article", "Owner": "someone" }""").AsObject(),
+            JsonNode.Parse("""{ "ContentType": "Article", "Owner": "someone", "Author": "someone" }""").AsObject(),
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("someone", prepared.Owner);
+        Assert.Equal("caller", prepared.Owner);
         Assert.Equal("caller-name", prepared.Author);
     }
 

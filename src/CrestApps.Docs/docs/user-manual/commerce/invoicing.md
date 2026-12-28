@@ -98,6 +98,8 @@ Correct an issued invoice with a **credit note**, for example for goods returned
 
 The credit note gets its own number, such as **CN-1001**, and the invoice shows what it credited. An invoice can never be credited by more than its total, line by line. A draft credit note can be deleted; an issued one can't.
 
+If a card declines part way through a refund, the credit note stays a draft and shows **Already refunded** and **Still to refund**. Click **Issue** again to refund only what is left. If the rest can't be refunded, click **Edit draft**, lower the amount to what was already refunded, and issue it. This draft can't be deleted, because money already went back for it.
+
 ## Void, write off or reinstate an invoice
 
 <YouTube video="invoicing-credit-notes-and-corrections" title="Video of voiding an invoice, writing it off and reinstating it" start={182} end={239} />

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using YesSql;
 using YesSql.Services;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 

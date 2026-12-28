@@ -63,12 +63,12 @@ public sealed class SignaturesSiteFixture : IAsyncLifetime
                 new JsonObject
                 {
                     ["name"] = "feature",
-                    ["enable"] = new JsonArray("CrestApps.OrchardCore.StorefrontTheme"),
+                    ["enable"] = new JsonArray("CrestApps.OrchardCore.CrestAppsTheme"),
                 },
                 new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = "CrestApps.OrchardCore.StorefrontTheme",
+                    ["Site"] = "CrestApps.OrchardCore.CrestAppsTheme",
                 }),
         }));
     }

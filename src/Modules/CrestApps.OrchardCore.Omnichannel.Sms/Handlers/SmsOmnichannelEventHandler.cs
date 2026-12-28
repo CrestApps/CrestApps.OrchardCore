@@ -21,6 +21,7 @@ using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -95,6 +96,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     private readonly IEnumerable<IOmnichannelHandoffService> _handoffServices;
     private readonly ILocalLock _localLock;
     private readonly IToolRegistry _toolRegistry;
+    private readonly IAIToolAccessGate _accessGate;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIConversationTurnNotifier _turnNotifier;
     private readonly IUserAccessor _userAccessor;
@@ -127,6 +130,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     /// <param name="aiConversationStarters">Start an AI conversation for a text to a number routed to an AI agent.</param>
     /// <param name="redactorProvider">The redactor provider used to redact sensitive values before logging.</param>
     /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
+    /// <param name="accessGate">Decides which of the profile's tools a texter, who is not signed in, is offered.</param>
+    /// <param name="toolDefinitions">The registered tools, which hold the rule of the transfer tool.</param>
     /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message, tools and workflows.</param>
     /// <param name="turnNotifier">Tells the conversation turn handlers about each saved turn.</param>
     /// <param name="userAccessor">Holds who the tools are called for.</param>
@@ -156,6 +161,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
         IRedactorProvider redactorProvider,
         IToolRegistry toolRegistry,
+        IAIToolAccessGate accessGate,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIConversationTurnNotifier turnNotifier,
         IUserAccessor userAccessor,
@@ -184,6 +191,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         _localLock = localLock;
         _aiConversationStarters = aiConversationStarters;
         _toolRegistry = toolRegistry;
+        _accessGate = accessGate;
+        _toolDefinitions = toolDefinitions.Value;
         _guardrails = guardrails;
         _conversationContextFactory = conversationContextFactory;
         _turnNotifier = turnNotifier;
@@ -519,7 +528,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             using var conversationScope = AIConversationScope.Begin(conversationContext);
 
                             // The tools run for the customer who texts, whatever started this reply.
-                            _userAccessor.SetVisitor();
+                            using var visitorScope = _userAccessor.BeginVisitorScope();
 
                             using var invocationScope = AIInvocationScope.Begin();
                             invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
@@ -529,14 +538,17 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             context.AdditionalProperties["Session"] = chatSession;
                             invocationScope.Context.CompletionContext = context;
 
-                            // The profile's tools, plus the transfer tool when a live agent is available. The completion
+                            // The profile's tools a texter may call, plus the transfer tool when a live agent is
+                            // available. Anyone can text the number, so only tools marked safe for callers who are not
+                            // signed in, or whose permission the Anonymous role holds, are offered. The completion
                             // service is called directly rather than through the orchestrator, so they must be attached
                             // here or the model sees no tools at all.
-                            await AIConversationTools.AttachAsync(
+                            await AIConversationTools.AttachForVisitorAsync(
                                 _toolRegistry,
+                                _accessGate,
                                 context,
                                 handoffAvailable
-                                    ? [AIConversationTools.SystemTool(OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
+                                    ? [AIConversationTools.SystemTool(_toolDefinitions, OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
                                     : [],
                                 generationToken);
 
@@ -566,7 +578,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Sms);
                             var completion = await _aICompletionService.CompleteAsync(deployment, transcript, context, generationToken);
 
-                            bestChoice = completion?.Messages?.FirstOrDefault()?.Text;
+                            bestChoice = completion.GetAnswerText();
                             handoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
 
                             if (handoffRequested)
@@ -592,7 +604,9 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                         }
                     }
 
-                    if (string.IsNullOrWhiteSpace(bestChoice))
+                    // A model that asked for the handoff and then said nothing still hands over: the bridge line below is
+                    // sent for it.
+                    if (string.IsNullOrWhiteSpace(bestChoice) && !handoffRequested)
                     {
                         _logger.LogWarning("AI Completion did not return any content for Activity {ActivityId} using AI profile {ProfileId}.", activity.ItemId.SanitizeLogValue(), profile.ItemId.SanitizeLogValue());
                         turn.Complete(MessagingTelemetry.AITurnResults.EmptyReply, CrestAppsOrchardCoreTelemetry.OutcomeError);
@@ -624,7 +638,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                     // handoffRequested was set from the transfer tool the model invoked during the completion above.
                     if (string.IsNullOrWhiteSpace(bestChoice))
                     {
-                        // The model ended with only a marker and no words. Send the neutral bridge line for a handoff,
+                        // The model ended with no words, or with only a marker. Send the neutral bridge line for a handoff,
                         // or a neutral sign-off otherwise.
                         bestChoice = handoffRequested
                             ? S["Thanks! I'm connecting you with a specialist who will continue from here."].Value

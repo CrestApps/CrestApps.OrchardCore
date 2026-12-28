@@ -1,0 +1,16 @@
+@using System.Security.Cryptography
+@using System.Text
+@using CrestApps.Core.AI.Mcp.Models
+@using OrchardCore.DisplayManagement.Views
+
+@model ShapeViewModel<McpToolReviewItem>
+
+@{
+    // The name comes from the remote server, so the id is built from its hash: any name gives a valid, unique id.
+    var checkboxId = "itemIds-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Model.Value.Name ?? string.Empty)))[..16];
+}
+
+<div class="form-check">
+    <input type="checkbox" class="form-check-input" value="@Model.Value.Selection" name="itemIds" id="@checkboxId">
+    <label class="form-check-label" for="@checkboxId"><span class="visually-hidden">@T["Select {0}", Model.Value.Name]</span></label>
+</div>

@@ -10,8 +10,9 @@ using OrchardCore.Media.Indexing;
 namespace CrestApps.OrchardCore.Tests.Agent.Media;
 
 /// <summary>
-/// The tools that list, read, move, copy and delete the files of the media library. They go through the media store the Media Library uses, , check no
-/// permission (anyone who may use the profile may run them), and a refused call changes nothing.
+/// The tools that list, read, move, copy and delete the files of the media library. They go through the media store the
+/// Media Library uses, check no permission themselves (the rule of the tool does, before the call), and a refused call
+/// changes nothing.
 /// </summary>
 public sealed class MediaLibraryToolsTests
 {
@@ -31,7 +32,7 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
         {
             ["path"] = "/brand/",
         });
@@ -75,7 +76,7 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services);
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services);
 
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
@@ -83,6 +84,37 @@ public sealed class MediaLibraryToolsTests
         Assert.Equal(string.Empty, json.GetProperty("path").GetString());
         Assert.Equal("brand", Assert.Single(json.GetProperty("folders").EnumerateArray()).GetProperty("path").GetString());
         Assert.Equal("readme.txt", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("path").GetString());
+    }
+
+    [Theory]
+    [InlineData(null, "private", "brand")]
+    [InlineData("brand", "brand/private", "brand/icons")]
+    public async Task ListMediaFiles_LeavesOutASubFolderTheCallerMayNotManage(string path, string refusedFolder, string shownFolder)
+    {
+        // Arrange
+        var harness = new MediaToolHarness
+        {
+            Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString() != refusedFolder,
+        };
+
+        harness.Store
+            .AddFile("brand/icons/home.png")
+            .AddFile("brand/private/plan.pdf")
+            .AddFile("private/plan.pdf");
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
+        {
+            ["path"] = path,
+        });
+
+        // Assert
+        var folder = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("folders").EnumerateArray());
+
+        Assert.Equal(shownFolder, folder.GetProperty("path").GetString());
+        Assert.DoesNotContain("private", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -116,14 +148,10 @@ public sealed class MediaLibraryToolsTests
     }
 
     [Fact]
-    public async Task ListMediaFiles_Recursive_WhenNobodyIsSignedIn_ListsEveryFolder()
+    public async Task ListMediaFiles_Recursive_ForACallerWhoMayManageEveryFolder_ListsEveryFolder()
     {
         // Arrange
-        var harness = new MediaToolHarness
-        {
-            SignedIn = false,
-            Authorize = (_, _) => false,
-        };
+        var harness = new MediaToolHarness();
 
         harness.Store
             .AddFile("a.png")
@@ -134,7 +162,7 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
         {
             ["recursive"] = true,
             ["page"] = 1,
@@ -145,14 +173,12 @@ public sealed class MediaLibraryToolsTests
         var json = AgentToolTestContext.ReadJson(result);
         var folders = json.GetProperty("folders").EnumerateArray().Select(folder => folder.GetProperty("path").GetString()).ToList();
 
-        // The tools check no permission, so the folders of other users are listed too.
         Assert.Equal(4, json.GetProperty("total").GetInt32());
         Assert.Equal(2, json.GetProperty("pageSize").GetInt32());
         Assert.Equal(new[] { "a.png", "open/b.png" }, json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("path").GetString()));
         Assert.Equal(2, folders.Count);
         Assert.Contains("open", folders);
         Assert.Contains("_Users", folders);
-        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

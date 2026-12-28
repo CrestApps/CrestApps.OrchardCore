@@ -322,6 +322,109 @@ public sealed class TransactionCommandServiceTests
         Assert.Equal(2, result.Refunds.Count);
     }
 
+    [Theory]
+    [InlineData("pi_attempt-new", 1)]
+    [InlineData("pi_attempt-old", 2)]
+    public async Task RefundAsync_WhenAPaymentsRefundFails_StopsThere(string failing, int requests)
+    {
+        // Arrange: 40 paid last, 60 before it.
+        var paid = CreateOutstanding();
+        paid.AmountPaid = 100m;
+        paid.Status = TransactionStatus.Paid;
+
+        var context = new TestContextBuilder(paid);
+        var refunds = context.UseRefunds(
+            transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
+            CreateAttempt("attempt-older", 60m, _now.AddDays(-9)),
+            CreateAttempt("attempt-old", 60m, _now.AddDays(-5)),
+            CreateAttempt("attempt-new", 40m, _now.AddDays(-1)));
+
+        // Act
+        var result = await context.Service.RefundAsync("transaction-1", 50m, null, TestContext.Current.CancellationToken);
+
+        // Assert: what the failed payment was meant to give back isn't asked of an older one instead.
+        Assert.False(result.Succeeded);
+        Assert.Single(result.Errors);
+        Assert.Equal(requests, refunds.Count);
+        Assert.Equal(failing, refunds[^1].OriginalTransactionId);
+        Assert.Equal(requests, result.Refunds.Count);
+    }
+
+    [Theory]
+    [InlineData("pi_attempt-new", 30, false)]
+    [InlineData("pi_attempt-old", 50, false)]
+    [InlineData("pi_attempt-old", null, false)]
+    [InlineData("pi_attempt-old", 40, true)]
+    public async Task RefundAsync_ThatWouldReachAPaymentWaitingToBeSettledByHand_GivesBackNothing(string waiting, int? amount, bool succeeds)
+    {
+        // Arrange: 40 paid last, 60 before it, and 10 of one of them waits to be settled by hand.
+        var paid = CreateOutstanding();
+        paid.AmountPaid = 100m;
+        paid.Status = TransactionStatus.Paid;
+
+        var context = new TestContextBuilder(paid);
+        var refunds = context.UseRefunds(CreateAttempt("attempt-old", 60m, _now.AddDays(-5)), CreateAttempt("attempt-new", 40m, _now.AddDays(-1)));
+        await context.Refunds.CreateAsync(
+            new PaymentRefund { ItemId = "refund-earlier", OriginalTransactionId = waiting, RefundGrossAmount = 10m, Currency = "USD", Status = RefundStatus.PendingManualReview },
+            TestContext.Current.CancellationToken);
+
+        // Act: the check says what the refund then does.
+        var check = await context.Service.CheckRefundAsync("transaction-1", amount, TestContext.Current.CancellationToken);
+        var requestedByTheCheck = refunds.Count;
+        var result = await context.Service.RefundAsync("transaction-1", amount, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(succeeds, result.Succeeded);
+        Assert.Equal(result.Errors, check.Errors);
+        Assert.Equal(0, requestedByTheCheck);
+
+        if (succeeds)
+        {
+            Assert.Equal(("pi_attempt-new", 40m), (Assert.Single(refunds).OriginalTransactionId, refunds[0].Amount));
+        }
+        else
+        {
+            Assert.Contains("waiting to be settled by hand", Assert.Single(result.Errors), StringComparison.Ordinal);
+            Assert.Empty(refunds);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, "greater than zero")]
+    [InlineData(150, "Only 100.00 USD")]
+    public async Task CheckRefundAsync_SaysWhyARefundWouldBeRefused(int amount, string expected)
+    {
+        // Arrange
+        var context = new TestContextBuilder(CreateOutstanding());
+        context.UseRefunds(CreateAttempt("attempt-1", 100m, _now));
+
+        // Act
+        var check = await context.Service.CheckRefundAsync("transaction-1", amount, TestContext.Current.CancellationToken);
+        var result = await context.Service.RefundAsync("transaction-1", amount, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains(expected, Assert.Single(check.Errors), StringComparison.Ordinal);
+        Assert.Equal(result.Errors, check.Errors);
+    }
+
+    [Fact]
+    public async Task CheckRefundAsync_ForATransactionPaidByHand_SaysNothingWasPaidOnline()
+    {
+        // Arrange: a bank transfer recorded by hand has no online payment behind it.
+        var paid = CreateOutstanding();
+        paid.AmountPaid = 100m;
+        paid.Status = TransactionStatus.Paid;
+
+        var context = new TestContextBuilder(paid);
+        context.UseRefunds();
+
+        // Act
+        var check = await context.Service.CheckRefundAsync("transaction-1", 100m, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Nothing paid online for this transaction can be refunded.", Assert.Single(check.Errors));
+    }
+
     [Fact]
     public async Task RefundAsync_ForAPaymentThatSettledSeveralTransactions_GivesBackOnlyThisOnesShare()
     {
@@ -516,6 +619,9 @@ public sealed class TransactionCommandServiceTests
 
         public ServiceCollection Services { get; } = new();
 
+        // The refunds made before the one a test asks for.
+        public InMemoryPaymentRefundStore Refunds { get; } = new();
+
         // Built on first use, so a test can register the services a command needs before it runs one.
         public DefaultTransactionCommandService Service
             => _service ??= TransactionCommandServiceFactory.Create(Manager, Clock, Services.BuildServiceProvider(), Lock);
@@ -523,6 +629,10 @@ public sealed class TransactionCommandServiceTests
         // The confirmed attempts paid for the transaction, and a refund service that records each refund it is asked for
         // and reports it succeeded.
         public List<RequestPaymentRefundContext> UseRefunds(params PaymentAttempt[] attempts)
+            => UseRefunds(_ => RefundStatus.Succeeded, attempts);
+
+        // The same, with the status each payment's refund reaches.
+        public List<RequestPaymentRefundContext> UseRefunds(Func<string, RefundStatus> answer, params PaymentAttempt[] attempts)
         {
             var requested = new List<RequestPaymentRefundContext>();
             var refundService = new Mock<ICheckoutRefundService>();
@@ -538,13 +648,13 @@ public sealed class TransactionCommandServiceTests
                         OriginalTransactionId = request.OriginalTransactionId,
                         RefundGrossAmount = request.Amount ?? 0m,
                         Currency = "USD",
-                        Status = RefundStatus.Succeeded,
+                        Status = answer(request.OriginalTransactionId),
                     };
                 });
 
             Services.AddSingleton(refundService.Object);
             Services.AddSingleton<IPaymentAttemptStore>(new InMemoryPaymentAttemptStore(attempts));
-            Services.AddSingleton<IPaymentRefundStore>(new InMemoryPaymentRefundStore());
+            Services.AddSingleton<IPaymentRefundStore>(Refunds);
 
             return requested;
         }

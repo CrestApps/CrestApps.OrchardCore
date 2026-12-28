@@ -378,6 +378,7 @@ internal static class ProjectsApiEndpoints
 
         if (changesValues)
         {
+            // The values and the status are saved together, so a refused move saves nothing either.
             var result = await projects.UpdateAsync(project.ItemId, fresh =>
             {
                 fresh.Name = request.Name is null ? fresh.Name : request.Name.Trim();
@@ -396,11 +397,11 @@ internal static class ProjectsApiEndpoints
                 fresh.HealthComment = request.HealthComment is null ? fresh.HealthComment : Empty(request.HealthComment);
 
                 return Task.CompletedTask;
-            }, cancellationToken);
+            }, status, request.CloseOverrideReason, cancellationToken);
 
             if (!result.Succeeded)
             {
-                return Refused(result.Errors);
+                return Refused(result.Errors, result.Field ?? "");
             }
 
             // A new start or calendar moves every date, as the project editor does.
@@ -409,8 +410,7 @@ internal static class ProjectsApiEndpoints
                 await schedule.RecalculateAsync(project.ItemId, cancellationToken);
             }
         }
-
-        if (status is { } next)
+        else if (status is { } next)
         {
             var actor = httpContext.User.Identity?.Name;
             var result = next == ProjectStatus.Closed

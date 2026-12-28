@@ -1,8 +1,12 @@
-﻿using CrestApps.Core.AI.Mcp.Models;
+﻿using System.Security.Claims;
+using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
@@ -51,6 +55,20 @@ internal sealed class McpServerAuthorizationHandler : AuthorizationHandler<McpSe
 
                 if (context.User.Identity?.IsAuthenticated == true)
                 {
+                    // A token is used only on the server it was issued for (RFC 8707): one issued for another API of
+                    // the same authorization server is refused, and the token is never passed on to other services.
+                    if (!await HasThisServersAudienceAsync(context.User))
+                    {
+                        var httpContext = _serviceProvider.GetService<IHttpContextAccessor>()?.HttpContext;
+
+                        if (httpContext is not null)
+                        {
+                            httpContext.Items[McpProtectedResource.InvalidAudienceItem] = true;
+                        }
+
+                        break;
+                    }
+
                     if (!options.RequireAccessPermission)
                     {
                         // Permission not required, just need authentication.
@@ -70,6 +88,20 @@ internal sealed class McpServerAuthorizationHandler : AuthorizationHandler<McpSe
 
                 break;
         }
+    }
+
+    private async Task<bool> HasThisServersAudienceAsync(ClaimsPrincipal user)
+    {
+        var request = _serviceProvider.GetService<IHttpContextAccessor>()?.HttpContext?.Request;
+
+        if (request is null)
+        {
+            return false;
+        }
+
+        var site = await _serviceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
+
+        return McpProtectedResource.HasAudience(user, McpProtectedResource.GetAcceptedAudiences(site.BaseUrl, site.GetOrCreate<McpServerSettings>(), request));
     }
 }
 
