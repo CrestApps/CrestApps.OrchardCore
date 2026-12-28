@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Modules.ContactCenter;
 using CrestApps.OrchardCore.YesSql.Core.Records;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,7 +71,7 @@ public sealed class RecordLinkQueriesTests
     [Fact]
     public async Task Queries_SeekAnIndexByRecordId()
     {
-        if (PsaDatabase.IsSqlServer)
+        if (TestDatabase.IsSqlServer)
         {
             Assert.Skip("Reads SQLite's query plans.");
         }
@@ -102,7 +103,7 @@ public sealed class RecordLinkQueriesTests
         Assert.All(seeks, seek => Assert.Contains(seek, plan, StringComparison.Ordinal));
     }
 
-    private async Task<PsaTenant> CreateTenantAsync()
+    private async Task<TestTenant> CreateTenantAsync()
     {
         var tenant = await _host.CreateTenantAsync(ResourcesFeature);
         var day = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -128,7 +129,7 @@ public sealed class RecordLinkQueriesTests
     }
 
     // Runs a query of the store on the tenant's database and explains the statement it sent.
-    private Task<string> PlanAsync(PsaTenant tenant, Func<YesSqlRecordLinkStore, Task> query)
+    private Task<string> PlanAsync(TestTenant tenant, Func<YesSqlRecordLinkStore, Task> query)
         => _host.InTenantAsync(tenant, async services =>
         {
             var store = services.GetRequiredService<IStore>();

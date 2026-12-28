@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -19,7 +20,7 @@ using OrchardCore.Users.Services;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The second person of a standard change template (WP-33) on a real site: what a created, imported or updated content item
+/// The second person of a standard change template on a real site: what a created, imported or updated content item
 /// says about its template is not believed, an approval the site holds outlives a request, and the page that makes a
 /// template of an approved change refuses who may not manage changes.
 /// </summary>
@@ -168,10 +169,10 @@ public sealed class StandardChangeTemplateIntegrationTests
         return created.Ticket.ContentItemId;
     }
 
-    private Task<ChangePart> PartAsync(PsaTenant tenant, string id)
+    private Task<ChangePart> PartAsync(TestTenant tenant, string id)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IContentManager>().GetAsync(id, VersionOptions.Latest)).GetOrCreate<ChangePart>());
 
-    private Task SaveAsync(PsaTenant tenant, string id, Action<ChangePart> change)
+    private Task SaveAsync(TestTenant tenant, string id, Action<ChangePart> change)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IContentManager>();
@@ -182,7 +183,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         });
 
     // Imports the stored version of a ticket with another plan, as a deployment plan of a changed copy does.
-    private Task ImportPlanAsync(PsaTenant tenant, string id, string plan)
+    private Task ImportPlanAsync(TestTenant tenant, string id, string plan)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IContentManager>();
@@ -193,7 +194,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         });
 
     // The pages are asked for with a password-only cookie, by people whose roles this test made.
-    private Task PrepareSignInAsync(PsaTenant tenant)
+    private Task PrepareSignInAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var features = services.GetRequiredService<IShellFeaturesManager>();
@@ -220,7 +221,7 @@ public sealed class StandardChangeTemplateIntegrationTests
 
         await services.GetRequiredService<IUserService>().CreateUserAsync(
             new User { UserName = userName, Email = userName + "@example.com", EmailConfirmed = true, IsEnabled = true, RoleNames = [role.RoleName] },
-            PsaTestHost.AdminPassword,
+            TestSiteLogin.Password,
             (_, message) => errors.Add(message));
 
         Assert.Empty(errors);

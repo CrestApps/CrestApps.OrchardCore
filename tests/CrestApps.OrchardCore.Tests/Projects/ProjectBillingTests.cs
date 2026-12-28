@@ -149,4 +149,27 @@ public sealed class ProjectBillingTests
         milestones.Verify(service => service.MarkAsync("agr-1", "am-2", MilestoneStatus.Billable, null, It.IsAny<CancellationToken>()), Times.Once);
         milestones.VerifyNoOtherCalls();
     }
+
+    [Theory]
+    [InlineData(MilestoneStatus.Billable, 5000, 1)]
+    [InlineData(MilestoneStatus.Billable, 0, 0)]
+    [InlineData(MilestoneStatus.Billed, 5000, 0)]
+    public async Task Close_WaitsForABillableMilestoneToBeOnAnInvoice(MilestoneStatus status, int amount, int blocking)
+    {
+        // Arrange
+        var milestone = new ProjectTask { ItemId = "task-1", DurationMinutes = 0, BillingTrigger = true, AchievedUtc = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc) };
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Agreement
+        {
+            ItemId = "agr-1",
+            Milestones = [new AgreementMilestone { Id = "am-1", Name = "Design", Amount = amount, Status = status, DueOn = ProjectTime.SourceRefOf(milestone.ItemId) }],
+        });
+        var check = new ProjectUnbilledCloseCheck(agreements.Object, new PassThroughStringLocalizer<ProjectUnbilledCloseCheck>());
+
+        // Act
+        var blockers = await check.GetBlockersAsync(new Project { AgreementId = "agr-1", BillingMethod = ProjectBillingMethod.FixedPrice }, [milestone], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(blocking, blockers.Sum(blocker => blocker.Count));
+    }
 }
