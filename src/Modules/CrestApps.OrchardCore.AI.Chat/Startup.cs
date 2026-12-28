@@ -61,6 +61,9 @@ public sealed class Startup : StartupBase
         // Only the OC-specific transport is registered here.
         services.AddCoreAIChatNotifications();
 
+        // The chat interactions show the same queue, so they register these texts as well.
+        services.TryAddScoped<ChatQueueTexts>();
+
         services
             .AddPermissionProvider<ChatSessionPermissionProvider>()
             .AddPermissionProvider<ChatAnalyticsPermissionProvider>()

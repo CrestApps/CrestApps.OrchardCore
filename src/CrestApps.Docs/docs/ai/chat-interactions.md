@@ -26,6 +26,7 @@ This module provides ad-hoc AI chat interactions with configurable parameters, e
 
 - Create and manage chat sessions with any configured AI provider
 - Session persistence — all chat messages are saved and can be resumed later
+- Message queue — messages sent while the AI answers wait on cards and go out in order, **Send now** delivers one at once, and a stopped answer stays in the conversation (see [Sending messages while the AI answers](chat.md#sending-messages-while-the-ai-answers))
 - Configurable parameters — customize temperature, TopP, max tokens, frequency/presence penalties, and past messages count
 - Tool integration — select from available AI tools and MCP connections
 - Deployment selection — choose specific chat and utility deployments for each interaction (grouped by connection in the dropdown)
