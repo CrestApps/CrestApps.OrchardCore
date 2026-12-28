@@ -29,7 +29,7 @@ Orchard Core honors a canceled publish only in `IContentManager.PublishAsync`, w
 | Way in | Governed article |
 | --- | --- |
 | `CreateAsync(article, VersionOptions.Published)`, such as the `createContentItem` script function told to publish, or the data pipeline step **Save content items** creating published items | Held: the handler saves it as a draft again and approval is asked, as for any publish. Orchard still runs its "published" handlers, so the **Content Published** workflow event starts and the audit trail records a publish, and code in the same request can still read the article as published |
-| An import: a recipe's or a deployment's **Content** step | Published as it is, without asking. Importing is an administrator's act that brings content in as it was published elsewhere, and Orchard has already replaced the previous version by the time the publish is announced |
+| An import: a recipe's or a deployment's **Content** step | Published as it is, without asking, and a request still pending about it is withdrawn. Importing is an administrator's act that brings content in as it was published elsewhere, and Orchard has already replaced the previous version by the time the publish is announced |
 
 ### An approval is for the reviewed text
 

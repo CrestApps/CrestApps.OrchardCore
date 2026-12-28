@@ -124,6 +124,37 @@ public sealed class KnowledgeArticleGovernedPublishTests
         await AssertPublishedWithoutApprovalAsync(tenant, articleId, "Reset a mailbox rule again");
     }
 
+    [Fact]
+    public async Task ImportingAnArticleAwaitingApproval_AsPublished_WithdrawsItsRequest()
+    {
+        // Arrange: approval is asked about a draft.
+        var tenant = await _host.CreateTenantAsync();
+        await PolicyDecidedByTheAdministratorAsync(tenant);
+        var taxonomyId = await GovernedCategoryAsync(tenant);
+        var (articleId, versionId) = await _host.InTenantAsync(tenant, async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var article = await ArticleAsync(contentManager, taxonomyId, "Map a network drive");
+
+            await contentManager.CreateAsync(article, VersionOptions.Draft);
+            Assert.False(await contentManager.PublishAsync(article));
+
+            return (article.ContentItemId, article.ContentItemVersionId);
+        });
+
+        // Act
+        await _host.InTenantAsync(tenant, services => ImportAsync(services, taxonomyId, articleId, versionId, "Map a shared drive"));
+
+        // Assert: published as imported, and nothing is left to decide.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var published = await services.GetRequiredService<IContentManager>().GetAsync(articleId, VersionOptions.Published);
+
+            Assert.Equal("Map a shared drive", published.DisplayText);
+            Assert.Equal(ApprovalStatus.Canceled, Assert.Single(await RequestsAsync(services, articleId)).Status);
+        });
+    }
+
     private static Task<int> SearchRowsAsync(IServiceProvider services, string articleId)
         => services.GetRequiredService<ISession>().QueryIndex<KnowledgeArticleIndex>(index => index.ContentItemId == articleId).CountAsync(TestContext.Current.CancellationToken);
 
