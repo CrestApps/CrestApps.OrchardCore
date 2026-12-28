@@ -233,7 +233,7 @@ internal sealed partial class ThemeDraftPagePreviewer : IThemeDraftPagePreviewer
     [GeneratedRegex(@"<body[^>]*>(.*)</body>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex BodyPattern();
 
-    [GeneratedRegex(@"<div[^>]*data-theme-draft-bar.*?</form>\s*</div>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex(@"<div[^>]*data-appearance-draft-bar.*?</form>\s*</div>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex DraftBarPattern();
 
     [GeneratedRegex(@"<script\b.*?</script>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]

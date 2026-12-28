@@ -69,7 +69,7 @@ public sealed class ThemeDesignerController : Controller
         S = stringLocalizer;
     }
 
-    [Admin("theme-designer", "ThemeDesignerIndex")]
+    [Admin("appearance-customizations", "ThemeDesignerIndex")]
     public async Task<IActionResult> Index(
         string search,
         ThemeDesignItemType? type,
@@ -119,7 +119,7 @@ public sealed class ThemeDesignerController : Controller
         });
     }
 
-    [Admin("theme-designer/create", "ThemeDesignerCreate")]
+    [Admin("appearance-customizations/create", "ThemeDesignerCreate")]
     public async Task<IActionResult> Create(ThemeDesignItemType type)
     {
         if (!await CanAddAsync(GetKind(type)))
@@ -140,7 +140,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    [Admin("theme-designer/create", "ThemeDesignerCreate")]
+    [Admin("appearance-customizations/create", "ThemeDesignerCreate")]
     public async Task<IActionResult> CreatePost(ThemeDesignItemType type, [FromForm(Name = "submit")] string submit)
     {
         var kind = GetKind(type);
@@ -185,7 +185,7 @@ public sealed class ThemeDesignerController : Controller
         return await SaveTemplateAsync(viewModel, template, submit);
     }
 
-    [Admin("theme-designer/edit", "ThemeDesignerEdit")]
+    [Admin("appearance-customizations/edit", "ThemeDesignerEdit")]
     public async Task<IActionResult> Edit(ThemeDesignChangeKind kind, string name)
     {
         if (!await _overview.CanDesignAsync())
@@ -219,7 +219,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    [Admin("theme-designer/edit", "ThemeDesignerEdit")]
+    [Admin("appearance-customizations/edit", "ThemeDesignerEdit")]
     public async Task<IActionResult> EditPost([FromQuery] ThemeDesignChangeKind kind, [FromQuery] string name, [FromForm(Name = "submit")] string submit)
     {
         if (!await _overview.CanDesignAsync())
@@ -268,7 +268,7 @@ public sealed class ThemeDesignerController : Controller
         return await SaveTemplateAsync(viewModel, template, submit);
     }
 
-    [Admin("theme-designer/compare", "ThemeDesignerCompare")]
+    [Admin("appearance-customizations/compare", "ThemeDesignerCompare")]
     public async Task<IActionResult> Compare(ThemeDesignChangeKind kind, string name)
     {
         if (!await _overview.CanDesignAsync())
@@ -311,7 +311,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/remove", "ThemeDesignerRemove")]
+    [Admin("appearance-customizations/remove", "ThemeDesignerRemove")]
     public async Task<IActionResult> Remove(ThemeDesignChangeKind kind, string name)
     {
         if (!await _overview.CanDesignAsync())
@@ -329,7 +329,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/revert", "ThemeDesignerRevert")]
+    [Admin("appearance-customizations/revert", "ThemeDesignerRevert")]
     public async Task<IActionResult> Revert(ThemeDesignChangeKind kind, string name)
     {
         if (!await _overview.CanDesignAsync())
@@ -344,7 +344,7 @@ public sealed class ThemeDesignerController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Admin("theme-designer/publish", "ThemeDesignerPublish")]
+    [Admin("appearance-customizations/publish", "ThemeDesignerPublish")]
     public async Task<IActionResult> Publish(string[] keys)
     {
         if (!await _overview.CanDesignAsync())
@@ -361,7 +361,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Publish))]
-    [Admin("theme-designer/publish", "ThemeDesignerPublish")]
+    [Admin("appearance-customizations/publish", "ThemeDesignerPublish")]
     public async Task<IActionResult> PublishPost(string[] keys, string token)
     {
         if (!await _overview.CanDesignAsync())
@@ -378,7 +378,7 @@ public sealed class ThemeDesignerController : Controller
             : RedirectToAction(nameof(Publish), new { keys });
     }
 
-    [Admin("theme-designer/history", "ThemeDesignerHistory")]
+    [Admin("appearance-customizations/history", "ThemeDesignerHistory")]
     public async Task<IActionResult> History(
         ThemeDesignChangeKind kind,
         string name,
@@ -418,7 +418,7 @@ public sealed class ThemeDesignerController : Controller
         });
     }
 
-    [Admin("theme-designer/history/version", "ThemeDesignerVersion")]
+    [Admin("appearance-customizations/history/version", "ThemeDesignerVersion")]
     public async Task<IActionResult> Version(string id)
     {
         if (!await _overview.CanDesignAsync())
@@ -450,7 +450,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/history/restore", "ThemeDesignerRestore")]
+    [Admin("appearance-customizations/history/restore", "ThemeDesignerRestore")]
     public async Task<IActionResult> Restore(string id)
     {
         if (!await _overview.CanDesignAsync())
@@ -475,7 +475,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/history/remove", "ThemeDesignerRemoveLive")]
+    [Admin("appearance-customizations/history/remove", "ThemeDesignerRemoveLive")]
     public async Task<IActionResult> RemoveLive(ThemeDesignChangeKind kind, string name)
     {
         if (!await _overview.CanDesignAsync())
@@ -493,7 +493,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/discard", "ThemeDesignerDiscard")]
+    [Admin("appearance-customizations/discard", "ThemeDesignerDiscard")]
     public async Task<IActionResult> Discard()
     {
         if (!await _overview.CanDesignAsync())
@@ -509,7 +509,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("theme-designer/preview", "ThemeDesignerPreview")]
+    [Admin("appearance-customizations/preview", "ThemeDesignerPreview")]
     public async Task<IActionResult> Preview(bool preview, string returnUrl)
     {
         if (!await _overview.CanDesignAsync())

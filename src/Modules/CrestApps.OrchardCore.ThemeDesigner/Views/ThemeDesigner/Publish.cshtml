@@ -24,8 +24,8 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ThemeDesignerPublish" title="@(Model.Keys.Length == 1 && chosen.Length == 1 ? T["Publish {0}", chosen[0].Change.Name] : T["Publish draft"])">
-        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+    <breadcrumb name="AppearanceCustomizationsPublish" title="@(Model.Keys.Length == 1 && chosen.Length == 1 ? T["Publish {0}", chosen[0].Change.Name] : T["Publish draft"])">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -45,7 +45,7 @@
 @if (conflicts.Length > 0)
 {
     <div class="alert alert-warning" role="alert">
-        <p>@T["These were changed on the site after you started your draft, for example in Orchard Core's own templates page. Publishing overwrites the newer version. It stays in the history, so you can restore it."]</p>
+        <p>@T["These were changed on the site after you started your draft, for example by someone else or by a recipe. Publishing overwrites the newer version. It stays in the history, so you can restore it."]</p>
         <ul class="mb-0">
             @foreach (var item in conflicts)
             {
@@ -75,7 +75,7 @@
 
 @if (required.Length > 0)
 {
-    <div class="card mb-3" data-theme-publish-required>
+    <div class="card mb-3" data-appearance-publish-required>
         <div class="card-header">@T["What goes live with it"]</div>
         <div class="card-body">
             <p>@T["These changes of your draft are needed for the site to keep working, so they are published together."]</p>

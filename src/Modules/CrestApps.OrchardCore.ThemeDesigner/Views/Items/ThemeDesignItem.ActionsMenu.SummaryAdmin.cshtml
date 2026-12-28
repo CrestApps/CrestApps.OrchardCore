@@ -16,10 +16,6 @@
     {
         <a asp-action="Edit" asp-controller="SiteResources" asp-area="CrestApps.OrchardCore.SiteResources" asp-route-id="@item.LiveResourceId" asp-route-returnUrl="@FullRequestPath" class="dropdown-item">@T["Edit the live one in 'Site resources'"]</a>
     }
-    else if (item.IsLive && item.Notice != ThemeDesignItemNotice.AdminTemplatesOff)
-    {
-        <a asp-action="Edit" asp-controller="Template" asp-area="OrchardCore.Templates" asp-route-name="@item.Name" asp-route-adminTemplates="@(item.Kind == ThemeDesignChangeKind.AdminTemplate)" asp-route-returnUrl="@FullRequestPath" class="dropdown-item">@T["Edit the live one in 'Templates'"]</a>
-    }
     @if (item.IsLive && item.DraftStatus is null)
     {
         <a asp-action="Remove"

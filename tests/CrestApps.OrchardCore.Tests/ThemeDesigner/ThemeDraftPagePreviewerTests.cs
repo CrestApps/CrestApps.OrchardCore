@@ -31,7 +31,7 @@ public sealed class ThemeDraftPagePreviewerTests
               <svg viewBox="0 0 10 10"><path d="M0 0"/></svg>
               <script src="/scripts/app.js"></script>
               <script>console.log('inline');</script>
-              <div role="status" data-theme-draft-bar style="x"><span>Previewing</span><form method="post"><button>Stop</button></form></div>
+              <div role="status" data-appearance-draft-bar style="x"><span>Previewing</span><form method="post"><button>Stop</button></form></div>
             </body></html>
             """;
 

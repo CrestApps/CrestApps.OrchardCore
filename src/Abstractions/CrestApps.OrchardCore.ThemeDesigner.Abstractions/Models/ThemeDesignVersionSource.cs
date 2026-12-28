@@ -29,7 +29,7 @@ public enum ThemeDesignVersionSource
     Removed,
 
     /// <summary>
-    /// It was changed somewhere else, such as on Orchard Core's own templates page or by a recipe, and was kept when
+    /// It was changed somewhere else, such as in Orchard Core's Templates feature or by a recipe, and was kept when
     /// something here replaced it.
     /// </summary>
     ChangedElsewhere,

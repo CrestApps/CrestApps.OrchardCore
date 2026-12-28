@@ -7,11 +7,11 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ThemeDesigner" title="@T["Appearance customizations"]" />
+    <breadcrumb name="AppearanceCustomizations" title="@T["Appearance customizations"]" />
 </zone>
 
 @* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
-<form asp-action="Index" method="get" id="theme-designer-filter" class="no-multisubmit">
+<form asp-action="Index" method="get" id="appearance-customizations-filter" class="no-multisubmit">
     @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
     {
         <input type="hidden" name="pageSize" value="@pageSize" />
@@ -59,7 +59,7 @@
 
 @if (hasChanges)
 {
-    <div class="card mb-3" data-theme-draft-summary>
+    <div class="card mb-3" data-appearance-draft-summary>
         <div class="card-body d-flex flex-wrap align-items-center gap-2">
             <div class="me-auto">
                 @{
@@ -106,8 +106,8 @@
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
-<script at="Foot" asp-name="theme-designer-filters">
-    document.querySelectorAll('[data-theme-designer-filter]').forEach(function (select) {
+<script at="Foot" asp-name="appearance-customizations-filters">
+    document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
         select.addEventListener('change', function () {
             select.form.requestSubmit();
         });

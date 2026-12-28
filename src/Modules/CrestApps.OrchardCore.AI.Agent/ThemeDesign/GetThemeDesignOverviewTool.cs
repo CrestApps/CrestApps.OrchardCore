@@ -69,7 +69,7 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
                 draft.ModifiedUtc,
                 changes = await draftService.GetChangesAsync(),
             },
-            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/theme-designer",
+            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-customizations",
             guide = await services.GetRequiredService<ITemplateService>().RenderAsync(ThemeDesignTemplateIds.Guide, cancellationToken: cancellationToken),
         });
     }
