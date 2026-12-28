@@ -29,6 +29,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
     // Monaco draws the caret itself, on top of the text area it types in.
     private static readonly string[] _codeEditor = ["focus-visible: textarea \"{% style name:"];
+    private static readonly string[] _stylesheetEditor = ["focus-visible: textarea \".designed {"];
 
     private readonly SiteFixture _site;
 
@@ -176,19 +177,17 @@ public sealed class AppearanceCustomizationsJourneyTests
         await TypeAsync(admin, Design("First design"));
         await SaveAsync(admin);
 
-        // Act: the template is open in two tabs, and the other one saves first.
-        await ActAsync(admin, TemplateName, "Edit");
         var otherTab = await admin.Context.NewPageAsync();
-        await otherTab.GotoAsync(admin.Page.Url);
-        await TypeAsync(otherTab, Design("Saved in the other tab"));
-        await SaveAsync(otherTab);
-        await Expect(otherTab.Locator(".action-bar-bottom")).ToHaveCountAsync(0);
-        await TypeAsync(admin, Design("Typed here"));
-        await SaveAsync(admin);
 
-        // Assert: the page says so, keeps what was typed and saves nothing.
-        await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync($"'{TemplateName}' was changed on the site or in your draft after you opened this page.");
-        await Expect(admin.Page.Locator("textarea[name$='Content']")).ToHaveValueAsync(Design("Typed here"));
+        // Act: the live stylesheet is open in two tabs, and the other one saves first. The change is dropped again.
+        await SaveAfterTheOtherTabAsync(admin, otherTab, "site-colors", ".designed { color: rgb(4, 5, 6); }", ".designed { color: rgb(7, 8, 9); }");
+        await CheckAsync(admin, "appearance-stale-stylesheet", _stylesheetEditor);
+        await ClickAsync(admin, ".action-bar-bottom .cancel");
+        await ActAsync(admin, "site-colors", "Drop from draft");
+        await ConfirmAsync(admin);
+
+        // Act: the same with the template, which the draft has already.
+        await SaveAfterTheOtherTabAsync(admin, otherTab, TemplateName, Design("Saved in the other tab"), Design("Typed here"));
         await CheckAsync(admin, "appearance-stale-edit", _codeEditor);
         await otherTab.GotoAsync(tenant.BaseAddress.ToString());
         await Expect(otherTab.Locator("h1.designed")).ToHaveTextAsync("Saved in the other tab");
@@ -232,6 +231,20 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         static string Design(string title) => $"{{% style name: \"site-colors\" %}}<h1 class=\"designed\">{title}</h1>";
 
+        // The page says that the item was changed, keeps what was typed and saves nothing.
+        static async Task SaveAfterTheOtherTabAsync(SitePage admin, IPage otherTab, string name, string inOtherTab, string here)
+        {
+            await ActAsync(admin, name, "Edit");
+            await otherTab.GotoAsync(admin.Page.Url);
+            await TypeAsync(otherTab, inOtherTab);
+            await SaveAsync(otherTab);
+            await Expect(otherTab.Locator(".action-bar-bottom")).ToHaveCountAsync(0);
+            await TypeAsync(admin, here);
+            await SaveAsync(admin);
+            await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync($"'{name}' was changed on the site or in your draft after you opened this page.");
+            await Expect(admin.Page.Locator("textarea[name$='Content']")).ToHaveValueAsync(here);
+        }
+
         static async Task RemoveLiveAsync(SitePage admin)
         {
             await CloseMessagesAsync(admin);
@@ -241,7 +254,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         static async Task ExpectDraftNeedsItAsync(SitePage admin)
         {
-            await Expect(admin.Page.Locator(".oc-notify-toast-container .toast.show")).ToContainTextAsync($"Your draft needs what is live now. The template '{TemplateName}' asks for the stylesheet 'site-colors'");
+            await Expect(admin.Page.Locator(".oc-notify-toast-container .toast.show")).ToContainTextAsync($"Your draft needs what is live now. The template '{TemplateName}' in your draft asks for the stylesheet 'site-colors'. Edit that template so it no longer asks for it, or drop it from your draft first.");
             await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(2);
         }
     }

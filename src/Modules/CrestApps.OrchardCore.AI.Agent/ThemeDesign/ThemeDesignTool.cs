@@ -116,7 +116,7 @@ public abstract class ThemeDesignTool : AIFunction
 
     /// <summary>
     /// Gets whether <paramref name="user"/> may change the templates of a side of the site. A template is Liquid, which has
-    /// a permission of its own; the theme draft and Orchard Core's own pages ask for both.
+    /// a permission of its own; the theme draft asks for both.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="user">The user.</param>

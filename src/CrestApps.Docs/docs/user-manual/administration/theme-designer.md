@@ -64,6 +64,8 @@ These pages always show the published admin. If a change breaks how the admin lo
 2. Click **View** on a version to see it beside what is live now.
 3. Click **Restore**. It goes live for everyone at once, and the version it replaces stays in the history.
 
+If your own draft needs what is live now, nothing is restored or removed. The message says which change in your draft to edit or drop first.
+
 To go back to how the theme came, click **Use the theme's own file** on the history page. For a stylesheet or script the button is **Remove**.
 
 The 50 newest versions of each item are kept.

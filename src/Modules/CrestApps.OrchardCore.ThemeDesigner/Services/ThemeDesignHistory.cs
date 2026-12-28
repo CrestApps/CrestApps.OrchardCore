@@ -128,7 +128,7 @@ internal sealed class ThemeDesignHistory : IThemeDesignHistory
             if (!changes.Any(change => string.Equals(change.Key, target.Key, StringComparison.OrdinalIgnoreCase)))
             {
                 errors.AddRange(_checks.GetBrokenTemplates(items.With(changes), [target])
-                    .Select(broken => S["Your draft needs what is live now. {0}", _checks.Describe(broken)].Value));
+                    .Select(broken => DescribeDraftNeed(broken, target)));
             }
         }
 
@@ -141,5 +141,25 @@ internal sealed class ThemeDesignHistory : IThemeDesignHistory
         await _liveItems.ApplyAsync([target]);
 
         return ThemeDesignResult.Success();
+    }
+
+    // Says which change of the draft is in the way. Publishing that change is no way out, so the message doesn't offer it:
+    // the live site would then need what the draft needs now.
+    private string DescribeDraftNeed(ThemeDesignBrokenTemplate broken, ThemeDesignSnapshot target)
+    {
+        var template = broken.Template.Name;
+        var resource = broken.Tag.Name;
+
+        // The template is the one that would go live, and it asks for something the draft takes away.
+        if (string.Equals(broken.Template.Key, target.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            return broken.Tag.IsScript
+                ? S["Your draft needs what is live now. This version of the template '{0}' asks for the script '{1}', which your draft takes away. Drop the change to '{1}' from your draft first.", template, resource]
+                : S["Your draft needs what is live now. This version of the template '{0}' asks for the stylesheet '{1}', which your draft takes away. Drop the change to '{1}' from your draft first.", template, resource];
+        }
+
+        return broken.Tag.IsScript
+            ? S["Your draft needs what is live now. The template '{0}' in your draft asks for the script '{1}'. Edit that template so it no longer asks for it, or drop it from your draft first.", template, resource]
+            : S["Your draft needs what is live now. The template '{0}' in your draft asks for the stylesheet '{1}'. Edit that template so it no longer asks for it, or drop it from your draft first.", template, resource];
     }
 }

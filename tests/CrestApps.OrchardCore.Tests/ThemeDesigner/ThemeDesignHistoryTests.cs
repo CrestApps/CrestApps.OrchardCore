@@ -135,9 +135,34 @@ public sealed class ThemeDesignHistoryTests : IAsyncLifetime
         var accepted = await _harness.History.RemoveAsync(ThemeDesignChangeKind.SiteResource, "brand");
 
         // Assert
-        Assert.StartsWith("Your draft needs what is live now. The template 'Menu' asks for the stylesheet 'brand'", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal(
+            "Your draft needs what is live now. The template 'Menu' in your draft asks for the stylesheet 'brand'. Edit that template so it no longer asks for it, or drop it from your draft first.",
+            Assert.Single(refused.Errors));
         Assert.Empty(accepted.Errors);
         Assert.Null(_harness.GetLiveResource("brand"));
+    }
+
+    [Fact]
+    public async Task RestoreAsync_AVersionAskingForAStylesheetTheDesignersDraftRemoves_IsRefusedUntilThatChangeIsDropped()
+    {
+        // Arrange: the menu stopped asking for the stylesheet, and the draft removes the stylesheet.
+        await _harness.SaveStylesheetAsync("brand");
+        await PublishAsync("Menu", "{% style name: \"brand\" %}");
+        await PublishAsync("Menu", "plain");
+        await _harness.Drafts.RemoveResourceAsync("brand");
+        var old = (await _harness.ListVersionsAsync("Menu"))[1];
+
+        // Act
+        var refused = await RestoreAsync(old.VersionId);
+        var dropped = await _harness.Drafts.RevertAsync(ThemeDesignChangeKind.SiteResource, "brand");
+        var restored = await RestoreAsync(old.VersionId);
+
+        // Assert
+        Assert.Equal(
+            "Your draft needs what is live now. This version of the template 'Menu' asks for the stylesheet 'brand', which your draft takes away. Drop the change to 'brand' from your draft first.",
+            Assert.Single(refused.Errors));
+        Assert.Empty(dropped.Errors);
+        Assert.Empty(restored.Errors);
     }
 
     [Fact]

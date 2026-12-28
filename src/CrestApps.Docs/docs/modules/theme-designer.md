@@ -72,7 +72,7 @@ A draft (`ThemeDesignDraft`) belongs to one user and holds up to 200 changes. Ea
 - **Restore** makes an earlier version live for everyone at once. Restoring a version from when nothing was live removes the item.
 - **Use the theme's own file** (**Remove** for a stylesheet or script) removes the live version at once, so the theme's file is used again.
 - Both go through the same permission and safety checks as a publish, and both are recorded, so they can be undone too. The designer's draft is left as it is.
-- A restore or removal is also refused when the designer's own draft needs what is live now, for example when a drafted template asks for the stylesheet it would take away, because every page they preview would fail. The message names the template. Change or drop it in the draft first. A stylesheet or script the draft has its own copy of can be restored or removed.
+- A restore or removal is also refused when the designer's own draft needs what is live now, for example when a drafted template asks for the stylesheet it would take away, because every page they preview would fail. The message names the template and the stylesheet or script, and says which change of the draft to edit or drop first. Publishing that change instead doesn't help, because the live site would then need the same thing. A stylesheet or script the draft has its own copy of can be restored or removed.
 
 ## Preview
 
