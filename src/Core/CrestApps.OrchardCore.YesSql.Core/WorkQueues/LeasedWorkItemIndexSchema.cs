@@ -24,9 +24,13 @@ public static class LeasedWorkItemIndexSchema
             .Column<DateTime>(nameof(LeasedWorkItemIndex.NextAttemptUtc), column => column.NotNull()),
             collection: collectionName);
 
+        var indexPrefix = string.IsNullOrEmpty(collectionName)
+            ? "IDX_LeasedWorkItemIndex"
+            : $"IDX_{collectionName}_LeasedWorkItem";
+
         await schemaBuilder.AlterIndexTableAsync<LeasedWorkItemIndex>(table => table
             .CreateIndex(
-                "IDX_LeasedWorkItemIndex_Due",
+                $"{indexPrefix}_Due",
                 "DocumentId",
                 nameof(LeasedWorkItemIndex.Status),
                 nameof(LeasedWorkItemIndex.NextAttemptUtc)),
@@ -34,7 +38,7 @@ public static class LeasedWorkItemIndexSchema
 
         await schemaBuilder.AlterIndexTableAsync<LeasedWorkItemIndex>(table => table
             .CreateIndex(
-                "IDX_LeasedWorkItemIndex_ItemId",
+                $"{indexPrefix}_ItemId",
                 nameof(LeasedWorkItemIndex.ItemId),
                 "DocumentId"),
             collection: collectionName);
