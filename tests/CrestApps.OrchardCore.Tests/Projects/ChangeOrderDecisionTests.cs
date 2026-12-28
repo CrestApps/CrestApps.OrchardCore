@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.ChangeOrders;
+using CrestApps.OrchardCore.Projects.Core;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -23,11 +24,14 @@ namespace CrestApps.OrchardCore.Tests.Projects;
 
 /// <summary>
 /// Who decides a change order: nobody on the project's page, in the portal or in a workflow while an approval request is
-/// pending, and never the person who wrote it. A withdrawn request returns the submission it asked about to draft.
+/// pending, and never the person who wrote it, last changed its figures or submitted it. A withdrawn request returns the
+/// submission it asked about to draft, and a policy that leaves nobody to decide keeps it one.
 /// </summary>
 public sealed class ChangeOrderDecisionTests
 {
     private const string Author = "author";
+    private const string Editor = "editor";
+    private const string Submitter = "submitter";
     private const string Account = "acc-1";
 
     private readonly Mock<IApprovalRequestManager> _requests = new();
@@ -116,33 +120,76 @@ public sealed class ChangeOrderDecisionTests
         Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
     }
 
-    [Fact]
-    public async Task TheAuthor_IsRefusedWithoutARequest_AndSomeoneElseIsNot()
+    [Theory]
+    [InlineData(Author, true)]
+    [InlineData(Author, false)]
+    [InlineData(Editor, true)]
+    [InlineData(Editor, false)]
+    [InlineData(Submitter, true)]
+    [InlineData(Submitter, false)]
+    public async Task ApproveAndReject_RefuseThePersonWhoseFiguresTheseAre(string userId, bool approve)
+    {
+        // Arrange
+        await using var kit = await KitAsync();
+        var (project, changeOrder) = await SubmittedAsync(kit);
+
+        // Act: straight to the service, as a caller that doesn't ask first would.
+        var refused = await DecideAsync(kit, changeOrder.ItemId, approve, userId);
+        var afterRefusal = await FindAsync(kit, changeOrder.ItemId);
+        var budget = (await FindProjectAsync(kit, project.ItemId)).BudgetLines ?? [];
+        var blocker = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().GetDecisionBlockerAsync(changeOrder, userId, TestContext.Current.CancellationToken));
+        var decided = await DecideAsync(kit, changeOrder.ItemId, approve, "someone-else");
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.Equal([blocker], refused.Errors);
+        Assert.Contains("You wrote, changed or submitted this change order", blocker, StringComparison.Ordinal);
+        Assert.Equal((ChangeOrderStatus.Submitted, null), (afterRefusal.Status, afterRefusal.DecidedBy));
+        Assert.Empty(budget);
+        Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
+    }
+
+    [Theory]
+    [InlineData("someone-else")]
+    [InlineData(null)]
+    public async Task ChangeOrder_IsOpenToSomeoneElseAndToAWorkflow(string userId)
     {
         // Arrange
         await using var kit = await KitAsync();
         var (_, changeOrder) = await SubmittedAsync(kit);
 
         // Act
-        var (author, other, nobody) = await kit.RunAsync(async services =>
-        {
-            var service = services.GetRequiredService<IChangeOrderService>();
-
-            return (await service.GetDecisionBlockerAsync(changeOrder, Author, TestContext.Current.CancellationToken),
-                await service.GetDecisionBlockerAsync(changeOrder, "someone-else", TestContext.Current.CancellationToken),
-                await service.GetDecisionBlockerAsync(changeOrder, null, TestContext.Current.CancellationToken));
-        });
+        var blocker = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().GetDecisionBlockerAsync(changeOrder, userId, TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.Contains("You wrote this change order", author, StringComparison.Ordinal);
-        Assert.Null(other);
-        Assert.Null(nobody);
+        Assert.Null(blocker);
+    }
+
+    [Fact]
+    public void SetFigures_KeepsWhoChangedThemLast()
+    {
+        // Arrange
+        var changeOrder = new ChangeOrder { OwnerId = Author, EffortDeltaMinutes = 60, AmountDelta = 200m };
+
+        // Act
+        changeOrder.SetFigures(60, 200m, "reader");
+        var unchanged = changeOrder.FiguresChangedByUserId;
+        changeOrder.SetFigures(90, 200m, "hours");
+        var hours = changeOrder.FiguresChangedByUserId;
+        changeOrder.SetFigures(90, 250m, "amount");
+
+        // Assert
+        Assert.Null(unchanged);
+        Assert.Equal("hours", hours);
+        Assert.Equal((90, 250m, "amount"), (changeOrder.EffortDeltaMinutes, changeOrder.AmountDelta, changeOrder.FiguresChangedByUserId));
     }
 
     [Theory]
     [InlineData(Author, true)]
+    [InlineData(Editor, true)]
+    [InlineData(Submitter, true)]
     [InlineData("someone-else", false)]
-    public async Task TheAuthor_IsRefusedByItsApprovalRequestToo(string userId, bool refused)
+    public async Task ThePersonWhoseFiguresTheseAre_IsRefusedByTheApprovalRequestToo(string userId, bool refused)
     {
         // Arrange
         await using var kit = await KitAsync();
@@ -162,7 +209,7 @@ public sealed class ChangeOrderDecisionTests
     }
 
     [Fact]
-    public async Task Submitting_AsksAboutThisSubmissionAndNotItsAuthor()
+    public async Task Submitting_AsksAboutThisSubmission_AndNobodyWhoseFiguresTheseAre()
     {
         // Arrange
         var approvals = new Mock<IApprovalService>();
@@ -170,14 +217,14 @@ public sealed class ChangeOrderDecisionTests
         approvals.Setup(service => service.RequestAsync(It.IsAny<ApprovalSubmission>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
             .Callback((ApprovalSubmission submission, ClaimsPrincipal _, CancellationToken _) => asked = submission)
             .ReturnsAsync(new ApprovalResult { Errors = ["No policy."] });
-        var changeOrder = new ChangeOrder { ItemId = "co-1", Status = ChangeOrderStatus.Submitted, OwnerId = Author, SubmittedUtc = new DateTime(2026, 12, 1, 8, 30, 15, 900, DateTimeKind.Utc) };
+        var changeOrder = new ChangeOrder { ItemId = "co-1", Status = ChangeOrderStatus.Submitted, OwnerId = Author, FiguresChangedByUserId = Editor, SubmittedByUserId = Submitter, SubmittedUtc = new DateTime(2026, 12, 1, 8, 30, 15, 900, DateTimeKind.Utc) };
 
         // Act
         await new ChangeOrderApprovalRequestObserver(approvals.Object, _requests.Object, new HttpContextAccessor(), NullLogger<ChangeOrderApprovalRequestObserver>.Instance)
             .OnChangeOrderChangedAsync(new Project { ItemId = "project-1" }, changeOrder, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal([Author], asked.SubjectUserIds);
+        Assert.Equal([Author, Editor, Submitter], asked.SubjectUserIds);
         Assert.Equal("20261201083015", asked.SubjectVersion);
     }
 
@@ -199,7 +246,7 @@ public sealed class ChangeOrderDecisionTests
         var submittedAgain = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrder.ItemId, null, TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.Equal((ChangeOrderStatus.Draft, null), (returned.Status, returned.SubmittedUtc));
+        Assert.Equal((ChangeOrderStatus.Draft, null, null), (returned.Status, returned.SubmittedUtc, returned.SubmittedByUserId));
         Assert.False(refused.Succeeded);
         Assert.True(submittedAgain.Succeeded, string.Join(" ", submittedAgain.Errors));
     }
@@ -238,12 +285,102 @@ public sealed class ChangeOrderDecisionTests
         Assert.Equal(decided.Value.Status, (await FindAsync(kit, changeOrder.ItemId)).Status);
     }
 
-    private Task<ProjectsKit> KitAsync()
-        => ProjectsKit.CreateAsync(services => services
-            .AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>()
-            .AddSingleton(_requests.Object));
+    [Theory]
+    [InlineData(new[] { Author, Editor }, false, "Nobody but its author")]
+    [InlineData(new[] { Author, Editor }, true, "Nobody but its author")]
+    [InlineData(new[] { Author, Submitter }, false, "someone else has to submit it")]
+    [InlineData(new[] { Author, Submitter }, true, "someone else has to submit it")]
+    [InlineData(new[] { Author, "finance" }, false, null)]
+    [InlineData(new string[0], false, "Nobody but its author")]
+    public async Task ChangeOrderNobodyMayDecide_StaysADraft(string[] approvers, bool subjectMayDecide, string reason)
+    {
+        // Arrange: a first stage anyone can approve, and a second one with these approvers.
+        await using var kit = await KitAsync(services => services
+            .AddSingleton(Simulator(subjectMayDecide, ["anyone"], approvers))
+            .AddChangeOrderSubmitCheck<ChangeOrderApproversCheck>());
+        var (_, changeOrder) = await DraftAsync(kit);
+
+        // Act
+        var result = await SubmitAsync(kit, changeOrder.ItemId);
+        var after = await FindAsync(kit, changeOrder.ItemId);
+
+        // Assert
+        Assert.Equal(reason is null, result.Succeeded);
+        Assert.Equal(reason is null ? ChangeOrderStatus.Submitted : ChangeOrderStatus.Draft, after.Status);
+
+        if (reason is not null)
+        {
+            var error = Assert.Single(result.Errors);
+
+            Assert.Contains(reason, error, StringComparison.Ordinal);
+            Assert.Contains("'Change orders'", error, StringComparison.Ordinal);
+            Assert.Null(after.SubmittedByUserId);
+            Assert.DoesNotContain(kit.Observer.Events, text => text.StartsWith("change:", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task WithoutAPolicy_TheAuthorMaySubmit()
+    {
+        // Arrange
+        var simulator = new Mock<IApprovalPolicySimulator>();
+        simulator.Setup(service => service.SimulateAsync(It.IsAny<ApprovalSubmission>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApprovalSimulation { Errors = ["No policy."] });
+        await using var kit = await KitAsync(services => services
+            .AddSingleton(simulator.Object)
+            .AddChangeOrderSubmitCheck<ChangeOrderApproversCheck>());
+        var (_, changeOrder) = await DraftAsync(kit);
+
+        // Act
+        var result = await SubmitAsync(kit, changeOrder.ItemId, Author);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+    }
+
+    private Task<ProjectsKit> KitAsync(Action<IServiceCollection> configure = null)
+        => ProjectsKit.CreateAsync(services =>
+        {
+            services
+                .AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>()
+                .AddSingleton(_requests.Object);
+            configure?.Invoke(services);
+        });
+
+    // Answers as the policy would: it leaves out who asks, and who the request is about unless they may decide.
+    private static IApprovalPolicySimulator Simulator(bool subjectMayDecide, params string[][] stages)
+    {
+        var simulator = new Mock<IApprovalPolicySimulator>();
+        simulator.Setup(service => service.SimulateAsync(It.IsAny<ApprovalSubmission>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ApprovalSubmission submission, ClaimsPrincipal requester, CancellationToken _) => new ApprovalSimulation
+            {
+                Policy = new ApprovalPolicy { Name = "ChangeOrders", Title = "Change orders" },
+                Stages = [.. stages.Select(approvers => new ApprovalSimulationStage
+                {
+                    RequiredApprovals = 1,
+                    Approvers = [.. approvers
+                        .Where(id => id != requester.FindFirstValue(ClaimTypes.NameIdentifier) && (subjectMayDecide || !submission.SubjectUserIds.Contains(id)))
+                        .Select(id => new ApprovalSimulationApprover { UserId = id })],
+                })],
+            });
+
+        return simulator.Object;
+    }
 
     private static async Task<(Project Project, ChangeOrder ChangeOrder)> SubmittedAsync(ProjectsKit kit)
+    {
+        var (project, draft) = await DraftAsync(kit);
+        var submitted = await SubmitAsync(kit, draft.ItemId);
+
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+
+        return (project, submitted.Value);
+    }
+
+    private static Task<ProjectResult<ChangeOrder>> SubmitAsync(ProjectsKit kit, string changeOrderId, string userId = Submitter)
+        => kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, ProjectsKit.User(userId), TestContext.Current.CancellationToken));
+
+    private static async Task<(Project Project, ChangeOrder ChangeOrder)> DraftAsync(ProjectsKit kit)
     {
         var project = await kit.AddProjectAsync(project => project.AccountId = Account);
         var created = await kit.RunAsync(async services =>
@@ -256,17 +393,14 @@ public sealed class ChangeOrderDecisionTests
             changeOrder.EffortDeltaMinutes = 60;
             changeOrder.AmountDelta = 200m;
             changeOrder.OwnerId = Author;
+            changeOrder.FiguresChangedByUserId = Editor;
 
             return await services.GetRequiredService<IChangeOrderService>().CreateAsync(changeOrder, TestContext.Current.CancellationToken);
         });
 
         Assert.True(created.Succeeded, string.Join(" ", created.Errors));
 
-        var submitted = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().SubmitAsync(created.Value.ItemId, null, TestContext.Current.CancellationToken));
-
-        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
-
-        return (project, submitted.Value);
+        return (project, created.Value);
     }
 
     private static ApprovalRequest Request(ChangeOrder changeOrder)
@@ -290,10 +424,10 @@ public sealed class ChangeOrderDecisionTests
             return true;
         });
 
-    private static Task<ProjectResult<ChangeOrder>> DecideAsync(ProjectsKit kit, string changeOrderId, bool approve)
+    private static Task<ProjectResult<ChangeOrder>> DecideAsync(ProjectsKit kit, string changeOrderId, bool approve, string userId = null)
         => kit.RunAsync(services => approve
-            ? services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "Priya", null, TestContext.Current.CancellationToken)
-            : services.GetRequiredService<IChangeOrderService>().RejectAsync(changeOrderId, "Priya", null, TestContext.Current.CancellationToken));
+            ? services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, userId, "Priya", null, TestContext.Current.CancellationToken)
+            : services.GetRequiredService<IChangeOrderService>().RejectAsync(changeOrderId, userId, "Priya", null, TestContext.Current.CancellationToken));
 
     private static Task<ChangeOrder> FindAsync(ProjectsKit kit, string changeOrderId)
         => kit.RunAsync(services => services.GetRequiredService<ChangeOrderStore>().FindByIdAsync(changeOrderId, TestContext.Current.CancellationToken).AsTask());

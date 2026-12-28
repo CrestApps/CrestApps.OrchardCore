@@ -53,11 +53,11 @@ public sealed class ProjectLockedChangesTests
         {
             Assert.NotNull(await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
-            var other = await kit.RunAsync(others => others.GetRequiredService<IChangeOrderService>().ApproveAsync(first, "sponsor", null, TestContext.Current.CancellationToken));
+            var other = await kit.RunAsync(others => others.GetRequiredService<IChangeOrderService>().ApproveAsync(first, null, "sponsor", null, TestContext.Current.CancellationToken));
 
             Assert.True(other.Succeeded, string.Join(" ", other.Errors));
 
-            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(second, "sponsor", null, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(second, null, "sponsor", null, TestContext.Current.CancellationToken);
         });
         var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
@@ -85,7 +85,7 @@ public sealed class ProjectLockedChangesTests
         {
             await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken);
 
-            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, "sponsor", null, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, null, "sponsor", null, TestContext.Current.CancellationToken);
         }), TestContext.Current.CancellationToken)));
         var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 

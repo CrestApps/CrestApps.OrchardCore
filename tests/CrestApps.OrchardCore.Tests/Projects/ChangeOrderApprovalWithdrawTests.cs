@@ -95,8 +95,8 @@ public sealed class ChangeOrderApprovalWithdrawTests
 
         Task<ProjectResult<ChangeOrder>> DecideAsync(IServiceProvider services, string actor)
             => approve
-                ? services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, actor, null, TestContext.Current.CancellationToken)
-                : services.GetRequiredService<IChangeOrderService>().RejectAsync(id, actor, null, TestContext.Current.CancellationToken);
+                ? services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, null, actor, null, TestContext.Current.CancellationToken)
+                : services.GetRequiredService<IChangeOrderService>().RejectAsync(id, null, actor, null, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class ChangeOrderApprovalWithdrawTests
 
         // Act
         var withdrawn = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().WithdrawAsync(id, TestContext.Current.CancellationToken));
-        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, "customer", null, TestContext.Current.CancellationToken));
+        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, null, "customer", null, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.True(withdrawn.Succeeded, string.Join(" ", withdrawn.Errors));

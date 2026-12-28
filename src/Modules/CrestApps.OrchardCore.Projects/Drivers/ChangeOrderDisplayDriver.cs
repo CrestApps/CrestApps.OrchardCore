@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Projects.Core;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -126,12 +127,10 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
         changeOrder.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
         changeOrder.PhaseId = string.IsNullOrEmpty(model.PhaseId) ? null : model.PhaseId;
         changeOrder.Category = model.Category;
-        changeOrder.EffortDeltaMinutes = (int)Math.Round(model.EffortHours * 60m, MidpointRounding.AwayFromZero);
-
-        if (await CanViewFinancialsAsync(changeOrder.ProjectId))
-        {
-            changeOrder.AmountDelta = model.AmountDelta;
-        }
+        changeOrder.SetFigures(
+            (int)Math.Round(model.EffortHours * 60m, MidpointRounding.AwayFromZero),
+            await CanViewFinancialsAsync(changeOrder.ProjectId) ? model.AmountDelta : changeOrder.AmountDelta,
+            _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         return Edit(changeOrder, context);
     }

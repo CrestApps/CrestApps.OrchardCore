@@ -153,8 +153,8 @@ public sealed class ProjectPortalService
         var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
         return approve
-            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, actor, trimmed, cancellationToken)
-            : await _changeOrders.RejectAsync(changeOrder.ItemId, actor, trimmed, cancellationToken);
+            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken)
+            : await _changeOrders.RejectAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken);
     }
 
     private async Task<Project> FindVisibleAsync(string userId, string projectId, PartyAccess access, CancellationToken cancellationToken)

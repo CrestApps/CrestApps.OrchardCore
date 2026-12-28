@@ -359,7 +359,7 @@ public sealed class ProjectsApiTests
         {
             await _host.InTenantAsync(tenant, async services =>
             {
-                var approved = await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "sponsor", $"Attempt {attempt}", TestContext.Current.CancellationToken);
+                var approved = await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, null, "sponsor", $"Attempt {attempt}", TestContext.Current.CancellationToken);
 
                 Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
             });

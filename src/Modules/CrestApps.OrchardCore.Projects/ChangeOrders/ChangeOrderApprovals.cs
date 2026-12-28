@@ -23,7 +23,8 @@ namespace CrestApps.OrchardCore.Projects.ChangeOrders;
 /// the change order and adds its budget line, rejecting it rejects the change order. The decision's hooks run in the
 /// decision's unit of work, so the change order moves after it is saved, in its own. A withdrawn request returns the change
 /// order it asked about to draft in the same commit, so there is no moment in which it is submitted with nobody left to
-/// decide it. Who wrote the change order never decides it, whatever the policy allows.
+/// decide it. Who wrote, submitted or last changed the figures of the change order never decides it, whatever the policy
+/// allows.
 /// </summary>
 internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 {
@@ -58,9 +59,9 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
     {
         if (context.User?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
             && await _changeOrders.FindByIdAsync(context.Request.SubjectId, cancellationToken) is { } changeOrder
-            && string.Equals(changeOrder.OwnerId, userId, StringComparison.Ordinal))
+            && changeOrder.GetOwnUserIds().Contains(userId, StringComparer.Ordinal))
         {
-            context.Refuse(S["You wrote this change order, so someone else decides it."]);
+            context.Refuse(S["You wrote, changed or submitted this change order, so someone else decides it."]);
         }
     }
 
@@ -116,6 +117,7 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
     {
         var changeOrderId = request.SubjectId;
         var decision = request.Decisions.Count > 0 ? request.Decisions[^1] : null;
+        var userId = decision?.UserId;
         var decidedBy = decision?.UserName;
         var note = decision?.Note;
 
@@ -125,11 +127,11 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
             if (approve)
             {
-                await service.ApproveAsync(changeOrderId, decidedBy, note);
+                await service.ApproveAsync(changeOrderId, userId, decidedBy, note);
             }
             else
             {
-                await service.RejectAsync(changeOrderId, decidedBy, note);
+                await service.RejectAsync(changeOrderId, userId, decidedBy, note);
             }
         });
 
@@ -173,7 +175,22 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
             return;
         }
 
-        var result = await _approvals.RequestAsync(new ApprovalSubmission
+        var result = await _approvals.RequestAsync(CreateSubmission(project, changeOrder, changeOrder.GetOwnUserIds()), _httpContextAccessor.HttpContext?.User ?? new ClaimsPrincipal(), cancellationToken);
+
+        if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("No approval request was made for the change order {ChangeOrderId}: {Errors}. Someone with the Approve change orders permission can decide it on the project's page.", changeOrder.ItemId, string.Join(" ", result.Errors));
+        }
+    }
+
+    /// <summary>
+    /// What Approvals is asked about a change order.
+    /// </summary>
+    /// <param name="project">Its project.</param>
+    /// <param name="changeOrder">The change order.</param>
+    /// <param name="ownUserIds">The people whose own figures these are, who aren't asked to decide them.</param>
+    internal static ApprovalSubmission CreateSubmission(Project project, ChangeOrder changeOrder, IEnumerable<string> ownUserIds)
+        => new()
         {
             SubjectKind = ProjectsConstants.ApprovalTypes.ChangeOrder,
             SubjectId = changeOrder.ItemId,
@@ -182,15 +199,8 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
             Title = $"{changeOrder.Number} {changeOrder.Title} ({project.Number} {project.Name})",
             Amount = changeOrder.AmountDelta,
             Currency = project.Currency,
-            // Who wrote it isn't asked to decide it.
-            SubjectUserIds = string.IsNullOrEmpty(changeOrder.OwnerId) ? [] : [changeOrder.OwnerId],
-        }, _httpContextAccessor.HttpContext?.User ?? new ClaimsPrincipal(), cancellationToken);
-
-        if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("No approval request was made for the change order {ChangeOrderId}: {Errors}. Someone with the Approve change orders permission can decide it on the project's page.", changeOrder.ItemId, string.Join(" ", result.Errors));
-        }
-    }
+            SubjectUserIds = [.. ownUserIds],
+        };
 
     // A request the approvers decided is no longer pending, so only a change order decided elsewhere withdraws one. The
     // request is canceled by the system, not by the person who decided the change order.
@@ -240,6 +250,56 @@ internal sealed class ChangeOrderPendingApprovalCheck : IChangeOrderDecisionChec
 }
 
 /// <summary>
+/// Keeps a change order a draft while its approval policy names nobody who may decide it: the people whose own figures it
+/// holds never do, so its request would wait for good. Without a policy, the project's page decides and nothing is held.
+/// </summary>
+internal sealed class ChangeOrderApproversCheck : IChangeOrderSubmitCheck
+{
+    private readonly IApprovalPolicySimulator _simulator;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    internal readonly IStringLocalizer S;
+
+    public ChangeOrderApproversCheck(IApprovalPolicySimulator simulator, IHttpContextAccessor httpContextAccessor, IStringLocalizer<ChangeOrderApproversCheck> stringLocalizer)
+    {
+        _simulator = simulator;
+        _httpContextAccessor = httpContextAccessor;
+        S = stringLocalizer;
+    }
+
+    public async Task<string> GetBlockerAsync(Project project, ChangeOrder changeOrder, ClaimsPrincipal requester, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(changeOrder);
+
+        // The request is made for the person signed in (see ChangeOrderApprovalRequestObserver), also when a workflow submits.
+        var person = requester ?? _httpContextAccessor.HttpContext?.User ?? new ClaimsPrincipal();
+        var authors = changeOrder.GetOwnUserIds();
+        IReadOnlyList<string> own = requester?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } submitterId ? [.. authors, submitterId] : authors;
+        var simulation = await SimulateAsync(own, person);
+
+        if (simulation.Policy is null || HasApprovers(simulation, own))
+        {
+            return null;
+        }
+
+        var policy = simulation.Policy.Title ?? simulation.Policy.Name;
+
+        // Someone else may submit it when only the person who submits it now is missing among the approvers.
+        return HasApprovers(await SimulateAsync(authors, new ClaimsPrincipal()), authors)
+            ? S["Under the approval policy '{0}' nobody but you can approve this change order, so someone else has to submit it.", policy]
+            : S["Nobody but its author, or whoever changed it, can approve this change order under the approval policy '{0}'. It stays a draft until the policy has another approver.", policy];
+
+        Task<ApprovalSimulation> SimulateAsync(IEnumerable<string> ownUserIds, ClaimsPrincipal asker)
+            => _simulator.SimulateAsync(ChangeOrderApprovalRequestObserver.CreateSubmission(project, changeOrder, ownUserIds), asker, cancellationToken);
+    }
+
+    // A policy may let the people a request is about decide it; a change order's never may.
+    private static bool HasApprovers(ApprovalSimulation simulation, IReadOnlyList<string> ownUserIds)
+        => simulation.Stages.All(stage => stage.Approvers.Any(approver => !ownUserIds.Contains(approver.UserId, StringComparer.Ordinal)));
+}
+
+/// <summary>
 /// Registers the <c>ChangeOrder</c> approval type when Approvals is on.
 /// </summary>
 [RequireFeatures(ApprovalsConstants.Features.Approvals)]
@@ -258,5 +318,6 @@ public sealed class ApprovalsStartup : StartupBase
         });
         services.AddProjectObserver<ChangeOrderApprovalRequestObserver>();
         services.AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>();
+        services.AddChangeOrderSubmitCheck<ChangeOrderApproversCheck>();
     }
 }

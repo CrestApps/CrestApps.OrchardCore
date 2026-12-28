@@ -219,6 +219,18 @@ public sealed class ChangeOrder : CatalogItem, IAuditedModel
     public DateTime? SubmittedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the id of the user who submitted it, or <see langword="null"/> while it is a draft or when a workflow
+    /// did. The person never decides it.
+    /// </summary>
+    public string SubmittedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the user who last changed its effort or its amount, or <see langword="null"/> when nobody
+    /// signed in did. The person never decides it.
+    /// </summary>
+    public string FiguresChangedByUserId { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was approved or rejected, in UTC.
     /// </summary>
     public DateTime? DecidedUtc { get; set; }

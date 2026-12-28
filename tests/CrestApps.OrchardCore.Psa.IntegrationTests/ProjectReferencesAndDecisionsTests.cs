@@ -232,8 +232,84 @@ public sealed class ProjectReferencesAndDecisionsTests
         // Assert
         Assert.Equal(HttpStatusCode.Redirect, refused.Status);
         Assert.Equal(ChangeOrderStatus.Submitted, afterAuthor.Status);
-        Assert.Contains("You wrote this change order", WebUtility.HtmlDecode(notice.Html), StringComparison.Ordinal);
+        Assert.Contains("You wrote, changed or submitted this change order", WebUtility.HtmlDecode(notice.Html), StringComparison.Ordinal);
         Assert.Equal((ChangeOrderStatus.Applied, other.UserName), (afterOther.Status, afterOther.DecidedBy));
+    }
+
+    [Fact]
+    public async Task WhoeverChangedOrSubmittedAChangeOrder_CantApproveItOnThePage()
+    {
+        // Arrange: no policy, and a draft someone else wrote.
+        var tenant = await _host.CreateTenantAsync();
+        string[] permissions = [.. _editor, ProjectsPermissions.ApproveChangeOrders.Name, ProjectsPermissions.ViewProjectFinancials.Name];
+        var editor = await UserAsync(tenant, "changes-figures", permissions);
+        var submitter = await UserAsync(tenant, "submits-changes", permissions);
+        var other = await UserAsync(tenant, "decides-later", permissions);
+        var project = await ProjectAsync(tenant);
+        var changeOrder = await DraftAsync(tenant, project.ItemId, "someone-who-left");
+        var path = $"Admin/projects/change-orders/{changeOrder.ItemId}";
+
+        // Act: one changes the amount on the edit page, one submits it, and each tries to approve it.
+        using var editorSession = await _host.CreateClientAsync(tenant, editor.UserName);
+        using var submitterSession = await _host.CreateClientAsync(tenant, submitter.UserName);
+        using var otherSession = await _host.CreateClientAsync(tenant, other.UserName);
+        var form = TestForm.Read((await GetAsync(editorSession, path + "/edit")).Html, actionContains: null).Fields;
+        var amount = form.Single(field => field.Key.EndsWith("AmountDelta", StringComparison.Ordinal)).Key;
+        var saved = await PostAsync(editorSession, path + "/edit", With(form, (amount, "9000")));
+        var changed = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        await PostAsync(submitterSession, path + "/submit", [Token((await GetAsync(submitterSession, path + "/edit")).Html)]);
+        var submitted = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        await PostAsync(editorSession, path + "/approve", [Token((await GetAsync(editorSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var afterEditor = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        await PostAsync(submitterSession, path + "/approve", [Token((await GetAsync(submitterSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var afterSubmitter = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        await PostAsync(otherSession, path + "/approve", [Token((await GetAsync(otherSession, $"Admin/projects/detail/{project.ItemId}/edit")).Html)]);
+        var afterOther = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, saved.Status);
+        Assert.Equal((9000m, editor.UserId, "someone-who-left"), (changed.AmountDelta, changed.FiguresChangedByUserId, changed.OwnerId));
+        Assert.Equal((ChangeOrderStatus.Submitted, submitter.UserId), (submitted.Status, submitted.SubmittedByUserId));
+        Assert.Equal(ChangeOrderStatus.Submitted, afterEditor.Status);
+        Assert.Equal(ChangeOrderStatus.Submitted, afterSubmitter.Status);
+        Assert.Equal((ChangeOrderStatus.Applied, other.UserName), (afterOther.Status, afterOther.DecidedBy));
+    }
+
+    [Fact]
+    public async Task AChangeOrderOnlyItsAuthorCouldApprove_StaysADraft()
+    {
+        // Arrange: a real policy whose only approver wrote the change order.
+        var tenant = await _host.CreateTenantAsync();
+        var author = await UserAsync(tenant, "approves-alone", [.. _editor, ProjectsPermissions.ApproveChangeOrders.Name]);
+        var second = await UserAsync(tenant, "approves-too", ProjectsPermissions.ViewAllProjects.Name);
+        var project = await ProjectAsync(tenant);
+        await PolicyAsync(tenant, author);
+        var changeOrder = await DraftAsync(tenant, project.ItemId, author.UserId);
+        var path = $"Admin/projects/change-orders/{changeOrder.ItemId}/submit";
+
+        // Act: the author submits it, then the policy gets another approver.
+        using var session = await _host.CreateClientAsync(tenant, author.UserName);
+        var token = Token((await GetAsync(session, $"Admin/projects/detail/{project.ItemId}/edit")).Html);
+        await PostAsync(session, path, [token]);
+        var refused = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+        var requests = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: TestContext.Current.CancellationToken));
+        var notice = WebUtility.HtmlDecode((await GetAsync(session, $"Admin/projects/detail/{project.ItemId}?tab=changes")).Html);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = (await policies.GetAllAsync(TestContext.Current.CancellationToken)).Single(entry => entry.Type == ProjectsConstants.ApprovalTypes.ChangeOrder);
+
+            policy.Approvers.Add(new ApproverRule { Kind = ApproverRuleKinds.Users, Value = second.UserId });
+            await policies.UpdateAsync(policy, null, TestContext.Current.CancellationToken);
+        });
+        await PostAsync(session, path, [token]);
+        var submitted = await FindChangeOrderAsync(tenant, changeOrder.ItemId);
+
+        // Assert
+        Assert.Equal((ChangeOrderStatus.Draft, null), (refused.Status, refused.SubmittedByUserId));
+        Assert.Null(requests);
+        Assert.Contains("Nobody but its author, or whoever changed it, can approve this change order under the approval policy 'Change orders'.", notice, StringComparison.Ordinal);
+        Assert.Equal((ChangeOrderStatus.Submitted, author.UserId), (submitted.Status, submitted.SubmittedByUserId));
     }
 
     [Fact]
@@ -451,7 +527,15 @@ public sealed class ProjectReferencesAndDecisionsTests
 
     private async Task<ChangeOrder> SubmittedAsync(TestTenant tenant, string projectId, string authorId)
     {
-        var changeOrder = await _host.InTenantAsync(tenant, async services =>
+        var changeOrder = await DraftAsync(tenant, projectId, authorId);
+
+        await SubmitAsync(tenant, changeOrder.ItemId);
+
+        return changeOrder;
+    }
+
+    private Task<ChangeOrder> DraftAsync(TestTenant tenant, string projectId, string authorId)
+        => _host.InTenantAsync(tenant, async services =>
         {
             var item = await services.GetRequiredService<ICatalogManager<ChangeOrder>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -469,11 +553,6 @@ public sealed class ProjectReferencesAndDecisionsTests
             return created.Value;
         });
 
-        await SubmitAsync(tenant, changeOrder.ItemId);
-
-        return changeOrder;
-    }
-
     private Task SubmitAsync(TestTenant tenant, string changeOrderId)
         => _host.InTenantAsync(tenant, async services =>
         {
@@ -483,7 +562,7 @@ public sealed class ProjectReferencesAndDecisionsTests
         });
 
     private Task<ProjectResult<ChangeOrder>> ApproveAsync(TestTenant tenant, string changeOrderId)
-        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "Workflow", null, TestContext.Current.CancellationToken));
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, null, "Workflow", null, TestContext.Current.CancellationToken));
 
     private async Task<ApprovalRequest> PendingAsync(TestTenant tenant, string changeOrderId)
     {
