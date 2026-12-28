@@ -134,6 +134,9 @@ internal sealed class OpensLaterHoursService : IOpenHoursService
     public Task<IReadOnlyList<TimeWindow>> GetOpenWindowsAsync(string scheduleId, DateTime fromUtc, DateTime toUtc, string timeZoneId = null, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<TimeWindow>>(OpensUtc >= toUtc ? [] : [new TimeWindow(OpensUtc > fromUtc ? OpensUtc : fromUtc, toUtc)]);
 
+    public Task<HoursSchedule> FindScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
+        => Task.FromResult<HoursSchedule>(null);
+
     public Task<IReadOnlyList<HoursScheduleOption>> ListSchedulesAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<HoursScheduleOption>>([]);
 

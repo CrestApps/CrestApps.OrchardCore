@@ -1,75 +1,6 @@
+using CrestApps.OrchardCore.BusinessHours.Models;
+
 namespace CrestApps.OrchardCore.Projects.Models;
-
-/// <summary>
-/// The working time of a project: the hours of each day of the week, in local wall time, and the dates that differ.
-/// Lags and durations count only its working minutes.
-/// </summary>
-public sealed class WorkingCalendar
-{
-    /// <summary>
-    /// The calendar of a project without a schedule: Monday to Friday, 09:00 to 17:00.
-    /// </summary>
-    /// <param name="timeZoneId">The time zone, IANA.</param>
-    /// <returns>The calendar.</returns>
-    public static WorkingCalendar Standard(string timeZoneId)
-    {
-        var calendar = new WorkingCalendar { TimeZoneId = timeZoneId };
-
-        foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
-        {
-            calendar.Weekly[day] = [new WorkingWindow(9 * 60, 17 * 60)];
-        }
-
-        return calendar;
-    }
-
-    /// <summary>
-    /// Gets or sets the time zone the hours are in, IANA.
-    /// </summary>
-    public string TimeZoneId { get; set; }
-
-    /// <summary>
-    /// Gets the working windows of each day of the week, in order; a day without windows is not worked.
-    /// </summary>
-    public Dictionary<DayOfWeek, List<WorkingWindow>> Weekly { get; } = [];
-
-    /// <summary>
-    /// Gets the dates not worked at all, such as holidays.
-    /// </summary>
-    public HashSet<DateOnly> Holidays { get; } = [];
-
-    /// <summary>
-    /// Gets the dates worked in other hours than their day of the week, in order.
-    /// </summary>
-    public Dictionary<DateOnly, List<WorkingWindow>> Special { get; } = [];
-
-    /// <summary>
-    /// Gets the working windows of a date.
-    /// </summary>
-    /// <param name="date">The local date.</param>
-    /// <returns>The windows, in order; empty when the date is not worked.</returns>
-    public IReadOnlyList<WorkingWindow> WindowsOn(DateOnly date)
-    {
-        if (Holidays.Contains(date))
-        {
-            return [];
-        }
-
-        if (Special.TryGetValue(date, out var special))
-        {
-            return special;
-        }
-
-        return Weekly.TryGetValue(date.DayOfWeek, out var windows) ? windows : [];
-    }
-}
-
-/// <summary>
-/// A stretch of working time within a day, in minutes from local midnight.
-/// </summary>
-/// <param name="OpenMinute">The first working minute.</param>
-/// <param name="CloseMinute">The minute work stops (exclusive), at most 1440.</param>
-public sealed record WorkingWindow(int OpenMinute, int CloseMinute);
 
 /// <summary>
 /// A network of tasks to schedule.
@@ -82,9 +13,10 @@ public sealed class ScheduleNetwork
     public DateOnly ProjectStart { get; set; }
 
     /// <summary>
-    /// Gets or sets the working calendar.
+    /// Gets or sets the working hours, with the holidays and special days: lags and durations count only its open
+    /// minutes.
     /// </summary>
-    public WorkingCalendar Calendar { get; set; }
+    public HoursSchedule Calendar { get; set; }
 
     /// <summary>
     /// Gets or sets the phases, for the rollups.

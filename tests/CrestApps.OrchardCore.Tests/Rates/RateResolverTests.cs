@@ -30,11 +30,11 @@ public sealed class RateResolverTests
     [Fact]
     public async Task NonBillableStage_BillZero_CostKept()
     {
-        // Arrange
+        // Arrange: an old pay record still has a currency, which nobody sees or edits any more.
         var doubles = new ResolverDoubles();
 
         doubles.Categories.Add(new TimeCategory { ItemId = "cat-billable", Name = "Billable", Code = "BILLABLE" });
-        doubles.AddStaff("staff-1", new StaffPayRates { Currency = "USD", HourlyCost = 42.5m });
+        doubles.AddStaff("staff-1", new StaffPayRates { Currency = "EUR", HourlyCost = 42.5m });
 
         await using var kit = await RatesKit.CreateAsync(doubles.Register);
         var role = await kit.AddRoleAsync("TECH", "Technician");

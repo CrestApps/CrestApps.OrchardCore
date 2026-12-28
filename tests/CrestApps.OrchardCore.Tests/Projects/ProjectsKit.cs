@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Indexes;
@@ -34,6 +35,7 @@ internal sealed class ProjectsKit : IAsyncDisposable
             services =>
             {
                 services.AddProjectsCore();
+                services.AddOpenHours();
                 services.RemoveAll<INumberSequence>();
                 services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
                 services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());

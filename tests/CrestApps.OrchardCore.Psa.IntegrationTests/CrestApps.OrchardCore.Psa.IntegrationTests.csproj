@@ -11,7 +11,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="OrchardCore.Application.Cms.Core.Targets" />
     <PackageReference Include="TheOldAdmin" ExcludeAssets="all" />
@@ -21,11 +20,14 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The reference data set of the PSA budgets, shared with the benchmarks (WP16-T04 load run). -->
+    <!-- The reference data set of the PSA budgets, shared with the benchmarks by the load tests. -->
     <Compile Include="..\CrestApps.OrchardCore.Benchmarks\Psa\ReferenceData\*.cs" Link="Performance\ReferenceData\%(Filename)%(Extension)" />
+    <!-- Records the statements a store sends, so a test reads the query plan of the real ones. -->
+    <Compile Include="..\CrestApps.OrchardCore.Tests\Modules\ContactCenter\RecordingConnectionFactory.cs" Link="Performance\RecordingConnectionFactory.cs" />
   </ItemGroup>
 
   <ItemGroup>

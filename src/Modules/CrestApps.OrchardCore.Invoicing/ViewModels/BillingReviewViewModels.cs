@@ -176,7 +176,7 @@ public class BillingPostingRuleViewModel
 }
 
 /// <summary>
-/// The billing review card of Settings &gt; Invoicing, and of Settings &gt; PSA.
+/// The billing review card of Settings &gt; Invoicing.
 /// </summary>
 public class BillingReviewSettingsViewModel
 {

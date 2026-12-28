@@ -22,6 +22,6 @@ internal sealed class PsaInsightsWidgetPartSchemaDefinition : PartSchemaDefiniti
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildPartSchemaCore()
         => Record(
-            "The PSA insights widget of the admin dashboard.",
+            "The PSA insights on the admin dashboard: the most severe open cards the viewer may see.",
             (nameof(PsaInsightsWidgetPart.MaxCards), WholeNumber("How many cards the widget shows, 1 to 20. Defaults to 5.")));
 }

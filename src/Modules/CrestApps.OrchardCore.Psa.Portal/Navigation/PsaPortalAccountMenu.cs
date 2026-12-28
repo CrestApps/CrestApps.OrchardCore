@@ -10,8 +10,8 @@ namespace CrestApps.OrchardCore.Psa.Portal.Navigation;
 
 /// <summary>
 /// Puts the client portal in the account menu (<c>/account</c>), so the portal and the account lead to each other and to
-/// the same pages: a Client Portal item, and each portal section that has an <see cref="PsaPortalSection.AccountMenuPosition"/>
-/// (the sections whose page no other module adds to the menu), shown to the same people as on the portal.
+/// the same pages: a Client Portal item, and each page only the portal lists (the sections with an
+/// <see cref="PsaPortalSection.AccountMenuPosition"/>), shown to the same people as on the portal.
 /// </summary>
 internal sealed class PsaPortalAccountMenu : NamedNavigationProvider
 {
@@ -73,7 +73,7 @@ internal sealed class PsaPortalAccountMenu : NamedNavigationProvider
         foreach (var section in sections.Where(section => !section.AdministratorsOnly || isAdministrator))
         {
             builder.Add(_localizerFactory.Localize(section.Title), section.AccountMenuPosition, item => item
-                .Id("account-portal-" + section.Name)
+                .Id(section.MenuItemId)
                 .AddClass(section.Icon)
                 .Url(section.Url));
         }

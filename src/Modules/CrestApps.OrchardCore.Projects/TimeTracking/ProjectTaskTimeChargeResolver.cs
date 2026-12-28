@@ -13,7 +13,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Projects.TimeTracking;
 
 /// <summary>
-/// Charges time logged on a project task when it is logged (plan M09, M11 J): to the project's agreement when it has
+/// Charges time logged on a project or a task of its when it is logged (plan M09, M11 J): to the project's agreement when it has
 /// one, else to the agreement of the project's account that covers the work on its day, so a later change of the
 /// project's agreement only moves the time logged after it. Time of an internal project counts against nothing.
 /// </summary>
@@ -32,12 +32,7 @@ internal sealed class ProjectTaskTimeChargeResolver : ITimeEntryChargeResolver
 
     public async Task<RecordRef> ResolveAsync(TimeEntry entry, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-
-        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
-            || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
-            || await _tasks.FindByIdAsync(taskId, cancellationToken) is not { } task
-            || await _projects.FindByIdAsync(task.ProjectId, cancellationToken) is not { } project)
+        if (await ProjectTimeEntries.FindProjectAsync(entry, _tasks, _projects, cancellationToken) is not { } project)
         {
             return default;
         }
@@ -52,13 +47,14 @@ internal sealed class ProjectTaskTimeChargeResolver : ITimeEntryChargeResolver
             return default;
         }
 
+        var task = ProjectTime.TaskIdOf(entry.SourceRef) is { } taskId ? await _tasks.FindByIdAsync(taskId, cancellationToken) : null;
         var decision = await _coverage.ResolveAsync(new CoverageRequest
         {
             AccountId = project.AccountId,
             WorkStartUtc = entry.StartUtc,
             WorkDate = DateOnly.FromDateTime(entry.StartUtc),
-            Subject = new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId),
-            WorkRoleId = entry.WorkRoleId ?? task.WorkRoleId,
+            Subject = task is null ? new RecordRef(ProjectsConstants.RecordKinds.Project, project.ItemId) : new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId),
+            WorkRoleId = entry.WorkRoleId ?? task?.WorkRoleId,
             TimeStageId = entry.StageId,
         }, cancellationToken);
 

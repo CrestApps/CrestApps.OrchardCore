@@ -1,4 +1,3 @@
-using System.Net;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Carts.Core;
 using CrestApps.OrchardCore.Checkout;
@@ -8,19 +7,14 @@ using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Products.Core;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Inventory and Purchase Orders run on a tenant without the store (WP12-T01, decision D-23): enabling them turns on
+/// Inventory and Purchase Orders run on a tenant without the store: enabling them turns on
 /// Products and Commerce Foundation, never the storefront Commerce feature, Orders, Carts or Checkout; stock is received
 /// through a purchase order, and the Inventory and Purchase Orders admin pages load.
 /// </summary>
@@ -45,8 +39,8 @@ public sealed class InventoryWithoutStorefrontTests
     [Fact]
     public async Task Inventory_RunsWithoutStorefront()
     {
-        // Arrange: a bare tenant (no session policy) with only Inventory and Purchase Orders asked for.
-        var tenant = await _host.CreateTenantFromRecipeAsync(PsaTestHost.BlankRecipeName, InventoryConstants.Features.Inventory, InventoryConstants.Features.PurchaseOrders);
+        // Arrange: a bare tenant with only Inventory and Purchase Orders asked for.
+        var tenant = await _host.CreateTenantFromRecipeAsync(OrchardTestHost.BlankRecipe, InventoryConstants.Features.Inventory, InventoryConstants.Features.PurchaseOrders);
         var stockItemId = await _host.InTenantAsync(tenant, async services =>
         {
             var item = new StockItem
@@ -94,16 +88,14 @@ public sealed class InventoryWithoutStorefrontTests
 
             return (features, item.OnHand, order.Status);
         });
-        var inventoryPage = await GetAdminPageAsync(tenant, "Admin/inventory");
-        var purchaseOrdersPage = await GetAdminPageAsync(tenant, "Admin/purchase-orders");
+        var failures = await PsaAdminPages.FindFailuresAsync(_host, tenant, "Admin/inventory", "Admin/purchase-orders");
 
         // Assert
         Assert.Contains(ProductConstants.Feature.ModuleId, enabled);
         Assert.Contains(CommerceConstants.Features.Foundation, enabled);
         Assert.All(_storeFeatures, feature => Assert.DoesNotContain(feature, enabled));
         Assert.Equal((4, 4, PurchaseOrderStatus.Received), (received, onHand, status));
-        Assert.Equal(HttpStatusCode.OK, inventoryPage);
-        Assert.Equal(HttpStatusCode.OK, purchaseOrdersPage);
+        Assert.Empty(failures);
     }
 
     [Fact]
@@ -116,34 +108,5 @@ public sealed class InventoryWithoutStorefrontTests
         // Assert
         Assert.Contains(InventoryConstants.Features.PurchaseOrders, enabled);
         Assert.All(_storeFeatures, feature => Assert.DoesNotContain(feature, enabled));
-    }
-
-    // Signs in as the tenant's administrator with a cookie made as the site makes it, and asks for an admin page.
-    private async Task<HttpStatusCode> GetAdminPageAsync(PsaTenant tenant, string path)
-    {
-        var settings = _host.GetSettings(tenant.Name);
-        var cookies = await _host.InTenantAsync(tenant, async services =>
-        {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
-            var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
-            var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
-            var now = DateTimeOffset.UtcNow;
-            var value = options.TicketDataFormat.Protect(new AuthenticationTicket(principal, new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.AddHours(1) }, IdentityConstants.ApplicationScheme));
-            var context = new DefaultHttpContext();
-
-            options.CookieManager.AppendResponseCookie(context, options.Cookie.Name, value, new CookieOptions());
-
-            return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
-        });
-
-        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
-        using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress };
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"{settings.RequestUrlPrefix}/{path}");
-
-        request.Headers.Add("Cookie", string.Join("; ", cookies));
-
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        return response.StatusCode;
     }
 }

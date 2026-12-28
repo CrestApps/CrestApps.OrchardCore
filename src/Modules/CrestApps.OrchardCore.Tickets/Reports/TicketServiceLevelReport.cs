@@ -14,21 +14,25 @@ namespace CrestApps.OrchardCore.Tickets.Reports;
 
 /// <summary>
 /// How the service-level targets of the reader's tickets went: for each metric and for each account, the targets that
-/// ended in the period, how many were met and breached, and the ones running now that are already breached.
+/// ended in the period, how many were met and breached, and the ones running now that are already breached; and for each
+/// policy, target and priority, the share met beside the policy's goal.
 /// </summary>
 internal sealed class TicketServiceLevelReport : IReport
 {
     private readonly TicketReportData _data;
+    private readonly IServiceLevelPolicyManager _policies;
     private readonly IEnumerable<IServiceLevelScopeProvider> _scopes;
 
     internal readonly IStringLocalizer S;
 
     public TicketServiceLevelReport(
         TicketReportData data,
+        IServiceLevelPolicyManager policies,
         IEnumerable<IServiceLevelScopeProvider> scopes,
         IStringLocalizer<TicketServiceLevelReport> stringLocalizer)
     {
         _data = data;
+        _policies = policies;
         _scopes = scopes;
         S = stringLocalizer;
     }
@@ -37,7 +41,7 @@ internal sealed class TicketServiceLevelReport : IReport
 
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketServiceLevelReport>("Ticket service level compliance");
 
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketServiceLevelReport>("For each target, such as first response or resolution, how many ended in the period, how many were met or breached, and how many running now are breached.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketServiceLevelReport>("For each target, such as first response or resolution, how many ended in the period, how many were met or breached, how many running now are breached, and whether each policy reached its goal.");
 
     public static string Category => ReportsConstants.Categories.Operations;
 
@@ -62,13 +66,13 @@ internal sealed class TicketServiceLevelReport : IReport
         var ended = await ReadAsync(scope, rows => rows.Where(index => index.SubjectKind == kind && index.EndedUtc != null && index.EndedUtc >= from && index.EndedUtc <= to), cancellationToken);
         var running = await ReadAsync(scope, rows => rows.Where(index => index.SubjectKind == kind && index.IsActive), cancellationToken);
         var metricNames = await GetMetricNamesAsync(cancellationToken);
-        var met = ended.Count(timer => !timer.IsBreached);
+        var met = ended.Count(timer => timer.IsMet);
 
         var document = new ReportDocument()
             .Add(ReportSection.ForMetrics(S["Summary"].Value,
             [
                 new ReportMetric(S["Targets ended"].Value, ReportFormat.Number(ended.Count)),
-                new ReportMetric(S["Met"].Value, TicketReportData.Rate(met, ended.Count)),
+                new ReportMetric(S["Met"].Value, TicketReportData.MetricRate(met, ended.Count)),
                 new ReportMetric(S["Breached"].Value, ReportFormat.Number(ended.Count - met)),
                 new ReportMetric(S["Running now, breached"].Value, ReportFormat.Number(running.Count(timer => timer.IsBreached))),
                 new ReportMetric(S["Running now, warned"].Value, ReportFormat.Number(running.Count(timer => !timer.IsBreached && timer.WarnedUtc is not null))),
@@ -80,7 +84,7 @@ internal sealed class TicketServiceLevelReport : IReport
             .Select(group =>
             {
                 var done = group.Where(timer => timer.EndedUtc is { } end && end >= from && end <= to).ToList();
-                var doneMet = done.Count(timer => !timer.IsBreached);
+                var doneMet = done.Count(timer => timer.IsMet);
                 var used = done.Where(timer => timer.ElapsedSeconds is not null).Select(timer => (double?)timer.ElapsedSeconds.Value / 60);
 
                 return new ReportRow(
@@ -110,8 +114,65 @@ internal sealed class TicketServiceLevelReport : IReport
         table.Description = S["A target counts in the period it ended. Business time is counted on the desk's business hours."].Value;
         table.EmptyMessage = S["No service-level targets ended in these days."].Value;
         document.Add(table);
+        document.Add(await ByPolicyAsync(ended, metricNames, cancellationToken));
 
         return document.Add(await ByAccountAsync(scope, ended, running, from, to, cancellationToken));
+    }
+
+    // The share of each policy's targets that were met, by target and priority, beside the policy's goal.
+    private async Task<ReportSection> ByPolicyAsync(List<ServiceLevelTimer> ended, Dictionary<string, string> metricNames, CancellationToken cancellationToken)
+    {
+        var policies = (await _policies.ListByScopeAsync(TicketsConstants.ServiceLevelScope, cancellationToken)).ToDictionary(policy => policy.ItemId, StringComparer.Ordinal);
+        var names = await _data.GetNamesAsync(cancellationToken);
+
+        var rows = ended
+            .GroupBy(timer => (Policy: timer.PolicyId ?? string.Empty, Metric: timer.Metric ?? string.Empty, Priority: timer.Priority ?? string.Empty))
+            .Select(group =>
+            {
+                var policy = policies.GetValueOrDefault(group.Key.Policy);
+
+                return (
+                    Policy: policy?.Name ?? (string.IsNullOrEmpty(group.Key.Policy) ? S["No policy"].Value : group.Key.Policy),
+                    Metric: metricNames.GetValueOrDefault(group.Key.Metric) ?? group.Key.Metric,
+                    Priority: names.Priority(group.Key.Priority) ?? S["Any priority"].Value,
+                    Ended: group.Count(),
+                    Met: group.Count(timer => timer.IsMet),
+                    Goal: policy?.AttainmentGoalPercent);
+            })
+            .OrderBy(row => row.Policy, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(row => row.Metric, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(row => row.Priority, StringComparer.CurrentCultureIgnoreCase)
+            .Select(row => new ReportRow(
+            [
+                row.Policy,
+                row.Metric,
+                row.Priority,
+                ReportFormat.Number(row.Ended),
+                ReportFormat.Number(row.Met),
+                TicketReportData.Rate(row.Met, row.Ended),
+                row.Goal is { } goal ? TicketReportData.Rate(goal, 100) : S["No goal"].Value,
+
+                // Compared unrounded, so 94.6% never passes for a goal of 95%.
+                row.Goal is { } target ? (100m * row.Met >= target * row.Ended ? S["Reached"].Value : S["Missed"].Value) : string.Empty,
+            ]))
+            .ToList();
+
+        var section = ReportSection.ForTable(S["By policy, target and priority"].Value,
+            [
+                new ReportColumn(S["Policy"].Value),
+                new ReportColumn(S["Target"].Value),
+                new ReportColumn(S["Priority"].Value),
+                new ReportColumn(S["Ended"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Met"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Compliance"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Goal"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Goal reached"].Value),
+            ],
+            rows);
+        section.Description = S["The share of targets each policy aims to meet is set on the policy."].Value;
+        section.EmptyMessage = S["No service-level targets ended in these days."].Value;
+
+        return section;
     }
 
     // Each account's targets: the ones that ended in the period, met or breached, and the ones running late now.
@@ -127,7 +188,7 @@ internal sealed class TicketServiceLevelReport : IReport
             .Select(group =>
             {
                 var done = group.Where(timer => timer.EndedUtc is { } end && end >= from && end <= to).ToList();
-                var doneMet = done.Count(timer => !timer.IsBreached);
+                var doneMet = done.Count(timer => timer.IsMet);
 
                 return (
                     Name: string.IsNullOrEmpty(group.Key) ? S["No account"].Value : accounts.GetValueOrDefault(group.Key) ?? group.Key,

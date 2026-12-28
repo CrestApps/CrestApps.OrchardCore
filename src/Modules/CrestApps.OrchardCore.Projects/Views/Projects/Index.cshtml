@@ -39,10 +39,6 @@
     </div>
 </form>
 
-@{
-    Model.List.ToolbarActions = await New.ProjectsListFilter(ViewModel: Model, FormId: "projects-filter");
-}
-
 @* The form is necessary to generate an antiforgery token for delete actions. *@
 <form method="post" class="no-multisubmit" data-list-management>
     <admin-list name="Projects" context="Model.List"
@@ -58,4 +54,6 @@
     </admin-list>
 </form>
 
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>
 <script asp-name="list-management-ui" at="Foot"></script>

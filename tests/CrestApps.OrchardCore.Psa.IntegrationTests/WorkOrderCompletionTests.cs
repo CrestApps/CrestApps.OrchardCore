@@ -11,7 +11,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Completing a billable work order on a Psa tenant (WP16-T10, plan W6). Invoicing's billing issues the invoice, and
+/// Completing a billable work order on a Psa tenant. Invoicing's billing issues the invoice, and
 /// issuing commits the session, which forgets the work order completion had read: the end-to-end run found the work
 /// order saved again as a second document with the same id, one copy completed and one still in progress.
 /// </summary>

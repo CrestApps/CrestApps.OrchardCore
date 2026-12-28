@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// The accounts whose invoices a member of staff may see (plan 16.2): every invoice with
+/// The accounts whose invoices a member of staff may see: every invoice with
 /// <see cref="InvoicingPermissions.ViewInvoices"/> (which every invoicing duty implies), else the invoices billed to the
 /// accounts they look after with <see cref="InvoicingPermissions.ViewAccountInvoices"/>. The admin invoice list and
 /// pages and the invoice data sets ask it before they read.

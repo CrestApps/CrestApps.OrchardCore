@@ -1,0 +1,14 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@model KnowledgeArticleChangedViewModel
+
+<div class="alert alert-warning knowledge-article-changed">
+    <p class="mb-2">@T["The article changed after approval was asked, so this request can't be decided. Publishing the article again asks for approval of the text as it is now."]</p>
+    @if (Model.CanPublish)
+    {
+        <a class="btn btn-sm btn-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@Model.ArticleId">@T["Open the article"]</a>
+    }
+    else
+    {
+        <p class="mb-0">@T["Ask someone who may publish the article to do it."]</p>
+    }
+</div>

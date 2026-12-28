@@ -133,7 +133,7 @@ internal sealed class RateResolver : IRateResolver
         return stage.CategoryIds?.Contains(billable.ItemId, StringComparer.Ordinal) == true;
     }
 
-    // The cost of the person's hour on the work date, in the bill rate's currency when it converts, else in the pay's.
+    // The cost of the person's hour on the work date, in the bill rate's currency when it converts, else in the site's.
     private async Task<RateAmount> GetCostAsync(StaffMember staff, DateOnly date, string currency, CancellationToken cancellationToken)
     {
         if (!staff.TryGet<StaffPayRates>(out var pay)
@@ -142,9 +142,8 @@ internal sealed class RateResolver : IRateResolver
             return null;
         }
 
-        var payCurrency = string.IsNullOrWhiteSpace(pay.Currency)
-            ? await _exchangeRates.GetBaseCurrencyAsync(cancellationToken)
-            : pay.Currency.Trim().ToUpperInvariant();
+        // Pay has no currency of its own: a code left on an old record is neither shown nor edited, so it isn't read.
+        var payCurrency = await _exchangeRates.GetBaseCurrencyAsync(cancellationToken);
 
         if (string.IsNullOrEmpty(payCurrency))
         {

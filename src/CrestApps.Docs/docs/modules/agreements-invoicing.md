@@ -166,7 +166,7 @@ With **Workflows** on, they are the events **Agreement Payment Setup Missing**, 
 
 ## With other features
 
-- **Invoicing Estimates**: `AgreementEstimateConversionTarget` (`DraftAgreement`, `AgreementInvoicingConstants.DraftAgreementTarget`) turns the recurring lines of an accepted estimate's section into a draft agreement, once. A signed [proposal](proposals.md) uses the `Agreement` target instead, which makes the agreement as it was signed.
+- **[Proposals](proposals.md)**: only a signed proposal is turned into an agreement, as it was signed (the `Agreement` target). An accepted estimate becomes an invoice, an order or a project, never an agreement.
 - **Invoicing Billing**: `AgreementInvoiceGroupingPolicy` lets a customer's billable items be posted on an invoice per agreement.
 - **[Accounting Sync](accounting-sync.md)**: `AgreementPrepaidRevenueSource` says which billed charges are prepaid (the recurring lines of block-hours and retainer agreements, and top-ups) and what of them is earned as it is used.
 - **[Projects](projects.md)**: Project Billing marks the agreement milestone a project milestone names as billable, and this module invoices it.

@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
@@ -18,7 +19,7 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The reviewer's double asset (plan M16): a serialized device delivered to a customer on a work order becomes the
+/// The reviewer's double asset: a serialized device delivered to a customer on a work order becomes the
 /// customer's asset, and when the device later reports through the RMM tool, the sync finds that asset by its serial
 /// number instead of making a second one, so the device is billed once. The other way round, a device the RMM tool
 /// reported first is the asset the delivered unit takes.
@@ -118,7 +119,7 @@ public sealed class SerialDeliveryAssetTests
     }
 
     // Receives the serial numbers at a location on a purchase order made for them.
-    private Task StockAsync(PsaTenant tenant, string stockItemId, string locationId, params string[] serialNumbers)
+    private Task StockAsync(TestTenant tenant, string stockItemId, string locationId, params string[] serialNumbers)
         => _host.InTenantAsync(tenant, async services =>
         {
             var order = new PurchaseOrder
@@ -144,7 +145,7 @@ public sealed class SerialDeliveryAssetTests
         });
 
     // An open work order of a new account with a line for the router.
-    private Task<(string WorkOrderId, string LineId, string AccountId)> WorkOrderAsync(PsaTenant tenant, string stockItemId)
+    private Task<(string WorkOrderId, string LineId, string AccountId)> WorkOrderAsync(TestTenant tenant, string stockItemId)
         => _host.InTenantAsync(tenant, async services =>
         {
             var contentManager = services.GetRequiredService<IContentManager>();
@@ -180,6 +181,6 @@ public sealed class SerialDeliveryAssetTests
             return (created.WorkOrder.ItemId, created.WorkOrder.Lines[0].Id, account.ContentItemId);
         });
 
-    private Task<IReadOnlyList<Asset>> AssetsWithSerialAsync(PsaTenant tenant, string serialNumber)
+    private Task<IReadOnlyList<Asset>> AssetsWithSerialAsync(TestTenant tenant, string serialNumber)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<AssetStore>().ListBySerialNumberAsync(serialNumber, 10, TestContext.Current.CancellationToken));
 }

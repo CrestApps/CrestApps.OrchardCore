@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Approvals.ViewModels;
 using CrestApps.OrchardCore.TimeTracker.Core.Indexes;
@@ -171,8 +173,9 @@ public sealed class TimeApprovalsController : Controller
             rows = [.. await query.OrderByDescending(index => index.PeriodStart).ThenBy(index => index.UserName).Skip(pager.GetStartIndex()).Take(pager.PageSize).ListAsync(HttpContext.RequestAborted)];
         }
 
-        model.StatusOptions =
+        SelectListItem[] statuses =
         [
+            new SelectListItem(H["Any status"].Value, string.Empty),
             new SelectListItem(H["Open"].Value, nameof(TimeApprovalStatus.Open), model.Status == nameof(TimeApprovalStatus.Open)),
             new SelectListItem(H["Submitted"].Value, nameof(TimeApprovalStatus.Submitted), model.Status == nameof(TimeApprovalStatus.Submitted)),
             new SelectListItem(H["Approved"].Value, nameof(TimeApprovalStatus.Approved), model.Status == nameof(TimeApprovalStatus.Approved)),
@@ -182,6 +185,10 @@ public sealed class TimeApprovalsController : Controller
         model.List = new AdminListContext<TimeApproval>
         {
             Source = rows,
+            ToolbarActions = await shapeFactory.CreateAdminListFiltersAsync(
+                "TimeApprovals",
+                "time-approvals-filter",
+                new AdminListFilter("status", statuses, H["Filter by status"].Value, H["Status"].Value)),
             Pager = await shapeFactory.PagerAsync(pager, count),
         };
 

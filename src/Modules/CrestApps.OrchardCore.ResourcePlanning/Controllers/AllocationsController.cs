@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Records;
@@ -10,6 +11,7 @@ using CrestApps.OrchardCore.ResourcePlanning.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -130,6 +132,26 @@ public sealed class AllocationsController : Controller
         options.List = new AdminListContext<Allocation>
         {
             Source = allocations,
+            ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync(
+                "Allocations",
+                "allocations-filter",
+                new AdminListFilter(nameof(options.Status),
+                [
+                    new SelectListItem(S["Any status"], string.Empty, options.Status is null),
+                    new SelectListItem(S["Booking time"], nameof(AllocationStatus.Active), options.Status == AllocationStatus.Active),
+                    new SelectListItem(S["Released"], nameof(AllocationStatus.Released), options.Status == AllocationStatus.Released),
+                ], S["Status"], S["Status"]),
+                new AdminListFilter(nameof(options.Kind),
+                [
+                    new SelectListItem(S["Tentative and confirmed"], string.Empty, options.Kind is null),
+                    new SelectListItem(S["Tentative"], nameof(AllocationKind.Soft), options.Kind == AllocationKind.Soft),
+                    new SelectListItem(S["Confirmed"], nameof(AllocationKind.Hard), options.Kind == AllocationKind.Hard),
+                ], S["Kind"], S["Kind"]),
+                new AdminListFilter(nameof(options.Conflicts),
+                [
+                    new SelectListItem(S["All"], "false", !options.Conflicts),
+                    new SelectListItem(S["Over capacity"], "true", options.Conflicts),
+                ], S["Show"], S["Show"])),
             Pager = await _shapeFactory.PagerAsync(pager, count, routeData),
         };
 

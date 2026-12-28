@@ -20,8 +20,8 @@ The accounting sync sends each invoice and credit note to your accounting packag
 
 1. Create an app in your package's developer portal and keep its client ID and client secret.
 2. Under **Tools** → **Data connectors** → **Connections**, add an **HTTP API** connection with OAuth 2 sign-in: the client ID and the client secret. Leave the addresses empty unless you use a sandbox.
-3. Under **Security** → **Secrets**, add a text secret with the refresh token of your package's sign-in, and another with the key your package signs its webhooks with.
-4. Go to **Settings** → **Integrations** → **Accounting**, choose the **Accounting package**, the **Connection**, the **Company**, the **Refresh token secret** and the **Webhook key secret**, and save.
+3. Under **Security** → **Secrets**, add a text secret with the refresh token of your package's sign-in.
+4. Go to **Settings** → **Integrations** → **Accounting**, choose the **Accounting package**, the **Connection**, the **Company**, the **Refresh token secret** and the **Webhook key** (the key your package signs its webhooks with: type it, or choose a secret that holds it), and save.
 5. Give your package the webhook address shown on the page, so payments come back.
 
 **Send documents issued from** is set to the day you choose the package: earlier invoices are not sent. Move it back to send them.
@@ -33,6 +33,15 @@ The accounting sync sends each invoice and credit note to your accounting packag
 - **Voided invoices**: when you void an invoice the site sent, or replace it with another invoice, the sync voids it in the package too, so the package doesn't count it twice. Xero won't void an invoice that has payments; the entry then fails with Xero's reason, and you reverse the payment in Xero and click **Retry**.
 - Nothing else comes back, and a document is never edited in the package after it is sent. To correct an invoice, issue a credit note.
 - **Tax in Xero**: Xero works the tax out from each line's tax rate, so map each tax category you use to a Xero tax rate. A document with a taxed line whose category isn't mapped is not sent: its entry fails and says which line; map the category and click **Retry**. If Xero works out another total than the site's, the entry fails with both totals, for you to correct the document in Xero.
+
+## Payments you have to look at
+
+Some payments in the package can't be put on the invoice for you. With Checkout on, each appears once under **Commerce** → **Payment issues**:
+
+- **The invoice can't take the payment**: it is void or paid already, or the payment is in another currency or more than what is owed. If the invoice shows the same money already, such as an online payment you also entered in the package, click **Mark resolved**. Otherwise refund the customer, or keep the money as their credit.
+- **The package voided or deleted a payment** that is on the invoice here. The payment stays on the invoice until you decide. If the money was not kept, reverse the payment on the invoice's transaction, so it is owed again.
+
+Without Checkout, the payment's entry in the **Sync log** says the same.
 
 ## Map customers and items
 

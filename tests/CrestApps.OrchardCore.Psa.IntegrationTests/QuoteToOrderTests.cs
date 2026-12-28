@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -19,7 +20,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// An accepted quote's product section becomes an order on a real tenant (plan M10 F): one draft order for the quote's
+/// An accepted quote's product section becomes an order on a real tenant: one draft order for the quote's
 /// account, its lines at the accepted prices less the discounts, in the quote's currency, made through Orders so the
 /// inventory integration holds the stock. Converting the section again makes nothing more, and a section with
 /// recurring or free-text lines is refused with a message that says why.
@@ -85,10 +86,10 @@ public sealed class QuoteToOrderTests
         Assert.Equal(1, count);
     }
 
-    private Task<EstimateCommandResult> ConvertAsync(PsaTenant tenant, string estimateId, string sectionId)
+    private Task<EstimateCommandResult> ConvertAsync(TestTenant tenant, string estimateId, string sectionId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, sectionId, OrderConstants.RecordKind, TestContext.Current.CancellationToken));
 
-    private async Task<(string RouterId, string CableId, string StockItemId)> AddProductsAsync(PsaTenant tenant)
+    private async Task<(string RouterId, string CableId, string StockItemId)> AddProductsAsync(TestTenant tenant)
     {
         var (routerId, cableId) = await _host.InTenantAsync(tenant, async services =>
         {
@@ -112,7 +113,7 @@ public sealed class QuoteToOrderTests
         return (routerId, cableId, stockItemId);
     }
 
-    private Task<string> CountAsync(PsaTenant tenant, string productId, int onHand)
+    private Task<string> CountAsync(TestTenant tenant, string productId, int onHand)
         => _host.InTenantAsync(tenant, async services =>
         {
             var item = await services.GetRequiredService<IStockItemStore>().FindAsync(productId, null, cancellationToken: TestContext.Current.CancellationToken);
@@ -148,7 +149,7 @@ public sealed class QuoteToOrderTests
     /// Creates, sends and accepts a quote for the account <c>acc-msp</c>: a hardware section of products, a monitoring
     /// section billed each month and a section of free-text work.
     /// </summary>
-    private async Task<string> AcceptedQuoteAsync(PsaTenant tenant, string routerId, string cableId)
+    private async Task<string> AcceptedQuoteAsync(TestTenant tenant, string routerId, string cableId)
     {
         var estimateId = await _host.InTenantAsync(tenant, async services =>
         {

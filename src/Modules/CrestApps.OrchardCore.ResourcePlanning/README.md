@@ -1,6 +1,6 @@
 # Resource Planning
 
-Demand against capacity for the people who do the work (plan M12): scheduled work from any module, each person's
+Demand against capacity for the people who do the work: scheduled work from any module, each person's
 capacity, allocations of hours, and a planning board under **Workforce**.
 
 | Feature | ID |

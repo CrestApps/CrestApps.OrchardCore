@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
-/// The thresholds from which an estimate needs approval before it is sent (plan M10): a margin below a percent of what
+/// The thresholds from which an estimate needs approval before it is sent: a margin below a percent of what
 /// it brings in, or a discount above a percent of its list price. Set under Settings &gt; Commerce &gt; Invoicing.
 /// </summary>
 public sealed class EstimateApprovalSettings
@@ -31,7 +31,7 @@ public sealed class EstimateMarginApproval
     public EstimateApprovalStatus Status { get; set; }
 
     /// <summary>
-    /// Gets or sets the fingerprint of the offer asked about (<c>EstimateDocumentHash.ComputeOffer</c>): a change to the
+    /// Gets or sets the fingerprint of the offer asked about (<c>EstimateOfferHash.Compute</c>): a change to the
     /// lines, prices, costs or charges after approval needs a new approval.
     /// </summary>
     public string OfferHash { get; set; }

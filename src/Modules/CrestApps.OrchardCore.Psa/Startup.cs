@@ -2,7 +2,9 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Psa.Drivers;
 using CrestApps.OrchardCore.Psa.Navigation;
+using CrestApps.OrchardCore.Psa.Recipes;
 using CrestApps.OrchardCore.Psa.Services;
+using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
@@ -41,6 +43,17 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
+/// Describes the PSA settings to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class RecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<ISiteSettingsSchemaDefinition, PsaSettingsSchema>();
+}
+
+/// <summary>
 /// The agreements step of the Get Started checklist, when Agreements is enabled.
 /// </summary>
 [RequireFeatures(AgreementsConstants.Features.Agreements)]
@@ -54,8 +67,7 @@ public sealed class AgreementsStartup : StartupBase
 }
 
 /// <summary>
-/// The default approval period of Settings > PSA, for people without a pay schedule, when Time Approval is enabled
-/// (PSA lane wp08).
+/// The default approval period of Settings > PSA, for people without a pay schedule, when Time Approval is enabled.
 /// </summary>
 [RequireFeatures(CrestApps.OrchardCore.TimeTracker.TimeTrackerConstants.Features.Approvals)]
 public sealed class TimeApprovalStartup : StartupBase
@@ -68,8 +80,7 @@ public sealed class TimeApprovalStartup : StartupBase
 }
 
 /// <summary>
-/// The Billing card of Settings > PSA, the default invoice grouping of billing review, when Invoicing Billing is enabled
-/// (PSA lane wp13).
+/// The Billing card of Settings > PSA, the default invoice grouping of billing review, when Invoicing Billing is enabled.
 /// </summary>
 [RequireFeatures(CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Billing)]
 public sealed class BillingStartup : StartupBase

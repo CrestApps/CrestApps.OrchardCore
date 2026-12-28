@@ -23,7 +23,7 @@ Microsoft 365 and Google Workspace turn password sign-in off by default. Sign th
 2. On the address's **Email** tab, under **Mailbox sign-in**, choose **Sign in with** and the **App registration**, and save the address.
 3. Choose **Sign in**, and sign in with the mailbox's account at Microsoft or Google.
 
-The tab then shows which mailbox signed in and when. If the sign-in stops working (the consent was taken back or the password changed), the tab says so in red, the mailbox is no longer read, and the site's administrators are told. Choose **Sign in** again to fix it.
+The tab then shows which mailbox signed in and when. If the sign-in stops working (the consent was taken back or the password changed), the tab says so in red, the mailbox is no longer read, and the people who manage the site's addresses get a notification that links to the address. Choose **Sign in** again to fix it.
 
 ## Let Microsoft 365 or Gmail tell the site about new mail
 

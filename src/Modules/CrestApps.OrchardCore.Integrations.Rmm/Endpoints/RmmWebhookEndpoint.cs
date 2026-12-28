@@ -1,4 +1,3 @@
-using System.Text;
 using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Webhooks;
@@ -54,15 +53,14 @@ internal static class RmmWebhookEndpoint
         ShellSettings shellSettings,
         ILogger<RmmWebhookReceiver> logger)
     {
-        // The size is checked while the body is read, not from the Content-Length header the caller sends.
-        var body = await ReadBodyAsync(context.Request, context.RequestAborted);
+        var read = await RequestBodyReader.ReadAsync(context.Request, MaxBodyLength, context.RequestAborted);
 
-        if (body is null)
+        if (read.IsTooLarge)
         {
             return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
         }
 
-        var receipt = await receiver.ReceiveAsync(connectionId, name => context.Request.Headers[name].ToString(), body, context.RequestAborted);
+        var receipt = await receiver.ReceiveAsync(connectionId, name => context.Request.Headers[name].ToString(), read.Body, context.RequestAborted);
 
         switch (receipt.Status)
         {
@@ -97,24 +95,5 @@ internal static class RmmWebhookEndpoint
         {
             // Another node claimed the same delivery. The inbox retries it from storage.
         }
-    }
-
-    private static async Task<string> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[8192];
-        int read;
-
-        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > MaxBodyLength)
-            {
-                return null;
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
     }
 }

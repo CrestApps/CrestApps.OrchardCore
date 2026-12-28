@@ -22,7 +22,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// W2 up to "solved" (WP05-T06): a customer's e-mail, posted to the site's raw-MIME inbound webhook as a mail relay
+/// From a customer's e-mail to "solved": a customer's e-mail, posted to the site's raw-MIME inbound webhook as a mail relay
 /// would post it, opens a ticket on the desk its address is mapped to; an agent answers it in the browser; the customer's
 /// reply, threaded by its <c>In-Reply-To</c>, joins the ticket; the agent solves it with a last reply.
 /// </summary>

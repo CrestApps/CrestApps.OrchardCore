@@ -42,6 +42,22 @@ public static class ProjectsServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Adds a check of what keeps a submitted change order from being decided.
+    /// </summary>
+    /// <typeparam name="TCheck">The check.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddChangeOrderDecisionCheck<TCheck>(this IServiceCollection services)
+        where TCheck : class, IChangeOrderDecisionCheck
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IChangeOrderDecisionCheck, TCheck>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds an observer of projects.
     /// </summary>
     /// <typeparam name="TObserver">The observer.</typeparam>

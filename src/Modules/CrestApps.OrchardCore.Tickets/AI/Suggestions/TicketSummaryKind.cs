@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -54,7 +53,7 @@ public sealed class TicketSummaryKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not null;
+        return await _reader.CanAskAsync(context, TicketOperation.ViewAssigned, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -62,12 +61,17 @@ public sealed class TicketSummaryKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
+        if (await _reader.ModelAsync(ticket, cancellationToken) is not { } model)
+        {
+            return AISuggestionResult.Fail(S["This ticket's desk has no AI assistant."]);
+        }
+
+        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
         var nextStep = S["Next step"].Value;
 
@@ -76,6 +80,7 @@ public sealed class TicketSummaryKind : TicketSuggestionKind
             Kind = KindName,
             Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
             UserId = viewer.UserId,
+            Model = model,
             TemplateId = TicketAIComposer.SummaryTemplate,
             Input = TicketAIComposer.SummaryInput(viewer, read),
             Read = answer => TicketAIComposer.ReadSummary(answer, nextStep),

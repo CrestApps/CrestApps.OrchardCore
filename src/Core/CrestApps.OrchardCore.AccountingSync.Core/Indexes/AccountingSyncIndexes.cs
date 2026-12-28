@@ -190,7 +190,6 @@ public static class AccountingSyncIndexSchema
             table.CreateIndex("IDX_AccountingSyncEntry_ItemId", nameof(AccountingSyncEntryIndex.ItemId), "DocumentId");
             table.CreateIndex("IDX_AccountingSyncEntry_Key", nameof(AccountingSyncEntryIndex.Key), "DocumentId");
             table.CreateIndex("IDX_AccountingSyncEntry_External", nameof(AccountingSyncEntryIndex.ProviderName), nameof(AccountingSyncEntryIndex.Kind), nameof(AccountingSyncEntryIndex.ExternalId), "DocumentId");
-            table.CreateIndex("IDX_AccountingSyncEntry_Local", nameof(AccountingSyncEntryIndex.Kind), nameof(AccountingSyncEntryIndex.LocalId), "DocumentId");
             table.CreateIndex("IDX_AccountingSyncEntry_Status", nameof(AccountingSyncEntryIndex.Status), nameof(AccountingSyncEntryIndex.CreatedUtc), "DocumentId");
         }, collection: AccountingSyncConstants.LogCollectionName);
 

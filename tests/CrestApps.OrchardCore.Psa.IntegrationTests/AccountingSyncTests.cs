@@ -6,9 +6,11 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
@@ -17,7 +19,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The accounting sync on a real tenant and database (WP14-T01): an issued invoice reaches the accounting package once
+/// The accounting sync on a real tenant and database: an issued invoice reaches the accounting package once
 /// and a payment recorded there reaches the ledger once, however many requests and workers ask at the same time.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -91,7 +93,12 @@ public sealed class AccountingSyncTests
             IntegrationAccountingProvider.TechnicalName,
             new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "pay-1", $"change-{index}"),
             TestContext.Current.CancellationToken))));
-        await Task.WhenAll(checks.Where(check => check is not null).Select(check => Task.Run(() => _host.InTenantAsync(tenant, services => services.GetRequiredService<AccountingSyncProcessor>().RunAsync(check.ItemId, TestContext.Current.CancellationToken)))));
+        await Task.WhenAll(checks.Where(check => check is not null).Select(check => Task.Run(() => _host.InTenantAsync(tenant, async services =>
+        {
+            await services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunAsync([check.ItemId]);
+
+            return true;
+        }))));
         await RunDueAsync(tenant);
 
         // Assert: the payment is on the ledger once.
@@ -109,10 +116,10 @@ public sealed class AccountingSyncTests
         Assert.All(await EntriesAsync(tenant), entry => Assert.Equal(LeasedWorkItemStatus.Completed, entry.Status));
     }
 
-    private Task<int> RunDueAsync(PsaTenant tenant)
-        => _host.InTenantAsync(tenant, services => services.GetRequiredService<AccountingSyncProcessor>().RunDueAsync(cancellationToken: TestContext.Current.CancellationToken));
+    private Task<(int Done, int Failed)> RunDueAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunDueAsync(TestContext.Current.CancellationToken));
 
-    private Task<List<AccountingSyncEntry>> EntriesAsync(PsaTenant tenant)
+    private Task<List<AccountingSyncEntry>> EntriesAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>()
             .Query<AccountingSyncEntry>(collection: AccountingSyncConstants.LogCollectionName)
             .ListAsync(TestContext.Current.CancellationToken)).ToList());
