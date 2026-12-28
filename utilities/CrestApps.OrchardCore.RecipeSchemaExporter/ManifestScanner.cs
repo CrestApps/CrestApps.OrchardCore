@@ -318,7 +318,8 @@ internal static partial class ManifestScanner
         {
             var value = match.Groups[1].Value;
 
-            if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+            // Telemetry names, such as "orchardcore.tenant.name", only differ from feature IDs by their case.
+            if (value.StartsWith(prefix, StringComparison.Ordinal) &&
                 !value.Contains(' ') &&
                 value.Contains('.'))
             {

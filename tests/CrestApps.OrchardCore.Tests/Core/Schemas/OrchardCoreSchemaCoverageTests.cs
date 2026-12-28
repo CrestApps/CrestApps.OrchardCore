@@ -47,6 +47,16 @@ public sealed class OrchardCoreSchemaCoverageTests
     // The 'Translations' step is not a named handler: it reads two steps.
     private static readonly string[] _stepsOfUnnamedHandlers = ["Translations", "DynamicDataTranslations"];
 
+    // The models that don't have the name of their handler.
+    private static readonly Dictionary<string, string> _modelsOfRecipeSteps = new(StringComparer.Ordinal)
+    {
+        ["FacebookSettingsStep"] = "FacebookCoreSettingsStepModel",
+        ["GitHubAuthenticationSettingsStep"] = "GitHubLoginSettingsStepModel",
+
+        // "LayerStepModel" is one of its layers.
+        ["LayerStep"] = "LayersStepModel",
+    };
+
     private static readonly Type[] _stepsOfShippedRecipes =
     [
         typeof(CommandRecipeStep),
@@ -160,6 +170,71 @@ public sealed class OrchardCoreSchemaCoverageTests
 
         // Assert
         AssertNone(failures);
+    }
+
+    [Fact]
+    public async Task EveryRecipeStep_DescribesThePropertiesItsHandlerReads()
+    {
+        // Arrange
+        var schemas = CreateDefinitions<IRecipeStep>().ToDictionary(step => step.Name, StringComparer.Ordinal);
+        var stepName = typeof(NamedRecipeStepHandler).GetField("StepName", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // A handler reads its step as a model, which has the name of the handler with a suffix.
+        var models = _orchardCoreTypes.Value
+            .Where(type => type.Name.EndsWith("StepModel", StringComparison.Ordinal))
+            .ToLookup(type => type.Name, StringComparer.Ordinal);
+        var failures = new List<string>();
+        var compared = 0;
+
+        // Act
+        foreach (var handler in FindImplementations(typeof(NamedRecipeStepHandler)))
+        {
+            var modelName = _modelsOfRecipeSteps.GetValueOrDefault(handler.Name, $"{handler.Name}Model");
+            var model = models[modelName].FirstOrDefault(type => type.Assembly == handler.Assembly);
+
+            if (model is null)
+            {
+                continue;
+            }
+
+            var name = (string)stepName.GetValue(Create(handler));
+            var schema = (await schemas[name].GetSchemaAsync(TestContext.Current.CancellationToken)).Root.Source;
+            var described = GetPropertyNames(schema).ToArray();
+
+            // A property is read whatever its casing.
+            failures.AddRange(GetMembers(model)
+                .Select(member => member.Name)
+                .Except(described, StringComparer.OrdinalIgnoreCase)
+                .Select(member => $"The schema of the '{name}' step doesn't describe '{member}'."));
+
+            compared++;
+        }
+
+        // Assert
+        // Guards the scan itself.
+        Assert.True(compared > 20, $"Only {compared} recipe steps were compared.");
+        AssertNone(failures);
+    }
+
+    [Theory]
+    [InlineData(typeof(AzureADSettingsRecipeStep), "AzureADSettings", """{ "DisplayName": "Entra", "AppId": "id", "TenantId": "tenant", "CallbackPath": "/signin", "SaveTokens": true }""")]
+    [InlineData(typeof(MicrosoftAccountSettingsRecipeStep), "MicrosoftAccountSettings", """{ "AppId": "id", "AppSecretSecretName": "Microsoft.AppSecret", "SaveTokens": true }""")]
+    [InlineData(typeof(OpenIdServerSettingsRecipeStep), "OpenIdServerSettings", """{ "AccessTokenFormat": "JsonWebToken", "EnableTokenEndpoint": true }""")]
+    [InlineData(typeof(OpenIdValidationSettingsRecipeStep), "OpenIdValidationSettings", """{ "Tenant": "Default" }""")]
+    public async Task SettingsSteps_DescribeTheNestedObjectOfDeploymentPlans(Type stepType, string name, string settings)
+    {
+        // Arrange
+        var schema = await ((IRecipeStep)Create(stepType)).GetSchemaAsync(TestContext.Current.CancellationToken);
+        var nestedProperties = GetPropertyNames(schema.Root.Source.GetProperty("properties").GetProperty(name)).ToArray();
+
+        using var values = JsonDocument.Parse(settings);
+        using var nested = JsonDocument.Parse($$"""{ "name": "{{name}}", "{{name}}": {{settings}} }""");
+        using var invalid = JsonDocument.Parse($$"""{ "name": "{{name}}", "{{name}}": "text" }""");
+
+        // Act & Assert
+        Assert.All(values.RootElement.EnumerateObject(), property => Assert.Contains(property.Name, nestedProperties));
+        Assert.True(schema.Evaluate(nested.RootElement).IsValid);
+        Assert.False(schema.Evaluate(invalid.RootElement).IsValid);
     }
 
     [Fact]
@@ -557,6 +632,9 @@ public sealed class OrchardCoreSchemaCoverageTests
 
         var mock = (Mock)Activator.CreateInstance(typeof(Mock<>).MakeGenericType(type));
         mock.DefaultValue = DefaultValue.Mock;
+
+        // A schema builder has no constructor a mock can call.
+        mock.SetReturnsDefault(new ValueTask<JsonSchemaBuilder>(new JsonSchemaBuilder()));
 
         return mock.Object;
     }

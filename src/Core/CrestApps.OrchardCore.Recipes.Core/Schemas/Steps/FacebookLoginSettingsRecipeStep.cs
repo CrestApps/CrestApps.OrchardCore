@@ -13,5 +13,6 @@ public sealed class FacebookLoginSettingsRecipeStep : RecipeStepSchemaBase
         => RecipeStepSchemaBuilders.BuildNamedStep(Name,
             [
                 ("CallbackPath", RecipeStepSchemaBuilders.String().Description("Relative callback path that Facebook redirects back to after sign-in.")),
+                ("SaveTokens", RecipeStepSchemaBuilders.Boolean().Description("Whether to save the access and refresh tokens in the authentication properties. The current value is kept when it is omitted.")),
             ]);
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CrestApps.OrchardCore.AI.Chat.Settings;
 
 /// <summary>
@@ -18,6 +20,7 @@ public sealed class AIChatAdminWidgetSettings
     /// <summary>
     /// Gets a value indicating whether the admin widget is enabled.
     /// </summary>
+    [JsonIgnore]
     public bool IsEnabled => !string.IsNullOrWhiteSpace(ProfileId);
 
     /// <summary>

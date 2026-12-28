@@ -25,5 +25,6 @@ public sealed class AIChatAdminWidgetSettingsSchema : SiteSettingsSchemaBase
                 ("PrimaryColor", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The primary color for the chat widget UI.").Default("#41b670")),
                 ("DisplayMode", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Floating", "Offcanvas").Default("Floating").Description("How the widget is shown: a floating window next to its button, or a full-height side panel (offcanvas) docked to the edge of the screen.")),
                 ("SendPageContext", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the widget tells the AI which page the user is on with each message: the page title and address, the selected text, the content item being edited and the site.").Default(true)))
-            .AdditionalProperties(false);
+            // Settings saved before "IsEnabled" was left out still have it, and so do their exports.
+            .AdditionalProperties(true);
 }
