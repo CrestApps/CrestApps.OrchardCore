@@ -21,13 +21,17 @@ using Microsoft.Playwright;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Security;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Projects;
 
 /// <summary>
 /// The people of a project on its pages: a team member logs time on a task, someone who only views projects isn't offered
 /// it, and a change order that waits for its approval request says so, without a way to decide it, on the project's page
-/// and in the customer's portal. An agreement of another account is refused on its field.
+/// and in the customer's portal. A change order only its author could approve stays a draft, and an agreement of another
+/// account is refused on its field. Every screen is checked in light and dark mode, and time is logged and a change order
+/// submitted with the keyboard alone.
 /// </summary>
 public sealed class ProjectTimeAndReviewJourneyTests
 {
@@ -54,15 +58,20 @@ public sealed class ProjectTimeAndReviewJourneyTests
         await member.SignInAsync(world.MemberName, TestSiteLogin.Password);
         await OpenAsync(member, $"Admin/projects/detail/{world.ProjectId}?tab=tasks");
         await CheckAsync(member, "Admin/projects/detail (tasks)", "project-tasks-member");
-        await OpenMenuAsync(member, world.TaskTitle);
+        await OpenMenuByKeyboardAsync(member, world.TaskTitle);
         await member.ScreenshotAsync("project-task-menu-member");
-        await member.Page.GetByRole(AriaRole.Link, new() { Name = "Log time", Exact = true }).ClickAsync();
+        await ChooseByKeyboardAsync(member, member.Page.GetByRole(AriaRole.Link, new() { Name = "Log time", Exact = true }));
+        await member.Page.WaitForURLAsync(url => url.Contains($"/projects/tasks/{world.TaskId}/time", StringComparison.OrdinalIgnoreCase));
         await member.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await member.Page.Locator("select[name='StageId']").SelectOptionAsync(new SelectOptionValue { Label = world.StageName });
-        await member.Page.Locator("textarea[name='Note']").FillAsync("Packed the first rack.");
-        await CheckAsync(member, "Admin/projects/tasks/{id}/time", "project-log-time");
         var offered = await member.Page.Locator("select[name='StageId'] option").AllInnerTextsAsync();
-        await member.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
+        await TabToAsync(member, member.Page.Locator("select[name='StageId']"));
+        await member.Page.Keyboard.TypeAsync(world.StageName);
+        await TabToAsync(member, member.Page.Locator("textarea[name='Note']"));
+        await member.Page.Keyboard.TypeAsync("Packed the first rack.");
+        await CheckAsync(member, "Admin/projects/tasks/{id}/time", "project-log-time");
+        await TabToAsync(member, member.Page.Locator(".action-bar-bottom button[type='submit']"));
+        await member.Page.Keyboard.PressAsync("Enter");
+        await member.Page.WaitForURLAsync(url => url.Contains("tab=tasks", StringComparison.OrdinalIgnoreCase));
         await member.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(member.Page.GetByText("The time has been logged on")).ToBeVisibleAsync();
         await CheckAsync(member, "Admin/projects/detail (time logged)", "project-time-logged");
@@ -115,6 +124,54 @@ public sealed class ProjectTimeAndReviewJourneyTests
         Assert.Equal(0, decisions);
         Assert.Equal(0, menus);
         Assert.Equal(0, buttons);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ChangeOrderOnlyItsAuthorCouldApprove_StaysADraftAndSaysWhy(string viewportName)
+    {
+        // Arrange: a large change order of the administrator's, and a policy for large ones that names only them.
+        await using var admin = await _site.OpenAsync(Viewport.Named(viewportName));
+        var world = await SeedAsync();
+        var title = "Second building " + world.ProjectId;
+        var changeOrderId = await InTenantAsync(async services =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            var author = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(_site.UserName) as User;
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+
+            if (!(await policies.GetAllAsync(token)).Any(policy => policy.Name == "JourneyLargeChangeOrders"))
+            {
+                var policy = await policies.NewAsync(cancellationToken: token);
+                policy.Name = "JourneyLargeChangeOrders";
+                policy.Title = "Large change orders";
+                policy.Type = ProjectsConstants.ApprovalTypes.ChangeOrder;
+                policy.Order = -10;
+                policy.MinimumAmount = 10000m;
+                policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Users, Value = author.UserId }];
+                await policies.CreateAsync(policy, token);
+            }
+
+            var created = await services.GetRequiredService<IChangeOrderService>().CreateAsync(new ChangeOrder { ProjectId = world.ProjectId, Title = title, AmountDelta = 25000m, OwnerId = author.UserId }, token);
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+            return created.Value.ItemId;
+        });
+
+        // Act: it is submitted from its menu and confirmed, with the keyboard alone.
+        await OpenAsync(admin, $"Admin/projects/detail/{world.ProjectId}?tab=changes");
+        await OpenMenuByKeyboardAsync(admin, title);
+        await ChooseByKeyboardAsync(admin, admin.Page.GetByRole(AriaRole.Link, new() { Name = "Submit for approval", Exact = true }));
+        await Assertions.Expect(admin.Page.Locator(".modal.show")).ToBeVisibleAsync();
+        await TabToAsync(admin, admin.Page.Locator(".modal.show #modalOkButton"));
+        await admin.Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(admin.Page.GetByText("can approve this change order under the approval policy 'Large change orders'")).ToBeVisibleAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await CheckAsync(admin, "Admin/projects/detail (submission refused)", "project-change-order-nobody-approves");
+        var changeOrder = await InTenantAsync(services => services.GetRequiredService<ICatalogManager<ChangeOrder>>().FindByIdAsync(changeOrderId, TestContext.Current.CancellationToken).AsTask());
+
+        // Assert
+        Assert.Equal((ChangeOrderStatus.Draft, null), (changeOrder.Status, changeOrder.SubmittedUtc));
     }
 
     [Theory]
@@ -178,13 +235,57 @@ public sealed class ProjectTimeAndReviewJourneyTests
         await row.Locator("[data-bs-toggle='dropdown']").Last.ClickAsync();
     }
 
+    // Tab reaches the row's menu button, and Enter opens it.
+    private static async Task OpenMenuByKeyboardAsync(SitePage page, string title)
+    {
+        var toggle = page.Page.Locator("li, tr").Filter(new() { HasText = title }).Last.Locator("[data-bs-toggle='dropdown']").Last;
+
+        await TabToAsync(page, toggle);
+        await page.Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
+    }
+
+    // The arrow keys walk through an open menu.
+    private static async Task ChooseByKeyboardAsync(SitePage page, ILocator item)
+    {
+        await PressUntilFocusedAsync(page, "ArrowDown", item, 20);
+        await page.Page.Keyboard.PressAsync("Enter");
+    }
+
+    private static Task TabToAsync(SitePage page, ILocator target)
+        => PressUntilFocusedAsync(page, "Tab", target, 200);
+
+    private static async Task PressUntilFocusedAsync(SitePage page, string key, ILocator target, int most)
+    {
+        for (var pressed = 0; pressed < most; pressed++)
+        {
+            await page.Page.Keyboard.PressAsync(key);
+
+            if (await target.EvaluateAsync<bool>("element => element === document.activeElement"))
+            {
+                return;
+            }
+        }
+
+        Assert.Fail($"The key {key} never reached {target}.");
+    }
+
+    // Nobody here has picked a color mode, so the page follows the browser's.
     private static async Task CheckAsync(SitePage page, string name, string screenshot)
     {
-        var accessibility = await page.CheckAccessibilityAsync();
-        var ux = await page.CheckUxAsync();
-        await page.ScreenshotAsync(screenshot);
+        foreach (var (scheme, mode) in new[] { (ColorScheme.Dark, "dark"), (ColorScheme.Light, "light") })
+        {
+            await page.Page.EmulateMediaAsync(new() { ColorScheme = scheme });
+            await Assertions.Expect(page.Page.Locator("html")).ToHaveAttributeAsync("data-bs-theme", mode);
 
-        PageAssert.NoFindings(name, page, accessibility, ux);
+            // Bootstrap fades its colors, so the check waits until they have settled.
+            await page.Page.WaitForTimeoutAsync(500);
+            var accessibility = await page.CheckAccessibilityAsync();
+            var ux = await page.CheckUxAsync();
+            await page.ScreenshotAsync(mode == "light" ? screenshot : $"{screenshot}-{mode}");
+
+            PageAssert.NoFindings($"{name} ({mode})", page, accessibility, ux);
+        }
     }
 
     private Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> work)
