@@ -41,8 +41,9 @@ An article can be edited while it is In review, and a draft edited in place keep
 | The article changed | Approving and rejecting are refused on every way in (the request page, the e-mailed link, the workflow tasks and the AI tool), with the reason. The request stays pending |
 | Someone publishes the changed article again | The earlier request is withdrawn as replaced, and approval is asked for the text as it is now |
 | Someone publishes the unchanged article again | The pending request is kept |
+| The article is published without the request, such as after it moved to a category that needs no approval | The requests pending when it was published are withdrawn once the publish is saved (`IKnowledgeArticleApprovalGateway.WithdrawIfPublishedAsync`); one asked for because of the publish is kept |
 
-The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state and the counts of readers' answers. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
+The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state and the counts of readers' answers. A request made without a version, such as by the workflow **Request approval** task, gets the fingerprint of the article as it is then. Whoever asks, the request is about the article's owner too, who doesn't decide it unless the policy lets them. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
 
 ## Review reminders
 
