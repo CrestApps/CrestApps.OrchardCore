@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Changes.Approvals;
 using CrestApps.OrchardCore.Tickets.Changes.Calendar;
 using CrestApps.OrchardCore.Tickets.Changes.Drivers;
+using CrestApps.OrchardCore.Tickets.Changes.Handlers;
 using CrestApps.OrchardCore.Tickets.Changes.Indexes;
 using CrestApps.OrchardCore.Tickets.Changes.Migrations;
 using CrestApps.OrchardCore.Tickets.Changes.Navigation;
@@ -42,11 +43,13 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddContentPart<ChangePart>()
-            .UseDisplayDriver<ChangePartDisplayDriver>();
+            .UseDisplayDriver<ChangePartDisplayDriver>()
+            .AddHandler<ChangePartHandler>();
         services.AddIndexProvider<ChangeIndexProvider>();
         services.AddDataMigration<ChangeMigrations>();
         services.AddPermissionProvider<ChangesPermissionsProvider>();
 
+        services.TryAddScoped<ChangePlanTracker>();
         services.TryAddScoped<ChangeService>();
         services.TryAddScoped<ChangeOverlapService>();
         services.AddApprovalType<ChangeApprovalTypeHandler>(TicketsCmdbConstants.Changes.ApprovalType, type =>

@@ -14,7 +14,9 @@ Change management on tickets. A ticket type that carries the `ChangePart` is a c
   are what was approved. A normal change never moves past Assessment by hand; one left there without a request goes
   **Back to Draft**.
 - **Standard changes** are made from standard change templates (**Service Desk > Changes > Standard Changes**) and
-  skip approval only with their template's plan as it is. **Emergency changes** are implemented at once and closed only after their approval is decided.
+  skip approval only with their template's plan as it is. A template needs a second person: **Make template** copies the
+  plan of a change its CAB approved, or someone with **Approve changes** who wrote none of the plan ticks **Standard
+  change template** on a draft. A template whose plan changes is no longer one. **Emergency changes** are implemented at once and closed only after their approval is decided.
 - **Affected configuration items** are the assets the change is linked to (Tickets Assets, link kind `AffectsAsset`).
 - **Change calendar** (with Calendars on): a calendar of the **Changes** type with each planned or running change; the
   change's panel warns about other changes in a crossing window on the same assets.
