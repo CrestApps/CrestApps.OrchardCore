@@ -28,7 +28,8 @@ public sealed class Startup : StartupBase
             => options.DataProtectionPurposes[nameof(FtpConnectionMetadata)] = FtpResourceConstants.DataProtectionPurpose);
         services.AddFileTransferHostOptions();
 
-        // The package builds its FTP client itself, so the server is checked here before every connection (review 11).
+        // Refuses a server on the site's own network when a file source is saved, and has the package ask the same policy
+        // before every connection.
         services.AddFtpIngestionEgressGuard();
     }
 }

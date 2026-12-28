@@ -79,13 +79,6 @@ internal sealed class DecidePredictabilityPayTool : WorkforceAdminToolBase
                 continue;
             }
 
-            if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [entry.WorkerId], cancellationToken))
-            {
-                results.Add(new { id, changed = false, error = WorkforceAdminTools.OwnRecord });
-
-                continue;
-            }
-
             var result = approve
                 ? await payService.ApproveAsync(id, actor, cancellationToken)
                 : await payService.WaiveAsync(id, reason, actor, cancellationToken);

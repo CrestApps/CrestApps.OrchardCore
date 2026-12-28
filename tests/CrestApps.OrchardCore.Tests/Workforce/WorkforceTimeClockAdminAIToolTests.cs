@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
@@ -314,15 +316,15 @@ public sealed class WorkforceTimeClockAdminAIToolTests
 
         foreach (var decision in new[] { "Approve", "Reject", "Reopen" })
         {
-            var result = await InvokeAsync(kit, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = decision, ["reason"] = "Wrong hours" });
+            var result = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = decision, ["reason"] = "Wrong hours" });
 
-            decided.Add(Assert.Single(JsonElement.Parse(result).GetProperty("results").EnumerateArray()).GetProperty("error").GetString());
+            decided.Add(result);
         }
 
-        var line = await InvokeAsync(kit, AddTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["date"] = "2026-11-10", ["payCodeId"] = kit.Codes["HOL"].ItemId, ["hours"] = 8 });
-        var removedLine = await InvokeAsync(kit, RemoveTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["lineId"] = "any" });
-        var saved = await InvokeAsync(kit, SaveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["kind"] = "In", ["date"] = "2026-11-09", ["time"] = "07:00", ["reason"] = "Earlier" });
-        var removedPunch = await InvokeAsync(kit, RemoveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["reason"] = "Mistake" });
+        var line = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, AddTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["date"] = "2026-11-10", ["payCodeId"] = kit.Codes["HOL"].ItemId, ["hours"] = 8 });
+        var removedLine = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, RemoveTimesheetLineTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["lineId"] = "any" });
+        var saved = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, SaveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["kind"] = "In", ["date"] = "2026-11-09", ["time"] = "07:00", ["reason"] = "Earlier" });
+        var removedPunch = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, RemoveTimesheetPunchTool.ToolName, setup.Manager, new() { ["timesheetId"] = timesheet.ItemId, ["punchId"] = punch.ItemId, ["reason"] = "Mistake" });
         var after = await kit.TimesheetAsync(setup.Maya);
 
         Assert.Equal(timesheet.ItemId, JsonElement.Parse(read).GetProperty("id").GetString());
@@ -342,9 +344,32 @@ public sealed class WorkforceTimeClockAdminAIToolTests
 
         var timesheet = await kit.TimesheetAsync(setup.Maya);
         var manager = CalendarTestHarness.User("maya", WorkforcePermissions.ApproveTimesheets.Name, WorkforcePermissions.ApproveOwnRecords.Name);
-        var result = await InvokeAsync(kit, DecideTimesheetTool.ToolName, manager, new() { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = "Approve" });
+        var arguments = new Dictionary<string, object> { ["timesheetIds"] = new[] { timesheet.ItemId }, ["decision"] = "Approve" };
+        var refusal = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, manager, arguments);
+        var result = await InvokeAsync(kit, DecideTimesheetTool.ToolName, manager, arguments);
 
+        Assert.Null(refusal);
         Assert.Equal(1, JsonElement.Parse(result).GetProperty("decided").GetInt32());
+    }
+
+    [Fact]
+    public async Task ADecisionOnSeveralTimesheets_WithTheManagersOwnAmongThem_IsRefused_AndNamesTheOneToLeaveOut()
+    {
+        await using var kit = await CreateAsync();
+        var setup = await SetUpAsync(kit);
+
+        await kit.WorkAsync(setup.Maya, _monday, 9, 17);
+        await kit.WorkAsync(setup.Ana, _monday, 9, 17);
+
+        var own = await kit.TimesheetAsync(setup.Maya);
+        var anas = await kit.TimesheetAsync(setup.Ana);
+        var mixed = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { own.ItemId, anas.ItemId }, ["decision"] = "Approve" });
+        var others = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideTimesheetTool.ToolName, setup.Manager, new() { ["timesheetIds"] = new[] { anas.ItemId }, ["decision"] = "Approve" });
+
+        Assert.StartsWith("Nothing was decided", mixed, StringComparison.Ordinal);
+        Assert.Contains(own.ItemId, mixed, StringComparison.Ordinal);
+        Assert.DoesNotContain(anas.ItemId, mixed, StringComparison.Ordinal);
+        Assert.Null(others);
     }
 
     [Fact]
@@ -359,11 +384,11 @@ public sealed class WorkforceTimeClockAdminAIToolTests
 
         var correction = await kit.Harness.RunAsync(services => services.GetRequiredService<IAttendanceService>().RequestCorrectionAsync(setup.Maya, TimePunchKind.Out, TimeClockKit.Local(_monday, 17), "Forgot to clock out."));
         var exception = Assert.Single(await kit.ExceptionsAsync(setup.Maya));
-        var corrected = await InvokeAsync(kit, DecidePunchCorrectionTool.ToolName, setup.Manager, new() { ["correctionId"] = correction.Value.ItemId, ["decision"] = "Approve" });
-        var excused = await InvokeAsync(kit, DecideAttendanceExceptionTool.ToolName, setup.Manager, new() { ["exceptionIds"] = new[] { exception.ItemId }, ["decision"] = "Excuse" });
+        var corrected = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecidePunchCorrectionTool.ToolName, setup.Manager, new() { ["correctionId"] = correction.Value.ItemId, ["decision"] = "Approve" });
+        var excused = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(kit.Harness, DecideAttendanceExceptionTool.ToolName, setup.Manager, new() { ["exceptionIds"] = new[] { exception.ItemId }, ["decision"] = "Excuse" });
 
         Assert.Equal(WorkforceAdminTools.OwnRecord, corrected);
-        Assert.Equal(WorkforceAdminTools.OwnRecord, Assert.Single(JsonElement.Parse(excused).GetProperty("results").EnumerateArray()).GetProperty("error").GetString());
+        Assert.Equal(WorkforceAdminTools.OwnRecord, excused);
         Assert.Equal(AttendanceExceptionStatus.Open, Assert.Single(await kit.ExceptionsAsync(setup.Maya)).Status);
     }
 
@@ -452,6 +477,7 @@ public sealed class WorkforceTimeClockAdminAIToolTests
         kit = await TimeClockKit.CreateAsync(services =>
         {
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => kit?.Now ?? CalendarTestHarness.Now));
             services.AddScoped<TimesheetViews>();
         });

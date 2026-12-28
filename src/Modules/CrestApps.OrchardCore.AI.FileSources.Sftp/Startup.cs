@@ -21,8 +21,8 @@ public sealed class Startup : StartupBase
         // and taking this one does not start an MCP server.
         services.AddCoreSftpIngestionConnector();
 
-        // The package builds its SFTP client itself, so the server and proxy are checked here before every connection
-        // and when a file source is saved through the catalog (review 11).
+        // Refuses a server or proxy on the site's own network when a file source is saved, and has the package ask the
+        // same policy before every connection.
         services.AddSftpIngestionEgressGuard();
 
         services.AddDisplayDriver<FileSource, SftpFileSourceDisplayDriver>();

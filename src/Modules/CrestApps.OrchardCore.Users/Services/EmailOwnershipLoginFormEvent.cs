@@ -60,7 +60,8 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// e-mailed code goes ahead; confirming the address, with the password typed on that page if it is the owner's, ends
     /// the hold, and so does resetting the password from a link e-mailed to the address
     /// (<see cref="EmailOwnershipPasswordResetEvents"/>). The same gate stops an external login and a passkey, which Orchard
-    /// Core sends through it too.
+    /// Core sends through it too. A password checked without the sign-in page, as the OpenID password grant does, is held by
+    /// <see cref="HeldCredentialsUserService"/>.
     /// <para>
     /// When a code can't sign in to the account, the hold still refuses if the reason is one that makes the held
     /// credentials more dangerous, not less: the account gained a role a mailbox never signs in to (an admin-panel role, or
@@ -80,16 +81,16 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
             return null;
         }
 
-        var codeSignInAvailable = await EmailSignInAvailability.IsAvailableAsync(_siteService);
+        var refusal = await HeldCredentials.GetRefusalAsync(account, _siteService, _eligibility);
 
-        if (codeSignInAvailable && await _eligibility.AllowsAsync(account))
+        if (refusal == HeldCredentialsRefusal.SignInWithCode)
         {
             await _notifier.WarningAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Sign in with a code e-mailed to the account, then confirm it's you; type the password there to keep it."]);
 
             return new RedirectToRouteResult("EmailSignIn", null);
         }
 
-        if (!codeSignInAvailable || await _eligibility.HoldsARoleKeptFromCodeSignInAsync(account))
+        if (refusal == HeldCredentialsRefusal.ResetPassword)
         {
             _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, because a code can't sign in to it and the account holds a protected role or local sign-in is off.");
 

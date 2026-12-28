@@ -2273,7 +2273,8 @@ public sealed class DefaultInstallmentPlanServiceTests
             transactions,
             [released.Object],
             context.Clock,
-            NullLogger<global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler>.Instance);
+            NullLogger<global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler>.Instance,
+            new PassThroughStringLocalizer<global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler>());
 
         return (order, released, handler);
     }

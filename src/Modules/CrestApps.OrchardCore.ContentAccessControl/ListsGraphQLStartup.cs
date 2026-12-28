@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentAccessControl.GraphQL;
+using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Lists.GraphQL;
 using OrchardCore.Modules;
@@ -13,11 +14,11 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class ListsGraphQLStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        ContentAccessDecorators.Decorate<ListQueryObjectType>(services, (_, inner) =>
+        ServiceDecorators.Decorate<ListQueryObjectType>(services, (_, inner) =>
         {
             if (inner.GetField(ContentAccessListItemsResolver.FieldName) is { } field)
             {

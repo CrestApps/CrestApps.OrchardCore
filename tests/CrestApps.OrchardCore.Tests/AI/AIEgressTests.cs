@@ -68,6 +68,12 @@ public sealed class AIEgressTests
     [InlineData("CrestApps.A2A")]
     [InlineData("CrestApps.WebCrawler")]
     [InlineData("DefaultOAuth2TokenService")]
+    [InlineData("CrestApps.OpenAI")]
+    [InlineData("CrestApps.AzureOpenAI")]
+    [InlineData("CrestApps.AzureAIInference")]
+    [InlineData("CrestApps.Ollama")]
+    [InlineData("CrestApps.Claude")]
+    [InlineData("CrestApps.Copilot")]
     public async Task TheGuardedClients_RefuseALoopbackAddressAtConnect(string clientName)
     {
         var services = new ServiceCollection();

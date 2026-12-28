@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Modules;
+using OrchardCore.Security.Permissions;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -65,16 +66,16 @@ internal static class AILiveCallsApiEndpoints
         return routes;
     }
 
-    private static async Task<Results<Ok<IReadOnlyList<ApiAILiveCall>>, ProblemHttpResult>> ListAsync(
+    internal static async Task<Results<Ok<IReadOnlyList<ApiAILiveCall>>, ProblemHttpResult>> ListAsync(
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         ISession session,
         IClock clock,
         ISupervisorQueueAuthorizationService queueAuthorization)
     {
-        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, ContactCenterPermissions.MonitorContactCenter))
+        if (await GetRefusalAsync(httpContext, authorizationService, ContactCenterPermissions.MonitorContactCenter) is { } refusal)
         {
-            return Forbidden();
+            return refusal;
         }
 
         // The calls in the caller's scope, as on the supervisor dashboard.
@@ -112,9 +113,9 @@ internal static class AILiveCallsApiEndpoints
         IOmnichannelActivityStore activityStore,
         ISupervisorQueueAuthorizationService queueAuthorization)
     {
-        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, ContactCenterPermissions.InterveneInCalls))
+        if (await GetRefusalAsync(httpContext, authorizationService, ContactCenterPermissions.InterveneInCalls) is { } refusal)
         {
-            return Forbidden();
+            return refusal;
         }
 
         // The same scope as the supervisor dashboard: the AI calls of the caller's campaigns, or every one with Monitor
@@ -144,9 +145,9 @@ internal static class AILiveCallsApiEndpoints
         IOmnichannelActivityStore activityStore,
         ISupervisorQueueAuthorizationService queueAuthorization)
     {
-        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, ContactCenterPermissions.InterveneInCalls))
+        if (await GetRefusalAsync(httpContext, authorizationService, ContactCenterPermissions.InterveneInCalls) is { } refusal)
         {
-            return Forbidden();
+            return refusal;
         }
 
         // The same scope as the supervisor dashboard: the AI calls of the caller's campaigns, or every one with Monitor
@@ -212,9 +213,9 @@ internal static class AILiveCallsApiEndpoints
         IOmnichannelActivityStore activityStore,
         ISupervisorQueueAuthorizationService queueAuthorization)
     {
-        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, ContactCenterPermissions.InterveneInCalls))
+        if (await GetRefusalAsync(httpContext, authorizationService, ContactCenterPermissions.InterveneInCalls) is { } refusal)
         {
-            return Forbidden();
+            return refusal;
         }
 
         // The same scope as the supervisor dashboard: the AI calls of the caller's campaigns, or every one with Monitor
@@ -249,9 +250,9 @@ internal static class AILiveCallsApiEndpoints
         IOmnichannelActivityStore activityStore,
         ISupervisorQueueAuthorizationService queueAuthorization)
     {
-        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, ContactCenterPermissions.InterveneInCalls))
+        if (await GetRefusalAsync(httpContext, authorizationService, ContactCenterPermissions.InterveneInCalls) is { } refusal)
         {
-            return Forbidden();
+            return refusal;
         }
 
         // The same scope as the supervisor dashboard: the AI calls of the caller's campaigns, or every one with Monitor
@@ -271,6 +272,23 @@ internal static class AILiveCallsApiEndpoints
         var result = await supervision.EndAsync(activityId, httpContext.RequestAborted);
 
         return TypedResults.Ok(new ApiAILiveCallResult(result.Succeeded, result.Message));
+    }
+
+    // A person's token reaches the calls of the campaigns they supervise. A key or an application supervises none, so
+    // without Monitor every AI call it would get an empty list and a bare refusal: it is told what it lacks instead.
+    private static async Task<ProblemHttpResult> GetRefusalAsync(HttpContext httpContext, IAuthorizationService authorizationService, Permission permission)
+    {
+        if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Calls, permission))
+        {
+            return Forbidden();
+        }
+
+        return AIApiKeys.IsApplication(httpContext.User) && !await authorizationService.AuthorizeAsync(httpContext.User, ContactCenterPermissions.MonitorAllAICalls)
+            ? TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Forbidden",
+                detail: "An API key or an application supervises no campaign, so one of its roles needs the 'Monitor every AI call, whatever its campaign' permission to use live calls.")
+            : null;
     }
 
     private static ProblemHttpResult Forbidden()

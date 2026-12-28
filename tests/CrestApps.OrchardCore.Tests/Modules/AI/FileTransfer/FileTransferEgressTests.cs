@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
 using CrestApps.Core;
+using CrestApps.Core.AI.Exceptions;
+using CrestApps.Core.AI.FileSources.FileTransfer;
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Indexing;
@@ -24,6 +26,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Secrets;
 
@@ -100,66 +103,19 @@ public sealed class FileTransferEgressTests
     }
 
     [Theory]
-    [InlineData("PassiveAllowUnroutable")]
     [InlineData("PASVUSE")]
-    [InlineData("07")]
-    [InlineData("+7")]
-    [InlineData("EPSV,PORT")]
-    [InlineData("PASV")]
     [InlineData("AutoPassive")]
-    public async Task FtpEditor_RefusesThePassiveModeThatConnectsWhereverTheServerSays(string dataConnectionType)
+    [InlineData("PORT")]
+    public async Task FtpEditor_AcceptsEveryDataConnectionType(string dataConnectionType)
     {
-        // FluentFTP's PASVUSE takes the address in the server's PASV answer as it is, even one on the site's own network.
+        // The package keeps every passive data connection on the address of the control connection, whatever the server
+        // answers, so no mode reaches the site's own network.
         var driver = Create<FtpResourceDisplayDriver>(new FileTransferHostOptions());
         var context = Context(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 21, EncryptionMode = "Explicit", DataConnectionType = dataConnectionType });
 
         await driver.UpdateAsync(new McpResource { Source = FtpResourceConstants.Type }, context);
 
-        Assert.True(context.Updater.ModelState.ContainsKey(nameof(FtpConnectionFieldsViewModel.DataConnectionType)));
-    }
-
-    [Theory]
-    [InlineData("EPSV", true)]
-    [InlineData("pasvex", true)]
-    [InlineData("6", true)]
-    [InlineData("2", false)]
-    [InlineData("PASVUSE", false)]
-    [InlineData("07", false)]
-    [InlineData("+7", false)]
-    [InlineData("EPSV,PORT", false)]
-    [InlineData("PASV", false)]
-    [InlineData("AutoPassive", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    public void FtpDataConnections_AreReadAsTheFtpClientReadsThem(string dataConnectionType, bool safe)
-        => Assert.Equal(safe, FtpDataConnections.IsSafe(dataConnectionType));
-
-    [Fact]
-    public async Task FtpFileSource_SavedThroughTheCatalog_WithAPassiveModeThatGoesWhereverTheServerSays_IsRefused()
-    {
-        // Round 2, #8: the recipe, API and catalog paths never checked the data connection type.
-        await using var services = FileSourceServices(new CrestApps.OrchardCore.AI.FileSources.Ftp.Startup());
-        await using var scope = services.CreateAsyncScope();
-        var connector = scope.ServiceProvider.GetRequiredKeyedService<IIngestionConnector>(FtpIngestionConnector.ConnectorName);
-        var source = new FileSource { ItemId = "fs-ftp", Source = FtpIngestionConnector.ConnectorName, DisplayText = "Share" };
-        source.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Port = 21, EncryptionMode = "Explicit", DataConnectionType = "EPSV,PORT" });
-        var result = new ValidationResultDetails();
-
-        await connector.ValidateAsync(source, result, TestContext.Current.CancellationToken);
-
-        Assert.Contains(result.Errors, error => error.MemberNames.Contains(nameof(FtpConnectionMetadata.DataConnectionType)));
-    }
-
-    [Fact]
-    public void AnFtpConnection_IsHeldToPasvex_BeforeItConnects_UnlessItsOwnTypeIsSafe()
-    {
-        var policy = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, Resolve);
-        var permissive = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions { AllowPrivateNetwork = true }), hostEnvironment: null, Resolve);
-
-        Assert.Equal("PASVEX", FileTransferEgress.HoldFtpDataConnection(new FtpConnectionMetadata(), policy)?.DataConnectionType);
-        Assert.Equal("PASVEX", FileTransferEgress.HoldFtpDataConnection(new FtpConnectionMetadata { DataConnectionType = "AutoPassive" }, policy)?.DataConnectionType);
-        Assert.Null(FileTransferEgress.HoldFtpDataConnection(new FtpConnectionMetadata { DataConnectionType = "EPSV" }, policy));
-        Assert.Null(FileTransferEgress.HoldFtpDataConnection(new FtpConnectionMetadata { DataConnectionType = "AutoPassive" }, permissive));
+        Assert.True(context.Updater.ModelState.IsValid, string.Join(", ", context.Updater.ModelState.Keys));
     }
 
     [Fact]
@@ -184,9 +140,10 @@ public sealed class FileTransferEgressTests
         await using var scope = services.CreateAsyncScope();
         var connector = scope.ServiceProvider.GetRequiredKeyedService<IIngestionConnector>(SftpIngestionConnector.ConnectorName);
 
-        var exception = await Assert.ThrowsAnyAsync<Exception>(() => connector.DiscoverAsync(SftpSource("127.0.0.1", server.Port), cancellationToken: TestContext.Current.CancellationToken));
+        var discovered = await connector.DiscoverAsync(SftpSource("127.0.0.1", server.Port), cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
+        // An incomplete listing: the sync keeps the documents it has.
+        Assert.False(discovered.IsComplete);
         Assert.Equal(0, server.Accepted);
     }
 
@@ -200,88 +157,72 @@ public sealed class FileTransferEgressTests
         var source = new FileSource { ItemId = "fs-ftp", Source = FtpIngestionConnector.ConnectorName, DisplayText = "Share" };
         source.Put(new FtpConnectionMetadata { Host = "127.0.0.1", Port = server.Port, EncryptionMode = "Explicit" });
 
-        var exception = await Assert.ThrowsAnyAsync<Exception>(() => connector.DiscoverAsync(source, cancellationToken: TestContext.Current.CancellationToken));
+        var discovered = await connector.DiscoverAsync(source, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
+        Assert.False(discovered.IsComplete);
         Assert.Equal(0, server.Accepted);
     }
 
     [Fact]
-    public async Task FtpFileSource_ThePackageConnectsToTheCheckedAddress_AndTheStoredSourceKeepsItsName()
+    public async Task ThePackageAsksOurPolicy_BeforeItConnects()
     {
-        // Arrange
-        // Review 3: the server was checked, then the package resolved the name again, so a name that answered with a
-        // public address first and an internal one second reached an internal FTP server.
-        var inner = new CapturingConnector(FtpIngestionConnector.ConnectorName);
-        var services = new ServiceCollection();
-        AddCommon(services);
-        services.AddSingleton(new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, Resolve));
-        services.AddKeyedSingleton<IIngestionConnector>(FtpIngestionConnector.ConnectorName, inner);
-        services.AddFtpIngestionEgressGuard();
-        await using var provider = services.BuildServiceProvider();
-        var connector = provider.GetRequiredKeyedService<IIngestionConnector>(FtpIngestionConnector.ConnectorName);
-        var source = new FileSource { ItemId = "fs-ftp", Source = FtpIngestionConnector.ConnectorName, DisplayText = "Share" };
-        source.Put(new FtpConnectionMetadata { Host = "ftp.example.com", DataConnectionType = "EPSV" });
-
-        // Act
-        await connector.DiscoverAsync(source, cancellationToken: TestContext.Current.CancellationToken);
+        // Arrange: the package's own policy resolves a name and refuses nothing.
+        await using var ftp = FileSourceServices(new CrestApps.OrchardCore.AI.FileSources.Ftp.Startup());
+        await using var sftp = FileSourceServices(new CrestApps.OrchardCore.AI.FileSources.Sftp.Startup());
 
         // Assert
-        Assert.NotSame(source, inner.Source);
-        Assert.Equal("203.0.113.10", inner.Source.GetOrCreate<FtpConnectionMetadata>().Host);
-        Assert.Equal("ftp.example.com", source.GetOrCreate<FtpConnectionMetadata>().Host);
-    }
-
-    [Theory]
-    [InlineData(null, false, "203.0.113.10")]
-    [InlineData("None", false, "203.0.113.10")]
-    [InlineData("Auto", false, "203.0.113.10")]
-    [InlineData("Explicit", true, "203.0.113.10")]
-    [InlineData("Explicit", false, "ftp.example.com")]
-    [InlineData("Implicit", false, "ftp.example.com")]
-    public void PrepareFtpConnection_NamesTheCheckedAddress_UnlessTheCertificateMustMatchTheName(string encryptionMode, bool validateAnyCertificate, string expected)
-    {
-        // Arrange
-        // A plain (or anonymous) FTP server, or one whose certificate is not checked, proves nothing by its name.
-        var policy = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, Resolve);
-        var metadata = new FtpConnectionMetadata { Host = "ftp.example.com", EncryptionMode = encryptionMode, ValidateAnyCertificate = validateAnyCertificate };
-
-        // Act
-        FileTransferEgress.PrepareFtpConnection(metadata, policy);
-
-        // Assert
-        Assert.Equal(expected, metadata.Host);
+        Assert.IsType<FileTransferEgressPolicy>(ftp.GetRequiredService<IRemoteFileEgressPolicy>());
+        Assert.IsType<FileTransferEgressPolicy>(sftp.GetRequiredService<IRemoteFileEgressPolicy>());
     }
 
     [Fact]
-    public void PrepareSftpConnection_NamesTheCheckedAddresses()
+    public void AnOperatorsOwnPolicy_IsKept()
     {
         // Arrange
-        // An SFTP server is verified by its host key, not its name.
-        var policy = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, Resolve);
-        var metadata = new SftpConnectionMetadata { Host = "sftp.example.com", ProxyHost = "proxy.example.com", HostKeyFingerprint = Fingerprint };
+        var own = Mock.Of<IRemoteFileEgressPolicy>();
+        var services = new ServiceCollection();
+        services.AddSingleton(own);
 
         // Act
-        FileTransferEgress.PrepareSftpConnection(metadata, policy);
+        services.AddFileTransferHostOptions();
 
         // Assert
-        Assert.Equal("203.0.113.10", metadata.Host);
-        Assert.Equal("203.0.113.10", metadata.ProxyHost);
+        Assert.Same(own, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IRemoteFileEgressPolicy)).ImplementationInstance);
     }
 
     [Theory]
+    [InlineData("10.0.0.5")]
+    [InlineData("127.0.0.1")]
+    [InlineData("[::1]")]
     [InlineData("inside.example.com")]
+    [InlineData("mixed.example.com")]
+    [InlineData("empty.example.com")]
     [InlineData("missing.example.com")]
-    public void PrepareFtpConnection_AServerThatIsNotAllowedWhenItIsConnectedTo_IsRefused(string host)
+    public async Task ResolveAsync_RefusesAServerOnTheSiteOwnNetwork_OrThatIsNotFound(string host)
     {
         // Arrange
         var policy = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions()), hostEnvironment: null, Resolve);
 
         // Act
-        var exception = Assert.Throws<InvalidOperationException>(() => FileTransferEgress.PrepareFtpConnection(new FtpConnectionMetadata { Host = host }, policy));
+        var exception = await Assert.ThrowsAsync<RemoteFileEgressDeniedException>(() => policy.ResolveAsync(host, 21, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ftp.example.com", false, "203.0.113.10")]
+    [InlineData("inside.example.com", true, "10.0.0.9")]
+    public async Task ResolveAsync_ReturnsTheAddressesItChecked(string host, bool allowPrivateNetwork, string address)
+    {
+        // Arrange
+        var policy = new FileTransferEgressPolicy(Options.Create(new FileTransferHostOptions { AllowPrivateNetwork = allowPrivateNetwork }), hostEnvironment: null, Resolve);
+
+        // Act
+        var addresses = await policy.ResolveAsync(host, 21, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([IPAddress.Parse(address)], addresses);
     }
 
     [Fact]
@@ -298,9 +239,9 @@ public sealed class FileTransferEgressTests
         var resource = new McpResource { ItemId = "res-1", Source = SftpResourceConstants.Type, Resource = new ModelContextProtocol.Protocol.Resource { Uri = "sftp://x/{path}", Name = "x" } };
         resource.Put(new SftpConnectionMetadata { Host = "127.0.0.1", Port = server.Port, Username = "deploy", Password = _protection.CreateProtector(SftpResourceConstants.DataProtectionPurpose).Protect("s3cret"), HostKeyFingerprint = Fingerprint });
 
-        var exception = await Assert.ThrowsAnyAsync<Exception>(() => handler.ReadAsync(resource, new Dictionary<string, string> { ["path"] = "a.txt" }, TestContext.Current.CancellationToken));
+        var result = await handler.ReadAsync(resource, new Dictionary<string, string> { ["path"] = "a.txt" }, TestContext.Current.CancellationToken);
 
-        Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("does not allow", Assert.IsType<ModelContextProtocol.Protocol.TextResourceContents>(Assert.Single(result.Contents)).Text, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, server.Accepted);
     }
 
@@ -340,6 +281,8 @@ public sealed class FileTransferEgressTests
         => host switch
         {
             "inside.example.com" => [IPAddress.Parse("10.0.0.9")],
+            "mixed.example.com" => [IPAddress.Parse("203.0.113.10"), IPAddress.Parse("10.0.0.9")],
+            "empty.example.com" => [],
             "missing.example.com" => throw new SocketException((int)SocketError.HostNotFound),
             _ => [IPAddress.Parse("203.0.113.10")],
         };
@@ -380,36 +323,6 @@ public sealed class FileTransferEgressTests
 
     private static UpdateEditorContext Context(object submitted)
         => new(null, string.Empty, false, string.Empty, null, null, new FakeUpdateModel(submitted));
-
-    // Keeps the source the guard hands the package, and connects nowhere.
-    private sealed class CapturingConnector : IIngestionConnector
-    {
-        public CapturingConnector(string name)
-        {
-            Name = name;
-        }
-
-        public string Name { get; }
-
-        public IngestionSource Source { get; private set; }
-
-        public ValueTask ValidateAsync(IngestionSource source, ValidationResultDetails result, CancellationToken cancellationToken = default)
-            => ValueTask.CompletedTask;
-
-        public Task<IngestionDiscoveryResult> DiscoverAsync(IngestionSource source, string continuationToken = null, CancellationToken cancellationToken = default)
-        {
-            Source = source;
-
-            return Task.FromResult<IngestionDiscoveryResult>(null);
-        }
-
-        public Task<IngestionItemContent> FetchAsync(IngestionSource source, string itemId, CancellationToken cancellationToken = default)
-        {
-            Source = source;
-
-            return Task.FromResult<IngestionItemContent>(null);
-        }
-    }
 
     // Counts the connections made to it on this machine, and closes each.
     private sealed class CountingServer : IDisposable

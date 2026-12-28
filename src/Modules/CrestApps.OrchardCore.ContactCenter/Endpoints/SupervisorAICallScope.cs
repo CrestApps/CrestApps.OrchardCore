@@ -52,14 +52,6 @@ internal static class SupervisorAICallScope
     }
 
     /// <summary>
-    /// Returns the activities whose AI call the user may see.
-    /// </summary>
-    /// <param name="activities">The activities.</param>
-    /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="queueAuthorization">The supervisor queue authorization.</param>
-    /// <param name="user">The user.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <summary>
     /// The live AI calls a supervisor may see, newest first, at most <paramref name="max"/>. The campaigns in scope are
     /// found first and the calls are filtered by them in the query, so calls out of scope never use up the limit.
     /// </summary>
@@ -131,53 +123,5 @@ internal static class SupervisorAICallScope
             .OrderByDescending(index => index.ScheduledUtc)
             .Take(max)
             .ListAsync(cancellationToken)];
-    }
-
-    public static async Task<IReadOnlyList<OmnichannelActivity>> FilterAsync(
-        IEnumerable<OmnichannelActivity> activities,
-        IAuthorizationService authorizationService,
-        ISupervisorQueueAuthorizationService queueAuthorization,
-        ClaimsPrincipal user,
-        CancellationToken cancellationToken)
-    {
-        var visible = new List<OmnichannelActivity>();
-
-        if (user is null)
-        {
-            return visible;
-        }
-
-        var all = await authorizationService.AuthorizeAsync(user, ContactCenterPermissions.MonitorAllAICalls);
-        var campaigns = new Dictionary<string, bool>(StringComparer.Ordinal);
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        foreach (var activity in activities ?? [])
-        {
-            if (all)
-            {
-                visible.Add(activity);
-
-                continue;
-            }
-
-            if (string.IsNullOrEmpty(activity.CampaignId))
-            {
-                continue;
-            }
-
-            // The same supervisor profile answers for every call of a campaign, so it is asked once per campaign.
-            if (!campaigns.TryGetValue(activity.CampaignId, out var allowed))
-            {
-                allowed = await queueAuthorization.IsAuthorizedAsync(user, userId, ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId), cancellationToken);
-                campaigns[activity.CampaignId] = allowed;
-            }
-
-            if (allowed)
-            {
-                visible.Add(activity);
-            }
-        }
-
-        return visible;
     }
 }

@@ -40,9 +40,9 @@ public sealed class Startup : StartupBase
             ];
         });
 
-        // The package builds its SFTP client itself, so the server and proxy are checked here before every read and when
-        // a resource is saved through the catalog (review 11).
-        services.AddSftpResourceEgressGuard();
+        // Refuses a server or proxy on the site's own network when a resource is saved, and has the package ask the same
+        // policy before every read.
+        services.AddFileTransferResourceEgressGuard();
 
         services.Configure<McpResourceSecretOptions>(options
             => options.Add(FileTransferCredentials.ForSftp(SftpResourceConstants.Type)));

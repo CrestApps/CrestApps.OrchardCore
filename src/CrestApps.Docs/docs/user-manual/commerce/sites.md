@@ -125,7 +125,7 @@ While it waits, the site's name, URL prefix and domains are held for it, so no o
 
 Once you have created an abandoned job's site by hand:
 
-1. Optionally, type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**.
+1. Type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**, and the site is linked to the customer's subscription, so it is suspended if they stop paying. Without the address, or when no site is found at it, you have to suspend the site yourself.
 2. Click **Mark as created**, then click **Mark as created** in the confirmation box.
 
 The job becomes **Created**, and the customer sees the site as **Ready**. Only an **Abandoned** job can be marked as created.

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentAccessControl.GraphQL;
+using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentFields.GraphQL;
 using OrchardCore.Modules;
@@ -13,11 +14,11 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class ContentFieldsGraphQLStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        ContentAccessDecorators.Decorate<ContentPickerFieldQueryObjectType>(services, (_, inner) =>
+        ServiceDecorators.Decorate<ContentPickerFieldQueryObjectType>(services, (_, inner) =>
         {
             foreach (var name in RestrictedContentPickerFieldResolver.FieldNames)
             {

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.ContentAccessControl.Schemas;
 using CrestApps.OrchardCore.ContentAccessControl.Search;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.ContentAccessControl.Sitemaps;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Indexing;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
@@ -44,6 +45,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();
         services.AddScoped<ContentAccessReadableItems>();
 
+        // The lists of other modules, such as the content searches of the AI tools.
+        services.AddScoped<IContentListRestriction, ContentAccessListRestriction>();
+
         // So an AI knowledge base, which answers anyone allowed to chat, leaves restricted items out.
         services.AddIndexedDocumentVisibility<ContentAccessIndexedDocumentVisibility>();
     }
@@ -59,38 +63,4 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IContentSchemaDefinition, RolePickerPartContentAccessControlSchemaDefinition>();
     }
-}
-
-/// <summary>
-/// Wraps services other features registered, keyed ones included, keeping each one's lifetime.
-/// </summary>
-internal static class ContentAccessDecorators
-{
-    /// <summary>
-    /// The order of the startups that decorate: after every startup that registers what they wrap.
-    /// </summary>
-    public const int Order = 10_000;
-
-    public static void Decorate<TService>(IServiceCollection services, Func<IServiceProvider, TService, TService> decorate)
-        where TService : class
-    {
-        foreach (var descriptor in services.Where(descriptor => descriptor.ServiceType == typeof(TService)).ToList())
-        {
-            var index = services.IndexOf(descriptor);
-
-            services[index] = descriptor.IsKeyedService
-                ? new ServiceDescriptor(typeof(TService), descriptor.ServiceKey, (serviceProvider, key) => decorate(serviceProvider, (TService)CreateKeyed(serviceProvider, descriptor, key)), descriptor.Lifetime)
-                : new ServiceDescriptor(typeof(TService), serviceProvider => decorate(serviceProvider, (TService)Create(serviceProvider, descriptor)), descriptor.Lifetime);
-        }
-    }
-
-    private static object Create(IServiceProvider serviceProvider, ServiceDescriptor descriptor)
-        => descriptor.ImplementationInstance
-            ?? descriptor.ImplementationFactory?.Invoke(serviceProvider)
-            ?? ActivatorUtilities.CreateInstance(serviceProvider, descriptor.ImplementationType);
-
-    private static object CreateKeyed(IServiceProvider serviceProvider, ServiceDescriptor descriptor, object key)
-        => descriptor.KeyedImplementationInstance
-            ?? descriptor.KeyedImplementationFactory?.Invoke(serviceProvider, key)
-            ?? ActivatorUtilities.CreateInstance(serviceProvider, descriptor.KeyedImplementationType);
 }

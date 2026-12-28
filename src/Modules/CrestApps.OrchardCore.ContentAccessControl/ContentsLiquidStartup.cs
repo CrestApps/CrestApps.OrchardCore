@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentAccessControl.Liquid;
+using CrestApps.OrchardCore.Core;
 using Fluid;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Liquid;
@@ -15,7 +16,7 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class ContentsLiquidStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {

@@ -299,8 +299,8 @@ public sealed class WorkforceShiftScheduleAIToolTests
 
         await PlanningKit.PublishAsync(harness, setup.Period);
 
-        var removed = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = own.ItemId, ["operation"] = "Remove" });
-        var taken = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = anas.ItemId, ["operation"] = "Reassign", ["workerId"] = maya.ItemId });
+        var removed = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = own.ItemId, ["operation"] = "Remove" });
+        var taken = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, ChangePublishedShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = anas.ItemId, ["operation"] = "Reassign", ["workerId"] = maya.ItemId });
         var shifts = await PlanningKit.ListShiftsAsync(harness, setup.East);
 
         Assert.Equal(WorkforceAdminTools.OwnRecord, removed);
@@ -339,9 +339,9 @@ public sealed class WorkforceShiftScheduleAIToolTests
 
         await AddPayAsync(harness, "pay-maya", setup.East, maya);
 
-        var decided = await InvokeAsync(harness, DecidePredictabilityPayTool.ToolName, CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ApprovePredictabilityPay.Name), new() { ["entryIds"] = new[] { "pay-maya" }, ["decision"] = "Approve" });
+        var decided = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, DecidePredictabilityPayTool.ToolName, CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ApprovePredictabilityPay.Name), new() { ["entryIds"] = new[] { "pay-maya" }, ["decision"] = "Approve" });
 
-        Assert.Equal(WorkforceAdminTools.OwnRecord, Assert.Single(JsonElement.Parse(decided).GetProperty("results").EnumerateArray()).GetProperty("error").GetString());
+        Assert.Equal(WorkforceAdminTools.OwnRecord, decided);
     }
 
     [Fact]

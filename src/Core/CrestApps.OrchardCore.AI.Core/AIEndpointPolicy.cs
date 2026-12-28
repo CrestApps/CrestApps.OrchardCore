@@ -10,8 +10,9 @@ namespace CrestApps.OrchardCore.AI.Core;
 /// Besides the text of the address, the host name is resolved and refused when any address it answers with is on the
 /// site's own network. A name that does not resolve now is refused too, since it cannot be checked (review 11, C14),
 /// unless the host allows a private network, where a private resolver may answer it only when it is called. The guarded
-/// clients and the search clients the data sources build check the address again when they connect; the model provider
-/// SDKs CrestApps.Core builds get this check only.
+/// clients, the model providers' included, and the search clients the data sources build check the address again when they
+/// connect. What does not go through an HTTP client gets this check only: a provider's realtime web socket, the Azure
+/// Speech SDK and the Copilot CLI.
 /// </remarks>
 public sealed class AIEndpointPolicy : IAIEndpointPolicy
 {

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContentAccessControl.Lists;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Liquid;
@@ -17,11 +18,11 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class ListsStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        ContentAccessDecorators.Decorate<IContainerService>(services, (serviceProvider, inner) => new ContentAccessContainerService(
+        ServiceDecorators.Decorate<IContainerService>(services, (serviceProvider, inner) => new ContentAccessContainerService(
             inner,
             serviceProvider.GetRequiredService<global::YesSql.ISession>(),
             serviceProvider.GetRequiredService<IContentManager>(),

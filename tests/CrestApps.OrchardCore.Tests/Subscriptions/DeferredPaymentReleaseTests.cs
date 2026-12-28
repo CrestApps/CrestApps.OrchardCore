@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -464,7 +465,7 @@ public sealed class DeferredPaymentReleaseTests
             .Callback((OrderPaidContext context, CancellationToken _) => settled.Add(context.Order.ItemId))
             .Returns(Task.CompletedTask);
 
-        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, new FakeTransactionStore(), [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance);
+        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, new FakeTransactionStore(), [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance, new PassThroughStringLocalizer<OrderPaymentSettledTransactionHandler>());
         var transaction = new Transaction { ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = "order-1" };
 
         Assert.False(order.IsPaymentCollected);
@@ -515,7 +516,7 @@ public sealed class DeferredPaymentReleaseTests
         };
 
         var transactions = new FakeTransactionStore(purchase, plan);
-        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, transactions, [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance);
+        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, transactions, [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance, new PassThroughStringLocalizer<OrderPaymentSettledTransactionHandler>());
 
         // Act
         plan.Status = TransactionStatus.Paid;
@@ -692,7 +693,7 @@ public sealed class DeferredPaymentReleaseTests
             Recurrence = new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now },
         };
 
-        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, new FakeTransactionStore(purchase, plan), [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance);
+        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, new FakeTransactionStore(purchase, plan), [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance, new PassThroughStringLocalizer<OrderPaymentSettledTransactionHandler>());
 
         return (order, settled, handler, purchase, plan);
     }

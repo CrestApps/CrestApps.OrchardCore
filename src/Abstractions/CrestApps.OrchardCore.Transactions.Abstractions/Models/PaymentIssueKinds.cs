@@ -96,4 +96,10 @@ public static class PaymentIssueKinds
     /// its downloads and memberships) kept failing, so it is no longer tried: release it by hand.
     /// </summary>
     public const string CompletionNotAnnounced = "CompletionNotAnnounced";
+
+    /// <summary>
+    /// An order paid later was paid, and something it held back until then (a download, a membership, a gift card) could
+    /// not be delivered. The payment stands: give the buyer what is missing by hand.
+    /// </summary>
+    public const string OrderNotDelivered = "OrderNotDelivered";
 }

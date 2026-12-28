@@ -110,14 +110,6 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Host), S["This server is on the site's own network, or its name could not be found. Use a public server, or ask the host to allow a private network for file transfers."]);
         }
 
-        // Every passive mode but EPSV and PASVEX connects the data channel to whatever address the server's answer names,
-        // even one on the site's own network, so a server could point it inside (FtpDataConnections). An empty value is
-        // saved as PASVEX.
-        if (!string.IsNullOrWhiteSpace(model.DataConnectionType) && !FtpDataConnections.IsSafe(model.DataConnectionType) && !_egressPolicy.AllowPrivateNetwork)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DataConnectionType), S["This data connection type lets the server send the connection to the site's own network. Choose EPSV or PASVEX."]);
-        }
-
         // Accepting any certificate lets anyone on the network path read the credentials and the files, so only the
         // host's operator can allow it (CrestApps_AI:FileTransfer:AllowAnyFtpCertificate).
         if (model.ValidateAnyCertificate && !_hostOptions.AllowAnyFtpCertificate)
@@ -139,7 +131,7 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
         connection.Port = model.Port;
         connection.Username = FileTransferFields.Trimmed(model.Username);
         connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
-        connection.DataConnectionType = FtpDataConnections.Effective(FileTransferFields.Trimmed(model.DataConnectionType), _egressPolicy.AllowPrivateNetwork);
+        connection.DataConnectionType = FileTransferFields.Trimmed(model.DataConnectionType);
         connection.ValidateAnyCertificate = model.ValidateAnyCertificate;
         connection.ConnectTimeout = model.ConnectTimeout;
         connection.ReadTimeout = model.ReadTimeout;

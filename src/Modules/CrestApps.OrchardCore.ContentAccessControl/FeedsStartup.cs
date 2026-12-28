@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentAccessControl.Feeds;
+using CrestApps.OrchardCore.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,11 +17,11 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class FeedsStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        ContentAccessDecorators.Decorate<IFeedItemBuilder>(services, (serviceProvider, inner) => new RestrictedContentFeedItemBuilder(
+        ServiceDecorators.Decorate<IFeedItemBuilder>(services, (serviceProvider, inner) => new RestrictedContentFeedItemBuilder(
             inner,
             serviceProvider.GetRequiredService<IContentManager>(),
             serviceProvider.GetRequiredService<IAuthorizationService>(),

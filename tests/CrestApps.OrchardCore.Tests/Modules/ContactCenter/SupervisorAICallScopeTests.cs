@@ -4,25 +4,31 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Endpoints.Api;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
+using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
+using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
 
@@ -152,18 +158,78 @@ public sealed class SupervisorAICallScopeTests
     }
 
     [Fact]
-    public async Task TheList_HoldsOnlyTheSupervisorsAICalls()
+    public async Task TheList_HoldsOnlyTheSupervisorsLiveAICalls_AndEveryLiveOneWithMonitorEveryAICall()
     {
+        // Arrange
+        await using var database = await CreateDatabaseAsync();
+
+        // Act
+        var scoped = await ListAsync(database, new Harness(MonitorAndIntervene()), Harness.Request());
+        var all = await ListAsync(database, new Harness([.. MonitorAndIntervene(), ContactCenterPermissions.MonitorAllAICalls.Name]), Harness.Request());
+
+        // Assert
+        Assert.Equal(["ours"], scoped.Calls);
+        Assert.Equal(["ours", "theirs", "unscoped"], all.Calls);
+    }
+
+    [Fact]
+    public async Task AServerKey_ListsEveryLiveAICall_WithMonitorEveryAICall_AndIsToldWhenItLacksIt()
+    {
+        // Arrange: a key has no supervisor profile, so no campaign is its own.
+        await using var database = await CreateDatabaseAsync();
+
+        // Act
+        var without = await ListAsync(database, new Harness(MonitorAndIntervene()), Harness.KeyRequest());
+        var with = await ListAsync(database, new Harness([.. MonitorAndIntervene(), ContactCenterPermissions.MonitorAllAICalls.Name]), Harness.KeyRequest());
+
+        // Assert
+        Assert.Equal(403, without.Problem?.StatusCode);
+        Assert.Contains("Monitor every AI call, whatever its campaign", without.Problem.ProblemDetails.Detail, StringComparison.Ordinal);
+        Assert.Equal(["ours", "theirs", "unscoped"], with.Calls);
+    }
+
+    [Fact]
+    public async Task AServerKey_WithoutMonitorEveryAICall_IsToldWhyItCantEndACall()
+    {
+        // Arrange
         var harness = new Harness(MonitorAndIntervene());
 
-        var visible = await SupervisorAICallScope.FilterAsync(
-            [harness.Activity("ours"), harness.Activity("theirs"), harness.Activity("unscoped")],
-            harness.Authorization,
-            harness.QueueAuthorization,
-            Harness.Request().User,
-            TestContext.Current.CancellationToken);
+        // Act
+        var end = await AILiveCallsApiEndpoints.EndAsync("ours", Harness.KeyRequest(), harness.Authorization, [harness.Supervision.Object], harness.Activities.Object, harness.QueueAuthorization);
 
-        Assert.Equal(["ours"], visible.Select(activity => activity.ItemId));
+        // Assert
+        Assert.Contains("Monitor every AI call, whatever its campaign", Assert.IsType<ProblemHttpResult>(end.Result).ProblemDetails.Detail, StringComparison.Ordinal);
+        harness.Supervision.VerifyNoOtherCalls();
+    }
+
+    private static async Task<CalendarTestHarness> CreateDatabaseAsync()
+    {
+        var database = await CalendarTestHarness.CreateAsync(
+            createSchema: OrphanedActivityRecoveryServiceTests.CreateActivityIndexTableAsync,
+            indexProviders: [new OmnichannelActivityIndexProvider()],
+            collections: [OmnichannelConstants.CollectionName]);
+        var harness = new Harness([]);
+
+        await database.RunAsync(async services =>
+        {
+            foreach (var id in new[] { "ours", "theirs", "unscoped", "ended", "theirs-ended" })
+            {
+                await services.GetRequiredService<YesSqlSession>().SaveAsync(harness.Activity(id), collection: OmnichannelConstants.CollectionName, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        });
+
+        return database;
+    }
+
+    private static async Task<(string[] Calls, ProblemHttpResult Problem)> ListAsync(CalendarTestHarness database, Harness harness, HttpContext httpContext)
+    {
+        var result = await database.RunAsync(
+            services => AILiveCallsApiEndpoints.ListAsync(httpContext, harness.Authorization, services.GetRequiredService<YesSqlSession>(), Harness.Clock, harness.QueueAuthorization),
+            commit: false);
+
+        return result.Result is Ok<IReadOnlyList<ApiAILiveCall>> calls
+            ? ([.. calls.Value.Select(call => call.ActivityId).Order(StringComparer.Ordinal)], null)
+            : (null, Assert.IsType<ProblemHttpResult>(result.Result));
     }
 
     private static string[] MonitorAndIntervene()
@@ -230,6 +296,12 @@ public sealed class SupervisorAICallScopeTests
             => new DefaultHttpContext
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SupervisorId), new Claim(ClaimTypes.Name, "supervisor")], "test")),
+            };
+
+        public static DefaultHttpContext KeyRequest()
+            => new()
+            {
+                User = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Dialer", Kind = AIApiKeyKind.Server, Scopes = [AIApiKeys.Scopes.Calls] }, []),
             };
 
         private void Add(string id, string campaignId, bool live)

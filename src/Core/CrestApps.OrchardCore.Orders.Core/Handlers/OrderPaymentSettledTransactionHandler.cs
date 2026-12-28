@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 
@@ -23,6 +24,9 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     private readonly IEnumerable<IOrderEventHandler> _orderHandlers;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+    private readonly IPaymentIssueRecorder _paymentIssues;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderPaymentSettledTransactionHandler"/> class.
@@ -32,13 +36,17 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
         ITransactionStore transactionStore,
         IEnumerable<IOrderEventHandler> orderHandlers,
         IClock clock,
-        ILogger<OrderPaymentSettledTransactionHandler> logger)
+        ILogger<OrderPaymentSettledTransactionHandler> logger,
+        IStringLocalizer<OrderPaymentSettledTransactionHandler> stringLocalizer,
+        IPaymentIssueRecorder paymentIssues = null)
     {
         _orderStore = orderStore;
         _transactionStore = transactionStore;
         _orderHandlers = orderHandlers;
         _clock = clock;
         _logger = logger;
+        S = stringLocalizer;
+        _paymentIssues = paymentIssues;
     }
 
     /// <inheritdoc/>
@@ -78,10 +86,19 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
             return;
         }
 
-        await SettleAsync(order, cancellationToken);
+        var failures = await SettleAsync(order, cancellationToken);
+
+        if (failures.Count > 0)
+        {
+            await RecordNotDeliveredAsync(order, failures, cancellationToken);
+        }
     }
 
     /// <inheritdoc/>
+    /// <exception cref="AggregateException">
+    /// Something the order held back could not be delivered. The caller drops what this changed, the settlement included,
+    /// and tries the whole completion again later.
+    /// </exception>
     public async Task CompletedAsync(InstallmentPlanCompletedContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -133,19 +150,63 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
             return;
         }
 
-        await SettleAsync(order, cancellationToken);
+        var failures = await SettleAsync(order, cancellationToken);
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException($"Order '{order.ItemId}' is paid by its installment plan, but not everything it held back could be delivered.", failures);
+        }
     }
 
     // The money is in: what the order's handlers held back, such as downloads and memberships, is delivered. Once only:
-    // the callers return for an order whose payment is collected already.
-    private async Task SettleAsync(Order order, CancellationToken cancellationToken)
+    // the callers return for an order whose payment is collected already, so a delivery that failed is returned to the
+    // caller, which has it tried again or tells staff. One that fails doesn't stop the others.
+    private async Task<List<Exception>> SettleAsync(Order order, CancellationToken cancellationToken)
     {
         order.PaymentSettledUtc = _clock.UtcNow;
         order.ModifiedUtc = order.PaymentSettledUtc.Value;
 
         await _orderStore.UpdateAsync(order, cancellationToken);
 
-        await _orderHandlers.InvokeAsync((handler, context) => handler.PaymentSettledAsync(context, cancellationToken), new OrderPaidContext(order), _logger);
+        var context = new OrderPaidContext(order);
+        var failures = new List<Exception>();
+
+        foreach (var handler in _orderHandlers)
+        {
+            try
+            {
+                await handler.PaymentSettledAsync(context, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(exception, "{Handler} could not deliver what order '{OrderId}' held back until it was paid.", handler.GetType().Name, order.ItemId);
+
+                failures.Add(exception);
+            }
+        }
+
+        return failures;
+    }
+
+    // The payment is recorded and stays so, and nothing calls the handlers for this order again: staff are asked to
+    // deliver by hand, or the buyer would have paid for something that never arrives.
+    private async Task RecordNotDeliveredAsync(Order order, List<Exception> failures, CancellationToken cancellationToken)
+    {
+        if (_paymentIssues is null)
+        {
+            return;
+        }
+
+        await _paymentIssues.RecordAsync(new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.OrderNotDelivered,
+            Message = S["Order {0} was paid, but not everything it held back until then could be delivered. Check the order's downloads, memberships and gift cards, and give the buyer what is missing by hand.", order.OrderNumber],
+            Error = string.Join(" ", failures.Select(failure => failure.Message)),
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = order.ItemId,
+            Amount = order.Total,
+            Currency = order.Currency,
+        }, cancellationToken);
     }
 
     // A balance paid, or one an installment plan replaced and was paid in full for.

@@ -890,7 +890,10 @@ public sealed class ContentAccessListFilteringTests
         return definitions.Object;
     }
 
-    private static async Task CreateContentItemIndexAsync(ISchemaBuilder schema)
+    internal static ContentItem CreateItem(string id, string type, string[] roles, int order, bool published = true)
+        => ListSite.Item(id, type, roles, order, published);
+
+    internal static async Task CreateContentItemIndexAsync(ISchemaBuilder schema)
         => await schema.CreateMapIndexTableAsync<ContentItemIndex>(table => table
             .Column<string>("ContentItemId", column => column.WithLength(26))
             .Column<string>("ContentItemVersionId", column => column.WithLength(26))

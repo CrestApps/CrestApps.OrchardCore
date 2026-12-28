@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
@@ -242,12 +244,12 @@ public sealed class WorkforceOpenShiftAIToolTests
         var shift = await PostAsync(harness, setup.Clinic, _monday);
         var anaShift = await PublishAnaShiftAsync(harness, setup);
 
-        var assigned = await InvokeAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Assign", ["workerId"] = maya.ItemId });
-        var declined = await InvokeAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Decline", ["workerId"] = maya.ItemId });
+        var assigned = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Assign", ["workerId"] = maya.ItemId });
+        var declined = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, DecideOpenShiftClaimTool.ToolName, manager, new() { ["openShiftId"] = shift.ItemId, ["decision"] = "Decline", ["workerId"] = maya.ItemId });
         var offered = await InvokeAsync(harness, CreateShiftTradeTool.ToolName, manager, new() { ["workerId"] = setup.Ana.ItemId, ["shiftId"] = anaShift.ItemId, ["targetWorkerId"] = maya.ItemId });
         var tradeId = JsonElement.Parse(offered).GetProperty("trade").GetProperty("id").GetString();
-        var approvedTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Approve" });
-        var declinedTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Decline" });
+        var approvedTrade = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Approve" });
+        var declinedTrade = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Decline" });
         var canceledTrade = await InvokeAsync(harness, DecideShiftTradeTool.ToolName, manager, new() { ["tradeId"] = tradeId, ["decision"] = "Cancel" });
 
         Assert.All([assigned, declined, approvedTrade, declinedTrade], result => Assert.Equal(WorkforceAdminTools.OwnRecord, result));
@@ -357,6 +359,7 @@ public sealed class WorkforceOpenShiftAIToolTests
         return WorkforceTests.CreateAsync(services =>
         {
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => CalendarTestHarness.Now));
         });
     }

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContentAccessControl.Search;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,13 +19,13 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class SearchStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddTransient<IConfigureOptions<ContentAccessSearchOptions>, ContentAccessSearchOptionsConfiguration>();
 
-        ContentAccessDecorators.Decorate<ISearchService>(services, (serviceProvider, inner) => new RestrictedContentSearchService(
+        ServiceDecorators.Decorate<ISearchService>(services, (serviceProvider, inner) => new RestrictedContentSearchService(
             inner,
             serviceProvider.GetRequiredService<IContentManager>(),
             serviceProvider.GetRequiredService<IAuthorizationService>(),

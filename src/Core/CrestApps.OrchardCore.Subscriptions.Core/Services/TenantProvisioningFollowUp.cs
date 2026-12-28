@@ -138,6 +138,97 @@ public sealed class TenantProvisioningFollowUp
     }
 
     /// <summary>
+    /// Adds the entitlement naming a site an operator created by hand, once its job is marked as created, so that site is
+    /// suspended with its subscription like any other. Call it before saving the job.
+    /// </summary>
+    /// <param name="job">The provisioning job, marked as created.</param>
+    /// <param name="requestHost">
+    /// The host this site answers on now, without a port: a tenant with no host of its own is only recognized there, since
+    /// the same path on another host is another site. <see langword="null"/> when there is no request.
+    /// </param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What came of it.</returns>
+    /// <remarks>
+    /// The job was often abandoned because its name was taken, so the tenant answering to that name can be somebody
+    /// else's: it is never taken for this job's by its name alone. The site is the tenant at the address the operator gave,
+    /// or, without one, the tenant this job itself saved. A tenant that belongs to another job is never used. When the
+    /// operator gave the site another name, the job takes that name, which is the one the entitlement acts on.
+    /// </remarks>
+    public async Task<HandMadeSiteLink> GrantHandMadeEntitlementAsync(TenantProvisioningJob job, string requestHost, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
+        {
+            return HandMadeSiteLink.NoSubscription;
+        }
+
+        if (FindHandMadeTenant(job, requestHost) is not { } tenant)
+        {
+            return HandMadeSiteLink.SiteNotFound;
+        }
+
+        var savedBy = tenant[SubscriptionConstants.ProvisioningJobSetting];
+        var newest = await _jobStore.GetByTenantNameAsync(tenant.Name, cancellationToken);
+
+        if ((!string.IsNullOrEmpty(savedBy) && !string.Equals(savedBy, job.ItemId, StringComparison.Ordinal)) ||
+            (newest is not null && !string.Equals(newest.ItemId, job.ItemId, StringComparison.Ordinal)))
+        {
+            return HandMadeSiteLink.SiteNotFound;
+        }
+
+        job.TenantName = tenant.Name;
+
+        await GrantEntitlementAsync(job, cancellationToken);
+
+        return HandMadeSiteLink.Linked;
+    }
+
+    // The set-up tenant at the job's address, or the one the job saved itself when it has none.
+    private ShellSettings FindHandMadeTenant(TenantProvisioningJob job, string requestHost)
+    {
+        var tenants = _shellHost.GetAllSettings()
+            .Where(settings => !settings.IsDefaultShell() && !settings.IsUninitialized())
+            .ToArray();
+
+        if (string.IsNullOrWhiteSpace(job.SiteUrl))
+        {
+            return tenants.FirstOrDefault(settings => string.Equals(settings[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal));
+        }
+
+        var address = job.SiteUrl.Trim();
+        string host = null;
+
+        if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            host = uri.Host;
+            address = uri.AbsolutePath;
+        }
+        else if (!address.StartsWith('/'))
+        {
+            return null;
+        }
+
+        var prefix = address.Trim('/').Split('/', '?', '#')[0];
+
+        // A tenant with a host of its own answers there only; one without answers on this site's host, under its prefix.
+        var matches = tenants
+            .Where(settings => settings.RequestUrlHosts.Length == 0
+                ? !string.IsNullOrEmpty(settings.RequestUrlPrefix) && (host is null || string.Equals(host, requestHost, StringComparison.OrdinalIgnoreCase))
+                : host is not null && settings.RequestUrlHosts.Any(candidate => string.Equals(HostName(candidate), host, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+
+        return Pick(matches.Where(settings => settings.RequestUrlHosts.Length > 0), prefix) ?? Pick(matches.Where(settings => settings.RequestUrlHosts.Length == 0), prefix);
+    }
+
+    private static ShellSettings Pick(IEnumerable<ShellSettings> tenants, string prefix)
+        => tenants.FirstOrDefault(settings => string.Equals(settings.RequestUrlPrefix ?? string.Empty, prefix, StringComparison.OrdinalIgnoreCase)) ??
+            tenants.FirstOrDefault(settings => string.IsNullOrEmpty(settings.RequestUrlPrefix));
+
+    private static string HostName(string host)
+        => Uri.TryCreate("http://" + host, UriKind.Absolute, out var uri) ? uri.Host : host;
+
+    /// <summary>
     /// Raises the workflow event for the attempt's outcome: the site was created, or it was abandoned. A failure that will
     /// be retried raises nothing.
     /// </summary>

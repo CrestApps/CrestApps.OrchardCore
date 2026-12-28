@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -15,6 +16,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -500,6 +502,8 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
+        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>()));
+        services.AddSingleton<TenantProvisioningFollowUp>();
         services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());
 

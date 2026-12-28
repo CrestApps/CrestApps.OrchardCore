@@ -1,3 +1,4 @@
+using CrestApps.Core.AI.FileSources.FileTransfer;
 using CrestApps.Core.AI.Ftp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,8 @@ public static class FileTransferHostOptionsServiceCollectionExtensions
     /// <summary>
     /// Binds <see cref="FileTransferHostOptions"/> to the tenant's configuration, and CrestApps.Core's
     /// <see cref="FtpOptions"/>, which its FTP client checks each connection against, to the same settings, and registers
-    /// the <see cref="FileTransferEgressPolicy"/> that reads them. Safe to call more than once.
+    /// the <see cref="FileTransferEgressPolicy"/> that reads them, also as the policy the package asks before it connects.
+    /// Safe to call more than once.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddFileTransferHostOptions(this IServiceCollection services)
@@ -23,6 +25,14 @@ public static class FileTransferHostOptionsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Transient<IConfigureOptions<FileTransferHostOptions>, FileTransferHostOptionsConfiguration>());
         services.TryAddEnumerable(ServiceDescriptor.Transient<IConfigureOptions<FtpOptions>, FtpOptionsConfiguration>());
         services.TryAddSingleton<FileTransferEgressPolicy>();
+
+        // The package's default resolves a name and refuses nothing. A policy the host's operator registered is kept.
+        foreach (var allowAll in services.Where(descriptor => descriptor.ImplementationType == typeof(DefaultRemoteFileEgressPolicy)).ToList())
+        {
+            services.Remove(allowAll);
+        }
+
+        services.TryAddSingleton<IRemoteFileEgressPolicy>(serviceProvider => serviceProvider.GetRequiredService<FileTransferEgressPolicy>());
 
         return services;
     }

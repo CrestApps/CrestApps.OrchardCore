@@ -369,8 +369,9 @@ public sealed class TenantProvisioningAdminController : Controller
     /// <param name="itemId">The provisioning job identifier.</param>
     /// <param name="siteUrl">The address of the site, shown to the customer on their sites page.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="followUp">Links the site to the subscription it was sold with.</param>
     [HttpPost]
-    public async Task<IActionResult> MarkCreated(string itemId, string siteUrl, [FromServices] IClock clock)
+    public async Task<IActionResult> MarkCreated(string itemId, string siteUrl, [FromServices] IClock clock, [FromServices] TenantProvisioningFollowUp followUp)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
@@ -393,7 +394,14 @@ public sealed class TenantProvisioningAdminController : Controller
 
         TenantProvisioningJobActions.MarkCreated(job, siteUrl, clock.UtcNow);
 
+        var link = await followUp.GrantHandMadeEntitlementAsync(job, Request.Host.Host, HttpContext.RequestAborted);
+
         await _jobStore.UpdateAsync(job);
+
+        if (link == HandMadeSiteLink.SiteNotFound)
+        {
+            await _notifier.WarningAsync(H["No site of this purchase was found at that address, so it isn't linked to the subscription. It won't be suspended if the customer stops paying: disable it under Tenants when that happens."]);
+        }
 
         await _notifier.SuccessAsync(H["The job was marked as created."]);
 

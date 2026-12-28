@@ -146,9 +146,9 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         var peer = CalendarTestHarness.User("peer", WorkforcePermissions.ManageAdherence.Name, WorkforcePermissions.ManageAllWorkforce.Name);
         var arguments = new Dictionary<string, object> { ["workerId"] = maya.ItemId, ["date"] = "2026-11-09", ["start"] = "10:00", ["end"] = "10:45", ["reason"] = "Coaching" };
 
-        var own = await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, manager, arguments);
+        var own = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(setup.Harness, AddAdherenceExceptionTool.ToolName, manager, arguments);
         var recorded = JsonElement.Parse(await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, peer, arguments));
-        var deleted = await InvokeAsync(setup, DeleteAdherenceExceptionTool.ToolName, manager, new() { ["exceptionId"] = recorded.GetProperty("id").GetString() });
+        var deleted = await WorkforceTimeOffAdminAIToolTests.RefusalAsync(setup.Harness, DeleteAdherenceExceptionTool.ToolName, manager, new() { ["exceptionId"] = recorded.GetProperty("id").GetString() });
         var listed = JsonElement.Parse(await InvokeAsync(setup, ListAdherenceExceptionsTool.ToolName, manager, new()));
 
         Assert.StartsWith("Nothing was recorded: the user can't record an exception on their own adherence.", own, StringComparison.Ordinal);
@@ -489,6 +489,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
             services =>
             {
                 services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+                services.AddSingleton<global::CrestApps.Core.Security.IUserAccessor, global::CrestApps.Core.Services.UserAccessor>();
                 services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => CalendarTestHarness.Now));
                 services.AddSingleton(agents.Object);
                 services.AddSingleton(new Mock<IAgentStateHistory>().Object);

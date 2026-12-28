@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -139,6 +141,8 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         TenantProvisioningJobActions.MarkCreated(job, siteUrl, services.GetRequiredService<IClock>().UtcNow);
 
+        var link = await services.GetRequiredService<TenantProvisioningFollowUp>().GrantHandMadeEntitlementAsync(job, services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Host.Host, cancellationToken);
+
         await store.UpdateAsync(job, cancellationToken);
 
         if (await CommitAsync(services, cancellationToken) is { } markError)
@@ -153,7 +157,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
             status = ToCamel(job.Status.ToString()),
             siteUrl = job.SiteUrl,
             completed = await LocalTimeAsync(services, job.CompletedUtc),
-            message = $"The job for '{job.TenantName}' was marked as created; the customer now sees the site at {job.SiteUrl}.",
+            message = $"The job for '{job.TenantName}' was marked as created; the customer now sees the site at {job.SiteUrl}.{(link == HandMadeSiteLink.SiteNotFound ? " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to disable it under Tenants when that happens." : string.Empty)}",
         });
     }
 }

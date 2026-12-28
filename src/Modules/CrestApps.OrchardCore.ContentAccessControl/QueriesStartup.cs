@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContentAccessControl.Queries;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Modules;
@@ -16,11 +17,11 @@ namespace CrestApps.OrchardCore.ContentAccessControl;
 public sealed class QueriesStartup : StartupBase
 {
     /// <inheritdoc/>
-    public override int Order => ContentAccessDecorators.Order;
+    public override int Order => ServiceDecorators.Order;
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        ContentAccessDecorators.Decorate<IQueryManager>(services, (serviceProvider, inner) => new RestrictedContentQueryManager(
+        ServiceDecorators.Decorate<IQueryManager>(services, (serviceProvider, inner) => new RestrictedContentQueryManager(
             inner,
             serviceProvider.GetRequiredService<IContentDefinitionManager>(),
             serviceProvider.GetRequiredService<IContentAccessQueryFilter>()));

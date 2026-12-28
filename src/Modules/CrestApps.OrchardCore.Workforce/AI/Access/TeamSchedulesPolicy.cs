@@ -72,8 +72,7 @@ internal sealed class TeamSchedulesPolicy : ManagedTeamsPolicy
     /// <inheritdoc/>
     protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
     {
-        if (context.ToolName != ChangePublishedShiftTool.ToolName ||
-            await AuthorizationService.AuthorizeAsync(context.User, WorkforcePermissions.ChangeStartedShifts))
+        if (context.ToolName != ChangePublishedShiftTool.ToolName)
         {
             return null;
         }
@@ -87,7 +86,23 @@ internal sealed class TeamSchedulesPolicy : ManagedTeamsPolicy
             : await ShiftScheduleToolSupport.FindPublishedAsync(context.Services, draft, cancellationToken);
 
         // Without a published shift the tool changes nothing: it only says so.
-        return published is { } shift && shift.Event.StartUtc <= context.Services.GetRequiredService<IClock>().UtcNow
+        if (published is not { } shift)
+        {
+            return null;
+        }
+
+        if (await GetOwnRecordRefusalAsync(context, [shift.Data.WorkerId], cancellationToken) is { } ownShift)
+        {
+            return ownShift;
+        }
+
+        if (GivesShiftToWorker(context) && await GetOwnWorkerRefusalAsync(context, cancellationToken) is { } toThemselves)
+        {
+            return "A manager doesn't give a published shift to themselves. " + toThemselves;
+        }
+
+        return shift.Event.StartUtc <= context.Services.GetRequiredService<IClock>().UtcNow &&
+            !await AuthorizationService.AuthorizeAsync(context.User, WorkforcePermissions.ChangeStartedShifts)
             ? "Nothing was changed: this shift has started or ended, and the current user does not have the permission to change shifts that have started or ended."
             : null;
     }

@@ -55,7 +55,7 @@ X-Api-Key: cak_1a2b3c4d_...
 | `ai.conversations` | `conversations`, `profiles/{id}/simulations` | **Manage AI profiles**; deleting needs **Delete all chat sessions** |
 | `ai.tests` | `tests` | **Manage AI tests, QA cohorts and alert rules** |
 | `ai.calls` | `calls`, `texts`, `batches`, `activities` | **Create and edit activities**; reading needs **List activities** |
-| `ai.calls` | `live-calls` | **Monitor the Contact Center** to list; **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
+| `ai.calls` | `live-calls` | **Monitor every AI call, whatever its campaign**, with **Monitor the Contact Center** to list and **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
 | `ai.knowledge` | `profiles/{id}/documents`, `data-sources`, `file-sources`, `web-crawlers` | **Manage AI profiles**, **Manage AI data sources**, **Manage file sources**, **Manage web crawlers** |
 | `ai.numbers` | `numbers` | **Manage omnichannel addresses** |
 | `ai.contacts` | `contacts/{id}/memory` | **Manage AI profiles** |
@@ -121,6 +121,10 @@ Content-Type: application/json
 | `POST live-calls/{activityId}/end` | Hangs up. |
 
 Each answers `succeeded` and a `message`, such as "No AI is on this call." when it already ended.
+
+A server key has no campaigns of its own, so the role it uses needs **Monitor every AI call, whatever its campaign**.
+Without it every one of these endpoints answers 403 with a `detail` that says so. A signed-in supervisor without that
+permission gets the calls of their own campaigns.
 
 ## Conversations
 

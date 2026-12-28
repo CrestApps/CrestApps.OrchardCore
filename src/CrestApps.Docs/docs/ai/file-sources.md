@@ -119,30 +119,15 @@ the fingerprint existed fails to connect until one is added.
 
 An FTP or SFTP server, and an SFTP proxy, can't be on the site's own network: a private, loopback, link-local or
 shared address, `localhost`, or a name that resolves to one is refused when the source is saved (in the editor, through
-the API or a recipe) and again before every connection. A name that doesn't resolve is refused too. An FTP data
-connection takes only *EPSV* or *PASVEX*, the passive modes that keep the data channel on the server the connection
-names: every other mode, the default *AutoPassive* included, can connect wherever the server's passive answer says. The
-value is read the way the FTP client reads it, so `07` or `EPSV,PORT` is refused like *PassiveAllowUnroutable*. An empty
-value is saved as *PASVEX*, and a connection saved before this rule is held to *PASVEX* when it connects. A host whose file servers are internal on purpose sets
-`CrestApps_AI:FileTransfer:AllowPrivateNetwork` to `true` in the tenant's configuration; link-local addresses and the
-cloud metadata services are refused even then. The same rules apply to the FTP and SFTP MCP resources.
+the API or a recipe) and again before every connection. A name that doesn't resolve is refused too. A host whose file
+servers are internal on purpose sets `CrestApps_AI:FileTransfer:AllowPrivateNetwork` to `true` in the tenant's
+configuration; link-local addresses and the cloud metadata services are refused even then. The same rules apply to the
+FTP and SFTP MCP resources.
 
-The connection then goes to the address that was checked, not to whatever the name resolves to a moment later, so a
-name that answers with a public address first and an internal one second can't reach an internal server. An SFTP server
-and proxy are connected to by address: the server is verified by its host key, not by its name. So is an FTP server
-over plain FTP (anonymous or not), with the *Auto* encryption mode, or with **Accept any certificate**, where the name
-proves nothing.
-
-:::warning[Known limit: an FTP server held to its TLS certificate keeps its name]
-
-With the *Explicit* or *Implicit* encryption mode and the certificate checked, the FTP client checks the certificate
-against the name it connects with and takes no separate name for the check, so connecting by address would fail every
-valid certificate. That connection keeps the name, which the client resolves again. A name that answers differently the
-second time reaches no service: the server must present a valid certificate for the name before it receives the
-credentials or a command. The TCP connection and the TLS handshake are still made, so keep egress rules on the network
-too, refusing private, loopback, link-local and cloud metadata addresses.
-
-:::
+The connection goes to the addresses that were checked, not to whatever the name resolves to a moment later, so a name
+that answers with a public address first and an internal one second can't reach an internal server. An FTP server's
+certificate is still checked against its name. Every passive FTP data connection goes to the server the connection was
+made to, whatever address the server's answer names, so any **Data connection type** is safe to use.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
 save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was

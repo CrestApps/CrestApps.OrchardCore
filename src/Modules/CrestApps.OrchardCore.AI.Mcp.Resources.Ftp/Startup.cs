@@ -41,8 +41,9 @@ public sealed class Startup : StartupBase
             ];
         });
 
-        // The package builds its FTP client itself, so the server is checked here before every read (review 11).
-        services.AddFtpResourceEgressGuard();
+        // Refuses a server on the site's own network when a resource is saved, and has the package ask the same policy
+        // before every read.
+        services.AddFileTransferResourceEgressGuard();
 
         services.Configure<McpResourceSecretOptions>(options
             => options.Add(FileTransferCredentials.ForFtp(FtpResourceConstants.Type)));
