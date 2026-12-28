@@ -85,6 +85,7 @@ public sealed class ProjectsWorkflowTests
         Assert.All(parallel.Append(again), result => Assert.True(result.Succeeded || result.Errors.Count == 1, string.Join(" ", result.Errors)));
         Assert.Equal(ProjectsConstants.RecordKinds.Project + ":" + project.ItemId, again.Conversion.TargetRef);
         Assert.Equal(("acc-quote", "USD", ProjectStatus.Planning), (project.AccountId, project.Currency, project.Status));
+        Assert.Equal(ProjectBillingMethod.FixedPrice, project.BillingMethod);
         Assert.Equal(["Migration design", "Pilot migration"], tasks.Select(task => task.Title));
         Assert.Equal([Technician, Technician], tasks.Select(task => task.WorkRoleId));
         Assert.Equal([720, 1200], tasks.Select(task => task.EstimateMinutes));
@@ -125,6 +126,77 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal((MilestoneStatus.Billed, invoice.ItemId), (milestone.Status, milestone.BillableItemId));
         Assert.Empty(items);
         Assert.NotNull(projectId);
+    }
+
+    [Fact]
+    public async Task ProjectTimeWithoutAnAgreement_IsBilledAsItsProjectIs()
+    {
+        // Arrange: a customer with no agreement, and an hour yesterday on a project of each kind: billed by time, not
+        // billed, at a fixed price, and an internal one of no account.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var technician = await UserAsync(tenant, "tech-billing");
+        var day = await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow.Date.AddDays(-1)));
+        var hourly = await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, "acc-hourly", 14);
+
+        await LogHourAsync(ProjectBillingMethod.NonBillable, "acc-hourly", 15);
+        await LogHourAsync(ProjectBillingMethod.FixedPrice, "acc-hourly", 16);
+        await LogHourAsync(ProjectBillingMethod.TimeAndMaterials, null, 17);
+
+        // Act
+        var submitted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().SubmitAsync(technician.UserId, DateOnly.FromDateTime(day), null, TestContext.Current.CancellationToken));
+        var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.Approval.ItemId, "manager", null, TestContext.Current.CancellationToken));
+        var approval = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().FindAsync(technician.UserId, submitted.Approval.PeriodStart, TestContext.Current.CancellationToken));
+        var items = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken)).ToList());
+
+        // Assert: the period is posted, and only the hour billed by time is charged, to the project's account.
+        Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
+        Assert.True(approval.Status == TimeApprovalStatus.Posted, approval.PostingError);
+
+        var item = Assert.Single(items);
+
+        Assert.Equal((hourly, 1m, "acc-hourly"), (item.SourceId, item.Quantity, item.Party.Id));
+
+        async Task<string> LogHourAsync(ProjectBillingMethod method, string accountId, int hour)
+            => await _host.InTenantAsync(tenant, async services =>
+            {
+                var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                project.Name = $"{method} {accountId}";
+                project.AccountId = accountId;
+                project.BillingMethod = method;
+                project.Currency = "USD";
+                project.StartDate = DateOnly.FromDateTime(day);
+
+                var created = await services.GetRequiredService<IProjectService>().CreateAsync(project, TestContext.Current.CancellationToken);
+
+                Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+                var task = await services.GetRequiredService<ICatalogManager<ProjectTask>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                task.ProjectId = created.Value.ItemId;
+                task.Title = "Work";
+                task.DurationMinutes = 60;
+
+                var added = await services.GetRequiredService<IProjectTaskService>().CreateAsync(task, TestContext.Current.CancellationToken);
+
+                Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+
+                var logged = await services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
+                {
+                    UserId = technician.UserId,
+                    UserName = technician.UserName,
+                    StageId = RemoteSupport,
+                    WorkRoleId = Technician,
+                    StartUtc = DateTime.SpecifyKind(day.AddHours(hour), DateTimeKind.Utc),
+                    EndUtc = DateTime.SpecifyKind(day.AddHours(hour + 1), DateTimeKind.Utc),
+                    Source = ProjectsConstants.TimeSource,
+                    SourceRef = ProjectTime.SourceRefOf(added.Value.ItemId),
+                }, technician.UserName, "Work.", TestContext.Current.CancellationToken);
+
+                Assert.True(logged.Succeeded, string.Join(" ", logged.Errors));
+
+                return logged.Entry.ItemId;
+            });
     }
 
     [Fact]

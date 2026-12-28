@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
@@ -71,9 +72,10 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
 /// <summary>
 /// Asks Approvals for a decision when a change order is submitted. Without a matching policy, someone with
-/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page. A change order decided
-/// anywhere else (the project's page, or the customer in the portal) withdraws its pending request through Approvals,
-/// so no approver is left deciding something already decided.
+/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page, or the customer in the
+/// portal. While a request waits, <see cref="ChangeOrderPendingApprovalCheck"/> lets nobody decide it elsewhere; should
+/// one be decided at the moment its request is made, the request is withdrawn, so no approver is left deciding something
+/// already decided.
 /// </summary>
 internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 {
@@ -142,6 +144,32 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 }
 
 /// <summary>
+/// Keeps a change order that waits in Approvals from being decided anywhere else (the project's page, the customer's
+/// portal or a workflow): that would skip the stages left. The approvers' own decision closes the request first.
+/// </summary>
+internal sealed class ChangeOrderPendingApprovalCheck : IChangeOrderDecisionCheck
+{
+    private readonly IApprovalRequestManager _requests;
+
+    internal readonly IStringLocalizer S;
+
+    public ChangeOrderPendingApprovalCheck(IApprovalRequestManager requests, IStringLocalizer<ChangeOrderPendingApprovalCheck> stringLocalizer)
+    {
+        _requests = requests;
+        S = stringLocalizer;
+    }
+
+    public async Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changeOrder);
+
+        return await _requests.FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: cancellationToken) is null
+            ? null
+            : S["The change order is waiting in Approvals. Decide it on its approval request."];
+    }
+}
+
+/// <summary>
 /// Registers the <c>ChangeOrder</c> approval type when Approvals is on.
 /// </summary>
 [RequireFeatures(ApprovalsConstants.Features.Approvals)]
@@ -159,5 +187,6 @@ public sealed class ApprovalsStartup : StartupBase
             type.RequireSignedInDecision = true;
         });
         services.AddProjectObserver<ChangeOrderApprovalRequestObserver>();
+        services.AddChangeOrderDecisionCheck<ChangeOrderPendingApprovalCheck>();
     }
 }

@@ -132,6 +132,38 @@ public sealed class TimeEntryEvaluationTests
     }
 
     [Fact]
+    public async Task Accept_LogsTicketTimeAsTheTicketsOwn_AndDoesNotSuggestItAgain()
+    {
+        // Arrange: Tickets keeps time on tickets, charged to the agreement a ticket works under.
+        var evaluationCase = AIEvaluationKit.LoadCases("time-entry-suggestions.json").Single(item => AIEvaluationKit.String(item, "id") == "two-tickets");
+        var input = evaluationCase["input"]!.AsObject();
+        var logged = new List<TimeEntry>();
+        var kind = CreateKind(input, AIEvaluationKit.String(evaluationCase, "timeZone"), [], logged.Add);
+        var ann = CalendarTestHarness.User("u-ann", TimeTrackerPermissions.TrackOwnTime.Name);
+        var context = new AISuggestionContext { SubjectId = "2026-12-01", User = ann };
+        var result = await kind.SuggestAsync(context, TestContext.Current.CancellationToken);
+
+        // Act
+        await kind.AcceptAsync(result.Suggestion, ann, null, TestContext.Current.CancellationToken);
+
+        var asLogged = logged.Select(entry => (entry.Source, Record: RecordRef.TryParse(entry.SourceRef, out var record) ? record.Kind : null, entry.ChargedTo.IsEmpty)).ToList();
+
+        // Each is charged to an agreement as the tracker does, and moved to the evening, clear of the work.
+        foreach (var entry in logged)
+        {
+            entry.ChargedTo = new RecordRef("Agreement", "agr");
+            (entry.StartUtc, entry.EndUtc) = (new DateTime(2026, 12, 2, 1, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 2, 1, 5, 0, DateTimeKind.Utc));
+        }
+
+        var again = await CreateKind(input, AIEvaluationKit.String(evaluationCase, "timeZone"), [], _ => { }, logged).SuggestAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(2, asLogged.Count);
+        Assert.All(asLogged, entry => Assert.Equal((TimeTrackerConstants.Sources.Ticket, "Ticket", true), entry));
+        Assert.Empty(again.Suggestion?.Result["entries"] as JsonArray ?? []);
+    }
+
+    [Fact]
     public async Task TextARuleKeepsFromAModel_IsLeftOut_AndTheWorkStillCounts()
     {
         // Arrange: such as a reply on a ticket whose desk has its AI assistant turned off.
@@ -158,6 +190,9 @@ public sealed class TimeEntryEvaluationTests
     }
 
     private static TimeEntrySuggestionKind CreateKind(JsonObject input, string timeZone, List<AIModelPrompt> prompts, Action onCreate, params ITimeActivityTextRule[] textRules)
+        => CreateKind(input, timeZone, prompts, _ => onCreate(), [], textRules);
+
+    private static TimeEntrySuggestionKind CreateKind(JsonObject input, string timeZone, List<AIModelPrompt> prompts, Action<TimeEntry> onCreate, IEnumerable<TimeEntry> alreadyLogged = null, params ITimeActivityTextRule[] textRules)
     {
         var viewer = AIEvaluationKit.String(input["viewer"], "user");
         var activity = (input["activity"]?.AsArray() ?? [])
@@ -183,14 +218,18 @@ public sealed class TimeEntryEvaluationTests
                 StartUtc = AIEvaluationKit.Utc(item, "startUtc"),
                 EndUtc = AIEvaluationKit.String(item, "endUtc") is null ? null : AIEvaluationKit.Utc(item, "endUtc"),
             })
+            .Concat(alreadyLogged ?? [])
             .ToList();
+
+        var recordSources = new TimeEntryRecordSourceOptions();
+        recordSources.Sources["Ticket"] = TimeTrackerConstants.Sources.Ticket;
 
         var tracker = new Mock<ITimeTrackerService>();
         tracker.Setup(value => value.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(existing);
         tracker.Setup(value => value.AddAsync(It.IsAny<TimeEntry>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TimeEntry entry, string _, string _, CancellationToken _) =>
             {
-                onCreate();
+                onCreate(entry);
                 entry.ItemId = Guid.NewGuid().ToString("n");
 
                 return new TimeTrackerResult { Entry = entry };
@@ -220,6 +259,7 @@ public sealed class TimeEntryEvaluationTests
             AIEvaluationKit.CreateService(FakeTimeModel, "CrestApps.OrchardCore.TimeTracker", prompts),
             localClock.Object,
             clock.Object,
+            Microsoft.Extensions.Options.Options.Create(recordSources),
             new EvaluationLocalizer<TimeEntrySuggestionKind>());
     }
 

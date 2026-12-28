@@ -109,6 +109,20 @@ internal static class ProjectTimeEntries
             .Select(entry => ProjectTime.TaskIdOf(entry.SourceRef))
             .Where(taskId => taskId is not null)
             .Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Finds the project whose task an entry was logged on, or <see langword="null"/> when it wasn't logged on one.
+    /// </summary>
+    public static async Task<Project> FindProjectAsync(TimeEntry entry, ProjectTaskStore tasks, ProjectStore projects, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        return string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
+            && ProjectTime.TaskIdOf(entry.SourceRef) is { } taskId
+            && await tasks.FindByIdAsync(taskId, cancellationToken) is { ProjectId.Length: > 0 } task
+                ? await projects.FindByIdAsync(task.ProjectId, cancellationToken)
+                : null;
+    }
 }
 
 /// <summary>
@@ -190,8 +204,8 @@ internal sealed class ClosedProjectTimeEntryValidator : ITimeEntryValidator
 }
 
 /// <summary>
-/// With Time Tracker on, time not approved yet keeps a project from closing, and no time is logged on the tasks of a
-/// closed or cancelled project.
+/// With Time Tracker on, time not approved yet keeps a project from closing, no time is logged on the tasks of a closed
+/// or cancelled project, and time on a project's tasks is billed as the project is, to its account.
 /// </summary>
 [RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
 public sealed class TimeTrackerStartup : StartupBase
@@ -201,6 +215,9 @@ public sealed class TimeTrackerStartup : StartupBase
     {
         services.AddProjectCloseCheck<ProjectUnapprovedTimeCloseCheck>();
         services.AddTimeEntryValidator<ClosedProjectTimeEntryValidator>();
+        services.AddTimeEntryBillingRule<ProjectTimeBillingRule>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryPartyResolver, ProjectTimeEntryPartyResolver>());
+        services.AddTimeEntryRecordSource(ProjectsConstants.RecordKinds.ProjectTask, ProjectsConstants.TimeSource);
     }
 }
 

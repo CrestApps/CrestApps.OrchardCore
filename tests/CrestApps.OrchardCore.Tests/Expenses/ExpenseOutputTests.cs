@@ -4,10 +4,13 @@ using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Approvals;
+using CrestApps.OrchardCore.Expenses.Billing;
 using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Integrations;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,6 +118,37 @@ public sealed class ExpenseOutputTests
         Assert.Equal(
             [new ProfitabilityExpense(new DateOnly(2026, 11, 10), 100m, "EUR"), new ProfitabilityExpense(new DateOnly(2026, 11, 11), 40m, "USD")],
             input.Expenses);
+    }
+
+    [Theory]
+    [InlineData(ProjectBillingMethod.TimeAndMaterials, 1)]
+    [InlineData(ProjectBillingMethod.FixedPrice, 0)]
+    [InlineData(ProjectBillingMethod.NonBillable, 0)]
+    public async Task ProjectExpense_BilledOnlyWhenTheProjectIsBilledByTimeAndMaterials(ProjectBillingMethod method, int expected)
+    {
+        // Arrange
+        var projects = new Mock<IProjectService>();
+        projects.Setup(service => service.FindAsync("project-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Project { ItemId = "project-1", AccountId = "account-1", BillingMethod = method });
+
+        var items = new Mock<IBillableItemManager>();
+        items.Setup(manager => manager.NewAsync(It.IsAny<System.Text.Json.Nodes.JsonNode>(), It.IsAny<CancellationToken>())).ReturnsAsync(new BillableItem());
+
+        await using var harness = await ExpensesTestHarness.CreateAsync(configureServices: services => services.AddSingleton(projects.Object));
+
+        var report = new ExpenseReport
+        {
+            ItemId = "report-1",
+            Status = ExpenseReportStatus.Approved,
+            Currency = "USD",
+            Items = [new ExpenseItem { Id = "taxi", Date = new DateOnly(2026, 11, 16), Amount = 22m, Currency = "USD", ConvertedAmount = 22m, Billable = true, ProjectId = "project-1", Status = ExpenseItemStatus.Approved }],
+        };
+
+        // Act
+        var billed = await harness.InScopeAsync(services => ActivatorUtilities.CreateInstance<ExpenseBiller>(services, items.Object).BillAsync(report, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(expected, billed.Count);
     }
 
     private static IProjectService Projects(string projectId, string agreementId)

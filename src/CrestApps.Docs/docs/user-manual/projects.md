@@ -44,7 +44,7 @@ The **Budget** tab compares the budget with the actual cost of the approved time
 
 On the **Baselines** tab, select **Capture Baseline** to keep the schedule, effort and budget as they are, and later see which tasks finish later than planned. A project keeps up to 10 baselines.
 
-On the **Change orders** tab, select **Add change order** to describe a change of scope with the hours and amount it adds. Select **Submit for approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
+On the **Change orders** tab, select **Add change order** to describe a change of scope with the hours and amount it adds. Select **Submit for approval** from its menu. When an approval policy covers it, only its approvers decide it, in Approvals; otherwise someone who may approve change orders, or the customer's portal administrator, does. Once approved, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
 
 ## Status, milestone billing and closing
 

@@ -27,7 +27,7 @@ namespace CrestApps.OrchardCore.Expenses.Billing;
 /// </summary>
 /// <remarks>
 /// The customer is the expense's agreement's account, else its project's, else the account chosen on it. An expense on
-/// a fixed-price agreement or project, or on an agreement whose expense terms say expenses aren't billed, isn't billed.
+/// a fixed-price agreement or project, on a non-billable project, or on an agreement whose expense terms say expenses aren't billed, isn't billed.
 /// The markup is the agreement's expense terms', else the category's. The price is in the agreement's (or project's)
 /// currency when the expense was spent in it, else in the report's currency at the rate of the expense's day.
 /// </remarks>
@@ -93,7 +93,7 @@ internal sealed class ExpenseBiller
 
             if (string.Equals(agreement?.Kind, AgreementKinds.FixedPrice, StringComparison.Ordinal)
                 || terms is { Billable: false }
-                || project?.BillingMethod == ProjectBillingMethod.FixedPrice)
+                || project?.BillingMethod is ProjectBillingMethod.FixedPrice or ProjectBillingMethod.NonBillable)
             {
                 continue;
             }

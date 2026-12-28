@@ -72,6 +72,28 @@ public sealed class EstimateOptionsTests
     }
 
     [Fact]
+    public void PublicPage_GetsNothingStaffKeepForThemselves()
+    {
+        // Arrange: a line costing 37.13, an approval that mentions the margin, and a note for staff.
+        var estimate = EstimateQuoteTests.Kit.Quote();
+        estimate.Lines[0].EstimateOptions = new EstimateLineOptions { UnitCost = 37.13m, RateCardId = "card-secret" };
+        estimate.InternalNote = "Staff only";
+        estimate.MarginApproval = new EstimateMarginApproval { Reasons = ["The margin is 12%."] };
+        estimate.History.Add(new DocumentEvent { Id = "h1", Kind = DocumentEventKinds.Submitted, Message = "The margin is 12%." });
+
+        // Act
+        var copy = EstimatePublicCopy.ForCustomer(estimate);
+        var page = System.Text.Json.JsonSerializer.Serialize(copy);
+
+        // Assert
+        Assert.DoesNotContain("37.13", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("card-secret", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Staff only", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("The margin is", page, StringComparison.Ordinal);
+        Assert.Equal(estimate.Lines.Count, copy.Lines.Count);
+    }
+
+    [Fact]
     public async Task ChoosingOptions_ChangesTheTotals_OnlyWhileTheEstimateCanBeAnswered()
     {
         // Arrange

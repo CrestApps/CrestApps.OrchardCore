@@ -17,7 +17,8 @@ namespace CrestApps.OrchardCore.Invoicing.Controllers;
 
 /// <summary>
 /// The public page of an estimate, opened by its signed link: the customer reads it, downloads its PDF, and accepts or
-/// declines it while it is valid, choosing its optional lines. No sign-in is needed.
+/// declines it while it is valid, choosing its optional lines. No sign-in is needed. The page is built from
+/// <see cref="EstimatePublicCopy"/>, so no cost, margin or staff note reaches its template, a theme's own included.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
 [RateLimitGroup(InvoicingConstants.EstimatePublicRateLimitGroup)]
@@ -75,7 +76,7 @@ public sealed class EstimateController : Controller
 
         return View(new EstimatePublicViewModel
         {
-            Estimate = estimate,
+            Estimate = EstimatePublicCopy.ForCustomer(estimate),
             Document = document,
             DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,

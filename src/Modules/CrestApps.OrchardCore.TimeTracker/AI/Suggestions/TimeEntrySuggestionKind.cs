@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 
@@ -38,6 +39,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     private readonly IAISuggestionService _suggestions;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly TimeEntryRecordSourceOptions _recordSources;
 
     internal readonly IStringLocalizer S;
 
@@ -53,6 +55,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         IAISuggestionService suggestions,
         ILocalClock localClock,
         IClock clock,
+        IOptions<TimeEntryRecordSourceOptions> recordSources,
         IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
     {
         _sources = sources;
@@ -63,6 +66,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         _suggestions = suggestions;
         _localClock = localClock;
         _clock = clock;
+        _recordSources = recordSources.Value;
         S = stringLocalizer;
     }
 
@@ -123,7 +127,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         }
 
         var logged = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
-            .Select(entry => new LoggedTime(entry.ChargedTo.IsEmpty ? entry.SourceRef : entry.ChargedTo.ToString(), entry.StartUtc, entry.EndUtc));
+            .Select(entry => new LoggedTime(LoggedOn(entry), entry.StartUtc, entry.EndUtc));
 
         var stages = (await _stages.GetAllAsync(cancellationToken))
             .Where(stage => stage.Enabled && stage.SelfService)
@@ -184,6 +188,10 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 
             var subject = RecordRef.TryParse(AISuggestionGuards.String(entry, "subject"), out var parsed) ? parsed : default;
 
+            // Time on a ticket or a task is logged as if on its own page, so what it counts against and who it is billed
+            // to are worked out the same way.
+            var recordSource = _recordSources.SourceOf(subject);
+
             var result = await _tracker.AddAsync(new TimeEntry
             {
                 UserId = userId,
@@ -191,9 +199,9 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
                 StageId = AISuggestionGuards.String(entry, "stage"),
                 StartUtc = startUtc,
                 EndUtc = endUtc,
-                Source = TimeTrackerConstants.Sources.Self,
-                SourceRef = suggestion.ItemId,
-                ChargedTo = subject,
+                Source = recordSource ?? TimeTrackerConstants.Sources.Self,
+                SourceRef = recordSource is null ? suggestion.ItemId : subject.ToString(),
+                ChargedTo = recordSource is null ? subject : default,
                 Note = AISuggestionGuards.String(entry, "note"),
             }, userId, S["Accepted from an AI time suggestion."], cancellationToken);
 
@@ -218,6 +226,12 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             ["controller"] = "MyTime",
             ["action"] = "Index",
         };
+
+    // The record time was logged on: a ticket stays the ticket, also when its time is charged to an agreement.
+    private string LoggedOn(TimeEntry entry)
+        => entry.ChargedTo.IsEmpty || (RecordRef.TryParse(entry.SourceRef, out var record) && _recordSources.SourceOf(record) is not null)
+            ? entry.SourceRef
+            : entry.ChargedTo.ToString();
 
     // The work on a record a model may not read still counts, without its title.
     private async Task<List<TimeActivity>> ReadableAsync(IEnumerable<TimeActivity> activity, CancellationToken cancellationToken)

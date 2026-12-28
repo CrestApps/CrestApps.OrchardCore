@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
 /// <summary>
 /// Counts the time logged on project tasks against the hours of the agreement it is charged to, as
 /// Tickets counts ticket time: every ended entry of a billable stage charged to the agreement, from when it is logged.
-/// Time of a stage that isn't billed, or on an invoice of its own, counts against nothing.
+/// Time of a stage or a project that isn't billed by time, or on an invoice of its own, counts against nothing.
 /// </summary>
 internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvider
 {
@@ -25,8 +25,8 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     private readonly IAgreementVersionService _versions;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ProjectTimeAgreementUsageProvider"/> class. The time tracker is
-    /// resolved when usage is read: its project task charge resolver reads agreement coverage, which reads every usage
+    /// Initializes a new instance of the <see cref="ProjectTimeAgreementUsageProvider"/> class. The time tracker and
+    /// the billing rules are resolved when usage is read: its project task charge resolver reads agreement coverage, which reads every usage
     /// provider, so taking the tracker here makes a dependency cycle that never resolves.
     /// </summary>
     public ProjectTimeAgreementUsageProvider(IServiceProvider services, TimeStageBilling billing, IAgreementVersionService versions)
@@ -66,7 +66,8 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
                 || entry.StartUtc < fromUtc
                 || entry.StartUtc >= toUtc
                 || !string.IsNullOrEmpty(entry.BilledInvoiceId)
-                || !await _billing.IsBillableAsync(entry.StageId, cancellationToken))
+                || !await _billing.IsBillableAsync(entry.StageId, cancellationToken)
+                || !await RecordBillsAsync(entry, cancellationToken))
             {
                 continue;
             }
@@ -87,6 +88,20 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
         }
 
         return usage;
+    }
+
+    // As posting asks them, so what isn't billed by time doesn't use up hours either.
+    private async Task<bool> RecordBillsAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var rule in _services.GetServices<ITimeEntryBillingRule>())
+        {
+            if (!await rule.IsBillableAsync(entry, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
 

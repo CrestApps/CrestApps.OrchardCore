@@ -156,6 +156,47 @@ public sealed class AgreementTimeCoverageTests
     }
 
     [Fact]
+    public async Task ProjectTimeNotBilledByTime_UsesNoAgreementHours()
+    {
+        // Arrange: an hour on a task of a project that isn't billed by time, such as a fixed-price one.
+        var rule = new Mock<ITimeEntryBillingRule>();
+        rule.Setup(value => value.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimeEntry entry, CancellationToken _) => entry.SourceRef != "ProjectTask:fixed");
+
+        await using var kit = await TimeApprovalKit.CreateAsync(configure: services => services.AddSingleton(rule.Object));
+
+        foreach (var (id, task, hours) in new[] { ("e1", "fixed", 0), ("e2", "hourly", 1) })
+        {
+            var added = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
+            {
+                ItemId = id,
+                UserId = TimeApprovalKit.UserId,
+                UserName = "Ana",
+                StageId = kit.Billable.ItemId,
+                StartUtc = _nine.AddHours(hours),
+                EndUtc = _nine.AddHours(hours + 1),
+                Source = "ProjectTask",
+                SourceRef = "ProjectTask:" + task,
+                ChargedTo = Ref("agr"),
+            }, "manager", "Logged after the fact."));
+
+            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+        }
+
+        var versions = new Mock<IAgreementVersionService>();
+        versions.Setup(service => service.ListIdsAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>())).ReturnsAsync(["agr"]);
+
+        // Act
+        var usage = await kit.Harness.RunAsync(
+            services => ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services, versions.Object)
+                .ListAsync(new Agreement { ItemId = "agr", Kind = AgreementKinds.BlockHours }, _nine.AddDays(-1), _nine.AddDays(1), TestContext.Current.CancellationToken),
+            commit: false);
+
+        // Assert
+        Assert.Equal("e2", Assert.Single(usage).EntryId);
+    }
+
+    [Fact]
     public async Task Hours_TimeAgreementBillingKeeps_IsNotBilledByPosting()
     {
         // Arrange: time after the agreement's last day, which no balance counts but which waits for a renewal.

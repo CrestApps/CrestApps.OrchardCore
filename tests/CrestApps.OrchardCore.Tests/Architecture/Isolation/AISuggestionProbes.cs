@@ -279,6 +279,7 @@ internal sealed class AISuggestionTimeProbe : IIsolationProbe
             recorder,
             localClock.Object,
             services.GetRequiredService<global::OrchardCore.Modules.IClock>(),
+            Microsoft.Extensions.Options.Options.Create(new global::CrestApps.OrchardCore.TimeTracker.Models.TimeEntryRecordSourceOptions()),
             new AISuggestionTicketProbe.PassThrough<global::CrestApps.OrchardCore.TimeTracker.AI.Suggestions.TimeEntrySuggestionKind>());
 
         // A member of staff tracks their own time; a portal user doesn't.

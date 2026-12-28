@@ -180,6 +180,7 @@ internal static class IsolationProbes
                 Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IProjectTaskService>(),
                 Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IChangeOrderService>(),
                 PortalMembership(user),
+                [],
                 new global::CrestApps.OrchardCore.Tests.AccountingSync.PassThroughStringLocalizer<global::CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService>());
 
             return [.. (await portal.ListAsync(user.UserId, TestContext.Current.CancellationToken)).Select(project => project.Id)];
