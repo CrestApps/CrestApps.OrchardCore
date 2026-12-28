@@ -27,7 +27,7 @@ This plan lists, feature by feature, the tools to add (name, description, kind, 
 | --- | --- |
 | Module folders read | 234 (103 in Orchard Core, 131 in this repository) |
 | Feature sections with tools | about 190, plus 188 modules or features that need none (each with the reason) |
-| Tool entries | 807: 801 new tools (4 of them only if the generic settings tools cannot host two pages) and 6 existing tools to improve |
+| Tool entries | 809: 803 new tools (4 of them only if the generic settings tools cannot host two pages) and 6 existing tools to improve |
 | By kind | Read 292, Write 206, Destructive 140, External 86, Security 83 |
 | Ask for approval | 309 |
 | Existing tools retired or replaced | 6 (`searchForContentItems`, `searchForUsers`, `getUserInfo`, `getRoleInfo`, `createOrUpdateWorkflow`, `applySiteSettings`) |

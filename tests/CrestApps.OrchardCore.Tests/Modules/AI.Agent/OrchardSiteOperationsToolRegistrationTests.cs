@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.BackgroundTasks;
 using CrestApps.OrchardCore.AI.Agent.DataLocalization;
+using CrestApps.OrchardCore.AI.Agent.Jobs;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -11,7 +12,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Agent;
 
 /// <summary>
-/// The Orchard Core site operations tools of the AI Agent module (background tasks, URL rewriting and dynamic
+/// The Orchard Core site operations tools of the AI Agent module (background tasks, jobs, URL rewriting and dynamic
 /// translations) are registered with a title, a description and a category, can be picked on a profile, and
 /// ask for approval exactly where the tool coverage plan says so. The tools this batch deferred are not registered.
 /// </summary>
@@ -21,6 +22,8 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
     [
         ListBackgroundTasksTool.TheName,
         RunBackgroundTaskTool.TheName,
+        ListJobsTool.TheName,
+        RunJobTool.TheName,
         ListUrlRewriteRulesTool.TheName,
         SaveUrlRewriteRuleTool.TheName,
         DeleteUrlRewriteRuleTool.TheName,
@@ -32,6 +35,8 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
     {
         { ListBackgroundTasksTool.TheName, false },
         { RunBackgroundTaskTool.TheName, true },
+        { ListJobsTool.TheName, false },
+        { RunJobTool.TheName, true },
         { ListUrlRewriteRulesTool.TheName, false },
         { SaveUrlRewriteRuleTool.TheName, true },
         { DeleteUrlRewriteRuleTool.TheName, true },
@@ -63,6 +68,7 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.BackgroundTasksToolsStartup), 2)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.JobsToolsStartup), 2)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.UrlRewritingToolsStartup), 3)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DataLocalizationToolsStartup), 2)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)

@@ -857,6 +857,21 @@ Both tools work from the Default tenant only. `saveTenantFeatureProfile` runs th
 
 `listDeploymentPlans` needs **Manage deployment plans** and **Export**, as the list of plans does. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
+### Job tools
+
+**Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Jobs`
+
+Most of the site's background work is a job. See [Background jobs](../background-jobs.md).
+
+| Function | Description |
+| --- | --- |
+| `listJobs` | Lists the jobs with their schedules, next start and last run, and whether the user can run them. Search text, a status filter (`scheduled`, `notScheduled`, `running`, `failed`) and paging. Given a job name or a run ID, it returns that job or run, with the result and the last 20 log messages of the run. |
+| `runJob` | Queues a run of one job now, outside its schedule and without parameters, and returns the run ID. While a run it queued earlier is active, it returns that run instead of queuing another. Asks for approval. |
+
+`listJobs` needs **View jobs** and `runJob` needs **Manage jobs**. A job can ask for one more permission, such as the one to execute workflows: `runJob` needs it too, and without it `listJobs` leaves out the result and the log. A job that only its own feature can start is listed with `canRun: false`.
+
+Times are in the user's or the site's time zone. The last run is the last one a schedule or `runJob` started. Runs started with **Run now** or by other code are under **Tools** → **Jobs** → **Runs**. A job that doesn't keep its succeeded runs deletes each run that succeeds, so `lastRunDeleted` usually means that the last scheduled run succeeded. After you start such a job by chat, ask about that run: once it succeeds it is gone, and the last run shown is an earlier one. A run starts once the assistant's reply is complete; ask again a moment later to see how it went. Schedules are changed under **Tools** → **Jobs** → **Schedules**. `runJob` asks for approval: a job can send mass messages, charge cards or purge data.
+
 ### Background task tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.BackgroundTasks`

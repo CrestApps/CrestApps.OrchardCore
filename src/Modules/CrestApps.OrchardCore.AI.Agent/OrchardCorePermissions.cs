@@ -130,6 +130,18 @@ internal static class OrchardCorePermissions
     public static readonly Permission ManageBackgroundTasks = new("ManageBackgroundTasks", LocalizationSource.Create("Manage background tasks", typeof(OrchardCorePermissions)));
 
     /// <summary>
+    /// Gets the permission to run jobs, cancel and delete their runs, and change their schedules. The Jobs module declares
+    /// it in its module assembly; a job can ask for another permission besides it.
+    /// </summary>
+    public static readonly Permission ManageJobs = new("ManageJobs", LocalizationSource.Create("Manage jobs: run them, cancel and delete their runs, and change their schedules", typeof(OrchardCorePermissions)));
+
+    /// <summary>
+    /// Gets the permission to view jobs, their runs and their schedules. As in the Jobs module, the permission to manage
+    /// jobs implies it.
+    /// </summary>
+    public static readonly Permission ViewJobs = new("ViewJobs", LocalizationSource.Create("View jobs, their runs and their schedules", typeof(OrchardCorePermissions)), [ManageJobs]);
+
+    /// <summary>
     /// Gets the security-critical permission to create, design, publish and delete data pipelines. The Data Pipelines
     /// module declares it in its module assembly; a published pipeline runs with the access of the user who published it.
     /// </summary>

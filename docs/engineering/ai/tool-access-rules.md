@@ -472,6 +472,7 @@
 | `listGiftCards` | Orders | Read | Permission `ManageGiftCards` |
 | `listIndexProfiles` | AI.Agent | Read | Permission `ManageIndexes` |
 | `listInstallmentPlans` | Subscriptions | Read | Permission `ManageInstallmentPlans` |
+| `listJobs` | AI.Agent | Read | Permission `ViewJobs` |
 | `listLaborRuleOverrides` | Workforce | Read | Policy `TeamLaborRulesPolicy` |
 | `listLearnersExpiringSoon` | Learning.AI | Read | Permission `ViewLearnerRecords` |
 | `listLiveAIVoiceCalls` | ContactCenter | Read | Permission `MonitorContactCenter` |
@@ -667,6 +668,7 @@
 | `runAITests` | AI.Agent | Write | Permission `ManageAIQuality` |
 | `runAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
 | `runBackgroundTask` | AI.Agent | Destructive | Permission `ManageBackgroundTasks` |
+| `runJob` | AI.Agent | Destructive | Policy `RunJobPolicy` |
 | `runQuery` | AI.Agent | Read | Policy `RunQueryPolicy` |
 | `runReport` | Reports | Read | Policy `OpenReportPolicy` |
 | `runServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
