@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
+using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Models.Dispatch;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.ContactCenter.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -78,6 +80,25 @@ public sealed class QueueHealthToolsTests
         // Assert
         Assert.Equal(0, result.GetProperty("queuesWithWork").GetInt32());
         Assert.Contains("no work for routing", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DispatchDiagnostics_WhenOneQueueIsNotOverseen_NeitherDiagnosesNorNamesIt()
+    {
+        // Arrange
+        var host = DispatchHost(Diagnosis(dialable: 5, waiting: 5), [], new ActivityQueue { ItemId = "q-payroll", Name = "Payroll", Enabled = true })
+            .DoesNotOversee("q-payroll");
+
+        // Act
+        var all = await host.RunAsync(new DispatchDiagnosticsTool(), ("includeHealthy", "true"));
+        var notOverseen = await host.RunAsync(new DispatchDiagnosticsTool(), ("campaignOrQueue", "Pay"));
+        var missing = await host.RunAsync(new DispatchDiagnosticsTool(), ("campaignOrQueue", "zzz"));
+
+        // Assert
+        Assert.Equal(1, all.GetProperty("queuesWithWork").GetInt32());
+        Assert.DoesNotContain("Payroll", all.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("q-payroll", all.ToString(), StringComparison.Ordinal);
+        Assert.Equal(missing.GetProperty("error").GetString().Replace("zzz", "Pay", StringComparison.Ordinal), notOverseen.GetProperty("error").GetString());
     }
 
     [Fact]
@@ -192,6 +213,39 @@ public sealed class QueueHealthToolsTests
     }
 
     [Fact]
+    public async Task StuckWork_WhenTheFirstPageIsAllOfAnotherQueue_ReadsOnAndFindsTheirs()
+    {
+        // Arrange: the oldest expired reservations are of a queue this person does not oversee; theirs is on the next page.
+        ActivityReservation Expired(string id, string queueId) => new()
+        {
+            ItemId = id,
+            ActivityItemId = "act-" + id,
+            QueueId = queueId,
+            CreatedUtc = ContactCenterToolHost.Now.AddMinutes(-30),
+            ExpiresUtc = ContactCenterToolHost.Now.AddMinutes(-20),
+        };
+
+        var host = StuckHost(expired: [], itemStatus: null, orphans: []).DoesNotOversee("q-other");
+        var next = ContactCenterToolHost.Now.AddMinutes(-25);
+        var reservations = new Mock<IActivityReservationManager>();
+        reservations
+            .Setup(manager => manager.GetExpiredAsync(It.IsAny<DateTime>(), null, It.IsAny<long>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ExpiredReservationPage([Expired("other", "q-other")], next, 7));
+        reservations
+            .Setup(manager => manager.GetExpiredAsync(It.IsAny<DateTime>(), next, 7, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ExpiredReservationPage([Expired("mine", QueueId)], null, 0));
+        host.Services.AddSingleton(reservations.Object);
+
+        // Act
+        var result = await host.RunAsync(new StuckWorkTool());
+
+        // Assert
+        Assert.Equal("mine", Assert.Single(result.GetProperty("expiredReservations").GetProperty("items").EnumerateArray()).GetProperty("reservationId").GetString());
+        Assert.DoesNotContain("other", result.ToString(), StringComparison.Ordinal);
+        Assert.False(result.TryGetProperty("readLimit", out _));
+    }
+
+    [Fact]
     public async Task StuckWork_WhenNothingIsStuck_SaysSo()
     {
         // Arrange
@@ -209,15 +263,7 @@ public sealed class QueueHealthToolsTests
     public async Task ListConfiguration_ListsOfferTimeoutsAndWhetherEachIsTurnedOn()
     {
         // Arrange
-        var host = new ContactCenterToolHost()
-            .WithQueues(new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = false, ReservationTimeoutSeconds = 30 })
-            .WithCampaigns((CampaignId, "Lead Generation"))
-            .WithAgents();
-        var profiles = new Mock<IDialerProfileManager>();
-        profiles
-            .Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<DialerProfile> { new() { ItemId = "p1", Name = "Preview dialing", Mode = DialerMode.Preview, Enabled = true, PreviewOfferTimeoutSeconds = 45, MaxAttempts = 3, RetryDelayMinutes = 60 } });
-        host.Services.AddSingleton(profiles.Object);
+        var host = ConfigurationHost();
 
         // Act
         var result = await host.RunAsync(new ListConfigurationTool());
@@ -233,6 +279,111 @@ public sealed class QueueHealthToolsTests
         Assert.False(queue.GetProperty("enabled").GetBoolean());
         Assert.Contains("hands nobody work", queue.GetProperty("note").GetString(), StringComparison.Ordinal);
         Assert.Equal("Lead Generation", result.GetProperty("campaigns").GetProperty("items")[0].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task ListConfiguration_WhenTheSupervisorMayNotManageQueuesOrTheDialer_ListsNamesWithoutSettings()
+    {
+        // Arrange: what the Supervisor role holds by default.
+        var host = ConfigurationHost()
+            .WithoutPermission(ContactCenterPermissions.ManageDialer)
+            .WithoutPermission(ContactCenterPermissions.ManageQueues);
+
+        // Act
+        var result = await host.RunAsync(new ListConfigurationTool());
+
+        // Assert
+        var queue = result.GetProperty("queues").GetProperty("items")[0];
+        Assert.Equal("Preview", queue.GetProperty("name").GetString());
+        Assert.False(queue.GetProperty("enabled").GetBoolean());
+        Assert.False(queue.TryGetProperty("offerTimeoutSeconds", out _));
+        Assert.False(queue.TryGetProperty("routingStrategy", out _));
+        Assert.False(result.TryGetProperty("profiles", out _));
+        Assert.DoesNotContain("Preview dialing", result.ToString(), StringComparison.Ordinal);
+        Assert.Equal("Lead Generation", result.GetProperty("campaigns").GetProperty("items")[0].GetProperty("name").GetString());
+        Assert.Equal(2, result.GetProperty("notes").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task ListConfiguration_WhenTheDialerProfilesAreAskedFor_NeedsThePermissionToManageTheDialer()
+    {
+        // Arrange
+        var supervisor = ConfigurationHost().WithoutPermission(ContactCenterPermissions.ManageDialer);
+
+        // Act
+        var refused = await supervisor.DecideAsync(ListConfigurationTool.ToolName, ("section", "Profiles"));
+        var queues = await supervisor.DecideAsync(ListConfigurationTool.ToolName, ("section", "queues"));
+        var allowed = await ConfigurationHost().DecideAsync(ListConfigurationTool.ToolName, ("section", "profiles"));
+
+        // Assert
+        Assert.False(refused.IsAllowed);
+        Assert.Contains("manage the contact center dialer", refused.Reason, StringComparison.Ordinal);
+        Assert.True(queues.IsAllowed);
+        Assert.True(allowed.IsAllowed);
+    }
+
+    [Fact]
+    public async Task ListConfiguration_WhenAQueueAndACampaignAreNotOverseen_LeavesThemOut()
+    {
+        // Arrange
+        var host = ConfigurationHost().DoesNotOversee(QueueId).DoesNotOversee(_campaignQueueId);
+
+        // Act
+        var result = await host.RunAsync(new ListConfigurationTool());
+
+        // Assert
+        Assert.Equal(0, result.GetProperty("queues").GetProperty("total").GetInt32());
+        Assert.Equal(0, result.GetProperty("campaigns").GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task ListConfiguration_WhenNoPolicyCheckedTheCaller_ShowsNoSetting()
+    {
+        // Act
+        var result = await new ListConfigurationTool().InvokeAsync(ConfigurationHost().Arguments(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("offerTimeoutSeconds", Assert.IsType<string>(result), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AgentRoster_WhenAnAgentAlsoWorksInAQueueNotOverseen_NamesNeitherThatQueueNorItsWork()
+    {
+        // Arrange: two chats of two allowed, one from a queue this person does not oversee.
+        var agent = ContactCenterToolHost.Agent("maria", "maria", AgentPresenceStatus.Busy, QueueId, "q-payroll");
+        agent.MaxConcurrentInteractions = 2;
+        var elsewhere = ContactCenterToolHost.Agent("omar", "omar", AgentPresenceStatus.Available, "q-payroll");
+        var host = new ContactCenterToolHost().DoesNotOversee("q-payroll");
+        host.WithAvailability(
+            [agent, elsewhere],
+            [ContactCenterToolHost.LiveSession(agent, QueueId, "q-payroll")],
+            new Dictionary<string, int> { [agent.ItemId] = 2 },
+            activeInteractions:
+            [
+                new Interaction { ItemId = "int-mine", ActivityItemId = "act-mine", AgentId = agent.ItemId, QueueId = QueueId, Channel = InteractionChannel.Chat }.RestorePersistedStatus(InteractionStatus.Connected),
+                new Interaction { ItemId = "int-hidden", ActivityItemId = "act-hidden", AgentId = agent.ItemId, QueueId = "q-payroll", Channel = InteractionChannel.Chat }.RestorePersistedStatus(InteractionStatus.Connected),
+            ],
+            queues:
+            [
+                new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = true },
+                new ActivityQueue { ItemId = "q-payroll", Name = "Payroll", Enabled = true },
+            ]);
+
+        // Act
+        var result = await host.RunAsync(new AgentRosterTool());
+        var notOverseen = await host.RunAsync(new AgentRosterTool(), ("campaignOrQueue", "Pay"));
+
+        // Assert: the work still counts, so the agent is not said to have room.
+        var row = Assert.Single(result.GetProperty("agents").GetProperty("items").EnumerateArray());
+        Assert.Equal("maria", row.GetProperty("name").GetString());
+        Assert.Equal(2, row.GetProperty("activeInteractions").GetInt32());
+        Assert.Equal("int-mine", Assert.Single(row.GetProperty("currentWork").EnumerateArray()).GetProperty("interactionId").GetString());
+        Assert.Equal("Preview", Assert.Single(row.GetProperty("signedInQueues").EnumerateArray()).GetString());
+        Assert.True(row.GetProperty("alsoSignedInToWorkYouDoNotOversee").GetBoolean());
+        Assert.DoesNotContain("Payroll", result.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("hidden", result.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("omar", result.ToString(), StringComparison.Ordinal);
+        Assert.Contains("don't oversee any", notOverseen.GetProperty("error").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -302,10 +453,25 @@ public sealed class QueueHealthToolsTests
             Buckets = dialable > 0 ? [new DispatchBucket { Blocker = DispatchBlocker.DialableNow, Count = dialable }] : [],
         };
 
-    private static ContactCenterToolHost DispatchHost(QueueDispatchDiagnostics diagnosis, IReadOnlyList<AgentProfile> agents)
+    private static ContactCenterToolHost ConfigurationHost()
     {
         var host = new ContactCenterToolHost()
-            .WithQueues()
+            .WithQueues(new ActivityQueue { ItemId = QueueId, Name = "Preview", Enabled = false, ReservationTimeoutSeconds = 30 })
+            .WithCampaigns((CampaignId, "Lead Generation"))
+            .WithAgents();
+        var profiles = new Mock<IDialerProfileManager>();
+        profiles
+            .Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<DialerProfile> { new() { ItemId = "p1", Name = "Preview dialing", Mode = DialerMode.Preview, Enabled = true, PreviewOfferTimeoutSeconds = 45, MaxAttempts = 3, RetryDelayMinutes = 60 } });
+        host.Services.AddSingleton(profiles.Object);
+
+        return host;
+    }
+
+    private static ContactCenterToolHost DispatchHost(QueueDispatchDiagnostics diagnosis, IReadOnlyList<AgentProfile> agents, params ActivityQueue[] queues)
+    {
+        var host = new ContactCenterToolHost()
+            .WithQueues(queues)
             .WithCampaigns((CampaignId, "Lead Generation"))
             .WithAgents([.. agents])
             .WithDecisionLog();

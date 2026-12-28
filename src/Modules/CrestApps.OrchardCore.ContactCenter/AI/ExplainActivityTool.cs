@@ -1,9 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,10 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// Explains one activity: its status, owner or reservation, queue item, dialer profile, destination, why it is or is not
 /// dialable and the dialer's latest decisions about it.
 /// </summary>
+/// <remarks>
+/// The tool changes nothing, but it is registered as one that reaches outside the site: the dialer's compliance gate asks
+/// the national do-not-call registries the site uses, which sends them the contact's number and can be billed.
+/// </remarks>
 internal sealed class ExplainActivityTool : ContactCenterAIToolBase
 {
     /// <summary>
@@ -37,7 +42,7 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Explains one contact center activity (a record to call): its status, who owns or has reserved it, its queue item, its dialer profile, its channel and destination, why it is or is not dialable right now, whether an empty channel is covered by the contact's number, and the dialer's last decisions about it. Reads only; never changes the activity. Answer only from the result.";
+    public override string Description => "Explains one contact center activity (a record to call): its status, who owns or has reserved it, its queue item, its dialer profile, its channel and destination, why it is or is not dialable right now, whether an empty channel is covered by the contact's number, and the dialer's last decisions about it. Never changes the activity, but can send the contact's number to the national do-not-call registries the site checks. Answer only from the result.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -45,40 +50,15 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var activityId = Read(arguments, "activityId");
-
-        if (activityId is null)
+        // The policy read the activity and checked that the caller oversees it. Without it, nobody was checked for.
+        if (arguments.GetAuthorizedRecord<ActivityWork>() is not { } work)
         {
             return Error("Say which activity to explain: its activity id.");
         }
 
-        var activity = await services.GetRequiredService<IOmnichannelActivityManager>().FindByIdAsync(activityId, cancellationToken);
-
-        if (activity is null)
-        {
-            return Error($"No activity has the id '{activityId}'.");
-        }
-
+        var (activity, queueItem, held, interaction) = work;
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
         var campaignQueueId = string.IsNullOrEmpty(activity.CampaignId) ? null : ContactCenterConstants.CampaignQueue.CreateId(activity.CampaignId);
-        var queueItem = await services.GetRequiredService<IQueueItemManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
-        var held = (await services.GetRequiredService<IActivityReservationManager>().GetActiveByActivityAsync(activity.ItemId, cancellationToken) ?? [])
-            .Where(reservation => !reservation.IsResolved)
-            .ToArray();
-        var interaction = await services.GetRequiredService<IInteractionManager>().FindByActivityIdAsync(activity.ItemId, cancellationToken);
-
-        // An activity outside a campaign, such as an inbound call, is in the queue of its queue item, reservations and call.
-        if (!await OverseesAsync(
-            services,
-            user,
-            [campaignQueueId, queueItem?.QueueId, interaction?.QueueId, .. held.Select(reservation => reservation.QueueId)],
-            [queueItem?.AgentId, interaction?.AgentId, .. held.Select(reservation => reservation.AgentId)],
-            activity.AssignedToId,
-            cancellationToken))
-        {
-            return Error("You don't oversee a queue or campaign this activity is in, so you can't see why it is or is not being dialed or offered.");
-        }
-
         var now = services.GetRequiredService<IClock>().UtcNow;
         var reservations = held
             .Select(reservation => new AgentReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc))
@@ -208,31 +188,6 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             queueItem = facts.QueueItem,
             findings = analysis.Findings,
         };
-    }
-
-    // Decided as the live dashboard decides it. Only an activity in no queue at all is looked up by its agents, so the
-    // agents are read for that one alone.
-    private static async Task<bool> OverseesAsync(
-        IServiceProvider services,
-        ClaimsPrincipal user,
-        string[] queueIds,
-        string[] agentIds,
-        string assignedUserId,
-        CancellationToken cancellationToken)
-    {
-        AgentProfile[] agents = [];
-
-        if (queueIds.All(string.IsNullOrWhiteSpace))
-        {
-            agents = [.. (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
-                .Where(agent => agent is not null &&
-                    ((!string.IsNullOrEmpty(agent.ItemId) && agentIds.Contains(agent.ItemId, StringComparer.Ordinal)) ||
-                    (!string.IsNullOrEmpty(assignedUserId) && string.Equals(agent.UserId, assignedUserId, StringComparison.Ordinal))))];
-        }
-
-        var oversightQueueIds = ContactCenterLookups.GetOversightQueueIds(queueIds, agents);
-
-        return (await ContactCenterLookups.OverseenAsync(services, user, oversightQueueIds, cancellationToken)).Count > 0;
     }
 
     private static string Last4(string number)

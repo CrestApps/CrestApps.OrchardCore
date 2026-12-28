@@ -120,11 +120,21 @@ internal static class AgentCallAnalyzer
         }
         else if (facts.QueueFilter is not null && queues.Count > 0 && queues.All(queue => !queue.SignedIn))
         {
+            // Only the names the person may see are given. That the agent is signed in elsewhere is no secret, where is.
+            var signedIn = visible.Where(queue => queue.SignedIn).ToArray();
+
             findings.Add(new ToolFinding(
                 "NotSignedInToQueue",
                 Likelihood.Certain,
-                $"{name} is not signed in to {string.Join(", ", queues.Select(queue => queue.Name))}. They are signed in to: {Describe(diagnosis)}.",
-                new { signedInQueues = diagnosis.SignedInQueues, signedInCampaigns = diagnosis.SignedInCampaigns }));
+                $"{name} is not signed in to {string.Join(", ", queues.Select(queue => queue.Name))}. " +
+                    (signedIn.Length == 0
+                        ? "They are signed in, but to no queue or campaign you oversee."
+                        : $"Of the queues and campaigns you oversee, they are signed in to: {Describe(signedIn)}."),
+                new
+                {
+                    signedInQueues = signedIn.Where(queue => !queue.IsCampaign).Select(queue => queue.Name).ToArray(),
+                    signedInCampaigns = signedIn.Where(queue => queue.IsCampaign).Select(queue => queue.Name).ToArray(),
+                }));
         }
 
         if (facts.QueueFilter is not null && queues.Count == 0)
@@ -132,7 +142,10 @@ internal static class AgentCallAnalyzer
             findings.Add(new ToolFinding(
                 "NotEntitledToQueue",
                 Likelihood.Certain,
-                $"{name} is neither entitled to nor signed in to anything matching '{facts.QueueFilter}'. They are entitled to or signed in to: {string.Join(", ", visible.Select(queue => queue.Name))}.",
+                $"{name} is neither entitled to nor signed in to anything you oversee that matches '{facts.QueueFilter}'. " +
+                    (visible.Count == 0
+                        ? "They are in no queue or campaign you oversee."
+                        : $"Of the queues and campaigns you oversee, they are entitled to or signed in to: {string.Join(", ", visible.Select(queue => queue.Name))}."),
                 null));
         }
 
@@ -410,12 +423,8 @@ internal static class AgentCallAnalyzer
             string.Equals(ContactCenterConstants.CampaignQueue.GetCampaignId(queue.QueueId), filter, StringComparison.OrdinalIgnoreCase) ||
             (queue.Name?.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false);
 
-    private static string Describe(AgentAvailabilityDiagnosis diagnosis)
-    {
-        var parts = diagnosis.SignedInQueues.Concat(diagnosis.SignedInCampaigns.Select(campaign => $"campaign {campaign}")).ToArray();
-
-        return parts.Length == 0 ? "nothing" : string.Join(", ", parts);
-    }
+    private static string Describe(IEnumerable<AgentQueueEligibility> queues)
+        => string.Join(", ", queues.Select(queue => queue.IsCampaign ? $"campaign {queue.Name}" : queue.Name));
 
     private static string Words(AgentAvailabilityFlagKind kind)
         => kind switch

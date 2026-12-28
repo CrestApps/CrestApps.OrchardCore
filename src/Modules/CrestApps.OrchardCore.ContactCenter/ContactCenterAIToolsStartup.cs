@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.AI;
+using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
@@ -14,7 +15,9 @@ namespace CrestApps.OrchardCore.ContactCenter;
 /// <summary>
 /// Adds the Contact Center AI tools: read-only tools an AI profile can use so a manager can ask why an agent is not getting
 /// calls, what is in a queue or campaign and why work is not being dialed. Every tool needs the supervisor permission,
-/// which an administrator holds through the manage permission it is implied by.
+/// which an administrator holds through the manage permission it is implied by. A tool about one agent or activity has a
+/// policy that also checks the caller oversees it, and the configuration tool one that checks the permission of the admin
+/// page behind each setting. The others list, and leave out what the caller does not oversee.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.AITools)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -45,7 +48,7 @@ public sealed class ContactCenterAIToolsStartup : StartupBase
             .WithDescription(S["Explains why an agent is not receiving calls or preview offers: sign-in, presence, session, capacity, held work, queue state and recent offers and decisions."])
             .WithCategory(S["Contact center"])
             .AsRead()
-            .RequirePermission(ContactCenterPermissions.MonitorContactCenter)
+            .RequirePolicy<ExplainAgentPolicy>()
             .Selectable();
 
         services.AddCoreAITool<QueueInventoryTool>(QueueInventoryTool.ToolName)
@@ -74,18 +77,20 @@ public sealed class ContactCenterAIToolsStartup : StartupBase
 
         services.AddCoreAITool<ExplainActivityTool>(ExplainActivityTool.ToolName)
             .WithTitle(S["Explain an activity"])
-            .WithDescription(S["Explains one activity: its status, owner, queue item, dialer profile, destination and why it is or is not dialable."])
+            .WithDescription(S["Explains one activity: its status, owner, queue item, dialer profile, destination and why it is or is not dialable. It can send the contact's number to the national do-not-call registries the site checks, as the dialer does."])
             .WithCategory(S["Contact center"])
-            .AsRead()
-            .RequirePermission(ContactCenterPermissions.MonitorContactCenter)
+
+            // The dialer's compliance gate asks the do-not-call registries over the internet, which can be billed.
+            .AsExternal()
+            .RequirePolicy<ExplainActivityPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListConfigurationTool>(ListConfigurationTool.ToolName)
             .WithTitle(S["Campaigns, profiles and queues"])
-            .WithDescription(S["Lists the campaigns, dialer profiles and queues with their mode and settings."])
+            .WithDescription(S["Lists the campaigns and queues a supervisor oversees. Queue settings also need the permission to manage queues, and dialer profiles the permission to manage the dialer."])
             .WithCategory(S["Contact center"])
             .AsRead()
-            .RequirePermission(ContactCenterPermissions.MonitorContactCenter)
+            .RequirePolicy<ListConfigurationPolicy>()
             .Selectable();
 
         services.AddCoreAITool<AgentRosterTool>(AgentRosterTool.ToolName)

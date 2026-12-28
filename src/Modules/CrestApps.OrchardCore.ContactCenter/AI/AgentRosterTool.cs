@@ -126,37 +126,24 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
             presence = parsed;
         }
 
-        var allAgents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
-            .Where(agent => agent is not null && !string.IsNullOrEmpty(agent.ItemId))
-            .ToArray();
         IReadOnlyList<string> filterQueues = null;
 
         if (queueText is not null)
         {
-            filterQueues = await ContactCenterLookups.FindQueueIdsAsync(services, queueText, cancellationToken);
+            filterQueues = await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, queueText, cancellationToken);
 
             if (filterQueues.Count == 0)
             {
-                return Error($"No queue or campaign matches '{queueText}'.");
+                return Error(ContactCenterLookups.DescribeNoQueue(queueText));
             }
         }
 
-        var overseen = await ContactCenterLookups.OverseenAsync(
-            services,
-            user,
-            allAgents.SelectMany(AgentAvailabilityDiagnostics.GetQueueIds).Distinct(StringComparer.OrdinalIgnoreCase),
-            cancellationToken);
-
-        // An agent is shown to a supervisor who oversees a queue they work in, or when they work in none, which is itself
-        // something a supervisor needs to see.
-        var scoped = allAgents
+        var scoped = (await ContactCenterLookups.GetVisibleAgentsAsync(services, user, cancellationToken))
             .Where(agent =>
             {
-                var queues = AgentAvailabilityDiagnostics.GetQueueIds(agent);
                 var signedInQueues = AgentAvailabilityDiagnostics.GetSignedInQueueIds(agent).ToArray();
 
-                return (queues.Count == 0 ? !signedInOnly : queues.Any(overseen.Contains)) &&
-                    (!signedInOnly || signedInQueues.Length > 0) &&
+                return (!signedInOnly || signedInQueues.Length > 0) &&
                     (filterQueues is null || signedInQueues.Any(queueId => filterQueues.Contains(queueId, StringComparer.OrdinalIgnoreCase))) &&
                     (presence is null || agent.PresenceStatus == presence);
             })
@@ -166,10 +153,17 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
         var total = scoped.Length;
         scoped = [.. scoped.Take(MaxAgents)];
 
-        var reading = await services.GetRequiredService<AgentAvailabilityReader>().ReadAsync(scoped, overseen, cancellationToken);
         var interactions = scoped.Length == 0
             ? []
             : await services.GetRequiredService<IInteractionManager>().GetActiveByAgentIdsAsync([.. scoped.Select(agent => agent.ItemId)], cancellationToken);
+
+        // The queues of the listed agents and of their work, so a call from a queue its agent is not in is placed too.
+        var overseen = await ContactCenterLookups.OverseenAsync(
+            services,
+            user,
+            scoped.SelectMany(AgentAvailabilityDiagnostics.GetQueueIds).Concat(interactions.Select(interaction => interaction.QueueId)),
+            cancellationToken);
+        var reading = await services.GetRequiredService<AgentAvailabilityReader>().ReadAsync(scoped, overseen, cancellationToken);
         var work = interactions.Where(interaction => !string.IsNullOrEmpty(interaction.AgentId)).ToLookup(interaction => interaction.AgentId, StringComparer.Ordinal);
         var entries = new List<RosterEntry>();
         var rows = new List<object>();
@@ -179,6 +173,11 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
             var agent = diagnosis.Agent;
             var capacity = AgentRoutingEligibility.GetCapacity(agent);
             var active = work[agent.ItemId].ToArray();
+            var signedIn = diagnosis.Queues.Where(queue => queue.SignedIn).ToArray();
+            var visibleSignedIn = signedIn.Where(queue => overseen.Contains(queue.QueueId)).ToArray();
+
+            // Every item counts against the agent's capacity, but only the ones the person may see are named.
+            var visibleWork = active.Where(interaction => ContactCenterLookups.GetOversightQueueIds([interaction.QueueId], [agent]).Any(overseen.Contains));
             var holds = !string.IsNullOrEmpty(agent.ActiveReservationId);
             var stale = diagnosis.Flags.Any(flag => flag.Kind is not (AgentAvailabilityFlagKind.HoldsReservation or AgentAvailabilityFlagKind.StaleWorkNotChecked));
 
@@ -193,11 +192,12 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
                 presenceSinceUtc = Utc(agent.PresenceChangedUtc),
                 sessionLive = diagnosis.SessionLive,
                 lastHeartbeatUtc = Utc(diagnosis.LastHeartbeatUtc),
-                signedInQueues = diagnosis.SignedInQueues,
-                signedInCampaigns = diagnosis.SignedInCampaigns,
+                signedInQueues = visibleSignedIn.Where(queue => !queue.IsCampaign).Select(queue => queue.Name),
+                signedInCampaigns = visibleSignedIn.Where(queue => queue.IsCampaign).Select(queue => queue.Name),
+                alsoSignedInToWorkYouDoNotOversee = signedIn.Length > visibleSignedIn.Length ? true : (bool?)null,
                 capacity,
                 activeInteractions = active.Length,
-                currentWork = active.Select(interaction => new { interactionId = interaction.ItemId, activityId = interaction.ActivityItemId, status = interaction.Status.ToString(), startedUtc = Utc(interaction.StartedUtc ?? interaction.CreatedUtc) }),
+                currentWork = visibleWork.Select(interaction => new { interactionId = interaction.ItemId, activityId = interaction.ActivityItemId, status = interaction.Status.ToString(), startedUtc = Utc(interaction.StartedUtc ?? interaction.CreatedUtc) }),
                 holdsOpenOffer = holds,
                 callsToday = diagnosis.CallsToday,
                 lastOfferedUtc = Utc(agent.LastAssignedUtc),
@@ -209,7 +209,7 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
         {
             generatedUtc = Utc(reading.NowUtc),
             verdict = (entries.Count == 0 && signedInOnly && presence is null && queueText is null
-                ? "No agent is signed in to a queue or campaign right now. Ask again with signedInOnly false to list every agent."
+                ? "No agent is signed in to a queue or campaign you oversee right now. Ask again with signedInOnly false to list every agent you may see."
                 : RosterSummary.Describe(entries)) + (total > scoped.Length ? $" Only the first {scoped.Length} of {total} agents are listed; narrow the question." : string.Empty),
             totalAgents = total,
             byPresence = entries.GroupBy(entry => entry.Presence).OrderByDescending(group => group.Count()).Select(group => new { presence = group.Key.ToString(), count = group.Count() }),

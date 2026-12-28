@@ -103,20 +103,7 @@ public sealed class ExplainActivityToolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenTheActivityIsNotFound_SaysSo()
-    {
-        // Arrange
-        var host = HostFor(NewActivity());
-
-        // Act
-        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", "missing"));
-
-        // Assert
-        Assert.Contains("No activity has the id", result.GetProperty("error").GetString(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WhenTheCampaignIsNotOverseen_RefusesToExplain()
+    public async Task TheRule_WhenTheCampaignIsNotOverseen_RefusesAsForAnActivityThatDoesNotExist()
     {
         // Arrange
         var activity = NewActivity();
@@ -124,16 +111,31 @@ public sealed class ExplainActivityToolTests
         host.DoesNotOversee(_campaignQueueId);
 
         // Act
-        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+        var notOverseen = await host.DecideAsync(ExplainActivityTool.ToolName, ("activityId", activity.ItemId));
+        var missing = await host.DecideAsync(ExplainActivityTool.ToolName, ("activityId", "missing"));
 
         // Assert
-        Assert.Contains("don't oversee", result.GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.False(notOverseen.IsAllowed);
+        Assert.False(missing.IsAllowed);
+        Assert.Contains("missing", missing.Reason, StringComparison.Ordinal);
+        Assert.Equal(missing.Reason.Replace("missing", activity.ItemId, StringComparison.Ordinal), notOverseen.Reason);
+    }
+
+    [Fact]
+    public async Task TheRule_WhenTheCallNamesNoActivity_AsksForOne()
+    {
+        // Act
+        var decision = await HostFor(NewActivity()).DecideAsync(ExplainActivityTool.ToolName);
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+        Assert.Contains("which activity", decision.Reason, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task InvokeAsync_WhenAnActivityOutsideACampaignIsInAQueueThatIsNotOverseen_RefusesToExplain(bool queueFromReservation)
+    public async Task TheRule_WhenAnActivityOutsideACampaignIsInAQueueThatIsNotOverseen_Refuses(bool queueFromReservation)
     {
         // Arrange: an inbound call belongs to no campaign. Its queue is the one its queue item or its reservation names.
         var activity = NewActivity();
@@ -144,10 +146,10 @@ public sealed class ExplainActivityToolTests
         host.DoesNotOversee(SupportQueueId);
 
         // Act
-        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+        var decision = await host.DecideAsync(ExplainActivityTool.ToolName, ("activityId", activity.ItemId));
 
         // Assert
-        Assert.Contains("don't oversee", result.GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.False(decision.IsAllowed);
     }
 
     [Fact]
@@ -170,7 +172,7 @@ public sealed class ExplainActivityToolTests
     [InlineData(true, true, true)]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
-    public async Task InvokeAsync_WhenTheActivityIsInNoQueueAtAll_ExplainsItOnlyToWhoOverseesAQueueItsAgentIsSignedInTo(
+    public async Task TheRule_WhenTheActivityIsInNoQueueAtAll_AllowsOnlyWhoOverseesAQueueItsAgentIsSignedInTo(
         bool assignedToTheAgent,
         bool overseesTheAgentsQueue,
         bool explained)
@@ -189,11 +191,10 @@ public sealed class ExplainActivityToolTests
         }
 
         // Act
-        var result = await host.RunAsync(new ExplainActivityTool(), ("activityId", activity.ItemId));
+        var decision = await host.DecideAsync(ExplainActivityTool.ToolName, ("activityId", activity.ItemId));
 
         // Assert
-        Assert.Equal(explained, result.TryGetProperty("verdict", out _));
-        Assert.Equal(!explained, result.TryGetProperty("error", out var error) && error.GetString().Contains("don't oversee", StringComparison.Ordinal));
+        Assert.Equal(explained, decision.IsAllowed);
     }
 
     private static QueueItem SupportQueueItem(OmnichannelActivity activity)

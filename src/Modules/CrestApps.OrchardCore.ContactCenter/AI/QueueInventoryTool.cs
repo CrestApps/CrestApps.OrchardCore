@@ -47,21 +47,13 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
     {
         var filterText = Read(arguments, "campaignOrQueue");
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
-        var candidateIds = filterText is null
-            ? [.. names.Keys]
-            : await ContactCenterLookups.FindQueueIdsAsync(services, filterText, cancellationToken);
+        var queueIds = filterText is null
+            ? [.. await ContactCenterLookups.OverseenAsync(services, user, names.Keys, cancellationToken)]
+            : await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, filterText, cancellationToken);
 
-        if (filterText is not null && candidateIds.Count == 0)
+        if (queueIds.Count == 0)
         {
-            return Error($"No queue or campaign matches '{filterText}'. Use the configuration tool to list them.");
-        }
-
-        var overseen = await ContactCenterLookups.OverseenAsync(services, user, candidateIds, cancellationToken);
-        var queueIds = candidateIds.Where(overseen.Contains).ToArray();
-
-        if (queueIds.Length == 0)
-        {
-            return Error("You don't oversee any queue or campaign that matches, so you can't see their inventory.");
+            return Error(ContactCenterLookups.DescribeNoQueue(filterText));
         }
 
         var agents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? []).ToArray();

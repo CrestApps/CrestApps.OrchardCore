@@ -199,21 +199,7 @@ public sealed class ExplainAgentNoCallsToolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenTheNameMatchesNobody_SaysSoAndPointsAtTheRoster()
-    {
-        // Arrange
-        var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
-        var host = HostFor(agent, ContactCenterToolHost.LiveSession(agent, QueueId));
-
-        // Act
-        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "Nobody Here"));
-
-        // Assert
-        Assert.Contains("No agent matches", result.GetProperty("error").GetString(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WhenTheSupervisorDoesNotOverseeTheAgentsQueues_RefusesToExplain()
+    public async Task TheRule_WhenTheSupervisorDoesNotOverseeTheAgentsQueues_RefusesAsForANameNobodyHas()
     {
         // Arrange
         var agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, QueueId);
@@ -221,10 +207,77 @@ public sealed class ExplainAgentNoCallsToolTests
         host.DoesNotOversee(QueueId);
 
         // Act
-        var result = await host.RunAsync(new ExplainAgentNoCallsTool(), ("agent", "OdayAyoub"));
+        var notOverseen = await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", "OdayAyoub"));
+        var nobody = await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", "Nobody"));
 
         // Assert
-        Assert.Contains("you don't oversee", result.GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.False(notOverseen.IsAllowed);
+        Assert.Contains(AgentRosterTool.ToolName, nobody.Reason, StringComparison.Ordinal);
+        Assert.Equal(nobody.Reason.Replace("Nobody", "OdayAyoub", StringComparison.Ordinal), notOverseen.Reason);
+    }
+
+    [Fact]
+    public async Task TheRule_WhenANameFitsSeveralAgents_NamesOnlyTheOnesTheSupervisorOversees()
+    {
+        // Arrange
+        var host = new ContactCenterToolHost()
+            .WithAgents(
+                ContactCenterToolHost.Agent("a1", "maria one", AgentPresenceStatus.Available, QueueId),
+                ContactCenterToolHost.Agent("a2", "maria two", AgentPresenceStatus.Available, QueueId),
+                ContactCenterToolHost.Agent("a3", "maria three", AgentPresenceStatus.Available, "q-other"))
+            .DoesNotOversee("q-other");
+
+        // Act
+        var several = await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", "maria"));
+        var one = await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", "maria t"));
+
+        // Assert: the third fits "maria t" as well as the second, but only the second is there for this person.
+        Assert.False(several.IsAllowed);
+        Assert.Contains("maria one", several.Reason, StringComparison.Ordinal);
+        Assert.Contains("maria two", several.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("maria three", several.Reason, StringComparison.Ordinal);
+        Assert.True(one.IsAllowed, one.Reason);
+        Assert.Equal("a2", Assert.IsType<AgentProfile>(one.Record).ItemId);
+    }
+
+    [Fact]
+    public async Task TheRule_WhenTheAgentIsInNoQueue_AllowsEverySupervisor()
+    {
+        // Arrange: being in no queue is the most common reason an agent gets no calls.
+        var host = new ContactCenterToolHost().WithAgents(ContactCenterToolHost.Agent("a1", "maria"));
+
+        // Act & Assert
+        Assert.True((await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", "maria"))).IsAllowed);
+    }
+
+    [Fact]
+    public void Analyze_WhenTheAgentIsSignedInOnlyWhereThePersonDoesNotOversee_DoesNotNameThatQueue()
+    {
+        // Arrange: entitled to Alpha, signed in to Beta, and the person asking oversees Alpha alone.
+        var diagnosis = new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentAvailabilityDiagnosis
+        {
+            Agent = ContactCenterToolHost.Agent("oday", "OdayAyoub", AgentPresenceStatus.Available, "q-a", "q-b"),
+            SessionLive = true,
+            HasSession = true,
+            SignedInAnywhere = true,
+            SignedInQueues = ["Beta"],
+            Queues =
+            [
+                new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentQueueEligibility { QueueId = "q-a", Name = "Alpha", Entitled = true, Capacity = 1 },
+                new CrestApps.OrchardCore.ContactCenter.Reports.Models.AgentQueueEligibility { QueueId = "q-b", Name = "Beta", Entitled = true, SignedIn = true, Capacity = 1 },
+            ],
+        };
+        var overseen = new HashSet<string> { "q-a" };
+
+        // Act
+        var signedInElsewhere = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "Alpha", overseen));
+        var askedAboutBeta = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "q-b", overseen));
+
+        // Assert
+        var finding = Assert.Single(signedInElsewhere.Findings, entry => entry.Code == "NotSignedInToQueue");
+        Assert.Contains("no queue or campaign you oversee", finding.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("Beta", System.Text.Json.JsonSerializer.Serialize(signedInElsewhere), StringComparison.Ordinal);
+        Assert.DoesNotContain("Beta", System.Text.Json.JsonSerializer.Serialize(askedAboutBeta), StringComparison.Ordinal);
     }
 
     [Fact]

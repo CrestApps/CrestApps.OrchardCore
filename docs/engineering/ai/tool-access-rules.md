@@ -104,9 +104,9 @@
 | `contactCenterAgentRoster` | ContactCenter | Read | Permission `MonitorContactCenter` |
 | `contactCenterDecisionLog` | ContactCenter | Read | Permission `MonitorContactCenter` |
 | `contactCenterDispatchDiagnostics` | ContactCenter | Read | Permission `MonitorContactCenter` |
-| `contactCenterExplainActivity` | ContactCenter | Read | Permission `MonitorContactCenter` |
-| `contactCenterExplainAgentNoCalls` | ContactCenter | Read | Permission `MonitorContactCenter` |
-| `contactCenterListConfiguration` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `contactCenterExplainActivity` | ContactCenter | External | Policy `ExplainActivityPolicy` |
+| `contactCenterExplainAgentNoCalls` | ContactCenter | Read | Policy `ExplainAgentPolicy` |
+| `contactCenterListConfiguration` | ContactCenter | Read | Policy `ListConfigurationPolicy` |
 | `contactCenterQueueInventory` | ContactCenter | Read | Permission `MonitorContactCenter` |
 | `contactCenterStuckWork` | ContactCenter | Read | Permission `MonitorContactCenter` |
 | `convertEstimateToInvoice` | Invoicing | Write | Policy `ConvertEstimatePolicy` |

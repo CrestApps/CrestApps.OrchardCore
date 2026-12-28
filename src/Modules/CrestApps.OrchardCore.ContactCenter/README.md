@@ -52,7 +52,7 @@ The module ships as feature-gated capabilities so a tenant enables only what it 
 
 | Feature | Feature ID | Purpose |
 | --- | --- | --- |
-| Contact Center AI Tools | `CrestApps.OrchardCore.ContactCenter.AITools` | Eight read-only tools in the AI tool picker (category **Contact Center**) that let a manager ask an AI profile why an agent is not getting calls, what is in a queue or campaign, why a record was not dialed, who is signed in and what is stuck. Requires the supervisor permission, shows only the queues and campaigns the person oversees, and ships a **Contact center manager** profile template. Depends on Contact Center Work Distribution and the AI feature. |
+| Contact Center AI Tools | `CrestApps.OrchardCore.ContactCenter.AITools` | Eight tools that change nothing in the AI tool picker (category **Contact Center**) that let a manager ask an AI profile why an agent is not getting calls, what is in a queue or campaign, why a record was not dialed, who is signed in and what is stuck. Requires the supervisor permission (queue settings and dialer profiles also the permission of their admin page), shows only the queues and campaigns the person oversees, and ships a **Contact center manager** profile template. Depends on Contact Center Work Distribution and the AI feature. |
 
 ## Installation
 

@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.AI;
@@ -11,7 +13,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Lists the campaigns, dialer profiles and queues with the settings that decide how work is offered and dialed.
+/// Lists the campaigns and queues the caller oversees and, for a caller who may manage them, the dialer profiles and the
+/// queue settings that decide how work is offered and dialed.
 /// </summary>
 internal sealed class ListConfigurationTool : ContactCenterAIToolBase
 {
@@ -19,6 +22,11 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
     /// The tool's name.
     /// </summary>
     public const string ToolName = "contactCenterListConfiguration";
+
+    /// <summary>
+    /// The section that lists the dialer profiles.
+    /// </summary>
+    internal const string ProfilesSection = "profiles";
 
     private static readonly JsonElement _schema = Schema("""
         {
@@ -35,7 +43,7 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the contact center campaigns, dialer profiles and queues with the settings that decide how work is offered and dialed: dialing mode, offer timeout, attempts, retry delay, pacing, calling window, routing strategy, reservation timeout, business hours and whether each is turned on. Use it to answer questions about how something is configured. Answer only from the result.";
+    public override string Description => "Lists the contact center campaigns and queues the user oversees, with whether each queue is turned on and who is signed in. For a user who may manage queues it adds each queue's settings: routing strategy, offer timeout, business hours, overflow and limits. For a user who may manage the dialer it adds the dialer profiles: dialing mode, offer timeout, attempts, retry delay, pacing and calling window. Use it to find names and to answer questions about how something is configured. Answer only from the result; its notes say what was left out.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -43,7 +51,10 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var section = Read(arguments, "section")?.ToLowerInvariant() ?? "all";
+        var section = ReadSection(arguments);
+
+        // What the policy found the caller may read. Without it, nobody was checked for, so no setting is shown.
+        var access = arguments.GetAuthorizedRecord<ConfigurationAccess>() ?? ConfigurationAccess.None;
         var filter = Read(arguments, "name");
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
         var overseen = await ContactCenterLookups.OverseenAsync(services, user, names.Keys, cancellationToken);
@@ -62,6 +73,7 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
         object profiles = null;
         object queues = null;
         var summary = new List<string>();
+        var notes = new List<string>();
 
         if (section is "all" or "campaigns" && services.GetService<ICatalogManager<OmnichannelCampaign>>() is { } campaignManager)
         {
@@ -93,8 +105,17 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
             summary.Add($"{rows.Count} campaign(s)");
         }
 
-        if (section is "all" or "profiles" && services.GetService<IDialerProfileManager>() is { } profileManager)
+        if (section is "all" or ProfilesSection && !access.DialerProfiles)
         {
+            notes.Add("Dialer profiles are left out: seeing them needs the permission to manage the contact center dialer.");
+        }
+        else if (section is "all" or ProfilesSection && services.GetService<IDialerProfileManager>() is null)
+        {
+            notes.Add("Dialer profiles are not listed because the Outbound Dialer feature is off.");
+        }
+        else if (section is "all" or ProfilesSection)
+        {
+            var profileManager = services.GetRequiredService<IDialerProfileManager>();
             var rows = new List<object>();
 
             foreach (var profile in (await profileManager.GetAllAsync(cancellationToken) ?? []).Where(profile => profile is not null && Matches(profile.Name, filter)).OrderBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase))
@@ -149,6 +170,14 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
                 }
 
                 var (signedIn, available) = ContactCenterLookups.CountAgents(agents, queue.ItemId);
+                var note = queue.Enabled ? null : "Turned off: it hands nobody work.";
+
+                if (!access.QueueSettings)
+                {
+                    rows.Add(new { id = queue.ItemId, queue.Name, queue.Enabled, signedInAgents = signedIn, availableAgents = available, note });
+
+                    continue;
+                }
 
                 rows.Add(new
                 {
@@ -167,8 +196,13 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
                     overflowQueue = queue.OverflowQueueId is null ? null : names.GetValueOrDefault(queue.OverflowQueueId) ?? queue.OverflowQueueId,
                     signedInAgents = signedIn,
                     availableAgents = available,
-                    note = queue.Enabled ? null : "Turned off: it hands nobody work.",
+                    note,
                 });
+            }
+
+            if (!access.QueueSettings && rows.Count > 0)
+            {
+                notes.Add("Queue settings are left out: seeing them needs the permission to manage contact center queues.");
             }
 
             queues = Limit(rows);
@@ -182,9 +216,17 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
             campaigns,
             profiles,
             queues,
-            note = section is "all" or "profiles" && services.GetService<IDialerProfileManager>() is null ? "Dialer profiles are not listed because the Outbound Dialer feature is off." : null,
+            notes = notes.Count == 0 ? null : notes,
         };
     }
+
+    /// <summary>
+    /// Reads which part of the configuration a call asks for.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The section, in lower case; <c>all</c> when none is given.</returns>
+    internal static string ReadSection(AIFunctionArguments arguments)
+        => Read(arguments, "section")?.ToLowerInvariant() ?? "all";
 
     private static bool Matches(string value, string filter)
         => filter is null || (value?.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false);

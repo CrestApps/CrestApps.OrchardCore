@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
@@ -8,6 +10,10 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.AI.Access;
+using CrestApps.OrchardCore.Tests.AI.Agents;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
@@ -24,9 +30,9 @@ using CcAgentAvailabilityReader = CrestApps.OrchardCore.ContactCenter.Reports.Se
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AI;
 
 /// <summary>
-/// Builds the request a Contact Center AI tool runs in: a signed-in supervisor, the oversight check
-/// and the clock, with each test adding the services its tool reads. Every service is a double, so no test reads or writes
-/// production data.
+/// Builds the request a Contact Center AI tool runs in: a signed-in supervisor who holds every permission, the oversight
+/// check and the clock, with each test adding the services its tool reads. A call goes through the rule the tool declares, as
+/// it does in a chat. Every service is a double, so no test reads or writes production data.
 /// </summary>
 internal sealed class ContactCenterToolHost
 {
@@ -35,13 +41,17 @@ internal sealed class ContactCenterToolHost
     public const string SupervisorId = "supervisor-1";
 
     private readonly List<string> _unoverseen = [];
+    private readonly List<string> _missingPermissions = [];
 
-    public ContactCenterToolHost(bool authenticated = true)
+    public ContactCenterToolHost(ClaimsPrincipal caller = null)
     {
-        var principal = authenticated
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SupervisorId)], "Test"))
-            : new ClaimsPrincipal(new ClaimsIdentity());
+        var principal = caller ?? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SupervisorId)], "Test"));
+        var userAccessor = new Mock<IUserAccessor>();
+        userAccessor.SetupGet(value => value.User).Returns(principal);
 
+        Services.AddLogging();
+        Services.AddSingleton(userAccessor.Object);
+        Services.AddSingleton<IAuthorizationService>(new FakeAuthorizationService((permission, _) => !_missingPermissions.Contains(permission.Name)));
         Services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = principal } });
 
         var clock = new Mock<IClock>();
@@ -63,6 +73,26 @@ internal sealed class ContactCenterToolHost
     public ContactCenterToolHost DoesNotOversee(string queueId)
     {
         _unoverseen.Add(queueId);
+
+        return this;
+    }
+
+    /// <summary>
+    /// Says the caller does not hold a permission.
+    /// </summary>
+    public ContactCenterToolHost WithoutPermission(Permission permission)
+    {
+        _missingPermissions.Add(permission.Name);
+
+        return this;
+    }
+
+    /// <summary>
+    /// Decides who oversees what with the service the live dashboard uses, from the caller's agent entitlement record.
+    /// </summary>
+    public ContactCenterToolHost WithRealOversight()
+    {
+        Services.AddSingleton<ISupervisorQueueAuthorizationService, SupervisorQueueAuthorizationService>();
 
         return this;
     }
@@ -92,6 +122,9 @@ internal sealed class ContactCenterToolHost
         var manager = new Mock<IAgentProfileManager>();
         manager.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(agents.ToList());
         manager
+            .Setup(value => value.FindByUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) => agents.FirstOrDefault(agent => agent.UserId == userId));
+        manager
             .Setup(value => value.GetAvailableForQueueAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string queueId, CancellationToken _) => agents
                 .Where(agent => agent.PresenceStatus == AgentPresenceStatus.Available && AgentEntitlementUtilities.HasQueueEntitlement(agent, queueId))
@@ -110,6 +143,7 @@ internal sealed class ContactCenterToolHost
                 .Where(entry => (query.AgentId is null || entry.AgentId == query.AgentId) &&
                     (query.ActivityItemId is null || entry.ActivityItemId == query.ActivityItemId) &&
                     (query.CampaignId is null || entry.CampaignId == query.CampaignId) &&
+                    (query.QueueId is null || entry.QueueId == query.QueueId) &&
                     (query.Reason is null || entry.Reason == query.Reason) &&
                     (query.EventType is null || entry.EventType == query.EventType) &&
                     (!query.FromUtc.HasValue || entry.LastSeenUtc >= query.FromUtc) &&
@@ -228,11 +262,28 @@ internal sealed class ContactCenterToolHost
         };
 
     /// <summary>
-    /// Runs a tool and reads what it returned as JSON.
+    /// Asks the rule a tool declares whether the caller may make a call.
+    /// </summary>
+    public Task<AIToolAccessDecision> DecideAsync(string toolName, params (string Name, object Value)[] values)
+        => AIToolAccessTestServices.DecideAsync(toolName, Services.BuildServiceProvider(), values.ToDictionary(value => value.Name, value => value.Value));
+
+    /// <summary>
+    /// Runs a tool as a chat does, once its rule let the call through, and reads what it returned as JSON.
     /// </summary>
     public async Task<JsonElement> RunAsync(AIFunction tool, params (string Name, object Value)[] values)
     {
-        var result = await tool.InvokeAsync(Arguments(values), TestContext.Current.CancellationToken);
+        var arguments = Arguments(values);
+
+        // A tool a test made up is not registered, so it has no rule.
+        if (AIAgentRosterTests.RegisteredTools.TryGetTool(tool.Name, out _))
+        {
+            var decision = await DecideAsync(tool.Name, values);
+
+            Assert.True(decision.IsAllowed, decision.Reason);
+            arguments.SetAuthorizedRecord(decision.Record);
+        }
+
+        var result = await tool.InvokeAsync(arguments, TestContext.Current.CancellationToken);
         var text = Assert.IsType<string>(result);
 
         return JsonElement.Parse(text);

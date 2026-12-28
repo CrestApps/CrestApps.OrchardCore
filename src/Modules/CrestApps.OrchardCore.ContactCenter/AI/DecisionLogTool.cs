@@ -84,13 +84,13 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
 
         if (Read(arguments, "agent") is { } agentText)
         {
-            var (agent, candidates) = ContactCenterLookups.FindAgent(await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [], agentText);
+            var (agent, candidates) = ContactCenterLookups.FindAgent(await ContactCenterLookups.GetVisibleAgentsAsync(services, user, cancellationToken), agentText);
 
             if (agent is null)
             {
                 return candidates.Count == 0
-                    ? Error($"No agent matches '{agentText}'.")
-                    : Error($"More than one agent matches '{agentText}': {string.Join(", ", candidates.Take(10).Select(candidate => $"{ContactCenterLookups.NameOf(candidate)} ({candidate.ItemId})"))}.");
+                    ? Error($"You don't oversee any agent that matches '{agentText}'.")
+                    : Error(ContactCenterLookups.DescribeCandidates(agentText, candidates));
             }
 
             query.AgentId = agent.ItemId;
@@ -98,14 +98,14 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
 
         if (Read(arguments, "campaign") is { } campaignText)
         {
-            var campaigns = (await ContactCenterLookups.FindQueueIdsAsync(services, campaignText, cancellationToken))
+            var campaigns = (await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, campaignText, cancellationToken))
                 .Where(ContactCenterConstants.IsCampaignQueue)
                 .ToArray();
 
             if (campaigns.Length != 1)
             {
                 return campaigns.Length == 0
-                    ? Error($"No campaign matches '{campaignText}'.")
+                    ? Error($"You don't oversee any campaign that matches '{campaignText}'.")
                     : Error($"More than one campaign matches '{campaignText}': {string.Join(", ", campaigns.Select(id => names.GetValueOrDefault(id) ?? id))}.");
             }
 
@@ -114,14 +114,14 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
 
         if (Read(arguments, "queue") is { } queueText)
         {
-            var queues = (await ContactCenterLookups.FindQueueIdsAsync(services, queueText, cancellationToken))
+            var queues = (await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, queueText, cancellationToken))
                 .Where(id => !ContactCenterConstants.IsCampaignQueue(id))
                 .ToArray();
 
             if (queues.Length != 1)
             {
                 return queues.Length == 0
-                    ? Error($"No queue matches '{queueText}'.")
+                    ? Error($"You don't oversee any queue that matches '{queueText}'.")
                     : Error($"More than one queue matches '{queueText}': {string.Join(", ", queues.Select(id => names.GetValueOrDefault(id) ?? id))}.");
             }
 
@@ -137,12 +137,13 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var overseen = await ContactCenterLookups.OverseenAsync(services, user, queueIds, cancellationToken);
-        var visible = all
+        var inScope = all
             .Where(entry => ScopeOf(entry) is not { } scope || overseen.Contains(scope))
+            .ToArray();
+        var visible = inScope
             .OrderByDescending(entry => entry.LastSeenUtc)
             .Take(DecisionPatterns.MaxEntries)
             .ToArray();
-        var hidden = all.Count - visible.Length;
 
         var analysis = DecisionLogAnalyzer.Analyze(visible, names);
 
@@ -152,7 +153,9 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             period = new { fromUtc = Utc(fromUtc), toUtc = Utc(toUtc) },
             verdict = analysis.Verdict,
             matchingDecisions = analysis.Reasons.Sum(row => row.Decisions),
-            hiddenBecauseYouDoNotOverseeTheQueue = hidden > 0 ? hidden : (int?)null,
+
+            // The same sentence whatever was left out: how much there is elsewhere is not for this person either.
+            scope = "Decisions of queues and campaigns you don't oversee are not included.",
             findings = analysis.Findings,
             byReason = Limit(analysis.Reasons.Select(row => new { row.Kind, row.Reason, row.Meaning, row.Decisions, row.Events, lastSeenUtc = Utc(row.LastSeenUtc) })),
             byCampaignOrQueue = Limit(visible
@@ -173,7 +176,7 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
                     lastUtc = Utc(entry.LastSeenUtc),
                 }),
                 MaxRecent),
-            readLimit = all.Count > DecisionPatterns.MaxEntries ? $"Only the newest {DecisionPatterns.MaxEntries} entries were read; narrow the period or filters for the rest." : null,
+            readLimit = inScope.Length > DecisionPatterns.MaxEntries ? $"Only the newest {DecisionPatterns.MaxEntries} entries were read; narrow the period or filters for the rest." : null,
         };
     }
 

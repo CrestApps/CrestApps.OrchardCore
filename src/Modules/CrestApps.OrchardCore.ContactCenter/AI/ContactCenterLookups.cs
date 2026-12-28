@@ -56,13 +56,79 @@ internal static class ContactCenterLookups
     }
 
     /// <summary>
-    /// Finds the queues and campaign queues a manager named.
+    /// Finds the queues and campaign queues a manager named, among the ones they oversee. A name that matches only queues
+    /// they do not oversee finds nothing, like a name that matches no queue at all, so the answer never tells that such a
+    /// queue exists.
     /// </summary>
     /// <param name="services">The services of the request.</param>
+    /// <param name="user">The caller.</param>
     /// <param name="text">The queue's or campaign's name or identifier.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The identifiers of the queues that match. A campaign is named by its virtual campaign queue identifier.</returns>
-    public static async Task<IReadOnlyList<string>> FindQueueIdsAsync(IServiceProvider services, string text, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<string>> FindOverseenQueueIdsAsync(IServiceProvider services, ClaimsPrincipal user, string text, CancellationToken cancellationToken)
+    {
+        var matches = await FindQueueIdsAsync(services, text, cancellationToken);
+        var overseen = await OverseenAsync(services, user, matches, cancellationToken);
+
+        return [.. matches.Where(overseen.Contains)];
+    }
+
+    /// <summary>
+    /// Gets the agents a person may be told about: the ones entitled to or signed in to a queue or campaign the person
+    /// oversees, and the ones who are in none, which is itself something a supervisor needs to see.
+    /// </summary>
+    /// <param name="services">The services of the request.</param>
+    /// <param name="user">The caller.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The agents.</returns>
+    public static async Task<IReadOnlyList<AgentProfile>> GetVisibleAgentsAsync(IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var agents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? [])
+            .Where(agent => agent is not null && !string.IsNullOrEmpty(agent.ItemId))
+            .ToArray();
+        var overseen = await OverseenAsync(services, user, agents.SelectMany(AgentAvailabilityDiagnostics.GetQueueIds), cancellationToken);
+
+        return [.. agents.Where(agent => IsVisible(agent, overseen))];
+    }
+
+    /// <summary>
+    /// Determines whether a person may be told about an agent, as <see cref="GetVisibleAgentsAsync"/> does.
+    /// </summary>
+    /// <param name="agent">The agent.</param>
+    /// <param name="overseen">The queues and campaign queues the person oversees.</param>
+    /// <returns><see langword="true"/> when they may.</returns>
+    public static bool IsVisible(AgentProfile agent, IReadOnlySet<string> overseen)
+    {
+        ArgumentNullException.ThrowIfNull(overseen);
+
+        var queueIds = AgentAvailabilityDiagnostics.GetQueueIds(agent);
+
+        return queueIds.Count == 0 || queueIds.Any(overseen.Contains);
+    }
+
+    /// <summary>
+    /// Says that nothing the person oversees matches. It is the same for a name that no queue has and for one of a queue
+    /// they do not oversee.
+    /// </summary>
+    /// <param name="text">What the manager called the queue or campaign, or <see langword="null"/> when they named none.</param>
+    /// <returns>The sentence.</returns>
+    public static string DescribeNoQueue(string text)
+        => text is null
+            ? "You don't oversee any queue or campaign, so there is nothing to show. An administrator can add queues and campaigns to your agent entitlements."
+            : $"You don't oversee any queue or campaign that matches '{text}'. Use the configuration tool to list the ones you oversee.";
+
+    /// <summary>
+    /// Says which agents an ambiguous name could mean.
+    /// </summary>
+    /// <param name="text">What the manager called the agent.</param>
+    /// <param name="candidates">The agents that match, all of whom the person may be told about.</param>
+    /// <returns>The sentence.</returns>
+    public static string DescribeCandidates(string text, IReadOnlyList<AgentProfile> candidates)
+        => $"More than one agent matches '{text}': {string.Join(", ", candidates.Take(10).Select(candidate => $"{NameOf(candidate)} ({candidate.ItemId})"))}. Ask again with the exact user name or id.";
+
+    private static async Task<IReadOnlyList<string>> FindQueueIdsAsync(IServiceProvider services, string text, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -99,10 +165,11 @@ internal static class ContactCenterLookups
     }
 
     /// <summary>
-    /// Reads the queues and campaign queues the signed-in person oversees, exactly as the live dashboard decides it.
+    /// Reads the queues and campaign queues the caller oversees, exactly as the live dashboard decides it. A caller without
+    /// an agent entitlement record, such as an API key, oversees none.
     /// </summary>
     /// <param name="services">The services of the request.</param>
-    /// <param name="user">The signed-in person.</param>
+    /// <param name="user">The caller, or <see langword="null"/> for nobody.</param>
     /// <param name="queueIds">The queues to check.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The queues among <paramref name="queueIds"/> that the person oversees.</returns>
@@ -113,7 +180,7 @@ internal static class ContactCenterLookups
         CancellationToken cancellationToken)
     {
         var overseen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
         {

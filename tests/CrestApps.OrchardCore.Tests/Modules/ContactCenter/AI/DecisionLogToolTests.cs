@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AI;
@@ -72,18 +73,44 @@ public sealed class DecisionLogToolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenTheSupervisorDoesNotOverseeTheCampaign_HidesItsDecisionsAndSaysHowManyWereHidden()
+    public async Task InvokeAsync_WhenTheSupervisorDoesNotOverseeTheCampaign_AnswersAsIfItHadNoDecisions()
     {
         // Arrange
         var host = HostFor([.. Suppressions(count: 12, spread: TimeSpan.FromSeconds(2), DialerSuppressionReason.NoDestination)]);
         host.DoesNotOversee(_campaignQueueId);
 
         // Act
-        var result = await host.RunAsync(new DecisionLogTool());
+        var hidden = await host.RunAsync(new DecisionLogTool());
+        var empty = await HostFor([]).RunAsync(new DecisionLogTool());
+
+        // Assert: nothing tells that decisions were left out, let alone how many.
+        Assert.Equal(empty.ToString(), hidden.ToString());
+        Assert.Contains("are not included", hidden.GetProperty("scope").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("campaign", "Lead")]
+    [InlineData("queue", "Pay")]
+    [InlineData("agent", "omar")]
+    public async Task InvokeAsync_WhenTheNameIsOfSomethingNotOverseen_AnswersAsForANameThatDoesNotExist(string filter, string name)
+    {
+        // Arrange
+        var host = new ContactCenterToolHost()
+            .WithQueues(new ActivityQueue { ItemId = "q-payroll", Name = "Payroll", Enabled = true })
+            .WithCampaigns((CampaignId, "Lead Generation"))
+            .WithAgents(
+                ContactCenterToolHost.Agent("a1", "omar one", AgentPresenceStatus.Available, "q-payroll"),
+                ContactCenterToolHost.Agent("a2", "omar two", AgentPresenceStatus.Available, "q-payroll"))
+            .WithDecisionLog()
+            .DoesNotOversee("q-payroll")
+            .DoesNotOversee(_campaignQueueId);
+
+        // Act
+        var notOverseen = await host.RunAsync(new DecisionLogTool(), (filter, name));
+        var missing = await host.RunAsync(new DecisionLogTool(), (filter, "zzz"));
 
         // Assert
-        Assert.Equal(0, result.GetProperty("matchingDecisions").GetInt32());
-        Assert.Equal(12, result.GetProperty("hiddenBecauseYouDoNotOverseeTheQueue").GetInt32());
+        Assert.Equal(missing.GetProperty("error").GetString().Replace("zzz", name, StringComparison.Ordinal), notOverseen.GetProperty("error").GetString());
     }
 
     [Fact]

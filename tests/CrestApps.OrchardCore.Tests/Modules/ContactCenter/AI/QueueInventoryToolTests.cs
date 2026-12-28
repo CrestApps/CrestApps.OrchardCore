@@ -81,6 +81,21 @@ public sealed class QueueInventoryToolTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenTheNameIsOfACampaignNotOverseen_AnswersAsForANameThatDoesNotExist()
+    {
+        // Arrange
+        var host = HostFor(new DialerCampaignDispatchSummary { CampaignId = CampaignId, PendingCount = 5 }, []);
+        host.DoesNotOversee(_campaignQueueId);
+
+        // Act
+        var notOverseen = await host.RunAsync(new QueueInventoryTool(), ("campaignOrQueue", "Lead"));
+        var missing = await host.RunAsync(new QueueInventoryTool(), ("campaignOrQueue", "zzz"));
+
+        // Assert
+        Assert.Equal(missing.GetProperty("error").GetString().Replace("zzz", "Lead", StringComparison.Ordinal), notOverseen.GetProperty("error").GetString());
+    }
+
+    [Fact]
     public void Analyze_WhenCampaignHasAQueueWithDialableWorkAndAgentsAvailable_FindsNothingWrong()
     {
         // Arrange

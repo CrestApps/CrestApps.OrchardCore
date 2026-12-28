@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -48,38 +49,20 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var agentText = Read(arguments, "agent");
-
-        if (agentText is null)
+        // The policy found the agent among the ones the caller may be told about. Without it, nobody was checked for.
+        if (arguments.GetAuthorizedRecord<AgentProfile>() is not { } agent)
         {
             return Error("Say which agent to explain: their user name, display name or agent id.");
         }
 
-        var agentManager = services.GetRequiredService<IAgentProfileManager>();
-        var (agent, candidates) = ContactCenterLookups.FindAgent(await agentManager.GetAllAsync(cancellationToken) ?? [], agentText);
-
-        if (agent is null)
-        {
-            return candidates.Count == 0
-                ? Error($"No agent matches '{agentText}'. Use the agent roster tool to list the agents.")
-                : Error($"More than one agent matches '{agentText}': {string.Join(", ", candidates.Take(10).Select(candidate => $"{ContactCenterLookups.NameOf(candidate)} ({candidate.ItemId})"))}. Ask again with the exact user name or id.");
-        }
-
         var lookback = TimeSpan.FromHours(Math.Clamp(ReadInt(arguments, "lookbackHours") ?? DefaultLookbackHours, 1, MaxLookbackHours));
         var queueText = Read(arguments, "queueOrCampaign");
-        var agentQueueIds = AgentAvailabilityDiagnostics.GetQueueIds(agent);
-        var overseen = await ContactCenterLookups.OverseenAsync(services, user, agentQueueIds, cancellationToken);
-
-        if (agentQueueIds.Count > 0 && overseen.Count == 0)
-        {
-            return Error($"{ContactCenterLookups.NameOf(agent)} works in queues and campaigns you don't oversee, so you can't see why they are not getting calls.");
-        }
-
+        var overseen = await ContactCenterLookups.OverseenAsync(services, user, AgentAvailabilityDiagnostics.GetQueueIds(agent), cancellationToken);
         string queueFilter = null;
 
         if (queueText is not null)
         {
-            var found = await ContactCenterLookups.FindQueueIdsAsync(services, queueText, cancellationToken);
+            var found = await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, queueText, cancellationToken);
 
             queueFilter = found.Count == 1 ? found[0] : queueText;
         }

@@ -48,21 +48,14 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
         var filterText = Read(arguments, "campaignOrQueue");
         var includeHealthy = string.Equals(Read(arguments, "includeHealthy"), "true", StringComparison.OrdinalIgnoreCase);
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
-        var candidateIds = filterText is null
-            ? [.. names.Keys]
-            : await ContactCenterLookups.FindQueueIdsAsync(services, filterText, cancellationToken);
-
-        if (filterText is not null && candidateIds.Count == 0)
-        {
-            return Error($"No queue or campaign matches '{filterText}'. Use the configuration tool to list them.");
-        }
-
-        var overseen = await ContactCenterLookups.OverseenAsync(services, user, candidateIds, cancellationToken);
-        var authorized = candidateIds.Where(overseen.Contains).OrderBy(id => names.GetValueOrDefault(id) ?? id, StringComparer.OrdinalIgnoreCase).ToArray();
+        IEnumerable<string> overseen = filterText is null
+            ? await ContactCenterLookups.OverseenAsync(services, user, names.Keys, cancellationToken)
+            : await ContactCenterLookups.FindOverseenQueueIdsAsync(services, user, filterText, cancellationToken);
+        var authorized = overseen.OrderBy(id => names.GetValueOrDefault(id) ?? id, StringComparer.OrdinalIgnoreCase).ToArray();
 
         if (authorized.Length == 0)
         {
-            return Error("You don't oversee any queue or campaign that matches, so you can't see how routing is working for them.");
+            return Error(ContactCenterLookups.DescribeNoQueue(filterText));
         }
 
         // One pass reads every campaign's pending records, so the number evaluated is capped and the rest are named.

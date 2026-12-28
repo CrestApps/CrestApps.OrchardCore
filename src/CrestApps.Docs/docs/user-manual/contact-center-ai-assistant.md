@@ -14,7 +14,7 @@ It only looks. It cannot sign an agent in, release a call, requeue a record or p
 | | |
 | --- | --- |
 | **Menu** | Artificial Intelligence > Profiles (to set it up); the chat button on every admin page (to use it) |
-| **Permission** | Monitor the Contact Center in real time (to use it); Manage AI profiles (to set it up); Query any AI profile, or Query AI profile - *profile name* (to chat) |
+| **Permission** | Monitor the Contact Center in real time (to use it); Manage contact center queues (to ask about queue settings); Manage the contact center dialer (to ask about dialer profiles); Manage AI profiles (to set it up); Query any AI profile, or Query AI profile - *profile name* (to chat) |
 | **Feature** | Contact Center AI Tools, with AI Chat Admin Widget to chat from every admin page |
 
 <AskYourAdmin />
@@ -40,11 +40,13 @@ Click the round chat button in the bottom-right corner of any admin page and typ
 | Whether routing and the dialer are working | *Which queues have work due but nothing happening?* | **Dispatch diagnostics**: queues that are off or closed, a stalled dialer, who is available and what routing last decided. |
 | Why a record was not dialed | *Why wasn't activity 12345 dialed?* (with the record's id) | **Explain an activity**, then the **Dialer decision log** for that record: its status, owner, channel and number, and what the dialer decided. |
 | Why many records were skipped | *Why did the Lead Generation queue empty in seconds this morning?* | **Dialer decision log**: skipped dials and routing decisions by reason and time, with a note when a queue was drained in seconds. |
-| How something is set up | *What is the offer timeout on the Support queue?* | **Campaigns, profiles and queues**: modes, timeouts, attempts, pacing, calling windows and hours. |
+| How something is set up | *What is the offer timeout on the Support queue?* | **Campaigns, profiles and queues**: modes, timeouts, attempts, pacing, calling windows and hours. You need the permission of the **Queues** or **Dialer profiles** page to see its settings here; without it, you get the names only. |
 | Who is signed in | *Who is signed in to Support and available?* | **Agent roster**: status, capacity and current work for each agent. |
 | What is stuck | *Is anything stuck?* | **Stuck work**: reservations nobody released, records stranded in progress, stalled queues and agents with a stale status. |
 
 Give names as you know them, such as an agent's user name or a queue's name. If a name fits more than one, the assistant lists them and asks which you mean.
+
+When you ask why a record was not dialed, the assistant asks you to click **Allow** first. It checks the record the way the dialer does, which can send the contact's number to the national do-not-call registries, and a registry can charge for that. If you click **Deny**, it can still tell you what the dialer decided about the record before.
 
 ## Read the answer
 
@@ -59,11 +61,11 @@ It ends with what you can do next, for example fix a record's channel or phone n
 
 ## What the assistant will and will not show
 
-- It shows only the queues and campaigns **you oversee**: the ones on your own [agent entitlement](skills-and-entitlements.md) record, the same as the [live dashboard](live-dashboard.md). A supervisor without an entitlement record sees nothing, even with the Administrator role.
-- If it says you do not oversee a queue or campaign, ask your administrator to add it to your access.
+- It shows only the queues and campaigns **you oversee**: the ones on your own [agent entitlement](skills-and-entitlements.md) record, the same as the [live dashboard](live-dashboard.md). A supervisor without an entitlement record sees no queue or campaign, even with the Administrator role.
+- If it says you do not oversee a queue, campaign, agent or activity, check the name first: it gives the same answer for a name that does not exist. If the name is right, ask your administrator to add it to your access.
 - It answers only from what the contact center reports. If the information is not there it says so, and it will not guess.
 - A very broad question can return too much to read. It then asks you to narrow the question to one queue, one campaign, one agent or a shorter time range.
-- Without the supervisor permission, it tells you it cannot be used and to ask an administrator.
+- Without the supervisor permission, it has no contact center tools, so it cannot answer these questions. Ask an administrator for the permission.
 
 ## What it cannot do yet
 

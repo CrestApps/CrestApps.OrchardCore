@@ -8,9 +8,10 @@ using Microsoft.Extensions.AI;
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// The base of the Contact Center AI tools. Its registration says who may call it: the people who may monitor the Contact
-/// Center. Each tool runs as the signed-in user, reads only through the services the supervisor dashboard and the reports
-/// read, changes nothing, and keeps what it returns to a size a model can read.
+/// The base of the Contact Center AI tools. A tool's registration says who may call it, and the access gate checks that
+/// before the tool runs, so nothing here does. Each tool runs as its caller, shows only the queues and campaigns the caller
+/// oversees, reads through the services the supervisor dashboard and the reports read, changes nothing on the site, and
+/// keeps what it returns to a size a model can read.
 /// </summary>
 internal abstract class ContactCenterAIToolBase : AIFunction
 {
@@ -44,16 +45,13 @@ internal abstract class ContactCenterAIToolBase : AIFunction
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
+        ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
-        // What a tool shows depends on the queues and campaigns the person oversees, so there must be a person.
-        if (user is null)
-        {
-            return Error("Contact Center tools can only be used by a signed-in person.");
-        }
-
+        // The caller decides which queues and campaigns are shown, not whether the tool runs. An API key or a role that AI
+        // work runs as is a caller too: it has no agent entitlement record, so it oversees nothing.
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
         var result = await InvokeAsync(arguments, services, user, cancellationToken);
         var json = result as string ?? JsonSerializer.Serialize(result, JsonOptions);
 
@@ -63,11 +61,11 @@ internal abstract class ContactCenterAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in supervisor.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the request.</param>
-    /// <param name="user">The signed-in user.</param>
+    /// <param name="user">The caller, a person or a service, or <see langword="null"/> when nobody is authenticated.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result to give the model: JSON text, or an object written as JSON.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -86,7 +84,7 @@ internal abstract class ContactCenterAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is not given.</returns>
-    protected static string Read(AIFunctionArguments arguments, string name)
+    internal static string Read(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

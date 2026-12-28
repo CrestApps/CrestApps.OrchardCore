@@ -7,7 +7,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ContactCenter;
 
 /// <summary>
-/// Adds the Contact Center Diagnostics Agent, which carries the read-only tools of the Contact Center AI Tools feature. It
+/// Adds the Contact Center Diagnostics Agent, which carries the tools of the Contact Center AI Tools feature. It
 /// is an agent of its own because an agent carries at most twenty tools and the Contact Center Supervisor Agent is near that.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.AITools)]
@@ -36,13 +36,13 @@ public sealed class DiagnosticsAIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Contact center diagnostics agent"];
-            agent.Description = S["Explains what is happening in the contact center and why, for a supervisor: why an agent gets no calls or preview offers, what a queue or campaign holds and what is held back, which queues have work due that nothing handles, why a record was suppressed or not dialed, who is signed in where, and what work is stuck. It only reads and changes nothing. Hand it any question that asks why about agents, queues, campaigns, routing or the dialer. Pass the agent, queue, campaign or activity ids or names and the dates the user gave."];
+            agent.Description = S["Explains what is happening in the contact center and why, for a supervisor: why an agent gets no calls or preview offers, what a queue or campaign holds and what is held back, which queues have work due that nothing handles, why a record was suppressed or not dialed, who is signed in where, and what work is stuck. It changes nothing. Hand it any question that asks why about agents, queues, campaigns, routing or the dialer. Pass the agent, queue, campaign or activity ids or names and the dates the user gave."];
             agent.Instructions = """
-                You explain what is happening in the contact center and why. Your tools only read.
+                You explain what is happening in the contact center and why. Your tools change nothing.
                 - Use contactCenterExplainAgentNoCalls when an agent gets no calls, with the queue or campaign when the job names one.
                 - Use contactCenterQueueInventory for what a queue or campaign holds, and contactCenterDispatchDiagnostics for work that is due while nothing happens.
-                - For a record that was not dialed, call contactCenterExplainActivity and then contactCenterDecisionLog with the same activity id.
-                - Use contactCenterStuckWork for work nobody released, and contactCenterAgentRoster for who is signed in. contactCenterListConfiguration gives the campaign, dialer profile and queue names to pass.
+                - For a record that was not dialed, call contactCenterExplainActivity and then contactCenterDecisionLog with the same activity id. The first one asks the user for approval, because it can send the contact's number to the national do-not-call registries. When it does not run, use contactCenterDecisionLog alone.
+                - Use contactCenterStuckWork for work nobody released, and contactCenterAgentRoster for who is signed in. contactCenterListConfiguration gives the campaign and queue names to pass, and the settings the user may see.
                 - Answer only from what the tools return. Lead with the verdict, then the findings, most likely first, and what a supervisor can do next.
                 - When a tool returns an error or finds no match, say so instead of guessing.
                 """;

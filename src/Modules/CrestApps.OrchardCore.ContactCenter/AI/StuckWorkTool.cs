@@ -147,6 +147,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
     public const string ToolName = "contactCenterStuckWork";
 
     private const int MaxExamined = 100;
+    private const int MaxReservationPages = 10;
     private const int MaxQueuesChecked = 25;
 
     private static readonly TimeSpan _expiredGrace = TimeSpan.FromMinutes(2);
@@ -179,20 +180,11 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         var reservations = services.GetRequiredService<IActivityReservationManager>();
         var allAgents = (await services.GetRequiredService<IAgentProfileManager>().GetAllAsync(cancellationToken) ?? []).ToArray();
 
+        var (inScope, readAll) = await ReadExpiredAsync(reservations, now - _expiredGrace, allAgents, overseen, cancellationToken);
         var expired = new List<StuckReservation>();
-        var page = await reservations.GetExpiredAsync(now - _expiredGrace, null, 0, MaxExamined, cancellationToken);
 
-        foreach (var reservation in page.Reservations.Where(reservation => !reservation.IsResolved))
+        foreach (var reservation in inScope)
         {
-            // Only the queues the person oversees are shown. A reservation in no queue is shown as the live dashboard
-            // shows an agent's own call: to whoever oversees a queue its agent is signed in to.
-            var reservedFor = allAgents.Where(agent => !string.IsNullOrEmpty(agent?.ItemId) && string.Equals(agent.ItemId, reservation.AgentId, StringComparison.Ordinal));
-
-            if (!ContactCenterLookups.GetOversightQueueIds([reservation.QueueId], reservedFor).Any(overseen.Contains))
-            {
-                continue;
-            }
-
             var item = await queueItems.FindByActivityIdAsync(reservation.ActivityItemId, cancellationToken);
 
             expired.Add(new StuckReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.AgentId, reservation.ExpiresUtc, item?.Status.ToString()));
@@ -222,7 +214,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         }
 
         var agents = allAgents
-            .Where(agent => AgentAvailabilityDiagnosisScope(agent, overseen))
+            .Where(agent => agent is not null && ContactCenterLookups.IsVisible(agent, overseen))
             .ToArray();
         var stale = new List<StaleAgent>();
 
@@ -285,7 +277,11 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
         return new
         {
             generatedUtc = Utc(now),
-            verdict = analysis.Verdict,
+
+            // "Nothing is stuck" is only true when everything was read.
+            verdict = readAll || analysis.Findings.Count > 0
+                ? analysis.Verdict
+                : "Nothing stuck was found in the part that could be checked, but not every expired reservation was read, so something may still be stuck.",
             findings = analysis.Findings,
             stalledQueues = Limit(stalled),
             expiredReservations = Limit(expired.Select(reservation => new
@@ -306,15 +302,44 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
                 recoveryWould = activity.WouldRequeue ? "put it back in the queue" : "fail it (it may have reached the customer)",
             })),
             staleAgents = Limit(stale),
-            readLimit = page.HasMore ? "More expired reservations exist than were read; fix these and ask again." : null,
+            readLimit = readAll ? null : "Not every expired reservation could be checked in one call, so there may be more of yours than are listed. Fix these, or look at the live dashboard, and ask again.",
         };
     }
 
-    // An agent is in scope when they work in a queue the person oversees, or in none at all.
-    private static bool AgentAvailabilityDiagnosisScope(AgentProfile agent, IReadOnlySet<string> overseen)
+    // Reads the expired reservations a page at a time and keeps the ones the person oversees, so the backlog of other queues
+    // neither hides theirs nor shows. The pages are capped, and the second value says whether every one was read.
+    private static async Task<(IReadOnlyList<ActivityReservation> Reservations, bool ReadAll)> ReadExpiredAsync(
+        IActivityReservationManager manager,
+        DateTime expiredBefore,
+        AgentProfile[] agents,
+        IReadOnlySet<string> overseen,
+        CancellationToken cancellationToken)
     {
-        var queues = Reports.Services.AgentAvailabilityDiagnostics.GetQueueIds(agent);
+        var agentsById = agents
+            .Where(agent => !string.IsNullOrEmpty(agent?.ItemId))
+            .ToLookup(agent => agent.ItemId, StringComparer.Ordinal);
+        var inScope = new List<ActivityReservation>();
+        DateTime? afterExpiresUtc = null;
+        long afterDocumentId = 0;
 
-        return queues.Count == 0 || queues.Any(overseen.Contains);
+        for (var i = 0; i < MaxReservationPages && inScope.Count < MaxExamined; i++)
+        {
+            var page = await manager.GetExpiredAsync(expiredBefore, afterExpiresUtc, afterDocumentId, MaxExamined, cancellationToken);
+
+            // A reservation in no queue is shown as the live dashboard shows an agent's own call: to whoever oversees a queue
+            // its agent is signed in to.
+            inScope.AddRange(page.Reservations.Where(reservation => !reservation.IsResolved &&
+                ContactCenterLookups.GetOversightQueueIds([reservation.QueueId], agentsById[reservation.AgentId ?? string.Empty]).Any(overseen.Contains)));
+
+            if (!page.HasMore)
+            {
+                return (inScope, true);
+            }
+
+            afterExpiresUtc = page.NextAfterExpiresUtc;
+            afterDocumentId = page.NextAfterDocumentId;
+        }
+
+        return (inScope, false);
     }
 }
