@@ -99,6 +99,7 @@ public sealed class PsaInsightsTests
         // Arrange: a dismissed card with two reasons: the agreement ends soon, and it lost money.
         var tenant = await _host.CreateTenantAsync();
         var (today, agreementId) = await SeedAsync(tenant);
+        var noProfitability = new KpiDataIssue("Agreements", "AgreementProfitability", KpiDataIssueKind.NoProfitability, Count: 1);
 
         await RunAsync(tenant, today);
         await _host.InTenantAsync(tenant, async services =>
@@ -114,14 +115,18 @@ public sealed class PsaInsightsTests
         });
         var dismissed = await CardAsync(tenant, agreementId);
 
-        // Act: the agreements can't be read one night, and the invoices the next.
+        // Act: the agreements can't be read one night, and what they earned can't be worked out the next.
         await RunAsync(tenant, today.AddDays(1), "AgreementRegister");
         var withoutAgreements = await CardAsync(tenant, agreementId);
-        await RunAsync(tenant, today.AddDays(2), "Invoices");
-        var withoutInvoices = await CardAsync(tenant, agreementId);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            Assert.Equal(0, await services.GetRequiredService<PsaInsightService>().KeepAsync([], [noProfitability], TestContext.Current.CancellationToken));
+            await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+        var withoutProfitability = await CardAsync(tenant, agreementId);
 
         // Assert: neither cleared nor opened again, with the reasons it had.
-        Assert.All([withoutAgreements, withoutInvoices], card =>
+        Assert.All([withoutAgreements, withoutProfitability], card =>
         {
             Assert.Equal((dismissed.ItemId, PsaInsightStatus.Dismissed, dismissed.Fingerprint, dismissed.AsOf), (card.ItemId, card.Status, card.Fingerprint, card.AsOf));
             Assert.Equal([PsaInsightReasons.EndingWithoutRenewal, PsaInsightReasons.NegativeMargin], card.Reasons.Select(reason => reason.Code));
@@ -131,7 +136,7 @@ public sealed class PsaInsightsTests
         await RunAsync(tenant, today.AddDays(3));
         var changed = await CardAsync(tenant, agreementId);
 
-        // Act: dismissed again, and a loss found only because the invoices couldn't be read.
+        // Act: dismissed again, and a loss found while what the agreement earned couldn't be worked out.
         await _host.InTenantAsync(tenant, async services =>
         {
             var insights = services.GetRequiredService<PsaInsightService>();
@@ -139,7 +144,7 @@ public sealed class PsaInsightsTests
             var found = new PsaInsight { Kind = insight.Kind, SubjectKind = insight.SubjectKind, SubjectId = insight.SubjectId, Severity = PsaInsightSeverity.High, Reasons = dismissed.Reasons, Fingerprint = dismissed.Fingerprint };
 
             Assert.True(await insights.SetStatusAsync(insight, PsaInsightStatus.Dismissed, "someone"));
-            Assert.Equal(1, await insights.KeepAsync([found], [new KpiDataIssue("Invoicing", "Invoices", KpiDataIssueKind.Unreadable)], TestContext.Current.CancellationToken));
+            Assert.Equal(1, await insights.KeepAsync([found], [noProfitability], TestContext.Current.CancellationToken));
             await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         var falseLoss = await CardAsync(tenant, agreementId);

@@ -182,25 +182,7 @@ public sealed class AgreementTimeCoverageTests
     }
 
     [Fact]
-    public async Task Hours_SomethingElseBillsTheirOverage_CoverAllTheTimeCounted()
-    {
-        // Arrange: 45 minutes a month, billed by Agreement Billing; 60 minutes counted, and 60 no module counts.
-        var agreement = Block(45);
-        var billing = new Mock<IBillableCoverage>();
-        billing.Setup(coverage => coverage.IsCoveredAsync(It.Is<BillableCandidate>(candidate => candidate.Kind == DocumentLineKind.Time && candidate.ChargedTo == Ref("agr")), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var counted = Entry("e1", _nine, 60, 150m);
-        var provider = Provider(agreement, [billing.Object], new ListedUsage(counted));
-
-        // Act
-        var cover = await provider.GetCoverageAsync(Ref("agr"), [counted, Entry("e2", _nine.AddHours(2), 60, 150m)], TestContext.Current.CancellationToken);
-
-        // Assert: the 15 minutes over are billed when the period closes, not now.
-        Assert.Equal(60, cover.CoveredMinutes["e1"]);
-        Assert.Equal(0, cover.CoveredMinutes["e2"]);
-    }
-
-    [Fact]
-    public async Task Hours_OfAClosedPeriod_CoverItsEntriesInOrder_AndLateOnesFromTheOpenPeriod()
+    public async Task Hours_OfAClosedPeriod_AreCoveredInFull_LateOnesToo()
     {
         // Arrange: 90 minutes a month. November closed with 60 and 60 minutes counted, 30 of them over; 60 more were logged
         // for it since, which December gives. The clock is 6 December.
@@ -232,8 +214,8 @@ public sealed class AgreementTimeCoverageTests
         // Act
         var cover = await provider.GetCoverageAsync(Ref("agr"), entries, TestContext.Current.CancellationToken);
 
-        // Assert
-        Assert.Equal((60, 30, 60), (cover.CoveredMinutes["e1"], cover.CoveredMinutes["e2"], cover.CoveredMinutes["late"]));
+        // Assert: Agreement Billing bills the 30 minutes over, posting never does.
+        Assert.Equal((60, 60, 60), (cover.CoveredMinutes["e1"], cover.CoveredMinutes["e2"], cover.CoveredMinutes["late"]));
     }
 
     private static Agreement Block(decimal minutes)

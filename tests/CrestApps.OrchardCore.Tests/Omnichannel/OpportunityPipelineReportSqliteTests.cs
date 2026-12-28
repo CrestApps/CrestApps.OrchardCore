@@ -56,7 +56,6 @@ public sealed class OpportunityPipelineReportSqliteTests : IAsyncLifetime
             .Column<string>("SourceId")
             .Column<string>("ConvertedFromLeadItemId")
             .Column<DateTime>("CreatedUtc", column => column.Nullable())
-            .Column<int>("ForecastCategory")
             .Column<decimal>("OneTimeAmount", column => column.Nullable())
             .Column<decimal>("RecurringAmount", column => column.Nullable()));
         await transaction.CommitAsync(cancellationToken);
