@@ -98,8 +98,10 @@ public static class RecordLinkIndexSchema
         await schemaBuilder.AlterIndexTableAsync<RecordLinkIndex>(table =>
         {
             table.CreateIndex("IDX_RecordLinkIndex_ItemId", "ItemId", "DocumentId");
-            table.CreateIndex("IDX_RecordLinkIndex_From", "FromKind", "FromId", "Kind", "DocumentId");
-            table.CreateIndex("IDX_RecordLinkIndex_To", "ToKind", "ToId", "Kind", "DocumentId");
+
+            // The record's id comes first: the store looks a record's links up by id and checks the kinds in memory.
+            table.CreateIndex("IDX_RecordLinkIndex_From", "FromId", "FromKind", "Kind", "DocumentId");
+            table.CreateIndex("IDX_RecordLinkIndex_To", "ToId", "ToKind", "Kind", "DocumentId");
             table.CreateIndex("IDX_RecordLinkIndex_Kind", "Kind", "ToKind", "DocumentId");
         }, collection: RecordLinkConstants.CollectionName);
     }

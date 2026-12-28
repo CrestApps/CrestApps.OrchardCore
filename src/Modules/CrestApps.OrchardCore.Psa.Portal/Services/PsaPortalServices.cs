@@ -88,7 +88,18 @@ public sealed record PsaPortalViewer(string UserId, string UserName, string Acco
 /// </summary>
 public sealed class PsaPortalAccess
 {
-    private const int MaxApprovals = 100;
+    // How many requests are read at a time while looking for those that wait for the viewer.
+    private const int PageSize = 100;
+
+    // An approval may hold a request in any status that isn't solved or closed: the ticket type names it, and without a
+    // waiting status the request keeps the one it had.
+    private static readonly TicketStatusCategory[] _unsolved =
+    [
+        TicketStatusCategory.New,
+        TicketStatusCategory.Open,
+        TicketStatusCategory.Pending,
+        TicketStatusCategory.OnHold,
+    ];
 
     private readonly IEnumerable<IAccountMemberService> _members;
     private readonly ITicketService _tickets;
@@ -131,7 +142,7 @@ public sealed class PsaPortalAccess
     }
 
     /// <summary>
-    /// Lists the requests of the viewer's account waiting for the viewer's approval, newest first. Only a portal
+    /// Lists every request of the viewer's account waiting for the viewer's approval, newest first. Only a portal
     /// administrator gets any, and only their own account's, on desks that serve customers.
     /// </summary>
     /// <param name="viewer">The viewer.</param>
@@ -151,19 +162,37 @@ public sealed class PsaPortalAccess
             return [];
         }
 
-        var (tickets, _) = await _tickets.ListAsync(new TicketScopedQuery
+        var query = new TicketScopedQuery
         {
             Query = new TicketQuery
             {
                 AccountId = viewer.AccountId,
-                Categories = [TicketStatusCategory.Pending, TicketStatusCategory.OnHold],
+                Categories = [.. _unsolved],
                 Sort = TicketSort.Created,
-                Take = MaxApprovals,
+                Take = PageSize,
             },
             AllDeskIds = deskIds,
-        }, cancellationToken);
+        };
+        var waiting = new List<ContentItem>();
+        int total;
 
-        return [.. tickets.Where(ticket => IsWaitingFor(ticket, viewer))];
+        // The ticket index doesn't hold who a step waits for, so every unsolved request of the account is read and checked.
+        do
+        {
+            (var tickets, total) = await _tickets.ListAsync(query, cancellationToken);
+
+            if (tickets.Count == 0)
+            {
+                break;
+            }
+
+            waiting.AddRange(tickets.Where(ticket => IsWaitingFor(ticket, viewer)));
+            query.Query.Skip += tickets.Count;
+        }
+        while (query.Query.Skip < total);
+
+        // A request made meanwhile moves the last one of a page to the next page, where it is read again.
+        return [.. waiting.DistinctBy(ticket => ticket.ContentItemId)];
     }
 
     /// <summary>

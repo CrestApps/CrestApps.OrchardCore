@@ -56,6 +56,9 @@ public sealed class Startup : StartupBase
         {
             type.DisplayName = LocalizationSource.Create<Startup>("Change");
             type.Description = LocalizationSource.Create<Startup>("A change to the business's or a customer's configuration items, approved by its CAB before it is scheduled, or after it is implemented for an emergency change. Policies are chosen by the change's type and risk.");
+
+            // A forwarded e-mail must not be enough to approve a change.
+            type.RequireSignedInDecision = true;
         });
         services.AddDisplayDriver<ApprovalPolicy, ChangePolicyConditionsDisplayDriver>();
 
