@@ -43,6 +43,10 @@ To ask again:
 
 Who asks again is the new requester. Unless the policy lets requesters approve their own requests, someone else decides.
 
+### When the article no longer needs approval
+
+If the article moves to a category that needs no approval, or its category stops asking for it, publish the article as usual. The request still waiting for it is withdrawn.
+
 ## Article states
 
 | State | Meaning |
