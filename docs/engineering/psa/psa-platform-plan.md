@@ -23,7 +23,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
-**Built and changed (after the review of the first implementation).** The plan is built, except for what its text marks as deferred or not built. The review found five items not built, which were built in the same pull request, and parts that changed from the plan:
+**Built and changed (after the review of the first implementation).** The plan is built; what is known to be deferred or not built is marked in its text. The review found five items not built, which were built in the same pull request, and parts that changed from the plan:
 
 | Plan item | State |
 | --- | --- |
@@ -1296,7 +1296,7 @@ flowchart LR
 
 ### 16.4 Public endpoints
 
-The routes that the features the `Psa` recipe turns on open to a visitor who is not signed in, and those of the optional features named here. Orchard Core opens a page to everyone unless its code asks for sign-in, so a new route asks for sign-in and a permission, or gets a row here with its protection. The table does not list Orchard Core's own public pages, or those of other optional features (calendar feeds and invitations, the time clock kiosk, the storefront).
+The known routes that the features the `Psa` recipe turns on open to a visitor who is not signed in, and those of the optional features named here. The list was read from the code in December 2026 and no test keeps it complete. Orchard Core opens a page to everyone unless its code asks for sign-in, so a new route asks for sign-in and a permission, or gets a row here with its protection. The table does not list Orchard Core's own public pages, or those of other optional features (calendar feeds and invitations, the time clock kiosk, the storefront).
 
 | Endpoint | Purpose | Protection |
 | --- | --- | --- |
