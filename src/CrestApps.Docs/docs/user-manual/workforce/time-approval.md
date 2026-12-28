@@ -28,7 +28,7 @@ You can't submit while time is still running: clock out first. A day with more t
 
 Your manager, and people with **Approve the time of the people one manages** for the people they manage, are asked to decide. Open the request from **Approvals**, or from **Time tracker** → **Time approvals** → **View** → **Open request**, then select **Approve** or **Reject**. A rejected period goes back to its person with your note, and can be corrected and submitted again.
 
-When a timesheet of the Workforce time clock is approved, the same period of the worker's time is approved too. If the worker already submitted that period, its request stays with its approvers: they decide it in **Approvals**, and the timesheet doesn't approve it for them.
+When a timesheet of the Workforce time clock is approved, the same period of the worker's time is approved too. If the worker already submitted that time, also as part of a longer or shorter period, its request stays with its approvers: they decide it in **Approvals**, and you see a warning that the timesheet didn't approve it. Time that is approved already stays as it is.
 
 ## Recall a period
 

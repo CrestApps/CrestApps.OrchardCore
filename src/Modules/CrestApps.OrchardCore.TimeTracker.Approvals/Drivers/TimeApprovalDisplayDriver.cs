@@ -74,7 +74,7 @@ internal sealed class TimeApprovalDisplayDriver : DisplayDriver<TimeApproval>
 
     private async Task<TimeApprovalDetailViewModel> DetailAsync(TimeApproval approval)
     {
-        var (days, _, _) = await _reader.ReadAsync(approval.UserId, approval.PeriodStart, approval.PeriodEnd, approval.TimeZoneId);
+        var (days, _, _) = await _reader.ReadAsync(approval.UserId, approval.PeriodStart, approval.PeriodEnd, approval.TimeZoneId, approval.ItemId);
         var history = new List<(TimeApprovalChange, DateTime)>();
 
         foreach (var change in approval.History)

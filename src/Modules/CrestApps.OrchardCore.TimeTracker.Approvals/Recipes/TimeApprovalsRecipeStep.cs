@@ -33,7 +33,8 @@ internal sealed class TimeApprovalsRecipeStep : CatalogRecipeStep<TimeApproval>
 
         return data[nameof(TimeApproval.UserId)] is JsonValue user && user.TryGetValue<string>(out var userId)
             && data[nameof(TimeApproval.PeriodStart)] is JsonValue start && DateOnly.TryParse(start.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var periodStart)
-            ? await _store.FindForPeriodAsync(userId, periodStart)
+            && data[nameof(TimeApproval.PeriodEnd)] is JsonValue end && DateOnly.TryParse(end.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var periodEnd)
+            ? await _store.FindForPeriodAsync(userId, periodStart, periodEnd)
             : null;
     }
 }
