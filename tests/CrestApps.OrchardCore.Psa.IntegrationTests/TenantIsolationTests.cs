@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -8,7 +9,7 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The two-tenant variant of the isolation harness (WP01-T04): a record created in one tenant is never read from
+/// The two-tenant variant of the isolation harness: a record created in one tenant is never read from
 /// another, whatever the database. On SQL Server both tenants share one database and differ only by table prefix, which
 /// is where a leak would show.
 /// </summary>
@@ -44,7 +45,7 @@ public sealed class TenantIsolationTests
         Assert.Null(foundInB);
     }
 
-    private Task<string> CreateTicketAsync(PsaTenant tenant, string subject)
+    private Task<string> CreateTicketAsync(TestTenant tenant, string subject)
         => _host.InTenantAsync(tenant, async services =>
         {
             var result = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest
@@ -59,7 +60,7 @@ public sealed class TenantIsolationTests
         });
 
     // Lists every ticket of every desk of the tenant, as a user who may see all of them would.
-    private Task<List<string>> ListTicketIdsAsync(PsaTenant tenant)
+    private Task<List<string>> ListTicketIdsAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(TestContext.Current.CancellationToken);

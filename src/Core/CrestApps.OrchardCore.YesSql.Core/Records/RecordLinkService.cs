@@ -175,6 +175,9 @@ public sealed class RecordLinkService : IRecordLinkService
         return errors;
     }
 
+    // A source may answer for its whole kind, so the record itself must also exist: nothing links to a missing record.
     private async Task<bool> CanViewAsync(RecordRef record, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => _directory.GetSource(record.Kind) is { } source && await source.CanViewAsync(user, record.Id, cancellationToken);
+        => _directory.GetSource(record.Kind) is { } source &&
+            await source.CanViewAsync(user, record.Id, cancellationToken) &&
+            (await source.GetSummariesAsync([record.Id], cancellationToken)).ContainsKey(record.Id);
 }

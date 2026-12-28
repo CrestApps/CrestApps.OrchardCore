@@ -12,7 +12,7 @@ using OrchardCore.Recipes.Services;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Supplier price lists on a real tenant (plan M16 (6)): a price list imported with the <c>SupplierPrices</c> recipe
+/// Supplier price lists on a real tenant: a price list imported with the <c>SupplierPrices</c> recipe
 /// step prices the purchase order made from a requisition whose line names no supplier: the supplier with the valid
 /// price is picked, the quantity break applies and the stock is expected after the price's lead time.
 /// </summary>

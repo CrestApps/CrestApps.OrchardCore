@@ -86,7 +86,7 @@ internal sealed class ServiceLevelTimersReportDataSet : IndexedReportDataSet<Ser
         AddField(nameof(ServiceLevelTimer.EndedUtc), S["Ended"], DataFieldType.DateTime, record => record.EndedUtc, dates);
 
         AddField("Breached", S["Breached"], DataFieldType.Boolean, record => record.IsBreached, outcome);
-        AddField("Met", S["Met"], DataFieldType.Boolean, record => record.EndedUtc is not null && !record.IsBreached, outcome).Description = S["Ended before it was due."].Value;
+        AddField("Met", S["Met"], DataFieldType.Boolean, record => record.IsMet, outcome).Description = S["Ended before it was due."].Value;
         AddField("Warned", S["Warned"], DataFieldType.Boolean, record => record.WarnedUtc is not null, outcome);
         AddField(nameof(ServiceLevelTimer.BreachedUtc), S["Breached at"], DataFieldType.DateTime, record => record.BreachedUtc, outcome);
         AddField("ElapsedMinutes", S["Business minutes used"], DataFieldType.Decimal, record => record.ElapsedSeconds is { } seconds ? Math.Round(seconds / 60d, 1) : null, outcome).Description = S["The business minutes the target took; empty while it is still running."].Value;
@@ -103,6 +103,13 @@ internal sealed class ServiceLevelTimersReportDataSet : IndexedReportDataSet<Ser
         {
             ["SubjectId"] = index => index.SubjectId,
         };
+
+    protected override void DescribeColumns(ReportIndexConditions<ServiceLevelTimerIndex> columns)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+
+        columns.Text("SubjectKind", nameof(ServiceLevelTimerIndex.SubjectKind));
+    }
 
     public override async Task<bool> CanReadAsync(DataSourceContext context, CancellationToken cancellationToken = default)
         => context?.User is { } user && (_providers.Any() || await ServiceLevelTimerVisibility.SeesEveryTimerAsync(_authorizationService, user));

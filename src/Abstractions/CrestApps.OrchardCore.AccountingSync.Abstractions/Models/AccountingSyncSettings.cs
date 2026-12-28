@@ -2,8 +2,8 @@ namespace CrestApps.OrchardCore.AccountingSync.Models;
 
 /// <summary>
 /// The connection of the site to its accounting package, kept in Settings &gt; Integrations &gt; Accounting. No
-/// credential is kept here: the client id and secret are in a Data Connection, and the refresh token and the webhook key
-/// are Orchard Core secrets named here.
+/// credential is kept here in clear text: the client id and secret are in a Data Connection, the refresh token is an
+/// Orchard Core secret named here, and the webhook key is protected, or an Orchard Core secret named here.
 /// </summary>
 public sealed class AccountingSyncSettings
 {
@@ -30,10 +30,15 @@ public sealed class AccountingSyncSettings
     public string RefreshTokenSecretName { get; set; }
 
     /// <summary>
-    /// Gets or sets the name of the Orchard Core text secret that holds the key the accounting package signs its webhooks
-    /// with.
+    /// Gets or sets the key the accounting package signs its webhooks with, protected with the tenant's data protection
+    /// keys (<see cref="AccountingSyncConstants.WebhookKeyProtectionPurpose"/>).
     /// </summary>
-    public string WebhookSecretName { get; set; }
+    public string WebhookKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the webhook key. It wins over the protected value.
+    /// </summary>
+    public string WebhookKeySecretName { get; set; }
 
     /// <summary>
     /// Gets or sets whether invoices are exported when they are issued.

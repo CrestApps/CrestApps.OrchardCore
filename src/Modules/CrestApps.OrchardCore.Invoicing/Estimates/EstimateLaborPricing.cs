@@ -10,7 +10,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Invoicing.Estimates;
 
 /// <summary>
-/// Prices the labor lines of a draft estimate from the rate cards (plan M10): the bill rate of an hour of the line's work
+/// Prices the labor lines of a draft estimate from the rate cards: the bill rate of an hour of the line's work
 /// role and stage, for the estimate's customer, on its date, in its currency. A price typed over the one the rate cards
 /// gave is kept; clearing it prices the line again.
 /// </summary>

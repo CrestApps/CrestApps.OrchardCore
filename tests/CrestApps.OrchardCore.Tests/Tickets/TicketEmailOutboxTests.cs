@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Tickets;
@@ -120,6 +121,71 @@ public sealed class TicketEmailOutboxTests
     }
 
     [Fact]
+    public async Task ARefusedRequester_GetsNoEmailAnotherWay_AndTheReplySaysSo()
+    {
+        // Arrange
+        await using var kit = await TicketKit.CreateAsync(configureServices: services => services.AddSingleton<ITicketRequesterEmailRoute>(new FixedRoute { Answer = TicketEmailRouteResult.Refused("The address is on the suppression list.") }));
+        var (ticketId, entryId) = await ReplyAsync(kit);
+
+        // Act
+        var sent = await SendAsync(kit, Item(ticketId, entryId));
+
+        // Assert
+        Assert.False(sent);
+        Assert.Empty(kit.Sender.Sent);
+        Assert.Equal("Not delivered to the requester: The address is on the suppression list.", await NoticeAsync(kit, ticketId, entryId));
+    }
+
+    [Fact]
+    public async Task AHeldEmail_IsKept_AndSentWhenItsWaitIsOver()
+    {
+        // Arrange
+        var route = new FixedRoute();
+        await using var kit = await TicketKit.CreateAsync(configureServices: services => services.AddSingleton<ITicketRequesterEmailRoute>(route));
+        var (ticketId, _) = await ReplyAsync(kit);
+        var now = await kit.RunAsync(services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow));
+        route.Asked.Clear();
+
+        // Act: held for an hour, then held again until a moment that has passed, then let through.
+        route.Answer = TicketEmailRouteResult.Held(now.AddHours(1), "At its limit.");
+        await SendAsync(kit, Item(ticketId, null));
+        var tooEarly = await SendHeldAsync(kit);
+        var keptWhileWaiting = await HeldAsync(kit);
+
+        await DueAsync(kit, now.AddMinutes(-1));
+        route.Answer = TicketEmailRouteResult.Sent;
+        var due = await SendHeldAsync(kit);
+
+        // Assert
+        Assert.Equal(0, tooEarly);
+        Assert.NotNull(keptWhileWaiting);
+        Assert.Equal(1, due);
+        Assert.Equal(2, route.Asked.Count);
+        Assert.Empty(kit.Sender.Sent);
+        Assert.Null(await HeldAsync(kit));
+    }
+
+    [Fact]
+    public async Task AnEmailHeldForMoreThanADay_IsDropped()
+    {
+        // Arrange
+        var route = new FixedRoute();
+        await using var kit = await TicketKit.CreateAsync(configureServices: services => services.AddSingleton<ITicketRequesterEmailRoute>(route));
+        var (ticketId, _) = await ReplyAsync(kit);
+        var now = await kit.RunAsync(services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow));
+        route.Answer = TicketEmailRouteResult.Held(now.AddMinutes(-1), "Paused.");
+        await SendAsync(kit, Item(ticketId, null));
+
+        // Act
+        route.Answer = TicketEmailRouteResult.Held(now.AddDays(2), "Paused.");
+        await SendHeldAsync(kit);
+
+        // Assert
+        Assert.Null(await HeldAsync(kit));
+        Assert.Empty(kit.Sender.Sent);
+    }
+
+    [Fact]
     public async Task TheEmailsAnEarlierVersionKept_AreHandedToTheTemplatedEmailOutbox_AndRemoved()
     {
         // Arrange
@@ -188,6 +254,24 @@ public sealed class TicketEmailOutboxTests
     private static Task<bool> SendAsync(TicketKit kit, TicketEmailOutboxItem item)
         => kit.RunAsync(services => services.GetRequiredService<TicketEmailOutbox>().SendAsync(item, TestContext.Current.CancellationToken));
 
+    private static Task<int> SendHeldAsync(TicketKit kit)
+        => kit.RunAsync(services => services.GetRequiredService<TicketEmailOutbox>().SendHeldAsync(TestContext.Current.CancellationToken));
+
+    private static Task<TicketEmailOutboxItem> HeldAsync(TicketKit kit)
+        => kit.ReadAsync(services => services.GetRequiredService<ISession>().Query<TicketEmailOutboxItem>(TicketsConstants.CollectionName).FirstOrDefaultAsync(TestContext.Current.CancellationToken));
+
+    // Lets the wait of the held e-mail end.
+    private static Task<bool> DueAsync(TicketKit kit, DateTime dueUtc)
+        => kit.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var item = await session.Query<TicketEmailOutboxItem>(TicketsConstants.CollectionName).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+            item.NextAttemptUtc = dueUtc;
+            await session.SaveAsync(item, false, TicketsConstants.CollectionName, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
     // Tells the Tickets observer of the templated e-mail outbox what became of an e-mail, as the outbox's retries do.
     private static Task<bool> ObserveAsync(TicketKit kit, Func<ITemplatedEmailOutboxObserver, CancellationToken, Task> callback)
         => kit.RunAsync(async services =>
@@ -232,6 +316,21 @@ public sealed class TicketEmailOutboxTests
         var entry = (await kit.EntriesAsync(ticketId)).Single(value => value.ItemId == entryId);
 
         return entry.Properties is not null && entry.Properties.TryGetValue(TimelineConstants.Properties.Notice, out var notice) ? notice?.ToString() : null;
+    }
+
+    // A ticket's own mailbox that always gives the same answer.
+    private sealed class FixedRoute : ITicketRequesterEmailRoute
+    {
+        public TicketEmailRouteResult Answer { get; set; } = TicketEmailRouteResult.Sent;
+
+        public List<string> Asked { get; } = [];
+
+        public Task<TicketEmailRouteResult> TrySendAsync(TicketEmailOutboxItem item, CancellationToken cancellationToken = default)
+        {
+            Asked.Add(item.TicketId);
+
+            return Task.FromResult(Answer);
+        }
     }
 
     // An outbox on a site without an e-mail service.

@@ -59,11 +59,6 @@ public sealed class SoftwareLicense : CatalogItem
     public string Notes { get; set; }
 
     /// <summary>
-    /// Gets or sets the expiry date a notice was sent for, so each expiry date is noticed once.
-    /// </summary>
-    public DateOnly? ExpiryNoticeSentFor { get; set; }
-
-    /// <summary>
     /// Gets or sets when it was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

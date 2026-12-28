@@ -34,14 +34,22 @@ public static class AccountingSyncCoreServiceCollectionExtensions
             options.MaxAttempts = 10;
         });
 
+        services.AddLeasedWorkRunner<AccountingSyncEntry, AccountingSyncWorkHandler>(options =>
+        {
+            options.MaxPerRun = AccountingSyncWorkHandler.MaxPerRun;
+
+            // What an entry waits for is usually set up while someone looks at the log.
+            options.WaitDelay = TimeSpan.FromMinutes(5);
+        });
+
         services.TryAddScoped<AccountingMappingStore>();
         services.TryAddScoped<AccountingSyncEntryStore>();
         services.TryAddScoped<IAccountingMappingManager, AccountingMappingManager>();
         services.TryAddScoped<ICatalogManager<AccountingMapping>>(serviceProvider => serviceProvider.GetRequiredService<IAccountingMappingManager>());
         services.TryAddScoped<IAccountingSyncService, DefaultAccountingSyncService>();
-        services.TryAddScoped<AccountingSyncProcessor>();
         services.TryAddScoped<AccountingDocumentExporter>();
         services.TryAddScoped<AccountingPaymentImporter>();
+        services.TryAddScoped<AccountingPaymentIssueReporter>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, AccountingInvoiceObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProviderWebhookInboxHandler, AccountingWebhookInboxHandler>());
 

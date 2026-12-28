@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Expense approval outputs on a real tenant (WP13-T05, plan M14 J, W9): approving a report with mixed expenses (some
+/// Expense approval outputs on a real tenant: approving a report with mixed expenses (some
 /// billable, some paid on the company card, one rejected) makes one billable item per approved billable expense, one
 /// project cost per approved project expense and one reimbursement for what was paid personally; hearing the approval
 /// again, or billing the report again, makes nothing more, and payroll takes the reimbursement once.

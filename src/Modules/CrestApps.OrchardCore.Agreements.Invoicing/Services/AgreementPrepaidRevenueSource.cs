@@ -14,16 +14,16 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Agreements.Invoicing.Services;
 
 /// <summary>
-/// The prepaid revenue of agreements, for the accounting sync: the site recognizes no revenue, it exports what was prepaid
-/// and what of it was used. A block of hours or a retainer is paid before the work: its
+/// The prepaid revenue of agreements, for the accounting sync: the site recognizes no revenue,
+/// it exports what was prepaid and what of it was used. A block of hours or a retainer is paid before the work: its
 /// recurring fee and its top-ups post to deferred revenue. At the end of each period of a prepaid entitlement the units
 /// used, and those that expired unused, are valued at what the customer paid for a unit and exported once, so finance
 /// releases them from deferred revenue in the accounting package.
 /// </summary>
 /// <remarks>
 /// Each unit is valued at what paid for it. A unit of the period's allowance (or carried from an earlier one) was paid by
-/// the recurring fee: the agreement's fee for one period over the period's allowance, when the agreement has a single
-/// prepaid entitlement. A unit of a top-up was paid by the top-up: its price over its amount. Money is valued at itself.
+/// the recurring fee: what Agreement Billing worked out for the days of the period over the period's allowance, when the
+/// agreement has a single prepaid entitlement. A unit of a top-up was paid by the top-up: its price over its amount. Money is valued at itself.
 /// Usage beyond what was prepaid is overage, billed on its own, and not released.
 /// </remarks>
 internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
@@ -59,25 +59,26 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
     {
         ArgumentNullException.ThrowIfNull(line);
 
-        // A line of an agreement names it and what it bills: "{agreementId}|{charge key}".
-        var separator = line.SourceId?.IndexOf('|', StringComparison.Ordinal) ?? -1;
+        if (!string.Equals(line.SourceType, AgreementsConstants.RecordKind, StringComparison.Ordinal) || string.IsNullOrEmpty(line.SourceId))
+        {
+            return false;
+        }
 
-        if (separator <= 0 || !string.Equals(line.SourceType, AgreementsConstants.RecordKind, StringComparison.Ordinal))
+        // A line of an agreement: "{agreementId}|{key of the charge}".
+        var separator = line.SourceId.IndexOf('|', StringComparison.Ordinal);
+
+        if (separator <= 0)
         {
             return false;
         }
 
         var agreementId = line.SourceId[..separator];
         var key = line.SourceId[(separator + 1)..];
+        var record = await _records.FindByIdAsync(agreementId, cancellationToken);
 
-        if (await _records.FindByIdAsync(agreementId, cancellationToken) is not { } record || record.Charges.Find(charge => string.Equals(charge.Key, key, StringComparison.Ordinal)) is not { } charged)
+        return record?.Charges.Find(charge => string.Equals(charge.Key, key, StringComparison.Ordinal))?.Kind switch
         {
-            return false;
-        }
-
-        // A top-up is prepaid whatever the agreement's kind. Overage and milestones are earned when billed.
-        return charged.Kind switch
-        {
+            // A top-up is prepaid whatever the agreement's kind; overage and milestones are earned when billed.
             AgreementBillingChargeKind.TopUp => true,
             AgreementBillingChargeKind.RecurringLine => IsPrepaid(await _agreements.FindByIdAsync(agreementId, cancellationToken)),
             _ => false,
@@ -100,9 +101,11 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
                 continue;
             }
 
+            var charges = (await _records.FindByIdAsync(agreement.ItemId, cancellationToken))?.Charges ?? [];
+
             foreach (var balance in await _balances.GetEntitlementBalancesAsync(agreement, to, cancellationToken))
             {
-                usage.AddRange(UsageOf(agreement, balance, from, to));
+                usage.AddRange(UsageOf(agreement, balance, charges, from, to));
             }
         }
 
@@ -112,7 +115,7 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
     /// <summary>
     /// The usage of an entitlement in its periods that ended between two days, valued at what a unit was prepaid.
     /// </summary>
-    internal static IEnumerable<PrepaidUsage> UsageOf(Agreement agreement, EntitlementBalance balance, DateOnly from, DateOnly to)
+    internal static IEnumerable<PrepaidUsage> UsageOf(Agreement agreement, EntitlementBalance balance, IReadOnlyCollection<AgreementBillingCharge> charges, DateOnly from, DateOnly to)
     {
         var entitlement = balance.Entitlement;
 
@@ -122,13 +125,7 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
         }
 
         // The allowance was paid by the recurring fee, a top-up by its own price.
-        var feeRate = RateOf(agreement, entitlement);
         var topUpRate = PurchaseRateOf(entitlement);
-
-        if (feeRate is null && topUpRate is null)
-        {
-            yield break;
-        }
 
         foreach (var period in balance.Periods)
         {
@@ -137,6 +134,7 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
                 continue;
             }
 
+            var feeRate = RateOf(agreement, entitlement, period, charges);
             var fromFee = feeRate is null ? 0m : period.FromAllowance + period.FromCarried;
             var fromTopUps = topUpRate is null ? 0m : period.FromPurchases;
             var used = fromFee + fromTopUps;
@@ -188,60 +186,44 @@ internal sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
         };
 
     /// <summary>
-    /// What one unit of an entitlement's allowance was prepaid at by the recurring fee (a minute for hours), or
+    /// What one unit of a period's allowance was prepaid at by the recurring fee (a minute for hours), or
     /// <see langword="null"/> when it can't be told.
     /// </summary>
-    internal static decimal? RateOf(Agreement agreement, AgreementEntitlement entitlement)
+    internal static decimal? RateOf(Agreement agreement, AgreementEntitlement entitlement, EntitlementPeriodBalance period, IReadOnlyCollection<AgreementBillingCharge> charges)
     {
-        switch (entitlement.Kind)
+        if (entitlement.Kind == EntitlementKind.Money)
         {
-            case EntitlementKind.Money:
-                return 1m;
-            case EntitlementKind.Hours or EntitlementKind.Incidents:
-                break;
-            default:
-                return null;
+            return 1m;
         }
 
         // The recurring fee prepays the allowance only when it is the agreement's one prepaid entitlement.
-        var prepaid = agreement.Entitlements.Count(item => item.Kind is EntitlementKind.Hours or EntitlementKind.Incidents or EntitlementKind.Money);
-
-        if (prepaid != 1 || entitlement.Amount <= 0m || agreement.Additions is not { Count: > 0 })
+        if (entitlement.Kind is not (EntitlementKind.Hours or EntitlementKind.Incidents)
+            || agreement.Entitlements.Count(item => item.Kind is EntitlementKind.Hours or EntitlementKind.Incidents or EntitlementKind.Money) != 1
+            || period.Allowance is not > 0m
+            || period.End is not { } end)
         {
             return null;
         }
 
-        var months = MonthsOf(entitlement.Period, agreement);
+        var fee = charges
+            .Where(charge => charge.Kind == AgreementBillingChargeKind.RecurringLine && !charge.IsWaived)
+            .Sum(charge => AmountIn(charge, period.Start, end));
 
-        if (months <= 0m)
-        {
-            return null;
-        }
-
-        var fee = agreement.Additions.Sum(addition => addition.Quantity * addition.UnitPrice * months / MonthsOf(addition.Frequency));
-
-        return fee > 0m ? fee / entitlement.Amount : null;
+        return fee > 0m ? fee / period.Allowance.Value : null;
     }
 
-    private static decimal MonthsOf(AdditionFrequency frequency)
-        => frequency switch
+    // What of a charge is for the days of a period, by the day: a yearly fee pays for each of its months.
+    private static decimal AmountIn(AgreementBillingCharge charge, DateOnly start, DateOnly end)
+    {
+        if (charge.ServiceStart is not { } first || charge.ServiceEnd is not { } last || last < start || first > end)
         {
-            AdditionFrequency.Quarter => 3m,
-            AdditionFrequency.Year => 12m,
-            _ => 1m,
-        };
+            return 0m;
+        }
 
-    private static decimal MonthsOf(EntitlementPeriod period, Agreement agreement)
-        => period switch
-        {
-            EntitlementPeriod.Month => 1m,
-            EntitlementPeriod.Quarter => 3m,
-            EntitlementPeriod.Year => 12m,
+        var days = Math.Min(last.DayNumber, end.DayNumber) - Math.Max(first.DayNumber, start.DayNumber) + 1;
 
-            // A block for the whole term is prepaid by the fees of the whole term.
-            _ when agreement.EndDate is { } end => ((end.Year - agreement.StartDate.Year) * 12) + end.Month - agreement.StartDate.Month + 1,
-            _ => 0m,
-        };
+        return charge.Amount * days / (last.DayNumber - first.DayNumber + 1);
+    }
 
     private static bool IsPrepaid(Agreement agreement)
         => agreement is not null && _prepaidKinds.Contains(agreement.Kind, StringComparer.Ordinal);

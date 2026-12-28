@@ -40,7 +40,7 @@ On **Time tracker** → **Time entries**, open the entry and change it, with a r
 
 ## What approved time bills
 
-When a period is approved, each entry of a billable stage is priced at its rate on that day, and the price is kept. Minutes the entry's agreement covers aren't billed; minutes beyond its hours, and time charged to no agreement, become charges under **Commerce** → **Unbilled charges**, one per entry, ready for the customer's next draft invoice. Work order time is billed by the work order. **Time approvals** shows **Posted** once the charges are made.
+When a period is approved, each entry of a billable stage is priced at its rate on that day, and the price is kept. Time the entry's agreement covers isn't billed here; hours past what the agreement includes are billed by [Agreement Billing](../administration/agreement-billing.md) once their period closes. Other billable time becomes charges under **Commerce** → **Unbilled charges**, one per entry, ready for the customer's next draft invoice. Work order time is billed by the work order. **Time approvals** shows **Posted** once the charges are made.
 
 | Field on Time Approvals | What it shows |
 | --- | --- |

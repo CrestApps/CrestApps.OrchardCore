@@ -1,7 +1,7 @@
+using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Environment.Shell;
 using OrchardCore.RateLimits;
@@ -27,7 +27,7 @@ internal static partial class EmailPushEndpoints
     internal const int RequestsPerMinute = 600;
 
     // A notification is a few hundred bytes; a batch of them a few kilobytes.
-    private const long MaxNotificationBytes = 256 * 1024;
+    internal const long MaxNotificationBytes = 256 * 1024;
 
     // Graph's validation token is short; anything longer is not one.
     private const int MaxValidationTokenLength = 1024;
@@ -42,7 +42,7 @@ internal static partial class EmailPushEndpoints
         return builder;
     }
 
-    private static async Task<IResult> HandleGraphAsync(
+    internal static async Task<IResult> HandleGraphAsync(
         HttpContext httpContext,
         MicrosoftGraphNotifications notifications,
         IShellHost shellHost,
@@ -58,44 +58,18 @@ internal static partial class EmailPushEndpoints
                 : TypedResults.Text(validationToken, "text/plain");
         }
 
-        var body = await ReadBodyAsync(httpContext);
+        var read = await RequestBodyReader.ReadAsync(httpContext.Request, MaxNotificationBytes, httpContext.RequestAborted);
 
-        if (body is null)
+        if (read.IsTooLarge)
         {
             return TypedResults.BadRequest();
         }
 
-        var addresses = await notifications.ValidateAsync(body, httpContext.RequestAborted);
+        var addresses = await notifications.ValidateAsync(read.Body, httpContext.RequestAborted);
 
         await EmailPushReadDispatch.RequestAsync(shellHost, shellSettings, addresses);
 
         // Graph is answered alike whether the notification was genuine or not, so a forger learns nothing.
         return TypedResults.Accepted((string)null);
-    }
-
-    private static async Task<string> ReadBodyAsync(HttpContext httpContext)
-    {
-        var sizeFeature = httpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
-
-        if (sizeFeature is { IsReadOnly: false })
-        {
-            sizeFeature.MaxRequestBodySize = MaxNotificationBytes;
-        }
-
-        if (httpContext.Request.ContentLength > MaxNotificationBytes)
-        {
-            return null;
-        }
-
-        using var reader = new StreamReader(httpContext.Request.Body);
-
-        try
-        {
-            return await reader.ReadToEndAsync(httpContext.RequestAborted);
-        }
-        catch (BadHttpRequestException)
-        {
-            return null;
-        }
     }
 }

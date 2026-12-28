@@ -89,6 +89,16 @@ internal sealed class TicketNotificationSender
         => $"~/{_adminOptions.AdminUrlPrefix}/ticket/{ticketId}";
 
     /// <summary>
+    /// Whether a notification tells of a service-level warning or breach.
+    /// </summary>
+    /// <param name="notification">The notification.</param>
+    /// <param name="metric">The metric.</param>
+    /// <param name="breached">Whether the target was missed, or is only close.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool IsServiceLevelNotice(Notification notification, string metric, bool breached)
+        => notification.TryGet<TicketNotificationInfo>(out var info) && info.Metric == metric && info.Breached == breached;
+
+    /// <summary>
     /// Sends a notification already written to one user.
     /// </summary>
     /// <param name="userId">The user.</param>

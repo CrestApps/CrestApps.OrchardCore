@@ -234,7 +234,10 @@ public sealed class AgreementBillingTests
         var tenant = await _host.CreateTenantAsync(_features);
         var accountId = await CreateAccountAsync(tenant);
         await KeepCardAsync(tenant, accountId);
-        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
+
+        // The renewal is charged for the days left of its month, so what it comes to depends on today. The test payment
+        // provider doesn't pay amounts that end in .02 to .09, and this price has no such amount in a month of any length.
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active, unitPrice: 251720m);
         await BillAsync(tenant, id);
         var end = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
         await _host.InTenantAsync(tenant, async services =>
@@ -500,8 +503,8 @@ public sealed class AgreementBillingTests
             new SavedPaymentMethod { ProviderKey = "test", CustomerReference = "test_cus_1", PaymentMethodReference = "test_pm_1", Brand = "visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2040 },
             cancellationToken: TestContext.Current.CancellationToken));
 
-    // An agreement in force since the first of this month, at 300 a month in advance.
-    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft)
+    // An agreement in force since the first of this month, at 300 a month in advance unless told otherwise.
+    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft, decimal unitPrice = 300m)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -514,7 +517,7 @@ public sealed class AgreementBillingTests
             agreement.TimeZoneId = "UTC";
             agreement.Status = status;
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
-            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = unitPrice, ProRata = AdditionProRata.Daily }];
 
             if (mode is { } value)
             {

@@ -24,7 +24,7 @@ on:
         type: string
         default: '["ubuntu-latest", "windows-latest"]'
       long-suites:
-        description: Also run the long suites that need a browser or service containers (the Telephony and site browser tests, Contact Center distributed tests).
+        description: Also run the long suites that need a browser or service containers (the Telephony, site and PSA browser tests, Contact Center distributed tests).
         type: boolean
         default: false
 
@@ -307,9 +307,9 @@ jobs:
   # The browser suites run in Chromium. The Telephony suite drives the real soft phone widget against an in-memory
   # telephony provider; the site suite drives real pages of a hosted Orchard Core site at desktop and phone width and
   # checks them for script errors, failed requests, accessibility and UX rules, saving a screenshot of every page it
-  # checks for the pull request's UX review. They are the slowest suites and only need Linux, so they run when the caller
-  # asks for the long suites rather than on every push. They build only their own projects: the dotnet jobs already build
-  # the whole solution with warnings as errors.
+  # checks for the pull request's UX review; the PSA suite walks the PSA pages of a site it hosts itself. They are the
+  # slowest suites and only need Linux, so they run when the caller asks for the long suites rather than on every push.
+  # They build only their own projects: the dotnet jobs already build the whole solution with warnings as errors.
   browser:
     name: Browser tests
     if: inputs.long-suites
@@ -335,6 +335,11 @@ jobs:
         CRESTAPPS_PLAYWRIGHT_ARTIFACTS: ${{ github.workspace }}/playwright-artifacts
       run: |
         dotnet test -c Release ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj
+    - name: PSA browser tests
+      env:
+        CRESTAPPS_PLAYWRIGHT_REQUIRED: 'true'
+      run: |
+        dotnet test -c Release ./tests/CrestApps.OrchardCore.Psa.PlaywrightTests/CrestApps.OrchardCore.Psa.PlaywrightTests.csproj
     - name: Upload the site browser screenshots
       if: always()
       uses: actions/upload-artifact@v7
@@ -367,7 +372,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      PSA_SQLSERVER_CONNECTION: Server=localhost,1433;User Id=sa;Password=Psa-Tests-2026!;TrustServerCertificate=True;Encrypt=False
+      CRESTAPPS_TEST_SQLSERVER_CONNECTION: Server=localhost,1433;User Id=sa;Password=Psa-Tests-2026!;TrustServerCertificate=True;Encrypt=False
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-dotnet@v6

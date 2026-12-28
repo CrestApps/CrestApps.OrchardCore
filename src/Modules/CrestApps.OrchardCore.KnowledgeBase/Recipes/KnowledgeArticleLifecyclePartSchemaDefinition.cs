@@ -22,11 +22,10 @@ internal sealed class KnowledgeArticleLifecyclePartSchemaDefinition : PartSchema
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildPartSchemaCore()
         => Record(
-            "Who owns a knowledge article, when it is due for review, where it is in its life and whether it describes a known error.",
-            (nameof(KnowledgeArticleLifecyclePart.OwnerId), Text("The user who owns the article and is reminded to review it.")),
+            "Who owns a help article, when it is due for review, where it is in its life and the known error it describes.",
+            (nameof(KnowledgeArticleLifecyclePart.OwnerId), Text("The id of the user who owns the article and is reminded to review it.")),
             (nameof(KnowledgeArticleLifecyclePart.ReviewDate), CalendarDate("The day the article is due for review.", optional: true)),
-            (nameof(KnowledgeArticleLifecyclePart.ReviewReminderSentFor), CalendarDate("The review date its owner was reminded of. The site sets it.", optional: true)),
-            (nameof(KnowledgeArticleLifecyclePart.State), Choice<KnowledgeArticleState>("Where the article is in its life. The site sets it as the article is published and retired.")),
+            (nameof(KnowledgeArticleLifecyclePart.State), Choice<KnowledgeArticleState>("Where the article is in its life.")),
             (nameof(KnowledgeArticleLifecyclePart.KnownError), Flag("Whether the article describes a known error, with its workaround.")),
-            (nameof(KnowledgeArticleLifecyclePart.KnownErrorTicketId), Text("The problem ticket the known error belongs to.")));
+            (nameof(KnowledgeArticleLifecyclePart.KnownErrorTicketId), Text("The content item id of the problem ticket the known error belongs to.")));
 }

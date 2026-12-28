@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Projects.Api;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Core.Models;
 using CrestApps.OrchardCore.Webhooks.Core.Services;
@@ -330,7 +331,7 @@ public sealed class ProjectsApiTests
         });
     }
 
-    private async Task<string> ApprovedChangeOrderAsync(PsaTenant tenant, string projectId)
+    private async Task<string> ApprovedChangeOrderAsync(TestTenant tenant, string projectId)
     {
         var changeOrderId = await _host.InTenantAsync(tenant, async services =>
         {
@@ -367,21 +368,21 @@ public sealed class ProjectsApiTests
         return changeOrderId;
     }
 
-    private async Task<ProjectApiModel> CreateProjectAsync(PsaTenant tenant, ProjectApiCreateRequest request)
+    private async Task<ProjectApiModel> CreateProjectAsync(TestTenant tenant, ProjectApiCreateRequest request)
     {
         var result = await AdminAsync(tenant, (context, services) => CreateAsync(context, services, request));
 
         return Assert.IsType<Created<ProjectApiModel>>(result.Result).Value;
     }
 
-    private async Task<ProjectTaskApiModel> CreateTaskAsync(PsaTenant tenant, string projectId, ProjectTaskApiCreateRequest request)
+    private async Task<ProjectTaskApiModel> CreateTaskAsync(TestTenant tenant, string projectId, ProjectTaskApiCreateRequest request)
     {
         var result = await AdminAsync(tenant, (context, services) => CreateTaskAsync(context, services, projectId, request));
 
         return Assert.IsType<Created<ProjectTaskApiModel>>(result.Result).Value;
     }
 
-    private Task<Results<Ok<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> PatchAsync(PsaTenant tenant, string projectId, ProjectApiUpdateRequest request)
+    private Task<Results<Ok<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> PatchAsync(TestTenant tenant, string projectId, ProjectApiUpdateRequest request)
         => AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.UpdateAsync(projectId, request, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>()));
 
     private static Task<Results<Created<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> CreateAsync(HttpContext context, IServiceProvider services, ProjectApiCreateRequest request)
@@ -390,12 +391,12 @@ public sealed class ProjectsApiTests
     private static Task<Results<Created<ProjectTaskApiModel>, ProblemHttpResult, ValidationProblem>> CreateTaskAsync(HttpContext context, IServiceProvider services, string projectId, ProjectTaskApiCreateRequest request)
         => ProjectsApiEndpoints.CreateTaskAsync(projectId, request, context, Access(services), Store(services), services.GetRequiredService<ICatalogManager<ProjectTask>>(), Tasks(services));
 
-    private Task<T> AdminAsync<T>(PsaTenant tenant, Func<HttpContext, IServiceProvider, Task<T>> call)
-        => CallAsync(tenant, PsaTestHost.AdminUserName, call);
+    private Task<T> AdminAsync<T>(TestTenant tenant, Func<HttpContext, IServiceProvider, Task<T>> call)
+        => CallAsync(tenant, TestSiteLogin.UserName, call);
 
     // Runs an endpoint in the tenant's scope as a request of the user would: the principal the site signs the user in
     // with, the tenant's services and the scope's unit of work.
-    private Task<T> CallAsync<T>(PsaTenant tenant, string userName, Func<HttpContext, IServiceProvider, Task<T>> call)
+    private Task<T> CallAsync<T>(TestTenant tenant, string userName, Func<HttpContext, IServiceProvider, Task<T>> call)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
@@ -407,7 +408,7 @@ public sealed class ProjectsApiTests
             return await call(context, services);
         });
 
-    private Task CreateRoleAsync(PsaTenant tenant, string name, params string[] permissions)
+    private Task CreateRoleAsync(TestTenant tenant, string name, params string[] permissions)
         => _host.InTenantAsync(tenant, async services =>
         {
             var created = await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(new Role { RoleName = name, RoleClaims = [.. permissions.Select(permission => RoleClaim.Create(permission))] });
@@ -415,11 +416,11 @@ public sealed class ProjectsApiTests
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role)
+    private Task<User> UserAsync(TestTenant tenant, string name, string role)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 

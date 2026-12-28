@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -9,7 +8,6 @@ using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
 using CrestApps.OrchardCore.Webhooks.Core.Signatures;
 using OrchardCore.Localization;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.NinjaOne;
 
@@ -18,7 +16,7 @@ namespace CrestApps.OrchardCore.Integrations.Rmm.NinjaOne;
 /// from <c>/v2/organizations</c> and devices from <c>/v2/devices-detailed</c> (paged with <c>after</c>). Its condition
 /// webhooks (activity type <c>CONDITION</c>) raise an alert when <c>TRIGGERED</c> and clear it when <c>RESET</c>; the
 /// condition's series id is the alert key. The webhook's custom header carries the connection's webhook secret.
-/// Every call goes through the egress-guarded <see cref="RmmConstants.HttpClientName"/> client.
+/// Every call, the token included, goes through Data Connectors' <see cref="IDataConnectionHttpSender"/>.
 /// </summary>
 public sealed class NinjaOneRmmProvider : IRmmProvider
 {
@@ -36,19 +34,15 @@ public sealed class NinjaOneRmmProvider : IRmmProvider
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<NinjaOneRmmProvider>("NinjaOne");
 
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IClock _clock;
-    private readonly Dictionary<string, (string Token, DateTime ExpiresUtc)> _tokens = new(StringComparer.Ordinal);
+    private readonly IDataConnectionHttpSender _sender;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NinjaOneRmmProvider"/> class.
     /// </summary>
-    /// <param name="httpClientFactory">The HTTP client factory.</param>
-    /// <param name="clock">The clock.</param>
-    public NinjaOneRmmProvider(IHttpClientFactory httpClientFactory, IClock clock)
+    /// <param name="sender">The sender of the data connection's calls.</param>
+    public NinjaOneRmmProvider(IDataConnectionHttpSender sender)
     {
-        _httpClientFactory = httpClientFactory;
-        _clock = clock;
+        _sender = sender;
     }
 
     /// <inheritdoc/>
@@ -184,79 +178,44 @@ public sealed class NinjaOneRmmProvider : IRmmProvider
 
     private async Task<JsonArray> GetArrayAsync(DataConnectorContext connection, string path, CancellationToken cancellationToken)
     {
+        using var document = await _sender.SendForJsonAsync(new DataConnectionHttpRequest(connection, path) { Settings = SignInSettings(connection) }, cancellationToken);
+
+        return document.RootElement.ValueKind == JsonValueKind.Array ? JsonArray.Create(document.RootElement.Clone()) : [];
+    }
+
+    // NinjaOne only signs in one way, so the token address and scope are filled in when the connection leaves them out.
+    private static HttpConnectionSettings SignInSettings(DataConnectorContext connection)
+    {
         var settings = connection.Connection.GetOrCreate<HttpConnectionSettings>();
 
-        if (!Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out var baseUri) || baseUri.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(settings.BaseUrl?.Trim(), UriKind.Absolute, out var baseUri) || baseUri.Scheme != Uri.UriSchemeHttps)
         {
             throw new InvalidOperationException("The data connection needs the tool's https address.");
         }
 
-        var client = _httpClientFactory.CreateClient(RmmConstants.HttpClientName);
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(EnsureSlash(baseUri), path));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(client, connection, settings, baseUri, cancellationToken));
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-        using var response = await client.SendAsync(request, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new HttpRequestException($"The tool answered {(int)response.StatusCode} to {path.Split('?')[0]}.", null, response.StatusCode);
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-
-        return await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken) as JsonArray ?? [];
-    }
-
-    private async Task<string> TokenAsync(HttpClient client, DataConnectorContext connection, HttpConnectionSettings settings, Uri baseUri, CancellationToken cancellationToken)
-    {
-        var cacheKey = connection.Connection.ItemId ?? baseUri.AbsoluteUri;
-
-        if (_tokens.TryGetValue(cacheKey, out var cached) && cached.ExpiresUtc > _clock.UtcNow)
-        {
-            return cached.Token;
-        }
-
         var authentication = settings.Authentication ?? new HttpAuthenticationSettings();
-        var secret = connection.Secrets.Get(HttpAuthenticationSecrets.ClientSecret);
 
-        if (string.IsNullOrEmpty(authentication.ClientId) || string.IsNullOrEmpty(secret))
+        if (string.IsNullOrWhiteSpace(authentication.ClientId) || string.IsNullOrEmpty(connection.Secrets.Get(HttpAuthenticationSecrets.ClientSecret)))
         {
             throw new InvalidOperationException("The data connection needs the API client's id and its client secret.");
         }
 
-        var tokenUri = Uri.TryCreate(authentication.TokenUrl, UriKind.Absolute, out var configured) ? configured : new Uri(EnsureSlash(baseUri), "ws/oauth/token");
-        using var request = new HttpRequestMessage(HttpMethod.Post, tokenUri)
+        return new HttpConnectionSettings
         {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            BaseUrl = settings.BaseUrl,
+            Headers = settings.Headers,
+            TimeoutSeconds = settings.TimeoutSeconds,
+            Authentication = new HttpAuthenticationSettings
             {
-                ["grant_type"] = "client_credentials",
-                ["client_id"] = authentication.ClientId,
-                ["client_secret"] = secret,
-                ["scope"] = string.IsNullOrWhiteSpace(authentication.Scope) ? "monitoring" : authentication.Scope,
-            }),
+                Type = HttpAuthenticationType.OAuth2,
+                GrantType = OAuthGrantType.ClientCredentials,
+                ClientAuthentication = OAuthClientAuthentication.RequestBody,
+                ClientId = authentication.ClientId,
+                TokenUrl = string.IsNullOrWhiteSpace(authentication.TokenUrl) ? new Uri(EnsureSlash(baseUri), "ws/oauth/token").AbsoluteUri : authentication.TokenUrl,
+                Scope = string.IsNullOrWhiteSpace(authentication.Scope) ? "monitoring" : authentication.Scope,
+                Audience = authentication.Audience,
+            },
         };
-
-        using var response = await client.SendAsync(request, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new HttpRequestException($"The tool refused the API client ({(int)response.StatusCode}).", null, response.StatusCode);
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        var answer = await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken) as JsonObject;
-        var token = answer is null ? null : Text(answer, "access_token");
-
-        if (string.IsNullOrEmpty(token))
-        {
-            throw new InvalidOperationException("The tool sent no access token.");
-        }
-
-        var lifetime = answer["expires_in"] is JsonValue value && value.TryGetValue<int>(out var seconds) ? seconds : 3600;
-        _tokens[cacheKey] = (token, _clock.UtcNow.AddSeconds(Math.Max(60, lifetime - 60)));
-
-        return token;
     }
 
     private static Uri EnsureSlash(Uri uri)

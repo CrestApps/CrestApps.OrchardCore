@@ -2,18 +2,22 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using CrestApps.Core;
+using CrestApps.OrchardCore.DataConnectors.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
+using CrestApps.OrchardCore.Tests.Agent.Secrets;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
 
 /// <summary>
-/// The OAuth mailbox sign-in (WP05-T02), against the documented token endpoint contract of the Microsoft identity
+/// The OAuth mailbox sign-in, against the documented token endpoint contract of the Microsoft identity
 /// platform with recorded answers: a refresh token the provider refuses turns the address's sign-in off and tells its
 /// administrators once; no token or secret is ever written to the log.
 /// </summary>
@@ -69,7 +73,7 @@ public sealed class EmailOAuthTokenServiceTests
 
         // Assert
         Assert.Equal(AccessToken, token);
-        Assert.Equal(RotatedRefreshToken, working.RefreshTokens.Saved["Email.OAuth.address-support"]);
+        Assert.Equal(RotatedRefreshToken, working.SavedRefreshToken);
 
         var everything = string.Join('\n', refused.Logs.Messages.Concat(working.Logs.Messages))
             + exception.Message
@@ -104,6 +108,22 @@ public sealed class EmailOAuthTokenServiceTests
         Assert.Contains("client_id=app-1", request.Body, StringComparison.Ordinal);
         Assert.Contains(Uri.EscapeDataString(MicrosoftEmailOAuthProvider.ImapScope), request.Body, StringComparison.Ordinal);
         Assert.Empty(kit.Alerts.Disabled);
+    }
+
+    [Fact]
+    public async Task ASignInWhoseSecretIsGone_IsTurnedOff_WithoutAskingTheProvider()
+    {
+        // Arrange
+        var kit = new Kit();
+        kit.RemoveRefreshToken();
+
+        // Act
+        var exception = await Assert.ThrowsAsync<EmailOAuthSignInException>(() => kit.Service.GetAccessTokenAsync(kit.Address, EmailOAuthResource.Imap, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(exception.IsDisabled);
+        Assert.Single(kit.Alerts.Disabled);
+        Assert.Empty(kit.Http.Requests);
     }
 
     [Fact]
@@ -146,7 +166,6 @@ public sealed class EmailOAuthTokenServiceTests
         var kit = new Kit(connected: false);
         var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes("""{"email":"support@contoso.com"}""")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         kit.Http.Respond(HttpStatusCode.OK, $$"""{"access_token":"{{AccessToken}}","refresh_token":"{{RefreshToken}}","expires_in":3599,"id_token":"e30.{{payload}}.sig"}""");
-        kit.RefreshTokens.Saved.Clear();
 
         // Act
         var result = await kit.Service.RedeemCodeAsync(kit.Address, "code-1", "verifier-1", "https://site.example/callback", TestContext.Current.CancellationToken);
@@ -154,7 +173,7 @@ public sealed class EmailOAuthTokenServiceTests
         // Assert
         Assert.True(result.Succeeded);
         Assert.Equal("support@contoso.com", result.Account);
-        Assert.Equal(RefreshToken, kit.RefreshTokens.Saved["Email.OAuth.address-support"]);
+        Assert.Equal(RefreshToken, kit.SavedRefreshToken);
 
         Assert.True(kit.Address.TryGet<EmailAddressSettings>(out var settings));
         var connection = settings.OAuth;
@@ -166,6 +185,10 @@ public sealed class EmailOAuthTokenServiceTests
 
     private sealed class Kit
     {
+        private const string SecretName = "Email.OAuth.address-support";
+
+        private readonly SecretToolDoubles _secrets = new();
+
         public Kit(bool connected = true)
         {
             Connection = new EmailOAuthConnection
@@ -175,7 +198,7 @@ public sealed class EmailOAuthTokenServiceTests
                 TenantId = "contoso.onmicrosoft.com",
                 AddressId = connected ? "address-support" : null,
                 Account = "support@contoso.com",
-                SecretName = connected ? "Email.OAuth.address-support" : null,
+                SecretName = connected ? SecretName : null,
                 Status = connected ? EmailOAuthStatus.Connected : EmailOAuthStatus.NotConnected,
                 ConnectedUtc = connected ? _noon.AddDays(-30) : null,
             };
@@ -183,7 +206,13 @@ public sealed class EmailOAuthTokenServiceTests
             Address = new OmnichannelChannelEndpoint { ItemId = "address-support", Value = "support@contoso.com" };
             Address.Put(new EmailAddressSettings { OAuth = Connection });
 
-            RefreshTokens.Saved["Email.OAuth.address-support"] = RefreshToken;
+            if (connected)
+            {
+                _secrets.Database.Add(SecretName, new TextSecret { Text = RefreshToken }, "The sign-in.", expiresUtc: null);
+            }
+
+            var services = new ServiceCollection();
+            _secrets.AddTo(services);
 
             var credentials = new Mock<IEmailOAuthAppCredentialsSource>();
             credentials.Setup(source => source.GetAsync("connection-1", It.IsAny<CancellationToken>())).ReturnsAsync(new EmailOAuthAppCredentials("app-1", ClientSecret));
@@ -194,14 +223,16 @@ public sealed class EmailOAuthTokenServiceTests
             var factory = new Mock<IHttpClientFactory>();
             factory.Setup(value => value.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(Http, disposeHandler: false));
 
+            var accessTokens = new OAuthAccessTokenCache();
+
             Service = new EmailOAuthTokenService(
                 [new MicrosoftEmailOAuthProvider(), new GoogleEmailOAuthProvider()],
                 credentials.Object,
-                RefreshTokens,
+                new OAuthRefreshTokenService(services.BuildServiceProvider().GetRequiredService<ISecretManager>(), new KeyedDistributedLock(), factory.Object, accessTokens, clock.Object),
                 States,
                 [Alerts],
                 factory.Object,
-                new EmailOAuthAccessTokenCache(),
+                accessTokens,
                 clock.Object,
                 Logs);
         }
@@ -216,9 +247,12 @@ public sealed class EmailOAuthTokenServiceTests
 
         public RecordingAlerts Alerts { get; } = new();
 
-        public InMemoryRefreshTokens RefreshTokens { get; } = new();
+        public string SavedRefreshToken => (_secrets.Database.Peek(SecretName) as TextSecret)?.Text;
 
         public RecordingLogger Logs { get; } = new();
+
+        public void RemoveRefreshToken()
+            => _secrets.Database.Add(SecretName, new TextSecret(), "The sign-in.", expiresUtc: null);
 
         public EmailOAuthTokenService Service { get; }
     }
@@ -251,21 +285,6 @@ public sealed class EmailOAuthTokenServiceTests
         public Task SignInDisabledAsync(string addressId, string reason, CancellationToken cancellationToken = default)
         {
             Disabled.Add((addressId, reason));
-
-            return Task.CompletedTask;
-        }
-    }
-
-    internal sealed class InMemoryRefreshTokens : IEmailOAuthRefreshTokenStore
-    {
-        public Dictionary<string, string> Saved { get; } = new(StringComparer.Ordinal);
-
-        public Task<string> GetAsync(string secretName)
-            => Task.FromResult(secretName is null ? null : Saved.GetValueOrDefault(secretName));
-
-        public Task SaveAsync(string secretName, string refreshToken, string description)
-        {
-            Saved[secretName] = refreshToken;
 
             return Task.CompletedTask;
         }

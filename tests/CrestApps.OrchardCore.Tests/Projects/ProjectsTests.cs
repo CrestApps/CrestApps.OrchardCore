@@ -1,8 +1,11 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Recipes;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Projects;
@@ -85,7 +88,7 @@ public sealed class ProjectsTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Equal(0, await kit.RunAsync(services => services.GetRequiredService<ProjectTaskStore>().CountByProjectAsync(project.ItemId, TestContext.Current.CancellationToken)));
+        Assert.Empty(await kit.RunAsync(services => services.GetRequiredService<ProjectTaskStore>().ListByProjectAsync(project.ItemId, TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -315,6 +318,46 @@ public sealed class ProjectsTests
         Assert.Equal(ProjectsConstants.MaxBaselines, stored.Baselines.Count);
         Assert.Equal("Baseline 1", stored.Baselines[0].Name);
         Assert.Single(stored.Baselines[0].Tasks);
+    }
+
+    /// <summary>
+    /// A task a recipe adds without its remaining effort has all of it to do, as one added by hand. At zero it would count
+    /// as finished, and a project nobody started would show 100%.
+    /// </summary>
+    [Theory]
+    [InlineData("NotStarted", null, 480)]
+    [InlineData("InProgress", null, 480)]
+    [InlineData("InProgress", 120, 120)]
+    [InlineData("InProgress", 0, 0)]
+    [InlineData("Completed", null, 0)]
+    public async Task ARecipeTask_WithoutItsRemainingEffort_HasItsEstimateToDo(string status, int? remaining, int expected)
+    {
+        // Arrange
+        await using var kit = await ProjectsKit.CreateAsync();
+        var project = await kit.AddProjectAsync();
+        var data = new JsonObject
+        {
+            ["ProjectId"] = project.ItemId,
+            ["Title"] = "Order the new server",
+            ["Status"] = status,
+            ["DurationMinutes"] = 480,
+            ["EstimateMinutes"] = 480,
+        };
+
+        if (remaining is { } minutes)
+        {
+            data["RemainingMinutes"] = minutes;
+        }
+
+        // Act
+        var errors = await kit.RunAsync(services => RecipeRoundTrip.RunAsync(
+            ActivatorUtilities.CreateInstance<ProjectTasksRecipeStep>(services),
+            new JsonObject { ["name"] = ProjectsConstants.RecipeSteps.ProjectTasks, [ProjectTasksRecipeStep.EntriesName] = new JsonArray(data) }));
+        var tasks = await kit.RunAsync(services => services.GetRequiredService<ProjectTaskStore>().ListByProjectAsync(project.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal(expected, Assert.Single(tasks).RemainingMinutes);
     }
 
     private sealed class UnbilledAgreementCloseCheck : IProjectCloseCheck

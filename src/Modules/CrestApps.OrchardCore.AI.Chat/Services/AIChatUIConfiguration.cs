@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Services;
@@ -11,14 +12,20 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
+    private readonly ChatQueueTexts _queueTexts;
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatUIConfiguration"/> class.
     /// </summary>
+    /// <param name="queueTexts">The texts of the message queue and of a stopped answer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public AIChatUIConfiguration(IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
+    public AIChatUIConfiguration(
+        ChatQueueTexts queueTexts,
+        IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
+        _queueTexts = queueTexts;
         S = stringLocalizer;
     }
 
@@ -87,6 +94,8 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiWaitingLabel", S["Waiting for your answer"]);
         Set(chatConfig, "aguiRunningLabel", S["Running"]);
         Set(chatConfig, "aguiSkippedLabel", S["Skipped"]);
+        Set(chatConfig, "aguiStoppedLabel", S["Stopped"]);
+        Set(chatConfig, "aguiFailedLabel", S["Failed"]);
         Set(chatConfig, "aguiKeepGoingLabel", S["Keep going"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
@@ -108,6 +117,9 @@ public sealed class AIChatUIConfiguration
         {
             chatConfig["aguiToolLabels"] = GetToolLabels();
         }
+
+        // The cards of the messages sent while the AI is still answering, and the line under a stopped answer.
+        _queueTexts.AddTo(chatConfig);
     }
 
     private JsonObject GetToolLabels()

@@ -36,7 +36,7 @@ internal sealed class ResourcePlanningSettingsDisplayDriver : SiteDisplayDriver<
         => Initialize<ResourcePlanningSettingsViewModel>("ResourcePlanningSettings_Edit", model =>
         {
             model.DefaultHoursPerDay = CapacityProfileDisplayDriver.Hours(settings.DefaultMinutesPerDay) ?? 0;
-            model.DefaultWorkDays = [.. settings.DefaultWorkDays ?? []];
+            model.DefaultWorkDays = [.. settings.GetDefaultWorkDays()];
             model.HolidayScheduleId = settings.HolidayScheduleId;
             model.DefaultUtilizationTargetPercent = settings.DefaultUtilizationTargetPercent;
         })

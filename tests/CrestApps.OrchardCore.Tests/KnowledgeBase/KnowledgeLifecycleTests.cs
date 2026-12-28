@@ -9,21 +9,19 @@ using CrestApps.OrchardCore.KnowledgeBase.Services;
 using CrestApps.OrchardCore.Roles.Core.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.ContentAccessControl;
-using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
-using OrchardCore.Modules;
 using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.KnowledgeBase;
 
 /// <summary>
-/// The Knowledge Base Lifecycle (WP04-T06): publishing in a governed category waits for approval, the review reminder is
-/// sent once per review date, and an internal article is never suggested to a visitor.
+/// The Knowledge Base Lifecycle: publishing in a governed category waits for approval, and an internal article is never
+/// suggested to a visitor.
 /// </summary>
 public sealed class KnowledgeLifecycleTests
 {
@@ -55,42 +53,6 @@ public sealed class KnowledgeLifecycleTests
         Assert.Equal(KnowledgeArticleState.Published, open.GetOrCreate<KnowledgeArticleLifecyclePart>().State);
         Assert.False(approvedContext.Cancel);
         Assert.Equal(KnowledgeArticleState.Published, approved.GetOrCreate<KnowledgeArticleLifecyclePart>().State);
-    }
-
-    [Fact]
-    public async Task ReviewReminder_Once()
-    {
-        // Arrange: a published article due for review yesterday, one due tomorrow, and a draft due yesterday.
-        var notifier = new RecordingNotifier();
-        await using var harness = await CalendarTestHarness.CreateAsync(
-            services =>
-            {
-                services.AddScoped(provider => ContentManagerOver(provider.GetRequiredService<ISession>()));
-                services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => CalendarTestHarness.Now, TimeSpan.Zero));
-                services.AddSingleton<IKnowledgeArticleReviewNotifier>(notifier);
-                services.AddScoped<KnowledgeArticleReviewReminders>();
-            },
-            KnowledgeArticleLifecycleIndex.CreateTableAsync,
-            [new KnowledgeArticleLifecycleIndexProvider()]);
-        var today = DateOnly.FromDateTime(CalendarTestHarness.Now);
-        await harness.RunAsync(async services =>
-        {
-            var session = services.GetRequiredService<ISession>();
-            await session.SaveAsync(Article("due", KnowledgeArticleState.Published, today.AddDays(-1)));
-            await session.SaveAsync(Article("later", KnowledgeArticleState.Published, today.AddDays(1)));
-            await session.SaveAsync(Article("draft", KnowledgeArticleState.Draft, today.AddDays(-1)));
-
-            return true;
-        });
-
-        // Act
-        var first = await harness.RunAsync(services => services.GetRequiredService<KnowledgeArticleReviewReminders>().SendDueAsync(TestContext.Current.CancellationToken));
-        var second = await harness.RunAsync(services => services.GetRequiredService<KnowledgeArticleReviewReminders>().SendDueAsync(TestContext.Current.CancellationToken));
-
-        // Assert: one reminder, to the owner, for the published article due; none the second time.
-        Assert.Equal(1, first);
-        Assert.Equal(0, second);
-        Assert.Equal([("due", "owner")], notifier.Sent);
     }
 
     [Fact]
@@ -142,7 +104,7 @@ public sealed class KnowledgeLifecycleTests
         return new KnowledgeArticleLifecycleHandler(governance.Object, gate, services, NullLogger<KnowledgeArticleLifecycleHandler>.Instance, new Mock<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<KnowledgeArticleLifecycleHandler>>().Object);
     }
 
-    private static ContentItem Article(string id, KnowledgeArticleState state = KnowledgeArticleState.Draft, DateOnly? reviewDate = null)
+    private static ContentItem Article(string id)
     {
         var item = new ContentItem
         {
@@ -151,10 +113,9 @@ public sealed class KnowledgeLifecycleTests
             ContentType = KnowledgeBaseConstants.ArticleType,
             DisplayText = id,
             Latest = true,
-            Published = state == KnowledgeArticleState.Published,
         };
         item.Apply(new KnowledgeArticlePart { Summary = id });
-        item.Apply(new KnowledgeArticleLifecyclePart { OwnerId = "owner", State = state, ReviewDate = reviewDate });
+        item.Apply(new KnowledgeArticleLifecyclePart { OwnerId = "owner" });
 
         return item;
     }
@@ -177,17 +138,6 @@ public sealed class KnowledgeLifecycleTests
         return item;
     }
 
-    private static IContentManager ContentManagerOver(ISession session)
-    {
-        var contents = new Mock<IContentManager>();
-        contents.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
-            .Returns(async (string id, VersionOptions _) => await session.Query<ContentItem, KnowledgeArticleLifecycleIndex>(index => index.ContentItemId == id).FirstOrDefaultAsync());
-        contents.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>()))
-            .Returns(async (ContentItem item) => await session.SaveAsync(item));
-
-        return contents.Object;
-    }
-
     private sealed class RecordingGateway : IKnowledgeArticleApprovalGateway
     {
         public List<string> Asked { get; } = [];
@@ -197,18 +147,6 @@ public sealed class KnowledgeLifecycleTests
             Asked.Add(article.ContentItemId);
 
             return Task.FromResult<IReadOnlyList<string>>([]);
-        }
-    }
-
-    private sealed class RecordingNotifier : IKnowledgeArticleReviewNotifier
-    {
-        public List<(string ArticleId, string OwnerId)> Sent { get; } = [];
-
-        public Task NotifyAsync(ContentItem article, string ownerId, CancellationToken cancellationToken = default)
-        {
-            Sent.Add((article.ContentItemId, ownerId));
-
-            return Task.CompletedTask;
         }
     }
 }

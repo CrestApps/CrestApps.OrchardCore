@@ -2,9 +2,11 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -16,7 +18,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tickets.AI;
 
 /// <summary>
-/// The AI assistant of a desk, on the desk's editor: the chat AI profile and whether a triage sets the priority.
+/// The AI assistant of a desk, on the desk's editor: the chat AI profile and what a triage sets on its own.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
@@ -25,15 +27,21 @@ internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
 
     private readonly IAIProfileManager _profiles;
     private readonly ISiteService _siteService;
+    private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
 
-    public TicketDeskAIDisplayDriver(IAIProfileManager profiles, ISiteService siteService, IStringLocalizer<TicketDeskAIDisplayDriver> stringLocalizer)
+    // AI Suggestions is resolved on use: it may be off.
+    public TicketDeskAIDisplayDriver(IAIProfileManager profiles, ISiteService siteService, IServiceProvider services, IStringLocalizer<TicketDeskAIDisplayDriver> stringLocalizer)
     {
         _profiles = profiles;
         _siteService = siteService;
+        _services = services;
         S = stringLocalizer;
     }
+
+    private bool SuggestsFiling
+        => _services.GetService<IAISuggestionService>() is not null;
 
     public override IDisplayResult Edit(TicketDesk desk, BuildEditorContext context)
         => Initialize<TicketDeskAIViewModel>("TicketDeskAI_Edit", async model =>
@@ -45,6 +53,9 @@ internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
 
             model.ProfileId = settings.Disabled ? TicketDeskAIViewModel.Off : settings.ProfileId;
             model.ApplyPriority = settings.ApplyPriority;
+            model.SuggestsFiling = SuggestsFiling;
+            model.ApplyFiling = settings.AutoApplyConfidence is not null;
+            model.ApplyFilingPercent = settings.AutoApplyConfidence is { } confidence ? (int)Math.Round(confidence * 100) : 90;
             model.SiteProfileName = profiles.FirstOrDefault(profile => profile.ItemId == siteProfileId) is { } site ? site.DisplayText ?? site.Name : null;
             model.Profiles = [.. profiles
                 .OrderBy(profile => profile.DisplayText ?? profile.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -64,9 +75,24 @@ internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
         {
             context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.ProfileId), S["Choose an AI profile that exists."]);
         }
+        else if (SuggestsFiling && !disabled && model.ApplyFiling && model.ApplyFilingPercent is < 50 or > 100)
+        {
+            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.ApplyFilingPercent), S["Choose a confidence from 50 to 100 percent."]);
+        }
         else
         {
-            desk.Put(new TicketDeskAISettings { ProfileId = profileId, Disabled = disabled, ApplyPriority = !disabled && model.ApplyPriority });
+            // Without AI Suggestions the form doesn't ask for it, so what the desk had stays.
+            var confidence = SuggestsFiling
+                ? model.ApplyFiling ? Math.Round(model.ApplyFilingPercent / 100m, 2) : (decimal?)null
+                : desk.TryGet<TicketDeskAISettings>(out var stored) ? stored.AutoApplyConfidence : null;
+
+            desk.Put(new TicketDeskAISettings
+            {
+                ProfileId = profileId,
+                Disabled = disabled,
+                ApplyPriority = !disabled && model.ApplyPriority,
+                AutoApplyConfidence = disabled ? null : confidence,
+            });
         }
 
         return Edit(desk, context);

@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.AccountingSync.Core.Services;
+using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 
@@ -16,31 +18,32 @@ public sealed class AccountingSyncBackgroundTask : IBackgroundTask
 {
     public const int MaxBatchesPerRun = 10;
 
-    public const int BatchSize = 20;
-
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => this.RunAsync(async run =>
         {
             var queued = await serviceProvider.GetRequiredService<IAccountingSyncService>().QueueMissedInvoicesAsync(cancellationToken);
-            var processor = serviceProvider.GetRequiredService<AccountingSyncProcessor>();
-            var claimed = 0;
+            var runner = serviceProvider.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>();
+            var sent = 0;
+            var notSent = 0;
 
             for (var batch = 0; batch < MaxBatchesPerRun; batch++)
             {
-                var count = await processor.RunDueAsync(BatchSize, cancellationToken);
+                var (done, failed) = await runner.RunDueAsync(cancellationToken);
 
-                claimed += count;
+                sent += done;
+                notSent += failed;
 
-                if (count < BatchSize)
+                if (done + failed < AccountingSyncWorkHandler.MaxPerRun)
                 {
                     break;
                 }
             }
 
             run.AddItems(queued, "queued");
-            run.AddItems(claimed, "sent");
+            run.AddItems(sent, "sent");
+            run.AddItems(notSent, "failed");
 
-            if (queued == 0 && claimed == 0)
+            if (queued == 0 && sent == 0 && notSent == 0)
             {
                 run.Skip();
             }

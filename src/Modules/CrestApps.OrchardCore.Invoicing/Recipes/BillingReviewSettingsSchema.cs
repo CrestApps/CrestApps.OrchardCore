@@ -16,7 +16,7 @@ internal sealed class BillingReviewSettingsSchema : SiteSettingsSchemaBase
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildSchemaCore()
         => Record(
-            "What billing review starts with when it puts approved work on invoices.",
-            (nameof(BillingReviewSettings.DefaultGroupingPolicy), Text("The grouping policy of customers that choose none, such as Agreement. Combined, the default, puts all of a customer's items in a currency on one invoice.")),
-            (nameof(BillingReviewSettings.DefaultCutOffDays), WholeNumber("How many days before today the cut-off day of a posting starts at. 0, the default, is today.")));
+            "How billable work is reviewed and posted to invoices.",
+            (nameof(BillingReviewSettings.DefaultGroupingPolicy), Text("The grouping policy of customers that don't choose one, such as Combined (one invoice for all work), Subject (one per ticket or work order), or Agreement or Project when their modules are on. Defaults to Combined.")),
+            (nameof(BillingReviewSettings.DefaultCutOffDays), WholeNumber("How many days before today the cut-off day of a posting starts at, 0 (today, the default) to 366.").Minimum(0).Maximum(366)));
 }

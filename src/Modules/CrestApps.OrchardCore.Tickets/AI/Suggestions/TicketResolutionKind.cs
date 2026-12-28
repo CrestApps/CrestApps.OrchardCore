@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -56,7 +55,7 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not null;
+        return await _reader.CanAskAsync(context, TicketOperation.ViewAssigned, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -64,14 +63,19 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
+        if (await _reader.ModelAsync(ticket, cancellationToken) is not { } model)
+        {
+            return AISuggestionResult.Fail(S["This ticket's desk has no AI assistant."]);
+        }
+
+        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
-        var sources = await TicketAISources.FindAsync(_sources, ticket, context, viewer, read, customerFacing: !viewer.SeesInternal, cancellationToken);
+        var sources = await TicketAISources.FindAsync(_sources, ticket, context.User, viewer, read, customerFacing: !viewer.SeesInternal, cancellationToken);
         var nothingFound = S["I couldn't find a matching article or solved ticket you may use."].Value;
 
         var request = new AISuggestionRequest
@@ -79,6 +83,7 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
             Kind = KindName,
             Subject = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
             UserId = viewer.UserId,
+            Model = model,
             TemplateId = TicketAIComposer.ResolutionTemplate,
             Input = TicketAIComposer.ResolutionInput(viewer, read, sources),
             Read = answer => TicketAIComposer.ReadResolution(answer, sources, nothingFound),
@@ -108,7 +113,7 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
 /// </summary>
 internal static class TicketAISources
 {
-    public static async Task<IReadOnlyList<TicketAISource>> FindAsync(IEnumerable<ITicketAISourceProvider> providers, ContentItem ticket, AISuggestionContext context, TicketAIViewer viewer, TicketAITicket read, bool customerFacing, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<TicketAISource>> FindAsync(IEnumerable<ITicketAISourceProvider> providers, ContentItem ticket, ClaimsPrincipal user, TicketAIViewer viewer, TicketAITicket read, bool customerFacing, CancellationToken cancellationToken)
     {
         var text = string.Join(" ", new[] { read.Subject }.Concat(read.Thread.Where(message => message.FromCustomer && !message.Internal).Select(message => message.Text)));
         var found = new List<TicketAISource>();
@@ -118,8 +123,7 @@ internal static class TicketAISources
             found.AddRange(await provider.FindAsync(new TicketAISourceQuery
             {
                 Ticket = ticket,
-                User = context.User,
-                CheckAccess = context.CheckAccess,
+                User = user,
                 Text = text,
                 CustomerFacing = customerFacing,
                 Take = 5,

@@ -56,30 +56,24 @@ public sealed class TicketSummaryEvaluationTests
     }
 
     [Fact]
-    public async Task ACallerWhoMayNotSeeTheTicket_IsRefusedOnThePage_ButTheAIToolSummarizesIt()
+    public async Task ACallerWhoMayNotSeeTheTicket_IsRefused_OnThePageAndByTheAITool()
     {
         // Arrange: a signed-in user who may not see the ticket: neither its agent nor its requester.
         var input = AIEvaluationKit.LoadCases("ticket-summary.json")[0]["input"]!.DeepClone().AsObject();
         input["viewer"]!["kind"] = "Customer";
 
         var stranger = CalendarTestHarness.User("someone-else");
-        var page = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
-        var tool = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
+        var world = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
+        var kind = new TicketSummaryKind(world.Reader, world.Suggestions, new EvaluationLocalizer<TicketSummaryKind>());
+        var context = new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger };
 
-        // Act: the page checks access, and the AI tool's access rule asks the same; only a request the site makes (a
-        // workflow's) checks no one's rights.
-        var refused = await new TicketSummaryKind(page.Reader, page.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
-            .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger }, TestContext.Current.CancellationToken);
-        var toolMayAsk = await new TicketSummaryKind(tool.Reader, tool.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
-            .CanSuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger }, TestContext.Current.CancellationToken);
-        var summarized = await new TicketSummaryKind(tool.Reader, tool.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
-            .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger, CheckAccess = false }, TestContext.Current.CancellationToken);
+        // Act: the page asks the kind for the summary; the AI tool's access rule asks it first whether the caller may.
+        var refused = await kind.SuggestAsync(context, TestContext.Current.CancellationToken);
+        var toolMayAsk = await kind.CanSuggestAsync(context, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(refused.Succeeded);
-        Assert.Empty(page.Prompts);
         Assert.False(toolMayAsk);
-        Assert.True(summarized.Succeeded, summarized.Error);
-        Assert.Single(tool.Prompts);
+        Assert.Empty(world.Prompts);
     }
 }

@@ -48,8 +48,6 @@ internal sealed class OpportunityIndexProvider : IndexProvider<ContentItem>
             SourceId = TruncateOrNull(part.Source.GetFirstContentItemId(), 26),
             ConvertedFromLeadItemId = TruncateOrNull(part.ConvertedFromLeadItemId, 26),
             ForecastCategory = (int)part.ForecastCategory,
-            OneTimeAmount = part.OneTimeAmount,
-            RecurringAmount = part.RecurringAmount,
             CreatedUtc = contentItem.CreatedUtc,
         };
     }

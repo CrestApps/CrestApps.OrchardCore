@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The shared repeater of the Resources module (resource "crestapps-repeater"): Add and Remove buttons for the rows of
 // a list edited in a form, bound through the ".Index" hidden field.
@@ -97,6 +97,54 @@ describe('add', () => {
 
         expect(rows()).toHaveLength(1);
         expect(rows()[0].classList.contains('card')).toBe(true);
+    });
+});
+
+describe('the pickers of a new row', () => {
+    const pickerEditor = `
+        <div data-repeater id="editor">
+            <div data-repeater-rows>
+                <div data-repeater-row><select class="selectpicker" id="saved"></select></div>
+            </div>
+            <template data-repeater-template>
+                <div data-repeater-row>
+                    <select class="selectpicker" data-kind="list"></select>
+                    <select class="selectpicker" data-item-selector data-kind="record"></select>
+                    <template data-repeater-template><select class="selectpicker" data-kind="nested"></select></template>
+                </div>
+            </template>
+            <button type="button" data-repeater-add>Add Rule</button>
+        </div>`;
+
+    afterEach(() => {
+        delete window.CrestAppsItemSelector;
+        delete window.Selectpicker;
+    });
+
+    it('start before the page hears about the row, each kind with its own script', () => {
+        window.CrestAppsItemSelector = { initAll: vi.fn() };
+        window.Selectpicker = { getOrCreateInstance: vi.fn() };
+        render(pickerEditor);
+        let startedBefore = 0;
+        editor().addEventListener('crestapps:repeater-added', () => {
+            startedBefore = window.Selectpicker.getOrCreateInstance.mock.calls.length;
+        });
+
+        click(editor().querySelector('[data-repeater-add]'));
+
+        const row = rows()[1];
+
+        expect(window.CrestAppsItemSelector.initAll.mock.calls).toEqual([[row]]);
+        expect(window.Selectpicker.getOrCreateInstance.mock.calls).toEqual([[row.querySelector('[data-kind="list"]')]]);
+        expect(startedBefore).toBe(1);
+    });
+
+    it('are left alone on a page that loads no picker script', () => {
+        render(pickerEditor);
+
+        click(editor().querySelector('[data-repeater-add]'));
+
+        expect(rows()).toHaveLength(2);
     });
 });
 

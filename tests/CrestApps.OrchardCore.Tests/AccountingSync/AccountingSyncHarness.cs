@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -70,11 +71,13 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
 
     public List<IPrepaidRevenueSource> PrepaidSources { get; } = [];
 
-    public static async Task<AccountingSyncHarness> CreateAsync(Action<AccountingSyncSettings> configure = null)
+    public RecordingPaymentIssues PaymentIssues { get; } = new();
+
+    public static async Task<AccountingSyncHarness> CreateAsync(Action<AccountingSyncSettings> configure = null, bool withPaymentIssues = true)
     {
         var harness = new AccountingSyncHarness();
 
-        await harness.InitializeAsync(configure);
+        await harness.InitializeAsync(configure, withPaymentIssues);
 
         return harness;
     }
@@ -89,11 +92,30 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         return await work(scope.ServiceProvider);
     }
 
-    public Task<AccountingSyncStepOutcome?> RunEntryAsync(string entryId)
-        => RunAsync(services => services.GetRequiredService<AccountingSyncProcessor>().RunAsync(entryId, TestContext.Current.CancellationToken));
+    /// <summary>
+    /// Runs one entry now, and returns it as it is afterwards.
+    /// </summary>
+    public async Task<AccountingSyncEntry> RunEntryAsync(string entryId)
+    {
+        await RunAsync(async services =>
+        {
+            await services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunAsync([entryId]);
 
-    public Task<int> RunDueAsync()
-        => RunAsync(services => services.GetRequiredService<AccountingSyncProcessor>().RunDueAsync(cancellationToken: TestContext.Current.CancellationToken));
+            return true;
+        });
+
+        return (await ListEntriesAsync()).Single(entry => entry.ItemId == entryId);
+    }
+
+    /// <summary>
+    /// Runs what is due, and returns how many entries were tried.
+    /// </summary>
+    public async Task<int> RunDueAsync()
+    {
+        var (done, failed) = await RunAsync(services => services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunDueAsync(TestContext.Current.CancellationToken));
+
+        return done + failed;
+    }
 
     public async Task<IReadOnlyList<AccountingSyncEntry>> ListEntriesAsync()
     {
@@ -155,7 +177,7 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         TemporarySqliteDatabase.DisposeAndDelete(Store, _databasePath);
     }
 
-    private async Task InitializeAsync(Action<AccountingSyncSettings> configure)
+    private async Task InitializeAsync(Action<AccountingSyncSettings> configure, bool withPaymentIssues)
     {
         Store = await CreateStoreAsync(_databasePath);
         Ledger = new FakeLedger(Transactions, Clock);
@@ -211,6 +233,12 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         services.AddSingleton<IAccountingProvider>(Provider);
         services.AddSingleton<IAccountingSyncObserver>(Observer);
         services.AddScoped<IEnumerable<IPrepaidRevenueSource>>(_ => PrepaidSources);
+
+        if (withPaymentIssues)
+        {
+            services.AddSingleton<IPaymentIssueRecorder>(PaymentIssues);
+        }
+
         services.AddAccountingSyncCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<global::CrestApps.Core.Services.ICatalogEntryHandler<AccountingMapping>, AccountingMappingHandler>());
 
@@ -264,6 +292,11 @@ internal sealed class FakeAccountingProvider : IAccountingProvider
     /// </summary>
     public int FailNextCalls { get; set; }
 
+    /// <summary>
+    /// Gets or sets how many of the next documents fail as if the package went down after the customer was made.
+    /// </summary>
+    public int FailNextDocuments { get; set; }
+
     public ConcurrentDictionary<string, AccountingDocument> Documents { get; } = new(StringComparer.Ordinal);
 
     public ConcurrentQueue<AccountingDocument> CreateCalls { get; } = new();
@@ -288,6 +321,12 @@ internal sealed class FakeAccountingProvider : IAccountingProvider
     public Task<AccountingCallResult> CreateDocumentAsync(AccountingDocument document, CancellationToken cancellationToken = default)
     {
         CreateCalls.Enqueue(document);
+
+        if (FailNextDocuments > 0)
+        {
+            FailNextDocuments--;
+            FailNextCalls++;
+        }
 
         if (Down() is { } down)
         {
@@ -382,6 +421,12 @@ internal sealed class FakeLedger
 
     public int RecordPaymentCalls => _calls;
 
+    /// <summary>
+    /// Gets or sets what an invoice still owes, or <see langword="null"/> for enough: like the module, a payment is
+    /// recorded up to that, and the rest is given back to the caller.
+    /// </summary>
+    public decimal? Owed { get; set; }
+
     public async Task<TransactionCommandResult> RecordPaymentAsync(string transactionId, TransactionPaymentRequest request, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _calls);
@@ -390,6 +435,7 @@ internal sealed class FakeLedger
         await Task.Delay(5, cancellationToken);
 
         var transaction = _transactions[transactionId];
+        var applied = Math.Min(request.Amount, Owed ?? request.Amount);
 
         lock (transaction)
         {
@@ -398,14 +444,14 @@ internal sealed class FakeLedger
                 Id = Guid.NewGuid().ToString("n"),
                 CreatedUtc = _clock.UtcNow,
                 Type = TransactionEventType.PaymentRecorded,
-                Amount = request.Amount,
+                Amount = applied,
                 Reference = request.Reference,
                 ReceivedUtc = request.ReceivedUtc,
                 PaymentMethod = request.PaymentMethod,
             });
         }
 
-        return new TransactionCommandResult { Transaction = transaction };
+        return new TransactionCommandResult { Transaction = transaction, UnappliedAmount = request.Amount - applied };
     }
 }
 
@@ -436,6 +482,28 @@ internal sealed class RecordingObserver : IAccountingSyncObserver
         Failed.Enqueue(entry);
 
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// The payment issues recorded, or refused when saving them is made to fail.
+/// </summary>
+internal sealed class RecordingPaymentIssues : IPaymentIssueRecorder
+{
+    public ConcurrentQueue<PaymentIssue> Issues { get; } = new();
+
+    public bool Fails { get; set; }
+
+    public Task<bool> RecordAsync(PaymentIssue issue, CancellationToken cancellationToken = default)
+    {
+        if (Fails)
+        {
+            return Task.FromResult(false);
+        }
+
+        Issues.Enqueue(issue);
+
+        return Task.FromResult(true);
     }
 }
 
