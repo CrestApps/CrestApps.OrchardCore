@@ -20,7 +20,8 @@ public sealed class NumberFieldImportHandler : StandardFieldImportHandler
     {
         var value = string.IsNullOrEmpty(text) ? context.ContentPartFieldDefinition.GetSettings<NumericFieldSettings>()?.DefaultValue : text?.Trim();
 
-        if (decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var decimalValue))
+        if (decimal.TryParse(value, NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var decimalValue) ||
+            decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out decimalValue))
         {
             context.ContentPart.Alter<NumericField>(context.ContentPartFieldDefinition.Name, (field) =>
             {
