@@ -123,8 +123,8 @@ public sealed class TimeClockTimeTrackerTests
         var entries = await EntriesAsync(kit);
 
         Assert.Empty(before);
-        Assert.Equal(1, first);
-        Assert.Equal(0, second);
+        Assert.Equal((1, true), first);
+        Assert.Equal((0, true), second);
         Assert.Equal([(9, 17), (8, 12)], entries.Select(entry => (Local(entry.StartUtc).Hour, Local(entry.EndUtc.Value).Hour)));
     }
 

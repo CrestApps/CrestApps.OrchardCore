@@ -1,9 +1,9 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -81,8 +81,10 @@ internal sealed class ContactCenterDeadlineRearm : ModularTenantEvents
     internal static async Task<DateTime?> RunStartupAssignmentAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         // The sweep's own lock, so the pass never runs alongside a sweep doing the same work on any node.
-        var settings = new ReservationExpiryBackgroundTask().GetDefaultSettings();
-        (var locker, var locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireBackgroundTaskLockAsync(settings);
+        (var locker, var locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireLockAsync(
+            ExclusiveJob.GetLockKey(ContactCenterJobLocks.Routing),
+            TimeSpan.FromSeconds(1),
+            new ReservationExpiryJob().LockExpiration);
 
         if (!locked)
         {
@@ -91,7 +93,7 @@ internal sealed class ContactCenterDeadlineRearm : ModularTenantEvents
 
         await using var acquiredLock = locker;
 
-        await ReservationExpiryBackgroundTask.RunAsync(services, cancellationToken);
+        await ReservationExpiryJob.RunAsync(services, cancellationToken);
 
         return null;
     }

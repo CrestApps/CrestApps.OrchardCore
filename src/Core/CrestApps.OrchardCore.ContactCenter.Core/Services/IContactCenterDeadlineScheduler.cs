@@ -5,9 +5,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 /// next background sweep to notice it.
 /// </summary>
 /// <remarks>
-/// Orchard runs a tenant's background tasks one after another on a single loop, and several Contact Center tasks
-/// hold that loop for most of a minute each, so a deadline that only a sweep enforces is enforced a minute or more
-/// late: an offer that should have stopped ringing at thirty seconds kept the caller ringing for seventy. A deadline
+/// The sweeps are jobs that run once a minute, so a deadline that only a sweep enforces is enforced up to a minute or
+/// more late: an offer that should have stopped ringing at thirty seconds kept the caller ringing for seventy. A deadline
 /// held here fires within a second of when it is due. It is in-process only, so it is an accelerator, never the
 /// record: the durable state still carries the deadline, and the sweeps remain the backstop for a restart, for work
 /// scheduled on another node, and for anything this scheduler dropped. Every piece of work scheduled here must

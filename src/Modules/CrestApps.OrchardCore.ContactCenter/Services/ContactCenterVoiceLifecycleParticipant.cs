@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Services;
 /// <summary>
 /// Participates in the Contact Center feature lifecycle for the Voice feature. On feature disable it
 /// quiesces and drains feature-owned voice work. The provider-truth reconciliation pass is owned by
-/// <c>ProviderCallStateReconciliationBackgroundTask</c>, which invokes <see cref="ReconcileProviderStateAsync"/>
+/// <c>ProviderCallStateReconciliationJob</c>, which invokes <see cref="ReconcileProviderStateAsync"/>
 /// under the work-admission gate, so provider and database work never runs during shell activation.
 /// </summary>
 internal sealed class ContactCenterVoiceLifecycleParticipant : IContactCenterFeatureLifecycleParticipant
@@ -55,7 +55,7 @@ internal sealed class ContactCenterVoiceLifecycleParticipant : IContactCenterFea
 
     /// <summary>
     /// Reconciles active voice interactions against current provider call state. Invoked by the scheduled
-    /// reconciliation background task after it has acquired the feature work-admission lease.
+    /// reconciliation job after it has acquired the feature work-admission lease.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     public async Task ReconcileProviderStateAsync(CancellationToken cancellationToken = default)

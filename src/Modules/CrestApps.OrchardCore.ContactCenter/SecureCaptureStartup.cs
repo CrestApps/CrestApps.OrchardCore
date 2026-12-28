@@ -1,10 +1,10 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Services.Retention;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
 using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using Microsoft.AspNetCore.Builder;
@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -61,7 +60,10 @@ public sealed class SecureCaptureStartup : StartupBase
         services.AddScoped<IContactCenterRetentionPolicy, SecureCaptureSessionRetentionPolicy>();
         services.AddDataMigration<SecureCaptureSessionIndexMigrations>();
         services.AddIndexProvider<SecureCaptureSessionIndexProvider>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SecureCaptureExpiryBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<SecureCaptureExpiryJob>(SecureCaptureExpiryJob.Name, SecureCaptureExpiryJob.Describe)
+            .ReplaceBackgroundTask(SecureCaptureExpiryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.SecureCaptureExpiryBackgroundTask");
         services.AddSiteDisplayDriver<SecureCaptureSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(ContactCenterConstants.Settings.GroupId, ContactCenterPermissions.ManageContactCenter);
         services.AddNavigationProvider<ContactCenterSettingsAdminMenu>();

@@ -152,7 +152,7 @@ A `From` line is just as easy to forge, so mail "from" one of the business's own
 
 For the domain to pass, the website form must send from the business's domain with DKIM signing (or an SPF record for the server it sends from) and a DMARC record for the domain.
 
-The customer is matched to the contact or lead that holds the address among any of its email addresses, not only the first. On an upgraded site, the contacts and leads saved before this was added are indexed in the background by the **Resumable upgrade steps** task, up to 2,000 a minute.
+The customer is matched to the contact or lead that holds the address among any of its email addresses, not only the first. On an upgraded site, the contacts and leads saved before this was added are indexed in the background by the **Resumable upgrade steps** job, up to 2,000 a minute.
 
 ## Answer email in the workspace
 

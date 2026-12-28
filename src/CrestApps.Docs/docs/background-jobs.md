@@ -9,7 +9,7 @@ description: "The work CrestApps modules do in the background: where to see its 
 
 > Reminders, renewals, imports, retries and clean-ups run in the background, once per site, whatever the number of servers.
 
-The CrestApps modules do their background work as jobs of Orchard Core's **Jobs** feature (`OrchardCore.Jobs`). A job runs on one server, whichever takes the run first. A background task runs on every server, and only the work that needs that is still one (see [What is still a background task](#what-is-still-a-background-task)).
+The CrestApps modules do their background work as jobs of Orchard Core's **Jobs** feature (`OrchardCore.Jobs`). A job runs on one server, whichever takes the run first. A background task runs on every server, and only the two that need that are left (see [What is still a background task](#what-is-still-a-background-task)).
 
 Every feature that has a job depends on **Jobs**, so it is turned on with the feature.
 
@@ -27,21 +27,23 @@ A run you start by hand while the scheduled one is still going does nothing. A r
 
 :::note[A server that stops]
 A run whose server stops is reported as failed about five minutes later (`AbandonedAfterMinutes`), and the job runs on its schedule again once the lock of that run has expired too. Records are saved as the work goes, so the next run goes on with what is left.
+
+On a site with the Contact Center, Telephony or the provider webhook inbox it is two minutes, because callers wait for some of these jobs. A value you set yourself is kept. Offers, ring timeouts and queue announcements don't wait for a job: they are timed on the server that made them, and the jobs only pick up what a stopped server left.
 :::
 
 :::warning[Several servers need a shared lock]
-When the site runs on several servers, turn on a distributed lock, such as **Redis Lock** (`OrchardCore.Redis.Lock`). Without one, a lock is known only to the server that holds it: a job someone starts by hand could run next to the scheduled one on another server, and every server would run the background tasks below at the same time.
+When the site runs on several servers, turn on a distributed lock, such as **Redis Lock** (`OrchardCore.Redis.Lock`). Without one, a lock is known only to the server that holds it: a job someone starts by hand could run next to the scheduled one on another server, and jobs that change the same calls could undo each other's work.
 :::
 
 ## Limit what they do to the database
 
-Orchard Core stores each run, so a job writes a little even when it finds nothing to do: about four small transactions a run. With every CrestApps feature on, that is about 56,000 runs a day, or two to three transactions a second. A site only has the jobs of the features it turned on. Most of the runs come from the jobs that run every minute, because someone waits for what they do: messages, reminders, imports, bookings, web requests to other systems. On a small database, give the ones you don't need that fast a longer schedule under **Tools** → **Jobs** → **Schedules**.
+Orchard Core stores each run, so a job writes a little even when it finds nothing to do: about four small transactions a run. With every CrestApps feature on, that is about 79,000 runs a day, or three to four transactions a second. A site only has the jobs of the features it turned on. Most of the runs come from the jobs that run every minute, because someone waits for what they do: calls, messages, reminders, imports, bookings, web requests to other systems. The jobs for live calls are 16 of them. On a small database, give the ones you don't need that fast a longer schedule under **Tools** → **Jobs** → **Schedules**.
 
 These settings are in the `OrchardCore:Jobs` section of the application's configuration:
 
 | Setting | Default | When to change it |
 | --- | --- | --- |
-| `MaxConcurrentRunsPerServer` | `0`, no limit | How many runs a server executes at once, for all its sites. Jobs that are due in the same minute start together, up to about 80 on the hour with every feature on, where background tasks ran one after the other. Set it, for example to `10`, when the database has peaks at those minutes |
+| `MaxConcurrentRunsPerServer` | `0`, no limit | How many runs a server executes at once, for all its sites. Jobs that are due in the same minute start together, up to about 95 on the hour with every feature on, where background tasks ran one after the other. Set it, for example to `10`, when the database has peaks at those minutes |
 | `RunRetentionDays` | `30` | How long runs are kept. A job that runs every minute and keeps failing adds 1,440 failed runs a day, about 43,000 in 30 days. Lower it to keep fewer, and turn the job off while you look for the cause |
 
 ```json
@@ -55,7 +57,7 @@ These settings are in the `OrchardCore:Jobs` section of the application's config
 }
 ```
 
-There is no limit by default because a run keeps its place until it ends. A few long ones, such as large imports, would then hold up the jobs that charge cards or send messages. Don't set it lower than the number of long runs you expect at once, plus a few.
+There is no limit by default because a run keeps its place until it ends. A few long ones, such as large imports, would then hold up the jobs that charge cards or send messages. Don't set it lower than the number of long runs you expect at once, plus a few. With the Contact Center, leave it off or keep it at 20 or more: its jobs start together each minute, and some wait for each other.
 
 ## After the upgrade from background tasks
 
@@ -65,15 +67,16 @@ The settings are read from Orchard Core's **Background Tasks** feature, so leave
 
 ## What is still a background task
 
-These are under **Tools** → **Background tasks**:
+Two tasks are left under **Tools** → **Background tasks**. Each server has to do them itself:
 
-| Why | Background tasks |
-| --- | --- |
-| Live calls depend on them. After a server stops, the run of a job is given up only after about five minutes, and most of these go on sooner than that | The Contact Center's reservation expiry, dialer pacing, queue treatment, callbacks, direct ring timeout, agent session clean-up and recovery, event outbox, provider call and command recovery, secure capture and secure pause; the provider webhook inbox; telephony interaction and Asterisk inbound call reconciliation |
-| They look after something each server has of its own | The clean-up of unfinished content import uploads, and the soft phone health check |
-| They upgrade existing data, and have nothing to do the rest of the time, so as jobs they would only fill the database with empty runs | The resumable upgrade steps, the index, lead import and agent skill backfills, and the move of time clock punches to Time Tracker |
+- **The clean-up of unfinished content import uploads.** The files are on the disk of the server that received them.
+- **The soft phone health check.** The counts it reports are in the memory of each server.
 
-Every server runs a background task on its schedule, but not at the same time: a run holds a lock, and another server skips the task while it does. After a server stops in the middle of a run, the task goes on once that lock expires. That takes one or two minutes for the live call tasks, except provider command recovery, whose lock lasts 30 minutes.
+## Jobs that turn themselves off
+
+Some jobs upgrade existing data once: the index, lead import and agent skill backfills of the Contact Center and Omnichannel, and the move of time clock punches to Time Tracker. When the last record is done, the job turns its schedule off. That is why they show as off under **Tools** → **Jobs** → **Schedules**, also on a new site after their first run.
+
+**Resumable upgrade steps** does the same when nothing is left, and an upgrade or a change that needs it turns it on again. If you turn it off yourself, it stays off, and the upgrades wait.
 
 ## Write a job
 
@@ -113,6 +116,9 @@ services.AddJob<RenewPassesJob>(RenewPassesJob.Name, RenewPassesJob.Describe);
 - **Turn `KeepSucceededRuns` off** for a job that runs more than once an hour.
 - **Run it every minute only when someone waits for it.** Each run is stored, also one that finds nothing to do. A job that only repeats what failed can run every five minutes, away from the minutes other jobs use (`2-59/5 * * * *`).
 - **Keep nothing in fields.** A job is created for each run. Save what the next run must know in a document.
+- **Derive from `OneTimeJob` to upgrade existing data once.** Do a batch in `ExecuteBatchAsync` and return whether it was the last one. The job then turns its schedule off. Keep how far it got in a document, and save that with `UpdateBackfillStateAsync` when other upgrades share the document, because jobs run at the same time.
+- **Jobs that change the same records take turns** when they return the same `LockName`, with a `LockTimeout` for how long one waits for another. By default a job only excludes other runs of itself.
+- **Call `services.AddFastJobRecovery()`** when a caller waits for the job, so it goes on two minutes after a server stopped.
 - **Report a failure you log and swallow** with `run.ReportError(exception)`, so the run fails once its work is saved. An exception that leaves the job fails the run at once, and is logged for you. Neither is stored on the run, so don't write the text of an exception to the log of the run (`JobExecutionContext`) either.
 - **There is no request.** The tenant's pipeline isn't built, so links come from the site's base URL (`SiteUrlGenerator`). A route can't be built before the server has served a page of the site, so check for a missing link before you send it.
 - **A job that replaces a background task** also calls `services.ReplaceBackgroundTask(RenewPassesJob.Name, "Full.Type.Name.OfTheTask")`, from `CrestApps.OrchardCore.YesSql.Core`, so it starts with the schedule the task had.

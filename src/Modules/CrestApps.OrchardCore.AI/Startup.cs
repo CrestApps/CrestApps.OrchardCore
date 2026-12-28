@@ -506,7 +506,7 @@ public sealed class ChatCoreStartup : StartupBase
 
         services.AddCoreAIChatSessionProcessing();
 
-        // OC uses IBackgroundTask with distributed locking instead of IHostedService,
+        // A job closes inactive sessions, on one server, instead of an IHostedService on each,
         // so remove the framework's hosted service and runner.
         services.RemoveAll<AIChatSessionCloseRunner>();
 

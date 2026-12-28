@@ -155,7 +155,7 @@ The queue still owns routing. The provider does not decide which Orchard agent g
 
 ### 4. Assignment selects the next agent
 
-`ActivityAssignmentService` serializes assignment with a **per-queue distributed lock** so multiple nodes or concurrent background tasks cannot assign the same queue item twice.
+`ActivityAssignmentService` serializes assignment with a **per-queue distributed lock** so multiple nodes or concurrent jobs cannot assign the same queue item twice.
 
 Inside that lock, it:
 
@@ -494,7 +494,7 @@ The current design assumes that a short restart can happen during active traffic
 
 ### Fresh-scope restart reconciliation
 
-Tenant activation performs no provider or database reconciliation inline with Orchard's shell construction. The feature registers `ProviderCallStateReconciliationBackgroundTask`, which runs the reconciliation contract in a normal fresh tenant scope within the next minute; provider listeners such as Asterisk also trigger an immediate provider-scoped pass after they reconnect.
+Tenant activation performs no provider or database reconciliation inline with Orchard's shell construction. The feature registers `ProviderCallStateReconciliationJob`, which runs the reconciliation contract in a normal fresh tenant scope within the next minute; provider listeners such as Asterisk also trigger an immediate provider-scoped pass after they reconnect.
 
 For each active interaction, Contact Center:
 
@@ -507,7 +507,7 @@ If the provider says the call no longer exists, Contact Center treats it as term
 
 ### Periodic reconciliation
 
-`ProviderCallStateReconciliationBackgroundTask` runs every minute as the restart and missed-event safety net.
+`ProviderCallStateReconciliationJob` runs every minute as the restart and missed-event safety net.
 
 This catches cases where:
 

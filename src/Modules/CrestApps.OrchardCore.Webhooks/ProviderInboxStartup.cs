@@ -1,10 +1,9 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Webhooks.Indexes;
+using CrestApps.OrchardCore.Webhooks.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
@@ -32,6 +31,10 @@ public sealed class ProviderInboxStartup : StartupBase
             .AddIndexProvider<ProviderWebhookInboxMessageIndexProvider>()
             .AddDataMigration<ProviderWebhookInboxMessageIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ProviderWebhookInboxBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<ProviderWebhookInboxJob>(ProviderWebhookInboxJob.Name, ProviderWebhookInboxJob.Describe)
+            // The task had the namespace of Contact Center, where it came from.
+            .ReplaceBackgroundTask(ProviderWebhookInboxJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderWebhookInboxBackgroundTask");
     }
 }

@@ -10,43 +10,16 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 
 /// <summary>
 /// Work that a tenant has to do once is a job (<see cref="ExclusiveJob"/>), which Orchard Core runs on one server and
-/// records under <b>Tools</b> > <b>Jobs</b>. A background task runs on every server, so each one that is left has a reason.
+/// records under <b>Tools</b> > <b>Jobs</b>. A background task is for work that every server has to do itself, so each one that is left has a reason.
 /// </summary>
 public sealed class JobsArchitectureTests
 {
     private const string PerServer = "It looks after something each server has of its own.";
-    private const string LiveCalls = "Live calls depend on it. The run of a job that dies with its server holds back the next ones for minutes, and a caller can't wait that long.";
-    private const string OneTimeUpgrade = "It upgrades existing data once and then stays idle. As a job it would record runs forever.";
-    private const string OnDemandUpgrade = "It works through what an upgrade or a change asked for, a batch at a time, and is idle the rest of the time. As a job it would record runs forever.";
 
     private static readonly Dictionary<string, string> _backgroundTasks = new(StringComparer.Ordinal)
     {
         ["ContentTransferUploadCleanupBackgroundTask"] = PerServer,
         ["SoftPhoneHealthCanaryBackgroundTask"] = PerServer,
-        ["AgentAvailabilityRecoveryBackgroundTask"] = LiveCalls,
-        ["AgentSessionCleanupBackgroundTask"] = LiveCalls,
-        ["AsteriskInboundReconciliationBackgroundTask"] = LiveCalls,
-        ["CallbackDispatchBackgroundTask"] = LiveCalls,
-        ["DialerPacingBackgroundTask"] = LiveCalls,
-        ["DirectRingTimeoutBackgroundTask"] = LiveCalls,
-        ["OrphanedActivityRecoveryBackgroundTask"] = LiveCalls,
-        ["OutboxDispatchBackgroundTask"] = LiveCalls,
-        ["ProviderCallStateReconciliationBackgroundTask"] = LiveCalls,
-        ["ProviderCommandRecoveryBackgroundTask"] = LiveCalls,
-        ["ProviderWebhookInboxBackgroundTask"] = LiveCalls,
-        ["QueueTreatmentBackgroundTask"] = LiveCalls,
-        ["ReservationExpiryBackgroundTask"] = LiveCalls,
-        ["SecureCaptureExpiryBackgroundTask"] = LiveCalls,
-        ["SecurePauseAutoResumeBackgroundTask"] = LiveCalls,
-        ["TelephonyInteractionReconciliationBackgroundTask"] = LiveCalls,
-        ["ActivityDialerProfileIndexBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["ContactPhoneNumberIndexBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["DialerDecisionIndexBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["QueueItemDialerProfileIndexBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["LeadImportBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["ResumableStepsBackgroundTask"] = OnDemandUpgrade,
-        ["SharedAgentSkillsBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["TimeClockTrackerBackfillBackgroundTask"] = OneTimeUpgrade,
     };
 
     private static readonly Regex _backgroundTaskRegex = new(@"\bclass\s+(?<name>\w+)[^{;]*?:[^{;]*\bIBackgroundTask\b", RegexOptions.Compiled);
@@ -91,7 +64,7 @@ public sealed class JobsArchitectureTests
             .ToHashSet(StringComparer.Ordinal);
 
         // Assert
-        Assert.True(replacements.Count >= 124, $"Only {replacements.Count} jobs name the background task they replaced. Without it, a task that a site had turned off runs again after the upgrade.");
+        Assert.True(replacements.Count >= 148, $"Only {replacements.Count} jobs name the background task they replaced. Without it, a task that a site had turned off runs again after the upgrade.");
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Job).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Task).Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(replacements, replacement => tasks.Contains(replacement.Task));

@@ -21,6 +21,7 @@ using OrchardCore.Modules.Manifest;
     [
         ServiceLevelsConstants.Features.ServiceLevels,
         TimelineConstants.Features.Timeline,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

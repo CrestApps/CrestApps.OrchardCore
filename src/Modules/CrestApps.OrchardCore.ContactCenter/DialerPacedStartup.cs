@@ -1,8 +1,8 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Services.Retention;
 using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Configuration;
@@ -120,7 +119,9 @@ public sealed class DialerPacedStartup : StartupBase
             .AddIndexProvider<PredictivePacingStateIndexProvider>()
             .AddDataMigration<PredictivePacingStateIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, DialerPacingBackgroundTask>());
+        services.TryAddSingleton<DialerHoldBackWarnings>();
+        services.AddJob<DialerPacingJob>(DialerPacingJob.Name, DialerPacingJob.Describe)
+            .ReplaceBackgroundTask(DialerPacingJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.DialerPacingBackgroundTask");
 
         services.Configure<ActivityBatchSourceOptions>(options =>
         {

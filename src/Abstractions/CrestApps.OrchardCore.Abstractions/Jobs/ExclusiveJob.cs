@@ -46,6 +46,19 @@ public abstract class ExclusiveJob : IJob
     public abstract TimeSpan LockExpiration { get; }
 
     /// <summary>
+    /// Gets the name of the lock a run holds: the full name of the job, unless jobs that change the same records share
+    /// one so they take turns. Jobs that are due in the same minute start together, and would otherwise undo each other's
+    /// changes.
+    /// </summary>
+    protected virtual string LockName => GetType().FullName;
+
+    /// <summary>
+    /// Gets how long a run waits for the lock before it gives up and does nothing. Jobs that share a lock wait for each
+    /// other. A job with a lock of its own only finds it taken by another run of itself, and doesn't wait.
+    /// </summary>
+    protected virtual TimeSpan LockTimeout => TimeSpan.Zero;
+
+    /// <summary>
     /// Gets a value indicating whether the duration of a run is measured against <see cref="LockExpiration"/>. Turn it
     /// off for a job that locks each item it processes, and may outlive its own lock.
     /// </summary>
@@ -92,6 +105,14 @@ public abstract class ExclusiveJob : IJob
     }
 
     /// <summary>
+    /// Gets the key of the distributed lock with a name, for work outside a job that must not overlap one.
+    /// </summary>
+    /// <param name="lockName">The name of the lock.</param>
+    /// <returns>The key.</returns>
+    public static string GetLockKey(string lockName)
+        => $"Job:{lockName}";
+
+    /// <summary>
     /// Does the work of a run.
     /// </summary>
     /// <param name="serviceProvider">The services of the scope the work executes in.</param>
@@ -103,12 +124,15 @@ public abstract class ExclusiveJob : IJob
     private async Task ExecuteLockedAsync(JobExecutionContext context, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var distributedLock = context.ServiceProvider.GetRequiredService<IDistributedLock>();
-        var (locker, locked) = await distributedLock.TryAcquireLockWithoutWaitingAsync($"Job:{GetType().FullName}", LockExpiration);
+        var key = GetLockKey(LockName);
+        var (locker, locked) = LockTimeout > TimeSpan.Zero
+            ? await distributedLock.TryAcquireLockAsync(key, LockTimeout, LockExpiration)
+            : await distributedLock.TryAcquireLockWithoutWaitingAsync(key, LockExpiration);
 
         if (!locked)
         {
             run.SkipForLease();
-            context.LogWarning("Another run of this job is still executing, so this one did nothing.");
+            context.LogWarning("Another run holds the lock of this job, so this one did nothing.");
 
             return;
         }

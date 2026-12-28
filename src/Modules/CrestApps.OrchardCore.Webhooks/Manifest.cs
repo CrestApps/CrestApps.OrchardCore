@@ -27,5 +27,9 @@ using OrchardCore.Modules.Manifest;
     Name = "Provider Webhook Inbox",
     Description = "Durably commits an authenticated provider webhook delivery before any handler runs, deduplicates redeliveries on the provider's own delivery id, and retries processing from storage so a callback is never lost to a restart. Shared by every module that ingests provider callbacks.",
     Category = "Webhooks",
-    EnabledByDependencyOnly = true
+    EnabledByDependencyOnly = true,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Jobs,
+    ]
 )]

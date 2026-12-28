@@ -45,6 +45,40 @@ public sealed class ExclusiveJobTests
     }
 
     [Fact]
+    public async Task JobsThatShareALock_TakeTurns()
+    {
+        // Arrange
+        await using var services = CreateServices(new KeyedDistributedLock());
+        var executing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var order = new List<string>();
+        var first = new SharedLockJob(async () =>
+        {
+            executing.SetResult();
+            await release.Task;
+            order.Add("first");
+        });
+        var second = new SharedLockJob(() =>
+        {
+            order.Add("second");
+
+            return Task.CompletedTask;
+        });
+
+        // Act
+        var firstRun = first.RunAsync(services, TestContext.Current.CancellationToken);
+        await executing.Task;
+        var secondRun = second.RunAsync(services, TestContext.Current.CancellationToken);
+        var waits = !secondRun.IsCompleted;
+        release.SetResult();
+        await Task.WhenAll(firstRun, secondRun);
+
+        // Assert
+        Assert.True(waits);
+        Assert.Equal(["first", "second"], order);
+    }
+
+    [Fact]
     public async Task ARun_AfterAnotherOneEnded_Executes()
     {
         // Arrange
@@ -217,6 +251,25 @@ public sealed class ExclusiveJobTests
                 Errors.Add(exception);
             }
         }
+    }
+
+    private sealed class SharedLockJob : ExclusiveJob
+    {
+        private readonly Func<Task> _work;
+
+        public SharedLockJob(Func<Task> work)
+        {
+            _work = work;
+        }
+
+        public override TimeSpan LockExpiration => TimeSpan.FromMinutes(1);
+
+        protected override string LockName => "Shared";
+
+        protected override TimeSpan LockTimeout => TimeSpan.FromSeconds(30);
+
+        protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+            => _work();
     }
 
     private sealed class TestJob : ExclusiveJob

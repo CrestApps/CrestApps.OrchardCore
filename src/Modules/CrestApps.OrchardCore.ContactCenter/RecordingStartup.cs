@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
@@ -19,7 +18,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.AuditTrail.Services.Models;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -65,7 +63,10 @@ public sealed class RecordingStartup : StartupBase
             .AddIndexProvider<CallRecordingIndexProvider>()
             .AddIndexNumberReading()
             .AddDataMigration<CallRecordingIndexMigrations>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SecurePauseAutoResumeBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<SecurePauseAutoResumeJob>(SecurePauseAutoResumeJob.Name, SecurePauseAutoResumeJob.Describe)
+            .ReplaceBackgroundTask(SecurePauseAutoResumeJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.SecurePauseAutoResumeBackgroundTask");
 
         // Recording and monitoring settings screens.
         services.AddSiteDisplayDriver<ContactCenterRecordingSettingsDisplayDriver>();

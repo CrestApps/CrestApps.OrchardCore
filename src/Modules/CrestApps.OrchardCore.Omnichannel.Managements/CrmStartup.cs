@@ -6,7 +6,7 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Drivers;
 using CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Sources;
 using CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
@@ -19,7 +19,6 @@ using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
@@ -209,7 +208,8 @@ public sealed class CrmContentTransferStartup : StartupBase
         services.AddDisplayDriver<ExportRequest, LeadExportOptionsDisplayDriver>();
 
         // Only a tenant with the import feature has past imports to record on their leads.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, LeadImportBackfillBackgroundTask>());
+        services.AddJob<LeadImportBackfillJob>(LeadImportBackfillJob.Name, LeadImportBackfillJob.Describe)
+            .ReplaceBackgroundTask(LeadImportBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.LeadImportBackfillBackgroundTask");
 
         // Until that backfill finishes, the imports it has not reached yet are listed from the import history.
         services.Replace(ServiceDescriptor.Scoped<LeadImportProvider, LeadImportProvider>());

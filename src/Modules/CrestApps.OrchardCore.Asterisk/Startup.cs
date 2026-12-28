@@ -1,7 +1,6 @@
-using CrestApps.OrchardCore.Asterisk.BackgroundTasks;
+using CrestApps.OrchardCore.Asterisk.Jobs;
 using CrestApps.OrchardCore.Asterisk.Drivers;
 using CrestApps.OrchardCore.Asterisk.Indexes;
-using CrestApps.OrchardCore.Asterisk.Jobs;
 using CrestApps.OrchardCore.Asterisk.Migrations;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
@@ -16,7 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -189,7 +187,10 @@ public sealed class AsteriskContactCenterVoiceStartup : StartupBase
         services.AddDataMigration<AsteriskChannelTenantBindingMigrations>();
         services.AddIndexProvider<AsteriskRecordingIngestJobIndexProvider>();
         services.AddDataMigration<AsteriskRecordingIngestJobMigrations>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AsteriskInboundReconciliationBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<AsteriskInboundReconciliationJob>(AsteriskInboundReconciliationJob.Name, AsteriskInboundReconciliationJob.Describe)
+            .ReplaceBackgroundTask(AsteriskInboundReconciliationJob.Name, "CrestApps.OrchardCore.Asterisk.BackgroundTasks.AsteriskInboundReconciliationBackgroundTask");
         services.AddJob<AsteriskRecordingIngestionJob>(AsteriskRecordingIngestionJob.Name, AsteriskRecordingIngestionJob.Describe)
             .ReplaceBackgroundTask(AsteriskRecordingIngestionJob.Name, "CrestApps.OrchardCore.Asterisk.BackgroundTasks.AsteriskRecordingIngestBackgroundTask");
     }

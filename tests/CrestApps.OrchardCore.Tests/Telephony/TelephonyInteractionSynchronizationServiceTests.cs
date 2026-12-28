@@ -1,9 +1,10 @@
 using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Telephony;
-using CrestApps.OrchardCore.Telephony.BackgroundTasks;
 using CrestApps.OrchardCore.Telephony.Hubs;
+using CrestApps.OrchardCore.Telephony.Jobs;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Telephony.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -341,7 +342,7 @@ public sealed class TelephonyInteractionSynchronizationServiceTests
     }
 
     [Fact]
-    public async Task ReconciliationBackgroundTask_FreshScope_PerformsTelephonyReconciliation()
+    public async Task ReconciliationJob_FreshScope_PerformsTelephonyReconciliation()
     {
         // Arrange
         var synchronizationService = new Mock<ITelephonyInteractionSynchronizationService>();
@@ -350,13 +351,13 @@ public sealed class TelephonyInteractionSynchronizationServiceTests
             .ReturnsAsync(1);
         var services = new ServiceCollection()
             .AddSingleton(synchronizationService.Object)
-            .AddSingleton<ILogger<TelephonyInteractionReconciliationBackgroundTask>>(
-                NullLogger<TelephonyInteractionReconciliationBackgroundTask>.Instance)
+            .AddSingleton<ILogger<TelephonyInteractionReconciliationJob>>(
+                NullLogger<TelephonyInteractionReconciliationJob>.Instance)
             .BuildServiceProvider();
-        var task = new TelephonyInteractionReconciliationBackgroundTask();
+        var job = new TelephonyInteractionReconciliationJob();
 
         // Act
-        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        await job.RunAsync(services, TestContext.Current.CancellationToken);
 
         // Assert
         synchronizationService.Verify(

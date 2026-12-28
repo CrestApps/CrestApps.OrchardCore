@@ -58,6 +58,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         BankingConstants.Features.Banking,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Models;
 using OrchardCore.Documents;
 using YesSql;
@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// </summary>
 /// <remarks>
 /// A record saved before the phone number index existed has no rows in it until
-/// <see cref="ContactPhoneNumberIndexBackfillBackgroundTask"/> indexes it again. Until that has finished, every lookup
+/// <see cref="ContactPhoneNumberIndexBackfillJob"/> indexes it again. Until that has finished, every lookup
 /// also reads the first cell and home columns of <see cref="OmnichannelContactIndex"/>, the only numbers those records
 /// were found by before, so no record that used to be found goes missing in the meantime.
 /// </remarks>
@@ -122,7 +122,7 @@ internal sealed class OmnichannelContactPhoneLookup : IOmnichannelContactPhoneLo
         {
             var state = await _backfillState.GetOrCreateImmutableAsync();
 
-            _backfilled = state.Completed.Contains(ContactPhoneNumberIndexBackfillBackgroundTask.BackfillName);
+            _backfilled = state.Completed.Contains(ContactPhoneNumberIndexBackfillJob.BackfillName);
         }
 
         return _backfilled.Value;

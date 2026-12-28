@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.SharedSkills;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.ContactCenter;
@@ -35,6 +34,7 @@ public sealed class SharedAgentSkillsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         ContactCenterSharedSkills.AddAgentSync(services);
-        services.AddSingleton<IBackgroundTask, SharedAgentSkillsBackfillBackgroundTask>();
+        services.AddJob<SharedAgentSkillsBackfillJob>(SharedAgentSkillsBackfillJob.Name, SharedAgentSkillsBackfillJob.Describe)
+            .ReplaceBackgroundTask(SharedAgentSkillsBackfillJob.Name, "CrestApps.OrchardCore.ContactCenter.SharedSkills.SharedAgentSkillsBackfillBackgroundTask");
     }
 }

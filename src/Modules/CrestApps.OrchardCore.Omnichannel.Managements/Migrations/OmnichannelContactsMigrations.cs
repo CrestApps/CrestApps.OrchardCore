@@ -311,7 +311,7 @@ public sealed class OmnichannelContactsMigrations : OmnichannelIndexMigration
     /// <summary>
     /// Adds the phone number index, which holds one row for every number of a contact or lead, so a record can be
     /// found by any of its numbers. The table starts empty: the records already saved are indexed again by
-    /// <see cref="BackgroundTasks.ContactPhoneNumberIndexBackfillBackgroundTask"/>, outside activation, and lookups
+    /// <see cref="Jobs.ContactPhoneNumberIndexBackfillJob"/>, outside activation, and lookups
     /// keep reading the contact index's cell and home columns until it has finished.
     /// </summary>
     public async Task<int> UpdateFrom12Async()

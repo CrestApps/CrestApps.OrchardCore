@@ -94,6 +94,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 // Outbound lines live on the phone numbers, so Voice brings the number administration with it.
                 "CrestApps.OrchardCore.Omnichannel.ChannelEndpoints",
                 "CrestApps.OrchardCore.Telephony",
+                "OrchardCore.Jobs",
             ],
             voiceDependencies);
         Assert.False(
@@ -174,7 +175,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var commandRecoveryTaskOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, ProviderCommandRecoveryBackgroundTask>()",
+                "AddJob<ProviderCommandRecoveryJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -281,7 +282,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var cleanupOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, AgentSessionCleanupBackgroundTask>()",
+                "AddJob<AgentSessionCleanupJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -317,7 +318,7 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var assignmentTaskOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, ReservationExpiryBackgroundTask>()",
+                "AddJob<ReservationExpiryJob>(",
                 StringComparison.Ordinal));
 
         // Assert
@@ -466,12 +467,12 @@ public sealed class ContactCenterFeatureDependencyArchitectureTests
                 StringComparison.Ordinal));
         var pacingOwner = startupClasses.Single(startup =>
             startup.Body.Contains(
-                "Singleton<IBackgroundTask, DialerPacingBackgroundTask>()",
+                "AddJob<DialerPacingJob>(",
                 StringComparison.Ordinal));
 
         // Assert
         Assert.Equal(
-            ["CrestApps.OrchardCore.ContactCenter.Dialer"],
+            ["CrestApps.OrchardCore.ContactCenter.Dialer", "OrchardCore.Jobs"],
             dependencies);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Dialer.Paced", strategyOwner.FeatureId);
         Assert.Equal("CrestApps.OrchardCore.ContactCenter.Dialer.Paced", pacingOwner.FeatureId);

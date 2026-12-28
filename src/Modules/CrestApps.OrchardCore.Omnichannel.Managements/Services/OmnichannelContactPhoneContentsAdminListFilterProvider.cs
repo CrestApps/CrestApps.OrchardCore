@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -279,7 +279,7 @@ internal sealed class OmnichannelContactPhoneContentsAdminListFilterProvider : I
 
         var state = await backfillState.GetOrCreateImmutableAsync();
 
-        return state.Completed.Contains(ContactPhoneNumberIndexBackfillBackgroundTask.BackfillName);
+        return state.Completed.Contains(ContactPhoneNumberIndexBackfillJob.BackfillName);
     }
 
     private static ValueTask<bool> IsContactOnlyListAsync(IServiceProvider serviceProvider)

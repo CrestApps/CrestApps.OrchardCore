@@ -642,7 +642,7 @@ A gauge callback cannot query a tenant's store, so these report what the Contact
 | `crestapps.webhook.inbox.pending.age` | Gauge (s) | | Age of the oldest delivery due at the last inbox pass. |
 | `crestapps.webhook.deliveries` | Counter | `outcome` (`ok`, `retry`, `error`), `reason`, `status_class` | Outbound delivery attempts. |
 
-Every background task reports on `crestapps.background_task.outcomes` (a failure a task logs and swallows is reported as `error`).
+Every job reports on `crestapps.background_task.outcomes` (a failure a job logs and swallows is reported as `error`).
 
 #### Spans
 
@@ -904,7 +904,7 @@ Sub-ranges: 18000-18099 Messaging.Core, 18100-18199 Messaging.Sms.Core, 18200-18
 - The AI conclusion check after an SMS turn now runs through `DeferredWork.Add("sms_conversation_conclusion", ...)` instead of `ShellScope.AddDeferredTask` because it runs an AI call after the turn and its failures were only a log line.
 - A messaging span that ends with an exception records the exception type (`error.type`) but never its message or stack: provider and database errors can quote a phone number. The exception is still logged where it is handled.
 - `crestapps.messaging.delivery` only covers providers that call `IMessagingConversationService.ApplyDeliveryReceiptAsync` (Telnyx today). Azure Communication Services delivery reports arriving through Event Grid are only counted as `crestapps.eventgrid.event{type=sms_delivery_report,result=stored}`, and Twilio status callbacks are not wired (both gaps predate this change).
-- Messaging background tasks that log and swallow a failure now report it on `crestapps.background_task.outcomes` as `error`.
+- Messaging jobs that log and swallow a failure now report it on `crestapps.background_task.outcomes` as `error`.
 - The workspace sends are measured in `SmsDispatcher` and the automated sends at their call sites in the SMS module; the outbox records `outbox.retry` only, so a retried SMS is not measured twice on `crestapps.messaging.send.duration`.
 - Delivery and assignment counters are recorded before the conversation's changes commit; a retried inbox delivery can count them twice (approximate).
 

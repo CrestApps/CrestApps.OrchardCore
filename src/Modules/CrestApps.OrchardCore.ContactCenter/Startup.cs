@@ -1,6 +1,5 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Configuration;
-using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.HealthChecks;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
@@ -27,7 +26,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
@@ -269,7 +267,8 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<DialerDecisionIndexProvider>()
             .AddDataMigration<DialerDecisionIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, DialerDecisionIndexBackfillBackgroundTask>());
+        services.AddJob<DialerDecisionIndexBackfillJob>(DialerDecisionIndexBackfillJob.Name, DialerDecisionIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(DialerDecisionIndexBackfillJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.DialerDecisionIndexBackfillBackgroundTask");
 
         services
             .AddIndexProvider<ContactCenterOutboxMessageIndexProvider>()
@@ -306,7 +305,10 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CallQualityRecordIndexProvider>()
             .AddDataMigration<CallQualityRecordIndexMigrations>();
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, OutboxDispatchBackgroundTask>());
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<OutboxDispatchJob>(OutboxDispatchJob.Name, OutboxDispatchJob.Describe)
+            .ReplaceBackgroundTask(OutboxDispatchJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.OutboxDispatchBackgroundTask");
         services.AddJob<ContactCenterRetentionJob>(ContactCenterRetentionJob.Name, ContactCenterRetentionJob.Describe)
             .ReplaceBackgroundTask(ContactCenterRetentionJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ContactCenterRetentionBackgroundTask");
         services.AddJob<ContactCenterMetricRollupJob>(ContactCenterMetricRollupJob.Name, ContactCenterMetricRollupJob.Describe)

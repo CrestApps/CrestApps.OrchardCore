@@ -1,12 +1,11 @@
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Staff.Models;
-using CrestApps.OrchardCore.Workforce.BackgroundTasks;
+using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Drivers;
-using CrestApps.OrchardCore.Workforce.Jobs;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Navigation;
@@ -17,7 +16,6 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -64,7 +62,8 @@ public sealed class TimeClockStartup : StartupBase
         services.AddScoped<IModularTenantEvents, PayrollCsvColumnsRetry>();
         services.AddJob<TimesheetRefreshJob>(TimesheetRefreshJob.Name, TimesheetRefreshJob.Describe)
             .ReplaceBackgroundTask(TimesheetRefreshJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimesheetRefreshBackgroundTask");
-        services.AddSingleton<IBackgroundTask, TimeClockTrackerBackfillBackgroundTask>();
+        services.AddJob<TimeClockTrackerBackfillJob>(TimeClockTrackerBackfillJob.Name, TimeClockTrackerBackfillJob.Describe)
+            .ReplaceBackgroundTask(TimeClockTrackerBackfillJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimeClockTrackerBackfillBackgroundTask");
         services.AddPermissionProvider<TimeClockPermissionsProvider>();
         services.AddNavigationProvider<TimeClockAdminMenu>();
     }

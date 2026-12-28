@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Services;
 /// or a security-stamp rejection — the agent's presence is set to signed-out and their soft-phone credentials
 /// are revoked. Hooking the cookie handler's events replaces a tenant-wide middleware that only matched two
 /// hardcoded account URLs, so a session that ends by any other means no longer leaves the agent falsely available
-/// and their browser SIP credentials live. The agent-session cleanup background task remains the durable backstop
+/// and their browser SIP credentials live. The agent-session cleanup job remains the durable backstop
 /// for pure cookie expiry, which never calls sign-out.
 /// </summary>
 internal sealed class ContactCenterAgentSignOutCookieConfiguration
@@ -89,7 +89,7 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
         // The cookie handler raises these events before it deletes the authentication cookie, so an exception or
         // cancellation escaping here would abort the sign-out and leave the user logged in. Isolate the
         // synchronization from the sign-out flow: never propagate, and use a bounded, request-independent token
-        // so a client disconnect cannot cancel it. The agent-session cleanup background task is the backstop.
+        // so a client disconnect cannot cancel it. The agent-session cleanup job is the backstop.
         using var timeout = new CancellationTokenSource(_synchronizationTimeout);
 
         try

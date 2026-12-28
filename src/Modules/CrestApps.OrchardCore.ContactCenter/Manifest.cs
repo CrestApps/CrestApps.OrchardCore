@@ -47,6 +47,7 @@ using OrchardCore.Modules.Manifest;
         ContactCenterConstants.Feature.AgentServices,
         UsersConstants.Feature.Area,
         SkillsConstants.Features.Skills,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -81,6 +82,7 @@ using OrchardCore.Modules.Manifest;
     [
         ContactCenterConstants.Feature.Agents,
         ContactCenterConstants.Feature.BusinessHours,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -105,6 +107,7 @@ using OrchardCore.Modules.Manifest;
     [
         ContactCenterConstants.Feature.Voice,
         ContactCenterConstants.Feature.Queues,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -116,6 +119,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ContactCenterConstants.Feature.Dialer,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -133,6 +137,7 @@ using OrchardCore.Modules.Manifest;
         ContactCenterConstants.Feature.ProviderInbox,
         OmnichannelConstants.Features.ChannelEndpoints,
         TelephonyConstants.Feature.Area,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 
@@ -210,6 +215,7 @@ using OrchardCore.Modules.Manifest;
     [
         ContactCenterConstants.Feature.Recording,
         TelephonyConstants.Feature.SoftPhoneCore,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]
 

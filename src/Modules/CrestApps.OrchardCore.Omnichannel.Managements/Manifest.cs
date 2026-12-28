@@ -78,5 +78,6 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.ContentFields,
         OrchardCoreFeatureIds.Lists,
         OrchardCoreFeatureIds.Title,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

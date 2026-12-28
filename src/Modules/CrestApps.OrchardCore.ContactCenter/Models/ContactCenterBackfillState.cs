@@ -3,7 +3,7 @@ using OrchardCore.Data.Documents;
 namespace CrestApps.OrchardCore.ContactCenter.Models;
 
 /// <summary>
-/// Remembers how far each one-off Contact Center data backfill has got, so a backfill run by a background task resumes
+/// Remembers how far each one-off Contact Center data backfill has got, so a backfill run by a job resumes
 /// where it stopped after a restart and is never run again once it has finished.
 /// </summary>
 public sealed class ContactCenterBackfillState : Document

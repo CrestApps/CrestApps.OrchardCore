@@ -286,7 +286,7 @@ public sealed class CrmMigrations : OmnichannelIndexMigration
         return added;
     }
 
-    // The imports already made are recorded on their leads by LeadImportBackfillBackgroundTask, after activation:
+    // The imports already made are recorded on their leads by LeadImportBackfillJob, after activation:
     // recorded here, a large tenant's backfill outlived the command timeout while the tenant was starting, and the
     // version was recorded anyway, so the imports were never recorded at all.
     private async Task EnsureLeadImportIndexAsync()

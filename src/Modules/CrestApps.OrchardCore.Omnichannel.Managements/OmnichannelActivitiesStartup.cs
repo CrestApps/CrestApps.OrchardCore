@@ -9,11 +9,10 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
+using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Endpoints;
 using CrestApps.OrchardCore.Omnichannel.Managements.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
-using CrestApps.OrchardCore.Omnichannel.Managements.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Managements.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
@@ -25,7 +24,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentTypes.Events;
 using OrchardCore.Data;
@@ -75,7 +73,8 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
         services.AddJob<AutomatedActivitiesProcessorJob>(AutomatedActivitiesProcessorJob.Name, AutomatedActivitiesProcessorJob.Describe)
             .ReplaceBackgroundTask(AutomatedActivitiesProcessorJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.AutomatedActivitiesProcessorBackgroundTask");
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ActivityDialerProfileIndexBackfillBackgroundTask>());
+        services.AddJob<ActivityDialerProfileIndexBackfillJob>(ActivityDialerProfileIndexBackfillJob.Name, ActivityDialerProfileIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(ActivityDialerProfileIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityDialerProfileIndexBackfillBackgroundTask");
 
         // The one registration of the opt-out resolver. It lives in this feature, beside the contact phone index it
         // reads, and every consumer (the loader, the dialer and manual screener, SMS automation, the messaging
@@ -279,7 +278,8 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
         // Every lookup by phone number goes through this, so it finds a record by any of its numbers.
         services.AddScoped<IOmnichannelContactPhoneLookup, OmnichannelContactPhoneLookup>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ContactPhoneNumberIndexBackfillBackgroundTask>());
+        services.AddJob<ContactPhoneNumberIndexBackfillJob>(ContactPhoneNumberIndexBackfillJob.Name, ContactPhoneNumberIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(ContactPhoneNumberIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ContactPhoneNumberIndexBackfillBackgroundTask");
 
         services.AddDataMigration<ContactMethodMigrations>();
 
