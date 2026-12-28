@@ -52,6 +52,9 @@ public sealed class AgreementBillingTests
 
     private readonly AgreementsTestHost _host;
 
+    // 4 x 3 x 5 x 7 x 29 x 31: every part of it by the days of a month of 28 to 31 days is a whole amount.
+    private const decimal PriceThatProratesToWholeAmounts = 377_580m;
+
     public AgreementBillingTests(AgreementsTestHost host)
     {
         _host = host;
@@ -234,7 +237,10 @@ public sealed class AgreementBillingTests
         var tenant = await _host.CreateTenantAsync(_features);
         var accountId = await CreateAccountAsync(tenant);
         await KeepCardAsync(tenant, accountId);
-        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
+
+        // The renewal is billed for the days of the month from today's, and the test provider picks what becomes of a charge
+        // from its cents: a part of 300 is "processed" on the 28th of a month of 31 days, and never paid.
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active, PriceThatProratesToWholeAmounts);
         await BillAsync(tenant, id);
         var end = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
         await _host.InTenantAsync(tenant, async services =>
@@ -500,8 +506,8 @@ public sealed class AgreementBillingTests
             new SavedPaymentMethod { ProviderKey = "test", CustomerReference = "test_cus_1", PaymentMethodReference = "test_pm_1", Brand = "visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2040 },
             cancellationToken: TestContext.Current.CancellationToken));
 
-    // An agreement in force since the first of this month, at 300 a month in advance.
-    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft)
+    // An agreement in force since the first of this month, billed monthly in advance.
+    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft, decimal monthlyPrice = 300m)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -514,7 +520,7 @@ public sealed class AgreementBillingTests
             agreement.TimeZoneId = "UTC";
             agreement.Status = status;
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
-            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = monthlyPrice, ProRata = AdditionProRata.Daily }];
 
             if (mode is { } value)
             {
