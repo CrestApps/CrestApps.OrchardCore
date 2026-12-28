@@ -50,9 +50,12 @@ public sealed class TicketEmailPeopleTests
         var ann = await people.FindAccountPersonAsync("account-acme", "ann@example.com", TestContext.Current.CancellationToken);
         var bob = await people.FindAccountPersonAsync("account-acme", "bob@example.com", TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: they are a member all the same, which is what the agents are told.
         Assert.Equal(new PartyRef(PartyKinds.User, "user-ann"), ann);
         Assert.Null(bob);
+        Assert.True(await people.IsAccountMemberAsync("account-acme", "user-bob", TestContext.Current.CancellationToken));
+        Assert.False(await people.IsAccountMemberAsync("account-other", "user-bob", TestContext.Current.CancellationToken));
+        Assert.False(await people.IsAccountMemberAsync(null, "user-bob", TestContext.Current.CancellationToken));
     }
 
     [Fact]

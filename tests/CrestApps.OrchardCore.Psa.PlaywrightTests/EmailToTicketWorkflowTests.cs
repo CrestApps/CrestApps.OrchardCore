@@ -173,9 +173,9 @@ public sealed class EmailToTicketWorkflowTests
     private Task<string> TicketOfAsync(string messageId)
         => _site.Host.InTenantAsync(_site.Tenant, async services =>
         {
-            var messages = await services.GetRequiredService<ITicketEmailThreads>().FindMessagesAsync([messageId], TestContext.Current.CancellationToken);
+            var message = await services.GetRequiredService<ITicketEmailThreads>().FindMessagesAsync([messageId], TestContext.Current.CancellationToken).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
 
-            return messages.Count == 0 ? null : messages[0].TicketId;
+            return message?.TicketId;
         });
 
     private Task<ContentItem> TicketInAsync(string ticketId, TicketStatusCategory category)

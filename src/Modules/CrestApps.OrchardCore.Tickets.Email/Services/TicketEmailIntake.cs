@@ -229,9 +229,17 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
 
         var messageIds = new[] { metadata.InReplyTo }.Concat((metadata.References ?? []).Reverse());
 
-        foreach (var message in await _threads.FindMessagesAsync(messageIds, cancellationToken))
+        // An e-mail names many e-mails of one thread, so what its sender is to a ticket is looked up once. A ticket passed
+        // over for one it received is not done with: one the site sent may follow, which leads there whoever writes.
+        Dictionary<string, (ContentItem Ticket, TicketEmailSender Writer)> opened = new(StringComparer.Ordinal);
+
+        await foreach (var message in _threads.FindMessagesAsync(messageIds, cancellationToken))
         {
-            var found = await OpenThreadAsync(message.TicketId, sender, cancellationToken);
+            if (!opened.TryGetValue(message.TicketId, out var found))
+            {
+                found = await OpenThreadAsync(message.TicketId, sender, cancellationToken);
+                opened[message.TicketId] = found;
+            }
 
             if (found.Ticket is not null && (message.IsOutbound || found.Writer.Role != TicketEmailSenderRole.Unknown))
             {
@@ -264,13 +272,17 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
 
         var writer = await _senders.FindAsync(ticket, sender, cancellationToken);
 
-        for (var index = merged.Count - 1; index >= 0 && writer.Role == TicketEmailSenderRole.Unknown; index--)
+        for (var index = merged.Count - 1; index >= 0 && writer.Role is TicketEmailSenderRole.Unknown or TicketEmailSenderRole.Unconfirmed; index--)
         {
             var before = await _senders.FindAsync(merged[index], sender, cancellationToken);
 
             if (before.Role is TicketEmailSenderRole.Requester or TicketEmailSenderRole.Person)
             {
                 writer = before with { Role = TicketEmailSenderRole.Person };
+            }
+            else if (before.Role == TicketEmailSenderRole.Unconfirmed)
+            {
+                writer = before;
             }
         }
 
@@ -390,9 +402,12 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             return S["Unverified sender: the check of the sending domain didn't pass"].Value;
         }
 
-        return writer.Role == TicketEmailSenderRole.BlockedAgent
-            ? S["The agent's account is disabled or locked out"].Value
-            : null;
+        return writer.Role switch
+        {
+            TicketEmailSenderRole.BlockedAgent => S["The agent's account is disabled or locked out"].Value,
+            TicketEmailSenderRole.Unconfirmed => S["Unverified sender: the account hasn't confirmed this e-mail address"].Value,
+            _ => null,
+        };
     }
 
     // The address an inbound e-mail was sent to and its enabled desk mapping, or null when the e-mail isn't the desk's.

@@ -85,8 +85,17 @@ public sealed class TicketEmailSenders
             }
         }
 
-        return await _people.FindAccountPersonAsync(part.AccountId, address, cancellationToken) is { } person
-            ? new TicketEmailSender(TicketEmailSenderRole.Person, person)
+        if (await _people.FindAccountPersonAsync(part.AccountId, address, cancellationToken) is { } person)
+        {
+            return new TicketEmailSender(TicketEmailSenderRole.Person, person);
+        }
+
+        // Told apart from a stranger, so the agents learn that confirming the address is what is missing.
+        return user is { IsConfirmed: false }
+            && (part.Requester == userParty
+                || part.Participants.Contains(userParty)
+                || await _people.IsAccountMemberAsync(part.AccountId, user.UserId, cancellationToken))
+            ? new TicketEmailSender(TicketEmailSenderRole.Unconfirmed, userParty)
             : default;
     }
 }

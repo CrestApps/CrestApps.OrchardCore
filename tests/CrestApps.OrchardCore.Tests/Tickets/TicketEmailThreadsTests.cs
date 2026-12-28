@@ -53,7 +53,9 @@ public sealed class TicketEmailThreadsTests : IAsyncLifetime
 
         // Act
         await using var session = _store.CreateSession();
-        var found = await Threads(session).FindMessagesAsync(["<CAF1@mail.example.com>", null, "<shared@contoso.com>", "unknown@mail.example.com"], TestContext.Current.CancellationToken);
+        var found = await Threads(session)
+            .FindMessagesAsync(["<CAF1@mail.example.com>", null, "<shared@contoso.com>", "unknown@mail.example.com"], TestContext.Current.CancellationToken)
+            .ToListAsync(TestContext.Current.CancellationToken);
 
         // Assert: in the order of the ids, whatever was recorded first.
         Assert.Equal(["ticket-ann", "ticket-ann", "ticket-stranger"], found.Select(message => message.TicketId));

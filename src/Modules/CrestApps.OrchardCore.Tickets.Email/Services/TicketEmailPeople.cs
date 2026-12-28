@@ -61,6 +61,15 @@ public interface ITicketEmailPeople
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The person, or <see langword="null"/> when nobody of the account has the address.</returns>
     Task<PartyRef?> FindAccountPersonAsync(string accountId, string email, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets whether a user is a member of an account, whether or not they confirmed their address.
+    /// </summary>
+    /// <param name="accountId">The account.</param>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Whether the user is a member.</returns>
+    Task<bool> IsAccountMemberAsync(string accountId, string userId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -158,13 +167,15 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
             return new PartyRef(PartyKinds.Contact, contactId);
         }
 
-        if (_services.GetService<IPartyMembershipService>() is { } membership
-            && await FindUserAsync(email) is { IsConfirmed: true } user
-            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), user.UserId, cancellationToken))
-        {
-            return new PartyRef(PartyKinds.User, user.UserId);
-        }
-
-        return null;
+        return await FindUserAsync(email) is { IsConfirmed: true } user && await IsAccountMemberAsync(accountId, user.UserId, cancellationToken)
+            ? new PartyRef(PartyKinds.User, user.UserId)
+            : null;
     }
+
+    /// <inheritdoc/>
+    public async Task<bool> IsAccountMemberAsync(string accountId, string userId, CancellationToken cancellationToken = default)
+        => !string.IsNullOrEmpty(accountId)
+            && !string.IsNullOrEmpty(userId)
+            && _services.GetService<IPartyMembershipService>() is { } membership
+            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), userId, cancellationToken);
 }

@@ -29,4 +29,10 @@ public enum TicketEmailSenderRole
     /// An agent whose account is disabled or locked out, who writes nothing on the ticket.
     /// </summary>
     BlockedAgent,
+
+    /// <summary>
+    /// A user who asked for the ticket, takes part in it or is a member of its account, but never confirmed the address,
+    /// so nobody knows that it is theirs.
+    /// </summary>
+    Unconfirmed,
 }

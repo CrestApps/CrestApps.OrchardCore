@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Tickets.Email.Indexes;
@@ -19,8 +20,9 @@ public interface ITicketEmailThreads
     /// </summary>
     /// <param name="messageIds">The <c>Message-ID</c>s, the most relevant first.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The e-mails in the order of the ids, those the site sent before the others with the same id.</returns>
-    Task<IReadOnlyList<TicketEmailMessage>> FindMessagesAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default);
+    /// <returns>The e-mails in the order of the ids, those the site sent before the others with the same id. Each id is
+    /// looked up only when the e-mails before it were read, so a caller who stops early asks for no more.</returns>
+    IAsyncEnumerable<TicketEmailMessage> FindMessagesAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the e-mail thread of a ticket.
@@ -90,19 +92,18 @@ public sealed class TicketEmailThreads : ITicketEmailThreads
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<TicketEmailMessage>> FindMessagesAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<TicketEmailMessage> FindMessagesAsync(IEnumerable<string> messageIds, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        List<TicketEmailMessage> found = [];
-
         foreach (var key in (messageIds ?? []).Select(Key).Where(key => key is not null).Distinct(StringComparer.Ordinal).Take(MaxReferences + 1))
         {
             var messages = await _session.Query<TicketEmailMessage, TicketEmailMessageIndex>(index => index.MessageId == key, collection: Collection)
                 .ListAsync(cancellationToken);
 
-            found.AddRange(messages.OrderByDescending(message => message.IsOutbound).ThenBy(message => message.Id));
+            foreach (var message in messages.OrderByDescending(message => message.IsOutbound).ThenBy(message => message.Id))
+            {
+                yield return message;
+            }
         }
-
-        return found;
     }
 
     /// <summary>

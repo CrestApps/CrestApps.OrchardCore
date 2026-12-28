@@ -46,7 +46,8 @@ An e-mail joins its ticket by the reference at the bottom of the ticket's e-mail
 Anyone can type a customer's address into an e-mail, and an e-mail about a ticket can be forwarded to anyone. An e-mail that names a ticket but may not come from one of its people is therefore kept as an internal note. Only agents see it, and its warning says why it is not a reply:
 
 - **This address isn't on the ticket.** If the sender should be able to write on it, add them as a participant.
-- **The check of the sending domain didn't pass.** The e-mail may be forged. Make sure who wrote it, for example by answering the requester on the ticket, before you act on it.
+- **The check of the sending domain didn't pass.** The e-mail may be forged, or a visitor sent it through a form on your website, where anyone can type any address. Make sure who wrote it, for example by answering the requester on the ticket, before you act on it.
+- **The account hasn't confirmed this e-mail address.** The sender is on the ticket or belongs to its company, but nobody confirmed that the address is theirs. If you know it is, ask an administrator to choose **Confirm email** for them in the list of users. Their next reply is then added as their own. Adding them as a participant again changes nothing.
 - **The agent's account is disabled or locked out.**
 
 If all your customers' replies arrive this way, the address receives its mail through a service that does not check senders. Ask your administrator to receive it through the mailbox itself, Amazon SES or SendGrid.
@@ -55,7 +56,7 @@ If all your customers' replies arrive this way, the address receives its mail th
 
 The requester is the user or the contact with the sender's address. A user counts only once their address is confirmed: an administrator can choose **Confirm email** for them in the list of users. A sender who is neither a user nor a contact becomes a contact when the address allows it. Otherwise the ticket keeps only their name and address and is marked as from an unverified requester, and the e-mails the requester gets do not repeat what they wrote.
 
-The same happens to an e-mail whose sending domain failed its check (the receiving mail system did not confirm the sender's domain), even when the address is a customer's: anyone can type a customer's address into an e-mail. The ticket is not filed as that customer's, and its **Requester** card warns you that the requester is unverified. Make sure who they are before you act on what they ask.
+The same happens to an e-mail whose sending domain failed its check (the receiving mail system did not confirm the sender's domain), and to one that a form on your own website sent for a visitor, even when the address is a customer's: anyone can type a customer's address into an e-mail or a form. The ticket is not filed as that customer's, and its **Requester** card warns you that the requester is unverified. Make sure who they are before you act on what they ask.
 
 ## Answers to the requester
 
