@@ -31,7 +31,7 @@ Provides a GitHub Copilot SDK-based orchestrator for AI chat sessions in Orchard
 - **Per-Item Model Selection**: The model is configured per AI Profile, AI Profile template, or Chat Interaction
 - **Model Cost Visibility**: Copilot model pickers show the model cost multiplier next to each available model (for example, `GPT-5.4 (x1)` or `Claude Opus 4.6 (x3)`)
 - **Per-Session Effort Level**: AI Profiles, AI Profile templates, and Chat Interactions can override the Copilot reasoning effort level (`Default`, `Low`, `Medium`, `High`)
-- **Allow All Tool Executions**: Configurable checkbox that passes the `--allow-all` flag via `CliArgs`
+- **Allow all tool executions**: An option of AI Profiles and AI Profile templates, off by default, that approves every permission request of the session (the CLI's `--allow-all`)
 - **GitHub OAuth Authentication**: User-scoped or profile-scoped authentication with GitHub for Copilot access
 - **Profile-Level Credential Storage**: AI Profiles can store GitHub credentials so all chat sessions using the profile share the same token
 - **Popup OAuth Flow**: AI Profile editing uses a popup window for GitHub authentication to avoid losing unsaved form data
@@ -135,7 +135,9 @@ The **Wire API Format** controls the HTTP format used by the underlying SDK:
 
 Usage differs slightly depending on the authentication type selected in **Settings** → **Artificial intelligence** → **Copilot**. The fields appear in the **General** card of the AI profile editor and on the **Settings** tab of chat interactions; see [AI profiles](../user-manual/ai/profiles.md#general) and [Chat interactions](../user-manual/ai/chat-interactions.md#settings-tab) in the User Manual.
 
-In all modes, **Allow All** is checked by default (passes `--allow-all` to the Copilot CLI) and settings are saved automatically via SignalR using the extensible `IChatInteractionSettingsHandler` pipeline.
+In all modes, the settings of a chat interaction are saved automatically via SignalR using the extensible `IChatInteractionSettingsHandler` pipeline.
+
+**Allow all tool executions** is only on AI Profiles and AI Profile templates, and is off by default. A chat interaction doesn't have it, because the person chatting must not be able to approve every permission request of the session.
 
 ### GitHub OAuth authentication
 
@@ -184,7 +186,7 @@ In all modes, **Allow All** is checked by default (passes `--allow-all` to the C
 
 The module uses `IChatInteractionSettingsHandler` to decouple Copilot-specific settings from the core chat infrastructure:
 
-- `CopilotChatInteractionSettingsHandler` reads `copilotModel`, `copilotReasoningEffort`, and `isAllowAll` from the generic form data and stores them as `CopilotSessionMetadata` on the interaction entity
+- `CopilotChatInteractionSettingsHandler` reads `copilotModel` and `copilotReasoningEffort` from the generic form data and stores them as `CopilotSessionMetadata` on the interaction entity. It ignores `isAllowAll`
 - Adding new orchestrator-specific fields does not require changes to `chat-interaction.js` or `ChatInteractionHub`
 
 ### Orchestration Context Flow
