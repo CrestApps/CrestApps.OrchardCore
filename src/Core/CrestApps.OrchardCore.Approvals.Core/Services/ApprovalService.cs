@@ -149,7 +149,11 @@ public sealed class ApprovalService : IApprovalService
 
         await using (locker)
         {
-            var version = string.IsNullOrWhiteSpace(submission.SubjectVersion) ? null : submission.SubjectVersion.Trim();
+            // Without one from the caller, the type says which version is asked about.
+            var version = string.IsNullOrWhiteSpace(submission.SubjectVersion)
+                ? await _types.GetHandler(submission.SubjectKind.Trim()).GetSubjectVersionAsync(submission, cancellationToken)
+                : submission.SubjectVersion;
+            version = string.IsNullOrWhiteSpace(version) ? null : version.Trim();
 
             // Asking again while a request is pending gives that request; asking about another version replaces it.
             if (await _requests.FindPendingAsync(submission.SubjectKind.Trim(), submission.SubjectId.Trim(), policy.ItemId, cancellationToken) is { } pending)
