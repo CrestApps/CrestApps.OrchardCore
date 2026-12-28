@@ -73,7 +73,7 @@ internal sealed class PreviewRefundTool : OrderRefundAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Shows what refundOrder would do, without moving money: what is still refundable for the order, the amount, and where it would go back to (newest online payment first, then Pay Later and offline payments, then gift cards and store credit, or store credit when asked), with any payment that would be skipped. Call it before every refund and show the result to the user. It returns a previewToken that refundOrder requires: it works once, only for you and for the same order, amount, currency and options, and expires after 10 minutes.";
+    public override string Description => "Shows what refundOrder would do, without moving money: what is still refundable for the order, the amount, and where it would go back to (newest online payment first, then Pay Later and offline payments, then gift cards and store credit, or store credit when asked), with any payment the refund would stop at (skipped) and what would then not be refunded (notCovered). Call it before every refund and show the result to the user. It returns a previewToken that refundOrder requires: it works once, only for you and for the same order, amount, currency and options, and expires after 10 minutes.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -161,12 +161,12 @@ internal sealed class PreviewRefundTool : OrderRefundAIToolBase
         {
             if (plan.Skipped.Count > 0)
             {
-                notes.Add("A refund of a skipped payment is waiting to be settled by hand on the Refunds page, so that payment is not refunded again until it is settled.");
+                notes.Add($"The refund stops at the skipped payment: {plan.StopReason} Nothing goes to another payment, a gift card or store credit instead.");
             }
 
             if (plan.NotCovered > 0m)
             {
-                notes.Add($"No payment would take {Format(plan.NotCovered, request.Order.Currency)} of the amount, so the refund would come to less than asked.");
+                notes.Add($"{Format(plan.NotCovered, request.Order.Currency)} of the amount would not be refunded, so the refund would come to less than asked.");
             }
 
             if (plan.Portions.Any(portion => portion.ProviderSupportsRefunds == false))
@@ -177,7 +177,9 @@ internal sealed class PreviewRefundTool : OrderRefundAIToolBase
 
         if (request.Return is not null)
         {
-            notes.Add("The refund closes the return and emails the buyer.");
+            notes.Add(plan is { NotCovered: > 0m }
+                ? "The return stays open for the part that would not be refunded, and the buyer isn't emailed."
+                : "The refund closes the return and emails the buyer.");
         }
 
         return notes.Count > 0 ? notes : null;

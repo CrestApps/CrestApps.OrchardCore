@@ -12,6 +12,7 @@ using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using CrestApps.OrchardCore.Transactions.Models;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
 
@@ -374,6 +375,7 @@ public sealed class DefaultCheckoutRefundServiceTests
             distributedLock.Object,
             calculators,
             Mock.Of<IClock>(),
+            Mock.Of<ISession>(),
             new ServiceCollection().BuildServiceProvider(),
             NullLogger<DefaultCheckoutRefundService>.Instance);
     }

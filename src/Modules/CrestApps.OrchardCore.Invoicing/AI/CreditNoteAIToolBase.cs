@@ -55,6 +55,7 @@ internal abstract class CreditNoteAIToolBase : InvoiceMoneyAIToolBase
             draft.Totals?.Total ?? 0m,
             draft.Currency,
             draft.Disposition.ToString(),
+            draft.AmountRefunded,
             string.Join(';', (draft.Lines ?? []).Select(line => string.Join(
                 ':',
                 line.CreditedLineId,
@@ -96,7 +97,7 @@ internal abstract class CreditNoteAIToolBase : InvoiceMoneyAIToolBase
         return creditNote.Disposition switch
         {
             CreditNoteDisposition.ReduceBalance => $"Lowers what invoice {invoice.Number} owes from {Format(transaction?.OutstandingAmount ?? 0m, currency)} to {Format(Math.Max(0m, (transaction?.OutstandingAmount ?? 0m) - total), currency)}.",
-            CreditNoteDisposition.Refund => $"Gives {Format(total, currency)} back through the payment invoice {invoice.Number} was paid with; the payment provider refunds it, which cannot be taken back.",
+            CreditNoteDisposition.Refund => $"Gives {Format(CreditNoteRules.GetAmountToGive(creditNote), currency)} back through the payment invoice {invoice.Number} was paid with; the payment provider refunds it, which cannot be taken back.{(creditNote.AmountRefunded > 0m ? $" {Format(creditNote.AmountRefunded, currency)} of the {Format(total, currency)} was already refunded." : string.Empty)}",
             CreditNoteDisposition.CustomerCredit => $"Adds {Format(total, currency)} to the customer's credit, to use on a later invoice.",
             _ => $"Records {Format(total, currency)} as already given back.",
         };
@@ -142,6 +143,8 @@ internal abstract class CreditNoteAIToolBase : InvoiceMoneyAIToolBase
             CreditNoteRules.UnknownLine => $"A line of the credit note credits a line that is not on invoice {invoice.Number}.",
             CreditNoteRules.LineExceeded => $"\"{lineName}\" can be credited by {Format(error.Allowed ?? 0m, creditNote.Currency)} at most.",
             CreditNoteRules.TotalExceeded => $"Invoice {invoice.Number} can be credited by {Format(error.Allowed ?? 0m, creditNote.Currency)} at most.",
+            CreditNoteRules.RefundStarted => $"{Format(error.Allowed ?? 0m, creditNote.Currency)} of this credit note was already refunded, so the rest can only be refunded too.",
+            CreditNoteRules.LessThanRefunded => $"{Format(error.Allowed ?? 0m, creditNote.Currency)} was already refunded for this credit note, so it can't be issued for less.",
             _ => error.Code,
         };
     }

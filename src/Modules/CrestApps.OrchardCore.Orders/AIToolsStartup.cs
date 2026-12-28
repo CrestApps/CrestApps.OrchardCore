@@ -56,7 +56,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<PreviewRefundTool>(PreviewRefundTool.TheName)
             .WithTitle(S["Preview refund"])
-            .WithDescription(S["Shows what refundOrder would do, without moving money: what is still refundable for the order, the amount, and where it would go back to (newest online payment first, then Pay later and offline payments, then gift cards and store credit, or store credit when asked), with any payment that would be skipped. Call it before every refund and show the result to the user. It returns a previewToken that refundOrder requires: it works once, only for you and for the same order, amount, currency and options, and expires after 10 minutes."])
+            .WithDescription(S["Shows what refundOrder would do, without moving money: what is still refundable for the order, the amount, and where it would go back to (newest online payment first, then Pay later and offline payments, then gift cards and store credit, or store credit when asked), with any payment the refund would stop at (skipped) and what would then not be refunded (notCovered). Call it before every refund and show the result to the user. It returns a previewToken that refundOrder requires: it works once, only for you and for the same order, amount, currency and options, and expires after 10 minutes."])
             .WithCategory(S["Orders"])
             .AsRead()
             .RequirePermission(OrderPermissions.ManageOrders)

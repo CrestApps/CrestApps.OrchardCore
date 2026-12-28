@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
@@ -10,10 +11,11 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 
 /// <summary>
 /// Work that runs as a role runs more than its own settings: a workflow's <c>AICompletionFromProfileTask</c> runs a
-/// profile's tools, instructions and deployments and the agents the profile invokes, and every AI run, a post-session
-/// task's included, is offered the always-available agents. Someone who may edit such a profile or agent but may not
-/// choose the role could otherwise rewrite what runs as the stronger role, so a save that changes what it does is refused
-/// while such work reaches it.
+/// profile's tools, instructions and deployments and the agents the profile invokes, an
+/// <c>AICompletionWithConfigTask</c> runs the agents it names, and every AI run, a post-session task's included, is
+/// offered the always-available agents. Someone who may edit such a profile or agent but may not choose the role could
+/// otherwise rewrite what runs as the stronger role, so a save that changes what it does is refused while such work
+/// reaches it.
 /// </summary>
 public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapabilityAccessCheck
 {
@@ -33,6 +35,7 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     public const string ConfigTaskName = "AICompletionWithConfigTask";
 
     private const string ProfileIdProperty = "ProfileId";
+    private const string InteractionProperty = "Interaction";
 
     private readonly IServiceProvider _services;
 
@@ -72,9 +75,9 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     }
 
     /// <summary>
-    /// Gets the work that runs a profile as a role the person may not choose: workflow AI tasks that run the profile, or
-    /// that run a profile invoking it as an agent; and, for an always-available agent, every workflow AI task and
-    /// post-session task that runs as such a role.
+    /// Gets the work that runs a profile as a role the person may not choose: workflow AI tasks that run the profile,
+    /// or that run a profile invoking it as an agent or name it as an agent themselves; and, for an always-available
+    /// agent, every workflow AI task and post-session task that runs as such a role.
     /// </summary>
     /// <param name="profile">The profile as it is to be saved.</param>
     /// <param name="isAgent">Whether the profile is, or becomes, an agent.</param>
@@ -145,7 +148,8 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
                     continue;
                 }
 
-                var reaches = isAgent && alwaysAvailable;
+                // A direct-config task names its agents itself; a profile task runs the agents its profile invokes.
+                var reaches = isAgent && (alwaysAvailable || !isProfileTask && NamesAgent(activity.Properties, profile.Name));
 
                 foreach (var profileId in isProfileTask ? AIServiceIdentityWorkflows.GetTexts(activity.Properties, ProfileIdProperty) : [])
                 {
@@ -259,4 +263,16 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     /// <returns>The message.</returns>
     public static string GetNewProfileMessage(IEnumerable<string> locking)
         => $"Work that runs as a role you may not choose would use this new profile: {string.Join(", ", locking)}. You can't create it as an always-available agent, or under a name that work already calls, until that work runs as a visitor or as a role you may choose.";
+
+    // The direct-config task keeps its settings in a chat interaction, which lists the agents the task offers the model.
+    // Like the task's reader, this ignores the case of the property names.
+    private static bool NamesAgent(JsonObject properties, string agentName)
+        => AIServiceIdentityWorkflows.GetValues(properties, InteractionProperty)
+            .OfType<JsonObject>()
+            .SelectMany(interaction => AIServiceIdentityWorkflows.GetValues(interaction, nameof(ChatInteraction.AgentNames)))
+            .OfType<JsonArray>()
+            .SelectMany(names => names)
+            .Any(name => name is JsonValue value &&
+                value.TryGetValue<string>(out var text) &&
+                string.Equals(text?.Trim(), agentName, StringComparison.OrdinalIgnoreCase));
 }

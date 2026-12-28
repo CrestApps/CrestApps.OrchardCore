@@ -261,6 +261,46 @@ public sealed class AIServiceIdentityRoleChoiceTests
     }
 
     [Fact]
+    public async Task AnAgentThatALockedDirectConfigTaskNames_IsLockedToo()
+    {
+        // Arrange: the task as the workflow store keeps it, with the agents in its interaction.
+        static WorkflowType Classify(string roleName)
+            => new()
+            {
+                Name = "Classify",
+                Activities =
+                [
+                    new ActivityRecord
+                    {
+                        Name = AIServiceIdentityWorkflowProfileAccessCheck.ConfigTaskName,
+                        Properties = new JsonObject
+                        {
+                            ["Interaction"] = JsonSerializer.SerializeToNode(new ChatInteraction { AgentNames = ["Researcher"] }, ExtensibleEntityExtensions.JsonSerializerOptions),
+                            [AIServiceIdentityWorkflows.RoleNameProperty] = roleName,
+                        },
+                    },
+                ],
+            };
+
+        var locked = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(), workflows: [Classify("Support")]));
+        var choosable = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(), workflows: [Classify("Notifier")]));
+        var visitor = new AIServiceIdentityWorkflowProfileAccessCheck(Services(AIServiceIdentityTests.CreateServices(), workflows: [Classify(null)]));
+        var named = Agent("a1", "researcher", AgentAvailability.OnDemand);
+        var other = Agent("a2", "writer", AgentAvailability.OnDemand);
+
+        // Assert
+        Assert.Contains("'Classify' (Support)", Assert.Single(await CheckAsync(locked, named, Rewritten(named))), StringComparison.Ordinal);
+        Assert.Empty(await CheckAsync(locked, other, Rewritten(other)));
+
+        // A new agent that takes the name the task already lists would run as the role as soon as it is saved.
+        Assert.Single(await CheckAsync(locked, null, Agent("new", "researcher", AgentAvailability.OnDemand)));
+        Assert.Empty(await CheckAsync(locked, null, Agent("new", "writer", AgentAvailability.OnDemand)));
+
+        Assert.Empty(await CheckAsync(choosable, named, Rewritten(named)));
+        Assert.Empty(await CheckAsync(visitor, named, Rewritten(named)));
+    }
+
+    [Fact]
     public async Task AnAlwaysAvailableAgent_IsLockedByAnyAITaskOrPostSessionThatRunsAsALockedRole()
     {
         var agent = Agent("a1", "researcher", AgentAvailability.AlwaysAvailable);

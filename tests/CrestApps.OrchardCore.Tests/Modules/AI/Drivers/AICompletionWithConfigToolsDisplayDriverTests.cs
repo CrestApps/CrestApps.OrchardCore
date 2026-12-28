@@ -82,7 +82,7 @@ public sealed class AICompletionWithConfigToolsDisplayDriverTests
 
     private static AICompletionWithConfigTask Task(string[] saved)
     {
-        var task = new AICompletionWithConfigTask(null, null, null, null, null, null, new PassThroughStringLocalizer<AICompletionWithConfigTask>());
+        var task = new AICompletionWithConfigTask(null, null, null, null, null, null, null, new PassThroughStringLocalizer<AICompletionWithConfigTask>());
         var interaction = task.Interaction;
 
         interaction.ToolNames = [.. saved];

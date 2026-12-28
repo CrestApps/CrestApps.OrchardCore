@@ -266,7 +266,7 @@ internal sealed class PreviewCreditNoteTool : CreditNoteAIToolBase
 
         var limit = CreditNoteRules.GetDispositionLimit(disposition, ledger.Transaction);
 
-        if (DescribeDispositionLimit(disposition, limit, total, invoice.Currency) is { } overLimit)
+        if (DescribeDispositionLimit(disposition, limit, CreditNoteRules.GetAmountToGive(candidate), invoice.Currency) is { } overLimit)
         {
             problems.Add(overLimit);
         }

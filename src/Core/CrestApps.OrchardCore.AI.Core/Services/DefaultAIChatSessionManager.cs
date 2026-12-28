@@ -111,12 +111,18 @@ public sealed class DefaultAIChatSessionManager : IAIChatSessionManager
             chatSession.Put(new AIProfileVersionMetadata { Version = versionMetadata.Version });
         }
 
+        // None of its messages was reported to the conversation turn handlers yet. A chat reports them after each
+        // complete answer, starting after the last one it reported.
+        chatSession.Put(new ReportedConversationTurns());
+
         var user = _httpContextAccessor.HttpContext?.User;
         var visitorIdentity = _visitorIdentityResolver.Resolve();
         chatSession.RemoteAddress = visitorIdentity.RemoteAddress;
         chatSession.RemoteAddressHash = visitorIdentity.RemoteAddressHash;
 
-        if (user.Identity?.IsAuthenticated == true)
+        // There is no user when the request is over: a message can start a session after its page went away. The chat
+        // hub then sets the owner it remembered.
+        if (user?.Identity?.IsAuthenticated == true)
         {
             chatSession.UserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         }

@@ -141,7 +141,9 @@ public interface ITransactionCommandService
     /// <summary>
     /// Gives money paid online for the transaction back: finds the confirmed payments made for it and refunds them
     /// through the checkout refund service, newest first, until <paramref name="amount"/> is refunded. The refund
-    /// handlers then record each refund on the transaction. Needs the Checkout feature.
+    /// handlers then record each refund on the transaction. Needs the Checkout feature. A refund that fails stops there,
+    /// and one that would reach a payment with a refund waiting to be settled by hand gives back nothing: an amount never
+    /// goes to an older payment instead.
     /// </summary>
     /// <param name="transactionId">The transaction identifier.</param>
     /// <param name="amount">The amount to refund, including tax, or <see langword="null"/> to refund everything that can
@@ -149,6 +151,20 @@ public interface ITransactionCommandService
     /// <param name="reason">An optional reason passed on to each refund.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<TransactionCommandResult> RefundAsync(string transactionId, decimal? amount, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks whether <see cref="RefundAsync"/> would start a refund of <paramref name="amount"/> now, without moving money
+    /// or changing anything, such as to show where a refund would go before it is made.
+    /// </summary>
+    /// <param name="transactionId">The transaction identifier.</param>
+    /// <param name="amount">The amount to refund, including tax, or <see langword="null"/> for everything that can still be
+    /// refunded.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A result that succeeded, or the errors <see cref="RefundAsync"/> would refuse the refund with. The payment
+    /// provider isn't asked, so it can still decline a refund this accepts.</returns>
+    /// <remarks>By default nothing is known against the refund.</remarks>
+    Task<TransactionCommandResult> CheckRefundAsync(string transactionId, decimal? amount, CancellationToken cancellationToken = default)
+        => Task.FromResult(new TransactionCommandResult());
 
     /// <summary>
     /// Charges what is still owed on the transaction to a payment method its owner kept, without the owner present, for

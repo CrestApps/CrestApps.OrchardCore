@@ -31,9 +31,17 @@ To prevent naming conflicts with other workflow tasks, it's recommended to prefi
 
 The task's **Prompt template** is a Liquid template rendered with the selected profile available as `Profile`. An empty rendered prompt or an unknown profile ends the task on **Failed**, and an empty model response on **Drew Blank**.
 
+### AI tools
+
+The model can call AI tools while the task runs: the profile's tools, tool instances, agents and connections on the profile task, and the ones ticked on the **Capabilities** tab of the [direct config task](#ai-completion-using-direct-config-task). It is offered only those that the task's identity (see [Run AI tools as](#run-ai-tools-as)) may use, and each call is checked again for that identity, never for the user whose action started the workflow. A tool that asks for approval is not run, since nobody is there to approve it: the model is told why instead. The exception is a profile whose tool approval setting lets such tools run without asking: they run here too.
+
+As in a chat, the model is also offered what nobody has to tick, when the identity may use it: the always-available agents, the built-in tools of the enabled features, and the search of the data source chosen on the profile or task. Don't rely on a built-in tool that hands something to the person in a chat, such as a file to download: a workflow has nobody to give it to, and the result holds only the text.
+
+The result property holds the model's answer after its last tool call. What it wrote before a call, such as "Let me check", is left out, and a run that ends without an answer ends on **Drew Blank**. An answer based on the data source may contain citation markers such as `[doc:1]`; the result doesn't list the sources they stand for.
+
 ### Run AI tools as
 
-A workflow has no person behind it, so by default the AI tools of both tasks run as a visitor, with the permissions of the **Anonymous** role. **Run AI tools as** picks a role instead: the tools then hold exactly that role's permissions, but not the **Authenticated** role's, and a tool that needs a signed-in person still refuses. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or a role with the site owner permission, another security-critical permission or a permission that runs the site (such as managing tenants, features, settings, secrets or AI API keys), is never offered. While a role someone with more access picked stays on the task, a user who can't pick it can't change the task's prompt or settings; they may switch it to **Visitor** first. Nor can they change what the task's profile does (its tools, agents, connections, instructions or deployments) while the task runs it as that role. The AI tools that write and copy workflows apply the same rule. A recipe sets it with `RunToolsAsRoleName`; a role that does not exist or may not be chosen is ignored and logged, and the tools run as a visitor. Each run with a role is logged with the workflow and the role. See [Running AI work as a role](./tools.md#running-ai-work-as-a-role).
+A workflow has no person behind it, so by default the AI tools of both tasks run as a visitor, with the permissions of the **Anonymous** role. **Run AI tools as** picks a role instead: the tools then hold exactly that role's permissions, but not the **Authenticated** role's, and a tool that needs a signed-in person still refuses. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or a role with the site owner permission, another security-critical permission or a permission that runs the site (such as managing tenants, features, settings, secrets or AI API keys), is never offered. While a role someone with more access picked stays on the task, a user who can't pick it can't change the task's prompt or settings; they may switch it to **Visitor** first. Nor can they change what the task's profile does (its tools, agents, connections, instructions or deployments) while the task runs it as that role, or what an agent does that the direct config task names. The AI tools that write and copy workflows apply the same rule. A recipe sets it with `RunToolsAsRoleName`; a role that does not exist or may not be chosen is ignored and logged, and the tools run as a visitor. Each run with a role is logged with the workflow and the role. See [Running AI work as a role](./tools.md#running-ai-work-as-a-role).
 
 ## AI Completion using Direct Config Task
 
@@ -53,7 +61,11 @@ The **Run AI tools as** setting on the **Content** tab works as on the [profile 
 This task requires the **AI Chat Interactions** feature (`CrestApps.OrchardCore.AI.Chat.Interactions`) to be enabled, because it reuses the same configuration model and completion flow used by Chat Interactions.
 :::
 
-When the **AI Documents** feature is enabled, the **Knowledge** tab also lets you upload text-based documents that act as a knowledgebase for the activity. Uploaded files are chunked, embedded, and indexed against the configured document index profile, keyed by the activity's embedded interaction identifier, so their content is retrieved to provide context whenever the activity invokes the model.
+When the **AI Documents** feature is enabled, the **Knowledge** tab also lets you upload text-based documents that act as a knowledgebase for the activity. Uploaded files are chunked, embedded, and indexed against the configured document index profile, keyed by the activity's embedded interaction identifier.
+
+:::warning
+The task doesn't search the uploaded documents yet: it calls the model directly, and the document search is prepared only for a chat. The same goes for the documents of the profile that the profile task uses. To give a workflow task your own content, use a data source.
+:::
 
 For example, if the **Result Property Name** is `AI-CrestApps-Step1`, you can access the response later using:
 

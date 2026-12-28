@@ -58,6 +58,35 @@ public sealed class OrderReturnTests
     public void AUnitsPrice_IsWhatTheLinePaidPerUnit_DiscountsIncluded()
         => Assert.Equal(18m, OrderReturnPolicy.UnitPriceOf(_order.Lines[2]));
 
+    [Theory]
+    [InlineData(0, 55, 50)]
+    [InlineData(30, 55, 20)]
+    [InlineData(30, 5, 5)]
+    [InlineData(50, 55, 0)]
+    [InlineData(60, 55, 0)]
+    public void TheSuggestedRefund_IsWhatTheItemsWerePaid_LessWhatWentBack_UpToWhatTheOrderCanRefund(int refunded, int refundable, int suggested)
+    {
+        var orderReturn = Return(OrderReturnStatus.Approved, ("mug", 5));
+        orderReturn.Lines[0].UnitPrice = 10m;
+        orderReturn.RefundedAmount = refunded;
+
+        Assert.Equal(suggested, OrderReturnPolicy.GetSuggestedRefund(orderReturn, refundable));
+    }
+
+    [Theory]
+    [InlineData(OrderReturnStatus.Requested, 0, true)]
+    [InlineData(OrderReturnStatus.Approved, 0, true)]
+    [InlineData(OrderReturnStatus.Approved, 20, false)]
+    [InlineData(OrderReturnStatus.Received, 0, false)]
+    [InlineData(OrderReturnStatus.Completed, 50, false)]
+    public void AReturn_CanBeDeclined_UntilItIsReceivedOrPartlyRefunded(OrderReturnStatus status, int refunded, bool canDecline)
+    {
+        var orderReturn = Return(status, ("mug", 2));
+        orderReturn.RefundedAmount = refunded;
+
+        Assert.Equal(canDecline, OrderReturnPolicy.CanDecline(orderReturn));
+    }
+
     [Fact]
     public void AnApprovalEmail_SaysHowToSendTheItemsBack_WithTheReturnNumber()
     {

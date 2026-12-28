@@ -30,6 +30,16 @@ public static class CreditNoteRules
     public const string TotalExceeded = "TotalExceeded";
 
     /// <summary>
+    /// The code of a credit note that gives its credit another way after part of it was refunded.
+    /// </summary>
+    public const string RefundStarted = "RefundStarted";
+
+    /// <summary>
+    /// The code of a credit note that credits less than what was already refunded for it.
+    /// </summary>
+    public const string LessThanRefunded = "LessThanRefunded";
+
+    /// <summary>
     /// Returns what is still left to credit on an invoice after its issued credit notes.
     /// </summary>
     /// <param name="invoice">The invoice.</param>
@@ -57,6 +67,19 @@ public static class CreditNoteRules
             Lines = lines,
             Total = Math.Max(0m, invoice.Totals.Total - issued.Sum(note => note.Totals.Total)),
         };
+    }
+
+    /// <summary>
+    /// Returns what issuing a credit note still has to give: its total, less what a refund that stopped part way already
+    /// gave back.
+    /// </summary>
+    /// <param name="creditNote">The credit note, with its amounts calculated.</param>
+    /// <returns>The amount.</returns>
+    public static decimal GetAmountToGive(CreditNote creditNote)
+    {
+        ArgumentNullException.ThrowIfNull(creditNote);
+
+        return Math.Max(0m, (creditNote.Totals?.Total ?? 0m) - creditNote.AmountRefunded);
     }
 
     /// <summary>
@@ -120,6 +143,16 @@ public static class CreditNoteRules
         if (creditNote.Totals.Total > creditable.Total)
         {
             errors.Add(new CreditNoteError(null, TotalExceeded, creditable.Total));
+        }
+
+        // Money already went back for it, so it stays a refund of at least that much.
+        if (creditNote.AmountRefunded > 0m && creditNote.Disposition != CreditNoteDisposition.Refund)
+        {
+            errors.Add(new CreditNoteError(null, RefundStarted, creditNote.AmountRefunded));
+        }
+        else if (creditNote.AmountRefunded > creditNote.Totals.Total)
+        {
+            errors.Add(new CreditNoteError(null, LessThanRefunded, creditNote.AmountRefunded));
         }
 
         return errors;

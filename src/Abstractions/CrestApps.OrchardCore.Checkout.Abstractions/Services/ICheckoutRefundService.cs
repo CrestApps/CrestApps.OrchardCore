@@ -20,6 +20,10 @@ public interface ICheckoutRefundService
     /// confirmed outcome. When the owning provider has no executable refund operation the refund is
     /// recorded as <see cref="RefundStatus.PendingManualReview"/> for an operator to settle.
     /// </summary>
+    /// <remarks>
+    /// Both are committed at once, with whatever else the caller's session holds, and what a successful refund changes, such
+    /// as its order, is saved elsewhere. Read a record again before changing it after a refund.
+    /// </remarks>
     /// <param name="context">The refund request context.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The durable refund record reflecting the outcome.</returns>

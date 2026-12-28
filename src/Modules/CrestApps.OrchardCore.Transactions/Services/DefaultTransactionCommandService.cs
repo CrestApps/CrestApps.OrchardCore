@@ -805,36 +805,17 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 return null;
             }
 
-            if (amount is decimal requested && requested <= 0m)
-            {
-                result.Fail(S["Enter an amount greater than zero."]);
-
-                return null;
-            }
-
             var refundable = await GetRefundableAttemptsAsync(transaction, attemptStore, refundStore, cancellationToken);
-            var totalRefundable = CurrencyScale.Round(refundable.Sum(entry => entry.Remaining), transaction.Currency);
+            var left = CheckRefund(transaction, amount, refundable, result);
 
-            if (totalRefundable <= 0m)
+            if (!result.Succeeded)
             {
-                result.Fail(S["Nothing paid online for this transaction can be refunded."]);
-
                 return null;
             }
 
-            var left = amount.HasValue
-                ? CurrencyScale.Round(amount.Value, transaction.Currency)
-                : totalRefundable;
-
-            if (left > totalRefundable)
-            {
-                result.Fail(S["Only {0} {1} paid for this transaction can still be refunded.", CurrencyScale.Format(totalRefundable, transaction.Currency), transaction.Currency]);
-
-                return null;
-            }
-
-            // Newest payment first, each up to what it still has to give back, until the amount is refunded.
-            foreach (var (attempt, remaining, shared) in refundable)
+            // Newest payment first, each up to what it still has to give back, until the amount is refunded. A refund that
+            // fails stops there: what it was meant to give back never goes to an older payment instead.
+            foreach (var (attempt, remaining, shared, _) in refundable)
             {
                 if (left <= 0m)
                 {
@@ -867,7 +848,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
                     result.Fail(S["The refund of a payment couldn't be started. Another refund for it may still be in progress. Try again in a moment."]);
 
-                    continue;
+                    break;
                 }
 
                 result.Refunds.Add(refund);
@@ -876,7 +857,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 {
                     result.Fail(S["A refund of {0} {1} failed: {2}", CurrencyScale.Format(portion, transaction.Currency), transaction.Currency, refund.FailureReason ?? S["The provider did not say why."].Value]);
 
-                    continue;
+                    break;
                 }
 
                 left = CurrencyScale.Round(left - portion, transaction.Currency);
@@ -887,9 +868,95 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 result.Fail(S["{0} {1} could not be refunded.", CurrencyScale.Format(left, transaction.Currency), transaction.Currency]);
             }
 
-            // The refund handlers record each refund on the transaction and save it themselves.
+            // The refund handlers record each refund on the transaction and save it themselves, so it is read again.
+            result.Transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken) ?? transaction;
+
             return NoFollowUp;
         }, saveOnFailure: true, save: false, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<TransactionCommandResult> CheckRefundAsync(string transactionId, decimal? amount, CancellationToken cancellationToken = default)
+    {
+        var result = new TransactionCommandResult();
+
+        if (string.IsNullOrEmpty(transactionId) ||
+            await _transactionManager.FindByIdAsync(transactionId, cancellationToken) is not { } transaction)
+        {
+            return result.Fail(S["The transaction could not be found."]);
+        }
+
+        result.Transaction = transaction;
+
+        if (_serviceProvider.GetService<ICheckoutRefundService>() is null ||
+            _serviceProvider.GetService<IPaymentAttemptStore>() is not { } attemptStore ||
+            _serviceProvider.GetService<IPaymentRefundStore>() is not { } refundStore)
+        {
+            return result.Fail(S["Refunds are issued through the 'Checkout' feature. Enable it to refund a transaction."]);
+        }
+
+        CheckRefund(transaction, amount, await GetRefundableAttemptsAsync(transaction, attemptStore, refundStore, cancellationToken), result);
+
+        return result;
+    }
+
+    // The amount a refund gives back, or an error on the result when it can't start. Everything known before money moves is
+    // checked here, so a refund that can't be finished gives back nothing rather than a part.
+    private decimal CheckRefund(
+        Transaction transaction,
+        decimal? amount,
+        List<(PaymentAttempt Attempt, decimal Remaining, bool Shared, bool WaitsToBeSettled)> refundable,
+        TransactionCommandResult result)
+    {
+        if (amount is <= 0m)
+        {
+            result.Fail(S["Enter an amount greater than zero."]);
+
+            return 0m;
+        }
+
+        var totalRefundable = CurrencyScale.Round(refundable.Sum(entry => entry.Remaining), transaction.Currency);
+
+        if (totalRefundable <= 0m)
+        {
+            result.Fail(S["Nothing paid online for this transaction can be refunded."]);
+
+            return 0m;
+        }
+
+        var asked = amount.HasValue
+            ? CurrencyScale.Round(amount.Value, transaction.Currency)
+            : totalRefundable;
+
+        if (asked > totalRefundable)
+        {
+            result.Fail(S["Only {0} {1} paid for this transaction can still be refunded.", CurrencyScale.Format(totalRefundable, transaction.Currency), transaction.Currency]);
+
+            return 0m;
+        }
+
+        // A refund waiting to be settled by hand must be closed before another one starts for the same payment. What that
+        // payment was meant to give back never goes to an older one instead.
+        var left = asked;
+
+        foreach (var (_, remaining, _, waitsToBeSettled) in refundable)
+        {
+            if (left <= 0m)
+            {
+                break;
+            }
+
+            if (waitsToBeSettled)
+            {
+                result.Fail(S["A refund of this transaction's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
+
+                return 0m;
+            }
+
+            left = CurrencyScale.Round(left - remaining, transaction.Currency);
+        }
+
+        return asked;
     }
 
     /// <inheritdoc/>
@@ -2109,7 +2176,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
     // The confirmed payments made for the transaction that still have money to give back, newest first. They are found
     // both on the transaction's timeline (every payment applied online names its attempt) and by the attempts' own
     // reference, so a payment whose recording was interrupted is found too.
-    private async Task<List<(PaymentAttempt Attempt, decimal Remaining, bool Shared)>> GetRefundableAttemptsAsync(
+    private async Task<List<(PaymentAttempt Attempt, decimal Remaining, bool Shared, bool WaitsToBeSettled)>> GetRefundableAttemptsAsync(
         Transaction transaction,
         IPaymentAttemptStore attemptStore,
         IPaymentRefundStore refundStore,
@@ -2140,7 +2207,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             }
         }
 
-        var refundable = new List<(PaymentAttempt Attempt, decimal Remaining, bool Shared)>();
+        var refundable = new List<(PaymentAttempt Attempt, decimal Remaining, bool Shared, bool WaitsToBeSettled)>();
 
         foreach (var attempt in attempts.Values.OrderByDescending(attempt => attempt.CreatedUtc))
         {
@@ -2154,12 +2221,6 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             }
 
             var refunds = (await refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken)).ToArray();
-
-            // A refund waiting to be settled by hand must be closed before another one starts for the same payment.
-            if (refunds.Any(refund => refund.Status == RefundStatus.PendingManualReview))
-            {
-                continue;
-            }
 
             // A refund still in flight counts: ignoring it would refund the same money twice.
             var alreadyRefunded = refunds
@@ -2189,7 +2250,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
 
             if (remaining > 0m)
             {
-                refundable.Add((attempt, remaining, shared));
+                refundable.Add((attempt, remaining, shared, refunds.Any(refund => refund.Status == RefundStatus.PendingManualReview)));
             }
         }
 
