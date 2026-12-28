@@ -36,7 +36,7 @@ public sealed class NumberFieldImportHandler : StandardFieldImportHandler
     {
         var field = context.ContentPart.Get<NumericField>(context.ContentPartFieldDefinition.Name);
 
-        return Task.FromResult<object>(field?.Value);
+        return Task.FromResult<object>(field?.Value?.ToString(CultureInfo.InvariantCulture));
     }
 
     protected override string Description(ImportContentFieldContext context)
