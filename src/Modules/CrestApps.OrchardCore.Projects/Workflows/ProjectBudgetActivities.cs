@@ -217,8 +217,8 @@ public sealed class DecideChangeOrderTask : ProjectsTaskActivity<DecideChangeOrd
         var reject = string.Equals(await EvaluateAsync(Status, workflowContext), nameof(ChangeOrderStatus.Rejected), StringComparison.OrdinalIgnoreCase);
         var note = await EvaluateAsync(Reason, workflowContext);
         var result = reject
-            ? await _service.RejectAsync(changeOrder.ItemId, "Workflow", note)
-            : await _service.ApproveAsync(changeOrder.ItemId, "Workflow", note);
+            ? await _service.RejectAsync(changeOrder.ItemId, null, "Workflow", note)
+            : await _service.ApproveAsync(changeOrder.ItemId, null, "Workflow", note);
 
         workflowContext.LastResult = changeOrder.ItemId;
 

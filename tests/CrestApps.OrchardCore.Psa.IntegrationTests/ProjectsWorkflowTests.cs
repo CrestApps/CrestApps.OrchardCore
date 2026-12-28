@@ -460,7 +460,7 @@ public sealed class ProjectsWorkflowTests
         {
             await services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken);
 
-            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "sponsor", null, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, null, "sponsor", null, TestContext.Current.CancellationToken);
         }), TestContext.Current.CancellationToken)));
         var stored = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken));
 
@@ -516,7 +516,7 @@ public sealed class ProjectsWorkflowTests
 
         // Act 1: it is submitted, someone tries to decide it elsewhere, and its request is withdrawn.
         await SubmitAsync();
-        var elsewhere = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "customer", null, cancellationToken));
+        var elsewhere = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, null, "customer", null, cancellationToken));
         var withdrawn = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().CancelAsync(await PendingAsync(services), "Not yet.", cancellationToken));
         var afterWithdrawal = await StatusAsync();
 

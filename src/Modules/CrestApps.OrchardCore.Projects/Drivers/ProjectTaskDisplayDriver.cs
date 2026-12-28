@@ -2,8 +2,10 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
 using CrestApps.OrchardCore.Rates.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -27,6 +29,11 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
     private readonly ProjectTaskStore _tasks;
     private readonly ICatalog<WorkRole> _workRoles;
     private readonly ILocalClock _localClock;
+    private readonly ProjectTimeAccess _timeAccess;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    // The project of the rows shown last: a task list is of one project, read once.
+    private Project _project;
 
     internal readonly IStringLocalizer S;
 
@@ -35,20 +42,24 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
         ProjectTaskStore tasks,
         ICatalog<WorkRole> workRoles,
         ILocalClock localClock,
+        ProjectTimeAccess timeAccess,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<ProjectTaskDisplayDriver> stringLocalizer)
     {
         _projects = projects;
         _tasks = tasks;
         _workRoles = workRoles;
         _localClock = localClock;
+        _timeAccess = timeAccess;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
-    public override Task<IDisplayResult> DisplayAsync(ProjectTask task, BuildDisplayContext context)
+    public override async Task<IDisplayResult> DisplayAsync(ProjectTask task, BuildDisplayContext context)
     {
         if (context.DisplayType is not (OrchardCoreConstants.DisplayType.SummaryAdmin or OrchardCoreConstants.DisplayType.SummaryAdminGrid))
         {
-            return Task.FromResult<IDisplayResult>(null);
+            return null;
         }
 
         if (context.Shape is Shape rowShape)
@@ -57,7 +68,15 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
             rowShape.Attributes["data-filter-value"] = $"{task.Number} {task.Title}".ToLowerInvariant();
         }
 
-        return CombineAsync(
+        var canLogTime = false;
+
+        if (!task.IsMilestone)
+        {
+            _project = _project?.ItemId == task.ProjectId ? _project : await _projects.FindByIdAsync(task.ProjectId);
+            canLogTime = await _timeAccess.CanLogAsync(_httpContextAccessor.HttpContext?.User, _project, task);
+        }
+
+        return Combine(
             View("ProjectTask_Fields_SummaryAdmin", task)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),
@@ -68,7 +87,11 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Dates:5"),
             View("ProjectTask_Buttons_SummaryAdmin", task).Location("Actions:5"),
-            View("ProjectTask_ActionsMenu_SummaryAdmin", task).Location("ActionsMenu:10"));
+            Initialize<ProjectTaskActionsViewModel>("ProjectTask_ActionsMenu_SummaryAdmin", model =>
+            {
+                model.Task = task;
+                model.CanLogTime = canLogTime;
+            }).Location("ActionsMenu:10"));
     }
 
     public override IDisplayResult Edit(ProjectTask task, BuildEditorContext context)

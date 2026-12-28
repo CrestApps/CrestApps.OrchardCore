@@ -87,11 +87,19 @@ public sealed class PermissionApproverRuleProvider : IApproverRuleProvider
             return [];
         }
 
-        var names = new HashSet<string>(StringComparer.Ordinal) { permission.Name };
+        // A permission is granted by the ones that imply it, by the ones that imply those, and so on, as authorization has it.
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var granting = new Stack<Permission>([permission]);
 
-        foreach (var implying in permission.ImpliedBy ?? [])
+        while (granting.TryPop(out var current))
         {
-            names.Add(implying.Name);
+            if (names.Add(current.Name))
+            {
+                foreach (var implying in current.ImpliedBy ?? [])
+                {
+                    granting.Push(implying);
+                }
+            }
         }
 
         var roles = new List<string> { OrchardCoreConstants.Roles.Administrator };
