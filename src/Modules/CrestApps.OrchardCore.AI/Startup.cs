@@ -110,12 +110,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         // Which addresses AI connections, crawlers and providers may reach is the host operator's choice.
-        services.Configure<AIEgressOptions>(_shellConfiguration.GetSection(AIEgressOptions.SectionName));
-        services.AddScoped<IAIEndpointPolicy, AIEndpointPolicy>();
-
-        // Every model provider needs this feature, so their clients refuse the site's own network at connect whichever other
-        // AI features are on, for the connections in the configuration files too.
-        services.AddAIEgressGuards();
+        services.AddAIEgress(_shellConfiguration.GetSection(AIEgressOptions.SectionName));
 
         // Pages that render chat can limit where images and media may load from (opt in), so model output can't send data
         // out in an image or audio URL; the header is sent when a chat shape is displayed, a cached one included.

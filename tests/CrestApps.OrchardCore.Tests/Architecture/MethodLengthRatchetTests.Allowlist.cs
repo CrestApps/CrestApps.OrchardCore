@@ -209,7 +209,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Roles/SaveRoleTool.cs: InvokeCoreAsync"] = 265,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Taxonomies/SaveTaxonomyTermTool.cs: InvokeCoreAsync"] = 203,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Users/ResetUserSignInFactorsTool.cs: InvokeCoreAsync"] = 158,
-        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs: ConfigureServices"] = 166, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs: ConfigureServices"] = 165, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Calendars/AI/UpdateCalendarEventTool.cs: PrepareAsync"] = 187,
         ["src/Modules/CrestApps.OrchardCore.Checkout/AI/SaveCouponTool.cs: ApplyArgumentsAsync"] = 161,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ListCallbackRequestsTool.cs: InvokeAsync"] = 151,
