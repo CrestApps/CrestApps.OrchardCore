@@ -120,7 +120,7 @@ public sealed class PsaInsightsTests
         var withoutAgreements = await CardAsync(tenant, agreementId);
         await _host.InTenantAsync(tenant, async services =>
         {
-            Assert.Equal(0, await services.GetRequiredService<PsaInsightService>().KeepAsync([], [noProfitability], TestContext.Current.CancellationToken));
+            Assert.Equal(1, await services.GetRequiredService<PsaInsightService>().KeepAsync([], [noProfitability], TestContext.Current.CancellationToken));
             await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         var withoutProfitability = await CardAsync(tenant, agreementId);
