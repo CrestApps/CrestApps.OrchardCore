@@ -20,8 +20,8 @@ First decide which kind of job it is:
 
 Restyle a theme:
 
-1. Keep the theme's Layout and every {% style %} and {% script %} line it has, such as {% style name: "theblogtheme" %}, {% style name: "font-awesome", version: "7" %} and {% script name: "theblogtheme", at: "Foot" %}. saveShapeTemplate refuses a Layout that drops one, unless it loads Bootstrap itself (a new theme) or names it in dropThemeResources.
-2. Put your changes in one global stylesheet (a site resource, placement Global, target Frontend, themes set to the active front-end theme so it stays out of other themes), such as "site-theme". Your rules must be specific enough to win over the theme's (for example .masthead .site-heading h1 rather than h1).
+1. Keep the theme's Layout and every {% style %} and {% script %} line it has, such as {% style name: "theblogtheme" %}, {% style name: "font-awesome", version: "7" %} and {% script name: "theblogtheme", at: "Foot" %}. saveShapeTemplate refuses a Layout that drops one, unless it loads Bootstrap itself (a new theme) or names it in dropThemeResources. Some themes create stylesheets in code, which a Liquid template can't load: when saveShapeTemplate says so, don't save a Layout, and restyle with the stylesheet and content templates only.
+2. Put your changes in one global stylesheet (a site resource, placement Global, target Frontend, themes set to the active front-end theme so it stays out of other themes), such as "site-theme". Your rules must be specific enough to win over the theme's (for example .masthead .site-heading h1 rather than h1). A theme that scopes its rules under an attribute needs the same start on yours: CrestApps Theme puts everything under [data-cs-scheme], so write [data-cs-scheme] body and [data-cs-scheme] h1, not body and h1.
 3. Replace a template only where the markup must change, starting from the theme's own source (getThemeShapeSource).
 
 Build a new theme:

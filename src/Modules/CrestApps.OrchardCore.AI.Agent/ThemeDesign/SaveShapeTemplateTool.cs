@@ -1,9 +1,15 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Models;
+using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Documents;
+using OrchardCore.ResourceManagement;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
@@ -71,6 +77,18 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         arguments.TryGetFirstString("description", out var description);
 
+        var explorer = services.GetRequiredService<IThemeShapeExplorer>();
+        var isDefined = await GetResourceLookupAsync(services);
+        var undefined = ThemeTemplateReview.GetUndefinedResources(content, isDefined);
+
+        // The resource manager fails the whole page for a name nobody defines, so such a template is not saved.
+        if (undefined.Count > 0)
+        {
+            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout"))?.Content;
+
+            return Refuse(services, name, DescribeUndefinedResources(themeLayout, undefined, isDefined));
+        }
+
         // A layout that stops loading the theme's own stylesheets and scripts leaves every menu, pager and content
         // template unstyled. Models do it often and ignore warnings about it, so it must be a deliberate choice.
         var droppedOnPurpose = false;
@@ -78,7 +96,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (ThemeTemplateReview.IsLayout(name))
         {
-            var themeLayout = (await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, "Layout"))?.Content;
+            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout"))?.Content;
 
             arguments.TryGetFirst<List<string>>("dropThemeResources", out var allowedDrops);
 
@@ -94,13 +112,20 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
             {
                 droppedByNewTheme = dropped;
             }
+            else if (ThemeTemplateReview.GetResourcesMadeInCode(themeLayout, dropped, isDefined) is { Count: > 0 } madeInCode)
+            {
+                return Refuse(services, name, "The change was not made: the theme's own Layout creates " + Quote(madeInCode) +
+                    " in code, which a Liquid template can't load, so a Liquid Layout can't replace this theme's Layout. " +
+                    "For a restyle, don't save a Layout: put the changes in the site stylesheet and replace only content templates. " +
+                    "Only for a new theme that looks nothing like this one, load {% style name: \"bootstrap\" %} and {% script name: \"bootstrap\", at: \"Foot\" %} and write a complete stylesheet.");
+            }
             else if (dropped.Length > 0)
             {
-                return "The change was not made: the theme's own Layout loads " +
-                    string.Join(", ", dropped.Select(resource => $"'{resource}'")) +
+                return Refuse(services, name, "The change was not made: the theme's own Layout loads " +
+                    Quote(dropped) +
                     ", and this Layout doesn't, which leaves the theme's menus, pagers and content templates unstyled. For a restyle, add these lines back where the theme has them: " +
                     string.Join(" ", dropped.Select(resource => ThemeTemplateReview.GetLiquidTag(themeLayout, resource))) +
-                    " For a new theme, load {% style name: \"bootstrap\" %} and {% script name: \"bootstrap\", at: \"Foot\" %} instead (then the theme's own stylesheets may go), replace the content templates the page preview lists with your own class names, and write a complete stylesheet.";
+                    " For a new theme, load {% style name: \"bootstrap\" %} and {% script name: \"bootstrap\", at: \"Foot\" %} instead (then the theme's own stylesheets may go), replace the content templates the page preview lists with your own class names, and write a complete stylesheet.");
             }
 
             droppedOnPurpose = allowedDrops is { Count: > 0 };
@@ -124,7 +149,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (!ThemeTemplateReview.IsLayout(name))
         {
-            var (shapes, _) = await services.GetRequiredService<IThemeShapeExplorer>().ListShapesAsync(scope, name + "__", 500);
+            var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 500);
             var winners = shapes
                 .Where(shape => shape.ShapeType.StartsWith(name + "__", StringComparison.OrdinalIgnoreCase) && !shape.HasDraftTemplate && !shape.HasPublishedTemplate)
                 .Select(shape => shape.ShapeType)
@@ -139,7 +164,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (droppedByNewTheme.Length > 0)
         {
-            warnings.Add($"Saved as a new theme: this Layout loads Bootstrap and leaves out the theme's {string.Join(", ", droppedByNewTheme.Select(resource => $"'{resource}'"))}. The theme's content templates that still render (see the page preview) lose their styling, so replace them, and add {{% style name: \"font-awesome\", version: \"7\" %}} if you use icons.");
+            warnings.Add($"Saved as a new theme: this Layout loads Bootstrap and leaves out the theme's {Quote(droppedByNewTheme)}. The theme's content templates that still render (see the page preview) lose their styling, so replace them, and add {{% style name: \"font-awesome\", version: \"7\" %}} if you use icons.");
         }
 
         var inlineStyles = ThemeTemplateReview.CountInlineStyles(content);
@@ -152,5 +177,70 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
         return warnings.Count == 0
             ? message
             : message + " Warnings to fix now: " + string.Join(" ", warnings);
+    }
+
+    private static string Quote(IEnumerable<string> names)
+        => string.Join(", ", names.Select(name => $"'{name}'"));
+
+    private static string Refuse(IServiceProvider services, string templateName, string reason)
+    {
+        var logger = services.GetRequiredService<ILogger<SaveShapeTemplateTool>>();
+
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("The theme template '{TemplateName}' was not saved: {Reason}", templateName.SanitizeLogValue(), reason.SanitizeLogValue());
+        }
+
+        return reason;
+    }
+
+    private static string DescribeUndefinedResources(string themeLayout, IReadOnlyList<ThemeResourceTag> undefined, Func<ThemeResourceTag, bool> isDefined)
+    {
+        var names = undefined.Select(tag => tag.Name).ToArray();
+        var madeInCode = ThemeTemplateReview.GetResourcesMadeInCode(themeLayout, names, isDefined);
+        var themeNames = ThemeTemplateReview.GetResourceNames(themeLayout).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var message = "The change was not made: this template asks for " + Quote(names) +
+            " by name, but no module, theme or site resource defines it, so every page that renders the template would fail.";
+
+        var fromTheme = names.Where(name => themeNames.Contains(name) && !madeInCode.Contains(name)).ToArray();
+
+        if (fromTheme.Length > 0)
+        {
+            message += " The theme's own Layout loads these from a file, so name the file too: " +
+                string.Join(" ", fromTheme.Select(name => ThemeTemplateReview.GetLiquidTag(themeLayout, name)));
+        }
+
+        if (madeInCode.Any(themeNames.Contains))
+        {
+            message += " The theme's own Layout creates " + Quote(madeInCode.Where(themeNames.Contains)) +
+                " in code, so don't replace this theme's Layout for a restyle: use the site stylesheet and content templates.";
+        }
+
+        return message + " For a stylesheet or script of your own, save it as a site resource first.";
+    }
+
+    private static async Task<Func<ThemeResourceTag, bool>> GetResourceLookupAsync(IServiceProvider services)
+    {
+        var resourceManager = services.GetRequiredService<IResourceManager>();
+        var published = await services.GetRequiredService<IDocumentManager<DictionaryDocument<SiteResource>>>().GetOrCreateImmutableAsync();
+        var draft = await GetDraftService(services).GetDraftAsync();
+
+        // A site resource is only defined while a page renders, so it is looked up in the site and in the draft. One the
+        // draft removes is gone once the draft is published.
+        var siteResources = published.Records.Values
+            .Where(resource => draft?.FindResource(resource.Name) is not { Removed: true })
+            .Concat(draft?.Resources?.Where(resource => !resource.Removed && resource.Resource is not null).Select(resource => resource.Resource) ?? [])
+            .ToArray();
+
+        return tag =>
+        {
+            var type = tag.IsScript ? "script" : "stylesheet";
+
+            // Site resources have no version, so a tag asking for one can't mean them.
+            return (string.IsNullOrEmpty(tag.Version) &&
+                    siteResources.Any(resource => resource.GetResourceType() == type && string.Equals(resource.Name, tag.Name, StringComparison.OrdinalIgnoreCase))) ||
+                resourceManager.FindResource(new RequireSettings { Type = type, Name = tag.Name, Version = tag.Version }) is not null;
+        };
     }
 }

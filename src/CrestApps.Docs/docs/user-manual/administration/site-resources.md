@@ -44,3 +44,5 @@ Saving changes the published site straight away.
 3. Set **Pages** to the front end (or the admin, for an admin theme) and **Added to** to **Every page**.
 
 The stylesheet is added while that theme is active, and left out if you switch to another theme.
+
+Your stylesheets come after the theme's own, so where both style the same thing with rules of the same weight, yours wins.

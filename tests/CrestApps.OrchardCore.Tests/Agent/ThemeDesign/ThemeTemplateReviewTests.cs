@@ -43,6 +43,58 @@ public sealed class ThemeTemplateReviewTests
     }
 
     [Fact]
+    public void GetLiquidTag_NamesTheFileARazorLayoutDefinesTheResourceWith()
+    {
+        // Arrange: without the file, the Liquid tag asks for a name nothing defines and the page fails.
+        const string Razor = "<style asp-name=\"TheTheme\" depends-on=\"@style\" asp-src=\"~/TheTheme/styles/theme.min.css\" at=\"Foot\"></style>";
+
+        // Act & Assert
+        Assert.Equal("{% style name: \"TheTheme\", src: \"~/TheTheme/styles/theme.min.css\" %}", ThemeTemplateReview.GetLiquidTag(Razor, "TheTheme"));
+    }
+
+    [Fact]
+    public void GetResourcesMadeInCode_NamesTheResourcesWhoseFileOnlyCodeKnows()
+    {
+        // Arrange
+        const string Razor =
+            """
+            <style asp-name="schemes" asp-src="@Url.Content(await Schemes.GetStylesheetUrlAsync())"></style>
+            <style asp-name="theme" asp-src="~/Theme/theme.css"></style>
+            """;
+
+        // Act
+        var madeInCode = ThemeTemplateReview.GetResourcesMadeInCode(Razor, ["schemes", "theme"], _ => false);
+
+        // Assert
+        Assert.Equal(["schemes"], madeInCode);
+    }
+
+    [Fact]
+    public void GetUndefinedResources_AcceptsDefinedNamesAndNamesTheTemplateDefines()
+    {
+        // Arrange
+        const string Template = "{% style name: \"bootstrap\" %}{% style name: \"own\", src: \"~/a.css\" %}{% style name: \"own\" %}{% script name: \"missing\" %}";
+
+        // Act
+        var undefined = ThemeTemplateReview.GetUndefinedResources(Template, tag => tag.Name == "bootstrap");
+
+        // Assert
+        Assert.Equal("missing", Assert.Single(undefined).Name);
+    }
+
+    [Fact]
+    public void GetDroppedResources_DoesNotMissTheRightToLeftVariantOfAKeptStylesheet()
+    {
+        // Act
+        var dropped = ThemeTemplateReview.GetDroppedResources(
+            "<style asp-name=\"bootstrap-rtl\"></style><style asp-name=\"bootstrap\"></style>",
+            "{% style name: \"bootstrap\" %}");
+
+        // Assert
+        Assert.Empty(dropped);
+    }
+
+    [Fact]
     public void IsNewTheme_IsTrueOnlyWhenTheDraftLayoutDropsTheThemesResources()
     {
         // Act & Assert

@@ -23,36 +23,93 @@ internal static partial class ThemeTemplateReview
             (name?.StartsWith("Layout_", StringComparison.OrdinalIgnoreCase) ?? false);
 
     /// <summary>
-    /// Gets the names of the resources a Liquid or Razor template asks the resource manager for, such as
-    /// <c>{% style name: "theblogtheme" %}</c> or <c>&lt;script asp-name="theblogtheme"&gt;</c>.
+    /// Gets the stylesheet and script tags of a Liquid or Razor template, such as
+    /// <c>{% style name: "theblogtheme" %}</c> or <c>&lt;script asp-name="theblogtheme"&gt;</c>. Tags without a name,
+    /// or with a name worked out in code, are left out.
     /// </summary>
     /// <param name="template">The template's source.</param>
-    public static IReadOnlyList<string> GetResourceNames(string template)
+    public static IReadOnlyList<ThemeResourceTag> GetResourceTags(string template)
     {
         if (string.IsNullOrEmpty(template))
         {
             return [];
         }
 
-        return LiquidResourcePattern().Matches(template)
-            .Concat(RazorResourcePattern().Matches(template))
-            .Select(match => match.Groups["name"].Value)
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        return GetLiquidResourceTags(template)
+            .Concat(Named(RazorTagPattern().Matches(template)
+                .Select(match => ReadTag(match, RazorArgumentPattern(), "asp-name", "asp-src", "version"))))
             .ToArray();
     }
 
+    // The templates saved here are Liquid, so only their Liquid tags load anything; a Razor tag in one is just text.
+    private static ThemeResourceTag[] GetLiquidResourceTags(string template)
+        => Named(LiquidTagPattern().Matches(template ?? string.Empty)
+            .Select(match => ReadTag(match, LiquidArgumentPattern(), "name", "src", "version")))
+            .ToArray();
+
+    private static IEnumerable<ThemeResourceTag> Named(IEnumerable<ThemeResourceTag> tags)
+        => tags.Where(tag => !string.IsNullOrWhiteSpace(tag.Name) && !tag.Name.Contains('@'));
+
     /// <summary>
-    /// Gets the resources the theme's own layout loads that <paramref name="layout"/> leaves out.
+    /// Gets the names of the resources a Liquid or Razor template asks the resource manager for.
+    /// </summary>
+    /// <param name="template">The template's source.</param>
+    public static IReadOnlyList<string> GetResourceNames(string template)
+        => GetResourceTags(template)
+            .Select(tag => tag.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    /// <summary>
+    /// Gets the resources the theme's own layout loads that <paramref name="layout"/> leaves out. A right-to-left
+    /// variant, such as <c>bootstrap-rtl</c>, is not missed while the layout loads the resource it replaces.
     /// </summary>
     /// <param name="themeLayout">The source of the theme's own layout.</param>
     /// <param name="layout">The layout the AI saved.</param>
     public static IReadOnlyList<string> GetDroppedResources(string themeLayout, string layout)
     {
-        var kept = GetResourceNames(layout).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = GetLiquidResourceTags(layout).Select(tag => tag.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return GetResourceNames(themeLayout)
             .Where(name => !kept.Contains(name))
+            .Where(name => !name.EndsWith("-rtl", StringComparison.OrdinalIgnoreCase) || !kept.Contains(name[..^4]))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Gets the resources <paramref name="template"/> asks for by name that nothing defines. The resource manager fails
+    /// the whole page for such a name, so the template must not be saved.
+    /// </summary>
+    /// <param name="template">The template's Liquid source.</param>
+    /// <param name="isDefined">Whether a module, a theme or the site's resources define the tag's name.</param>
+    public static IReadOnlyList<ThemeResourceTag> GetUndefinedResources(string template, Func<ThemeResourceTag, bool> isDefined)
+    {
+        var tags = GetLiquidResourceTags(template);
+
+        return tags
+            .Where(tag => tag.Source is null)
+            // A tag with its own file defines the name for the rest of the template.
+            .Where(tag => !tags.Any(other => other.Source is not null && other.IsSameResource(tag)))
+            .Where(tag => !isDefined(tag))
+            .DistinctBy(tag => (tag.IsScript, tag.Name.ToLowerInvariant()))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Gets which of <paramref name="resources"/> the theme's own layout creates in code, such as a stylesheet whose
+    /// address depends on the site's settings. A Liquid layout can't load them, so it can't stand in for that layout.
+    /// </summary>
+    /// <param name="themeLayout">The source of the theme's own layout.</param>
+    /// <param name="resources">The names of resources of the theme's layout.</param>
+    /// <param name="isDefined">Whether a module, a theme or the site's resources define the tag's name.</param>
+    public static IReadOnlyList<string> GetResourcesMadeInCode(string themeLayout, IEnumerable<string> resources, Func<ThemeResourceTag, bool> isDefined)
+    {
+        var tags = GetResourceTags(themeLayout);
+
+        return resources
+            .Where(name => !tags
+                .Where(tag => string.Equals(tag.Name, name, StringComparison.OrdinalIgnoreCase))
+                .Any(tag => tag.HasStaticSource || isDefined(tag)))
             .ToArray();
     }
 
@@ -64,27 +121,30 @@ internal static partial class ThemeTemplateReview
     /// <param name="resource">The resource name.</param>
     public static string GetLiquidTag(string themeLayout, string resource)
     {
-        foreach (Match match in LiquidResourcePattern().Matches(themeLayout ?? string.Empty))
+        foreach (Match match in LiquidTagPattern().Matches(themeLayout ?? string.Empty))
         {
-            if (string.Equals(match.Groups["name"].Value, resource, StringComparison.OrdinalIgnoreCase))
-            {
-                var end = themeLayout.IndexOf("%}", match.Index, StringComparison.Ordinal);
+            var tagName = ReadTag(match, LiquidArgumentPattern(), "name", "src", "version").Name;
 
-                return end < 0 ? match.Value : themeLayout[match.Index..(end + 2)];
+            if (string.Equals(tagName, resource, StringComparison.OrdinalIgnoreCase))
+            {
+                return match.Value;
             }
         }
 
-        foreach (Match match in RazorResourcePattern().Matches(themeLayout ?? string.Empty))
+        var tag = GetResourceTags(themeLayout)
+            .FirstOrDefault(tag => string.Equals(tag.Name, resource, StringComparison.OrdinalIgnoreCase));
+
+        if (tag is null)
         {
-            if (string.Equals(match.Groups["name"].Value, resource, StringComparison.OrdinalIgnoreCase))
-            {
-                return match.Value.StartsWith("<script", StringComparison.OrdinalIgnoreCase)
-                    ? $"{{% script name: \"{resource}\", at: \"Foot\" %}}"
-                    : $"{{% style name: \"{resource}\" %}}";
-            }
+            return $"{{% style name: \"{resource}\" %}}";
         }
 
-        return $"{{% style name: \"{resource}\" %}}";
+        // A theme layout that names its own file defines the resource there, so the Liquid tag must name it too.
+        var source = tag.HasStaticSource ? $", src: \"{tag.Source}\"" : string.Empty;
+
+        return tag.IsScript
+            ? $"{{% script name: \"{resource}\"{source}, at: \"Foot\" %}}"
+            : $"{{% style name: \"{resource}\"{source} %}}";
     }
 
     /// <summary>
@@ -140,12 +200,57 @@ internal static partial class ThemeTemplateReview
     public static int CountInlineStyles(string template)
         => string.IsNullOrEmpty(template) ? 0 : InlineStylePattern().Count(template);
 
-    [GeneratedRegex(@"\{%-?\s*(?:style|script)\b[^%]*?\bname\s*:\s*[""'](?<name>[^""']+)[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex LiquidResourcePattern();
+    private static ThemeResourceTag ReadTag(Match tag, Regex argumentPattern, string nameKey, string sourceKey, string versionKey)
+    {
+        var arguments = argumentPattern.Matches(tag.Groups["arguments"].Value)
+            .DistinctBy(match => match.Groups["key"].Value.ToLowerInvariant())
+            .ToDictionary(
+                match => match.Groups["key"].Value,
+                // A Liquid variable is worked out in code, like a Razor expression.
+                match => match.Groups["variable"].Success ? "@" + match.Groups["variable"].Value : match.Groups["value"].Value,
+                StringComparer.OrdinalIgnoreCase);
 
-    [GeneratedRegex(@"<(?:style|script)\b[^>]*\basp-name\s*=\s*[""'](?<name>[^""']+)[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex RazorResourcePattern();
+        return new ThemeResourceTag(
+            arguments.GetValueOrDefault(nameKey),
+            string.Equals(tag.Groups["kind"].Value, "script", StringComparison.OrdinalIgnoreCase),
+            arguments.GetValueOrDefault(sourceKey),
+            arguments.GetValueOrDefault(versionKey));
+    }
+
+    [GeneratedRegex(@"\{%-?\s*(?<kind>style|script)\b(?<arguments>.*?)-?%\}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex LiquidTagPattern();
+
+    [GeneratedRegex(@"(?<key>[\w-]+)\s*:\s*(?:(?<quote>[""'])(?<value>.*?)\k<quote>|(?<variable>[\w.]+))", RegexOptions.CultureInvariant)]
+    private static partial Regex LiquidArgumentPattern();
+
+    [GeneratedRegex(@"<(?<kind>style|script)\b(?<arguments>(?:[^>""']|""[^""]*""|'[^']*')*)>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RazorTagPattern();
+
+    [GeneratedRegex(@"(?<key>[\w-]+)\s*=\s*(?<quote>[""'])(?<value>.*?)\k<quote>", RegexOptions.CultureInvariant)]
+    private static partial Regex RazorArgumentPattern();
 
     [GeneratedRegex(@"\sstyle\s*=\s*[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex InlineStylePattern();
+}
+
+/// <summary>
+/// A stylesheet or script tag of a template.
+/// </summary>
+/// <param name="Name">The resource's name.</param>
+/// <param name="IsScript">Whether it is a script tag.</param>
+/// <param name="Source">The file the tag names, or <see langword="null"/> when it asks for the resource by name only.</param>
+/// <param name="Version">The version the tag asks for.</param>
+internal sealed record ThemeResourceTag(string Name, bool IsScript, string Source, string Version)
+{
+    /// <summary>
+    /// Gets whether the tag names a file that a Liquid template can name too, rather than one worked out in code.
+    /// </summary>
+    public bool HasStaticSource => !string.IsNullOrEmpty(Source) && !Source.Contains('@');
+
+    /// <summary>
+    /// Gets whether <paramref name="other"/> is about the same stylesheet or script.
+    /// </summary>
+    /// <param name="other">The other tag.</param>
+    public bool IsSameResource(ThemeResourceTag other)
+        => IsScript == other.IsScript && string.Equals(Name, other.Name, StringComparison.OrdinalIgnoreCase);
 }

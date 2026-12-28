@@ -97,6 +97,13 @@ internal sealed class SiteResourcesFilter : IAsyncResultFilter
         // The address carries the version already, so the resource manager must not append another one.
         definition.SetUrl(entry.Url).ShouldAppendVersion(false);
 
+        // A site stylesheet changes the theme's look, so it is written after the theme's own stylesheets. This filter
+        // runs before the layout, so otherwise it would come first and the theme's rules would win over it.
+        if (resource.Type == SiteResourceType.Stylesheet)
+        {
+            definition.SetPosition(ResourcePosition.Last);
+        }
+
         if (resource.Dependencies is { Count: > 0 })
         {
             definition.SetDependencies([.. resource.Dependencies]);

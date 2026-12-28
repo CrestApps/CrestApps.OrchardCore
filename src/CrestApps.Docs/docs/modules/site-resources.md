@@ -45,6 +45,10 @@ The resources are a document-backed named catalog (`INamedCatalog<SiteResource>`
 <script asp-name="image-slider" at="Foot"></script>
 ```
 
+### Stylesheet order
+
+Site stylesheets are positioned last (`ResourcePosition.Last`), so they come after the theme's and the modules' stylesheets and their rules win at the same specificity. This holds for global and on-demand ones. Among site stylesheets, `Position` and `Dependencies` still decide the order. Styles a template writes itself in a `<style>` block still follow all of them, and a plain `<link>` a layout writes after its stylesheet tag does too. Scripts keep the order they are asked for in, so a script that needs a library lists it in `Dependencies`.
+
 ## Addresses and caching
 
 A published resource is served at `/site-resources/{name}.css` or `/site-resources/{name}.js` (under the tenant's prefix), with `?v=` and the first 12 hex characters of the SHA-256 of what is served. An address with the current version is cached for a year (`immutable`); any other address is revalidated with an ETag. Front-end resources are public. A resource offered only to the admin is served to users with **Access admin panel**.
