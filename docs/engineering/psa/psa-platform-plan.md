@@ -1291,19 +1291,27 @@ flowchart LR
 | Retention | `IRetentionPolicy` per record family (e-mail bodies, attachments, audit, timeline) \[V-Repo\] configurable per tenant |
 | Backup and recovery | Point-in-time restore of tenant databases; file store versioning; quarterly restore drills (section 24) |
 
-### 16.4 Public endpoints (explicit allow-list)
+### 16.4 Public endpoints
 
-All other routes require authentication and a named permission.
+The routes that the features the `Psa` recipe turns on open to a visitor who is not signed in, and those of the optional features named here. Orchard Core opens a page to everyone unless its code asks for sign-in, so a new route asks for sign-in and a permission, or gets a row here with its protection. The table does not list Orchard Core's own public pages, or those of other optional features (calendar feeds and invitations, the time clock kiosk, the storefront).
 
 | Endpoint | Purpose | Protection |
 | --- | --- | --- |
 | Sign-in, password reset, e-mail code | Authentication | Rate limited, lockout, generic errors |
-| `estimates/view/{token}` | Accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
+| `estimates/view/{token}`, with its PDF, `accept`, `choose` and `decline` | Read, accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
 | `proposals/view`, `sign`, `decline` and `signed` with `/{token}` | Read, sign or decline a proposal, and get the signed copy | The estimate's share link, rate limited with the estimate pages, antiforgery on the posts \[V-Repo\] |
-| `invoices/view/{token}` | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
+| `invoices/view/{token}` and its PDF | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
 | `approvals/decision/{token}` | Approve or reject a request from an e-mailed link | Signed token, expiry, used once, rate limited; opening it decides nothing, the approver confirms with a post (antiforgery); the approver signs in unless the approval type a module registers allows the link alone \[V-Repo\] |
+| `requests/{id}`, with `reply` and `protected/remove` | A guest follows and answers their ticket | Signed link of 90 days for one ticket and its requester, traded for a cookie so that the page's address holds no token; a new requester, a merge or an erasure ends it; posts are rate limited per address \[V-Repo\] |
+| `requests/{id}/rate` | Rate a solved ticket | The same, with a rating link of 30 days that opens only the rating \[V-Repo\] |
+| `account/invitations/{token}` | See an invitation to an account | Random token, stored as a hash, 14 days unless the invitation says otherwise; accepting it needs sign-in \[V-Repo\] |
+| `sign/{token}`, and `sign/document/{link}` with `decline` and `signed-copy` | Sign or decline a document without an account (Signatures) | Signed token that expires and signs once, traded for a cookie only the server reads; antiforgery on the posts \[V-Repo\] |
+| `attachments/{id}` | Download a file | The right to read the file's record, or a signed link with an expiry; anyone else is asked to sign in, whether or not the file exists \[V-Repo\] |
+| `transactions/pay/{token}` | Pay a balance | Signed token of 60 days, antiforgery on the post \[V-Repo\] |
+| `products/cards`, `products/compare`, `stock/alerts` | Product cards and comparison, and asking to be told when a product is back in stock (Products and Inventory, which procurement needs) | Published products only; the alert form has antiforgery and an hourly limit per address \[V-Repo\] |
+| `addresses/formats/{countryCode}` and address suggestions | The layout of a country's addresses; suggestions when a provider is set up | No personal data; suggestions are rate limited per address when Rate Limits is on \[V-Repo\] |
 | Ticket web form widget | Anonymous ticket submission where enabled | CAPTCHA, rate limit, unverified requester flag \[V-Repo\] |
-| `help` center and suggest API | Public knowledge articles only | Content Access Control filters \[V-Repo\] |
+| `help` center, suggest API and article feedback | Public knowledge articles only | Content Access Control filters; feedback is rate limited \[V-Repo\] |
 | Provider webhook endpoints (mail push, RMM, payments) | Inbound events | Signature validation, durable inbox, replay protection \[V-Repo\] |
 | OpenId discovery and JWKS | Token validation | Standard |
 
