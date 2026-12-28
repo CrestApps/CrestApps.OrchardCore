@@ -230,17 +230,8 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
         // draft removes is gone once the draft is published.
         var siteResources = published.Records.Values
             .Where(resource => draft?.FindResource(resource.Name) is not { Removed: true })
-            .Concat(draft?.Resources?.Where(resource => !resource.Removed && resource.Resource is not null).Select(resource => resource.Resource) ?? [])
-            .ToArray();
+            .Concat(draft?.Resources?.Where(resource => !resource.Removed && resource.Resource is not null).Select(resource => resource.Resource) ?? []);
 
-        return tag =>
-        {
-            var type = tag.IsScript ? "script" : "stylesheet";
-
-            // Site resources have no version, so a tag asking for one can't mean them.
-            return (string.IsNullOrEmpty(tag.Version) &&
-                    siteResources.Any(resource => resource.GetResourceType() == type && string.Equals(resource.Name, tag.Name, StringComparison.OrdinalIgnoreCase))) ||
-                resourceManager.FindResource(new RequireSettings { Type = type, Name = tag.Name, Version = tag.Version }) is not null;
-        };
+        return ThemeResourceTags.CreateLookup(resourceManager, siteResources);
     }
 }

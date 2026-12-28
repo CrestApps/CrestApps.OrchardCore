@@ -13,7 +13,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = ThemeDesignerConstants.Features.ThemeDesigner,
     Name = "Theme Designer",
-    Description = "Change the front-end templates, the admin templates and the site's stylesheets and scripts in a draft that only you see while you browse the site, then publish it in one step. The AI Agent's theme design tools write to the same draft.",
+    Description = "Change the front-end templates, the admin templates and the site's stylesheets and scripts in a draft that only you see while you browse the site, then publish it one change at a time or all together, and go back to an earlier version when needed. The AI Agent's theme design tools write to the same draft.",
     Category = "Theming",
     Dependencies =
     [

@@ -6,13 +6,13 @@ Theme drafts over Orchard Core's front-end templates, admin templates and the si
 
 | Feature | Id | What it adds |
 | --- | --- | --- |
-| Theme Designer | `CrestApps.OrchardCore.ThemeDesigner` | A per-user draft of template and site resource changes, previewed by its designer on the front end and the admin (kept out of Dynamic Cache for everyone else), and a review page to compare, drop, publish or discard changes. |
+| Theme Designer | `CrestApps.OrchardCore.ThemeDesigner` | A per-user draft of template and site resource changes, previewed by its designer on the front end and the admin (kept out of Dynamic Cache for everyone else), and one list of everything live or drafted, to add, edit, compare, publish, restore and remove. |
 
 The feature depends on `OrchardCore.Templates` and `CrestApps.OrchardCore.SiteResources`. Admin templates also need `OrchardCore.AdminTemplates`.
 
 ## Admin
 
-- **Design > Theme draft**: the signed-in user's draft. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
+- **Design > Appearance customizations**: every live template, stylesheet and script with what the signed-in user's draft does to it. Add and edit by hand, publish one change (with what it needs) or the whole draft, and restore an earlier version from the history. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
 
 ## AI
 
@@ -20,7 +20,7 @@ With Orchard Core AI Agent on, the **Theme design** tools read the active themes
 
 ## Extending
 
-Inject `IThemeDesignDraftService` to read or change the signed-in user's draft (every call checks the owning module's permission), and `IThemeShapeExplorer` for the active themes, their shape bindings and template sources.
+Inject `IThemeDesignDraftService` to read or change the signed-in user's draft (every call checks the owning module's permission), `IThemeDesignPublisher` to publish it, `IThemeDesignHistory` for earlier versions, `IThemeDesignOverview` for the merged list, and `IThemeShapeExplorer` for the active themes, their shape bindings and template sources.
 
 ## Documentation
 

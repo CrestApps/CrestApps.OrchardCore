@@ -53,6 +53,10 @@ Site stylesheets are positioned last (`ResourcePosition.Last`), so they come aft
 
 A published resource is served at `/site-resources/{name}.css` or `/site-resources/{name}.js` (under the tenant's prefix), with `?v=` and the first 12 hex characters of the SHA-256 of what is served. An address with the current version is cached for a year (`immutable`); any other address is revalidated with an ETag. Front-end resources are public. A resource offered only to the admin is served to users with **Access admin panel**.
 
+## Linking to the editor
+
+The editor (`SiteResources/Edit`, with the resource's `id`) takes a local `returnUrl` to go back to after saving or canceling, as Orchard Core's template editor does. The Theme Designer's list uses it.
+
 ## Extending it
 
 | Contract | Use |

@@ -5,7 +5,8 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
 /// Changes the signed-in user's theme draft: front-end and admin templates and site resources that only they see
-/// until they publish it. Every method checks the permission the change needs.
+/// until they publish it with <see cref="IThemeDesignPublisher"/>. Every method checks the permission the change needs,
+/// and refuses a change that would make pages fail because a template asks for a stylesheet or script nothing defines.
 /// </summary>
 public interface IThemeDesignDraftService
 {
@@ -77,12 +78,6 @@ public interface IThemeDesignDraftService
     /// <param name="kind">What the change is about.</param>
     /// <param name="name">The template or resource name.</param>
     Task<ThemeDesignResult> RevertAsync(ThemeDesignChangeKind kind, string name);
-
-    /// <summary>
-    /// Applies every change in the draft to the published templates and site resources, then deletes the draft.
-    /// Nothing is applied when any change can't be.
-    /// </summary>
-    Task<ThemeDesignResult> PublishAsync();
 
     /// <summary>
     /// Deletes the draft without publishing it.

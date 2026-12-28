@@ -1,0 +1,43 @@
+@model ShapeViewModel<ThemeDesignItem>
+
+@{
+    var item = Model.Value;
+    var isResource = item.Kind == ThemeDesignChangeKind.SiteResource;
+}
+
+@if (item.CanManage)
+{
+    @if (item.DraftStatus is not null)
+    {
+        <a asp-action="Compare" asp-route-kind="@item.Kind" asp-route-name="@item.Name" class="dropdown-item">@T["Compare with live"]</a>
+    }
+    <a asp-action="History" asp-route-kind="@item.Kind" asp-route-name="@item.Name" class="dropdown-item">@T["History"]</a>
+    @if (item.IsLive && isResource)
+    {
+        <a asp-action="Edit" asp-controller="SiteResources" asp-area="CrestApps.OrchardCore.SiteResources" asp-route-id="@item.LiveResourceId" asp-route-returnUrl="@FullRequestPath" class="dropdown-item">@T["Edit the live one in 'Site resources'"]</a>
+    }
+    else if (item.IsLive && item.Notice != ThemeDesignItemNotice.AdminTemplatesOff)
+    {
+        <a asp-action="Edit" asp-controller="Template" asp-area="OrchardCore.Templates" asp-route-name="@item.Name" asp-route-adminTemplates="@(item.Kind == ThemeDesignChangeKind.AdminTemplate)" asp-route-returnUrl="@FullRequestPath" class="dropdown-item">@T["Edit the live one in 'Templates'"]</a>
+    }
+    @if (item.IsLive && item.DraftStatus is null)
+    {
+        <a asp-action="Remove"
+           asp-route-kind="@item.Kind"
+           asp-route-name="@item.Name"
+           class="dropdown-item text-danger"
+           data-title="@T["Remove it in your draft"]"
+           data-message="@T["It stays live until you publish your draft. Continue?"]"
+           data-url-af="RemoveUrl UnsafeUrl">@T["Remove"]</a>
+    }
+}
+@if (item.DraftStatus is not null)
+{
+    <a asp-action="Revert"
+       asp-route-kind="@item.Kind"
+       asp-route-name="@item.Name"
+       class="dropdown-item text-danger"
+       data-title="@T["Drop the change"]"
+       data-message="@T["What is live stays as it is. Continue?"]"
+       data-url-af="RemoveUrl UnsafeUrl">@T["Drop from draft"]</a>
+}

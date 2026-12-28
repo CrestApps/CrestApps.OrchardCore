@@ -130,7 +130,9 @@ internal sealed class SiteResourceDisplayDriver : DisplayDriver<SiteResource>
             .ToList();
         model.Position = resource.Position;
         model.Enabled = isNew || resource.Enabled;
-        model.Url = isNew || string.IsNullOrEmpty(resource.Name) ? null : _siteResourceService.GetUrl(resource);
+
+        // Only a resource the site serves has a version, so a copy edited before it goes live shows no address.
+        model.Url = isNew || string.IsNullOrEmpty(resource.Name) || string.IsNullOrEmpty(resource.Version) ? null : _siteResourceService.GetUrl(resource);
         model.ServedLength = resource.ServedContent?.Length ?? 0;
         model.TargetOptions =
         [

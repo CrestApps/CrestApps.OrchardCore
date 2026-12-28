@@ -15,6 +15,7 @@
   <ItemGroup>
     <PackageReference Include="OrchardCore.Abstractions" />
     <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+    <PackageReference Include="OrchardCore.ResourceManagement.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>

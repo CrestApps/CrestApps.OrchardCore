@@ -1,0 +1,34 @@
+@model ThemeDesignEditViewModel
+
+@{
+    var title = Model.IsNew
+        ? Model.Type switch
+        {
+            ThemeDesignItemType.AdminTemplate => T["Add admin template"],
+            ThemeDesignItemType.Stylesheet => T["Add stylesheet"],
+            ThemeDesignItemType.Script => T["Add script"],
+            _ => T["Add front-end template"],
+        }
+        : T["Edit {0}", Model.Name];
+}
+
+<zone Name="Title">
+    <breadcrumb name="ThemeDesignerEdit" title="@title">
+        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["This saves to your draft. Only you see it, while you preview, until you publish it."]
+</p>
+
+<form method="post" enctype="multipart/form-data" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit" name="submit" value="Save">@T["Save to draft"]</button>
+        <button class="btn btn-secondary action-bar-secondary" type="submit" name="submit" value="SaveAndContinue">@T["Save and continue"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

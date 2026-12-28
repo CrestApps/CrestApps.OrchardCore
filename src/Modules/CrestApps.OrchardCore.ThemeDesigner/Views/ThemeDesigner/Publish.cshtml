@@ -1,0 +1,105 @@
+@model ThemeDesignPublishViewModel
+
+@{
+    var plan = Model.Plan;
+    var chosen = plan.Items.Where(item => item.RequiredBecause is null).ToArray();
+    var required = plan.Items.Where(item => item.RequiredBecause is not null).ToArray();
+    var conflicts = plan.Items.Where(item => item.HasConflict).ToArray();
+}
+
+@functions {
+    private Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString Describe(ThemeDesignChange change)
+        => (change.Kind, change.Status) switch
+        {
+            (ThemeDesignChangeKind.SiteResource, ThemeDesignChangeStatus.Added) => T["Site resource, added"],
+            (ThemeDesignChangeKind.SiteResource, ThemeDesignChangeStatus.Removed) => T["Site resource, removed"],
+            (ThemeDesignChangeKind.SiteResource, _) => T["Site resource, replaced"],
+            (ThemeDesignChangeKind.AdminTemplate, ThemeDesignChangeStatus.Added) => T["Admin template, added"],
+            (ThemeDesignChangeKind.AdminTemplate, ThemeDesignChangeStatus.Removed) => T["Admin template, removed: the theme's own file is used again"],
+            (ThemeDesignChangeKind.AdminTemplate, _) => T["Admin template, replaced"],
+            (_, ThemeDesignChangeStatus.Added) => T["Front-end template, added"],
+            (_, ThemeDesignChangeStatus.Removed) => T["Front-end template, removed: the theme's own file is used again"],
+            _ => T["Front-end template, replaced"],
+        };
+}
+
+<zone Name="Title">
+    <breadcrumb name="ThemeDesignerPublish" title="@(Model.Keys.Length == 1 && chosen.Length == 1 ? T["Publish {0}", chosen[0].Change.Name] : T["Publish draft"])">
+        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (plan.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@T["This can't be published yet. Nothing has changed on the site."]</p>
+        <ul class="mb-0">
+            @foreach (var error in plan.Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (conflicts.Length > 0)
+{
+    <div class="alert alert-warning" role="alert">
+        <p>@T["These were changed on the site after you started your draft, for example in Orchard Core's own templates page. Publishing overwrites the newer version. It stays in the history, so you can restore it."]</p>
+        <ul class="mb-0">
+            @foreach (var item in conflicts)
+            {
+                <li>
+                    @item.Change.Name
+                    <a class="alert-link ms-1" asp-action="Compare" asp-route-kind="@item.Change.Kind" asp-route-name="@item.Change.Name">@T["Compare"]</a>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (chosen.Length > 0)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["What goes live for everyone"]</div>
+        <div class="card-body">
+            <ul class="mb-0">
+                @foreach (var item in chosen)
+                {
+                    <li><strong>@item.Change.Name</strong> <span class="text-body-secondary">@Describe(item.Change)</span></li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@if (required.Length > 0)
+{
+    <div class="card mb-3" data-theme-publish-required>
+        <div class="card-header">@T["What goes live with it"]</div>
+        <div class="card-body">
+            <p>@T["These changes of your draft are needed for the site to keep working, so they are published together."]</p>
+            <ul class="mb-0">
+                @foreach (var item in required)
+                {
+                    <li><strong>@item.Change.Name</strong> <span class="text-body-secondary">@Describe(item.Change)</span><br />@item.RequiredBecause</li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+<form asp-action="Publish" method="post" class="no-multisubmit">
+    @foreach (var key in Model.Keys)
+    {
+        <input type="hidden" name="keys" value="@key" />
+    }
+    <input type="hidden" name="token" value="@plan.Token" />
+    <div class="action-bar-bottom">
+        @if (plan.CanPublish)
+        {
+            <button type="submit" class="btn btn-primary">@(plan.HasConflicts ? T["Overwrite and publish"] : T["Publish"])</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

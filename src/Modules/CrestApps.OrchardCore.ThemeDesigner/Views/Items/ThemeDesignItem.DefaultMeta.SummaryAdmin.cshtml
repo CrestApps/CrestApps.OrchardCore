@@ -1,12 +1,8 @@
 @using System.Globalization
 
-@model ShapeViewModel<ThemeDesignChange>
+@model ShapeViewModel<ThemeDesignItem>
 
-@{
-    var modifiedAt = Model.Value.ModifiedUtc;
-}
-
-@if (modifiedAt != default)
+@if (Model.Value.ModifiedUtc is { } modifiedAt && modifiedAt != default)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@await DisplayAsync(await New.DateTime(Utc: modifiedAt, Format: "g"))">
         <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>

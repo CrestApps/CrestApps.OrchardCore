@@ -1344,7 +1344,7 @@ Its caller needs **Ask the site questions with NLWeb**, which visitors hold by d
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.ThemeDesigner`
 
-The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates**, admin templates need **Manage admin templates** (and the Admin Templates feature), and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts in their draft. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
+The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates** and admin templates need **Manage admin templates** (and the Admin Templates feature), both with **Manage Liquid templates**, and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts in their draft. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1362,7 +1362,7 @@ The tools act as the signed-in user and change only that user's theme draft, whi
 | `previewThemeDraftPage` | Renders a page of the site as the user, with their draft, and returns its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, the templates that rendered each part (with the name a replacement must take) and its body markup. |
 | `revertThemeDesignChange` | Drops one change from the draft. |
 | `setThemeDesignPreview` | Turns on or off whether the user sees their draft while browsing. |
-| `publishThemeDesign` | Publishes every change in the draft for everyone, all or nothing. Requires approval. |
+| `publishThemeDesign` | Publishes every change in the draft for everyone, all or nothing. It is refused when it would overwrite something changed on the site after the draft was started; the user confirms that on the review page. Requires approval. |
 | `discardThemeDesign` | Deletes the draft. Requires approval. |
 
 ### Search Engine Optimization tools

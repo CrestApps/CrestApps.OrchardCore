@@ -1,0 +1,19 @@
+@model ShapeViewModel<ThemeDesignItem>
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Type"]">
+    @switch (Model.Value.Type)
+    {
+        case ThemeDesignItemType.AdminTemplate:
+            <i class="fa-solid fa-gauge text-secondary me-1" aria-hidden="true"></i>@T["Admin template"]
+            break;
+        case ThemeDesignItemType.Stylesheet:
+            <i class="fa-solid fa-paintbrush text-secondary me-1" aria-hidden="true"></i>@T["Stylesheet"]
+            break;
+        case ThemeDesignItemType.Script:
+            <i class="fa-solid fa-file-code text-secondary me-1" aria-hidden="true"></i>@T["Script"]
+            break;
+        default:
+            <i class="fa-solid fa-palette text-secondary me-1" aria-hidden="true"></i>@T["Front-end template"]
+            break;
+    }
+</span>

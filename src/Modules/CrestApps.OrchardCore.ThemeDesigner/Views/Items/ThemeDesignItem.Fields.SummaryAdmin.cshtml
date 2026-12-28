@@ -1,0 +1,10 @@
+@model ShapeViewModel<ThemeDesignItem>
+
+@if (Model.Value.CanManage)
+{
+    <a asp-action="Edit" asp-route-kind="@Model.Value.Kind" asp-route-name="@Model.Value.Name">@Model.Value.Name</a>
+}
+else
+{
+    @Model.Value.Name
+}

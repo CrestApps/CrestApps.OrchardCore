@@ -1,0 +1,54 @@
+@model ThemeDesignVersionViewModel
+
+@{
+    var version = Model.Version;
+    var isResource = version.Kind == ThemeDesignChangeKind.SiteResource;
+    Microsoft.AspNetCore.Html.IHtmlContent recordedAt = await DisplayAsync(await New.DateTime(Utc: version.RecordedUtc, Format: "g"));
+}
+
+<zone Name="Title">
+    <breadcrumb name="ThemeDesignerVersion" title="@T["Earlier version of {0}", version.Name]">
+        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">@T["Kept {0}", recordedAt]</div>
+            <div class="card-body">
+                @if (Model.Source is null)
+                {
+                    <span class="text-body-secondary">@(isResource ? T["Nothing was live by this name."] : T["Nothing was live by this name: the theme's own file was used."])</span>
+                }
+                else
+                {
+                    <partial name="_Source" model="Model.Source" />
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">@T["Live now"]</div>
+            <div class="card-body">
+                @if (Model.Live is null)
+                {
+                    <span class="text-body-secondary">@(isResource ? T["Nothing is live by this name."] : T["Nothing is live by this name: the theme's own file is used."])</span>
+                }
+                else
+                {
+                    <partial name="_Source" model="Model.Live" />
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Restore" method="post" class="no-multisubmit">
+    <input type="hidden" name="id" value="@version.VersionId" />
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary" data-title="@T["Restore this version"]" data-message="@T["It goes live for everyone at once. What is live now stays in the history. Continue?"]" data-url-af="RemoveUrl">@T["Restore"]</button>
+        <a class="btn btn-secondary" asp-action="History" asp-route-kind="@version.Kind" asp-route-name="@version.Name">@T["Back"]</a>
+    </div>
+</form>

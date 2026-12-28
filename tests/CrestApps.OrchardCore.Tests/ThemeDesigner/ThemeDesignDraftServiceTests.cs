@@ -1,52 +1,25 @@
-using System.Security.Claims;
-using CrestApps.Core.Models;
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Models;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.SiteResources.Models;
-using CrestApps.OrchardCore.SiteResources.Services;
-using CrestApps.OrchardCore.Tests.AgenticCommerce;
-using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
-using CrestApps.OrchardCore.ThemeDesigner.Storage;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
-using OrchardCore.Environment.Cache;
-using OrchardCore.Environment.Shell.Descriptor.Models;
-using OrchardCore.Liquid;
-using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Templates.Models;
+using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
-public sealed class ThemeDesignDraftServiceTests
+public sealed class ThemeDesignDraftServiceTests : IAsyncLifetime
 {
-    private const string UserId = "designer-1";
+    private const string CompleteLayout = ThemeDesignHarness.CompleteLayout;
 
-    private const string CompleteLayout =
-        """
-        <html><head>{% resources type: "Meta" %}{% resources type: "HeadLink" %}{% resources type: "Stylesheet" %}{% resources type: "HeadScript" %}</head>
-        <body>{% render_body %}{% resources type: "FootScript" %}</body></html>
-        """;
+    private ThemeDesignHarness _harness;
 
-    private readonly InMemoryDocumentManager<ThemeDesignDraftsDocument> _drafts = new();
-    private readonly InMemoryDocumentManager<TemplatesDocument> _templates = new();
-    private readonly InMemoryDocumentManager<AdminTemplatesDocument> _adminTemplates = new();
-    private readonly InMemoryDocumentManager<DictionaryDocument<SiteResource>> _resources = new();
-    private readonly Mock<INamedCatalogManager<SiteResource>> _resourceManager = new();
-    private readonly Mock<ILiquidTemplateManager> _liquid = new();
+    public async ValueTask InitializeAsync()
+        => _harness = await ThemeDesignHarness.CreateAsync();
 
-    public ThemeDesignDraftServiceTests()
-    {
-        IEnumerable<string> noErrors = [];
-        _liquid.Setup(liquid => liquid.Validate(It.IsAny<string>(), out noErrors)).Returns(true);
-    }
+    public ValueTask DisposeAsync()
+        => _harness.DisposeAsync();
 
     [Fact]
     public async Task SaveTemplateAsync_PutsTheTemplateInTheDraftWithoutPublishingIt()
@@ -63,7 +36,7 @@ public sealed class ThemeDesignDraftServiceTests
         var template = Assert.Single(draft.Templates);
         Assert.Equal("Layout", template.Name);
         Assert.Equal(ThemeDesignScope.Site, template.Scope);
-        Assert.Null(_templates.Stored);
+        Assert.Null(_harness.Templates.Stored);
     }
 
     [Fact]
@@ -71,7 +44,7 @@ public sealed class ThemeDesignDraftServiceTests
     {
         // Arrange
         IEnumerable<string> errors = ["Unexpected end of tag."];
-        _liquid.Setup(liquid => liquid.Validate(It.IsAny<string>(), out errors)).Returns(false);
+        _harness.Liquid.Setup(liquid => liquid.Validate(It.IsAny<string>(), out errors)).Returns(false);
         var service = CreateService(ThemeDesignerPermissions.ManageTemplates);
 
         // Act
@@ -129,7 +102,7 @@ public sealed class ThemeDesignDraftServiceTests
 
     [Fact]
     public void GetMissingLayoutParts_ACompleteLayout_MissesNothing()
-        => Assert.Empty(ThemeDesignDraftService.GetMissingLayoutParts(CompleteLayout));
+        => Assert.Empty(ThemeDesignChecks.GetMissingLayoutParts(CompleteLayout));
 
     [Theory]
     [InlineData("Layout", true)]
@@ -137,7 +110,7 @@ public sealed class ThemeDesignDraftServiceTests
     [InlineData("Content", false)]
     [InlineData("LayoutWidget", false)]
     public void IsLayout_RecognizesTheLayoutAndItsAlternates(string name, bool expected)
-        => Assert.Equal(expected, ThemeDesignDraftService.IsLayout(name));
+        => Assert.Equal(expected, ThemeDesignChecks.IsLayout(name));
 
     [Theory]
     [InlineData("Layout", true)]
@@ -147,7 +120,7 @@ public sealed class ThemeDesignDraftServiceTests
     [InlineData("../Layout", false)]
     [InlineData("", false)]
     public void IsValidTemplateName_AcceptsShapeNamesOnly(string name, bool expected)
-        => Assert.Equal(expected, ThemeDesignDraftService.IsValidTemplateName(name));
+        => Assert.Equal(expected, ThemeDesignChecks.IsValidTemplateName(name));
 
     [Fact]
     public async Task RemoveTemplateAsync_APublishedTemplate_IsMarkedForRemoval()
@@ -194,7 +167,7 @@ public sealed class ThemeDesignDraftServiceTests
         // Assert
         Assert.True(result.Succeeded);
         Assert.Null(await service.GetDraftAsync());
-        Assert.Equal("published", _templates.Stored.Templates["Layout"].Content);
+        Assert.Equal("published", _harness.Templates.Stored.Templates["Layout"].Content);
     }
 
     [Fact]
@@ -207,12 +180,12 @@ public sealed class ThemeDesignDraftServiceTests
         await service.RemoveTemplateAsync(ThemeDesignScope.Site, "Menu");
 
         // Act
-        var result = await service.PublishAsync();
+        var result = await _harness.Publisher.PublishAsync();
 
         // Assert
         Assert.True(result.Succeeded);
-        Assert.Equal(CompleteLayout, _templates.Stored.Templates["Layout"].Content);
-        Assert.False(_templates.Stored.Templates.ContainsKey("Menu"));
+        Assert.Equal(CompleteLayout, _harness.Templates.Stored.Templates["Layout"].Content);
+        Assert.False(_harness.Templates.Stored.Templates.ContainsKey("Menu"));
         Assert.Null(await service.GetDraftAsync());
     }
 
@@ -226,13 +199,13 @@ public sealed class ThemeDesignDraftServiceTests
         var restricted = CreateService(ThemeDesignerPermissions.ManageTemplates);
 
         // Act
-        var result = await restricted.PublishAsync();
+        var result = await _harness.Publisher.PublishAsync();
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Null(_templates.Stored);
+        Assert.Null(_harness.Templates.Stored);
         Assert.Equal(2, (await restricted.GetDraftAsync()).ChangeCount);
-        _resourceManager.Verify(manager => manager.CreateAsync(It.IsAny<SiteResource>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Null(_harness.Resources.Stored);
     }
 
     [Fact]
@@ -271,76 +244,135 @@ public sealed class ThemeDesignDraftServiceTests
         // Arrange
         var service = CreateService(SiteResourcesPermissions.ManageSiteResources);
         await service.SaveResourceAsync(new SiteResource { Name = "brand", Content = "body { color: red; }", Target = SiteResourceTarget.Everywhere });
-        _resourceManager.Setup(manager => manager.NewAsync(It.IsAny<System.Text.Json.Nodes.JsonNode>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new SiteResource { ItemId = "new-id" });
-        _resourceManager.Setup(manager => manager.ValidateAsync(It.IsAny<SiteResource>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResultDetails());
 
         // Act
-        var result = await service.PublishAsync();
+        var result = await _harness.Publisher.PublishAsync();
 
         // Assert
         Assert.True(result.Succeeded);
-        _resourceManager.Verify(manager => manager.CreateAsync(
-            It.Is<SiteResource>(resource => resource.ItemId == "new-id" && resource.Name == "brand" && resource.Target == SiteResourceTarget.Everywhere),
-            It.IsAny<CancellationToken>()), Times.Once);
+        var resource = _harness.GetLiveResource("brand");
+        Assert.Equal("resource-1", resource.ItemId);
+        Assert.Equal(SiteResourceTarget.Everywhere, resource.Target);
     }
 
-    private async Task PublishTemplateAsync(string name, string content)
+    [Fact]
+    public async Task SaveTemplateAsync_WithoutManageLiquidTemplates_IsRefused()
     {
-        var document = await _templates.GetOrCreateMutableAsync(null);
-        document.Templates[name] = new Template { Content = content };
-        await _templates.UpdateAsync(document);
+        // Arrange: Orchard Core's own templates page asks for this permission too.
+        _harness.SignInWith([ThemeDesignerPermissions.ManageTemplates]);
+
+        // Act
+        var result = await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Null(await _harness.Drafts.GetDraftAsync());
     }
+
+    [Theory]
+    [InlineData("{% style name: \"brand\" %}", "stylesheet 'brand'")]
+    [InlineData("{% script name: \"brand\" %}", "script 'brand'")]
+    [InlineData("{% style name: \"site-colors\", version: \"2\" %}", "version 2 of 'site-colors'")]
+    public async Task SaveTemplateAsync_ATemplateAskingForANameNothingDefines_IsRefused(string content, string expected)
+    {
+        // Arrange: site resources have no version, so asking for one never finds them.
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "site-colors", Content = "a{}" });
+
+        // Act
+        var result = await _harness.SaveTemplateAsync("Content__BlogPost", content);
+
+        // Assert
+        Assert.Contains(expected, Assert.Single(result.Errors));
+        Assert.Null(await _harness.Drafts.GetDraftAsync());
+    }
+
+    [Theory]
+    [InlineData("{% style name: \"bootstrap\" %}")]
+    [InlineData("{% style name: \"site-colors\" %}")]
+    [InlineData("{% style name: \"brand\", src: \"/brand.css\" %}{% style name: \"brand\" %}")]
+    [InlineData("{% comment %}{% style name: \"brand\" %}{% endcomment %}")]
+    public async Task SaveTemplateAsync_ATemplateAskingForWhatIsDefined_IsSaved(string content)
+    {
+        // Arrange
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "site-colors", Content = "a{}", Enabled = false });
+
+        // Act
+        var result = await _harness.SaveTemplateAsync("Content__BlogPost", content);
+
+        // Assert
+        Assert.Empty(result.Errors);
+    }
+
+    [Fact]
+    public async Task SaveTemplateAsync_ATemplateAskingForAStylesheetOfTheDraft_IsSaved()
+    {
+        // Arrange
+        await _harness.SaveStylesheetAsync("brand");
+
+        // Act
+        var result = await _harness.SaveTemplateAsync("Content__BlogPost", "{% style name: \"brand\" %}");
+
+        // Assert
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task RevertAsync_AStylesheetATemplateOfTheDraftAsksFor_IsRefused()
+    {
+        // Arrange: without it, every page the designer previews with that template would fail.
+        await _harness.SaveStylesheetAsync("brand");
+        await _harness.SaveTemplateAsync("Content__BlogPost", "{% style name: \"brand\" %}");
+
+        // Act
+        var result = await _harness.Drafts.RevertAsync(ThemeDesignChangeKind.SiteResource, "brand");
+
+        // Assert
+        Assert.Contains("'Content__BlogPost' asks for the stylesheet 'brand'", Assert.Single(result.Errors));
+        Assert.Equal(2, (await _harness.Drafts.GetDraftAsync()).ChangeCount);
+    }
+
+    [Fact]
+    public async Task RemoveResourceAsync_AStylesheetALiveTemplateAsksFor_IsRefusedUntilTheTemplateChanges()
+    {
+        // Arrange
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "a{}" });
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"brand\" %}");
+
+        // Act
+        var refused = await _harness.Drafts.RemoveResourceAsync("brand");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        var accepted = await _harness.Drafts.RemoveResourceAsync("brand");
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.True(accepted.Succeeded);
+    }
+
+    [Fact]
+    public async Task SaveResourceAsync_AStylesheetTurnedIntoAScriptATemplateAsksForAsAStylesheet_IsRefused()
+    {
+        // Arrange
+        await _harness.SetLiveResourceAsync(new SiteResource { Name = "brand", Content = "a{}" });
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"brand\" %}");
+
+        // Act
+        var result = await _harness.Drafts.SaveResourceAsync(new SiteResource { Name = "brand", Type = SiteResourceType.Script, Content = "var a = 1;" });
+
+        // Assert
+        Assert.False(result.Succeeded);
+    }
+
+    private Task PublishTemplateAsync(string name, string content)
+        => _harness.SetLiveTemplateAsync(name, content);
 
     private ThemeDesignDraftService CreateService(params Permission[] permissions)
         => CreateService(adminTemplatesEnabled: true, permissions);
 
+    // The template permissions are given with the one for Liquid templates, which Orchard Core asks for as well.
     private ThemeDesignDraftService CreateService(bool adminTemplatesEnabled, params Permission[] permissions)
     {
-        var identity = new ClaimsIdentity(
-            permissions.Select(permission => new Claim(Permission.ClaimType, permission.Name))
-                .Append(new Claim(ClaimTypes.NameIdentifier, UserId))
-                .Append(new Claim(ClaimTypes.Name, "designer")),
-            "Test");
+        _harness.SignInWith([.. permissions, LiquidPermissions.ManageLiquidTemplates], adminTemplatesEnabled);
 
-        var httpContextAccessor = new HttpContextAccessor
-        {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) },
-        };
-
-        var shellDescriptor = new ShellDescriptor();
-
-        if (adminTemplatesEnabled)
-        {
-            shellDescriptor.Features.Add(new ShellFeature(OrchardCoreFeatureIds.AdminTemplates));
-        }
-
-        var siteResourceService = new SiteResourceService(_resources, [], httpContextAccessor, NullLogger<SiteResourceService>.Instance);
-        var validator = new SiteResourceValidator(_resources, Options.Create(new ResourceManagementOptions()), new PassThroughStringLocalizer<SiteResourceValidator>());
-
-        return new ThemeDesignDraftService(
-            httpContextAccessor,
-            new PermissionClaimsAuthorizationService(),
-            new ThemeDesignDraftStore(_drafts, Mock.Of<ITagCache>()),
-            _templates,
-            _adminTemplates,
-            _resources,
-            _resourceManager.Object,
-            validator,
-            siteResourceService,
-            _liquid.Object,
-            shellDescriptor,
-            new FixedClock(),
-            new PassThroughStringLocalizer<ThemeDesignDraftService>());
-    }
-
-    private sealed class PassThroughStringLocalizer<T> : IStringLocalizer<T>
-    {
-        public LocalizedString this[string name] => new(name, name);
-
-        public LocalizedString this[string name, params object[] arguments] => new(name, string.Format(name, arguments));
-
-        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+        return _harness.Drafts;
     }
 }

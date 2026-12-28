@@ -1,0 +1,35 @@
+@model ShapeViewModel<ThemeDesignVersionSummary>
+
+@{
+    var version = Model.Value;
+}
+
+@if (version.IsLive)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["This is what everyone gets now."]">
+        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Live"]
+    </span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["How it came to be live"]">
+    @switch (version.Source)
+    {
+        case ThemeDesignVersionSource.Published:
+            <i class="fa-solid fa-upload text-secondary me-1" aria-hidden="true"></i>@T["Published"]
+            break;
+        case ThemeDesignVersionSource.Restored:
+            <i class="fa-solid fa-rotate-left text-secondary me-1" aria-hidden="true"></i>@T["Restored"]
+            break;
+        case ThemeDesignVersionSource.Removed:
+            <i class="fa-solid fa-trash text-secondary me-1" aria-hidden="true"></i>@T["Removed"]
+            break;
+        case ThemeDesignVersionSource.ChangedElsewhere:
+            <i class="fa-solid fa-arrow-up-right-from-square text-secondary me-1" aria-hidden="true"></i>@T["Changed elsewhere"]
+            break;
+        default:
+            <i class="fa-solid fa-flag text-secondary me-1" aria-hidden="true"></i>@T["Before the first publish here"]
+            break;
+    }
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["What was live"]">
+    <i class="fa-solid fa-file-lines text-secondary me-1" aria-hidden="true"></i>@(version.Removed ? T["Nothing"] : T["{0:N0} characters", version.Length])
+</span>

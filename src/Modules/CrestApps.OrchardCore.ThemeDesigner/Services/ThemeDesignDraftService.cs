@@ -1,21 +1,12 @@
-using System.Security.Claims;
-using System.Text.RegularExpressions;
 using CrestApps.Core;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Models;
-using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.SiteResources.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Documents;
-using OrchardCore.Environment.Shell.Descriptor.Models;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Templates.Models;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -23,75 +14,54 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// <summary>
 /// The signed-in user's theme draft over Orchard Core's front-end and admin templates and the site resources.
 /// </summary>
-internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
+internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
 {
-    /// <summary>
-    /// The longest template name: the shape type or alternate it renders.
-    /// </summary>
-    public const int MaxTemplateNameLength = 255;
-
-    /// <summary>
-    /// The largest template a draft may hold, in characters.
-    /// </summary>
-    public const int MaxTemplateLength = 512 * 1024;
-
     /// <summary>
     /// The most changes one draft may hold.
     /// </summary>
     public const int MaxChanges = 200;
 
-    private static readonly string[] _layoutResourceTypes = ["Meta", "HeadLink", "Stylesheet", "HeadScript", "FootScript"];
-
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IAuthorizationService _authorizationService;
+    private readonly ThemeDesignAccess _access;
     private readonly ThemeDesignDraftStore _draftStore;
+    private readonly ThemeDesignLiveItems _liveItems;
+    private readonly ThemeDesignChecks _checks;
     private readonly IDocumentManager<TemplatesDocument> _templatesManager;
     private readonly IDocumentManager<AdminTemplatesDocument> _adminTemplatesManager;
     private readonly IDocumentManager<DictionaryDocument<SiteResource>> _resourcesDocumentManager;
-    private readonly INamedCatalogManager<SiteResource> _resourceManager;
     private readonly SiteResourceValidator _resourceValidator;
     private readonly ISiteResourceService _siteResourceService;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
-    private readonly ShellDescriptor _shellDescriptor;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
     public ThemeDesignDraftService(
-        IHttpContextAccessor httpContextAccessor,
-        IAuthorizationService authorizationService,
+        ThemeDesignAccess access,
         ThemeDesignDraftStore draftStore,
+        ThemeDesignLiveItems liveItems,
+        ThemeDesignChecks checks,
         IDocumentManager<TemplatesDocument> templatesManager,
         IDocumentManager<AdminTemplatesDocument> adminTemplatesManager,
         IDocumentManager<DictionaryDocument<SiteResource>> resourcesDocumentManager,
-        INamedCatalogManager<SiteResource> resourceManager,
         SiteResourceValidator resourceValidator,
         ISiteResourceService siteResourceService,
-        ILiquidTemplateManager liquidTemplateManager,
-        ShellDescriptor shellDescriptor,
         IClock clock,
         IStringLocalizer<ThemeDesignDraftService> stringLocalizer)
     {
-        _httpContextAccessor = httpContextAccessor;
-        _authorizationService = authorizationService;
+        _access = access;
         _draftStore = draftStore;
+        _liveItems = liveItems;
+        _checks = checks;
         _templatesManager = templatesManager;
         _adminTemplatesManager = adminTemplatesManager;
         _resourcesDocumentManager = resourcesDocumentManager;
-        _resourceManager = resourceManager;
         _resourceValidator = resourceValidator;
         _siteResourceService = siteResourceService;
-        _liquidTemplateManager = liquidTemplateManager;
-        _shellDescriptor = shellDescriptor;
         _clock = clock;
         S = stringLocalizer;
     }
 
-    private ClaimsPrincipal User
-        => _httpContextAccessor.HttpContext?.User;
-
     private string UserId
-        => User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        => _access.UserId;
 
     /// <inheritdoc />
     public Task<ThemeDesignDraft> GetDraftAsync()
@@ -113,7 +83,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
 
         var changes = draft.Templates.Select(template => new ThemeDesignChange
         {
-            Kind = template.Scope == ThemeDesignScope.Admin ? ThemeDesignChangeKind.AdminTemplate : ThemeDesignChangeKind.SiteTemplate,
+            Kind = ThemeDesignChange.GetKind(template.Scope),
             Name = template.Name,
             ModifiedUtc = template.ModifiedUtc,
             Status = GetStatus(template.Removed, (template.Scope == ThemeDesignScope.Admin ? adminTemplates : siteTemplates).Templates.ContainsKey(template.Name)),
@@ -134,7 +104,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<IReadOnlyList<ShapeTemplateSummary>> ListTemplatesAsync(ThemeDesignScope scope)
     {
-        if (!await CanManageTemplatesAsync(scope))
+        if (!await _access.CanManageAsync(ThemeDesignChange.GetKind(scope)))
         {
             return [];
         }
@@ -179,7 +149,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<ShapeTemplateDetails> GetTemplateAsync(ThemeDesignScope scope, string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || !await CanManageTemplatesAsync(scope))
+        if (string.IsNullOrWhiteSpace(name) || !await _access.CanManageAsync(ThemeDesignChange.GetKind(scope)))
         {
             return null;
         }
@@ -210,38 +180,25 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     {
         name = name?.Trim();
 
-        if (await CheckTemplatesAsync(scope) is { } denied)
+        if (await _access.GetRefusalAsync(ThemeDesignChange.GetKind(scope)) is { } refusal)
         {
-            return denied;
+            return ThemeDesignResult.Failed(refusal);
         }
 
-        var errors = new List<string>();
+        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
-        if (!IsValidTemplateName(name))
-        {
-            errors.Add(S["Give the template the name of the shape it renders, such as Layout, Content__BlogPost or Content_Summary__Article: letters, digits, underscores, dashes and dots."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(content))
-        {
-            errors.Add(S["Enter the template's Liquid."]);
-        }
-        else if (content.Length > MaxTemplateLength)
-        {
-            errors.Add(S["A template can hold up to {0:N0} characters.", MaxTemplateLength]);
-        }
-        else if (!_liquidTemplateManager.Validate(content, out var liquidErrors))
-        {
-            errors.Add(S["The Liquid doesn't parse: {0}", string.Join(" ", liquidErrors)]);
-        }
-        else if (IsLayout(name) && GetMissingLayoutParts(content) is { Count: > 0 } missing)
-        {
-            errors.Add(S["A layout must keep {0}, or pages lose their content, styles or scripts.", string.Join(", ", missing)]);
-        }
+        var errors = _checks.CheckTemplate(name, content);
 
         if (errors.Count > 0)
         {
             return ThemeDesignResult.Failed(errors);
+        }
+
+        var live = await _liveItems.GetAsync();
+
+        if (await FindBrokenTemplatesAsync(live, ThemeDesignSnapshot.From(scope, name, content, description)) is { Count: > 0 } broken)
+        {
+            return ThemeDesignResult.Failed(broken);
         }
 
         var draft = await LoadOrCreateDraftAsync();
@@ -254,12 +211,17 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
                 return ThemeDesignResult.Failed(S["A draft can hold up to {0} changes. Publish or discard it first.", MaxChanges]);
             }
 
-            change = new TemplateDraft { Scope = scope, Name = name };
+            change = new TemplateDraft
+            {
+                Scope = scope,
+                Name = name,
+                BaseFingerprint = live.Get(ThemeDesignChange.GetKind(scope), name).Fingerprint,
+            };
             draft.Templates.Add(change);
         }
 
         change.Content = content;
-        change.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        change.Description = description;
         change.Removed = false;
         change.ModifiedUtc = _clock.UtcNow;
 
@@ -271,9 +233,9 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<ThemeDesignResult> RemoveTemplateAsync(ThemeDesignScope scope, string name)
     {
-        if (await CheckTemplatesAsync(scope) is { } denied)
+        if (await _access.GetRefusalAsync(ThemeDesignChange.GetKind(scope)) is { } refusal)
         {
-            return denied;
+            return ThemeDesignResult.Failed(refusal);
         }
 
         var published = await GetPublishedTemplatesAsync(scope);
@@ -299,7 +261,12 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
                     return ThemeDesignResult.Failed(S["A draft can hold up to {0} changes. Publish or discard it first.", MaxChanges]);
                 }
 
-                change = new TemplateDraft { Scope = scope, Name = name };
+                change = new TemplateDraft
+                {
+                    Scope = scope,
+                    Name = name,
+                    BaseFingerprint = ThemeDesignSnapshot.From(scope, name, published.Templates[name]).Fingerprint,
+                };
                 draft.Templates.Add(change);
             }
 
@@ -317,7 +284,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<IReadOnlyList<SiteResourceSummary>> ListResourcesAsync()
     {
-        if (!await CanAsync(SiteResourcesPermissions.ManageSiteResources))
+        if (!await _access.CanManageAsync(ThemeDesignChangeKind.SiteResource))
         {
             return [];
         }
@@ -353,7 +320,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<SiteResourceDetails> GetResourceAsync(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || !await CanAsync(SiteResourcesPermissions.ManageSiteResources))
+        if (string.IsNullOrWhiteSpace(name) || !await _access.CanManageAsync(ThemeDesignChangeKind.SiteResource))
         {
             return null;
         }
@@ -379,9 +346,9 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     {
         ArgumentNullException.ThrowIfNull(resource);
 
-        if (!await CanAsync(SiteResourcesPermissions.ManageSiteResources))
+        if (await _access.GetRefusalAsync(ThemeDesignChangeKind.SiteResource) is { } refusal)
         {
-            return ThemeDesignResult.Failed(S["You aren't allowed to manage the site's stylesheets and scripts."]);
+            return ThemeDesignResult.Failed(refusal);
         }
 
         var candidate = resource.Clone();
@@ -416,6 +383,8 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
             .Select(error => error.ErrorMessage)
             .ToList();
 
+        errors.AddRange(await _checks.CheckAddedResourceRulesAsync(candidate));
+
         if (errors.Count > 0)
         {
             return ThemeDesignResult.Failed(errors);
@@ -428,6 +397,14 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
             return ThemeDesignResult.Failed([S["The {0} has errors and can't be minified. Fix them, or turn minification off for it.", candidate.Type == SiteResourceType.Script ? S["script"] : S["stylesheet"]], .. minifyErrors]);
         }
 
+        var live = await _liveItems.GetAsync();
+
+        // A stylesheet turned into a script, or the other way around, is gone for the templates that ask for it.
+        if (await FindBrokenTemplatesAsync(live, ThemeDesignSnapshot.From(candidate)) is { Count: > 0 } broken)
+        {
+            return ThemeDesignResult.Failed(broken);
+        }
+
         var change = draft.FindResource(candidate.Name);
 
         if (change is null)
@@ -437,7 +414,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
                 return ThemeDesignResult.Failed(S["A draft can hold up to {0} changes. Publish or discard it first.", MaxChanges]);
             }
 
-            change = new SiteResourceDraft();
+            change = new SiteResourceDraft { BaseFingerprint = live.Get(ThemeDesignChangeKind.SiteResource, candidate.Name).Fingerprint };
             draft.Resources.Add(change);
         }
 
@@ -454,9 +431,14 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     /// <inheritdoc />
     public async Task<ThemeDesignResult> RemoveResourceAsync(string name)
     {
-        if (!await CanAsync(SiteResourcesPermissions.ManageSiteResources))
+        if (await _access.GetRefusalAsync(ThemeDesignChangeKind.SiteResource) is { } refusal)
         {
-            return ThemeDesignResult.Failed(S["You aren't allowed to manage the site's stylesheets and scripts."]);
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        if (await FindBrokenTemplatesAsync(await _liveItems.GetAsync(), ThemeDesignSnapshot.Nothing(ThemeDesignChangeKind.SiteResource, name)) is { Count: > 0 } broken)
+        {
+            return ThemeDesignResult.Failed(broken);
         }
 
         var published = FindPublishedResource(await _resourcesDocumentManager.GetOrCreateImmutableAsync(), name);
@@ -481,7 +463,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
                     return ThemeDesignResult.Failed(S["A draft can hold up to {0} changes. Publish or discard it first.", MaxChanges]);
                 }
 
-                change = new SiteResourceDraft();
+                change = new SiteResourceDraft { BaseFingerprint = ThemeDesignSnapshot.From(published).Fingerprint };
                 draft.Resources.Add(change);
             }
 
@@ -500,113 +482,35 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
     public async Task<ThemeDesignResult> RevertAsync(ThemeDesignChangeKind kind, string name)
     {
         var draft = await _draftStore.LoadAsync(UserId);
+        var template = kind == ThemeDesignChangeKind.SiteResource
+            ? null
+            : draft?.FindTemplate(kind == ThemeDesignChangeKind.AdminTemplate ? ThemeDesignScope.Admin : ThemeDesignScope.Site, name);
+        var resource = kind == ThemeDesignChangeKind.SiteResource ? draft?.FindResource(name) : null;
 
-        var removed = kind switch
-        {
-            ThemeDesignChangeKind.SiteResource => draft?.Resources.RemoveAll(change => string.Equals(change.Name, name, StringComparison.OrdinalIgnoreCase)) > 0,
-            ThemeDesignChangeKind.AdminTemplate => draft?.Templates.RemoveAll(change => change.Scope == ThemeDesignScope.Admin && string.Equals(change.Name, name, StringComparison.OrdinalIgnoreCase)) > 0,
-            _ => draft?.Templates.RemoveAll(change => change.Scope == ThemeDesignScope.Site && string.Equals(change.Name, name, StringComparison.OrdinalIgnoreCase)) > 0,
-        };
-
-        if (!removed)
+        if (template is null && resource is null)
         {
             return ThemeDesignResult.Failed(S["Your draft has no change to '{0}'.", name]);
         }
 
+        var live = await _liveItems.GetAsync();
+
+        // Without this change the draft's other templates may ask for something nothing defines, and its preview would fail.
+        if (await FindBrokenTemplatesAsync(live, live.Get(kind, name)) is { Count: > 0 } broken)
+        {
+            return ThemeDesignResult.Failed(broken);
+        }
+
+        if (template is not null)
+        {
+            draft.Templates.Remove(template);
+        }
+        else
+        {
+            draft.Resources.Remove(resource);
+        }
+
         draft.ModifiedUtc = _clock.UtcNow;
         await _draftStore.SaveAsync(draft);
-
-        return ThemeDesignResult.Success();
-    }
-
-    /// <inheritdoc />
-    public async Task<ThemeDesignResult> PublishAsync()
-    {
-        var draft = await _draftStore.LoadAsync(UserId);
-
-        if (draft is null || draft.ChangeCount == 0)
-        {
-            return ThemeDesignResult.Failed(S["Your draft has no change to publish."]);
-        }
-
-        // Everything is checked before anything is applied, so a draft is published whole or not at all.
-        var errors = new List<string>();
-
-        if (draft.Templates.Any(change => change.Scope == ThemeDesignScope.Site) && !await CanAsync(ThemeDesignerPermissions.ManageTemplates))
-        {
-            errors.Add(S["You aren't allowed to manage the front-end templates."]);
-        }
-
-        if (draft.Templates.Any(change => change.Scope == ThemeDesignScope.Admin) && !await CanAsync(ThemeDesignerPermissions.ManageAdminTemplates))
-        {
-            errors.Add(S["You aren't allowed to manage the admin templates."]);
-        }
-
-        if (draft.Resources.Count > 0 && !await CanAsync(SiteResourcesPermissions.ManageSiteResources))
-        {
-            errors.Add(S["You aren't allowed to manage the site's stylesheets and scripts."]);
-        }
-
-        if (errors.Count > 0)
-        {
-            return ThemeDesignResult.Failed(errors);
-        }
-
-        var resourceWork = new List<(SiteResourceDraft Change, SiteResource Target, bool IsNew)>();
-
-        foreach (var change in draft.Resources)
-        {
-            var existing = await _resourceManager.FindByNameAsync(change.Name);
-
-            if (change.Removed)
-            {
-                if (existing is not null)
-                {
-                    resourceWork.Add((change, existing, false));
-                }
-
-                continue;
-            }
-
-            var target = existing ?? await _resourceManager.NewAsync();
-
-            CopyResource(change.Resource, target);
-
-            var validation = await _resourceManager.ValidateAsync(target);
-
-            if (!validation.Succeeded)
-            {
-                errors.AddRange(validation.Errors.Select(error => $"{change.Name}: {error.ErrorMessage}"));
-            }
-
-            resourceWork.Add((change, target, existing is null));
-        }
-
-        if (errors.Count > 0)
-        {
-            return ThemeDesignResult.Failed(errors);
-        }
-
-        await ApplyTemplatesAsync(_templatesManager, draft.Templates.Where(change => change.Scope == ThemeDesignScope.Site).ToList());
-        await ApplyTemplatesAsync(_adminTemplatesManager, draft.Templates.Where(change => change.Scope == ThemeDesignScope.Admin).ToList());
-
-        foreach (var (change, target, isNew) in resourceWork)
-        {
-            if (change.Removed)
-            {
-                await _resourceManager.DeleteAsync(target);
-            }
-            else if (isNew)
-            {
-                await _resourceManager.CreateAsync(target);
-            }
-            else
-            {
-                await _resourceManager.UpdateAsync(target);
-            }
-        }
-
-        await _draftStore.DeleteAsync(draft.UserId);
 
         return ThemeDesignResult.Success();
     }
@@ -642,46 +546,6 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
         return ThemeDesignResult.Success();
     }
 
-    /// <summary>
-    /// Gets whether <paramref name="name"/> can name a shape template.
-    /// </summary>
-    /// <param name="name">The name to check.</param>
-    internal static bool IsValidTemplateName(string name)
-        => !string.IsNullOrEmpty(name) && name.Length <= MaxTemplateNameLength && TemplateNamePattern().IsMatch(name);
-
-    /// <summary>
-    /// Gets whether a template renders the page layout: <c>Layout</c> or one of its alternates.
-    /// </summary>
-    /// <param name="name">The template name.</param>
-    internal static bool IsLayout(string name)
-        => string.Equals(name, "Layout", StringComparison.OrdinalIgnoreCase) ||
-            (name?.StartsWith("Layout_", StringComparison.OrdinalIgnoreCase) ?? false);
-
-    /// <summary>
-    /// Gets the tags a Liquid layout leaves out that every page needs: the page's content and the places the resource
-    /// manager writes its meta tags, links, stylesheets and scripts.
-    /// </summary>
-    /// <param name="content">The layout's Liquid.</param>
-    internal static IReadOnlyList<string> GetMissingLayoutParts(string content)
-    {
-        var missing = new List<string>();
-
-        if (!RenderBodyPattern().IsMatch(content))
-        {
-            missing.Add("{% render_body %}");
-        }
-
-        foreach (var type in _layoutResourceTypes)
-        {
-            if (!Regex.IsMatch(content, $@"\{{%-?\s*resources\s+type:\s*[""']{type}[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-            {
-                missing.Add($"{{% resources type: \"{type}\" %}}");
-            }
-        }
-
-        return missing;
-    }
-
     private static ThemeDesignChangeStatus GetStatus(bool removed, bool published)
         => removed ? ThemeDesignChangeStatus.Removed : published ? ThemeDesignChangeStatus.Changed : ThemeDesignChangeStatus.Added;
 
@@ -703,53 +567,6 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
             Length = resource.Content?.Length ?? 0,
         };
 
-    // Copies what the designer controls; the id, the stamps and what is served stay the target's own, and the
-    // catalog's handlers work out what is served again.
-    private static void CopyResource(SiteResource source, SiteResource target)
-    {
-        target.Name = source.Name;
-        target.Description = source.Description;
-        target.Type = source.Type;
-        target.Content = source.Content;
-        target.Minify = source.Minify;
-        target.Target = source.Target;
-        target.Themes = [.. source.Themes ?? []];
-        target.Placement = source.Placement;
-        target.Location = source.Location;
-        target.Dependencies = [.. source.Dependencies ?? []];
-        target.Position = source.Position;
-        target.Enabled = source.Enabled;
-    }
-
-    private static async Task ApplyTemplatesAsync<TDocument>(IDocumentManager<TDocument> documentManager, List<TemplateDraft> changes)
-        where TDocument : TemplatesDocument, new()
-    {
-        if (changes.Count == 0)
-        {
-            return;
-        }
-
-        var document = await documentManager.GetOrCreateMutableAsync();
-
-        foreach (var change in changes)
-        {
-            if (change.Removed)
-            {
-                document.Templates.Remove(change.Name);
-            }
-            else
-            {
-                document.Templates[change.Name] = new Template
-                {
-                    Content = change.Content,
-                    Description = change.Description,
-                };
-            }
-        }
-
-        await documentManager.UpdateAsync(document);
-    }
-
     private async Task<TemplatesDocument> GetPublishedTemplatesAsync(ThemeDesignScope scope)
         => scope == ThemeDesignScope.Admin
             ? await _adminTemplatesManager.GetOrCreateImmutableAsync()
@@ -770,7 +587,7 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
         return new ThemeDesignDraft
         {
             UserId = userId,
-            UserName = User?.Identity?.Name,
+            UserName = _access.UserName,
             CreatedUtc = now,
             ModifiedUtc = now,
         };
@@ -783,40 +600,16 @@ internal sealed partial class ThemeDesignDraftService : IThemeDesignDraftService
         return _draftStore.SaveAsync(draft);
     }
 
-    private async Task<ThemeDesignResult> CheckTemplatesAsync(ThemeDesignScope scope)
+    // Gets why pages would fail in the preview, and once the whole draft is published, if the draft had this change.
+    private async Task<IReadOnlyList<string>> FindBrokenTemplatesAsync(ThemeDesignItemSet live, ThemeDesignSnapshot change)
     {
-        if (string.IsNullOrEmpty(UserId))
-        {
-            return ThemeDesignResult.Failed(S["Sign in to design the theme."]);
-        }
+        var draft = await GetDraftAsync();
+        var current = draft is null
+            ? live
+            : live.With([.. draft.Templates.Select(ThemeDesignSnapshot.From), .. draft.Resources.Select(ThemeDesignSnapshot.From)]);
 
-        if (scope == ThemeDesignScope.Admin && !IsAdminTemplatesEnabled())
-        {
-            return ThemeDesignResult.Failed(S["Admin templates are off. Enable the Admin Templates feature first."]);
-        }
-
-        if (!await CanManageTemplatesAsync(scope))
-        {
-            return ThemeDesignResult.Failed(scope == ThemeDesignScope.Admin
-                ? S["You aren't allowed to manage the admin templates."]
-                : S["You aren't allowed to manage the front-end templates."]);
-        }
-
-        return null;
+        return _checks.GetBrokenTemplates(current, [change])
+            .Select(_checks.Describe)
+            .ToArray();
     }
-
-    private bool IsAdminTemplatesEnabled()
-        => _shellDescriptor.Features.Any(feature => feature.Id == OrchardCoreFeatureIds.AdminTemplates);
-
-    private Task<bool> CanManageTemplatesAsync(ThemeDesignScope scope)
-        => CanAsync(scope == ThemeDesignScope.Admin ? ThemeDesignerPermissions.ManageAdminTemplates : ThemeDesignerPermissions.ManageTemplates);
-
-    private async Task<bool> CanAsync(Permission permission)
-        => User is { } user && !string.IsNullOrEmpty(UserId) && await _authorizationService.AuthorizeAsync(user, permission);
-
-    [GeneratedRegex("^[A-Za-z0-9_][A-Za-z0-9_.-]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex TemplateNamePattern();
-
-    [GeneratedRegex(@"\{%-?\s*render_body\s*-?%\}", RegexOptions.CultureInvariant)]
-    private static partial Regex RenderBodyPattern();
 }

@@ -1,0 +1,65 @@
+@model ThemeDesignCompareViewModel
+
+@{
+    var isResource = Model.Kind == ThemeDesignChangeKind.SiteResource;
+}
+
+<zone Name="Title">
+    <breadcrumb name="ThemeDesignerCompare" title="@T["Compare {0}", Model.Name]">
+        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">@T["Live"]</div>
+            <div class="card-body">
+                @if (Model.Live is null)
+                {
+                    <span class="text-body-secondary">@(isResource ? T["Nothing is live by this name."] : T["Nothing is live by this name: the theme's own file is used."])</span>
+                }
+                else
+                {
+                    <partial name="_Source" model="Model.Live" />
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">@T["Your draft"]</div>
+            <div class="card-body">
+                @if (Model.Draft is not null)
+                {
+                    <partial name="_Source" model="Model.Draft" />
+                }
+                else if (Model.Status == ThemeDesignChangeStatus.Removed)
+                {
+                    <span class="text-body-secondary">@(isResource ? T["Publishing removes it."] : T["Publishing removes it, so the theme's own file is used again."])</span>
+                }
+                else
+                {
+                    <span class="text-body-secondary">@T["Your draft leaves it as it is."]</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Revert" method="post" class="no-multisubmit">
+    <input type="hidden" name="kind" value="@Model.Kind" />
+    <input type="hidden" name="name" value="@Model.Name" />
+    <div class="action-bar-bottom">
+        @if (Model.Status is not null)
+        {
+            <a class="btn btn-primary" asp-action="Publish" asp-route-keys="@ThemeDesignChange.GetKey(Model.Kind, Model.Name)">@T["Publish"]</a>
+        }
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-name="@Model.Name">@T["Edit"]</a>
+        @if (Model.Status is not null)
+        {
+            <button type="submit" class="btn btn-danger action-bar-secondary" data-title="@T["Drop the change"]" data-message="@T["What is live stays as it is. Continue?"]" data-url-af="RemoveUrl">@T["Drop from draft"]</button>
+        }
+        <a class="btn btn-secondary" asp-action="Index">@T["Back"]</a>
+    </div>
+</form>

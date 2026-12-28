@@ -2,7 +2,10 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 
-public class ThemeDesignChangeViewModel
+/// <summary>
+/// What is live beside what the draft has.
+/// </summary>
+public class ThemeDesignCompareViewModel
 {
     public ThemeDesignChangeKind Kind { get; set; }
 
@@ -10,7 +13,7 @@ public class ThemeDesignChangeViewModel
 
     public ThemeDesignChangeStatus? Status { get; set; }
 
-    public string PublishedContent { get; set; }
+    public ThemeDesignSourceViewModel Live { get; set; }
 
-    public string DraftContent { get; set; }
+    public ThemeDesignSourceViewModel Draft { get; set; }
 }

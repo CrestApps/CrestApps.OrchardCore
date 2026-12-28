@@ -1,7 +1,7 @@
 ---
 sidebar_label: Theme Designer
 title: Theme Designer
-description: Per-user theme drafts over Orchard Core's front-end and admin templates and the site resources, previewed by their designer and published in one step, with AI tools that design through the admin chat widget.
+description: Per-user theme drafts over Orchard Core's front-end and admin templates and the site resources, previewed by their designer, published one by one or together with a history to restore from, with AI tools that design through the admin chat widget.
 user_manual: user-manual/administration/theme-designer
 ---
 
@@ -10,8 +10,8 @@ user_manual: user-manual/administration/theme-designer
 | **Feature Name** | Theme Designer |
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
 | **Dependencies** | `OrchardCore.Templates`, `CrestApps.OrchardCore.SiteResources` |
-| **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, and **Manage site stylesheets and scripts** |
-| **Admin menu** | Design > Theme draft |
+| **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**, and **Manage site stylesheets and scripts** |
+| **Admin menu** | Design > Appearance customizations |
 
 The Theme Designer gives each designer a draft of changes to three things Orchard Core and CrestApps already own:
 
@@ -19,18 +19,58 @@ The Theme Designer gives each designer a draft of changes to three things Orchar
 - admin shape templates (Orchard Core's **Admin Templates** feature, `AdminTemplatesDocument`),
 - [site resources](site-resources.md) (stylesheets and scripts).
 
-The designer sees the draft while browsing the site and the admin; nobody else does. Publishing applies every change at once. The [AI tools](#ai-tools) write to the same draft, so a user can ask the admin chat widget to restyle the site and look at the result before anyone else sees it.
+The designer sees the draft while browsing the site and the admin; nobody else does. Changes are published one by one, with what they need to work, or all at once, and every publish keeps what it replaced. The [AI tools](#ai-tools) write to the same draft, so a user can ask the admin chat widget to restyle the site and look at the result before anyone else sees it.
+
+## Appearance customizations, Templates and Site Resources
+
+**Design > Appearance customizations** is the one list of everything that changes how the site looks: one row per name, with what is live, wherever it was added, and what the signed-in designer's draft does to it. The menus it overlaps with are still there and do what they always did:
+
+| Menu | What it is for | When a change goes live |
+| --- | --- | --- |
+| **Design > Appearance customizations** | See everything in one place; add and edit front-end templates, admin templates, stylesheets and scripts by hand; compare, publish, restore and remove them. The AI tools' changes land here too. | When it is published |
+| **Design > Templates**, **Design > Admin templates** (Orchard Core) | Change a live template directly. | At once, for everyone |
+| **Design > Site resources** | Change a live stylesheet or script directly, and set up the site's resources. | At once, for everyone |
+
+**Which one wins.** There is only ever one live template or resource per name, and all of these pages change that one. There is no hidden second copy: whoever saves or publishes last wins. A page is rendered with, in this order:
+
+1. the draft of the designer who looks at the page, while their preview is on,
+2. the live template,
+3. the theme's own file.
+
+**Edits made elsewhere.** A draft change remembers what was live when it was started (a fingerprint of the content and settings, without line endings). When the live version is no longer that one, the row says **Newer version live**, and publishing first shows which newer versions it would overwrite and asks for a second confirmation. An edit saved on Orchard Core's or Site Resources' own page isn't recorded in the history when it is saved. The history page says that what is live was changed somewhere else, and keeps that version the next time a publish, restore or removal here replaces it. So nothing these pages overwrite is lost, but an edit that Orchard Core's own page overwrites with another edit is.
+
+Rows of live items link to the page that owns them, which returns to the list after saving.
 
 ## Drafts
 
 A draft (`ThemeDesignDraft`) belongs to one user and holds up to 200 changes. Each change adds, replaces or removes a template or a resource. The drafts are kept in one cached document (`ThemeDesignDraftsDocument`), so a page finds its viewer's draft without a query.
 
-`IThemeDesignDraftService` is the only way to change a draft, and checks the permission of the module that owns what changes: **Manage templates** for front-end templates, **Manage admin templates** for admin templates (which also need the Admin Templates feature on), and **Manage site stylesheets and scripts** for resources. A designer can only draft what they could change by hand.
+`IThemeDesignDraftService` is the only way to change a draft, and checks the permission of the module that owns what changes: **Manage templates** for front-end templates, **Manage admin templates** for admin templates (which also need the Admin Templates feature on), both with **Manage Liquid templates** as on Orchard Core's own pages, and **Manage site stylesheets and scripts** for resources. A designer can only draft what they could change by hand.
 
 - A template's Liquid is validated (`ILiquidTemplateManager.Validate`) before it is saved. Names are shape types or alternates: letters, digits, underscores, dashes and dots.
-- A resource is validated with `SiteResourceValidator` against the published resources and the draft's own, and minified; a resource that can't be minified is refused so the draft never holds broken CSS or JavaScript.
-- `PublishAsync` checks every permission and validates every resource before it applies anything, then writes the templates documents once each and creates, updates or deletes the resources through the site resources catalog manager, so their handlers run. The draft is deleted afterwards.
+- A Layout must keep the resource tags and `render_body`.
+- A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The names modules, the theme, the live site resources and the draft define are accepted; site resources have no version, so asking for one with a version is refused. Text in `{% comment %}` and `{% raw %}` is ignored. The same check refuses removing or dropping a resource that a template asks for. It applies to every way of saving: by hand, by the AI tools, on publish and on restore.
+- A resource is validated with `SiteResourceValidator` against the published resources and the draft's own, and minified; a resource that can't be minified is refused so the draft never holds broken CSS or JavaScript. Rules another module adds to the site resources catalog apply too, on save, publish and restore.
+- The edit page also runs the catalog's own rules against what is live. Turning a dependency between two live resources around by hand therefore takes two publishes: publish the one that stops depending on the other first.
 - `RevertAsync` drops one change, `DiscardAsync` the whole draft, and `SetPreviewAsync` turns the preview off without losing the draft.
+
+## Publishing
+
+`IThemeDesignPublisher` publishes some changes or the whole draft.
+
+- `GetPlanAsync` works out what a publish does: the chosen changes, the changes of the draft that have to go along, what is in the way, and which newer live versions it would overwrite. The review page shows that plan.
+- A change goes along when the site would break without it: a stylesheet or script of the draft that a chosen template asks for, a resource that a chosen resource depends on, or, when a resource is removed, the draft's version of a live template that still asks for the old one. A stylesheet can be published without the template that uses it.
+- `PublishAsync` checks the permission of every change and checks the site as it would be afterwards, then writes each templates document once and creates, updates or deletes the resources through the site resources catalog manager, so their handlers run. When anything is in the way, nothing is published. A template that was failing before the publish doesn't stop an unrelated change.
+- The plan has a token. Publishing with the token of a plan that no longer matches, because the draft or a live version changed after the review, is refused, so a designer never publishes something they didn't see. Without a token, as the AI tool calls it, a publish that would overwrite a newer live version is refused.
+- Published changes leave the draft; the others stay.
+
+## History
+
+`IThemeDesignHistory` lists, restores and removes. Every publish, restore and removal saves what was live before, including that nothing was, and what is live after it, with who did it and when. The 50 newest versions of each name are kept, in the `ThemeDesigner` collection.
+
+- **Restore** makes an earlier version live for everyone at once. Restoring a version from when nothing was live removes the item.
+- **Use the theme's own file** (**Remove** for a stylesheet or script) removes the live version at once, so the theme's file is used again.
+- Both go through the same permission and safety checks as a publish, and both are recorded, so they can be undone too. The designer's draft is left as it is.
 
 ## Preview
 
@@ -62,4 +102,4 @@ The tools are built to keep a model's theme working, not only valid:
 - `saveShapeTemplate` also refuses a template that asks by name for a stylesheet or script no module, theme or site resource defines, because Orchard Core fails the whole page for such a name. A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
 - `previewThemeDraftPage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "move the menu into a dark header with the logo on the left". An agent made from this template has no publish or discard tool: the user publishes from **Design > Theme draft**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved to the draft: the designer's own pages run the draft, and text on a page the model reads must not be able to save a script that then runs as the designer.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "move the menu into a dark header with the logo on the left". An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance customizations**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved to the draft: the designer's own pages run the draft, and text on a page the model reads must not be able to save a script that then runs as the designer.

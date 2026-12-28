@@ -87,17 +87,31 @@ public sealed class SiteResourcesController : CatalogAdminController<SiteResourc
         => CreatePostAsync();
 
     [Admin("site-resources/edit/{id}", "SiteResourcesEdit")]
-    public Task<IActionResult> Edit(string id)
-        => EditAsync(id);
+    public Task<IActionResult> Edit(string id, string returnUrl = null)
+    {
+        SetReturnUrl(returnUrl);
+
+        return EditAsync(id);
+    }
 
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("site-resources/edit/{id}", "SiteResourcesEdit")]
-    public Task<IActionResult> EditPost(string id)
-        => EditPostAsync(id);
+    public async Task<IActionResult> EditPost(string id, string returnUrl = null)
+    {
+        SetReturnUrl(returnUrl);
+
+        var result = await EditPostAsync(id);
+
+        // A page that linked here, such as the Theme Designer's, gets the user back once the resource is saved.
+        return result is RedirectToActionResult && ViewData["returnUrl"] is string url ? LocalRedirect(url) : result;
+    }
 
     [HttpPost]
     [Admin("site-resources/delete/{id}", "SiteResourcesDelete")]
     public Task<IActionResult> Delete(string id)
         => DeleteAsync(id);
+
+    private void SetReturnUrl(string returnUrl)
+        => ViewData["returnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 }
