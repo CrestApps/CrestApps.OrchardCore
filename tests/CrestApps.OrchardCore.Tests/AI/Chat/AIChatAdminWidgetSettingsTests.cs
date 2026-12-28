@@ -21,6 +21,15 @@ public sealed class AIChatAdminWidgetSettingsTests
     }
 
     [Fact]
+    public void IsEnabled_IsNotStored()
+    {
+        // The recipe schema describes what is stored, so a value computed from another one is left out.
+        var node = JsonSerializer.SerializeToNode(new AIChatAdminWidgetSettings { ProfileId = "profile" }, JOptions.Default);
+
+        Assert.False(node!.AsObject().ContainsKey(nameof(AIChatAdminWidgetSettings.IsEnabled)));
+    }
+
+    [Fact]
     public void DisplayMode_ReadsTheStoredName()
     {
         var settings = JsonSerializer.Deserialize<AIChatAdminWidgetSettings>(

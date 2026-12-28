@@ -10,7 +10,7 @@ public sealed class OpenIdValidationSettingsRecipeStep : RecipeStepSchemaBase
     public override string Name => "OpenIdValidationSettings";
 
     protected override JsonSchema CreateSchema()
-        => RecipeStepSchemaBuilders.BuildNamedStep(Name,
+        => RecipeStepSchemaBuilders.BuildSettingsStep(Name, () =>
             [
                 ("MetadataAddress", RecipeStepSchemaBuilders.String().Description("Absolute URL of the OpenID Connect metadata document.")),
                 ("Audience", RecipeStepSchemaBuilders.String().Description("Expected token audience for validation.")),

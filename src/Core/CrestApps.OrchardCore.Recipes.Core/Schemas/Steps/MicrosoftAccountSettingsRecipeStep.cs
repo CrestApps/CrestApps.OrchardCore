@@ -10,10 +10,12 @@ public sealed class MicrosoftAccountSettingsRecipeStep : RecipeStepSchemaBase
     public override string Name => "MicrosoftAccountSettings";
 
     protected override JsonSchema CreateSchema()
-        => RecipeStepSchemaBuilders.BuildNamedStep(Name,
+        => RecipeStepSchemaBuilders.BuildSettingsStep(Name, () =>
             [
                 ("AppId", RecipeStepSchemaBuilders.String().Description("Microsoft application (client) ID.")),
-                ("AppSecret", RecipeStepSchemaBuilders.String().Description("Microsoft application client secret. The step stores the value as given, and Orchard Core decrypts it with the tenant's Data Protection keys, so a clear value does not work. Prefer a secret: create it with the 'Secrets' step and reference it with 'AppSecretSecretName' in the 'MicrosoftAccountSettings' property of the 'Settings' step.")),
+                ("AppSecret", RecipeStepSchemaBuilders.String().Description("The Microsoft application (client) secret, protected with the tenant's ASP.NET Core Data Protection keys. A clear value does not work. In recipes, set 'AppSecretSecretName' instead.")),
+                ("AppSecretSecretName", RecipeStepSchemaBuilders.SecretName("Microsoft application (client) secret")),
                 ("CallbackPath", RecipeStepSchemaBuilders.String().Description("Relative callback path that Microsoft redirects back to after sign-in.")),
+                ("SaveTokens", RecipeStepSchemaBuilders.Boolean().Description("Whether to save the access and refresh tokens in the authentication properties. The current value is kept when it is omitted.")),
             ]);
 }
