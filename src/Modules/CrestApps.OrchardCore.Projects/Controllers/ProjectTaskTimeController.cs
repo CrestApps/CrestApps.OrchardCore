@@ -17,7 +17,8 @@ namespace CrestApps.OrchardCore.Projects.Controllers;
 
 /// <summary>
 /// Logs time on a project task through Time Tracker: the entry's source is the task, so it is charged to the project's
-/// agreement, approved by the project's manager and counted in the project's actuals. Time can't be logged on a closed
+/// agreement, approved by the project's manager and counted in the project's actuals. Only a person of the project logs
+/// time on it (<see cref="ProjectTimeAccess"/>), in one of the stages people choose for themselves, and never on a closed
 /// or cancelled project. The page is there only when Time Tracker is on.
 /// </summary>
 [Admin]
@@ -25,7 +26,6 @@ public sealed class ProjectTaskTimeController : Controller
 {
     private readonly IProjectService _projects;
     private readonly IProjectTaskService _tasks;
-    private readonly IProjectAccessService _access;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
 
@@ -37,14 +37,12 @@ public sealed class ProjectTaskTimeController : Controller
     public ProjectTaskTimeController(
         IProjectService projects,
         IProjectTaskService tasks,
-        IProjectAccessService access,
         ILocalClock localClock,
         INotifier notifier,
         IHtmlLocalizer<ProjectTaskTimeController> htmlLocalizer)
     {
         _projects = projects;
         _tasks = tasks;
-        _access = access;
         _localClock = localClock;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -106,6 +104,12 @@ public sealed class ProjectTaskTimeController : Controller
             ModelState.AddModelError(nameof(model.Hours), H["Enter between 0 and 24 hours."].Value);
         }
 
+        // Only the stages the form offers: one kept for managers or another clock can't be posted.
+        if (string.IsNullOrEmpty(model.StageId) || await stages.FindByIdAsync(model.StageId, HttpContext.RequestAborted) is not { Enabled: true, SelfService: true })
+        {
+            ModelState.AddModelError(nameof(model.StageId), H["Choose one of your stages."].Value);
+        }
+
         if (ModelState.IsValid)
         {
             var startUtc = await _localClock.ToUtcLenientAsync(model.Date.ToDateTime(model.StartTime));
@@ -142,13 +146,11 @@ public sealed class ProjectTaskTimeController : Controller
         return View(model);
     }
 
-    // The assignee and the people on the project log time on its tasks, while it is open.
     private async Task<(ProjectTask Task, Project Project)?> LoggableAsync(string taskId)
     {
         if (await _tasks.FindAsync(taskId, HttpContext.RequestAborted) is not { } task
             || await _projects.FindAsync(task.ProjectId, HttpContext.RequestAborted) is not { } project
-            || project.Status is ProjectStatus.Closed or ProjectStatus.Cancelled
-            || !await _access.CanViewAsync(User, project, HttpContext.RequestAborted))
+            || !await HttpContext.RequestServices.GetRequiredService<ProjectTimeAccess>().CanLogAsync(User, project, task, HttpContext.RequestAborted))
         {
             return null;
         }

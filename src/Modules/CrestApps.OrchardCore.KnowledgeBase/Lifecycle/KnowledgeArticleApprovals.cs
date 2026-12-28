@@ -23,12 +23,22 @@ internal sealed class KnowledgeArticleApprovalGateway : IKnowledgeArticleApprova
     private readonly IApprovalService _approvals;
     private readonly IApprovalRequestManager _requests;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IContentManager _contentManager;
 
-    public KnowledgeArticleApprovalGateway(IApprovalService approvals, IApprovalRequestManager requests, IHttpContextAccessor httpContextAccessor)
+    internal readonly IStringLocalizer S;
+
+    public KnowledgeArticleApprovalGateway(
+        IApprovalService approvals,
+        IApprovalRequestManager requests,
+        IHttpContextAccessor httpContextAccessor,
+        IContentManager contentManager,
+        IStringLocalizer<KnowledgeArticleApprovalGateway> stringLocalizer)
     {
         _approvals = approvals;
         _requests = requests;
         _httpContextAccessor = httpContextAccessor;
+        _contentManager = contentManager;
+        S = stringLocalizer;
     }
 
     public async Task<IReadOnlyList<string>> RequestAsync(ContentItem article, CancellationToken cancellationToken = default)
@@ -49,6 +59,29 @@ internal sealed class KnowledgeArticleApprovalGateway : IKnowledgeArticleApprova
     public async Task<bool> HasChangedSinceRequestAsync(ContentItem article, CancellationToken cancellationToken = default)
         => await _requests.FindPendingAsync(KnowledgeLifecycleConstants.ApprovalType, article.ContentItemId, cancellationToken: cancellationToken) is { } pending
             && !KnowledgeArticleApprovalHandler.IsAbout(pending, article);
+
+    public async Task<IReadOnlyList<string>> ListPendingRequestIdsAsync(string contentItemId, CancellationToken cancellationToken = default)
+    {
+        var requests = await _requests.ListBySubjectAsync(KnowledgeLifecycleConstants.ApprovalType, contentItemId, cancellationToken);
+
+        return [.. requests.Where(request => request.Status == ApprovalStatus.Pending).Select(request => request.ItemId)];
+    }
+
+    public async Task WithdrawIfPublishedAsync(string contentItemId, IReadOnlyList<string> requestIds, CancellationToken cancellationToken = default)
+    {
+        // A publish can fail after its handlers ran: the article is then still a draft, and still waits for approval.
+        if (await _contentManager.GetAsync(contentItemId, VersionOptions.Latest) is not { Published: true })
+        {
+            return;
+        }
+
+        var requests = await _requests.ListBySubjectAsync(KnowledgeLifecycleConstants.ApprovalType, contentItemId, cancellationToken);
+
+        foreach (var request in requests.Where(request => request.Status == ApprovalStatus.Pending && requestIds.Contains(request.ItemId)).ToList())
+        {
+            await _approvals.CancelAsync(request, S["Withdrawn: the article was published without this approval."], cancellationToken);
+        }
+    }
 }
 
 /// <summary>
@@ -76,6 +109,23 @@ internal sealed class KnowledgeArticleApprovalHandler : ApprovalTypeHandlerBase
     /// <returns><see langword="false"/> when the article changed since the request was made.</returns>
     public static bool IsAbout(ApprovalRequest request, ContentItem article)
         => string.Equals(request.SubjectVersion, KnowledgeArticleFingerprint.Compute(article), StringComparison.Ordinal);
+
+    // A request made without a version, as the workflow Request approval task makes it, is about the article as it is.
+    public override async Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => await _services.GetRequiredService<IContentManager>().GetAsync(submission.SubjectId.Trim(), VersionOptions.Latest) is { } article
+            ? KnowledgeArticleFingerprint.Compute(article)
+            : null;
+
+    // The owner is who the request is about, so they don't decide it, whoever asked: the workflow task names nobody.
+    public override async Task RequestingAsync(ApprovalRequestingContext context, CancellationToken cancellationToken = default)
+    {
+        if (await _services.GetRequiredService<IContentManager>().GetAsync(context.Request.SubjectId, VersionOptions.Latest) is { } article
+            && article.GetOrCreate<KnowledgeArticleLifecyclePart>().OwnerId is { Length: > 0 } owner
+            && !context.Request.SubjectUserIds.Contains(owner, StringComparer.Ordinal))
+        {
+            context.Request.SubjectUserIds.Add(owner);
+        }
+    }
 
     public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
     {

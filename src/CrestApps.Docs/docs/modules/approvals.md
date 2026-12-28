@@ -52,6 +52,7 @@ Derive from `ApprovalTypeHandlerBase` and override the hooks the type needs:
 | Hook | When | Typical use |
 | --- | --- | --- |
 | `RequestingAsync(ApprovalRequestingContext)` | Before the request is stored | Fill `Request.Title`, `SubjectUrl`, `SubjectUserIds`, `SubjectStaffMemberId`; `AddApprover(rule)` to every stage; `Request.Put(...)` the type's data; `Refuse(reason)`. |
+| `GetSubjectVersionAsync(submission)` | Something is asked without a `SubjectVersion`, such as by the workflow **Request approval** task | Return the record's version when `DecidingAsync` compares versions; a request without one could never be decided. `null` (the default) when the type keeps none. |
 | `DecidingAsync(ApprovalDecidingContext)` | Before a decision is recorded, once the person is an approver | `Refuse(reason)` when the record changed since it was asked (compare `Request.SubjectVersion`). |
 | `CanAccessAsync(request, user)` | When deciding who may decide, after the type's source access | Refuse a named approver the record isn't theirs to act on. |
 | `StageApprovedAsync(request)` | A stage that isn't the last is approved | Move the record to the next step. |
@@ -183,7 +184,7 @@ if (!result.Succeeded)
 }
 ```
 
-Name a policy with `Policy` (id or technical name) to use it whatever its conditions, as Payroll does with `PayRunApproval`; a named policy that doesn't serve the type is refused. Asking again while a request is pending returns it; asking with another `SubjectVersion` withdraws it and asks again.
+Name a policy with `Policy` (id or technical name) to use it whatever its conditions, as Payroll does with `PayRunApproval`; a named policy that doesn't serve the type is refused. Asking again while a request is pending returns it; asking with another `SubjectVersion` withdraws it and asks again. Without a `SubjectVersion`, the type's `GetSubjectVersionAsync` gives it.
 
 From a workflow: **Request approval** takes the approval type, an optional policy, the subject's id, scope, title, page, amount and currency (Liquid), and writes `ApprovalRequestId`. The **Approval requested**, **Approval partly approved**, **Approval stage approved**, **Approval approved**, **Approval rejected** and **Approval canceled** events take an optional **Approval type**, so a workflow starts only for its type.
 

@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Projects.Core.Services;
 /// The projects a customer's portal user sees: those of the accounts the user is a member of, with the fields a customer
 /// may read (number, name, status, dates), their milestones and the change orders sent for approval. Budgets, costs,
 /// health comments, the team and internal tasks are never part of it. Only an account's administrators (billing access)
-/// approve or reject a change order.
+/// approve or reject a change order, once nothing at the provider still decides it first.
 /// </summary>
 public sealed class ProjectPortalService
 {
@@ -27,7 +27,6 @@ public sealed class ProjectPortalService
     private readonly IProjectTaskService _tasks;
     private readonly IChangeOrderService _changeOrders;
     private readonly IPartyMembershipService _membership;
-    private readonly IEnumerable<IChangeOrderDecisionCheck> _decisionChecks;
 
     internal readonly IStringLocalizer S;
 
@@ -40,7 +39,6 @@ public sealed class ProjectPortalService
         IProjectTaskService tasks,
         IChangeOrderService changeOrders,
         IPartyMembershipService membership,
-        IEnumerable<IChangeOrderDecisionCheck> decisionChecks,
         IStringLocalizer<ProjectPortalService> stringLocalizer)
     {
         _session = session;
@@ -48,7 +46,6 @@ public sealed class ProjectPortalService
         _tasks = tasks;
         _changeOrders = changeOrders;
         _membership = membership;
-        _decisionChecks = decisionChecks;
         S = stringLocalizer;
     }
 
@@ -105,27 +102,14 @@ public sealed class ProjectPortalService
 
         var portal = ToPortal(project, milestones, changeOrders, canDecide);
 
-        for (var index = 0; index < changeOrders.Count; index++)
+        // What waits for a review at the provider is shown so, without its decision buttons.
+        foreach (var (shown, changeOrder) in portal.ChangeOrders.Zip(changeOrders).Where(pair => pair.Second.Status == ChangeOrderStatus.Submitted))
         {
-            portal.ChangeOrders[index].CanDecide = canDecide
-                && changeOrders[index].Status == ChangeOrderStatus.Submitted
-                && await MayBeDecidedAsync(changeOrders[index], cancellationToken);
+            shown.WaitingForReview = await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null;
+            shown.CanDecide = canDecide && !shown.WaitingForReview;
         }
 
         return portal;
-    }
-
-    private async Task<bool> MayBeDecidedAsync(ChangeOrder changeOrder, CancellationToken cancellationToken)
-    {
-        foreach (var check in _decisionChecks)
-        {
-            if (!string.IsNullOrEmpty(await check.GetBlockerAsync(changeOrder, cancellationToken)))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /// <summary>
@@ -159,7 +143,8 @@ public sealed class ProjectPortalService
             return ProjectResult<ChangeOrder>.Failure(S["This change order was decided already."]);
         }
 
-        if (!await MayBeDecidedAsync(changeOrder, cancellationToken))
+        // The blocker is worded for the provider's staff; the customer only hears that it isn't their turn yet.
+        if (await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null)
         {
             return ProjectResult<ChangeOrder>.Failure(S["This change order isn't ready for your decision yet."]);
         }
@@ -168,8 +153,8 @@ public sealed class ProjectPortalService
         var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
         return approve
-            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, actor, trimmed, cancellationToken)
-            : await _changeOrders.RejectAsync(changeOrder.ItemId, actor, trimmed, cancellationToken);
+            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken)
+            : await _changeOrders.RejectAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken);
     }
 
     private async Task<Project> FindVisibleAsync(string userId, string projectId, PartyAccess access, CancellationToken cancellationToken)
@@ -294,6 +279,11 @@ public sealed class PortalChangeOrder
 
     /// <summary>Gets or sets where it stands.</summary>
     public ChangeOrderStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether it is still being reviewed, so it can't be approved or rejected here now.
+    /// </summary>
+    public bool WaitingForReview { get; set; }
 
     /// <summary>Gets or sets when it was sent for approval, in UTC.</summary>
     public DateTime? SubmittedUtc { get; set; }
