@@ -46,6 +46,11 @@ internal sealed class ContactCenterDeadlineRearm : ModularTenantEvents
     /// </remarks>
     internal static readonly TimeSpan StartupAssignmentDelay = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long the assignment pass waits before it tries again, when another job holds the lock.
+    /// </summary>
+    internal static readonly TimeSpan StartupAssignmentRetryDelay = TimeSpan.FromSeconds(3);
+
     private readonly ILogger _logger;
 
     public ContactCenterDeadlineRearm(ILogger<ContactCenterDeadlineRearm> logger)
@@ -76,11 +81,13 @@ internal sealed class ContactCenterDeadlineRearm : ModularTenantEvents
     }
 
     /// <summary>
-    /// Makes the post-restart assignment pass, unless the sweep is already making one.
+    /// Makes the post-restart assignment pass, once no job that changes the same calls is running.
     /// </summary>
+    /// <returns>When to try again, or <see langword="null"/> once the pass was made.</returns>
     internal static async Task<DateTime?> RunStartupAssignmentAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        // The sweep's own lock, so the pass never runs alongside a sweep doing the same work on any node.
+        // The lock the routing jobs share, so the pass never runs alongside one of them on any node. Whichever job holds
+        // it may not assign anything, so the pass is tried again rather than left to the next sweep.
         (var locker, var locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireLockAsync(
             ExclusiveJob.GetLockKey(ContactCenterJobLocks.Routing),
             TimeSpan.FromSeconds(1),
@@ -88,7 +95,7 @@ internal sealed class ContactCenterDeadlineRearm : ModularTenantEvents
 
         if (!locked)
         {
-            return null;
+            return services.GetRequiredService<IClock>().UtcNow + StartupAssignmentRetryDelay;
         }
 
         await using var acquiredLock = locker;

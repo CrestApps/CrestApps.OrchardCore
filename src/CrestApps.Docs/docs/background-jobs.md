@@ -74,7 +74,7 @@ Two tasks are left under **Tools** → **Background tasks**. Each server has to 
 
 ## Jobs that turn themselves off
 
-Some jobs upgrade existing data once: the index, lead import and agent skill backfills of the Contact Center and Omnichannel, and the move of time clock punches to Time Tracker. When the last record is done, the job turns its schedule off. That is why they show as off under **Tools** → **Jobs** → **Schedules**, also on a new site after their first run.
+Some jobs upgrade existing data once: the index and lead import backfills of the Contact Center and Omnichannel, and the move of time clock punches to Time Tracker. When the last record is done, the job turns its schedule off. That is why they show as off under **Tools** → **Jobs** → **Schedules**, also on a new site after their first run.
 
 **Resumable upgrade steps** does the same when nothing is left, and an upgrade or a change that needs it turns it on again. If you turn it off yourself, it stays off, and the upgrades wait.
 

@@ -63,7 +63,7 @@ public sealed class ResumableSteps
     /// Turns the schedule of the job off when no step is pending, until the next request: each run is stored, and most
     /// tenants have nothing to run after an upgrade.
     /// </summary>
-    /// <returns><see langword="true"/> when the job is paused.</returns>
+    /// <returns><see langword="true"/> when no step is pending, so the job's schedule is off.</returns>
     public async Task<bool> PauseWhenIdleAsync()
     {
         if (_schedules is null || (await _documents.GetOrCreateImmutableAsync()).Pending.Count > 0)
@@ -80,8 +80,12 @@ public sealed class ResumableSteps
 
         // The document is saved even when it was paused already, so a request made meanwhile fails this run rather than
         // being left with a job that doesn't run.
-        document.IsJobPaused = true;
-        await _schedules.SetEnabledAsync(ResumableStepsJob.Name, enabled: false);
+        if (await _schedules.SetEnabledAsync(ResumableStepsJob.Name, enabled: false))
+        {
+            // Only a schedule turned off here is turned on again. One that was off already is somebody's choice.
+            document.IsJobPaused = true;
+        }
+
         await _documents.UpdateAsync(document);
 
         return true;

@@ -56,6 +56,36 @@ public sealed class ResumableStepsJobTests
         Assert.False(_schedules.IsEnabled(ResumableStepsJob.Name));
     }
 
+    [Fact]
+    public async Task AScheduleSomebodyTurnedOff_StaysOff_AfterARunStartedByHand()
+    {
+        // Arrange
+        await using var services = CreateServices();
+        await _schedules.SaveAsync(new() { ScheduleId = ResumableStepsJob.Name, JobName = ResumableStepsJob.Name, IsEnabled = false });
+
+        // Act
+        await new ResumableStepsJob().RunAsync(services, TestContext.Current.CancellationToken);
+        await services.GetRequiredService<ResumableSteps>().RequestAsync("step");
+
+        // Assert
+        Assert.False(_schedules.IsEnabled(ResumableStepsJob.Name));
+    }
+
+    [Fact]
+    public async Task AJobThatPausedItself_IsStillTurnedOn_AfterAnotherIdleRun()
+    {
+        // Arrange
+        await using var services = CreateServices();
+        await new ResumableStepsJob().RunAsync(services, TestContext.Current.CancellationToken);
+
+        // Act
+        await new ResumableStepsJob().RunAsync(services, TestContext.Current.CancellationToken);
+        await services.GetRequiredService<ResumableSteps>().RequestAsync("step");
+
+        // Assert
+        Assert.True(_schedules.IsEnabled(ResumableStepsJob.Name));
+    }
+
     // The step isn't registered, as when its feature was turned off, so it stays pending.
     private ServiceProvider CreateServices()
         => new ServiceCollection()
