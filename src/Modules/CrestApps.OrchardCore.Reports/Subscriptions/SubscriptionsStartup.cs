@@ -40,7 +40,8 @@ public sealed class SubscriptionsStartup : StartupBase
 
         // A subscription that attaches an export checks the export permission of the person who saved it.
         services.TryAddScoped<ReportOwnerPrincipalResolver>();
-        services.AddJob<ReportSubscriptionsJob>(ReportSubscriptionsJob.Name, ReportSubscriptionsJob.Describe);
+        services.AddJob<ReportSubscriptionsJob>(ReportSubscriptionsJob.Name, ReportSubscriptionsJob.Describe)
+            .ReplaceBackgroundTask(ReportSubscriptionsJob.Name, "CrestApps.OrchardCore.Reports.Subscriptions.ReportSubscriptionsBackgroundTask");
         services.AddPermissionProvider<ReportSubscriptionPermissionProvider>();
         services.AddNavigationProvider<ReportSubscriptionsAdminMenu>();
         services.AddDisplayDriver<ReportSubscription, ReportSubscriptionDisplayDriver>();

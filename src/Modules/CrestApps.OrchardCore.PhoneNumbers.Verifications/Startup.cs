@@ -54,7 +54,8 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<PhoneNumberVerificationPartIndexProvider>();
         services.AddDataMigration<PhoneNumberVerificationsMigrations>();
 
-        services.AddJob<PhoneNumberRevalidationJob>(PhoneNumberRevalidationJob.Name, PhoneNumberRevalidationJob.Describe);
+        services.AddJob<PhoneNumberRevalidationJob>(PhoneNumberRevalidationJob.Name, PhoneNumberRevalidationJob.Describe)
+            .ReplaceBackgroundTask(PhoneNumberRevalidationJob.Name, "CrestApps.OrchardCore.PhoneNumbers.Verifications.BackgroundTasks.PhoneNumberRevalidationBackgroundTask");
     }
 }
 

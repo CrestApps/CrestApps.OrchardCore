@@ -72,7 +72,8 @@ public sealed class TestProviderStartup : StartupBase
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentMethodSetupProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
-        services.AddJob<TestPaymentReturnJob>(TestPaymentReturnJob.Name, TestPaymentReturnJob.Describe);
+        services.AddJob<TestPaymentReturnJob>(TestPaymentReturnJob.Name, TestPaymentReturnJob.Describe)
+            .ReplaceBackgroundTask(TestPaymentReturnJob.Name, "CrestApps.OrchardCore.Checkout.Tasks.TestPaymentReturnBackgroundTask");
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, TestCheckoutPaymentMethodDisplayDriver>();
     }
 }

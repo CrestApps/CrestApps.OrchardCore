@@ -21,7 +21,8 @@ public sealed class LearningCohortsStartup : StartupBase
         services.AddDataMigration<LearningCohortsMigrations>()
             .AddIndexProvider<CohortLearningLinkIndexProvider>();
         services.AddScoped<CohortLearningSync>();
-        services.AddJob<LearningCohortCatchUpJob>(LearningCohortCatchUpJob.Name, LearningCohortCatchUpJob.Describe);
+        services.AddJob<LearningCohortCatchUpJob>(LearningCohortCatchUpJob.Name, LearningCohortCatchUpJob.Describe)
+            .ReplaceBackgroundTask(LearningCohortCatchUpJob.Name, "CrestApps.OrchardCore.Learning.Cohorts.LearningCohortCatchUpBackgroundTask");
         services.AddCohortMembershipObserver<LearningCohortMembershipObserver>();
         services.AddCohortUsage<LearningCohortUsage>();
         services.AddScoped<IContentHandler, LearningCohortsContentHandler>();

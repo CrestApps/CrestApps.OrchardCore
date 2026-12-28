@@ -95,7 +95,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Booking, BookingDisplayDriver>();
         services.AddDisplayDriver<BookingWaitlistEntry, BookingWaitlistEntryDisplayDriver>();
 
-        services.AddJob<BookingsJob>(BookingsJob.Name, BookingsJob.Describe);
+        services.AddJob<BookingsJob>(BookingsJob.Name, BookingsJob.Describe)
+            .ReplaceBackgroundTask(BookingsJob.Name, "CrestApps.OrchardCore.Bookings.BackgroundTasks.BookingsBackgroundTask");
         services.AddPermissionProvider<BookingsPermissionProvider>();
         services.AddNavigationProvider<BookingsAdminMenu>();
 

@@ -63,7 +63,8 @@ public sealed class RoutingRulesStartup : StartupBase
             .AddScoped<IMessagingInboundRouter, RoutingRulesRouter>()
             .AddScoped<MessagingRoutingRulesSweep>();
 
-        services.AddJob<MessagingRoutingRulesJob>(MessagingRoutingRulesJob.Name, MessagingRoutingRulesJob.Describe);
+        services.AddJob<MessagingRoutingRulesJob>(MessagingRoutingRulesJob.Name, MessagingRoutingRulesJob.Describe)
+            .ReplaceBackgroundTask(MessagingRoutingRulesJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingRoutingRulesBackgroundTask");
 
         services.AddDisplayDriver<MessagingRoutingRule, MessagingRoutingRuleDisplayDriver>();
         services.AddNavigationProvider<MessagingRoutingRulesAdminMenu>();

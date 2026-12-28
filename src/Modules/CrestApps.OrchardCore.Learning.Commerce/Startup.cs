@@ -55,7 +55,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderEventHandler, LearningOrderEventHandler>();
         services.AddScoped<LearningPurchaseFulfillment>();
         services.AddScoped<LearningPurchaseProcessor>();
-        services.AddJob<LearningFulfillmentJob>(LearningFulfillmentJob.Name, LearningFulfillmentJob.Describe);
+        services.AddJob<LearningFulfillmentJob>(LearningFulfillmentJob.Name, LearningFulfillmentJob.Describe)
+            .ReplaceBackgroundTask(LearningFulfillmentJob.Name, "CrestApps.OrchardCore.Learning.Commerce.Services.LearningFulfillmentBackgroundTask");
         services.AddNavigationProvider<LearningSeatsAccountMenu>();
         services.AddPersonalDataContributor<LearningCommercePersonalDataContributor>();
     }

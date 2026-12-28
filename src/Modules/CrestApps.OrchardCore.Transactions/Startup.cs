@@ -151,8 +151,10 @@ public sealed class NotificationStartup : StartupBase
         // Lets a role that holds only the transaction settings permission open Settings > Commerce > Transactions.
         services.AddSiteSettingsPermission(TransactionsConstants.SettingsGroupId, TransactionsPermissions.ManageTransactionSettings);
 
-        services.AddJob<TransactionReminderJob>(TransactionReminderJob.Name, TransactionReminderJob.Describe);
-        services.AddJob<SavedPaymentMethodChargeJob>(SavedPaymentMethodChargeJob.Name, SavedPaymentMethodChargeJob.Describe);
+        services.AddJob<TransactionReminderJob>(TransactionReminderJob.Name, TransactionReminderJob.Describe)
+            .ReplaceBackgroundTask(TransactionReminderJob.Name, "CrestApps.OrchardCore.Transactions.Tasks.TransactionReminderBackgroundTask");
+        services.AddJob<SavedPaymentMethodChargeJob>(SavedPaymentMethodChargeJob.Name, SavedPaymentMethodChargeJob.Describe)
+            .ReplaceBackgroundTask(SavedPaymentMethodChargeJob.Name, "CrestApps.OrchardCore.Transactions.Tasks.SavedPaymentMethodChargeBackgroundTask");
     }
 }
 

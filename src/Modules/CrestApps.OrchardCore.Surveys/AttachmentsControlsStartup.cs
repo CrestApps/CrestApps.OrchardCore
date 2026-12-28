@@ -21,6 +21,7 @@ public sealed class AttachmentsControlsStartup : StartupBase
     {
         services.AddSurveysFileUploadControl();
         services.AddDisplayDriver<SurveyQuestion, FileUploadSettingsDisplayDriver>();
-        services.AddJob<SurveyResponseOrphanFilesJob>(SurveyResponseOrphanFilesJob.Name, SurveyResponseOrphanFilesJob.Describe);
+        services.AddJob<SurveyResponseOrphanFilesJob>(SurveyResponseOrphanFilesJob.Name, SurveyResponseOrphanFilesJob.Describe)
+            .ReplaceBackgroundTask(SurveyResponseOrphanFilesJob.Name, "CrestApps.OrchardCore.Surveys.Services.SurveyResponseOrphanFilesBackgroundTask");
     }
 }

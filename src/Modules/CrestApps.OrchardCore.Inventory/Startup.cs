@@ -126,7 +126,8 @@ public sealed class OrdersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IOrderEventHandler, InventoryOrderEventHandler>();
-        services.AddJob<ExpiredStockHoldsJob>(ExpiredStockHoldsJob.Name, ExpiredStockHoldsJob.Describe);
+        services.AddJob<ExpiredStockHoldsJob>(ExpiredStockHoldsJob.Name, ExpiredStockHoldsJob.Describe)
+            .ReplaceBackgroundTask(ExpiredStockHoldsJob.Name, "CrestApps.OrchardCore.Inventory.BackgroundTasks.ExpiredStockHoldsBackgroundTask");
     }
 }
 

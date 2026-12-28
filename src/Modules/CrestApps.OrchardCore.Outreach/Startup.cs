@@ -24,6 +24,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<OutreachBatchIndexProvider>();
         services.AddOutreachEngine();
         services.AddRetentionPolicy<OutreachBatchRetentionPolicy>();
-        services.AddJob<OutreachJob>(OutreachJob.Name, OutreachJob.Describe);
+        services.AddJob<OutreachJob>(OutreachJob.Name, OutreachJob.Describe)
+            .ReplaceBackgroundTask(OutreachJob.Name, "CrestApps.OrchardCore.Outreach.BackgroundTasks.OutreachBackgroundTask");
     }
 }

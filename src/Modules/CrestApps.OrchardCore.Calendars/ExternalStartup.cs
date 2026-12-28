@@ -21,7 +21,8 @@ public sealed class ExternalStartup : StartupBase
     {
         services.AddHttpClient(nameof(ICalendarUrlProvider));
         services.AddCalendarProvider<ICalendarUrlProvider>();
-        services.AddJob<CalendarSyncJob>(CalendarSyncJob.Name, CalendarSyncJob.Describe);
+        services.AddJob<CalendarSyncJob>(CalendarSyncJob.Name, CalendarSyncJob.Describe)
+            .ReplaceBackgroundTask(CalendarSyncJob.Name, "CrestApps.OrchardCore.Calendars.BackgroundTasks.CalendarSyncBackgroundTask");
         services.AddDisplayDriver<Calendar, CalendarSubscriptionDisplayDriver>();
         services.AddHealthChecks().AddCheck<CalendarSyncHealthCheck>(CalendarSyncHealthCheck.Name, tags: ["calendars"]);
     }

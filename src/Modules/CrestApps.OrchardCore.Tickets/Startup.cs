@@ -103,9 +103,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<TicketPresence>();
         services.AddDisplayDriver<TicketRow, TicketRowDisplayDriver>();
         services.AddDisplayDriver<TicketCreateViewModel, TicketCreateEditDisplayDriver>();
-        services.AddJob<TicketAutoCloseJob>(TicketAutoCloseJob.Name, TicketAutoCloseJob.Describe);
-        services.AddJob<TicketProblemIncidentsJob>(TicketProblemIncidentsJob.Name, TicketProblemIncidentsJob.Describe);
-        services.AddJob<TicketBacklogJob>(TicketBacklogJob.Name, TicketBacklogJob.Describe);
+        services.AddJob<TicketAutoCloseJob>(TicketAutoCloseJob.Name, TicketAutoCloseJob.Describe)
+            .ReplaceBackgroundTask(TicketAutoCloseJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketAutoCloseBackgroundTask");
+        services.AddJob<TicketProblemIncidentsJob>(TicketProblemIncidentsJob.Name, TicketProblemIncidentsJob.Describe)
+            .ReplaceBackgroundTask(TicketProblemIncidentsJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketProblemIncidentsBackgroundTask");
+        services.AddJob<TicketBacklogJob>(TicketBacklogJob.Name, TicketBacklogJob.Describe)
+            .ReplaceBackgroundTask(TicketBacklogJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketBacklogBackgroundTask");
 
         services
             .AddTemplatedEmailKind(TicketsConstants.EmailGroup, TicketsConstants.EmailKinds.Received, LocalizationSource.Create<Startup>("Ticket received"))

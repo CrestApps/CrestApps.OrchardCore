@@ -117,7 +117,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<EnrollViewModel, EnrollDisplayDriver>();
         services.AddPermissionProvider<LearningPermissionsProvider>();
         services.AddNavigationProvider<LearningAdminMenu>();
-        services.AddJob<LearningDailyJob>(LearningDailyJob.Name, LearningDailyJob.Describe);
+        services.AddJob<LearningDailyJob>(LearningDailyJob.Name, LearningDailyJob.Describe)
+            .ReplaceBackgroundTask(LearningDailyJob.Name, "CrestApps.OrchardCore.Learning.Services.LearningDailyBackgroundTask");
     }
 }
 

@@ -85,8 +85,10 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachRecipientPolicy, MailingListMembershipRecipientPolicy>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceProvider, MailingListOutreachAudienceProvider>());
 
-        services.AddJob<MailingListSyncJob>(MailingListSyncJob.Name, MailingListSyncJob.Describe);
-        services.AddJob<MailingListReconciliationJob>(MailingListReconciliationJob.Name, MailingListReconciliationJob.Describe);
+        services.AddJob<MailingListSyncJob>(MailingListSyncJob.Name, MailingListSyncJob.Describe)
+            .ReplaceBackgroundTask(MailingListSyncJob.Name, "CrestApps.OrchardCore.MailingLists.BackgroundTasks.MailingListSyncBackgroundTask");
+        services.AddJob<MailingListReconciliationJob>(MailingListReconciliationJob.Name, MailingListReconciliationJob.Describe)
+            .ReplaceBackgroundTask(MailingListReconciliationJob.Name, "CrestApps.OrchardCore.MailingLists.BackgroundTasks.MailingListReconciliationBackgroundTask");
     }
 }
 

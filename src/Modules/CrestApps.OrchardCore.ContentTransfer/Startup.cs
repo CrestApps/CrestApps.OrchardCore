@@ -84,8 +84,10 @@ public sealed class Startup : StartupBase
         services.AddScoped<INavigationProvider, AdminMenu>();
         services.Configure<ContentImportOptions>(_configuration.GetSection("CrestApps:ContentTransfer"));
         services.Configure<BackgroundWorkPacingOptions>(_configuration.GetSection(BackgroundWorkPacingOptions.SectionName));
-        services.AddJob<ImportFilesJob>(ImportFilesJob.Name, ImportFilesJob.Describe);
-        services.AddJob<ExportFilesJob>(ExportFilesJob.Name, ExportFilesJob.Describe);
+        services.AddJob<ImportFilesJob>(ImportFilesJob.Name, ImportFilesJob.Describe)
+            .ReplaceBackgroundTask(ImportFilesJob.Name, "CrestApps.OrchardCore.ContentTransfer.BackgroundTasks.ImportFilesBackgroundTask");
+        services.AddJob<ExportFilesJob>(ExportFilesJob.Name, ExportFilesJob.Describe)
+            .ReplaceBackgroundTask(ExportFilesJob.Name, "CrestApps.OrchardCore.ContentTransfer.BackgroundTasks.ExportFilesBackgroundTask");
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ContentTransferUploadCleanupBackgroundTask>());
 
         services.AddScoped<IContentTransferEntryAdminListQueryService, DefaultContentTransferEntryAdminListQueryService>();

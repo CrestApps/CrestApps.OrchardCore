@@ -54,8 +54,10 @@ public sealed class Startup : StartupBase
         services.AddRecordSource<PaymentAuthorizationRecordSource>();
         services.AddAttachmentAccessProvider<PaymentAuthorizationAttachmentAccessProvider>();
         services.AddSignatureOwnerProvider<PaymentAuthorizationSignatureOwnerProvider>();
-        services.AddJob<PaymentAuthorizationFollowUpJob>(PaymentAuthorizationFollowUpJob.Name, PaymentAuthorizationFollowUpJob.Describe);
-        services.AddJob<PaymentAuthorizationMaintenanceJob>(PaymentAuthorizationMaintenanceJob.Name, PaymentAuthorizationMaintenanceJob.Describe);
+        services.AddJob<PaymentAuthorizationFollowUpJob>(PaymentAuthorizationFollowUpJob.Name, PaymentAuthorizationFollowUpJob.Describe)
+            .ReplaceBackgroundTask(PaymentAuthorizationFollowUpJob.Name, "CrestApps.OrchardCore.PaymentAuthorizations.Services.PaymentAuthorizationFollowUpBackgroundTask");
+        services.AddJob<PaymentAuthorizationMaintenanceJob>(PaymentAuthorizationMaintenanceJob.Name, PaymentAuthorizationMaintenanceJob.Describe)
+            .ReplaceBackgroundTask(PaymentAuthorizationMaintenanceJob.Name, "CrestApps.OrchardCore.PaymentAuthorizations.Services.PaymentAuthorizationMaintenanceBackgroundTask");
 
         services.AddScoped<PaymentAuthorizationRows>();
         services.AddPermissionProvider<PaymentAuthorizationsPermissionProvider>();

@@ -147,7 +147,8 @@ public sealed class MembersStartup : StartupBase
         services.TryAddScoped<IAccountInvitationService, DefaultAccountInvitationService>();
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
-        services.AddJob<AccountInvitationExpiryJob>(AccountInvitationExpiryJob.Name, AccountInvitationExpiryJob.Describe);
+        services.AddJob<AccountInvitationExpiryJob>(AccountInvitationExpiryJob.Name, AccountInvitationExpiryJob.Describe)
+            .ReplaceBackgroundTask(AccountInvitationExpiryJob.Name, "CrestApps.OrchardCore.Accounts.Services.AccountInvitationExpiryBackgroundTask");
     }
 }
 

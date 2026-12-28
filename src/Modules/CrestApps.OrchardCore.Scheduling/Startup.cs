@@ -70,7 +70,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<WaitlistEntry, WaitlistEntryDisplayDriver>();
         services.AddPermissionProvider<SchedulingPermissionsProvider>();
         services.AddNavigationProvider<SchedulingAdminMenu>();
-        services.AddJob<AppointmentHoldsJob>(AppointmentHoldsJob.Name, AppointmentHoldsJob.Describe);
+        services.AddJob<AppointmentHoldsJob>(AppointmentHoldsJob.Name, AppointmentHoldsJob.Describe)
+            .ReplaceBackgroundTask(AppointmentHoldsJob.Name, "CrestApps.OrchardCore.Scheduling.BackgroundTasks.AppointmentHoldsBackgroundTask");
 
         services.AddCalendarType(SchedulingConstants.CalendarType, type => type
             .WithDisplayName(LocalizationSource.Create<Startup>("Appointments"))

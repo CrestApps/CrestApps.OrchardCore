@@ -43,7 +43,8 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<ClassifiedPersonalDataContributor>();
         services.AddScoped<ICartLineHandler, ClassifiedUpgradeLineHandler>();
         services.AddScoped<IOrderEventHandler, ClassifiedUpgradeOrderHandler>();
-        services.AddJob<ClassifiedsJob>(ClassifiedsJob.Name, ClassifiedsJob.Describe);
+        services.AddJob<ClassifiedsJob>(ClassifiedsJob.Name, ClassifiedsJob.Describe)
+            .ReplaceBackgroundTask(ClassifiedsJob.Name, "CrestApps.OrchardCore.Classifieds.BackgroundTasks.ClassifiedsBackgroundTask");
 
         services.AddContentPart<ClassifiedPart>()
             .UseDisplayDriver<ClassifiedPartDisplayDriver>();

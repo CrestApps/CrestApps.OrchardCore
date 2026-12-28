@@ -258,8 +258,10 @@ public sealed class ListingStartup : StartupBase
         services.AddIndexProvider<ProductSearchIndexProvider>();
         services.AddIndexNumberReading();
         services.AddScoped<IContentHandler, ProductSearchContentHandler>();
-        services.AddJob<ProductSearchIndexJob>(ProductSearchIndexJob.Name, ProductSearchIndexJob.Describe);
-        services.AddJob<ProductSaleScheduleJob>(ProductSaleScheduleJob.Name, ProductSaleScheduleJob.Describe);
+        services.AddJob<ProductSearchIndexJob>(ProductSearchIndexJob.Name, ProductSearchIndexJob.Describe)
+            .ReplaceBackgroundTask(ProductSearchIndexJob.Name, "CrestApps.OrchardCore.Products.Tasks.ProductSearchIndexBackgroundTask");
+        services.AddJob<ProductSaleScheduleJob>(ProductSaleScheduleJob.Name, ProductSaleScheduleJob.Describe)
+            .ReplaceBackgroundTask(ProductSaleScheduleJob.Name, "CrestApps.OrchardCore.Products.Tasks.ProductSaleScheduleBackgroundTask");
 
         services.AddContentPart<ProductListingPart>()
             .UseDisplayDriver<ProductListingPartDisplayDriver>();

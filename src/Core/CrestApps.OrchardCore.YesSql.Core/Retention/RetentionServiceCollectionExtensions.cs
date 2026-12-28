@@ -22,7 +22,8 @@ public static class RetentionServiceCollectionExtensions
 
         services.AddOptions<RetentionOptions>().BindConfiguration("CrestApps:Retention");
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IRetentionPolicy, TPolicy>());
-        services.AddJob<RetentionJob>(RetentionJob.Name, RetentionJob.Describe);
+        services.AddJob<RetentionJob>(RetentionJob.Name, RetentionJob.Describe)
+            .ReplaceBackgroundTask(RetentionJob.Name, "CrestApps.OrchardCore.YesSql.Core.Retention.RetentionBackgroundTask");
 
         return services;
     }

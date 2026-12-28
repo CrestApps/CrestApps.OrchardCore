@@ -54,7 +54,8 @@ public sealed class TimeOffStartup : StartupBase
         services.AddDisplayDriver<BlackoutPeriodEditViewModel, BlackoutPeriodEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffLedgerRowViewModel, TimeOffLedgerRowDisplayDriver>();
         services.AddDisplayDriver<StaffMember, WorkerTimeOffRowDisplayDriver>();
-        services.AddJob<TimeOffAccrualJob>(TimeOffAccrualJob.Name, TimeOffAccrualJob.Describe);
+        services.AddJob<TimeOffAccrualJob>(TimeOffAccrualJob.Name, TimeOffAccrualJob.Describe)
+            .ReplaceBackgroundTask(TimeOffAccrualJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimeOffAccrualBackgroundTask");
         services.AddPermissionProvider<TimeOffPermissionsProvider>();
         services.AddNavigationProvider<TimeOffAdminMenu>();
     }

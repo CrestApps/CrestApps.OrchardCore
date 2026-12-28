@@ -47,7 +47,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Order, OrderFulfillmentDisplayDriver>();
         services.AddDisplayDriver<FulfillmentRequest, FulfillmentRequestDisplayDriver>();
         services.AddNavigationProvider<FulfillmentAdminMenu>();
-        services.AddJob<FulfillmentJob>(FulfillmentJob.Name, FulfillmentJob.Describe);
+        services.AddJob<FulfillmentJob>(FulfillmentJob.Name, FulfillmentJob.Describe)
+            .ReplaceBackgroundTask(FulfillmentJob.Name, "CrestApps.OrchardCore.Fulfillment.BackgroundTasks.FulfillmentBackgroundTask");
     }
 }
 

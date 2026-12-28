@@ -45,7 +45,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<OfflinePaymentLookup>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, OfflinePaymentMethodDisplayDriver>();
         services.AddDisplayDriver<CheckoutFlow, OfflinePaymentConfirmationDisplayDriver>();
-        services.AddJob<PayLaterRenewalJob>(PayLaterRenewalJob.Name, PayLaterRenewalJob.Describe);
+        services.AddJob<PayLaterRenewalJob>(PayLaterRenewalJob.Name, PayLaterRenewalJob.Describe)
+            .ReplaceBackgroundTask(PayLaterRenewalJob.Name, "CrestApps.OrchardCore.PayLater.Services.PayLaterRenewalBackgroundTask");
         services.AddScoped<ICheckoutHandler, PayLaterTransactionCheckoutHandler>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, PayLaterCheckoutPaymentMethodDisplayDriver>();
 

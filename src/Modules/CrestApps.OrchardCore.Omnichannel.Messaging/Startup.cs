@@ -139,7 +139,8 @@ public sealed class Startup : StartupBase
         // observe quiet hours.
         services.AddScoped<IMessagingContactTimeZoneResolver, MessagingContactTimeZoneResolver>();
         services.AddScoped<MessagingQuietHoursGuard>();
-        services.AddJob<MessagingFirstResponseSlaJob>(MessagingFirstResponseSlaJob.Name, MessagingFirstResponseSlaJob.Describe);
+        services.AddJob<MessagingFirstResponseSlaJob>(MessagingFirstResponseSlaJob.Name, MessagingFirstResponseSlaJob.Describe)
+            .ReplaceBackgroundTask(MessagingFirstResponseSlaJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingFirstResponseSlaBackgroundTask");
 
         // The background run makes one pass and holds an in-process deadline for the next, instead of looping inside
         // its minute. The scheduler is the Contact Center one, shared with the queues feature when both are on.
@@ -226,8 +227,10 @@ public sealed class Startup : StartupBase
         // Background fan-out for queued broadcasts, and the retry pass for outbound messages a provider refused.
         services.AddScoped<IMessagingOutbox, MessagingOutbox>();
         services.AddScoped<MessagingHeldBulkMailCheck>();
-        services.AddJob<MessagingBroadcastJob>(MessagingBroadcastJob.Name, MessagingBroadcastJob.Describe);
-        services.AddJob<MessagingOutboxJob>(MessagingOutboxJob.Name, MessagingOutboxJob.Describe);
+        services.AddJob<MessagingBroadcastJob>(MessagingBroadcastJob.Name, MessagingBroadcastJob.Describe)
+            .ReplaceBackgroundTask(MessagingBroadcastJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingBroadcastBackgroundTask");
+        services.AddJob<MessagingOutboxJob>(MessagingOutboxJob.Name, MessagingOutboxJob.Describe)
+            .ReplaceBackgroundTask(MessagingOutboxJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingOutboxBackgroundTask");
 
         // Admin surfaces. Where a number's messages go is set on the inbound entry point that answers it, which this
         // adds the messaging settings to.

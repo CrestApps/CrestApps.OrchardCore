@@ -1009,8 +1009,8 @@ Every job and `IBackgroundTask` in the commerce projects runs through `Backgroun
 | `MembershipsJob` | `ended` | |
 | `ClassifiedsJob` | `expired` | |
 | `CustomerRetentionJob` | `guests_erased`, `orders_anonymized` | swallowed failure reported as `error` |
-| `MarketingBackgroundTask` | `started`, `not_started` (campaigns) | `skipped` without a site base URL |
-| `ReviewRequestBackgroundTask` | `sent` | |
+| `MarketingJob` | `started`, `not_started` (campaigns) | `skipped` without a site base URL |
+| `ReviewRequestJob` | `sent` | |
 | `ProductSearchIndexJob` | `indexed` | `skipped` when the fingerprint is unchanged |
 | `ProductSaleScheduleJob` | `indexed` | |
 | `OutreachJob` | `batches` | `budget_exceeded` when it used all 100 batches of a run |

@@ -57,7 +57,8 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(FollowUpsConstants.SettingsGroupId, FollowUpsPermissions.ManageFollowUpSettings);
         services.AddDisplayDriver<FollowUp, FollowUpDisplayDriver>();
         services.AddNavigationProvider<FollowUpsAdminMenu>();
-        services.AddJob<FollowUpJob>(FollowUpJob.Name, FollowUpJob.Describe);
+        services.AddJob<FollowUpJob>(FollowUpJob.Name, FollowUpJob.Describe)
+            .ReplaceBackgroundTask(FollowUpJob.Name, "CrestApps.OrchardCore.FollowUps.Services.FollowUpBackgroundTask");
     }
 }
 

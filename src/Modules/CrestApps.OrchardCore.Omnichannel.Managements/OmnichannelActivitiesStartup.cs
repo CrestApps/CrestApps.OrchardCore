@@ -70,9 +70,11 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.AddScoped<IActivityBatchLoadCoordinator, DefaultActivityBatchLoadCoordinator>();
         services.AddScoped<DefaultContactActivityBatchLoader>();
         services.AddSingleton<ActivityBatchLoadRegistry>();
-        services.AddJob<ActivityBatchLoadWatchdogJob>(ActivityBatchLoadWatchdogJob.Name, ActivityBatchLoadWatchdogJob.Describe);
+        services.AddJob<ActivityBatchLoadWatchdogJob>(ActivityBatchLoadWatchdogJob.Name, ActivityBatchLoadWatchdogJob.Describe)
+            .ReplaceBackgroundTask(ActivityBatchLoadWatchdogJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityBatchLoadWatchdogBackgroundTask");
 
-        services.AddJob<AutomatedActivitiesProcessorJob>(AutomatedActivitiesProcessorJob.Name, AutomatedActivitiesProcessorJob.Describe);
+        services.AddJob<AutomatedActivitiesProcessorJob>(AutomatedActivitiesProcessorJob.Name, AutomatedActivitiesProcessorJob.Describe)
+            .ReplaceBackgroundTask(AutomatedActivitiesProcessorJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.AutomatedActivitiesProcessorBackgroundTask");
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, ActivityDialerProfileIndexBackfillBackgroundTask>());
 
         // The one registration of the opt-out resolver. It lives in this feature, beside the contact phone index it

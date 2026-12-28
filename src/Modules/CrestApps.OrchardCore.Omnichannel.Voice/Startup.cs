@@ -103,7 +103,8 @@ public sealed class Startup : StartupBase
         services.TryAddScoped<IRealtimeVoiceConversationRunner, NoRealtimeVoiceConversationRunner>();
 
         // A call whose hangup was never reported is concluded here, or it stays in progress for good.
-        services.AddJob<StrandedVoiceCallRecoveryJob>(StrandedVoiceCallRecoveryJob.Name, StrandedVoiceCallRecoveryJob.Describe);
+        services.AddJob<StrandedVoiceCallRecoveryJob>(StrandedVoiceCallRecoveryJob.Name, StrandedVoiceCallRecoveryJob.Describe)
+            .ReplaceBackgroundTask(StrandedVoiceCallRecoveryJob.Name, "CrestApps.OrchardCore.Omnichannel.Voice.BackgroundTasks.StrandedVoiceCallRecoveryBackgroundTask");
     }
 }
 

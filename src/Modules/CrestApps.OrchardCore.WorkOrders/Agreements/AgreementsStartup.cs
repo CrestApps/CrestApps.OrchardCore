@@ -32,7 +32,8 @@ public sealed class AgreementsStartup : StartupBase
         services.AddDataMigration<ServiceAgreementsMigrations>();
         services.AddResumableStep<ServiceAgreementsMoveStep>();
         services.AddDisplayDriver<Agreement, WorkOrderAgreementTermsDisplayDriver>();
-        services.AddJob<ServiceAgreementJob>(ServiceAgreementJob.Name, ServiceAgreementJob.Describe);
+        services.AddJob<ServiceAgreementJob>(ServiceAgreementJob.Name, ServiceAgreementJob.Describe)
+            .ReplaceBackgroundTask(ServiceAgreementJob.Name, "CrestApps.OrchardCore.WorkOrders.Agreements.ServiceAgreementBackgroundTask");
         services.AddNavigationProvider<AgreementsAdminMenu>();
     }
 }

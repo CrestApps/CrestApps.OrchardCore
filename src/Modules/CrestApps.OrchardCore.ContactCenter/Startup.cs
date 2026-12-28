@@ -307,8 +307,10 @@ public sealed class Startup : StartupBase
             .AddDataMigration<CallQualityRecordIndexMigrations>();
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, OutboxDispatchBackgroundTask>());
-        services.AddJob<ContactCenterRetentionJob>(ContactCenterRetentionJob.Name, ContactCenterRetentionJob.Describe);
-        services.AddJob<ContactCenterMetricRollupJob>(ContactCenterMetricRollupJob.Name, ContactCenterMetricRollupJob.Describe);
+        services.AddJob<ContactCenterRetentionJob>(ContactCenterRetentionJob.Name, ContactCenterRetentionJob.Describe)
+            .ReplaceBackgroundTask(ContactCenterRetentionJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ContactCenterRetentionBackgroundTask");
+        services.AddJob<ContactCenterMetricRollupJob>(ContactCenterMetricRollupJob.Name, ContactCenterMetricRollupJob.Describe)
+            .ReplaceBackgroundTask(ContactCenterMetricRollupJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ContactCenterMetricRollupBackgroundTask");
         services.AddPermissionProvider<ContactCenterPermissionProvider>();
 
         // The base feature adds no tab to the Contact Center settings screen. Each startup that adds one registers

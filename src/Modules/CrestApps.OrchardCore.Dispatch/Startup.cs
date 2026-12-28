@@ -63,8 +63,10 @@ public sealed class Startup : StartupBase
         services.AddScoped<Geo.Services.ITerritoryMemberSource, TeamTerritoryMemberSource>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, DispatchResourceConfiguration>();
         services.AddScoped<Core.Services.IDispatchSiteInfo, Integrations.SiteDispatchSiteInfo>();
-        services.AddJob<Integrations.VisitRiskJob>(Integrations.VisitRiskJob.Name, Integrations.VisitRiskJob.Describe);
-        services.AddJob<Integrations.VisitReminderJob>(Integrations.VisitReminderJob.Name, Integrations.VisitReminderJob.Describe);
+        services.AddJob<Integrations.VisitRiskJob>(Integrations.VisitRiskJob.Name, Integrations.VisitRiskJob.Describe)
+            .ReplaceBackgroundTask(Integrations.VisitRiskJob.Name, "CrestApps.OrchardCore.Dispatch.Integrations.VisitRiskBackgroundTask");
+        services.AddJob<Integrations.VisitReminderJob>(Integrations.VisitReminderJob.Name, Integrations.VisitReminderJob.Describe)
+            .ReplaceBackgroundTask(Integrations.VisitReminderJob.Name, "CrestApps.OrchardCore.Dispatch.Integrations.VisitReminderBackgroundTask");
     }
 }
 

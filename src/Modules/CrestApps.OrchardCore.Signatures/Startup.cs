@@ -44,7 +44,8 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<SignatureRequestIndexProvider>();
         services.AddDataMigration<SignaturesMigrations>();
         services.AddAttachmentAccessProvider<SignatureRequestAttachmentAccessProvider>();
-        services.AddJob<SignatureFollowUpJob>(SignatureFollowUpJob.Name, SignatureFollowUpJob.Describe);
+        services.AddJob<SignatureFollowUpJob>(SignatureFollowUpJob.Name, SignatureFollowUpJob.Describe)
+            .ReplaceBackgroundTask(SignatureFollowUpJob.Name, "CrestApps.OrchardCore.Signatures.Services.SignatureFollowUpBackgroundTask");
 
         services.AddPermissionProvider<SignaturesPermissionProvider>();
         services.AddNavigationProvider<SignaturesAdminMenu>();

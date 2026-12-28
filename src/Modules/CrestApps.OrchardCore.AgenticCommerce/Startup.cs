@@ -64,7 +64,8 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(AgenticCommerceSettingsDisplayDriver.GroupId, AgenticCommercePermissions.ManageAgenticCommerceSettings);
         services.AddNavigationProvider<AgenticCommerceAdminMenu>();
 
-        services.AddJob<AgentCheckoutExpiryJob>(AgentCheckoutExpiryJob.Name, AgentCheckoutExpiryJob.Describe);
+        services.AddJob<AgentCheckoutExpiryJob>(AgentCheckoutExpiryJob.Name, AgentCheckoutExpiryJob.Describe)
+            .ReplaceBackgroundTask(AgentCheckoutExpiryJob.Name, "CrestApps.OrchardCore.AgenticCommerce.BackgroundTasks.AgentCheckoutExpiryBackgroundTask");
         // The store's signing keys are a key set of the shared signing keys, in Orchard Core Secrets; its rotation task
         // replaces the store's own.
         services.AddSigningKeys();

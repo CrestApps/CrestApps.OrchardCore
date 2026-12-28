@@ -56,7 +56,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRoleGrantSource, MembershipRoleGrantSource>();
         services.AddScoped<IOrderEventHandler, MembershipOrderEventHandler>();
         services.AddScoped<ICartLineHandler, MembershipCartLineHandler>();
-        services.AddJob<MembershipsJob>(MembershipsJob.Name, MembershipsJob.Describe);
+        services.AddJob<MembershipsJob>(MembershipsJob.Name, MembershipsJob.Describe)
+            .ReplaceBackgroundTask(MembershipsJob.Name, "CrestApps.OrchardCore.Memberships.BackgroundTasks.MembershipsBackgroundTask");
 
         services.AddContentPart<MembershipPart>()
             .UseDisplayDriver<MembershipPartDisplayDriver>();

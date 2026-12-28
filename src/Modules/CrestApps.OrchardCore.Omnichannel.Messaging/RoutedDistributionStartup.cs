@@ -40,6 +40,7 @@ public sealed class RoutedDistributionStartup : StartupBase
             .Replace(ServiceDescriptor.Scoped<IMessagingRoutingStrategy, LeastLoadedMessagingRoutingStrategy>())
             .AddScoped<IMessagingRoutedReassignmentService, MessagingRoutedReassignmentService>();
 
-        services.AddJob<MessagingRoutedReassignmentJob>(MessagingRoutedReassignmentJob.Name, MessagingRoutedReassignmentJob.Describe);
+        services.AddJob<MessagingRoutedReassignmentJob>(MessagingRoutedReassignmentJob.Name, MessagingRoutedReassignmentJob.Describe)
+            .ReplaceBackgroundTask(MessagingRoutedReassignmentJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks.MessagingRoutedReassignmentBackgroundTask");
     }
 }

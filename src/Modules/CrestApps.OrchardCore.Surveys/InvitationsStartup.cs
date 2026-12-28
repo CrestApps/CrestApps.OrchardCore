@@ -29,7 +29,8 @@ public sealed class InvitationsStartup : StartupBase
         services.AddConsentSource<SurveyInvitationConsentSource>();
         services.AddTemplatedEmails();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ISurveyInvitationSender, SurveyInvitationSender>());
-        services.AddJob<SurveyInvitationReminderJob>(SurveyInvitationReminderJob.Name, SurveyInvitationReminderJob.Describe);
+        services.AddJob<SurveyInvitationReminderJob>(SurveyInvitationReminderJob.Name, SurveyInvitationReminderJob.Describe)
+            .ReplaceBackgroundTask(SurveyInvitationReminderJob.Name, "CrestApps.OrchardCore.Surveys.Services.SurveyInvitationReminderBackgroundTask");
         services.AddDisplayDriver<SurveyInvitation, SurveyInvitationDisplayDriver>();
     }
 }

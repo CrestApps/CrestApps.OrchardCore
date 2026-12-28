@@ -70,7 +70,8 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementObserver, ProposalAgreementObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceDocumentContributor, ProposalDocumentContributor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimelineAccessProvider, EstimateTimelineAccess>());
-        services.AddJob<ProposalJob>(ProposalJob.Name, ProposalJob.Describe);
+        services.AddJob<ProposalJob>(ProposalJob.Name, ProposalJob.Describe)
+            .ReplaceBackgroundTask(ProposalJob.Name, "CrestApps.OrchardCore.Proposals.Services.ProposalBackgroundTask");
         services.AddPersonalDataContributor<ProposalPersonalDataContributor>();
         services.AddIndexProvider<ProposalIndexProvider>();
         services.AddDataMigration<ProposalMigrations>();

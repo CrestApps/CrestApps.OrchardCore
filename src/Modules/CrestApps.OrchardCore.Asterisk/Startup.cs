@@ -132,7 +132,8 @@ public sealed class Startup : StartupBase
 
         services.AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet));
 
-        services.AddJob<AsteriskPjsipCredentialCleanupJob>(AsteriskPjsipCredentialCleanupJob.Name, AsteriskPjsipCredentialCleanupJob.Describe);
+        services.AddJob<AsteriskPjsipCredentialCleanupJob>(AsteriskPjsipCredentialCleanupJob.Name, AsteriskPjsipCredentialCleanupJob.Describe)
+            .ReplaceBackgroundTask(AsteriskPjsipCredentialCleanupJob.Name, "CrestApps.OrchardCore.Asterisk.BackgroundTasks.AsteriskPjsipCredentialCleanupBackgroundTask");
 
         services
             .AddSingleton<IAsteriskAriApplicationOwnershipRegistry, AsteriskAriApplicationOwnershipRegistry>()
@@ -189,7 +190,8 @@ public sealed class AsteriskContactCenterVoiceStartup : StartupBase
         services.AddIndexProvider<AsteriskRecordingIngestJobIndexProvider>();
         services.AddDataMigration<AsteriskRecordingIngestJobMigrations>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AsteriskInboundReconciliationBackgroundTask>());
-        services.AddJob<AsteriskRecordingIngestionJob>(AsteriskRecordingIngestionJob.Name, AsteriskRecordingIngestionJob.Describe);
+        services.AddJob<AsteriskRecordingIngestionJob>(AsteriskRecordingIngestionJob.Name, AsteriskRecordingIngestionJob.Describe)
+            .ReplaceBackgroundTask(AsteriskRecordingIngestionJob.Name, "CrestApps.OrchardCore.Asterisk.BackgroundTasks.AsteriskRecordingIngestBackgroundTask");
     }
 }
 

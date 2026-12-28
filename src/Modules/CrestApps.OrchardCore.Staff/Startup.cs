@@ -73,7 +73,8 @@ public sealed class Startup : StartupBase
         services.TryAddScoped(provider => new Lazy<Microsoft.AspNetCore.Authorization.IAuthorizationService>(provider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>));
         services.AddNavigationProvider<StaffAdminMenu>();
         services.AddPersonalDataContributor<StaffPersonalDataContributor>();
-        services.AddJob<StaffTerminationJob>(StaffTerminationJob.Name, StaffTerminationJob.Describe);
+        services.AddJob<StaffTerminationJob>(StaffTerminationJob.Name, StaffTerminationJob.Describe)
+            .ReplaceBackgroundTask(StaffTerminationJob.Name, "CrestApps.OrchardCore.Staff.Services.StaffTerminationBackgroundTask");
         services.AddSiteDisplayDriver<StaffSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(StaffSettingsDisplayDriver.GroupId, StaffPermissions.ManageStaff);
     }

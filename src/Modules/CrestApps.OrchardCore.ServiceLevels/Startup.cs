@@ -48,7 +48,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ServiceLevelPolicy, ServiceLevelPolicyDisplayDriver>();
         services.AddPermissionProvider<ServiceLevelsPermissionsProvider>();
         services.AddNavigationProvider<ServiceLevelsAdminMenu>();
-        services.AddJob<ServiceLevelMonitorJob>(ServiceLevelMonitorJob.Name, ServiceLevelMonitorJob.Describe);
+        services.AddJob<ServiceLevelMonitorJob>(ServiceLevelMonitorJob.Name, ServiceLevelMonitorJob.Describe)
+            .ReplaceBackgroundTask(ServiceLevelMonitorJob.Name, "CrestApps.OrchardCore.ServiceLevels.BackgroundTasks.ServiceLevelMonitorBackgroundTask");
     }
 }
 

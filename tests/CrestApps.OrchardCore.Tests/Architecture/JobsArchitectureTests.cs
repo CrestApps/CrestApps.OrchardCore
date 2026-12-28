@@ -14,16 +14,14 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 public sealed class JobsArchitectureTests
 {
     private const string PerServer = "It looks after something each server has of its own.";
-    private const string RequestPipeline = "It renders links and views through the tenant's request pipeline, which a job doesn't build.";
     private const string LiveCalls = "Live calls depend on it. The run of a job that dies with its server holds back the next ones for minutes, and a caller can't wait that long.";
-    private const string OneTimeUpgrade = "It upgrades existing data once and then stays idle, which it remembers in memory. As a job it would record runs forever.";
+    private const string OneTimeUpgrade = "It upgrades existing data once and then stays idle. As a job it would record runs forever.";
+    private const string OnDemandUpgrade = "It works through what an upgrade or a change asked for, a batch at a time, and is idle the rest of the time. As a job it would record runs forever.";
 
     private static readonly Dictionary<string, string> _backgroundTasks = new(StringComparer.Ordinal)
     {
         ["ContentTransferUploadCleanupBackgroundTask"] = PerServer,
         ["SoftPhoneHealthCanaryBackgroundTask"] = PerServer,
-        ["MarketingBackgroundTask"] = RequestPipeline,
-        ["ReviewRequestBackgroundTask"] = RequestPipeline,
         ["AgentAvailabilityRecoveryBackgroundTask"] = LiveCalls,
         ["AgentSessionCleanupBackgroundTask"] = LiveCalls,
         ["AsteriskInboundReconciliationBackgroundTask"] = LiveCalls,
@@ -45,12 +43,14 @@ public sealed class JobsArchitectureTests
         ["DialerDecisionIndexBackfillBackgroundTask"] = OneTimeUpgrade,
         ["QueueItemDialerProfileIndexBackfillBackgroundTask"] = OneTimeUpgrade,
         ["LeadImportBackfillBackgroundTask"] = OneTimeUpgrade,
-        ["ResumableStepsBackgroundTask"] = OneTimeUpgrade,
+        ["ResumableStepsBackgroundTask"] = OnDemandUpgrade,
         ["SharedAgentSkillsBackfillBackgroundTask"] = OneTimeUpgrade,
         ["TimeClockTrackerBackfillBackgroundTask"] = OneTimeUpgrade,
     };
 
     private static readonly Regex _backgroundTaskRegex = new(@"\bclass\s+(?<name>\w+)[^{;]*?:[^{;]*\bIBackgroundTask\b", RegexOptions.Compiled);
+
+    private static readonly Regex _replacementRegex = new(@"\.ReplaceBackgroundTask\((?:\w+\.)*(?<job>\w+)\.Name, ""(?<task>[^""]+)""\)", RegexOptions.Compiled);
 
     private static readonly Regex _helperRegex = new(@"^    public static IServiceCollection (?<name>\w+)[^\n]*\([^\n]*this IServiceCollection.*?^    \}", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.Singleline);
 
@@ -64,7 +64,7 @@ public sealed class JobsArchitectureTests
     {
         // Arrange & Act
         var tasks = SourceFiles("src", "*.cs")
-            .SelectMany(file => _backgroundTaskRegex.Matches(file.Text).Select(match => match.Groups["name"].Value))
+            .SelectMany(file => FindBackgroundTasks(file.Text))
             .ToHashSet(StringComparer.Ordinal);
 
         // Assert
@@ -75,6 +75,25 @@ public sealed class JobsArchitectureTests
         Assert.True(
             _backgroundTasks.Keys.All(tasks.Contains),
             $"These background tasks no longer exist, so remove them from this test: {string.Join(", ", _backgroundTasks.Keys.Except(tasks))}.");
+    }
+
+    [Fact]
+    public void EveryReplacedBackgroundTask_BelongsToOneJob_AndIsGone()
+    {
+        // Arrange & Act
+        var files = SourceFiles("src", "*.cs").Select(file => file.Text).ToList();
+        var replacements = files
+            .SelectMany(text => _replacementRegex.Matches(text).Select(match => (Job: match.Groups["job"].Value, Task: match.Groups["task"].Value)))
+            .ToList();
+        var tasks = files
+            .SelectMany(text => FindBackgroundTasks(text).Select(name => $"{_namespaceRegex.Match(text).Groups["name"].Value}.{name}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Assert
+        Assert.True(replacements.Count >= 124, $"Only {replacements.Count} jobs name the background task they replaced. Without it, a task that a site had turned off runs again after the upgrade.");
+        Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Job).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Task).Distinct(StringComparer.Ordinal).Count());
+        Assert.DoesNotContain(replacements, replacement => tasks.Contains(replacement.Task));
     }
 
     [Fact]
@@ -123,6 +142,12 @@ public sealed class JobsArchitectureTests
             violations.Count == 0,
             $"The date shapes of Orchard Core render a <time> element, which breaks an attribute. Convert the date with ILocalClock and format it in: {string.Join(", ", violations)}.");
     }
+
+    // The expression is slow on a large file, so it only reads the ones that name the interface.
+    private static IEnumerable<string> FindBackgroundTasks(string text)
+        => text.Contains("IBackgroundTask", StringComparison.Ordinal)
+            ? _backgroundTaskRegex.Matches(text).Select(match => match.Groups["name"].Value)
+            : [];
 
     // The startups that register a job, with AddJob or with a helper of a Core project that does.
     private static HashSet<(string Module, string Startup)> FindRegistrations()

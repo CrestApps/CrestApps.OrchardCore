@@ -28,6 +28,7 @@ using OrchardCore.Modules.Manifest;
         CustomersConstants.Features.Customers,
         MessagingConstants.Feature.Email,
         OrderConstants.Features.Orders,
+        OrchardCoreFeatureIds.Jobs,
         OrchardCoreFeatureIds.Liquid,
         OutreachConstants.Feature,
         ResourcesConstants.Feature.Area,

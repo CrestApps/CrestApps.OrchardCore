@@ -80,8 +80,10 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Agreement, AgreementHoursDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
-        services.AddJob<AgreementsJob>(AgreementsJob.Name, AgreementsJob.Describe);
-        services.AddJob<AgreementNoticesJob>(AgreementNoticesJob.Name, AgreementNoticesJob.Describe);
+        services.AddJob<AgreementsJob>(AgreementsJob.Name, AgreementsJob.Describe)
+            .ReplaceBackgroundTask(AgreementsJob.Name, "CrestApps.OrchardCore.Agreements.AgreementsBackgroundTask");
+        services.AddJob<AgreementNoticesJob>(AgreementNoticesJob.Name, AgreementNoticesJob.Describe)
+            .ReplaceBackgroundTask(AgreementNoticesJob.Name, "CrestApps.OrchardCore.Agreements.AgreementNoticesBackgroundTask");
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
 
         services.AddRecipeExecutionStep<AgreementsRecipeStep>();

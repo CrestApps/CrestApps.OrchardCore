@@ -66,7 +66,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ConnectedDataSet, RelationalDataSetDisplayDriver>();
         services.AddDisplayDriver<DataSetRefreshRun, DataSetRefreshRunDisplayDriver>();
 
-        services.AddJob<DataSetRefreshJob>(DataSetRefreshJob.Name, DataSetRefreshJob.Describe);
+        services.AddJob<DataSetRefreshJob>(DataSetRefreshJob.Name, DataSetRefreshJob.Describe)
+            .ReplaceBackgroundTask(DataSetRefreshJob.Name, "CrestApps.OrchardCore.DataConnectors.BackgroundTasks.DataSetRefreshBackgroundTask");
     }
 }
 

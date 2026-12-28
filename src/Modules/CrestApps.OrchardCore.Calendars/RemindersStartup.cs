@@ -34,7 +34,8 @@ public sealed class RemindersStartup : StartupBase
         services.AddScoped<CalendarUserReminderStore>();
         services.AddScoped<ICalendarReminderObserver, CalendarUserReminderObserver>();
         services.Configure<MvcOptions>(options => options.Filters.Add<CalendarRemindersFilter>());
-        services.AddJob<CalendarReminderJob>(CalendarReminderJob.Name, CalendarReminderJob.Describe);
+        services.AddJob<CalendarReminderJob>(CalendarReminderJob.Name, CalendarReminderJob.Describe)
+            .ReplaceBackgroundTask(CalendarReminderJob.Name, "CrestApps.OrchardCore.Calendars.BackgroundTasks.CalendarReminderBackgroundTask");
     }
 
     /// <inheritdoc />

@@ -369,7 +369,7 @@ public sealed class CampaignService
     /// <summary>
     /// Sends a campaign, as its page's Send does: when the campaign's e-mail address to send from is gone or the site has no
     /// base URL (which the unsubscribe link needs) nothing changes; a campaign whose send time is still to come is
-    /// scheduled; otherwise it is marked as sending, and the Marketing background task starts its outreach run, which skips
+    /// scheduled; otherwise it is marked as sending, and the Marketing job starts its outreach run, which skips
     /// opted-out addresses.
     /// </summary>
     /// <param name="campaign">The campaign, a draft or a scheduled one.</param>
@@ -543,7 +543,7 @@ public enum CampaignSendStart
     Scheduled,
 
     /// <summary>
-    /// The campaign is marked as sending; the background task starts its outreach run.
+    /// The campaign is marked as sending; the Marketing job starts its outreach run.
     /// </summary>
     Sending,
 }

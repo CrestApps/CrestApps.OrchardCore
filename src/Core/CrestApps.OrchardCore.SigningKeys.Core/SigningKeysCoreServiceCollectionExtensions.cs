@@ -23,7 +23,8 @@ public static class SigningKeysCoreServiceCollectionExtensions
 
         services.AddOptions<SigningKeyOptions>();
         services.TryAddScoped<ISigningKeyRing, SigningKeyRing>();
-        services.AddJob<SigningKeyRotationJob>(SigningKeyRotationJob.Name, SigningKeyRotationJob.Describe);
+        services.AddJob<SigningKeyRotationJob>(SigningKeyRotationJob.Name, SigningKeyRotationJob.Describe)
+            .ReplaceBackgroundTask(SigningKeyRotationJob.Name, "CrestApps.OrchardCore.SigningKeys.Core.Services.SigningKeyRotationBackgroundTask");
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IModularTenantEvents, SigningKeysTenantEvents>());
 
         return services;

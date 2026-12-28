@@ -75,7 +75,8 @@ public sealed class Startup : StartupBase
 
         // Unpaid orders whose checkout ended without them hearing of it are canceled.
         services.AddScoped<AbandonedOrderSweeper>();
-        services.AddJob<AbandonedOrdersJob>(AbandonedOrdersJob.Name, AbandonedOrdersJob.Describe);
+        services.AddJob<AbandonedOrdersJob>(AbandonedOrdersJob.Name, AbandonedOrdersJob.Describe)
+            .ReplaceBackgroundTask(AbandonedOrdersJob.Name, "CrestApps.OrchardCore.Orders.BackgroundTasks.AbandonedOrdersBackgroundTask");
 
         services.AddScoped<ICheckoutHandler, OrderCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, OrderConfirmationCheckoutHandler>();
@@ -102,7 +103,8 @@ public sealed class Startup : StartupBase
         services.AddSingleton<OrderAccountClaims>();
         services.AddScoped<CheckoutRecoveryLinks>();
         services.AddScoped<CheckoutRecoveryService>();
-        services.AddJob<CheckoutRecoveryJob>(CheckoutRecoveryJob.Name, CheckoutRecoveryJob.Describe);
+        services.AddJob<CheckoutRecoveryJob>(CheckoutRecoveryJob.Name, CheckoutRecoveryJob.Describe)
+            .ReplaceBackgroundTask(CheckoutRecoveryJob.Name, "CrestApps.OrchardCore.Orders.BackgroundTasks.CheckoutRecoveryBackgroundTask");
         services.AddDisplayDriver<Order, OrderDisplayDriver>();
         services.AddDisplayDriver<DraftOrderEditViewModel, DraftOrderEditDisplayDriver>();
         services.AddNavigationProvider<OrderSettingsAdminMenu>();

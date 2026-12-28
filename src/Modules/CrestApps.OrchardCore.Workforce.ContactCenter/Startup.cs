@@ -98,8 +98,10 @@ public sealed class AdherenceStartup : StartupBase
         services.AddDisplayDriver<AdherenceRuleSetEditViewModel, AdherenceRuleSetEditDisplayDriver>();
         services.AddDisplayDriver<AdherenceExceptionEditViewModel, AdherenceExceptionEditDisplayDriver>();
 
-        services.AddJob<AdherenceAlertsJob>(AdherenceAlertsJob.Name, AdherenceAlertsJob.Describe);
-        services.AddJob<AdherenceHistoryJob>(AdherenceHistoryJob.Name, AdherenceHistoryJob.Describe);
+        services.AddJob<AdherenceAlertsJob>(AdherenceAlertsJob.Name, AdherenceAlertsJob.Describe)
+            .ReplaceBackgroundTask(AdherenceAlertsJob.Name, "CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks.AdherenceAlertsBackgroundTask");
+        services.AddJob<AdherenceHistoryJob>(AdherenceHistoryJob.Name, AdherenceHistoryJob.Describe)
+            .ReplaceBackgroundTask(AdherenceHistoryJob.Name, "CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks.AdherenceHistoryBackgroundTask");
         services.AddNavigationProvider<AdherenceAdminMenu>();
     }
 }

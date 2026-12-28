@@ -42,7 +42,8 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<WebCrawlerPermissionProvider>();
         services.AddNavigationProvider<WebCrawlerAdminMenu>();
 
-        services.AddJob<WebCrawlerReindexJob>(WebCrawlerReindexJob.Name, WebCrawlerReindexJob.Describe);
+        services.AddJob<WebCrawlerReindexJob>(WebCrawlerReindexJob.Name, WebCrawlerReindexJob.Describe)
+            .ReplaceBackgroundTask(WebCrawlerReindexJob.Name, "CrestApps.OrchardCore.AI.WebCrawlers.BackgroundTasks.WebCrawlerReindexBackgroundTask");
 
         // Crawlers travel between sites without the secrets in their settings.
         services.AddRecipeExecutionStep<WebCrawlersStep>();

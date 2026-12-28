@@ -42,8 +42,10 @@ public sealed class Startup : StartupBase
         services.AddBankDebitObserver<BankDebitPaymentObserver>();
         services.AddBankDebitSource<TransactionBankDebitSource>();
         services.AddDisbursementObserver<BankDebitRefundObserver>();
-        services.AddJob<BankDebitRefundsJob>(BankDebitRefundsJob.Name, BankDebitRefundsJob.Describe);
-        services.AddJob<BankAccountChecksJob>(BankAccountChecksJob.Name, BankAccountChecksJob.Describe);
+        services.AddJob<BankDebitRefundsJob>(BankDebitRefundsJob.Name, BankDebitRefundsJob.Describe)
+            .ReplaceBackgroundTask(BankDebitRefundsJob.Name, "CrestApps.OrchardCore.Checkout.BankDebits.Services.BankDebitRefundsBackgroundTask");
+        services.AddJob<BankAccountChecksJob>(BankAccountChecksJob.Name, BankAccountChecksJob.Describe)
+            .ReplaceBackgroundTask(BankAccountChecksJob.Name, "CrestApps.OrchardCore.Checkout.BankDebits.Services.BankAccountChecksBackgroundTask");
 
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, BankDebitPaymentMethodDisplayDriver>();
         services.AddNavigationProvider<PartyBankAccountsAccountMenu>();

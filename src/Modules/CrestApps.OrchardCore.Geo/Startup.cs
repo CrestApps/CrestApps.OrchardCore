@@ -36,7 +36,8 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(GeoSettingsDisplayDriver.GroupId, GeoPermissions.ManageGeoSettings);
         services.AddDisplayDriver<TerritoryRow, TerritoryRowDisplayDriver>();
         services.AddDisplayDriver<TerritoryEditViewModel, TerritoryEditDisplayDriver>();
-        services.AddJob<GeocodeJob>(GeocodeJob.Name, GeocodeJob.Describe);
+        services.AddJob<GeocodeJob>(GeocodeJob.Name, GeocodeJob.Describe)
+            .ReplaceBackgroundTask(GeocodeJob.Name, "CrestApps.OrchardCore.Geo.BackgroundTasks.GeocodeBackgroundTask");
         services.AddNavigationProvider<GeoAdminMenu>();
     }
 }

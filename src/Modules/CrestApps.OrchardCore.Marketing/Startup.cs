@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Core;
-using CrestApps.OrchardCore.Marketing.BackgroundTasks;
 using CrestApps.OrchardCore.Marketing.Drivers;
 using CrestApps.OrchardCore.Marketing.Handlers;
 using CrestApps.OrchardCore.Marketing.Indexes;
+using CrestApps.OrchardCore.Marketing.Jobs;
 using CrestApps.OrchardCore.Marketing.Migrations;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Navigation;
@@ -14,7 +14,6 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using Fluid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -53,7 +52,8 @@ public sealed class Startup : StartupBase
             .AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>()
             .AddOutreachRunObserver<MarketingCampaignRunObserver>();
         services.AddScoped<IOrderEventHandler, CustomerPurchasesOrderHandler>();
-        services.AddSingleton<IBackgroundTask, MarketingBackgroundTask>();
+        services.AddJob<MarketingJob>(MarketingJob.Name, MarketingJob.Describe)
+            .ReplaceBackgroundTask(MarketingJob.Name, "CrestApps.OrchardCore.Marketing.BackgroundTasks.MarketingBackgroundTask");
 
         services.AddPermissionProvider<MarketingPermissionProvider>();
         services.AddNavigationProvider<MarketingAdminMenu>();

@@ -76,7 +76,8 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<FileSourcePermissionProvider>();
         services.AddNavigationProvider<FileSourceAdminMenu>();
 
-        services.AddJob<FileSourceRunJob>(FileSourceRunJob.Name, FileSourceRunJob.Describe);
+        services.AddJob<FileSourceRunJob>(FileSourceRunJob.Name, FileSourceRunJob.Describe)
+            .ReplaceBackgroundTask(FileSourceRunJob.Name, "CrestApps.OrchardCore.AI.FileSources.BackgroundTasks.FileSourceRunBackgroundTask");
 
         // File sources travel between sites without their passwords and keys.
         services.AddRecipeExecutionStep<FileSourcesStep>();

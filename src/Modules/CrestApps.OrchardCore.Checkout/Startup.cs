@@ -122,7 +122,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<PaymentSessionCache>();
         services.AddScoped<CheckoutInvoiceBuilder>();
         services.AddScoped<ICheckoutHandler, PaymentCheckoutHandler>();
-        services.AddJob<CheckoutReconciliationJob>(CheckoutReconciliationJob.Name, CheckoutReconciliationJob.Describe);
+        services.AddJob<CheckoutReconciliationJob>(CheckoutReconciliationJob.Name, CheckoutReconciliationJob.Describe)
+            .ReplaceBackgroundTask(CheckoutReconciliationJob.Name, "CrestApps.OrchardCore.Checkout.Tasks.CheckoutReconciliationBackgroundTask");
 
         // The default tax service is a no-op. The Taxation integration feature replaces it with a
         // taxation-aware implementation when the Taxation feature is enabled. It is only a fallback: the order the

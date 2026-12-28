@@ -75,7 +75,8 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<SkillsPersonalDataContributor>();
         services.AddNavigationProvider<SkillsAdminMenu>();
         services.AddNavigationProvider<SkillsAccountMenu>();
-        services.AddJob<SkillsDailyJob>(SkillsDailyJob.Name, SkillsDailyJob.Describe);
+        services.AddJob<SkillsDailyJob>(SkillsDailyJob.Name, SkillsDailyJob.Describe)
+            .ReplaceBackgroundTask(SkillsDailyJob.Name, "CrestApps.OrchardCore.Skills.BackgroundTasks.SkillsDailyBackgroundTask");
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ISkillSubjectProvider, UserSkillSubjectProvider>());
     }
 }

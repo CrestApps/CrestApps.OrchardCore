@@ -47,7 +47,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IVendorPayoutStore, VendorPayoutStore>();
         services.AddScoped<MarketplaceService>();
         services.AddScoped<IOrderEventHandler, MarketplaceOrderEventHandler>();
-        services.AddJob<MarketplaceJob>(MarketplaceJob.Name, MarketplaceJob.Describe);
+        services.AddJob<MarketplaceJob>(MarketplaceJob.Name, MarketplaceJob.Describe)
+            .ReplaceBackgroundTask(MarketplaceJob.Name, "CrestApps.OrchardCore.Marketplace.BackgroundTasks.MarketplaceBackgroundTask");
 
         services.AddContentPart<VendorPart>()
             .UseDisplayDriver<VendorPartDisplayDriver>();

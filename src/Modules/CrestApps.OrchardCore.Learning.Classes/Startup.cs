@@ -48,7 +48,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ClassSessionCancelViewModel, ClassSessionCancelDisplayDriver>();
         services.AddDisplayDriver<ClassRosterRow, ClassRosterRowDisplayDriver>();
         services.AddDisplayDriver<ClassWaitlistRow, ClassWaitlistRowDisplayDriver>();
-        services.AddJob<ClassFollowUpJob>(ClassFollowUpJob.Name, ClassFollowUpJob.Describe);
+        services.AddJob<ClassFollowUpJob>(ClassFollowUpJob.Name, ClassFollowUpJob.Describe)
+            .ReplaceBackgroundTask(ClassFollowUpJob.Name, "CrestApps.OrchardCore.Learning.Classes.Services.ClassFollowUpBackgroundTask");
     }
 }
 

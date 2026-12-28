@@ -125,7 +125,8 @@ public sealed class Startup : StartupBase
         services.AddEmailDeliveryEventParser<PostmarkDeliveryEventParser>();
         services.AddEmailDeliveryEventParser<AmazonSesDeliveryEventParser>();
         services.AddEmailDeliveryEventParser<JsonDeliveryEventParser>();
-        services.AddJob<EmailDeliveryLogPruningJob>(EmailDeliveryLogPruningJob.Name, EmailDeliveryLogPruningJob.Describe);
+        services.AddJob<EmailDeliveryLogPruningJob>(EmailDeliveryLogPruningJob.Name, EmailDeliveryLogPruningJob.Describe)
+            .ReplaceBackgroundTask(EmailDeliveryLogPruningJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks.EmailDeliveryLogPruningBackgroundTask");
         services.AddNavigationProvider<EmailSuppressionsAdminMenu>();
 
         // A person's emails, delivery log entries and suppression note are exported and erased with the rest of their data.
@@ -142,7 +143,8 @@ public sealed class Startup : StartupBase
         // The mailbox reader, for the mail hosts that cannot call a webhook.
         services.AddScoped<IEmailMailboxReader, ImapEmailMailboxReader>();
         services.AddScoped<IEmailMailboxPoller, EmailMailboxPoller>();
-        services.AddJob<EmailMailboxJob>(EmailMailboxJob.Name, EmailMailboxJob.Describe);
+        services.AddJob<EmailMailboxJob>(EmailMailboxJob.Name, EmailMailboxJob.Describe)
+            .ReplaceBackgroundTask(EmailMailboxJob.Name, "CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks.EmailMailboxBackgroundTask");
 
         // Email is something an email address does, so it is a capability this feature offers on the email addresses in
         // the address list, with the editor that says how each address sends and receives.

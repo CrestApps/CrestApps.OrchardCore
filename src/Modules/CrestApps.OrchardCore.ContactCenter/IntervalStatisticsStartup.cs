@@ -53,7 +53,8 @@ public sealed class IntervalStatisticsStartup : StartupBase
         services.AddScoped<IIntervalStatisticsReader, IntervalStatisticsReader>();
         services.AddScoped<IAgentStateHistory, AgentStateHistory>();
         services.AddScoped<IntervalStatisticsRoller>();
-        services.AddJob<IntervalStatisticsJob>(IntervalStatisticsJob.Name, IntervalStatisticsJob.Describe);
+        services.AddJob<IntervalStatisticsJob>(IntervalStatisticsJob.Name, IntervalStatisticsJob.Describe)
+            .ReplaceBackgroundTask(IntervalStatisticsJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.IntervalStatisticsBackgroundTask");
         services.AddNavigationProvider<IntervalStatisticsAdminMenu>();
     }
 }

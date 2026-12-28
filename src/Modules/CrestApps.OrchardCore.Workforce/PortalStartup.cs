@@ -32,7 +32,8 @@ public sealed class PortalStartup : StartupBase
     {
         services.AddWorkforcePortalCore();
         services.AddStaffHomeLinkProvider<WorkforceStaffHomeLinks>();
-        services.AddJob<Jobs.ShiftReminderJob>(Jobs.ShiftReminderJob.Name, Jobs.ShiftReminderJob.Describe);
+        services.AddJob<Jobs.ShiftReminderJob>(Jobs.ShiftReminderJob.Name, Jobs.ShiftReminderJob.Describe)
+            .ReplaceBackgroundTask(Jobs.ShiftReminderJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.ShiftReminderBackgroundTask");
         services.AddDataMigration<PortalMigrations>()
             .AddIndexProvider<WorkforceInboxIndexProvider>()
             .AddIndexProvider<WebPushSubscriptionIndexProvider>()

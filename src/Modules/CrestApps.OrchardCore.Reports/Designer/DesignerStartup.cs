@@ -84,7 +84,8 @@ public sealed class DesignerStartup : StartupBase
         services.AddIndexProvider<ReportViewSnapshotIndexProvider>();
         services.AddDataMigration<ReportViewSnapshotMigrations>();
         services.AddDataMigration<ReportGroupMigrations>();
-        services.AddJob<ReportViewSnapshotJob>(ReportViewSnapshotJob.Name, ReportViewSnapshotJob.Describe);
+        services.AddJob<ReportViewSnapshotJob>(ReportViewSnapshotJob.Name, ReportViewSnapshotJob.Describe)
+            .ReplaceBackgroundTask(ReportViewSnapshotJob.Name, "CrestApps.OrchardCore.Reports.Designer.BackgroundTasks.ReportViewSnapshotBackgroundTask");
 
         services.TryAddScoped(sp => new Lazy<IAuthorizationService>(sp.GetRequiredService<IAuthorizationService>));
         services.AddScoped<IAuthorizationHandler, ReportDesignAuthorizationHandler>();

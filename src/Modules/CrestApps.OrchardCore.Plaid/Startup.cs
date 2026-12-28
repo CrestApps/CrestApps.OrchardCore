@@ -65,7 +65,8 @@ public sealed class TransferStartup : StartupBase
     {
         services.AddPlaidTransferCore();
         services.AddSiteDisplayDriver<PlaidTransferSettingsDisplayDriver>();
-        services.AddJob<PlaidTransferEventSyncJob>(PlaidTransferEventSyncJob.Name, PlaidTransferEventSyncJob.Describe);
+        services.AddJob<PlaidTransferEventSyncJob>(PlaidTransferEventSyncJob.Name, PlaidTransferEventSyncJob.Describe)
+            .ReplaceBackgroundTask(PlaidTransferEventSyncJob.Name, "CrestApps.OrchardCore.Plaid.Services.PlaidTransferEventSyncBackgroundTask");
     }
 }
 

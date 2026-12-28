@@ -41,7 +41,8 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<WebhookSubscriptionIndexProvider>()
             .AddIndexProvider<WebhookDeliveryIndexProvider>();
 
-        services.AddJob<WebhookDeliveriesJob>(WebhookDeliveriesJob.Name, WebhookDeliveriesJob.Describe);
+        services.AddJob<WebhookDeliveriesJob>(WebhookDeliveriesJob.Name, WebhookDeliveriesJob.Describe)
+            .ReplaceBackgroundTask(WebhookDeliveriesJob.Name, "CrestApps.OrchardCore.Webhooks.BackgroundTasks.WebhookDeliveriesBackgroundTask");
 
         services.AddPermissionProvider<WebhookPermissionProvider>();
         services.AddNavigationProvider<WebhooksAdminMenu>();

@@ -25,6 +25,7 @@ public sealed class TimeOffTimeTrackerStartup : StartupBase
         services.AddOptions<TimeOffTimeTrackerOptions>()
             .Configure<IOptions<AdminOptions>>((options, admin) => options.ManageUrl = "~/" + admin.Value.AdminUrlPrefix + "/workforce/time-off");
         services.AddDataMigration<TimeOffTimeTrackerMigrations>();
-        services.AddJob<TimeOffTimeTrackerJob>(TimeOffTimeTrackerJob.Name, TimeOffTimeTrackerJob.Describe);
+        services.AddJob<TimeOffTimeTrackerJob>(TimeOffTimeTrackerJob.Name, TimeOffTimeTrackerJob.Describe)
+            .ReplaceBackgroundTask(TimeOffTimeTrackerJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimeOffTimeTrackerBackgroundTask");
     }
 }

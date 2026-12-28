@@ -73,7 +73,8 @@ public sealed class RecurringStartup : StartupBase
         // With the recipe step, so an imported plan gets the editor's rules.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringPlan>, RecurringPlanHandler>());
 
-        services.AddJob<RecurringInvoiceJob>(RecurringInvoiceJob.Name, RecurringInvoiceJob.Describe);
+        services.AddJob<RecurringInvoiceJob>(RecurringInvoiceJob.Name, RecurringInvoiceJob.Describe)
+            .ReplaceBackgroundTask(RecurringInvoiceJob.Name, "CrestApps.OrchardCore.Invoicing.Recurring.RecurringInvoiceBackgroundTask");
     }
 }
 

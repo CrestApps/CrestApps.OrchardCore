@@ -116,7 +116,8 @@ public sealed class Startup : StartupBase
         // A cancellation that never reaches the gateway keeps billing the customer, so this is registered
         // wherever agreements are, not only where a gateway happens to be configured.
         services.AddScoped<ISubscriptionLifecycleHandler, GatewayBillingSubscriptionLifecycleHandler>();
-        services.AddJob<SubscriptionLifecycleJob>(SubscriptionLifecycleJob.Name, SubscriptionLifecycleJob.Describe);
+        services.AddJob<SubscriptionLifecycleJob>(SubscriptionLifecycleJob.Name, SubscriptionLifecycleJob.Describe)
+            .ReplaceBackgroundTask(SubscriptionLifecycleJob.Name, "CrestApps.OrchardCore.Subscriptions.Tasks.SubscriptionLifecycleBackgroundTask");
 
         // The gateway is authoritative for a recurring agreement, so its notifications are what keep the
         // local record honest about renewals, failures, and cancellations made outside this application.
@@ -255,7 +256,8 @@ public sealed class TenantProvisioningStartup : StartupBase
         // the site's state follows the subscription's.
         services.AddScoped<ISubscriptionEntitlementApplier, TenantSubscriptionEntitlementApplier>();
 
-        services.AddJob<ProvisionTenantsJob>(ProvisionTenantsJob.Name, ProvisionTenantsJob.Describe);
+        services.AddJob<ProvisionTenantsJob>(ProvisionTenantsJob.Name, ProvisionTenantsJob.Describe)
+            .ReplaceBackgroundTask(ProvisionTenantsJob.Name, "CrestApps.OrchardCore.Subscriptions.Tasks.TenantProvisioningBackgroundTask");
         services.AddNavigationProvider<TenantProvisioningAdminMenu>();
 
         // The rows of the site provisioning list and of the customer's own sites.
@@ -329,7 +331,8 @@ public sealed class InstallmentPlansStartup : StartupBase
         // Lets a role that holds only the installment plans permission open Settings > Installment Plans.
         services.AddSiteSettingsPermission(SubscriptionConstants.InstallmentPlans.SettingsGroupId, SubscriptionPermissions.ManageInstallmentPlans);
 
-        services.AddJob<InstallmentPlanJob>(InstallmentPlanJob.Name, InstallmentPlanJob.Describe);
+        services.AddJob<InstallmentPlanJob>(InstallmentPlanJob.Name, InstallmentPlanJob.Describe)
+            .ReplaceBackgroundTask(InstallmentPlanJob.Name, "CrestApps.OrchardCore.Subscriptions.Tasks.InstallmentPlanBackgroundTask");
     }
 
     /// <inheritdoc/>

@@ -25,8 +25,10 @@ public sealed class Startup : StartupBase
         // Asked before any automated email goes out, so a stop said on any record that holds the address is honoured.
         services.TryAddScoped<IContactOptOutResolver, ContactOptOutResolver>();
 
-        services.AddJob<AutomatedConversationRecoveryJob>(AutomatedConversationRecoveryJob.Name, AutomatedConversationRecoveryJob.Describe);
-        services.AddJob<AutomatedConversationFollowUpJob>(AutomatedConversationFollowUpJob.Name, AutomatedConversationFollowUpJob.Describe);
+        services.AddJob<AutomatedConversationRecoveryJob>(AutomatedConversationRecoveryJob.Name, AutomatedConversationRecoveryJob.Describe)
+            .ReplaceBackgroundTask(AutomatedConversationRecoveryJob.Name, "CrestApps.OrchardCore.Omnichannel.Email.BackgroundTasks.AutomatedConversationRecoveryBackgroundTask");
+        services.AddJob<AutomatedConversationFollowUpJob>(AutomatedConversationFollowUpJob.Name, AutomatedConversationFollowUpJob.Describe)
+            .ReplaceBackgroundTask(AutomatedConversationFollowUpJob.Name, "CrestApps.OrchardCore.Omnichannel.Email.BackgroundTasks.AutomatedConversationFollowUpBackgroundTask");
 
         // An email entry point can route to an AI agent, which takes the customer's first email itself.
         services.AddEntryPointAIAgentChannel(OmnichannelConstants.Channels.Email);

@@ -27,7 +27,8 @@ public sealed class FeedsStartup : StartupBase
         services.AddScoped<AgentFeedChangeTracker>();
         services.AddEgressGuardedHttpClient(AcpFeedApiClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IContentHandler, AgentFeedProductHandler>();
-        services.AddJob<AgentFeedPushJob>(AgentFeedPushJob.Name, AgentFeedPushJob.Describe);
+        services.AddJob<AgentFeedPushJob>(AgentFeedPushJob.Name, AgentFeedPushJob.Describe)
+            .ReplaceBackgroundTask(AgentFeedPushJob.Name, "CrestApps.OrchardCore.AgenticCommerce.Feeds.AgentFeedPushBackgroundTask");
         services.AddSiteDisplayDriver<AgentFeedSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(AgentFeedSettingsDisplayDriver.GroupId, AgentFeedPermissions.ManageAgentFeeds);
         services.AddPermissionProvider<AgentFeedPermissionProvider>();

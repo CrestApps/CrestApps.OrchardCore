@@ -89,7 +89,8 @@ public sealed class ParentStartup : StartupBase
 
         services.AddScoped<IUserClaimsProvider, ParentSessionClaimsProvider>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, ParentCookieEventsSetup>();
-        services.AddJob<ChildTenantMaintenanceJob>(ChildTenantMaintenanceJob.Name, ChildTenantMaintenanceJob.Describe);
+        services.AddJob<ChildTenantMaintenanceJob>(ChildTenantMaintenanceJob.Name, ChildTenantMaintenanceJob.Describe)
+            .ReplaceBackgroundTask(ChildTenantMaintenanceJob.Name, "CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks.ChildTenantMaintenanceBackgroundTask");
 
         services.AddPermissionProvider<ParentPermissionProvider>();
         services.AddNavigationProvider<ParentAdminMenu>();

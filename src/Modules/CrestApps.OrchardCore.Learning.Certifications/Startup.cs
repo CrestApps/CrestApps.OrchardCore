@@ -74,7 +74,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<EducationCreditTypeEditViewModel, EducationCreditTypeEditDisplayDriver>();
         services.AddDisplayDriver<ExternalLearningReviewViewModel, ExternalLearningReviewDisplayDriver>();
         services.AddDisplayDriver<CertificationPathProgress, CertificationPathProgressRowDisplayDriver>();
-        services.AddJob<CertificationUpkeepJob>(CertificationUpkeepJob.Name, CertificationUpkeepJob.Describe);
+        services.AddJob<CertificationUpkeepJob>(CertificationUpkeepJob.Name, CertificationUpkeepJob.Describe)
+            .ReplaceBackgroundTask(CertificationUpkeepJob.Name, "CrestApps.OrchardCore.Learning.Certifications.BackgroundTasks.CertificationUpkeepBackgroundTask");
         services.AddScoped<IEnrollmentReviewActionProvider, CertificationReviewActionProvider>();
         services.AddScoped<IEnrollmentReviewActionProvider, CreditsReviewActionProvider>();
         services.AddCertificationPathObserver<CertificationTelemetryObserver>();

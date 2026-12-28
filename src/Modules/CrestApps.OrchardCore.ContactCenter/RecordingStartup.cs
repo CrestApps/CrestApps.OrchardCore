@@ -87,7 +87,8 @@ public sealed class RecordingStartup : StartupBase
         services
             .AddScoped<CallRecordingLinks>()
             .AddScoped<CallRecordingBleeper>();
-        services.AddJob<CallRecordingBleepJob>(CallRecordingBleepJob.Name, CallRecordingBleepJob.Describe);
+        services.AddJob<CallRecordingBleepJob>(CallRecordingBleepJob.Name, CallRecordingBleepJob.Describe)
+            .ReplaceBackgroundTask(CallRecordingBleepJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.CallRecordingBleepBackgroundTask");
 
         // An activity's page lists the recordings of its calls, for whoever may hear them.
         services

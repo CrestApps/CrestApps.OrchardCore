@@ -486,13 +486,15 @@ public sealed class ChatCoreStartup : StartupBase
         // Closing a session, after inactivity or as soon as its call ends.
         services.AddScoped<AIChatSessionCloser>();
         services.AddScoped<IAIChatSessionCloser>(sp => sp.GetRequiredService<AIChatSessionCloser>());
-        services.AddJob<AIChatSessionCloseJob>(AIChatSessionCloseJob.Name, AIChatSessionCloseJob.Describe);
+        services.AddJob<AIChatSessionCloseJob>(AIChatSessionCloseJob.Name, AIChatSessionCloseJob.Describe)
+            .ReplaceBackgroundTask(AIChatSessionCloseJob.Name, "CrestApps.OrchardCore.AI.Services.AIChatSessionCloseBackgroundTask");
 
         // Privacy: redacting or stripping ended conversations, and deleting those past the profile's retention.
         services.AddCoreAIConversationPrivacy();
         services.AddScoped<IAIConversationPrivacyHandler, AIConversationEvaluationPrivacyHandler>();
         services.AddScoped<IAIConversationPrivacyHandler, AISiteNamePrivacyHandler>();
-        services.AddJob<AIConversationPrivacyJob>(AIConversationPrivacyJob.Name, AIConversationPrivacyJob.Describe);
+        services.AddJob<AIConversationPrivacyJob>(AIConversationPrivacyJob.Name, AIConversationPrivacyJob.Describe)
+            .ReplaceBackgroundTask(AIConversationPrivacyJob.Name, "CrestApps.OrchardCore.AI.Services.AIConversationPrivacyBackgroundTask");
 
         services.AddDisplayDriver<AIProfile, AIProfileResponseHandlerDisplayDriver>();
 

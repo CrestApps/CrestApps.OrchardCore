@@ -71,7 +71,8 @@ public sealed class Startup : StartupBase
         services.AddAgreementPartDescriber<AgreementBillingPartDescriber>();
         services.AddIndexProvider<AgreementBillingIndexProvider>();
         services.AddDataMigration<AgreementBillingMigrations>();
-        services.AddJob<AgreementBillingJob>(AgreementBillingJob.Name, AgreementBillingJob.Describe);
+        services.AddJob<AgreementBillingJob>(AgreementBillingJob.Name, AgreementBillingJob.Describe)
+            .ReplaceBackgroundTask(AgreementBillingJob.Name, "CrestApps.OrchardCore.Agreements.Invoicing.Services.AgreementBillingBackgroundTask");
 
         services.AddDisplayDriver<Agreement, AgreementBillingDisplayDriver>();
         services.AddSiteDisplayDriver<AgreementBillingSettingsDisplayDriver>();

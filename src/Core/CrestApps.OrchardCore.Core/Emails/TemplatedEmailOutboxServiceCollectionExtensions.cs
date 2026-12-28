@@ -41,7 +41,8 @@ public static class TemplatedEmailOutboxServiceCollectionExtensions
         services.TryAddScoped<ITemplatedEmailOutboxStore, TemplatedEmailOutboxStore>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIndexProvider, TemplatedEmailOutboxIndexProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataMigration, TemplatedEmailOutboxMigrations>());
-        services.AddJob<TemplatedEmailOutboxJob>(TemplatedEmailOutboxJob.Name, TemplatedEmailOutboxJob.Describe);
+        services.AddJob<TemplatedEmailOutboxJob>(TemplatedEmailOutboxJob.Name, TemplatedEmailOutboxJob.Describe)
+            .ReplaceBackgroundTask(TemplatedEmailOutboxJob.Name, "CrestApps.OrchardCore.Core.Emails.TemplatedEmailOutboxBackgroundTask");
         services.AddRetentionPolicy<TemplatedEmailOutboxRetentionPolicy>();
 
         return services;

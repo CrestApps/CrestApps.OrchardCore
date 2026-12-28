@@ -64,7 +64,8 @@ public sealed class EstimatesStartup : StartupBase
                 LocalizationSource.Create<EstimatesStartup>("Estimate sent to its customer"),
                 LocalizationSource.Create<EstimatesStartup>("{{ Document }}: the estimate, such as {{ Document.Number }}; {{ Number }}, {{ Total }}, {{ DueDate }} (valid until), {{ ViewUrl }} (to accept or decline it), {{ CustomerName }} and {{ StoreName }}. The PDF is attached."));
 
-        services.AddJob<EstimateExpiryJob>(EstimateExpiryJob.Name, EstimateExpiryJob.Describe);
+        services.AddJob<EstimateExpiryJob>(EstimateExpiryJob.Name, EstimateExpiryJob.Describe)
+            .ReplaceBackgroundTask(EstimateExpiryJob.Name, "CrestApps.OrchardCore.Invoicing.Estimates.EstimateExpiryBackgroundTask");
     }
 
     /// <inheritdoc/>

@@ -50,7 +50,8 @@ public sealed class ShiftPlanningStartup : StartupBase
         services.AddDisplayDriver<OpenShiftEditViewModel, OpenShiftEditDisplayDriver>();
         services.AddDisplayDriver<ShiftTradeRowViewModel, ShiftTradeRowDisplayDriver>();
         services.AddDisplayDriver<ShiftTradeCreateViewModel, ShiftTradeEditDisplayDriver>();
-        services.AddJob<OpenShiftAwardJob>(OpenShiftAwardJob.Name, OpenShiftAwardJob.Describe);
+        services.AddJob<OpenShiftAwardJob>(OpenShiftAwardJob.Name, OpenShiftAwardJob.Describe)
+            .ReplaceBackgroundTask(OpenShiftAwardJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.OpenShiftAwardBackgroundTask");
         services.AddPermissionProvider<ShiftPlanningPermissionsProvider>();
         services.AddNavigationProvider<ShiftPlanningAdminMenu>();
         services.AddDisplayDriver<CrestApps.OrchardCore.Calendars.Models.Calendar, WorkforceCalendarRowDisplayDriver>();

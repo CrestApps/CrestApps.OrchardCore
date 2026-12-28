@@ -62,7 +62,8 @@ public sealed class TimeClockStartup : StartupBase
         services.AddDisplayDriver<PayCode, WorkforcePayCodeDisplayDriver>();
         services.AddScoped<PayrollCsvPipelineImporter>();
         services.AddScoped<IModularTenantEvents, PayrollCsvColumnsRetry>();
-        services.AddJob<TimesheetRefreshJob>(TimesheetRefreshJob.Name, TimesheetRefreshJob.Describe);
+        services.AddJob<TimesheetRefreshJob>(TimesheetRefreshJob.Name, TimesheetRefreshJob.Describe)
+            .ReplaceBackgroundTask(TimesheetRefreshJob.Name, "CrestApps.OrchardCore.Workforce.BackgroundTasks.TimesheetRefreshBackgroundTask");
         services.AddSingleton<IBackgroundTask, TimeClockTrackerBackfillBackgroundTask>();
         services.AddPermissionProvider<TimeClockPermissionsProvider>();
         services.AddNavigationProvider<TimeClockAdminMenu>();

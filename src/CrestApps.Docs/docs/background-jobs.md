@@ -27,16 +27,27 @@ A run you start by hand while the scheduled one is still going does nothing. A r
 A run whose server stops is reported as failed about five minutes later (`AbandonedAfterMinutes`), and the job runs on its schedule again once the lock of that run has expired too. Records are saved as the work goes, so the next run goes on with what is left.
 :::
 
+:::warning[Several servers need a shared lock]
+When the site runs on several servers, turn on a distributed lock, such as **Redis Lock** (`OrchardCore.Redis.Lock`). Without one, a lock is known only to the server that holds it: a job someone starts by hand could run next to the scheduled one on another server, and every server would run the background tasks below at the same time.
+:::
+
+## After the upgrade from background tasks
+
+Most jobs were background tasks before. A task whose schedule you had changed, or that you had turned off, under **Tools** → **Background tasks** keeps that: its job starts with the same schedule, on or off. This happens once, the first time the site starts with the job. From then on, only **Tools** → **Jobs** → **Schedules** counts.
+
+The settings are read from Orchard Core's **Background Tasks** feature, so leave it on until the upgraded site has started. A job of a feature that you turn on later finds them too.
+
 ## What is still a background task
 
 These are under **Tools** → **Background tasks**:
 
 | Why | Background tasks |
 | --- | --- |
-| Live calls depend on them, and another server must go on within a minute when one stops | The Contact Center's reservation expiry, dialer pacing, queue treatment, callbacks, direct ring timeout, agent session clean-up and recovery, event outbox, provider call and command recovery, secure capture and secure pause; the provider webhook inbox; telephony interaction and Asterisk inbound call reconciliation |
+| Live calls depend on them. After a server stops, the run of a job is given up only after about five minutes, and most of these go on sooner than that | The Contact Center's reservation expiry, dialer pacing, queue treatment, callbacks, direct ring timeout, agent session clean-up and recovery, event outbox, provider call and command recovery, secure capture and secure pause; the provider webhook inbox; telephony interaction and Asterisk inbound call reconciliation |
 | They look after something each server has of its own | The clean-up of unfinished content import uploads, and the soft phone health check |
-| They render links and views through the site's request pipeline | Marketing campaigns and review requests |
-| They upgrade existing data once, then stay idle | The resumable upgrade steps and the index backfills |
+| They upgrade existing data, and have nothing to do the rest of the time, so as jobs they would only fill the database with empty runs | The resumable upgrade steps, the index, lead import and agent skill backfills, and the move of time clock punches to Time Tracker |
+
+Every server runs a background task on its schedule, but not at the same time: a run holds a lock, and another server skips the task while it does. After a server stops in the middle of a run, the task goes on once that lock expires. That takes one or two minutes for the live call tasks, except provider command recovery, whose lock lasts 30 minutes.
 
 ## Write a job
 
@@ -76,4 +87,5 @@ services.AddJob<RenewPassesJob>(RenewPassesJob.Name, RenewPassesJob.Describe);
 - **Turn `KeepSucceededRuns` off** for a job that runs more than once an hour.
 - **Keep nothing in fields.** A job is created for each run. Save what the next run must know in a document.
 - **Report a failure you log and swallow** with `run.ReportError(exception)`, so the run fails once its work is saved. An exception that leaves the job fails the run at once.
-- **There is no request.** The tenant's pipeline isn't built, so links come from the site's base URL (`SiteUrlGenerator`).
+- **There is no request.** The tenant's pipeline isn't built, so links come from the site's base URL (`SiteUrlGenerator`). A route can't be built before the server has served a page of the site, so check for a missing link before you send it.
+- **A job that replaces a background task** also calls `services.ReplaceBackgroundTask(RenewPassesJob.Name, "Full.Type.Name.OfTheTask")`, from `CrestApps.OrchardCore.YesSql.Core`, so it starts with the schedule the task had.

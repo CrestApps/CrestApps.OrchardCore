@@ -75,7 +75,8 @@ public sealed class RequiredLearningStartup : StartupBase
         services.AddDisplayDriver<RequiredLearningPreviewRow, RequiredLearningPreviewRowDisplayDriver>();
         services.AddProtectedFileArea<RequiredLearningEvidence>(RequiredLearningEvidence.Folder);
         services.AddScoped<IProtectedFileAccessPolicy<RequiredLearningEvidence>, RequiredLearningEvidencePolicy>();
-        services.AddJob<RequiredLearningJob>(RequiredLearningJob.Name, RequiredLearningJob.Describe);
+        services.AddJob<RequiredLearningJob>(RequiredLearningJob.Name, RequiredLearningJob.Describe)
+            .ReplaceBackgroundTask(RequiredLearningJob.Name, "CrestApps.OrchardCore.Learning.Programs.Services.RequiredLearningBackgroundTask");
     }
 }
 

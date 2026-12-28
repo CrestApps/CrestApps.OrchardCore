@@ -99,7 +99,8 @@ public sealed class Startup : StartupBase
         // personal-data contributor: commerce records, the CRM, Workforce, Scheduling, Bookings and the rest.
         services.AddPersonalData();
         services.AddScoped<ICustomerPrivacyHandler, PersonalDataCustomerPrivacyHandler>();
-        services.AddJob<CustomerRetentionJob>(CustomerRetentionJob.Name, CustomerRetentionJob.Describe);
+        services.AddJob<CustomerRetentionJob>(CustomerRetentionJob.Name, CustomerRetentionJob.Describe)
+            .ReplaceBackgroundTask(CustomerRetentionJob.Name, "CrestApps.OrchardCore.Customers.BackgroundTasks.CustomerRetentionBackgroundTask");
         services.AddSiteDisplayDriver<CustomerPrivacySettingsDisplayDriver>();
         services.AddNavigationProvider<CustomerSettingsAdminMenu>();
 

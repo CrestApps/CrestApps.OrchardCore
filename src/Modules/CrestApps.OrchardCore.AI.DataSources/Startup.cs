@@ -85,7 +85,8 @@ public sealed class Startup : StartupBase
         // This source reads an index it did not shape, so it has to ask which field carries the content.
         services.Configure<AIDataSourceFieldMappingOptions>(options => options.Require(AIDataSourceSourceTypes.SearchIndexProfile));
 
-        services.AddJob<DataSourceAlignmentJob>(DataSourceAlignmentJob.Name, DataSourceAlignmentJob.Describe);
+        services.AddJob<DataSourceAlignmentJob>(DataSourceAlignmentJob.Name, DataSourceAlignmentJob.Describe)
+            .ReplaceBackgroundTask(DataSourceAlignmentJob.Name, "CrestApps.OrchardCore.AI.DataSources.BackgroundTasks.DataSourceAlignmentBackgroundTask");
         services.AddScoped<IDocumentIndexHandler, AIDataSourceDocumentIndexNotificationHandler>();
         services.AddIndexProfileHandler<DataSourceIndexProfileHandler>();
         services.AddIndexProfileHandler<DataSourceSourceIndexProfileHandler>();

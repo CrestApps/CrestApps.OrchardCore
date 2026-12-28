@@ -31,7 +31,8 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddJob<TimelineOrphanFilesJob>(TimelineOrphanFilesJob.Name, TimelineOrphanFilesJob.Describe);
+        services.AddJob<TimelineOrphanFilesJob>(TimelineOrphanFilesJob.Name, TimelineOrphanFilesJob.Describe)
+            .ReplaceBackgroundTask(TimelineOrphanFilesJob.Name, "CrestApps.OrchardCore.Timeline.BackgroundTasks.TimelineOrphanFilesBackgroundTask");
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TimelineConstants.CollectionName));
         services.AddDataMigration<TimelineMigrations>()
             .AddIndexProvider<TimelineEntryIndexProvider>();

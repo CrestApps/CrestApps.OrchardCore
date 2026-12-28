@@ -51,7 +51,8 @@ public sealed class Startup : StartupBase
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ExchangeRatesConstants.CollectionName));
         services.AddSiteSettingsPermission(ExchangeRatesConstants.SettingsGroupId, ExchangeRatesPermissions.ManageExchangeRates);
-        services.AddJob<ExchangeRateUpdateJob>(ExchangeRateUpdateJob.Name, ExchangeRateUpdateJob.Describe);
+        services.AddJob<ExchangeRateUpdateJob>(ExchangeRateUpdateJob.Name, ExchangeRateUpdateJob.Describe)
+            .ReplaceBackgroundTask(ExchangeRateUpdateJob.Name, "CrestApps.OrchardCore.ExchangeRates.Services.ExchangeRateUpdateBackgroundTask");
     }
 }
 

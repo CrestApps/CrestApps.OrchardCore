@@ -51,11 +51,13 @@ public sealed class Startup : StartupBase
 
         // Re-drives automated SMS conversations whose in-memory reply generation was lost (for example on a restart),
         // so an owed reply is not left stranded and the no-response timeout does not wrongly fail the conversation.
-        services.AddJob<SmsOwedReplyRecoveryJob>(SmsOwedReplyRecoveryJob.Name, SmsOwedReplyRecoveryJob.Describe);
+        services.AddJob<SmsOwedReplyRecoveryJob>(SmsOwedReplyRecoveryJob.Name, SmsOwedReplyRecoveryJob.Describe)
+            .ReplaceBackgroundTask(SmsOwedReplyRecoveryJob.Name, "CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks.SmsOwedReplyRecoveryBackgroundTask");
 
         // Proactively re-engages automated SMS contacts who have gone quiet (when the campaign enabled it), gated by
         // the campaign's business-hours calendar so nudges are never sent after hours.
-        services.AddJob<SmsReEngagementJob>(SmsReEngagementJob.Name, SmsReEngagementJob.Describe);
+        services.AddJob<SmsReEngagementJob>(SmsReEngagementJob.Name, SmsReEngagementJob.Describe)
+            .ReplaceBackgroundTask(SmsReEngagementJob.Name, "CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks.SmsReEngagementBackgroundTask");
 
         services.AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet));
 

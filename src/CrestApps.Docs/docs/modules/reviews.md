@@ -39,7 +39,7 @@ With Orchard Core's Media feature on, the form takes up to three photos (`Review
 
 ## Review requests
 
-`ReviewRequestBackgroundTask` (hourly) asks buyers to review what they bought, with `SendReviewRequests` on. It needs the site's email, its base URL and Customers. `ReviewRequestService.SendDueAsync` reads paid orders placed in the last 60 days and at least `ReviewRequestDelayDays` ago, without `Order.ReviewRequestSentUtc`, up to 200 a run. It emails each order's buyer once, with a link to each product's reviews, when their customer accepts marketing. It marks every due order, so a buyer who doesn't accept marketing isn't asked later.
+`ReviewRequestJob` (hourly) asks buyers to review what they bought, with `SendReviewRequests` on. It needs the site's email, its base URL and Customers. `ReviewRequestService.SendDueAsync` reads paid orders placed in the last 60 days and at least `ReviewRequestDelayDays` ago, without `Order.ReviewRequestSentUtc`, up to 200 a run. It emails each order's buyer once, with a link to each product's reviews, when their customer accepts marketing. It marks every due order, so a buyer who doesn't accept marketing isn't asked later. While the product links can't be built, because the server hasn't served a page of the site since it started, nothing is sent or marked, and the next run tries again.
 
 ## Moderating
 

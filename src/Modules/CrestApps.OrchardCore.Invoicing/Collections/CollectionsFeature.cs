@@ -75,7 +75,8 @@ public sealed class CollectionsStartup : StartupBase
                 LocalizationSource.Create<CollectionsStartup>("Statement e-mailed to a customer"),
                 LocalizationSource.Create<CollectionsStartup>("{{ CustomerName }}, {{ BalanceDue }} and {{ StoreName }}. The statement's PDF is attached."));
 
-        services.AddJob<LateFeeJob>(LateFeeJob.Name, LateFeeJob.Describe);
+        services.AddJob<LateFeeJob>(LateFeeJob.Name, LateFeeJob.Describe)
+            .ReplaceBackgroundTask(LateFeeJob.Name, "CrestApps.OrchardCore.Invoicing.Collections.LateFeeBackgroundTask");
     }
 }
 

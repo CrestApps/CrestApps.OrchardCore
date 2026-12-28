@@ -66,7 +66,8 @@ public sealed class AnalyticsStartup : StartupBase
         // keeps them up to date.
         services.AddScoped<IAgentTimeSummaryReader, AgentTimeSummaryReader>();
         services.AddScoped<AgentTimeSummaryRoller>();
-        services.AddJob<AgentTimeSummaryJob>(AgentTimeSummaryJob.Name, AgentTimeSummaryJob.Describe);
+        services.AddJob<AgentTimeSummaryJob>(AgentTimeSummaryJob.Name, AgentTimeSummaryJob.Describe)
+            .ReplaceBackgroundTask(AgentTimeSummaryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.AgentTimeSummaryBackgroundTask");
 
         services
             .AddReport<CallInsightsReportProvider>()

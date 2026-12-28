@@ -110,7 +110,8 @@ public sealed class EFilingStartup : StartupBase
             .AddIndexProvider<EFileSubmissionIndexProvider>();
         services.AddDisplayDriver<TaxReturn, TaxReturnEFilingDisplayDriver>();
         services.AddDisplayDriver<EFileSubmissionRequest, EFileSubmissionRequestDisplayDriver>();
-        services.AddJob<EFileAcknowledgementJob>(EFileAcknowledgementJob.Name, EFileAcknowledgementJob.Describe);
+        services.AddJob<EFileAcknowledgementJob>(EFileAcknowledgementJob.Name, EFileAcknowledgementJob.Describe)
+            .ReplaceBackgroundTask(EFileAcknowledgementJob.Name, "CrestApps.OrchardCore.Taxation.EFileAcknowledgementBackgroundTask");
     }
 }
 

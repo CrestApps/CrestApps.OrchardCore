@@ -40,7 +40,8 @@ public sealed class MobileStartup : StartupBase
         services.AddScoped<IFieldFileStore, MediaFieldFileStore>();
         services.AddScoped<IMyWorkLinkProvider, FieldLinkProvider>();
         services.Configure<MyWorkOfflineOptions>(options => options.Pages.Add("~/Admin/my-work/field"));
-        services.AddJob<FieldRetentionJob>(FieldRetentionJob.Name, FieldRetentionJob.Describe);
+        services.AddJob<FieldRetentionJob>(FieldRetentionJob.Name, FieldRetentionJob.Describe)
+            .ReplaceBackgroundTask(FieldRetentionJob.Name, "CrestApps.OrchardCore.Dispatch.Mobile.FieldRetentionBackgroundTask");
     }
 
     /// <inheritdoc/>

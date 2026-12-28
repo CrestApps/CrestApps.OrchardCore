@@ -33,7 +33,8 @@ public sealed class WorkflowsStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketWorkflowObserver>());
         services.TryAddScoped<ITicketActionSource, WorkflowTicketActionSource>();
         services.AddScoped<TicketTimeElapsedScanner>();
-        services.AddJob<TicketTimeElapsedJob>(TicketTimeElapsedJob.Name, TicketTimeElapsedJob.Describe);
+        services.AddJob<TicketTimeElapsedJob>(TicketTimeElapsedJob.Name, TicketTimeElapsedJob.Describe)
+            .ReplaceBackgroundTask(TicketTimeElapsedJob.Name, "CrestApps.OrchardCore.Tickets.Workflows.TicketTimeElapsedBackgroundTask");
 
         services.AddActivity<TicketCreatedEvent, TicketEventDisplayDriver<TicketCreatedEvent>>();
         services.AddActivity<TicketUpdatedEvent, TicketEventDisplayDriver<TicketUpdatedEvent>>();

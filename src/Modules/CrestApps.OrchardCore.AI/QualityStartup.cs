@@ -59,9 +59,12 @@ public sealed class QualityStartup : StartupBase
             .AddPermissionProvider<AIQualityPermissionsProvider>();
 
         services.TryAddScoped<AIProfileVersionCopies>();
-        services.AddJob<AITestRunJob>(AITestRunJob.Name, AITestRunJob.Describe);
-        services.AddJob<AIQACohortJob>(AIQACohortJob.Name, AIQACohortJob.Describe);
-        services.AddJob<AIAlertRuleJob>(AIAlertRuleJob.Name, AIAlertRuleJob.Describe);
+        services.AddJob<AITestRunJob>(AITestRunJob.Name, AITestRunJob.Describe)
+            .ReplaceBackgroundTask(AITestRunJob.Name, "CrestApps.OrchardCore.AI.Services.AITestRunBackgroundTask");
+        services.AddJob<AIQACohortJob>(AIQACohortJob.Name, AIQACohortJob.Describe)
+            .ReplaceBackgroundTask(AIQACohortJob.Name, "CrestApps.OrchardCore.AI.Services.AIQACohortBackgroundTask");
+        services.AddJob<AIAlertRuleJob>(AIAlertRuleJob.Name, AIAlertRuleJob.Describe)
+            .ReplaceBackgroundTask(AIAlertRuleJob.Name, "CrestApps.OrchardCore.AI.Services.AIAlertRuleBackgroundTask");
     }
 }
 

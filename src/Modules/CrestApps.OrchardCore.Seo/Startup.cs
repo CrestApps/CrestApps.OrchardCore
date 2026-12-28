@@ -99,6 +99,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IContentHandler, SeoAuditContentHandler>()
             .AddScoped<IContentDisplayDriver, SeoAuditContentDriver>()
             .AddJob<SeoAuditJob>(SeoAuditJob.Name, SeoAuditJob.Describe)
+            .ReplaceBackgroundTask(SeoAuditJob.Name, "CrestApps.OrchardCore.Seo.Audits.SeoAuditBackgroundTask")
             .AddIndexProvider<SeoPageAuditIndexProvider>()
             .AddDisplayDriver<SeoPageAudit, SeoPageAuditDisplayDriver>()
             .AddSiteDisplayDriver<SeoAuditSettingsDisplayDriver>();

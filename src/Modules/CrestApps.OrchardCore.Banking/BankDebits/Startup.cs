@@ -36,8 +36,10 @@ public sealed class Startup : StartupBase
 
         services.AddBankDebitsCore();
         services.AddHttpContextAccessor();
-        services.AddJob<BankDebitWorkJob>(BankDebitWorkJob.Name, BankDebitWorkJob.Describe);
-        services.AddJob<BankDebitClearingJob>(BankDebitClearingJob.Name, BankDebitClearingJob.Describe);
+        services.AddJob<BankDebitWorkJob>(BankDebitWorkJob.Name, BankDebitWorkJob.Describe)
+            .ReplaceBackgroundTask(BankDebitWorkJob.Name, "CrestApps.OrchardCore.Banking.BankDebits.Services.BankDebitWorkBackgroundTask");
+        services.AddJob<BankDebitClearingJob>(BankDebitClearingJob.Name, BankDebitClearingJob.Describe)
+            .ReplaceBackgroundTask(BankDebitClearingJob.Name, "CrestApps.OrchardCore.Banking.BankDebits.Services.BankDebitClearingBackgroundTask");
 
         services.AddDisplayDriver<BankDebit, BankDebitDisplayDriver>();
         services.AddDisplayDriver<BankDebitFileViewModel, BankDebitFileDisplayDriver>();

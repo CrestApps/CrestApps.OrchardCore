@@ -43,8 +43,10 @@ public sealed class RuntimeStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ILogoutFormEvent, SurveyResumeCookiesLogoutEvent>());
         services.TryAddScoped<SurveyResponseRowActions>();
         services.AddDisplayDriver<SurveyResponse, SurveyResponseDisplayDriver>();
-        services.AddJob<SurveyDeadlineJob>(SurveyDeadlineJob.Name, SurveyDeadlineJob.Describe);
-        services.AddJob<SurveyMaintenanceJob>(SurveyMaintenanceJob.Name, SurveyMaintenanceJob.Describe);
+        services.AddJob<SurveyDeadlineJob>(SurveyDeadlineJob.Name, SurveyDeadlineJob.Describe)
+            .ReplaceBackgroundTask(SurveyDeadlineJob.Name, "CrestApps.OrchardCore.Surveys.Services.SurveyDeadlineBackgroundTask");
+        services.AddJob<SurveyMaintenanceJob>(SurveyMaintenanceJob.Name, SurveyMaintenanceJob.Describe)
+            .ReplaceBackgroundTask(SurveyMaintenanceJob.Name, "CrestApps.OrchardCore.Surveys.Services.SurveyMaintenanceBackgroundTask");
     }
 
     /// <inheritdoc />

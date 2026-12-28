@@ -22,7 +22,8 @@ public sealed class PortalStartup : StartupBase
         services.AddScoped<TicketPortalAccess>();
         services.AddScoped<ITicketRequesterLinks, TicketPortalLinks>();
         services.AddNavigationProvider<TicketsAccountMenu>();
-        services.AddJob<Jobs.TicketRatingRequestJob>(Jobs.TicketRatingRequestJob.Name, Jobs.TicketRatingRequestJob.Describe);
+        services.AddJob<Jobs.TicketRatingRequestJob>(Jobs.TicketRatingRequestJob.Name, Jobs.TicketRatingRequestJob.Describe)
+            .ReplaceBackgroundTask(Jobs.TicketRatingRequestJob.Name, "CrestApps.OrchardCore.Tickets.BackgroundTasks.TicketRatingRequestBackgroundTask");
         services.AddScoped<IShapePlacementProvider, TicketCustomerPlacementProvider>();
         services.AddScoped<IContentPartFieldDefinitionDisplayDriver, TicketFieldCustomerSettingsDisplayDriver>();
     }
