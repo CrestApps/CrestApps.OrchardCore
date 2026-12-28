@@ -1,7 +1,7 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
@@ -9,15 +9,15 @@ using OrchardCore.Users.Services;
 namespace CrestApps.OrchardCore.Users.Services;
 
 /// <summary>
-/// Refuses a held password (<see cref="HeldCredentials"/>) where Orchard Core checks one without the sign-in page and so
-/// without its login events: the OpenID server's password grant calls <see cref="AuthenticateAsync"/> and issues a token
-/// for the user it returns. Everything else goes to the service it wraps.
+/// Refuses a held password (<see cref="UserCredentialsProof.AreUnprovedCredentialsHeld"/>) where Orchard Core checks one
+/// without the sign-in page and so without its login events: the OpenID server's password grant calls
+/// <see cref="AuthenticateAsync"/> and issues a token for the user it returns. It has no exception, unlike the sign-in page
+/// (<see cref="HeldCredentials"/>), which lets a held account with two-factor sign-in go on to its second factor: nothing
+/// asks for one here. Everything else goes to the service it wraps.
 /// </summary>
 internal sealed class HeldCredentialsUserService : IUserService
 {
     private readonly IUserService _inner;
-    private readonly ISiteService _siteService;
-    private readonly EmailSignInEligibility _eligibility;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -26,20 +26,14 @@ internal sealed class HeldCredentialsUserService : IUserService
     /// Initializes a new instance of the <see cref="HeldCredentialsUserService"/> class.
     /// </summary>
     /// <param name="inner">The service to wrap.</param>
-    /// <param name="siteService">The site's settings.</param>
-    /// <param name="eligibility">Who may sign in with a code.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="logger">The logger.</param>
     public HeldCredentialsUserService(
         IUserService inner,
-        ISiteService siteService,
-        EmailSignInEligibility eligibility,
         IStringLocalizer<HeldCredentialsUserService> stringLocalizer,
         ILogger<HeldCredentialsUserService> logger)
     {
         _inner = inner;
-        _siteService = siteService;
-        _eligibility = eligibility;
         S = stringLocalizer;
         _logger = logger;
     }
@@ -50,7 +44,7 @@ internal sealed class HeldCredentialsUserService : IUserService
         var user = await _inner.AuthenticateAsync(usernameOrEmail, password, reportError);
 
         // Checked after the password, so only someone who knows it learns that the account's credentials are held.
-        if (user is not User account || await HeldCredentials.GetRefusalAsync(account, _siteService, _eligibility) == HeldCredentialsRefusal.None)
+        if (user is not User account || !UserCredentialsProof.AreUnprovedCredentialsHeld(account))
         {
             return user;
         }

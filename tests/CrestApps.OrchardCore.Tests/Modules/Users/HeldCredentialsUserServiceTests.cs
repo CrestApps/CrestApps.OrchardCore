@@ -3,12 +3,10 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Services;
 using CrestApps.OrchardCore.Users.Services;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -35,6 +33,23 @@ public sealed class HeldCredentialsUserServiceTests
         // Assert
         Assert.Null(user);
         Assert.Contains("paused until its owner confirms the email address", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
+    // The sign-in page lets this account in, because it asks for the second factor next. The password grant never does.
+    [Fact]
+    public async Task AHeldPasswordOfAnAccountWithTwoFactorSignIn_IsRefused()
+    {
+        // Arrange
+        var account = Account();
+        account.TwoFactorEnabled = true;
+        UserCredentialsProof.HoldUnprovedCredentials(account, DateTime.UtcNow);
+
+        // Act
+        var (user, errors) = await AuthenticateAsync(account);
+
+        // Assert
+        Assert.Null(user);
+        Assert.Single(errors);
     }
 
     [Fact]
@@ -71,14 +86,8 @@ public sealed class HeldCredentialsUserServiceTests
         var inner = new Mock<IUserService>();
         inner.Setup(service => service.AuthenticateAsync("pat", "secret", It.IsAny<Action<string, string>>())).ReturnsAsync(account);
 
-        var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
-        userManager.Setup(manager => manager.GetRolesAsync(It.IsAny<IUser>())).ReturnsAsync([]);
-
         var services = new ServiceCollection();
         services.AddScoped(_ => inner.Object);
-        services.AddSingleton(EmailSignInHarness.CreateSiteService());
-        userManager.Setup(manager => manager.HasPasswordAsync(It.IsAny<IUser>())).ReturnsAsync(true);
-        services.AddSingleton(new EmailSignInEligibility(userManager.Object, EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions())));
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 

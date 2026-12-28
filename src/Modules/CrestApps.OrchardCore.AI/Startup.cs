@@ -113,6 +113,10 @@ public sealed class Startup : StartupBase
         services.Configure<AIEgressOptions>(_shellConfiguration.GetSection(AIEgressOptions.SectionName));
         services.AddScoped<IAIEndpointPolicy, AIEndpointPolicy>();
 
+        // Every model provider needs this feature, so their clients refuse the site's own network at connect whichever other
+        // AI features are on, for the connections in the configuration files too.
+        services.AddAIEgressGuards();
+
         // Pages that render chat can limit where images and media may load from (opt in), so model output can't send data
         // out in an image or audio URL; the header is sent when a chat shape is displayed, a cached one included.
         services.AddChatImageContentSecurityPolicy(_shellConfiguration.GetSection(ChatImageContentSecurityPolicyOptions.SectionName), _shellConfiguration["OrchardCore_Media:CdnBaseUrl"]);

@@ -5,8 +5,8 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Users.Services;
 
 /// <summary>
-/// Decides whether an account's password, external logins and passkeys may sign in while they are held, the same way for
-/// the sign-in page (<see cref="EmailOwnershipLoginFormEvent"/>) and for whatever checks a password without it
+/// Decides whether an account's password, external logins and passkeys may sign in on the sign-in page
+/// (<see cref="EmailOwnershipLoginFormEvent"/>) while they are held. A password checked without that page is always refused
 /// (<see cref="HeldCredentialsUserService"/>).
 /// </summary>
 internal static class HeldCredentials
