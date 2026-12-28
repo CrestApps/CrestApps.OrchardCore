@@ -27,6 +27,7 @@
 		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
 		const endedHandlers = [];
 		const resumedHandlers = [];
+		/** @type {'active' | 'ended' | 'other'} */
 		let state = "active";
 		let checking = null;
 		let lastActivity = now();
@@ -165,6 +166,13 @@
 			/** @type {HTMLElement} */ region.style.top = `${top}px`;
 			region.querySelector("[data-session-notice-reload]")?.addEventListener("click", () => window.location.reload());
 			document.documentElement.style.scrollPaddingTop = `${top + region.getBoundingClientRect().height}px`;
+			const field = document.activeElement;
+			const box = field && field !== document.body ? field.getBoundingClientRect() : null;
+			const notice = region.getBoundingClientRect();
+			if (box && box.top < notice.bottom && box.bottom > notice.top) field?.scrollIntoView({
+				block: "nearest",
+				behavior: "instant"
+			});
 		};
 		const monitor = createSessionMonitor({
 			fetch: window.fetch.bind(window),

@@ -160,7 +160,8 @@ public sealed partial class SessionPolicyTests
         var lastSeen = DateTimeOffset.UtcNow.AddMinutes(-30).AddSeconds(15);
 
         await using var idle = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
-        await using var active = await ConnectAgentAsync(tenant, "active", signedIn, lastSeen, transport);
+        var activeCookies = new CookieContainer();
+        await using var active = await ConnectAgentAsync(tenant, "active", signedIn, lastSeen, transport, activeCookies);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         idle.Closed += _ =>
@@ -175,6 +176,10 @@ public sealed partial class SessionPolicyTests
 
         // Act: one agent opens a page, which counts as activity. The other only has a page open, whose check-ins don't.
         using var page = await SendAsync(tenant, HttpMethod.Get, "/Admin", signedIn, lastSeen, "active");
+
+        // The browser sends the renewed cookie from then on, with every poll too.
+        SetCookies(activeCookies, page.Response.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';', 2)[0]));
+
         await idle.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
@@ -350,15 +355,18 @@ public sealed partial class SessionPolicyTests
         Assert.Equal(HttpStatusCode.OK, agent.StatusCode);
     }
 
-    private async Task<HubConnection> ConnectAgentAsync(TestTenant tenant, string userName, DateTimeOffset signedIn, DateTimeOffset lastSeen, HttpTransportType transport)
+    private async Task<HubConnection> ConnectAgentAsync(TestTenant tenant, string userName, DateTimeOffset signedIn, DateTimeOffset lastSeen, HttpTransportType transport, CookieContainer jar = null)
     {
+        jar ??= new CookieContainer();
         var (_, cookies) = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateSessionCookieAsync(services, userName, signedIn, lastSeen));
+        SetCookies(jar, cookies);
+
         var address = new Uri(_host.BaseAddress, _host.GetSettings(tenant.Name).RequestUrlPrefix + SignalRHubRoutes.GetHubPath<ContactCenterHub>());
         var connection = new HubConnectionBuilder()
             .WithUrl(address, options =>
             {
                 options.Transports = transport;
-                options.Headers["Cookie"] = string.Join("; ", cookies);
+                options.Cookies = jar;
             })
             .Build();
 
@@ -368,6 +376,16 @@ public sealed partial class SessionPolicyTests
         await connection.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
 
         return connection;
+    }
+
+    private void SetCookies(CookieContainer jar, IEnumerable<string> cookies)
+    {
+        foreach (var cookie in cookies)
+        {
+            var parts = cookie.Split('=', 2);
+
+            jar.Add(new Cookie(parts[0], parts[1], "/", _host.BaseAddress.Host));
+        }
     }
 
     private Task<bool> IsOnlineAsync(TestTenant tenant, string userId)

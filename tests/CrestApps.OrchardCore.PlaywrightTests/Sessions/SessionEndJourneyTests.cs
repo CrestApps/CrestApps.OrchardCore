@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using CrestApps.OrchardCore.Users;
@@ -16,7 +17,7 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
-using OrchardCore.Modules;
+using OrchardCore.Entities;
 using OrchardCore.Settings;
 using OrchardCore.Users;
 
@@ -45,7 +46,7 @@ public sealed class SessionEndJourneyTests
     public async Task IdleAgent_IsToldTheSessionEnded_TakesNoWork_AndGoesOnAfterSigningIn(string viewportName)
     {
         // Arrange: an agent with a page open. The session has half a minute left, which opening the page doesn't change.
-        var tenant = await CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var tenant = await CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice, TelephonyConstants.Feature.SoftPhone);
         await using var page = await OpenAsync(tenant, viewportName);
         await page.GotoAsync("Admin/Settings/general", LoadState.Load);
         await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddSeconds(-30));
@@ -111,7 +112,7 @@ public sealed class SessionEndJourneyTests
         await page.ScreenshotAsync("session-ended-technician-signed-in");
     }
 
-    private async Task<TestTenant> CreateTenantAsync(string feature)
+    private async Task<TestTenant> CreateTenantAsync(params string[] features)
     {
         if (_site.SkipReason is not null || _site.Host is null)
         {
@@ -119,7 +120,7 @@ public sealed class SessionEndJourneyTests
         }
 
         // A tenant of its own: the session policy would sign out the other journeys. Its limit is the shortest there is.
-        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, feature, UsersConstants.Feature.SessionPolicy);
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, [.. features, UsersConstants.Feature.SessionPolicy]);
 
         await _site.Host.InTenantAsync(tenant.Name, async services =>
         {
@@ -181,16 +182,28 @@ public sealed class SessionEndJourneyTests
 
     private static async Task AssertCoversNothingAsync(SitePage page)
     {
-        var overlap = await page.Page.EvaluateAsync<bool>("""
+        var covered = await page.Page.EvaluateAsync<string>("""
             () => {
-                window.scrollTo(0, 0);
-                const notice = document.querySelector('[data-session-notice-region]').getBoundingClientRect();
-                const next = document.querySelector('[data-session-notice-region]').nextElementSibling?.getBoundingClientRect();
-                return notice.width > window.innerWidth || (!!next && next.height > 0 && next.top < notice.bottom - 1);
+                const region = document.querySelector('[data-session-notice-region]');
+                const covers = element => {
+                    const notice = region.getBoundingClientRect();
+                    const box = element.getBoundingClientRect();
+                    return box.height > 0 && box.top < notice.bottom - 1 && box.bottom > notice.top + 1
+                        ? `${element.tagName}.${element.className} at ${box.top}-${box.bottom}, the notice at ${notice.top}-${notice.bottom}, scrolled ${window.scrollY}`
+                        : '';
+                };
+
+                // The field the person is in, wherever the page is scrolled to.
+                const field = document.activeElement !== document.body ? covers(document.activeElement) : '';
+
+                // The rest once the page is at its top: the notice takes its own room.
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                const next = region.nextElementSibling ? covers(region.nextElementSibling) : '';
+                return field || next || (region.getBoundingClientRect().right > window.innerWidth ? 'wider than the page' : '');
             }
             """);
 
-        Assert.False(overlap, "The notice covers the page's content.");
+        Assert.True(covered.Length == 0, $"The notice covers the page's content: {covered}");
     }
 
     private static async Task<string[]> FindingsAsync(SitePage page)
@@ -253,12 +266,17 @@ public sealed class SessionEndJourneyTests
             member.Capabilities.Add(DispatchConstants.TechnicianCapability);
             await staff.CreateAsync(member, cancellationToken);
 
-            var created = await services.GetRequiredService<WorkOrderService>().CreateAsync(new WorkOrder { Summary = "The boiler bangs" }, "tester", cancellationToken);
+            var types = services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>();
+            var type = await types.NewAsync(cancellationToken: cancellationToken);
+            type.Name = "Repair";
+            await types.CreateAsync(type, cancellationToken);
+
+            var created = await services.GetRequiredService<WorkOrderService>().CreateAsync(new WorkOrder { Summary = "The boiler bangs", TypeId = type.ItemId }, "tester", cancellationToken);
             Assert.True(created.Succeeded, string.Join(" ", created.Errors));
 
             var visit = (await services.GetRequiredService<IDispatchService>().ListForWorkOrderAsync(created.WorkOrder.ItemId, cancellationToken)).FirstOrDefault()
                 ?? (await services.GetRequiredService<IDispatchService>().CreateAsync(created.WorkOrder, "tester", cancellationToken)).Visit;
-            var now = services.GetRequiredService<IClock>().UtcNow;
+            var now = services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow;
             visit.WorkerIds = [member.ItemId];
             visit.LeadWorkerId = member.ItemId;
             visit.StartUtc = now.AddMinutes(1);

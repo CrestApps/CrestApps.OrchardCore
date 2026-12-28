@@ -186,6 +186,7 @@
 		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
 		const endedHandlers = [];
 		const resumedHandlers = [];
+		/** @type {'active' | 'ended' | 'other'} */
 		let state = "active";
 		let checking = null;
 		let lastActivity = now();

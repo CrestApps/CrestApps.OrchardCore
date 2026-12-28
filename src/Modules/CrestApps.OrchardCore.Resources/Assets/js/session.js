@@ -45,6 +45,15 @@ import { createSessionMonitor } from './session/session-monitor.js';
 
         // A field that gets the focus scrolls to below the notice.
         document.documentElement.style.scrollPaddingTop = `${top + region.getBoundingClientRect().height}px`;
+
+        // The field the person is in stays in view: on a phone it may be right where the notice came.
+        const field = document.activeElement;
+        const box = field && field !== document.body ? field.getBoundingClientRect() : null;
+        const notice = region.getBoundingClientRect();
+
+        if (box && box.top < notice.bottom && box.bottom > notice.top) {
+            field?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
     };
 
     const monitor = createSessionMonitor({
