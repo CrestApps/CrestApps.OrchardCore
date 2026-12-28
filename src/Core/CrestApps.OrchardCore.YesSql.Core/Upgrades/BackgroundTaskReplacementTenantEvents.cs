@@ -9,17 +9,6 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.YesSql.Core.Upgrades;
 
 /// <summary>
-/// The background tasks that became jobs, whose settings the jobs start with.
-/// </summary>
-public sealed class BackgroundTaskReplacementOptions
-{
-    /// <summary>
-    /// Gets the full type name of the background task each job replaced, by the name of the job.
-    /// </summary>
-    public IDictionary<string, string> Tasks { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-}
-
-/// <summary>
 /// Gives a job that replaced a background task the schedule the task had, when someone had changed it or turned the task
 /// off under <b>Tools</b> > <b>Background tasks</b>. Orchard Core would create it with its default schedule, turned on,
 /// so a site that had stopped charging saved cards would charge them again after the upgrade.

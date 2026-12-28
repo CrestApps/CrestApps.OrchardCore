@@ -9,7 +9,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.PaymentAuthorizations.Services;
 
 /// <summary>
-/// Every minute: tells the observers that could not be told of a change when it was saved.
+/// Every five minutes: tells the observers that could not be told of a change when it was saved.
 /// </summary>
 internal sealed class PaymentAuthorizationFollowUpJob : ExclusiveJob
 {

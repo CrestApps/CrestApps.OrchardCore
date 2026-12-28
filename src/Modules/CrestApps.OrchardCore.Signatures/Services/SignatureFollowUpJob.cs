@@ -8,7 +8,7 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Signatures.Services;
 
 /// <summary>
-/// Every minute: does what is left to do after signature requests were answered, such as a certificate that could not be
+/// Every five minutes: does what is left to do after signature requests were answered, such as a certificate that could not be
 /// made or an observer that failed.
 /// </summary>
 internal sealed class SignatureFollowUpJob : ExclusiveJob

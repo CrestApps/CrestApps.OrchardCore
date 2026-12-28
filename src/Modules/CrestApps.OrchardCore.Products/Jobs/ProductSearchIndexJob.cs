@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Products.Jobs;
 /// Publishing keeps single records current. This job catches what publishing cannot: the feature being
 /// enabled on a site that already has products, a field being marked filterable, or a product type's sales
 /// mode changing. It compares a fingerprint of those definitions with the one the records were built from,
-/// so an unchanged site costs one small query a minute.
+/// so an unchanged site costs little more than a stored run every five minutes.
 /// </remarks>
 public sealed class ProductSearchIndexJob : ExclusiveJob
 {

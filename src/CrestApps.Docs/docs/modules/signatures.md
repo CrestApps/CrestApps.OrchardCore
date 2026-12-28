@@ -70,7 +70,7 @@ services.AddSignatureObserver<ContractSignedObserver>();
 
 An observer runs after the answer is saved, in a scope of its own whose session is saved for it, so a failure never undoes the answer and never touches the other observers. Four rules follow:
 
-- **Throw when it fails.** The work of each observer is saved with the answer in a leased queue. One that throws, or whose changes can't be saved, is told again by a background job, first after a minute and then less and less often for about a week. **Try again now** on the request's page does it at once.
+- **Throw when it fails.** The work of each observer is saved with the answer in a leased queue. One that throws, or whose changes can't be saved, is told again by a background job, first within about five minutes and then less and less often for about a week. **Try again now** on the request's page does it at once.
 - **Turning your feature off loses nothing.** The request keeps the observers registered when it was made. When one is missing at the answer because its feature is off, its work waits in the queue and is tried again as above; turn the feature back on within about a week, or use **Try again now** afterwards.
 - **Make it safe to run twice.** It can be told again after it did its work, such as when the server stopped in between. Store the request's id with what you write, and look for it first.
 - **Return at once** when `request.Owner.Kind` isn't yours. An observer that takes long, such as one that starts workflows, returns `true` from `RunsAfterResponse`, and the signer doesn't wait for it.
