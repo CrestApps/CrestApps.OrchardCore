@@ -56,6 +56,46 @@ public sealed class KnowledgeLifecycleTests
     }
 
     [Fact]
+    public async Task GovernedPublish_AnnouncedForAnArticleAlreadySavedAsPublished_MakesItADraft()
+    {
+        // Arrange: creating an item published saves it so before announcing the publish.
+        var article = Article("governed");
+        article.Published = true;
+        var handler = Handler(new RecordingGateway(), new KnowledgeArticlePublishGate(), governedIds: ["governed"]);
+        var context = new PublishContentContext(article, null);
+
+        // Act
+        await handler.PublishingAsync(context);
+
+        // Assert
+        Assert.False(article.Published);
+        Assert.True(context.Cancel);
+    }
+
+    [Fact]
+    public async Task GovernedPublish_OfAnImport_IsLetThroughOnlyWhileItImports()
+    {
+        // Arrange
+        var gateway = new RecordingGateway();
+        var handler = Handler(gateway, new KnowledgeArticlePublishGate(), governedIds: ["governed"]);
+        var article = Article("governed");
+        var imported = new PublishContentContext(article, null);
+        var later = new PublishContentContext(Article("governed"), null);
+
+        // Act
+        await handler.ImportingAsync(new ImportContentContext(article));
+        await handler.PublishingAsync(imported);
+        await handler.ImportedAsync(new ImportContentContext(article));
+        await handler.PublishingAsync(later);
+
+        // Assert: the imported one publishes; publishing the article afterwards is held.
+        Assert.False(imported.Cancel);
+        Assert.Equal(KnowledgeArticleState.Published, article.GetOrCreate<KnowledgeArticleLifecyclePart>().State);
+        Assert.True(later.Cancel);
+        Assert.Equal(["governed"], gateway.Asked);
+    }
+
+    [Fact]
     public async Task InternalArticle_NotInSuggestApiForAnonymous()
     {
         // Arrange: a public article and an internal one (staff roles) about the same thing.

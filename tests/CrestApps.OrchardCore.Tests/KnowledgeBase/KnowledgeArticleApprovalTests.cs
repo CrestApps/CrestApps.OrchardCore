@@ -16,6 +16,9 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Title.Models;
 
 namespace CrestApps.OrchardCore.Tests.KnowledgeBase;
@@ -157,6 +160,134 @@ public sealed class KnowledgeArticleApprovalTests
     }
 
     [Fact]
+    public async Task Approve_ARequestMadeWithoutAVersion_PublishesTheArticle()
+    {
+        // Arrange: the workflow Request approval task names the record only.
+        var site = new Site();
+        await site.AskAsWorkflowAsync();
+
+        // Act
+        var result = await site.DecideAsync(await site.PendingAsync(), ApprovalDecisionKind.Approve);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal(["The reviewed text."], site.Published);
+    }
+
+    [Fact]
+    public async Task Request_WithoutAVersionAboutAnArticleNobodyEdited_KeepsTheRequest()
+    {
+        // Arrange
+        var site = new Site();
+        await site.PublishAsync();
+        var first = await site.PendingAsync();
+
+        // Act
+        await site.AskAsWorkflowAsync();
+
+        // Assert
+        Assert.Same(first, await site.PendingAsync());
+        Assert.Equal(ApprovalStatus.Pending, first.Status);
+    }
+
+    [Fact]
+    public async Task Request_WithoutAVersionAboutAnEditedArticle_AsksAboutTheNewText()
+    {
+        // Arrange
+        var site = new Site();
+        await site.PublishAsync();
+        var first = await site.PendingAsync();
+        await site.EditAsync(article => article.Alter<KnowledgeArticlePart>(part => part.Summary = "The new text."));
+
+        // Act
+        await site.AskAsWorkflowAsync();
+        var second = await site.PendingAsync();
+        var result = await site.DecideAsync(second, ApprovalDecisionKind.Approve);
+
+        // Assert
+        Assert.Equal(ApprovalStatus.Canceled, first.Status);
+        Assert.NotEqual(first.ItemId, second.ItemId);
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        Assert.Equal(["The new text."], site.Published);
+    }
+
+    [Fact]
+    public async Task Publish_AfterTheCategoryStoppedBeingGoverned_WithdrawsThePendingRequest()
+    {
+        // Arrange
+        var site = new Site();
+        await site.PublishAsync();
+        var asked = await site.PendingAsync();
+        site.Governed = false;
+
+        // Act
+        await site.PublishAsync();
+
+        // Assert
+        Assert.Equal(["The reviewed text."], site.Published);
+        Assert.Equal(ApprovalStatus.Canceled, asked.Status);
+        Assert.Null(await site.PendingAsync());
+        Assert.Equal(KnowledgeArticleState.Published, await site.StateAsync());
+    }
+
+    [Fact]
+    public async Task Publish_ThatDidNotGoThrough_KeepsThePendingRequest()
+    {
+        // Arrange: the publish fails after its handlers ran, so the article stays a draft.
+        var site = new Site();
+        await site.PublishAsync();
+        var asked = await site.PendingAsync();
+        site.Governed = false;
+        site.PublishRolledBack = true;
+
+        // Act
+        await site.PublishAsync();
+
+        // Assert
+        Assert.Equal(ApprovalStatus.Pending, asked.Status);
+    }
+
+    [Fact]
+    public async Task Request_WithoutAVersion_IsAboutTheOwnerToo()
+    {
+        // Arrange: the owner doesn't decide their own article, however approval was asked.
+        var site = new Site();
+
+        // Act
+        await site.AskAsWorkflowAsync();
+
+        // Assert
+        Assert.Equal(["owner"], (await site.PendingAsync()).SubjectUserIds);
+    }
+
+    [Fact]
+    public async Task Publish_KeepsARequestMadeBecauseOfIt()
+    {
+        // Arrange: a workflow asks for a review of what was just published.
+        var site = new Site { Governed = false };
+        site.DuringPublish = site.AskAsync;
+
+        // Act
+        await site.PublishAsync();
+
+        // Assert
+        Assert.Equal(ApprovalStatus.Pending, (await site.PendingAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Publish_ThatGoesOnAlthoughHeld_KeepsThePendingRequest()
+    {
+        // Arrange: an import runs the publish handlers and publishes whatever they say.
+        var site = new Site { IgnoresCancel = true };
+
+        // Act
+        await site.PublishAsync();
+
+        // Assert
+        Assert.Equal(ApprovalStatus.Pending, (await site.PendingAsync()).Status);
+    }
+
+    [Fact]
     public async Task GetSubjectUrl_OpensTheArticleFromAnyPage()
     {
         // Arrange
@@ -176,6 +307,8 @@ public sealed class KnowledgeArticleApprovalTests
     private sealed class Site
     {
         private readonly ServiceProvider _services;
+        private readonly ShellContext _shell;
+        private ContentItem _published;
         private string _stored;
         private ContentItem _loaded;
 
@@ -186,7 +319,8 @@ public sealed class KnowledgeArticleApprovalTests
             Mock.Get(Approvals.PolicyManager).Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => [.. Approvals.Policies]);
 
             var contents = new Mock<IContentManager>();
-            contents.Setup(manager => manager.GetAsync(ArticleId, It.IsAny<VersionOptions>())).ReturnsAsync(() => Load());
+            contents.Setup(manager => manager.GetAsync(ArticleId, It.IsAny<VersionOptions>()))
+                .ReturnsAsync((string _, VersionOptions options) => options.IsPublished ? _published : Load());
             contents.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>())).Returns((ContentItem article) =>
             {
                 OnUpdated?.Invoke(article);
@@ -198,20 +332,37 @@ public sealed class KnowledgeArticleApprovalTests
                 var context = new PublishContentContext(article, null);
                 await _services.GetRequiredService<KnowledgeArticleLifecycleHandler>().PublishingAsync(context);
 
-                if (context.Cancel)
+                if (context.Cancel && !IgnoresCancel)
                 {
                     return false;
                 }
 
+                if (DuringPublish is not null)
+                {
+                    await DuringPublish();
+                }
+
+                article.Published = true;
+                await _services.GetRequiredService<KnowledgeArticleLifecycleHandler>().PublishedAsync(context);
+
+                if (PublishRolledBack)
+                {
+                    article.Published = false;
+
+                    return false;
+                }
+
+                _published = article;
                 Published.Add(article.GetOrCreate<KnowledgeArticlePart>().Summary);
 
                 return true;
             });
 
             var governance = new Mock<KnowledgeArticleGovernance>(Mock.Of<IServiceProvider>());
-            governance.Setup(value => value.IsGovernedAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
+            governance.Setup(value => value.IsGovernedAsync(It.IsAny<ContentItem>())).ReturnsAsync(() => Governed);
 
             var requester = new DefaultHttpContext { User = TestSecurity.User("riley") };
+            var shellHost = new Mock<IShellHost>();
 
             _services = new ServiceCollection()
                 .AddSingleton(contents.Object)
@@ -223,10 +374,21 @@ public sealed class KnowledgeArticleApprovalTests
                 .AddSingleton<IKnowledgeArticleApprovalGateway, KnowledgeArticleApprovalGateway>()
                 .AddSingleton<INotifier>(new RecordingNotifier())
                 .AddSingleton<IStringLocalizer<KnowledgeArticleApprovalHandler>>(RecipeRoundTrip.Localizer<KnowledgeArticleApprovalHandler>())
+                .AddSingleton<IStringLocalizer<KnowledgeArticleApprovalGateway>>(RecipeRoundTrip.Localizer<KnowledgeArticleApprovalGateway>())
                 .AddSingleton<IHtmlLocalizer<KnowledgeArticleLifecycleHandler>>(new EchoHtmlLocalizer<KnowledgeArticleLifecycleHandler>())
                 .AddSingleton<Microsoft.Extensions.Logging.ILogger<KnowledgeArticleLifecycleHandler>>(NullLogger<KnowledgeArticleLifecycleHandler>.Instance)
                 .AddSingleton<KnowledgeArticleLifecycleHandler>()
+                .AddSingleton(shellHost.Object)
                 .BuildServiceProvider();
+
+            // Each request is a shell scope; what it defers runs in another, which the host makes.
+            _shell = new ShellContext
+            {
+                Settings = new ShellSettings { Name = "Default" },
+                ServiceProvider = _services,
+                IsActivated = true,
+            };
+            shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(_shell));
             Handler = ActivatorUtilities.CreateInstance<KnowledgeArticleApprovalHandler>(_services);
             Approvals.Types.Others[KnowledgeLifecycleConstants.ApprovalType] = Handler;
 
@@ -251,8 +413,33 @@ public sealed class KnowledgeArticleApprovalTests
 
         public List<string> Published { get; } = [];
 
+        public bool Governed { get; set; } = true;
+
+        public bool PublishRolledBack { get; set; }
+
+        public bool IgnoresCancel { get; init; }
+
+        // What reacts to the publish within the same request.
+        public Func<Task> DuringPublish { get; set; }
+
         public Task PublishAsync()
             => RunAsync(async () => await _services.GetRequiredService<IContentManager>().PublishAsync(Load()));
+
+        public Task AskAsWorkflowAsync()
+            => RunAsync(AskAsync);
+
+        // What the workflow Request approval task submits.
+        public async Task AskAsync()
+        {
+            var result = await Approvals.Service.RequestAsync(new ApprovalSubmission
+            {
+                SubjectKind = KnowledgeLifecycleConstants.ApprovalType,
+                SubjectId = ArticleId,
+                Title = "Publish the article",
+            }, TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+        }
 
         public Task EditAsync(Action<ContentItem> edit)
             => RunAsync(() =>
@@ -286,7 +473,7 @@ public sealed class KnowledgeArticleApprovalTests
 
         private async Task RunAsync(Func<Task> work)
         {
-            await work();
+            await new ShellScope(_shell).UsingAsync(async _ => await work());
             _stored = JConvert.SerializeObject(Load());
             _loaded = null;
         }
