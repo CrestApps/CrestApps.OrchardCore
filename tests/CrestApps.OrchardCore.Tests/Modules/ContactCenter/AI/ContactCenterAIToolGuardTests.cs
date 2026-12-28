@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
@@ -183,36 +182,6 @@ public sealed class ContactCenterAIToolGuardTests
         Assert.Equal(ContactCenterAIToolBase.MaxListItems, list.Items.Count);
     }
 
-    [Theory]
-    [InlineData(DateTimeKind.Unspecified)]
-    [InlineData(DateTimeKind.Utc)]
-    public void Utc_WhenTheTimeIsNotLocal_WritesItAsItIsStored(DateTimeKind kind)
-    {
-        // Arrange: a time read from an index row has no kind. Taking it for local time moves it by the server's offset,
-        // which shows on any server whose clock is not on UTC.
-        var stored = new DateTime(2026, 11, 6, 18, 0, 0, kind);
-
-        // Act
-        var text = ContactCenterAIToolBase.Utc(stored);
-
-        // Assert
-        Assert.Equal("2026-11-06T18:00:00Z", text);
-    }
-
-    [Fact]
-    public void Utc_WhenTheTimeIsLocal_ConvertsItToUtc()
-    {
-        // Arrange
-        var local = new DateTime(2026, 11, 6, 18, 0, 0, DateTimeKind.Local);
-
-        // Act
-        var text = ContactCenterAIToolBase.Utc(local);
-
-        // Assert
-        Assert.Equal(local.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), text);
-        Assert.Null(ContactCenterAIToolBase.Utc(null));
-    }
-
     // One queue with one agent signed in to it and one activity in it.
     private static ContactCenterToolHost OversightHost(ClaimsPrincipal caller = null, params string[] supervisorQueueIds)
     {
@@ -264,7 +233,7 @@ public sealed class ContactCenterAIToolGuardTests
 
         public override JsonElement JsonSchema { get; } = Schema("""{ "type": "object", "properties": {} }""");
 
-        protected override Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+        protected override Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
             => Task.FromResult<object>(new { rows = new string('x', MaxResultCharacters + 1) });
     }
 }

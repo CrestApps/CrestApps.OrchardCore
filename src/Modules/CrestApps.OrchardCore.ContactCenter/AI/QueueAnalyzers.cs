@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models.Dispatch;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Reports.Models;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -46,13 +47,15 @@ internal static class BlockerWords
 /// <param name="Rows">Its queue rows: the stamped dialer profiles with what waits, is reserved and is assigned.</param>
 /// <param name="SignedInAgents">How many agents are signed in to it.</param>
 /// <param name="AvailableAgents">How many of them are Available.</param>
+/// <param name="BusyAgents">How many of them hold an offer, are on a call or are in after-call work.</param>
 internal sealed record CampaignInventoryFacts(
     string CampaignId,
     string Name,
     DialerCampaignDispatchSummary Summary,
     IReadOnlyList<DialerQueueInventoryRow> Rows,
     int SignedInAgents,
-    int AvailableAgents);
+    int AvailableAgents,
+    int BusyAgents);
 
 /// <summary>
 /// What the analyzer concluded about a campaign.
@@ -71,10 +74,12 @@ internal static class CampaignInventoryAnalyzer
     /// Analyzes one campaign.
     /// </summary>
     /// <param name="facts">What was read about it.</param>
+    /// <param name="times">The clock that writes times in the time zone of the person who asks.</param>
     /// <returns>The verdict and findings.</returns>
-    public static InventoryAnalysis Analyze(CampaignInventoryFacts facts)
+    public static InventoryAnalysis Analyze(CampaignInventoryFacts facts, ToolClock times)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(times);
 
         var summary = facts.Summary;
         var queued = facts.Rows.Where(row => row.QueueId is not null).ToArray();
@@ -119,7 +124,7 @@ internal static class CampaignInventoryAnalyzer
                 "NothingDialable",
                 Likelihood.Certain,
                 $"None of the {summary.PendingCount} pending record(s) of campaign '{facts.Name}' can be dialed right now: {reasons}.",
-                new { buckets = summary.Buckets.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count, nextDueUtc = ContactCenterAIToolBase.Utc(bucket.NextDueUtc) }) }));
+                new { buckets = summary.Buckets.Select(bucket => new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }) }));
         }
 
         if (summary.ScheduledForLaterCount > 0)
@@ -128,8 +133,8 @@ internal static class CampaignInventoryAnalyzer
                 "ScheduledForLater",
                 Likelihood.Informational,
                 $"{summary.ScheduledForLaterCount} record(s) wait for a time set on them" +
-                    (summary.NextDueUtc.HasValue ? $"; the first is due at {ContactCenterAIToolBase.Utc(summary.NextDueUtc)}." : "."),
-                new { count = summary.ScheduledForLaterCount, nextDueUtc = ContactCenterAIToolBase.Utc(summary.NextDueUtc) }));
+                    (summary.NextDueUtc.HasValue ? $"; the first is due at {times.Format(summary.NextDueUtc)}." : "."),
+                new { count = summary.ScheduledForLaterCount, summary.NextDueUtc }));
         }
 
         foreach (var bucket in summary.OtherHeldBackReasons.Take(5))
@@ -140,8 +145,8 @@ internal static class CampaignInventoryAnalyzer
                     ? Likelihood.Certain
                     : Likelihood.Likely,
                 $"{bucket.Count} record(s) are held back because {BlockerWords.Describe(bucket.Blocker)}" +
-                    (bucket.NextDueUtc.HasValue ? $"; the first becomes due at {ContactCenterAIToolBase.Utc(bucket.NextDueUtc)}." : "."),
-                new { reason = bucket.Blocker.ToString(), bucket.Count, nextDueUtc = ContactCenterAIToolBase.Utc(bucket.NextDueUtc) }));
+                    (bucket.NextDueUtc.HasValue ? $"; the first becomes due at {times.Format(bucket.NextDueUtc)}." : "."),
+                new { reason = bucket.Blocker.ToString(), bucket.Count, bucket.NextDueUtc }));
         }
 
         if (summary.DialableNowCount > 0 && facts.SignedInAgents == 0)
@@ -151,6 +156,14 @@ internal static class CampaignInventoryAnalyzer
                 Likelihood.Certain,
                 $"{summary.DialableNowCount} record(s) of campaign '{facts.Name}' can be dialed now but no agent is signed in to it.",
                 new { summary.DialableNowCount }));
+        }
+        else if (summary.DialableNowCount > 0 && facts.AvailableAgents == 0 && facts.BusyAgents > 0)
+        {
+            findings.Add(new ToolFinding(
+                "AgentsBusy",
+                Likelihood.Informational,
+                $"{summary.DialableNowCount} record(s) of campaign '{facts.Name}' can be dialed now and {DispatchAnalyzer.DescribeBusy(facts.BusyAgents, facts.SignedInAgents)}",
+                new { summary.DialableNowCount, facts.BusyAgents, facts.SignedInAgents }));
         }
         else if (summary.DialableNowCount > 0 && facts.AvailableAgents == 0)
         {
@@ -197,6 +210,7 @@ internal static class CampaignInventoryAnalyzer
 /// <param name="LastRoutingDecisionUtc">When routing last decided for the queue, or <see langword="null"/> when it never has.</param>
 /// <param name="SignedInAgents">How many agents are signed in to it.</param>
 /// <param name="AvailableAgents">How many of them are Available.</param>
+/// <param name="BusyAgents">How many of them hold an offer, are on a call or are in after-call work.</param>
 /// <param name="PacingState">What the paced dialer is doing for it, when it is paced; otherwise <see langword="null"/>.</param>
 /// <param name="PacingStalledMinutes">How long no pacing cycle completed, when the dialer stalled.</param>
 /// <param name="PacingLockNotAcquiredSinceUtc">Since when every pacing cycle skipped itself for want of the lock.</param>
@@ -207,6 +221,7 @@ internal sealed record QueueDispatchFacts(
     DateTime? LastRoutingDecisionUtc,
     int SignedInAgents,
     int AvailableAgents,
+    int BusyAgents,
     string PacingState,
     int? PacingStalledMinutes,
     DateTime? PacingLockNotAcquiredSinceUtc,
@@ -226,10 +241,12 @@ internal static class DispatchAnalyzer
     /// Analyzes one queue.
     /// </summary>
     /// <param name="facts">What was read about it.</param>
+    /// <param name="times">The clock that writes times in the time zone of the person who asks.</param>
     /// <returns>The verdict and findings.</returns>
-    public static InventoryAnalysis Analyze(QueueDispatchFacts facts)
+    public static InventoryAnalysis Analyze(QueueDispatchFacts facts, ToolClock times)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(times);
 
         var diagnosis = facts.Diagnosis;
         var label = diagnosis.CampaignId is null ? $"Queue '{facts.Name}'" : $"Campaign '{facts.Name}'";
@@ -237,6 +254,9 @@ internal static class DispatchAnalyzer
         var workDue = diagnosis.CampaignId is null
             ? diagnosis.WaitingItemCount > 0 || diagnosis.PendingCount > 0
             : diagnosis.DialableNowCount > 0 || diagnosis.WaitingItemCount > 0;
+
+        // Agents who hold an offer or are on a call are the work happening, not a reason nothing does.
+        var agentsBusy = facts.AvailableAgents == 0 && facts.BusyAgents > 0;
 
         if (diagnosis.QueueBlocker is { } blocker)
         {
@@ -252,8 +272,8 @@ internal static class DispatchAnalyzer
             findings.Add(new ToolFinding(
                 "Pacing.LockNotAcquired",
                 Likelihood.Certain,
-                $"{label}: the paced dialer cannot take the queue's pacing lock, so every cycle skips itself. This has lasted since {ContactCenterAIToolBase.Utc(facts.PacingLockNotAcquiredSinceUtc)}. Calls are not placed until the lock holder is cleared.",
-                new { sinceUtc = ContactCenterAIToolBase.Utc(facts.PacingLockNotAcquiredSinceUtc) }));
+                $"{label}: the paced dialer cannot take the queue's pacing lock, so every cycle skips itself. This has lasted since {times.Format(facts.PacingLockNotAcquiredSinceUtc)}. Calls are not placed until the lock holder is cleared.",
+                new { sinceUtc = facts.PacingLockNotAcquiredSinceUtc }));
         }
         else if (facts.PacingStalledMinutes is { } stalled)
         {
@@ -272,6 +292,14 @@ internal static class DispatchAnalyzer
                 $"{label} has work due but no agent is signed in to it.",
                 new { diagnosis.WaitingItemCount, diagnosis.DialableNowCount }));
         }
+        else if (workDue && agentsBusy)
+        {
+            findings.Add(new ToolFinding(
+                "AgentsBusy",
+                Likelihood.Informational,
+                $"{label} has work due and {DescribeBusy(facts.BusyAgents, facts.SignedInAgents)}",
+                new { facts.BusyAgents, facts.SignedInAgents }));
+        }
         else if (workDue && facts.AvailableAgents == 0)
         {
             findings.Add(new ToolFinding(
@@ -283,12 +311,13 @@ internal static class DispatchAnalyzer
 
         if (diagnosis.RoutingFinding is { } routing)
         {
-            var meaning = DecisionPatterns.Explain(routing.Reason);
+            var reason = DecisionPatterns.NameOf(routing.Reason);
+            var meaning = DecisionPatterns.Explain(reason);
 
             findings.Add(new ToolFinding(
                 "Routing.LastDecision",
-                Likelihood.Likely,
-                $"Routing's latest decision for {label} was '{routing.Reason}' at {ContactCenterAIToolBase.Utc(routing.OccurredUtc)} with {routing.CandidateCount} candidate agent(s)." +
+                agentsBusy && reason is nameof(ActivityRoutingReasons.NoAgentsAvailable) ? Likelihood.Informational : Likelihood.Likely,
+                $"Routing's latest decision for {label} was {reason} at {times.Format(routing.OccurredUtc)} with {routing.CandidateCount} candidate agent(s)." +
                     (meaning is null ? string.Empty : $" {meaning}") +
                     (routing.CandidateReasons.Count == 0 ? string.Empty : $" Why candidates were passed over: {string.Join(", ", routing.CandidateReasons.Select(reason => $"{reason.AgentCount} x {reason.Reason}"))}."),
                 routing));
@@ -305,8 +334,8 @@ internal static class DispatchAnalyzer
                     Likelihood.Likely,
                     facts.LastRoutingDecisionUtc is null
                         ? $"{label} has work due and agents signed in, but routing has never recorded a decision for it. Routing may not be running for it."
-                        : $"{label} has work due and agents signed in, but routing last decided for it at {ContactCenterAIToolBase.Utc(facts.LastRoutingDecisionUtc)}, more than {QuietAfter.TotalMinutes:0} minutes ago. Routing may not be running for it.",
-                    new { lastRoutingDecisionUtc = ContactCenterAIToolBase.Utc(facts.LastRoutingDecisionUtc) }));
+                        : $"{label} has work due and agents signed in, but routing last decided for it at {times.Format(facts.LastRoutingDecisionUtc)}, more than {QuietAfter.TotalMinutes:0} minutes ago. Routing may not be running for it.",
+                    new { facts.LastRoutingDecisionUtc }));
             }
         }
 
@@ -333,6 +362,15 @@ internal static class DispatchAnalyzer
                 : $"{label} has a problem. {problem.Summary}",
             ordered);
     }
+
+    /// <summary>
+    /// Says that work waits for agents who are at work.
+    /// </summary>
+    /// <param name="busyAgents">How many signed-in agents hold an offer, are on a call or are in after-call work.</param>
+    /// <param name="signedInAgents">How many agents are signed in.</param>
+    /// <returns>The end of a sentence that says work is due.</returns>
+    public static string DescribeBusy(int busyAgents, int signedInAgents)
+        => $"waits for an agent to be free: {busyAgents} of {signedInAgents} signed-in agent(s) hold an offer, are on a call or are finishing after-call work, and none is Available. If that doesn't change, check for stuck work.";
 
     /// <summary>
     /// Says whether a queue is quiet: it has work due, nobody is handling it and no blocker or routing problem explains it.

@@ -124,7 +124,7 @@ public sealed class ExplainAgentNoCallsToolTests
         var open = new AgentOpenWork("int-1", "act-1", awaitingWrapUp ? "Ended" : "Connected", ContactCenterToolHost.Now.AddMinutes(-10), awaitingWrapUp, channel);
 
         // Act
-        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [open], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), null, null));
+        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [open], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), null, null), ContactCenterToolHost.Times);
 
         // Assert: the verdict names the open work as a reason only when the finding is certain.
         var finding = Assert.Single(analysis.Findings, entry => entry.Code == "UnfinishedActivity");
@@ -270,8 +270,8 @@ public sealed class ExplainAgentNoCallsToolTests
         var overseen = new HashSet<string> { "q-a" };
 
         // Act
-        var signedInElsewhere = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "Alpha", overseen));
-        var askedAboutBeta = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "q-b", overseen));
+        var signedInElsewhere = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "Alpha", overseen), ContactCenterToolHost.Times);
+        var askedAboutBeta = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "q-b", overseen), ContactCenterToolHost.Times);
 
         // Assert
         var finding = Assert.Single(signedInElsewhere.Findings, entry => entry.Code == "NotSignedInToQueue");
@@ -298,7 +298,7 @@ public sealed class ExplainAgentNoCallsToolTests
         };
 
         // Act
-        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "Alpha", null));
+        var analysis = AgentCallAnalyzer.Analyze(new AgentCallFacts(diagnosis, [], [], [], [], ContactCenterToolHost.Now, TimeSpan.FromHours(12), "Alpha", null), ContactCenterToolHost.Times);
 
         // Assert
         Assert.Single(analysis.Findings, finding => finding.Code == "Queue.NothingWaiting");

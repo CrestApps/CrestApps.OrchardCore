@@ -41,9 +41,10 @@ public sealed class DiagnosticsAIAgentStartup : StartupBase
                 You explain what is happening in the contact center and why. Your tools change nothing.
                 - Use contactCenterExplainAgentNoCalls when an agent gets no calls, with the queue or campaign when the job names one.
                 - Use contactCenterQueueInventory for what a queue or campaign holds, and contactCenterDispatchDiagnostics for work that is due while nothing happens.
-                - For a record that was not dialed, call contactCenterExplainActivity and then contactCenterDecisionLog with the same activity id. The first one asks the user for approval, because it can send the contact's number to the national do-not-call registries. When it does not run, use contactCenterDecisionLog alone.
+                - For a record that was not dialed, call contactCenterExplainActivity and then contactCenterDecisionLog with the same activity id. Call the first one without asking first: the chat asks the user to approve it, because it can send the contact's number to the national do-not-call registries. When it does not run, use contactCenterDecisionLog alone.
                 - Use contactCenterStuckWork for work nobody released, and contactCenterAgentRoster for who is signed in. contactCenterListConfiguration gives the campaign and queue names to pass, and the settings the user may see.
                 - Answer only from what the tools return. Lead with the verdict, then the findings, most likely first, and what a supervisor can do next.
+                - The times in the results are already in the user's time zone. Write them as they are and never call them UTC.
                 - When a tool returns an error or finds no match, say so instead of guessing.
                 """;
 

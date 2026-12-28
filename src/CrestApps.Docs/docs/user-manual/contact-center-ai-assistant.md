@@ -57,7 +57,7 @@ The assistant starts with a short answer, then lists what it found, **most likel
 - **Possible**: fits, but is not proven.
 - **For information**: part of the picture, but explains nothing by itself.
 
-It ends with what you can do next, for example fix a record's channel or phone number, ask the agent to sign in to the queue or set their status to Available, finish their after-call work, or turn a queue on. Phone numbers show as their last four digits only.
+It ends with what you can do next, for example fix a record's channel or phone number, ask the agent to sign in to the queue or set their status to Available, finish their after-call work, or turn a queue on. Times are in your own time zone, or the site's if you didn't choose one. Phone numbers show as their last four digits only.
 
 ## What the assistant will and will not show
 

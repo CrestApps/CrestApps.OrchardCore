@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -40,6 +41,13 @@ internal sealed class ContactCenterToolHost
 
     public const string SupervisorId = "supervisor-1";
 
+    /// <summary>
+    /// The supervisor's time zone, five hours behind UTC on <see cref="Now"/>.
+    /// </summary>
+    public const string TimeZone = "America/New_York";
+
+    public static readonly ToolClock Times = new(ReportTimeZone.FromId(TimeZone));
+
     private readonly List<string> _unoverseen = [];
     private readonly List<string> _missingPermissions = [];
 
@@ -57,6 +65,15 @@ internal sealed class ContactCenterToolHost
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(Now);
         Services.AddSingleton(clock.Object);
+
+        var timeZone = new Mock<ITimeZone>();
+        timeZone.SetupGet(value => value.TimeZoneId).Returns(TimeZone);
+        var localClock = new Mock<ILocalClock>();
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(timeZone.Object);
+        localClock
+            .Setup(value => value.ConvertToUtcAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeZoneInfo.FindSystemTimeZoneById(TimeZone)));
+        Services.AddSingleton(localClock.Object);
 
         var oversight = new Mock<ISupervisorQueueAuthorizationService>();
         oversight

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Reports.Services;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -33,16 +34,18 @@ internal static class DecisionLogAnalyzer
     /// </summary>
     /// <param name="entries">The entries.</param>
     /// <param name="names">The names of the campaigns and queues by queue identifier, for the words of a finding.</param>
+    /// <param name="times">The clock that writes times in the time zone of the person who asks.</param>
     /// <returns>The analysis.</returns>
-    public static DecisionLogAnalysis Analyze(IReadOnlyCollection<DialerDecisionIndex> entries, IReadOnlyDictionary<string, string> names)
+    public static DecisionLogAnalysis Analyze(IReadOnlyCollection<DialerDecisionIndex> entries, IReadOnlyDictionary<string, string> names, ToolClock times)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(names);
+        ArgumentNullException.ThrowIfNull(times);
 
         var reasons = DialerDecisionReasonSummary.Summarize(entries)
             .Select(row => new DecisionReasonRow(
                 Kind(row.EventType),
-                row.Reason,
+                DecisionPatterns.NameOf(row.Reason),
                 DecisionPatterns.Explain(row.Reason),
                 row.Decisions,
                 row.Events,
@@ -59,12 +62,12 @@ internal static class DecisionLogAnalyzer
             findings.Add(new ToolFinding(
                 $"Drain.{drain.Reason}",
                 Likelihood.Certain,
-                $"{drain.Activities} record(s) of {name} were suppressed for {drain.Reason} within {Math.Round(drain.Seconds)} second(s), between {ContactCenterAIToolBase.Utc(drain.FirstUtc)} and {ContactCenterAIToolBase.Utc(drain.LastUtc)}. " +
+                $"{drain.Activities} record(s) of {name} were suppressed for {drain.Reason} within {Math.Round(drain.Seconds)} second(s), between {times.Format(drain.FirstUtc)} and {times.Format(drain.LastUtc)}. " +
                     (terminal
                         ? "This is a drain: the dialer fails a record with no number for good, so the whole batch left the queue at once and agents ran out of work. Fix the records' channel or number, or the contacts' numbers, and reload them."
                         : "A burst like this means one cause hit many records at once, not many separate problems.") +
                     (DecisionPatterns.Explain(drain.Reason) is { } meaning ? $" {meaning}" : string.Empty),
-                new { scope = drain.Scope, name, drain.Reason, activities = drain.Activities, seconds = Math.Round(drain.Seconds), firstUtc = ContactCenterAIToolBase.Utc(drain.FirstUtc), lastUtc = ContactCenterAIToolBase.Utc(drain.LastUtc) }));
+                new { drain.Scope, name, drain.Reason, drain.Activities, seconds = Math.Round(drain.Seconds), drain.FirstUtc, drain.LastUtc }));
         }
 
         foreach (var row in reasons.Where(row => row.Kind == "Suppression").Take(3))
@@ -77,16 +80,16 @@ internal static class DecisionLogAnalyzer
             findings.Add(new ToolFinding(
                 $"Suppressed.{row.Reason}",
                 Likelihood.Likely,
-                $"{row.Decisions} dial(s) were suppressed for {row.Reason}, the last at {ContactCenterAIToolBase.Utc(row.LastSeenUtc)}." + (row.Meaning is null ? string.Empty : $" {row.Meaning}"),
+                $"{row.Decisions} dial(s) were suppressed for {row.Reason}, the last at {times.Format(row.LastSeenUtc)}." + (row.Meaning is null ? string.Empty : $" {row.Meaning}"),
                 row));
         }
 
-        foreach (var row in reasons.Where(row => row.Kind == "Routing" && row.Reason is not "Selected").Take(3))
+        foreach (var row in reasons.Where(row => row.Kind == "Routing" && row.Reason is not nameof(ActivityRoutingReasons.Selected)).Take(3))
         {
             findings.Add(new ToolFinding(
                 $"Routing.{row.Reason}",
                 Likelihood.Likely,
-                $"Routing found nothing to assign {row.Decisions} time(s) with reason {row.Reason}, the last at {ContactCenterAIToolBase.Utc(row.LastSeenUtc)}." + (row.Meaning is null ? string.Empty : $" {row.Meaning}"),
+                $"Routing found nothing to assign {row.Decisions} time(s) with reason {row.Reason}, the last at {times.Format(row.LastSeenUtc)}." + (row.Meaning is null ? string.Empty : $" {row.Meaning}"),
                 row));
         }
 

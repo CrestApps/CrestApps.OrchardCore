@@ -74,6 +74,16 @@ public sealed class ContactCenterManagerTemplateTests
     }
 
     [Fact]
+    public void Template_SetsNoTemperature_BecauseSomeModelsRefuseIt()
+    {
+        // Act
+        var metadata = ParseTemplate().GetOrCreate<ProfileTemplateMetadata>();
+
+        // Assert
+        Assert.Null(metadata.Temperature);
+    }
+
+    [Fact]
     public void Template_BuildsAChatProfileWithTheToolsTicked()
     {
         // Arrange

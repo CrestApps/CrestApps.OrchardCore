@@ -103,11 +103,27 @@ public sealed class QueueInventoryToolTests
         var rows = new[] { new DialerQueueInventoryRow { CampaignId = CampaignId, QueueId = _campaignQueueId, WaitingCount = 10, PendingCount = 10, DialableNowCount = 10 } };
 
         // Act
-        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 3, 2));
+        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 3, 2, 1), ContactCenterToolHost.Times);
 
         // Assert
         Assert.DoesNotContain(analysis.Findings, finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely);
         Assert.Equal("Dialable", analysis.Findings[0].Code);
+    }
+
+    [Theory]
+    [InlineData(2, "AgentsBusy", Likelihood.Informational)]
+    [InlineData(0, "NoAvailableAgent", Likelihood.Likely)]
+    public void Analyze_WhenNoAgentIsAvailable_OnlyCallsItAProblemWhenNobodyIsAtWork(int busyAgents, string code, string likelihood)
+    {
+        // Arrange
+        var summary = new DialerCampaignDispatchSummary { CampaignId = CampaignId, PendingCount = 10, DialableNowCount = 10 };
+        var rows = new[] { new DialerQueueInventoryRow { CampaignId = CampaignId, QueueId = _campaignQueueId, WaitingCount = 8, ReservedCount = 2, PendingCount = 10, DialableNowCount = 10 } };
+
+        // Act
+        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 2, 0, busyAgents), ContactCenterToolHost.Times);
+
+        // Assert
+        Assert.Equal((code, likelihood), (analysis.Findings[0].Code, analysis.Findings[0].Likelihood));
     }
 
     [Fact]
@@ -118,7 +134,7 @@ public sealed class QueueInventoryToolTests
         var rows = new[] { new DialerQueueInventoryRow { CampaignId = CampaignId, QueueId = _campaignQueueId, WaitingCount = 10, PendingCount = 10, DialableNowCount = 10 } };
 
         // Act
-        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 0, 0));
+        var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(CampaignId, "Lead Generation", summary, rows, 0, 0, 0), ContactCenterToolHost.Times);
 
         // Assert
         Assert.Equal("NobodySignedIn", analysis.Findings[0].Code);

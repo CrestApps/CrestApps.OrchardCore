@@ -47,7 +47,7 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         // The policy found the agent among the ones the caller may be told about. Without it, nobody was checked for.
         if (arguments.GetAuthorizedRecord<AgentProfile>() is not { } agent)
@@ -110,7 +110,7 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
             .Take(DecisionPatterns.MaxEntries)
             .Select(entry => new AgentDecision(
                 entry.EventType == ContactCenterConstants.Events.DialSuppressed ? "Suppression" : "Routing",
-                entry.Reason,
+                DecisionPatterns.NameOf(entry.Reason),
                 entry.ActivityItemId,
                 entry.QueueId,
                 entry.OccurrenceCount,
@@ -126,13 +126,14 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
             now,
             lookback,
             queueFilter,
-            overseen));
+            overseen), times);
 
         var visibleQueues = diagnosis.Queues.Where(queue => overseen.Contains(queue.QueueId)).ToArray();
 
         return new
         {
-            generatedUtc = Utc(now),
+            nowUtc = now,
+            times.TimeZone,
             verdict = analysis.Verdict,
             agent = new
             {
@@ -141,13 +142,13 @@ internal sealed class ExplainAgentNoCallsTool : ContactCenterAIToolBase
                 displayName = agent.DisplayName,
                 presence = agent.PresenceStatus.ToString(),
                 presenceReason = agent.PresenceReason,
-                presenceSinceUtc = Utc(agent.PresenceChangedUtc),
+                presenceSinceUtc = agent.PresenceChangedUtc,
                 maxConcurrentInteractions = agent.MaxConcurrentInteractions,
-                lastOfferedUtc = Utc(agent.LastAssignedUtc),
-                lastWorkCompletedUtc = Utc(agent.LastWorkCompletedUtc),
+                lastOfferedUtc = agent.LastAssignedUtc,
+                agent.LastWorkCompletedUtc,
                 callsToday = diagnosis.CallsToday,
             },
-            session = new { live = diagnosis.SessionLive, hasSession = diagnosis.HasSession, lastHeartbeatUtc = Utc(diagnosis.LastHeartbeatUtc) },
+            session = new { live = diagnosis.SessionLive, diagnosis.HasSession, diagnosis.LastHeartbeatUtc },
             findings = analysis.Findings,
             queues = Limit(visibleQueues.Select(queue => new
             {

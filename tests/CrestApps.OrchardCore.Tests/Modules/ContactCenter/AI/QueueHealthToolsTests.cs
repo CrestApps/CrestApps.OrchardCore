@@ -101,15 +101,66 @@ public sealed class QueueHealthToolsTests
         Assert.Equal(missing.GetProperty("error").GetString().Replace("zzz", "Pay", StringComparison.Ordinal), notOverseen.GetProperty("error").GetString());
     }
 
+    [Theory]
+    [InlineData(AgentPresenceStatus.Reserved)]
+    [InlineData(AgentPresenceStatus.Busy)]
+    [InlineData(AgentPresenceStatus.WrapUp)]
+    public async Task DispatchDiagnostics_WhenEveryAgentIsAtWork_DoesNotCallTheQueueAProblem(AgentPresenceStatus presence)
+    {
+        // Arrange: the only agent holds an offer or is on a call, so routing says nobody is available for the rest.
+        var agent = ContactCenterToolHost.Agent("a1", "agent1", presence);
+        agent.CampaignIds = [CampaignId];
+        var diagnosis = Diagnosis(dialable: 4, waiting: 4);
+        diagnosis.RoutingFinding = new DispatchRoutingFinding { OccurredUtc = ContactCenterToolHost.Now.AddMinutes(-1), Reason = ActivityRoutingReasons.NoAgentsAvailable };
+        var host = DispatchHost(diagnosis, [agent]);
+        var decisionLog = new Mock<IDialerDecisionLog>();
+        decisionLog
+            .Setup(log => log.GetLastRoutingDecisionTimesAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, DateTime> { [_campaignQueueId] = ContactCenterToolHost.Now.AddMinutes(-1) });
+        host.Services.AddSingleton(decisionLog.Object);
+
+        // Act
+        var result = await host.RunAsync(new DispatchDiagnosticsTool(), ("includeHealthy", "true"));
+
+        // Assert
+        var queue = result.GetProperty("queues").GetProperty("items")[0];
+        Assert.Equal(0, result.GetProperty("quietQueues").GetProperty("total").GetInt32());
+        Assert.Contains("working for all of them", result.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Equal(["AgentsBusy", "Routing.LastDecision"], ContactCenterToolHost.FindingCodes(queue));
+        Assert.All(queue.GetProperty("findings").EnumerateArray(), finding => Assert.Equal("informational", finding.GetProperty("likelihood").GetString()));
+        Assert.Contains("is working", queue.GetProperty("verdict").GetString(), StringComparison.Ordinal);
+        Assert.Equal("2026-11-06T12:59:00-05:00", queue.GetProperty("lastRoutingDecision").GetString());
+    }
+
+    [Theory]
+    [InlineData(AgentPresenceStatus.Break)]
+    [InlineData(AgentPresenceStatus.Away)]
+    public async Task DispatchDiagnostics_WhenEveryAgentIsAway_StillCallsTheQueueQuiet(AgentPresenceStatus presence)
+    {
+        // Arrange
+        var agent = ContactCenterToolHost.Agent("a1", "agent1", presence);
+        agent.CampaignIds = [CampaignId];
+        var host = DispatchHost(Diagnosis(dialable: 4, waiting: 4), [agent]);
+
+        // Act
+        var result = await host.RunAsync(new DispatchDiagnosticsTool());
+
+        // Assert
+        var queue = result.GetProperty("queues").GetProperty("items")[0];
+        Assert.Equal(1, result.GetProperty("quietQueues").GetProperty("total").GetInt32());
+        Assert.Contains("NoAvailableAgent", ContactCenterToolHost.FindingCodes(queue));
+        Assert.False(queue.TryGetProperty("lastRoutingDecision", out _));
+    }
+
     [Fact]
     public void Quiet_IsOnlyTrueWhenWorkIsDueAndSomethingSpecificExplainsWhyNothingHappens()
     {
         // Arrange
-        var facts = new QueueDispatchFacts(Diagnosis(dialable: 3, waiting: 3), "Lead Generation", ContactCenterToolHost.Now.AddMinutes(-3), 2, 2, null, null, null, ContactCenterToolHost.Now);
+        var facts = new QueueDispatchFacts(Diagnosis(dialable: 3, waiting: 3), "Lead Generation", ContactCenterToolHost.Now.AddMinutes(-3), 2, 2, 0, null, null, null, ContactCenterToolHost.Now);
 
         // Act
-        var recent = DispatchAnalyzer.Analyze(facts);
-        var stale = DispatchAnalyzer.Analyze(facts with { LastRoutingDecisionUtc = ContactCenterToolHost.Now.AddMinutes(-30) });
+        var recent = DispatchAnalyzer.Analyze(facts, ContactCenterToolHost.Times);
+        var stale = DispatchAnalyzer.Analyze(facts with { LastRoutingDecisionUtc = ContactCenterToolHost.Now.AddMinutes(-30) }, ContactCenterToolHost.Times);
 
         // Assert
         Assert.False(DispatchAnalyzer.IsQuiet(recent));

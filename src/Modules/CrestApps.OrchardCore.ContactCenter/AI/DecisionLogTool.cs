@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
@@ -23,6 +24,14 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
     private const int MaxHours = 168;
     private const int MaxRecent = 25;
 
+    private static readonly string[] _instantFormats =
+    [
+        "yyyy-MM-dd'T'HH:mm:sszzz",
+        "yyyy-MM-dd'T'HH:mmzzz",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd'T'HH:mm'Z'",
+    ];
+
     private static readonly JsonElement _schema = Schema("""
         {
           "type": "object",
@@ -33,8 +42,8 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             "activityId": { "type": "string", "description": "Optional. Only decisions about this activity (record) id." },
             "reason": { "type": "string", "description": "Optional. Only this reason, for example NoDestination, RetryCoolDown, OutsideCallingWindow, NoAgentsAvailable." },
             "kind": { "type": "string", "enum": ["routing", "suppression"], "description": "Optional. Only routing decisions or only dial suppressions." },
-            "fromUtc": { "type": "string", "description": "Optional. Start of the period, ISO 8601 UTC. Default 24 hours ago." },
-            "toUtc": { "type": "string", "description": "Optional. End of the period, ISO 8601 UTC. Default now." }
+            "from": { "type": "string", "description": "Optional. Start of the period in the user's time zone: a date (2026-11-17) or a date and time (2026-11-17T09:00). Default 24 hours before the end. Leave it out when you don't know today's date; the result says what time it is now." },
+            "to": { "type": "string", "description": "Optional. End of the period, in the same form. A date includes the whole day. Default now." }
           },
           "additionalProperties": false
         }
@@ -50,11 +59,20 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var now = services.GetRequiredService<IClock>().UtcNow;
-        var toUtc = ReadUtc(arguments, "toUtc") ?? now;
-        var fromUtc = ReadUtc(arguments, "fromUtc") ?? toUtc.AddHours(-DefaultHours);
+        var localClock = services.GetRequiredService<ILocalClock>();
+        var (from, fromError) = await ReadBoundAsync(localClock, arguments, "from", upper: false);
+        var (to, toError) = await ReadBoundAsync(localClock, arguments, "to", upper: true);
+
+        if (fromError is not null || toError is not null)
+        {
+            return Error(fromError ?? toError);
+        }
+
+        var toUtc = to ?? now;
+        var fromUtc = from ?? toUtc.AddHours(-DefaultHours);
 
         if (fromUtc >= toUtc)
         {
@@ -71,7 +89,7 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             FromUtc = fromUtc,
             ToUtc = toUtc,
             ActivityItemId = Read(arguments, "activityId"),
-            Reason = Read(arguments, "reason"),
+            Reason = DecisionPatterns.StoredReason(Read(arguments, "reason")),
             EventType = Read(arguments, "kind")?.ToLowerInvariant() switch
             {
                 "routing" => ContactCenterConstants.Events.RoutingDecisionMade,
@@ -145,19 +163,20 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
             .Take(DecisionPatterns.MaxEntries)
             .ToArray();
 
-        var analysis = DecisionLogAnalyzer.Analyze(visible, names);
+        var analysis = DecisionLogAnalyzer.Analyze(visible, names, times);
 
         return new
         {
-            generatedUtc = Utc(now),
-            period = new { fromUtc = Utc(fromUtc), toUtc = Utc(toUtc) },
+            nowUtc = now,
+            times.TimeZone,
+            period = new { fromUtc, toUtc },
             verdict = analysis.Verdict,
             matchingDecisions = analysis.Reasons.Sum(row => row.Decisions),
 
             // The same sentence whatever was left out: how much there is elsewhere is not for this person either.
             scope = "Decisions of queues and campaigns you don't oversee are not included.",
             findings = analysis.Findings,
-            byReason = Limit(analysis.Reasons.Select(row => new { row.Kind, row.Reason, row.Meaning, row.Decisions, row.Events, lastSeenUtc = Utc(row.LastSeenUtc) })),
+            byReason = Limit(analysis.Reasons.Select(row => new { row.Kind, row.Reason, row.Meaning, row.Decisions, row.Events, row.LastSeenUtc })),
             byCampaignOrQueue = Limit(visible
                 .GroupBy(entry => ScopeOf(entry) ?? string.Empty)
                 .Select(group => new { id = group.Key, name = names.GetValueOrDefault(group.Key), decisions = group.Sum(entry => Math.Max(1, entry.OccurrenceCount)) })
@@ -166,18 +185,28 @@ internal sealed class DecisionLogTool : ContactCenterAIToolBase
                 visible.Take(MaxRecent).Select(entry => new
                 {
                     kind = entry.EventType == ContactCenterConstants.Events.DialSuppressed ? "Suppression" : "Routing",
-                    entry.Reason,
+                    reason = DecisionPatterns.NameOf(entry.Reason),
                     activityId = entry.ActivityItemId,
                     campaignId = entry.CampaignId,
                     queueId = entry.QueueId,
                     agentId = entry.AgentId,
                     times = Math.Max(1, entry.OccurrenceCount),
-                    firstUtc = Utc(entry.OccurredUtc),
-                    lastUtc = Utc(entry.LastSeenUtc),
+                    firstUtc = entry.OccurredUtc,
+                    lastUtc = entry.LastSeenUtc,
                 }),
                 MaxRecent),
             readLimit = inScope.Length > DecisionPatterns.MaxEntries ? $"Only the newest {DecisionPatterns.MaxEntries} entries were read; narrow the period or filters for the rest." : null,
         };
+    }
+
+    // A time copied from another answer carries its offset, so it is an instant already. Any other is in the user's zone.
+    private static async Task<(DateTime? Utc, string Error)> ReadBoundAsync(ILocalClock localClock, AIFunctionArguments arguments, string name, bool upper)
+    {
+        var text = Read(arguments, name);
+
+        return DateTimeOffset.TryParseExact(text, _instantFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
+            ? (instant.UtcDateTime, null)
+            : await ListCallRecordingsTool.ReadBoundAsync(localClock, text, name, upper);
     }
 
     private static string ScopeOf(Core.Indexes.DialerDecisionIndex entry)

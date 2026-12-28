@@ -103,7 +103,22 @@ internal sealed record ActivityFacts
 
     public IReadOnlyList<ActivityDecision> Decisions { get; init; } = [];
 
+    /// <summary>
+    /// Gets the names of the queues the activity is in that the person who asks oversees, by queue identifier.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> QueueNames { get; init; } = new Dictionary<string, string>();
+
     public DateTime NowUtc { get; init; }
+
+    /// <summary>
+    /// Describes a queue by its name, or by its identifier when the person who asks doesn't oversee it.
+    /// </summary>
+    /// <param name="queueId">The queue or campaign queue identifier.</param>
+    /// <returns>The words for the queue.</returns>
+    public string DescribeQueue(string queueId)
+        => queueId is null || !QueueNames.TryGetValue(queueId, out var name)
+            ? $"queue {queueId}"
+            : ContactCenterConstants.IsCampaignQueue(queueId) ? $"the queue of campaign '{name}'" : $"queue '{name}'";
 }
 
 /// <summary>
@@ -115,10 +130,12 @@ internal static class ActivityAnalyzer
     /// Analyzes one activity.
     /// </summary>
     /// <param name="facts">What was read about it.</param>
+    /// <param name="times">The clock that writes times in the time zone of the person who asks.</param>
     /// <returns>The verdict and findings.</returns>
-    public static InventoryAnalysis Analyze(ActivityFacts facts)
+    public static InventoryAnalysis Analyze(ActivityFacts facts, ToolClock times)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(times);
 
         var findings = new List<ToolFinding>();
         var dialable = true;
@@ -154,8 +171,8 @@ internal static class ActivityAnalyzer
                 expired ? "ReservationExpiredNotReleased" : "Reserved",
                 Likelihood.Certain,
                 expired
-                    ? $"Reservation {reservation.ReservationId} (queue {reservation.QueueId}) expired at {ContactCenterAIToolBase.Utc(reservation.ExpiresUtc)} but was not released; the activity stays reserved until the expiry sweep releases it."
-                    : $"The activity is reserved for an agent (reservation {reservation.ReservationId}, offered {ContactCenterAIToolBase.Utc(reservation.CreatedUtc)}, expires {ContactCenterAIToolBase.Utc(reservation.ExpiresUtc)}). Nobody else is offered it meanwhile.",
+                    ? $"Reservation {reservation.ReservationId} ({facts.DescribeQueue(reservation.QueueId)}) expired at {times.Format(reservation.ExpiresUtc)} but was not released; the activity stays reserved until the expiry sweep releases it."
+                    : $"The activity is reserved for an agent (reservation {reservation.ReservationId}, offered {times.Format(reservation.CreatedUtc)}, expires {times.Format(reservation.ExpiresUtc)}). Nobody else is offered it meanwhile.",
                 reservation));
         }
 
@@ -191,7 +208,7 @@ internal static class ActivityAnalyzer
             findings.Add(new ToolFinding(
                 "Queued",
                 Likelihood.Informational,
-                $"The activity is in queue {item.QueueId} as {item.Status} since {ContactCenterAIToolBase.Utc(item.EnqueuedUtc)}" +
+                $"The activity is in {facts.DescribeQueue(item.QueueId)} as {item.Status} since {times.Format(item.EnqueuedUtc)}" +
                     (string.IsNullOrEmpty(item.AgentId) ? "." : $" for agent {item.AgentId}."),
                 item));
         }
@@ -203,8 +220,8 @@ internal static class ActivityAnalyzer
                 $"Held.{blocker}",
                 Likelihood.Certain,
                 $"The dialer holds the activity back because {BlockerWords.Describe(blocker)}" +
-                    (facts.BlockerDueUtc.HasValue ? $"; it becomes due at {ContactCenterAIToolBase.Utc(facts.BlockerDueUtc)}." : "."),
-                new { blocker = blocker.ToString(), dueUtc = ContactCenterAIToolBase.Utc(facts.BlockerDueUtc) }));
+                    (facts.BlockerDueUtc.HasValue ? $"; it becomes due at {times.Format(facts.BlockerDueUtc)}." : "."),
+                new { blocker = blocker.ToString(), dueUtc = facts.BlockerDueUtc }));
         }
 
         if (facts.Eligibility is { } eligibility)
@@ -255,15 +272,15 @@ internal static class ActivityAnalyzer
             findings.Add(new ToolFinding(
                 $"Decision.{group.Kind}.{group.Reason}",
                 Likelihood.Informational,
-                $"The dialer decided '{group.Reason}' ({group.Kind.ToLowerInvariant()}) {group.Count} time(s), last at {ContactCenterAIToolBase.Utc(group.Last)}.",
-                new { group.Kind, group.Reason, group.Count, lastSeenUtc = ContactCenterAIToolBase.Utc(group.Last) }));
+                $"The dialer decided '{group.Reason}' ({group.Kind.ToLowerInvariant()}) {group.Count} time(s), last at {times.Format(group.Last)}.",
+                new { group.Kind, group.Reason, group.Count, lastSeenUtc = group.Last }));
         }
 
         var ordered = ToolFinding.Order(findings);
         var blocking = ordered.Where(finding => finding.Likelihood == Likelihood.Certain).ToArray();
 
         var verdict = dialable && blocking.Length == 0
-            ? $"Activity {facts.ActivityId} can be dialed or offered now." + (facts.QueueItem is null ? string.Empty : $" It is in queue {facts.QueueItem.QueueId}.")
+            ? $"Activity {facts.ActivityId} can be dialed or offered now." + (facts.QueueItem is null ? string.Empty : $" It is in {facts.DescribeQueue(facts.QueueItem.QueueId)}.")
             : $"Activity {facts.ActivityId} is not being dialed or offered. " + string.Join(" ", blocking.Take(3).Select(finding => finding.Summary));
 
         return new InventoryAnalysis(verdict, ordered);

@@ -166,6 +166,7 @@ public sealed class ExplainActivityToolTests
         // Assert
         Assert.False(result.TryGetProperty("error", out _));
         Assert.Equal(SupportQueueId, result.GetProperty("queueItem").GetProperty("queueId").GetString());
+        Assert.DoesNotContain("Utc", result.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

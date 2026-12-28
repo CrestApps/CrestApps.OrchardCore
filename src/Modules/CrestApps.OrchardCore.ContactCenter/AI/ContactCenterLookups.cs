@@ -264,18 +264,22 @@ internal static class ContactCenterLookups
     }
 
     /// <summary>
-    /// Counts the agents signed in to a queue or campaign and how many of them are Available.
+    /// Counts the agents signed in to a queue or campaign, how many of them are Available and how many are at work.
     /// </summary>
     /// <param name="agents">Every agent.</param>
     /// <param name="queueId">The queue or campaign queue identifier.</param>
-    /// <returns>How many agents are signed in and how many are Available.</returns>
-    public static (int SignedIn, int Available) CountAgents(IEnumerable<AgentProfile> agents, string queueId)
+    /// <returns>How many agents are signed in, how many are Available, and how many hold an offer, are on a call or are in
+    /// after-call work.</returns>
+    public static (int SignedIn, int Available, int Busy) CountAgents(IEnumerable<AgentProfile> agents, string queueId)
     {
         var signedIn = agents
             .Where(agent => AgentAvailabilityDiagnostics.GetSignedInQueueIds(agent).Contains(queueId, StringComparer.OrdinalIgnoreCase))
             .ToArray();
 
-        return (signedIn.Length, signedIn.Count(agent => agent.PresenceStatus == AgentPresenceStatus.Available));
+        return (
+            signedIn.Length,
+            signedIn.Count(agent => agent.PresenceStatus == AgentPresenceStatus.Available),
+            signedIn.Count(agent => agent.PresenceStatus is AgentPresenceStatus.Reserved or AgentPresenceStatus.Busy or AgentPresenceStatus.WrapUp));
     }
 
     /// <summary>

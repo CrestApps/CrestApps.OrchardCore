@@ -79,8 +79,8 @@ Every tool is selectable in the **Contact center** category of the **Capabilitie
 | --- | --- | --- | --- |
 | `contactCenterExplainAgentNoCalls` | Explain why an agent gets no calls | `agent` (required), `queueOrCampaign`, `lookbackHours` (default 12, at most 72) | Why one agent is not receiving calls or preview offers: sign-in, presence, live session, capacity, held reservations or unfinished work, what each queue would offer them now, and their recent offers, routing decisions and suppressions. |
 | `contactCenterQueueInventory` | Queue and campaign inventory | `campaignOrQueue` | What each campaign and queue holds: waiting, reserved and assigned, dialable now, held back and why, the oldest waiting record, records in no queue and records assigned to a user for manual work. Calls out a campaign with no queue. |
-| `contactCenterDispatchDiagnostics` | Dispatch diagnostics | `campaignOrQueue`, `includeHealthy` (default false) | Whether routing and the dialer are working for each queue and campaign: queue off or closed, a stalled paced dialer, who is signed in and available, what routing last decided and when, and the queues with work due but nothing happening. Without `includeHealthy`, only queues with a problem are listed. |
-| `contactCenterDecisionLog` | Dialer decision log | `agent`, `campaign`, `queue`, `activityId`, `reason`, `kind` (`routing` or `suppression`), `fromUtc`, `toUtc` | Routing decisions and dial suppressions by agent, campaign, queue, activity, reason and period (the last 24 hours by default), with a summary by reason, the recent decisions and a call-out when a queue was drained in seconds, for example by `NoDestination`. |
+| `contactCenterDispatchDiagnostics` | Dispatch diagnostics | `campaignOrQueue`, `includeHealthy` (default false) | Whether routing and the dialer are working for each queue and campaign: queue off or closed, a stalled paced dialer, who is signed in, available or busy, what routing last decided and when, and the queues with work due but nothing happening. A queue whose agents all hold an offer or are on a call is working, not a problem. Without `includeHealthy`, only queues with a problem are listed. |
+| `contactCenterDecisionLog` | Dialer decision log | `agent`, `campaign`, `queue`, `activityId`, `reason`, `kind` (`routing` or `suppression`), `from`, `to` | Routing decisions and dial suppressions by agent, campaign, queue, activity, reason and period (the last 24 hours by default, or `from` and `to` as dates or times in the person's time zone), with a summary by reason, the recent decisions and a call-out when a queue was drained in seconds, for example by `NoDestination`. |
 | `contactCenterExplainActivity` | Explain an activity | `activityId` (required) | One record to call: its status, owner or reservation, queue item, dialer profile, channel and destination, why it is or is not dialable now, whether the contact's number covers an empty channel, and the dialer's last decisions about it. **Asks for approval.** |
 | `contactCenterListConfiguration` | Campaigns, profiles and queues | `section` (`all`, `campaigns`, `profiles` or `queues`), `name` | The queues and campaigns the person oversees and whether each queue is on. With **Manage contact center queues**, also each queue's routing strategy, offer timeout, business hours, overflow and limits. With **Manage the contact center dialer**, also the dialer profiles: mode, offer timeout, attempts, retry delay, pacing and calling window. `notes` says what was left out. |
 | `contactCenterAgentRoster` | Agent roster | `campaignOrQueue`, `presence`, `signedInOnly` (default true) | Who is signed in to which queues and campaigns, their presence, whether their session is live, calls held against capacity, any open offer, current work and stale state, and how many can be offered work right now. |
@@ -94,6 +94,7 @@ A result is JSON text with the same shape wherever a tool diagnoses something:
 
 | Field | Meaning |
 | --- | --- |
+| `now` and `timeZone` | When the tool read the records, and the time zone every time in the result is in. |
 | `verdict` | The answer in a sentence or two. |
 | `findings` | The things the tool found, ordered most likely first. |
 
@@ -104,7 +105,9 @@ Each finding has:
 | `code` | A stable name for the kind of finding. |
 | `likelihood` | How sure the tool is: `certain` (read straight from a record), `likely` (follows from the records), `possible` (fits, but is not proven) or `informational` (belongs in the picture, but explains nothing by itself). |
 | `summary` | What was found, in a sentence a manager can read. |
-| `facts` | The records the finding rests on, such as ids, counts and times in UTC. |
+| `facts` | The records the finding rests on, such as ids, counts and times. |
+
+Every time is in the time zone of the person who asks, as on the dashboard and in the reports: their own when they chose one, otherwise the site's.
 
 Lists such as queues, decisions or agents are capped at 40 rows, and each says how many there were in all. A tool that returns an `error` has not answered; the message says what to change.
 

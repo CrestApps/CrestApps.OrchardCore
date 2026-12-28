@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -23,6 +24,15 @@ internal static class DecisionPatterns
     /// The most entries one search reads, newest first, so one question cannot read a whole tenant's log.
     /// </summary>
     public const int MaxEntries = 5_000;
+
+    // Routing stores its reason as a sentence, unlike a suppression, which stores the reason's name.
+    private static readonly (string Name, string Stored)[] _routingReasons =
+    [
+        (nameof(ActivityRoutingReasons.NoAgentsAvailable), ActivityRoutingReasons.NoAgentsAvailable),
+        (nameof(ActivityRoutingReasons.NoAgentMatchedPolicy), ActivityRoutingReasons.NoAgentMatchedPolicy),
+        (nameof(ActivityRoutingReasons.ReservationLost), ActivityRoutingReasons.ReservationLost),
+        (nameof(ActivityRoutingReasons.Selected), ActivityRoutingReasons.Selected),
+    ];
 
     /// <summary>
     /// Finds the stretches in which many records of one campaign or queue were suppressed for the same reason in seconds.
@@ -103,12 +113,50 @@ internal static class DecisionPatterns
         => string.Equals(reason, nameof(DialerSuppressionReason.NoDestination), StringComparison.Ordinal);
 
     /// <summary>
+    /// Gets the short name of a decision's reason.
+    /// </summary>
+    /// <param name="reason">The reason as the decision log stores it.</param>
+    /// <returns>The reason's name, such as <c>NoAgentsAvailable</c>, or the stored text when it is not a known one.</returns>
+    public static string NameOf(string reason)
+    {
+        foreach (var (name, stored) in _routingReasons)
+        {
+            if (string.Equals(reason, stored, StringComparison.Ordinal))
+            {
+                return name;
+            }
+        }
+
+        return reason;
+    }
+
+    /// <summary>
+    /// Gets a reason as the decision log stores it, to search the log for it.
+    /// </summary>
+    /// <param name="reason">The reason's name, in any casing.</param>
+    /// <returns>The stored reason, or the text given when it is not a known one.</returns>
+    public static string StoredReason(string reason)
+    {
+        foreach (var (name, stored) in _routingReasons)
+        {
+            if (string.Equals(reason, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return stored;
+            }
+        }
+
+        return Enum.TryParse<DialerSuppressionReason>(reason, ignoreCase: true, out var suppression) && Enum.IsDefined(suppression)
+            ? suppression.ToString()
+            : reason;
+    }
+
+    /// <summary>
     /// Says in plain words what a decision reason means.
     /// </summary>
-    /// <param name="reason">The reason's name.</param>
+    /// <param name="reason">The reason's name, or the reason as it is stored.</param>
     /// <returns>What the reason means.</returns>
     public static string Explain(string reason)
-        => reason switch
+        => NameOf(reason) switch
         {
             nameof(DialerSuppressionReason.NoDestination) => "The record has no number to dial on its channel and its contact has none either. The dialer fails such a record for good, so it leaves the queue.",
             nameof(DialerSuppressionReason.MaxAttemptsReached) => "The record used all the attempts its dialer profile allows.",
@@ -119,10 +167,10 @@ internal static class DecisionPatterns
             nameof(DialerSuppressionReason.AbandonmentRateExceeded) => "The campaign reached its abandonment rate cap, so paced dialing paused.",
             nameof(DialerSuppressionReason.ComplianceScreeningUnavailable) => "A compliance registry could not answer, so the dial was held back until it can.",
             nameof(DialerSuppressionReason.NumberNotInService) => "The number is known not to be in service.",
-            "NoAgentsAvailable" => "Routing looked for an agent and none was available.",
-            "NoAgentMatchedPolicy" => "Agents were available but none matched the queue's routing policy, for example a missing skill.",
-            "ReservationLost" => "The agent or the record was taken by something else before the reservation was made.",
-            "Selected" => "Routing picked an agent.",
+            nameof(ActivityRoutingReasons.NoAgentsAvailable) => "Routing looked for an agent and none was available.",
+            nameof(ActivityRoutingReasons.NoAgentMatchedPolicy) => "Agents were available but none matched the queue's routing policy, for example a missing skill.",
+            nameof(ActivityRoutingReasons.ReservationLost) => "The agent or the record was taken by something else before the reservation was made.",
+            nameof(ActivityRoutingReasons.Selected) => "Routing picked an agent.",
             _ => null,
         };
 }

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Reports.Models;
 
@@ -90,10 +91,12 @@ internal static class AgentCallAnalyzer
     /// Analyzes one agent.
     /// </summary>
     /// <param name="facts">What was read about the agent.</param>
+    /// <param name="times">The clock that writes times in the time zone of the person who asks.</param>
     /// <returns>The verdict and findings.</returns>
-    public static AgentCallAnalysis Analyze(AgentCallFacts facts)
+    public static AgentCallAnalysis Analyze(AgentCallFacts facts, ToolClock times)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(times);
 
         var diagnosis = facts.Diagnosis;
         var agent = diagnosis.Agent;
@@ -156,8 +159,8 @@ internal static class AgentCallAnalyzer
                 Likelihood.Certain,
                 !diagnosis.HasSession
                     ? $"{name} has no live session: they are not signed in to the agent workspace in a browser, so routing passes them over."
-                    : $"{name}'s session is offline, disconnected or has no recent heartbeat (last heartbeat {Format(diagnosis.LastHeartbeatUtc)}), so routing passes them over.",
-                new { hasSession = diagnosis.HasSession, lastHeartbeatUtc = Format(diagnosis.LastHeartbeatUtc) }));
+                    : $"{name}'s session is offline, disconnected or has no recent heartbeat (last heartbeat {times.Format(diagnosis.LastHeartbeatUtc) ?? "never"}), so routing passes them over.",
+                new { diagnosis.HasSession, diagnosis.LastHeartbeatUtc }));
         }
 
         if (agent.PresenceStatus != AgentPresenceStatus.Available)
@@ -167,22 +170,22 @@ internal static class AgentCallAnalyzer
             findings.Add(new ToolFinding(
                 "NotAvailable",
                 Likelihood.Certain,
-                $"{name}'s presence is {agent.PresenceStatus}{reason}{(agent.PresenceChangedUtc.HasValue ? $" since {Format(agent.PresenceChangedUtc)}" : string.Empty)}. Routing only offers work to agents who are Available.",
-                new { presence = agent.PresenceStatus.ToString(), reason = agent.PresenceReason, sinceUtc = Format(agent.PresenceChangedUtc) }));
+                $"{name}'s presence is {agent.PresenceStatus}{reason}{(agent.PresenceChangedUtc.HasValue ? $" since {times.Format(agent.PresenceChangedUtc)}" : string.Empty)}. Routing only offers work to agents who are Available.",
+                new { presence = agent.PresenceStatus.ToString(), reason = agent.PresenceReason, sinceUtc = agent.PresenceChangedUtc }));
         }
 
-        AddHeldWork(findings, facts, name);
-        AddStaleState(findings, diagnosis, name);
+        AddHeldWork(findings, facts, name, times);
+        AddStaleState(findings, diagnosis, name, times);
         AddQueueFindings(findings, facts, queues, name);
-        AddOfferFindings(findings, facts, name);
-        AddDecisionFindings(findings, facts);
+        AddOfferFindings(findings, facts, name, times);
+        AddDecisionFindings(findings, facts, times);
 
         var ordered = ToolFinding.Order(findings);
 
         return new AgentCallAnalysis(BuildVerdict(name, queues, ordered), ordered);
     }
 
-    private static void AddHeldWork(List<ToolFinding> findings, AgentCallFacts facts, string name)
+    private static void AddHeldWork(List<ToolFinding> findings, AgentCallFacts facts, string name, ToolClock times)
     {
         var diagnosis = facts.Diagnosis;
 
@@ -194,8 +197,8 @@ internal static class AgentCallAnalyzer
                 expired ? "ExpiredReservationStillHeld" : "HoldsReservation",
                 Likelihood.Certain,
                 expired
-                    ? $"{name} still holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, which expired at {Format(reservation.ExpiresUtc)} and has not been released. Nothing else is offered to them until it is released."
-                    : $"{name} holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, offered at {Format(reservation.CreatedUtc)} and expiring at {Format(reservation.ExpiresUtc)}. No further work is offered while an offer is open.",
+                    ? $"{name} still holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, which expired at {times.Format(reservation.ExpiresUtc)} and has not been released. Nothing else is offered to them until it is released."
+                    : $"{name} holds reservation {reservation.ReservationId} for activity {reservation.ActivityId}, offered at {times.Format(reservation.CreatedUtc)} and expiring at {times.Format(reservation.ExpiresUtc)}. No further work is offered while an offer is open.",
                 reservation));
         }
 
@@ -239,15 +242,15 @@ internal static class AgentCallAnalyzer
             : null;
     }
 
-    private static void AddStaleState(List<ToolFinding> findings, AgentAvailabilityDiagnosis diagnosis, string name)
+    private static void AddStaleState(List<ToolFinding> findings, AgentAvailabilityDiagnosis diagnosis, string name, ToolClock times)
     {
         foreach (var flag in diagnosis.Flags.Where(flag => flag.Kind is not (AgentAvailabilityFlagKind.HoldsReservation or AgentAvailabilityFlagKind.StaleWorkNotChecked or AgentAvailabilityFlagKind.AvailableWithoutLiveSession)))
         {
             findings.Add(new ToolFinding(
                 $"Stale.{flag.Kind}",
                 Likelihood.Likely,
-                $"{name} has a stale state: {Words(flag.Kind)}{(flag.SinceUtc.HasValue ? $" since {Format(flag.SinceUtc)}" : string.Empty)}{(string.IsNullOrWhiteSpace(flag.Detail) ? string.Empty : $" ({flag.Detail})")}. Nothing live backs it, so it blocks work until it is released.",
-                new { kind = flag.Kind.ToString(), flag.Detail, sinceUtc = Format(flag.SinceUtc) }));
+                $"{name} has a stale state: {Words(flag.Kind)}{(flag.SinceUtc.HasValue ? $" since {times.Format(flag.SinceUtc)}" : string.Empty)}{(string.IsNullOrWhiteSpace(flag.Detail) ? string.Empty : $" ({flag.Detail})")}. Nothing live backs it, so it blocks work until it is released.",
+                new { kind = flag.Kind.ToString(), flag.Detail, flag.SinceUtc }));
         }
     }
 
@@ -334,7 +337,7 @@ internal static class AgentCallAnalyzer
         }
     }
 
-    private static void AddOfferFindings(List<ToolFinding> findings, AgentCallFacts facts, string name)
+    private static void AddOfferFindings(List<ToolFinding> findings, AgentCallFacts facts, string name, ToolClock times)
     {
         var expired = facts.Offers
             .Where(offer => offer.EventType is ContactCenterConstants.Events.OfferExpired or ContactCenterConstants.Events.OfferMissed)
@@ -349,9 +352,9 @@ internal static class AgentCallAnalyzer
             findings.Add(new ToolFinding(
                 "OfferExpired",
                 Likelihood.Likely,
-                $"{expired.Length} offer(s) to {name} rang out unanswered in the last {Hours(facts.Lookback)}. The most recent was for activity {last.ActivityId}, which expired{rang} at {Format(last.OccurredUtc)}. When an offer expires the agent loses the reservation and the record goes back to the queue, so the agent is no longer the owner." +
+                $"{expired.Length} offer(s) to {name} rang out unanswered in the last {Hours(facts.Lookback)}. The most recent was for activity {last.ActivityId}, which expired{rang} at {times.Format(last.OccurredUtc)}. When an offer expires the agent loses the reservation and the record goes back to the queue, so the agent is no longer the owner." +
                     " Repeated expiry usually means the agent was away, the soft phone was not reachable or the offer timeout is shorter than they can answer in.",
-                new { count = expired.Length, recent = expired.Take(5).Select(offer => new { offer.ActivityId, offer.ReservationId, offer.RingSeconds, offer.Reason, occurredUtc = Format(offer.OccurredUtc) }) }));
+                new { count = expired.Length, recent = expired.Take(5).Select(offer => new { offer.ActivityId, offer.ReservationId, offer.RingSeconds, offer.Reason, offer.OccurredUtc }) }));
         }
 
         var declined = facts.Offers.Count(offer => offer.EventType == ContactCenterConstants.Events.OfferDeclined);
@@ -377,12 +380,12 @@ internal static class AgentCallAnalyzer
         }
     }
 
-    private static void AddDecisionFindings(List<ToolFinding> findings, AgentCallFacts facts)
+    private static void AddDecisionFindings(List<ToolFinding> findings, AgentCallFacts facts, ToolClock times)
     {
         foreach (var group in facts.Decisions
             .GroupBy(decision => (decision.Kind, decision.Reason))
             .Select(group => (group.Key.Kind, group.Key.Reason, Count: group.Sum(decision => Math.Max(1, decision.Count)), Last: group.Max(decision => decision.LastSeenUtc)))
-            .Where(group => !string.Equals(group.Reason, "Selected", StringComparison.Ordinal))
+            .Where(group => !string.Equals(group.Reason, nameof(ActivityRoutingReasons.Selected), StringComparison.Ordinal))
             .OrderByDescending(group => group.Count)
             .Take(5))
         {
@@ -391,9 +394,9 @@ internal static class AgentCallAnalyzer
             findings.Add(new ToolFinding(
                 $"Decision.{group.Kind}.{group.Reason}",
                 group.Kind == "Suppression" && DecisionPatterns.IsTerminal(group.Reason) ? Likelihood.Likely : Likelihood.Possible,
-                $"{group.Count} {group.Kind.ToLowerInvariant()} decision(s) for this agent's work with reason {group.Reason} in the last {Hours(facts.Lookback)}, the last at {Format(group.Last)}." +
+                $"{group.Count} {group.Kind.ToLowerInvariant()} decision(s) for this agent's work with reason {group.Reason} in the last {Hours(facts.Lookback)}, the last at {times.Format(group.Last)}." +
                     (meaning is null ? string.Empty : $" {meaning}"),
-                new { group.Kind, group.Reason, group.Count, lastSeenUtc = Format(group.Last) }));
+                new { group.Kind, group.Reason, group.Count, lastSeenUtc = group.Last }));
         }
     }
 
@@ -440,7 +443,4 @@ internal static class AgentCallAnalyzer
 
     private static string Hours(TimeSpan lookback)
         => lookback.TotalHours >= 1 ? $"{Math.Round(lookback.TotalHours)} hour(s)" : $"{Math.Round(lookback.TotalMinutes)} minute(s)";
-
-    private static string Format(DateTime? value)
-        => ContactCenterAIToolBase.Utc(value) ?? "never";
 }

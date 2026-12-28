@@ -43,7 +43,7 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var filterText = Read(arguments, "campaignOrQueue");
         var includeHealthy = string.Equals(Read(arguments, "includeHealthy"), "true", StringComparison.OrdinalIgnoreCase);
@@ -86,18 +86,20 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
             }
 
             var name = names.GetValueOrDefault(diagnosis.QueueId) ?? diagnosis.QueueId;
-            var (signedIn, available) = ContactCenterLookups.CountAgents(agents, diagnosis.QueueId);
+            var (signedIn, available, busy) = ContactCenterLookups.CountAgents(agents, diagnosis.QueueId);
+            DateTime? lastDecisionUtc = lastDecisions.TryGetValue(diagnosis.QueueId, out var last) ? last : null;
             var health = pacing.GetValueOrDefault(diagnosis.QueueId);
             var analysis = DispatchAnalyzer.Analyze(new QueueDispatchFacts(
                 diagnosis,
                 name,
-                lastDecisions.TryGetValue(diagnosis.QueueId, out var last) ? last : null,
+                lastDecisionUtc,
                 signedIn,
                 available,
+                busy,
                 health?.State.ToString(),
                 health?.State == DialerPacingHealthState.Stalled ? (int)health.TimeWithoutCompletedCycle.TotalMinutes : null,
                 health?.State == DialerPacingHealthState.LockNotAcquired ? health.LockNotAcquiredSinceUtc : null,
-                now));
+                now), times);
             var problem = analysis.Findings.Any(finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely);
 
             results.Add((name, analysis, DispatchAnalyzer.IsQuiet(analysis), problem, new
@@ -114,13 +116,14 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
                 heldBack = diagnosis.HeldBackCount,
                 heldBackReasons = diagnosis.Buckets
                     .Where(bucket => bucket.Blocker != DispatchBlocker.DialableNow)
-                    .Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, nextDueUtc = Utc(bucket.NextDueUtc) }),
+                    .Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, bucket.NextDueUtc }),
                 queueBlocker = diagnosis.QueueBlocker?.ToString(),
                 pacing = diagnosis.CampaignId is null ? null : diagnosis.Pacing.ToString(),
                 pacingState = health?.State.ToString(),
-                lastRoutingDecisionUtc = Utc(last),
+                lastRoutingDecisionUtc = lastDecisionUtc,
                 signedInAgents = signedIn,
                 availableAgents = available,
+                busyAgents = busy,
                 findings = analysis.Findings,
             }));
         }
@@ -130,7 +133,8 @@ internal sealed class DispatchDiagnosticsTool : ContactCenterAIToolBase
 
         return new
         {
-            generatedUtc = Utc(now),
+            nowUtc = now,
+            times.TimeZone,
             verdict = results.Count == 0
                 ? "Nothing is pending or waiting in any queue or campaign in scope, so there is no work for routing or the dialer to do."
                 : quiet.Length > 0

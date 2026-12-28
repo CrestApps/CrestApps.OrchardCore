@@ -48,7 +48,7 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         // The policy read the activity and checked that the caller oversees it. Without it, nobody was checked for.
         if (arguments.GetAuthorizedRecord<ActivityWork>() is not { } work)
@@ -63,6 +63,11 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
         var reservations = held
             .Select(reservation => new AgentReservation(reservation.ItemId, reservation.ActivityItemId, reservation.QueueId, reservation.Status.ToString(), reservation.CreatedUtc, reservation.ExpiresUtc))
             .ToArray();
+
+        // A record is in the queues of its campaign, its queue item and its reservations. Only the ones the person oversees
+        // are named; another stays an id.
+        var queueIds = reservations.Select(reservation => reservation.QueueId).Append(queueItem?.QueueId).Append(campaignQueueId);
+        var overseen = await ContactCenterLookups.OverseenAsync(services, user, queueIds.Where(id => !string.IsNullOrEmpty(id)), cancellationToken);
         var isPending = Core.Services.ActivityProgressTally.IsPending(activity.Status);
         var classifier = services.GetRequiredService<DialerRecordClassifier>();
         var profileId = queueItem?.DialerProfileId ?? activity.DialerProfileId;
@@ -116,7 +121,7 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             .Take(20)
             .Select(entry => new ActivityDecision(
                 entry.EventType == ContactCenterConstants.Events.DialSuppressed ? "Suppression" : "Routing",
-                entry.Reason,
+                DecisionPatterns.NameOf(entry.Reason),
                 entry.OccurrenceCount,
                 entry.LastSeenUtc))
             .ToArray();
@@ -157,14 +162,16 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
             BlockerDueUtc = blocker?.DueUtc,
             Eligibility = eligibility,
             Decisions = decisions,
+            QueueNames = names.Where(pair => overseen.Contains(pair.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase),
             NowUtc = now,
         };
 
-        var analysis = ActivityAnalyzer.Analyze(facts);
+        var analysis = ActivityAnalyzer.Analyze(facts, times);
 
         return new
         {
-            generatedUtc = Utc(now),
+            nowUtc = now,
+            times.TimeZone,
             verdict = analysis.Verdict,
             activity = new
             {
@@ -175,14 +182,14 @@ internal sealed class ExplainActivityTool : ContactCenterAIToolBase
                 hasOwnNumber = facts.HasStoredDestination,
                 numberEndsWith = facts.StoredDestinationLast4,
                 campaign = facts.CampaignName ?? facts.CampaignId,
-                scheduledUtc = Utc(activity.ScheduledUtc),
-                attempts = activity.Attempts,
+                activity.ScheduledUtc,
+                attemptNumber = activity.Attempts,
                 maxAttempts = activity.MaxAttempts,
                 assignedTo = facts.AssignedToUserName,
                 reservedBy = activity.ReservedByUsername,
-                reservationExpiresUtc = Utc(activity.ReservationExpiresUtc),
+                activity.ReservationExpiresUtc,
                 terminalReason = activity.TerminalReasonCode,
-                createdUtc = Utc(activity.CreatedUtc),
+                activity.CreatedUtc,
             },
             dialerProfile = profile is null ? null : new { id = profile.ItemId, profile.Name, mode = profile.Mode.ToString(), profile.Enabled },
             queueItem = facts.QueueItem,

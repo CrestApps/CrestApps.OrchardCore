@@ -109,7 +109,7 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var queueText = Read(arguments, "campaignOrQueue");
         var presenceText = Read(arguments, "presence");
@@ -189,25 +189,26 @@ internal sealed class AgentRosterTool : ContactCenterAIToolBase
                 userName = agent.UserName,
                 presence = agent.PresenceStatus.ToString(),
                 presenceReason = agent.PresenceReason,
-                presenceSinceUtc = Utc(agent.PresenceChangedUtc),
+                presenceSinceUtc = agent.PresenceChangedUtc,
                 sessionLive = diagnosis.SessionLive,
-                lastHeartbeatUtc = Utc(diagnosis.LastHeartbeatUtc),
+                diagnosis.LastHeartbeatUtc,
                 signedInQueues = visibleSignedIn.Where(queue => !queue.IsCampaign).Select(queue => queue.Name),
                 signedInCampaigns = visibleSignedIn.Where(queue => queue.IsCampaign).Select(queue => queue.Name),
                 alsoSignedInToWorkYouDoNotOversee = signedIn.Length > visibleSignedIn.Length ? true : (bool?)null,
                 capacity,
                 activeInteractions = active.Length,
-                currentWork = visibleWork.Select(interaction => new { interactionId = interaction.ItemId, activityId = interaction.ActivityItemId, status = interaction.Status.ToString(), startedUtc = Utc(interaction.StartedUtc ?? interaction.CreatedUtc) }),
+                currentWork = visibleWork.Select(interaction => new { interactionId = interaction.ItemId, activityId = interaction.ActivityItemId, status = interaction.Status.ToString(), startedUtc = interaction.StartedUtc ?? interaction.CreatedUtc }),
                 holdsOpenOffer = holds,
                 callsToday = diagnosis.CallsToday,
-                lastOfferedUtc = Utc(agent.LastAssignedUtc),
+                lastOfferedUtc = agent.LastAssignedUtc,
                 staleState = diagnosis.Flags.Where(flag => flag.Kind is not (AgentAvailabilityFlagKind.HoldsReservation or AgentAvailabilityFlagKind.StaleWorkNotChecked)).Select(flag => flag.Kind.ToString()),
             });
         }
 
         return new
         {
-            generatedUtc = Utc(reading.NowUtc),
+            reading.NowUtc,
+            times.TimeZone,
             verdict = (entries.Count == 0 && signedInOnly && presence is null && queueText is null
                 ? "No agent is signed in to a queue or campaign you oversee right now. Ask again with signedInOnly false to list every agent you may see."
                 : RosterSummary.Describe(entries)) + (total > scoped.Length ? $" Only the first {scoped.Length} of {total} agents are listed; narrow the question." : string.Empty),

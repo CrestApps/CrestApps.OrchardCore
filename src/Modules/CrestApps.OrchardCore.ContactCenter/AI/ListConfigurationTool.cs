@@ -49,7 +49,7 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var section = ReadSection(arguments);
 
@@ -88,7 +88,7 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
                     continue;
                 }
 
-                var (signedIn, available) = ContactCenterLookups.CountAgents(agents, queueId);
+                var (signedIn, available, _) = ContactCenterLookups.CountAgents(agents, queueId);
 
                 rows.Add(new
                 {
@@ -169,7 +169,7 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
                     continue;
                 }
 
-                var (signedIn, available) = ContactCenterLookups.CountAgents(agents, queue.ItemId);
+                var (signedIn, available, _) = ContactCenterLookups.CountAgents(agents, queue.ItemId);
                 var note = queue.Enabled ? null : "Turned off: it hands nobody work.";
 
                 if (!access.QueueSettings)
@@ -211,7 +211,8 @@ internal sealed class ListConfigurationTool : ContactCenterAIToolBase
 
         return new
         {
-            generatedUtc = Utc(services.GetRequiredService<IClock>().UtcNow),
+            nowUtc = services.GetRequiredService<IClock>().UtcNow,
+            times.TimeZone,
             verdict = summary.Count == 0 ? "Nothing matches." : $"Found {string.Join(", ", summary)}.",
             campaigns,
             profiles,

@@ -89,7 +89,7 @@ internal static class StuckWorkAnalyzer
                 "ReservationBlocksWaitingItem",
                 Likelihood.Certain,
                 $"{blocking.Length} expired reservation(s) still sit on activities whose queue item is waiting. A reservation that was never released holds the activity's claim, so the queue cannot reserve that item again and, when it is the head of the queue, nothing behind it is dialed. The next attempt to reserve the item cancels such a reservation.",
-                new { activities = blocking.Take(10).Select(reservation => new { reservation.ActivityId, reservation.ReservationId, reservation.QueueId, expiredUtc = ContactCenterAIToolBase.Utc(reservation.ExpiresUtc) }) }));
+                new { activities = blocking.Take(10).Select(reservation => new { reservation.ActivityId, reservation.ReservationId, reservation.QueueId, expiredUtc = reservation.ExpiresUtc }) }));
         }
 
         var others = facts.ExpiredReservations.Except(blocking).ToArray();
@@ -100,7 +100,7 @@ internal static class StuckWorkAnalyzer
                 "ExpiredReservationNotReleased",
                 Likelihood.Likely,
                 $"{others.Length} reservation(s) expired but were never released, so the agent they were offered to still looks reserved and the activity looks taken. The expiry sweep normally releases them within a minute; one that lingers means the sweep is not running or failed.",
-                new { reservations = others.Take(10).Select(reservation => new { reservation.ActivityId, reservation.ReservationId, reservation.AgentId, expiredUtc = ContactCenterAIToolBase.Utc(reservation.ExpiresUtc) }) }));
+                new { reservations = others.Take(10).Select(reservation => new { reservation.ActivityId, reservation.ReservationId, reservation.AgentId, expiredUtc = reservation.ExpiresUtc }) }));
         }
 
         if (facts.OrphanedActivities.Count > 0)
@@ -171,7 +171,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var now = services.GetRequiredService<IClock>().UtcNow;
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
@@ -245,7 +245,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
                 }
                 else if (queue.State == DialerPacingHealthState.LockNotAcquired)
                 {
-                    stalled.Add(new StalledQueue(queue.QueueId, name, "Pacing.LockNotAcquired", $"every pacing cycle skipped itself since {Utc(queue.LockNotAcquiredSinceUtc)} because it cannot take the queue's pacing lock."));
+                    stalled.Add(new StalledQueue(queue.QueueId, name, "Pacing.LockNotAcquired", $"every pacing cycle skipped itself since {times.Format(queue.LockNotAcquiredSinceUtc)} because it cannot take the queue's pacing lock."));
                 }
             }
         }
@@ -276,7 +276,8 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
 
         return new
         {
-            generatedUtc = Utc(now),
+            nowUtc = now,
+            times.TimeZone,
 
             // "Nothing is stuck" is only true when everything was read.
             verdict = readAll || analysis.Findings.Count > 0
@@ -290,7 +291,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
                 reservation.ActivityId,
                 reservation.QueueId,
                 reservation.AgentId,
-                expiredUtc = Utc(reservation.ExpiresUtc),
+                expiredUtc = reservation.ExpiresUtc,
                 queueItemStatus = reservation.QueueItemStatus,
             })),
             orphanedActivities = Limit(orphans.Select(activity => new
@@ -298,7 +299,7 @@ internal sealed class StuckWorkTool : ContactCenterAIToolBase
                 activity.ActivityItemId,
                 activity.CampaignId,
                 activity.Status,
-                reservedUtc = Utc(activity.ReservedUtc),
+                activity.ReservedUtc,
                 recoveryWould = activity.WouldRequeue ? "put it back in the queue" : "fail it (it may have reached the customer)",
             })),
             staleAgents = Limit(stale),

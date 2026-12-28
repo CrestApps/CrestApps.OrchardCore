@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AI;
@@ -127,7 +128,7 @@ public sealed class DecisionLogToolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenADecisionsTimesHaveNoKindAsIndexRowsDo_WritesThemAsStored()
+    public async Task InvokeAsync_WhenADecisionsTimesHaveNoKindAsIndexRowsDo_WritesThemInThePersonsTimeZone()
     {
         // Arrange: the database gives an index row's times back with no kind, though they were stored in UTC.
         var entry = Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination).Single();
@@ -140,9 +141,99 @@ public sealed class DecisionLogToolTests
 
         // Assert
         var decision = result.GetProperty("recent").GetProperty("items")[0];
-        Assert.Equal("2026-11-06T15:00:00Z", decision.GetProperty("firstUtc").GetString());
-        Assert.Equal("2026-11-06T15:00:00Z", decision.GetProperty("lastUtc").GetString());
+        Assert.Equal("2026-11-06T10:00:00-05:00", decision.GetProperty("first").GetString());
+        Assert.Equal("2026-11-06T10:00:00-05:00", decision.GetProperty("last").GetString());
+        Assert.Equal("America/New_York", result.GetProperty("timeZone").GetString());
+        Assert.Contains("2026-11-06 10:00:00", result.GetProperty("findings")[0].GetProperty("summary").GetString(), StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("2026-11-06T09:30", "2026-11-06T10:30", 1)]
+    [InlineData("2026-11-06T09:30:00-05:00", "2026-11-06T10:30:00-05:00", 1)]
+    [InlineData("2026-11-06T14:30:00Z", "2026-11-06T15:30:00Z", 1)]
+    [InlineData("2026-11-06", "2026-11-06", 1)]
+    [InlineData("2026-11-06T14:30", "2026-11-06T15:30", 0)]
+    public async Task InvokeAsync_WhenGivenAPeriod_ReadsItInThePersonsTimeZone(string from, string to, int expected)
+    {
+        // Arrange: one decision at 15:00 UTC, which is 10:00 for the supervisor.
+        var host = HostFor([.. Suppressions(count: 1, spread: TimeSpan.Zero, DialerSuppressionReason.NoDestination)]);
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool(), ("from", from), ("to", to));
+
+        // Assert
+        Assert.Equal(expected, result.GetProperty("matchingDecisions").GetInt32());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenThePeriodIsNotADate_SaysSoInsteadOfAnsweringForAnotherPeriod()
+    {
+        // Arrange
+        var host = HostFor([]);
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool(), ("from", "this morning"));
+
+        // Assert
+        Assert.StartsWith("from must be a date", result.GetProperty("error").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenRoutingPickedAnAgent_DoesNotSayItFoundNothingToAssign()
+    {
+        // Arrange: routing stores its reasons as sentences, not as names.
+        var host = HostFor([Routing("act-1", ActivityRoutingReasons.Selected, 2), Routing("act-2", ActivityRoutingReasons.NoAgentsAvailable, 7)]);
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool());
+
+        // Assert
+        Assert.Equal(["Routing.NoAgentsAvailable"], ContactCenterToolHost.FindingCodes(result));
+        Assert.Contains("nothing to assign 7 time(s) with reason NoAgentsAvailable", result.GetProperty("findings")[0].GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.Contains("none was available", result.GetProperty("findings")[0].GetProperty("summary").GetString(), StringComparison.Ordinal);
+        Assert.Equal("9 decision(s): 7 x NoAgentsAvailable, 2 x Selected.", result.GetProperty("verdict").GetString());
+    }
+
+    [Theory]
+    [InlineData("NoAgentsAvailable")]
+    [InlineData("noagentsavailable")]
+    [InlineData(ActivityRoutingReasons.NoAgentsAvailable)]
+    public async Task InvokeAsync_WhenFilteredByARoutingReason_FindsItByItsName(string reason)
+    {
+        // Arrange
+        var host = HostFor([Routing("act-1", ActivityRoutingReasons.Selected, 2), Routing("act-2", ActivityRoutingReasons.NoAgentsAvailable, 7)]);
+
+        // Act
+        var result = await host.RunAsync(new DecisionLogTool(), ("reason", reason));
+
+        // Assert
+        Assert.Equal(7, result.GetProperty("matchingDecisions").GetInt32());
+    }
+
+    [Fact]
+    public void Reasons_EveryRoutingReasonHasANameAndAMeaning()
+    {
+        // Act & Assert: a reason added to routing needs its words here too.
+        Assert.All(ActivityRoutingReasons.All, reason =>
+        {
+            Assert.NotEqual(reason, DecisionPatterns.NameOf(reason));
+            Assert.Equal(reason, DecisionPatterns.StoredReason(DecisionPatterns.NameOf(reason)));
+            Assert.NotNull(DecisionPatterns.Explain(reason));
+        });
+    }
+
+    private static DialerDecisionIndex Routing(string activityId, string reason, int occurrences)
+        => new()
+        {
+            EventType = ContactCenterConstants.Events.RoutingDecisionMade,
+            Reason = reason,
+            CampaignId = CampaignId,
+            QueueId = _campaignQueueId,
+            ActivityItemId = activityId,
+            OccurrenceCount = occurrences,
+            OccurredUtc = _start,
+            LastSeenUtc = _start,
+        };
 
     private static ContactCenterToolHost HostFor(DialerDecisionIndex[] entries)
         => new ContactCenterToolHost()

@@ -43,7 +43,7 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, ToolClock times, CancellationToken cancellationToken)
     {
         var filterText = Read(arguments, "campaignOrQueue");
         var names = await ContactCenterLookups.ReadQueueNamesAsync(services, cancellationToken);
@@ -74,9 +74,9 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
         {
             var queueId = ContactCenterConstants.CampaignQueue.CreateId(campaignId);
             var name = names.GetValueOrDefault(queueId) ?? campaignId;
-            var (signedIn, available) = ContactCenterLookups.CountAgents(agents, queueId);
+            var (signedIn, available, busy) = ContactCenterLookups.CountAgents(agents, queueId);
             var rows = inventory.Rows.Where(row => string.Equals(row.CampaignId, campaignId, StringComparison.Ordinal)).ToArray();
-            var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(campaignId, name, summaries[campaignId], rows, signedIn, available));
+            var analysis = CampaignInventoryAnalyzer.Analyze(new CampaignInventoryFacts(campaignId, name, summaries[campaignId], rows, signedIn, available, busy), times);
             var summary = summaries[campaignId];
             var queued = rows.Where(row => row.QueueId is not null).ToArray();
 
@@ -89,23 +89,24 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
                 dialableNow = summary.DialableNowCount,
                 heldBack = summary.HeldBackCount,
                 scheduledForLater = summary.ScheduledForLaterCount,
-                nextDueUtc = Utc(summary.NextDueUtc),
+                summary.NextDueUtc,
                 notInAnyQueue = summary.NotInAnyQueueCount,
                 assignedToUserForManualWork = summary.AssignedToUserCount,
                 otherHeldBack = summary.OtherHeldBackCount,
-                heldBackReasons = summary.OtherHeldBackReasons.Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, nextDueUtc = Utc(bucket.NextDueUtc) }),
+                heldBackReasons = summary.OtherHeldBackReasons.Select(bucket => new { reason = BlockerWords.Describe(bucket.Blocker), bucket.Count, bucket.NextDueUtc }),
                 notExplained = summary.NotEvaluatedCount,
                 queue = new
                 {
                     waiting = queued.Sum(row => row.WaitingCount),
                     reserved = queued.Sum(row => row.ReservedCount),
                     assigned = queued.Sum(row => row.AssignedCount),
-                    oldestWaitingUtc = Utc(queued.Where(row => row.OldestWaitingUtc.HasValue).Select(row => row.OldestWaitingUtc).DefaultIfEmpty().Min()),
-                    lastDialedUtc = Utc(queued.Select(row => row.LastDialedUtc).DefaultIfEmpty().Max()),
+                    oldestWaitingUtc = queued.Where(row => row.OldestWaitingUtc.HasValue).Select(row => row.OldestWaitingUtc).DefaultIfEmpty().Min(),
+                    lastDialedUtc = queued.Select(row => row.LastDialedUtc).DefaultIfEmpty().Max(),
                     profiles = queued.Select(row => new { profile = row.StampedProfileName, mode = row.StampedProfileMode, enabled = row.StampedProfileEnabled, row.WaitingCount }),
                 },
                 signedInAgents = signedIn,
                 availableAgents = available,
+                busyAgents = busy,
                 findings = analysis.Findings,
             }, analysis.Findings.Any(finding => finding.Likelihood is Likelihood.Certain or Likelihood.Likely)));
         }
@@ -130,17 +131,18 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
             {
                 var count = waiting.GetValueOrDefault(queueId);
                 var oldest = count > 0 ? await queueItems.FindLongestWaitingAsync(queueId, cancellationToken) : null;
-                var (signedIn, available) = ContactCenterLookups.CountAgents(agents, queueId);
+                var (signedIn, available, busy) = ContactCenterLookups.CountAgents(agents, queueId);
 
                 queues.Add(new
                 {
                     id = queueId,
                     name = names.GetValueOrDefault(queueId) ?? queueId,
                     waiting = count,
-                    oldestWaitingUtc = Utc(oldest?.QueueEnteredUtc),
+                    oldestWaitingUtc = oldest?.QueueEnteredUtc,
                     oldestWaitingMinutes = oldest is null ? (double?)null : Math.Round((now - oldest.QueueEnteredUtc).TotalMinutes, 1),
                     signedInAgents = signedIn,
                     availableAgents = available,
+                    busyAgents = busy,
                     note = count > 0 && signedIn == 0 ? "Work is waiting but no agent is signed in to this queue." : null,
                 });
             }
@@ -150,7 +152,8 @@ internal sealed class QueueInventoryTool : ContactCenterAIToolBase
 
         return new
         {
-            generatedUtc = Utc(inventory.GeneratedUtc == default ? services.GetRequiredService<IClock>().UtcNow : inventory.GeneratedUtc),
+            nowUtc = inventory.GeneratedUtc == default ? services.GetRequiredService<IClock>().UtcNow : inventory.GeneratedUtc,
+            times.TimeZone,
             verdict = campaigns.Count == 0 && queues.Count == 0
                 ? "Nothing is pending in any campaign or waiting in any queue."
                 : $"{campaigns.Count} campaign(s) have pending records; {problems.Length} of them have a problem." +
