@@ -3,11 +3,160 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
+	var activityIntervalMs = 6e4;
+	var checkTimeoutMs = 1e4;
+	function isRefused(response) {
+		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
+			400,
+			401,
+			403
+		].includes(response.status));
+	}
+	/**
+	* Creates the monitor of a page.
+	* @param {object} options
+	* @param {typeof globalThis.fetch} options.fetch - The browser's fetch.
+	* @param {string} [options.stateUrl] - Answers whose session it is ({ signedIn, user }). Without it nothing is watched.
+	* @param {string} [options.activityUrl] - A request to it counts as the person's activity.
+	* @param {string} [options.user] - Who the page was made for.
+	* @param {() => number} [options.now]
+	* @param {(state: 'active' | 'ended' | 'other') => void} [options.onChange] - Shows or hides the notice.
+	*/
+	function createSessionMonitor(options) {
+		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
+		const endedHandlers = [];
+		const resumedHandlers = [];
+		let state = "active";
+		let checking = null;
+		let lastActivity = now();
+		let activityTimer = null;
+		const isEnded = () => state !== "active";
+		const run = (handlers) => handlers.forEach((handler) => {
+			try {
+				handler();
+			} catch (error) {
+				console.error(error);
+			}
+		});
+		const setState = (next) => {
+			if (next === state) return;
+			const wasEnded = isEnded();
+			state = next;
+			onChange?.(state);
+			if (isEnded() && !wasEnded) run(endedHandlers);
+			else if (!isEnded()) {
+				lastActivity = now();
+				run(resumedHandlers);
+			}
+		};
+		const check = () => {
+			if (!stateUrl) return Promise.resolve(false);
+			checking ??= fetch(stateUrl, {
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: {
+					Accept: "application/json",
+					"X-Requested-With": "XMLHttpRequest"
+				},
+				signal: AbortSignal.timeout(checkTimeoutMs)
+			}).then((response) => response.ok ? response.json() : null).then((answer) => {
+				if (answer && typeof answer.signedIn === "boolean") setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+			}).catch(() => {}).then(() => {
+				checking = null;
+				return isEnded();
+			});
+			return checking;
+		};
+		const sessionFetch = async (url, init = {}) => {
+			if (!stateUrl) return fetch(url, init);
+			if (isEnded()) return new Response(null, { status: 401 });
+			const headers = new Headers(init.headers);
+			headers.set("X-Requested-With", "XMLHttpRequest");
+			const response = await fetch(url, {
+				credentials: "same-origin",
+				...init,
+				headers,
+				redirect: "manual"
+			});
+			return isRefused(response) && await check() ? new Response(null, { status: 401 }) : response;
+		};
+		const reportActivity = () => {
+			activityTimer = null;
+			if (isEnded() || !activityUrl) return;
+			lastActivity = now();
+			sessionFetch(activityUrl, { method: "POST" }).catch(() => {});
+		};
+		const activity = () => {
+			if (activityTimer !== null || isEnded() || !activityUrl) return;
+			const wait = lastActivity + activityIntervalMs - now();
+			if (wait <= 0) reportActivity();
+			else activityTimer = setTimeout(reportActivity, wait);
+		};
+		return {
+			check,
+			isEnded,
+			fetch: sessionFetch,
+			activity,
+			onEnded: (handler) => {
+				endedHandlers.push(handler);
+			},
+			onResumed: (handler) => {
+				resumedHandlers.push(handler);
+			},
+			trackActivity: (element, events = ["input", "change"]) => {
+				events.forEach((name) => element?.addEventListener(name, (event) => {
+					if (event.isTrusted) activity();
+				}, {
+					capture: true,
+					passive: true
+				}));
+			},
+			followConnection: (connection, start) => {
+				connection.onreconnecting(check);
+				connection.onclose(check);
+				endedHandlers.push(() => Promise.resolve(connection.stop()).catch(() => {}));
+				resumedHandlers.push(start);
+			},
+			guardForm: (form, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				form?.addEventListener("submit", (event) => {
+					if (passing || !stateUrl) {
+						passing = false;
+						return;
+					}
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					check().then((ended) => {
+						waiting = false;
+						if (ended) {
+							onRefused?.();
+							return;
+						}
+						passing = true;
+						form.requestSubmit(event.submitter);
+						passing = false;
+					});
+				}, true);
+			}
+		};
+	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js
+	var fallback = null;
+	function pageSession() {
+		const page = globalThis;
+		fallback ??= createSessionMonitor({ fetch: (...args) => globalThis.fetch(...args) });
+		return page.crestAppsSession || fallback;
+	}
 	// src/Modules/CrestApps.OrchardCore.Dispatch/Assets/js/field-app.js
 	(function() {
 		"use strict";
 		const root = document.getElementById("field-app");
 		if (!root) return;
+		const session = pageSession();
 		const texts = JSON.parse(root.dataset.texts || "{}");
 		const workerId = root.dataset.workerId;
 		const apiUrl = root.dataset.apiUrl;
@@ -201,6 +350,9 @@
 			} else if (!navigator.onLine) {
 				text = pending === 1 ? texts.offlinePendingOne : pending > 0 ? format(texts.offlinePending, pending) : texts.offline;
 				className += "text-bg-warning";
+			} else if (session.isEnded()) {
+				text = pending > 0 ? texts.signInToSend : texts.signedOut;
+				className += "text-bg-warning";
 			} else if (pending > 0) {
 				text = pending === 1 ? texts.pendingOne : format(texts.pending, pending);
 				className += "text-bg-warning";
@@ -212,7 +364,7 @@
 			syncBadge.textContent = text;
 		};
 		const tokenAsync = async () => {
-			const response = await fetch(apiUrl + "/token", {
+			const response = await session.fetch(apiUrl + "/token", {
 				credentials: "same-origin",
 				headers: { Accept: "application/json" }
 			});
@@ -220,7 +372,7 @@
 			return response.json();
 		};
 		const post = async (path, body, token) => {
-			const response = await fetch(apiUrl + "/" + path, {
+			const response = await session.fetch(apiUrl + "/" + path, {
 				method: "POST",
 				credentials: "same-origin",
 				headers: {
@@ -234,7 +386,7 @@
 			return response.json();
 		};
 		const sync = async () => {
-			if (syncing || !navigator.onLine) {
+			if (syncing || !navigator.onLine || session.isEnded()) {
 				updateBadge();
 				return;
 			}
@@ -257,7 +409,7 @@
 					await post("pings", { pings: pings.map((item) => item.ping) }, token);
 					await remove("pings", pings.map((item) => item.seq));
 				}
-				const response = await fetch(apiUrl + "/pack", {
+				const response = await session.fetch(apiUrl + "/pack", {
 					credentials: "same-origin",
 					headers: { Accept: "application/json" }
 				});
@@ -818,7 +970,7 @@
 				pack.location.consented = result.consented;
 				await savePack(pack);
 			} catch {
-				notice(texts.loadFailed);
+				notice(session.isEnded() ? texts.signInFirst : texts.loadFailed);
 			}
 			render();
 		};
@@ -879,6 +1031,8 @@
 		});
 		window.addEventListener("online", () => scheduleSync(0));
 		window.addEventListener("offline", updateBadge);
+		session.onEnded(updateBadge);
+		session.onResumed(() => scheduleSync(0));
 		(async () => {
 			try {
 				pack = await loadPack();
@@ -888,7 +1042,7 @@
 			}
 			render();
 			await sync();
-			if (!pack) view.replaceChildren(element("div", "alert alert-warning", texts.loadFailed));
+			if (!pack) view.replaceChildren(element("div", "alert alert-warning", session.isEnded() ? texts.signInFirst : texts.loadFailed));
 			scheduleSync(syncEveryMs);
 		})();
 	})();

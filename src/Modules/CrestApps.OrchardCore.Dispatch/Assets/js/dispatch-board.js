@@ -3,6 +3,8 @@
 // waiting for a time in a queue, and every visit on a map. Visits are dragged onto a row at the time they should start;
 // the server checks the technician is free and refuses with the reason when not. With SignalR on, every open board
 // reloads when a visit changes; otherwise it reloads each minute.
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
+
 (function () {
     'use strict';
 
@@ -93,13 +95,19 @@
             url.searchParams.set('capability', root.dataset.capability);
         }
 
-        const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        try {
+            const response = await pageSession().fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
-        if (!response.ok) {
+            if (!response.ok) {
+                return;
+            }
+
+            data = await response.json();
+        } catch {
+            // The board keeps what it shows; the next change or refresh tries again.
             return;
         }
 
-        data = await response.json();
         render();
     };
 
@@ -109,7 +117,7 @@
     };
 
     const post = async (url, body) => {
-        const response = await fetch(url, {
+        const response = await pageSession().fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -124,7 +132,7 @@
     };
 
     const move = async (visitId, workerId, startUtc) => {
-        const response = await fetch(root.dataset.moveUrl, {
+        const response = await pageSession().fetch(root.dataset.moveUrl, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -308,7 +316,7 @@
 
         url.searchParams.set('day', root.dataset.day);
 
-        const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const response = await pageSession().fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
         if (!response.ok) {
             return;
@@ -609,10 +617,19 @@
     };
 
     const connect = async () => {
+        const session = pageSession();
         const hubUrl = root.dataset.hubUrl;
+
+        session.onEnded(() => {
+            live.textContent = texts.signedOut;
+        });
+        session.onResumed(load);
 
         if (!hubUrl || typeof signalR === 'undefined') {
             live.textContent = texts.refreshing;
+            session.onResumed(() => {
+                live.textContent = texts.refreshing;
+            });
             window.setInterval(load, 60000);
 
             return;
@@ -623,16 +640,28 @@
         connection.on('VisitChanged', scheduleReload);
         connection.onreconnected(() => connection.invoke('Subscribe').then(scheduleReload));
 
-        try {
-            await connection.start();
+        let refreshTimer = null;
 
-            if (await connection.invoke('Subscribe')) {
-                live.textContent = texts.live;
+        const start = async () => {
+            try {
+                await connection.start();
+
+                if (await connection.invoke('Subscribe')) {
+                    live.textContent = texts.live;
+                }
+            } catch {
+                await session.check();
+
+                if (!session.isEnded()) {
+                    live.textContent = texts.refreshing;
+                }
+
+                refreshTimer ??= window.setInterval(load, 60000);
             }
-        } catch (error) {
-            live.textContent = texts.refreshing;
-            window.setInterval(load, 60000);
-        }
+        };
+
+        session.followConnection(connection, start);
+        await start();
     };
 
     load();

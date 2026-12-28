@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -282,6 +283,11 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddNavigationProvider<SessionPolicyAdminMenu>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
         services.AddTransient<IConfigureOptions<IdentityOptions>, SessionPolicyIdentityOptions>();
+
+        // A live connection ends with the session that opened it, on every hub.
+        services.AddSingleton(_ => new SessionConnections(TimeProvider.System));
+        services.AddSingleton<SessionConnectionHubFilter>();
+        services.Configure<HubOptions>(options => options.AddFilter<SessionConnectionHubFilter>());
 
         // ASP.NET Core never marks the antiforgery cookie Secure; mark it Secure whenever the request is HTTPS, as the
         // sign-in cookie is (PSA lane hardening-2, ASVS 3.3.1).

@@ -56,6 +56,7 @@ public sealed class Startup : StartupBase
     {
         routes.AddRecordSearchEndpoint();
         routes.AddPartySearchEndpoint();
+        routes.AddSessionEndpoints();
     }
 }
 

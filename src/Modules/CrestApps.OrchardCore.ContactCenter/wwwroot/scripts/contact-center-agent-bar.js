@@ -210,6 +210,154 @@
 			});
 		});
 	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
+	var activityIntervalMs = 6e4;
+	var checkTimeoutMs = 1e4;
+	function isRefused(response) {
+		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
+			400,
+			401,
+			403
+		].includes(response.status));
+	}
+	/**
+	* Creates the monitor of a page.
+	* @param {object} options
+	* @param {typeof globalThis.fetch} options.fetch - The browser's fetch.
+	* @param {string} [options.stateUrl] - Answers whose session it is ({ signedIn, user }). Without it nothing is watched.
+	* @param {string} [options.activityUrl] - A request to it counts as the person's activity.
+	* @param {string} [options.user] - Who the page was made for.
+	* @param {() => number} [options.now]
+	* @param {(state: 'active' | 'ended' | 'other') => void} [options.onChange] - Shows or hides the notice.
+	*/
+	function createSessionMonitor(options) {
+		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
+		const endedHandlers = [];
+		const resumedHandlers = [];
+		let state = "active";
+		let checking = null;
+		let lastActivity = now();
+		let activityTimer = null;
+		const isEnded = () => state !== "active";
+		const run = (handlers) => handlers.forEach((handler) => {
+			try {
+				handler();
+			} catch (error) {
+				console.error(error);
+			}
+		});
+		const setState = (next) => {
+			if (next === state) return;
+			const wasEnded = isEnded();
+			state = next;
+			onChange?.(state);
+			if (isEnded() && !wasEnded) run(endedHandlers);
+			else if (!isEnded()) {
+				lastActivity = now();
+				run(resumedHandlers);
+			}
+		};
+		const check = () => {
+			if (!stateUrl) return Promise.resolve(false);
+			checking ??= fetch(stateUrl, {
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: {
+					Accept: "application/json",
+					"X-Requested-With": "XMLHttpRequest"
+				},
+				signal: AbortSignal.timeout(checkTimeoutMs)
+			}).then((response) => response.ok ? response.json() : null).then((answer) => {
+				if (answer && typeof answer.signedIn === "boolean") setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+			}).catch(() => {}).then(() => {
+				checking = null;
+				return isEnded();
+			});
+			return checking;
+		};
+		const sessionFetch = async (url, init = {}) => {
+			if (!stateUrl) return fetch(url, init);
+			if (isEnded()) return new Response(null, { status: 401 });
+			const headers = new Headers(init.headers);
+			headers.set("X-Requested-With", "XMLHttpRequest");
+			const response = await fetch(url, {
+				credentials: "same-origin",
+				...init,
+				headers,
+				redirect: "manual"
+			});
+			return isRefused(response) && await check() ? new Response(null, { status: 401 }) : response;
+		};
+		const reportActivity = () => {
+			activityTimer = null;
+			if (isEnded() || !activityUrl) return;
+			lastActivity = now();
+			sessionFetch(activityUrl, { method: "POST" }).catch(() => {});
+		};
+		const activity = () => {
+			if (activityTimer !== null || isEnded() || !activityUrl) return;
+			const wait = lastActivity + activityIntervalMs - now();
+			if (wait <= 0) reportActivity();
+			else activityTimer = setTimeout(reportActivity, wait);
+		};
+		return {
+			check,
+			isEnded,
+			fetch: sessionFetch,
+			activity,
+			onEnded: (handler) => {
+				endedHandlers.push(handler);
+			},
+			onResumed: (handler) => {
+				resumedHandlers.push(handler);
+			},
+			trackActivity: (element, events = ["input", "change"]) => {
+				events.forEach((name) => element?.addEventListener(name, (event) => {
+					if (event.isTrusted) activity();
+				}, {
+					capture: true,
+					passive: true
+				}));
+			},
+			followConnection: (connection, start) => {
+				connection.onreconnecting(check);
+				connection.onclose(check);
+				endedHandlers.push(() => Promise.resolve(connection.stop()).catch(() => {}));
+				resumedHandlers.push(start);
+			},
+			guardForm: (form, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				form?.addEventListener("submit", (event) => {
+					if (passing || !stateUrl) {
+						passing = false;
+						return;
+					}
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					check().then((ended) => {
+						waiting = false;
+						if (ended) {
+							onRefused?.();
+							return;
+						}
+						passing = true;
+						form.requestSubmit(event.submitter);
+						passing = false;
+					});
+				}, true);
+			}
+		};
+	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js
+	var fallback = null;
+	function pageSession() {
+		const page = globalThis;
+		fallback ??= createSessionMonitor({ fetch: (...args) => globalThis.fetch(...args) });
+		return page.crestAppsSession || fallback;
+	}
 	// src/Modules/CrestApps.OrchardCore.ContactCenter/Assets/js/shared/agent-bar-work.js
 	function autoOpenWorkKey(state) {
 		var offer = state && state.offer;
@@ -299,7 +447,7 @@
 			Object.keys(payload || {}).forEach(function(key) {
 				if (payload[key] !== void 0 && payload[key] !== null) body.append(key, payload[key]);
 			});
-			return fetch(url, {
+			return pageSession().fetch(url, {
 				method: "POST",
 				credentials: "same-origin",
 				headers: {
@@ -446,7 +594,7 @@
 			}
 			var refresh = coalesceRefresh(function() {
 				if (!config.stateUrl) return Promise.resolve();
-				return fetch(config.stateUrl, {
+				return pageSession().fetch(config.stateUrl, {
 					credentials: "same-origin",
 					headers: { "Accept": "application/json" }
 				}).then(function(response) {
@@ -694,17 +842,20 @@
 				withOfferAcceptTimeout(post(config.acceptOfferUrl, config.antiForgeryToken, { reservationId })).then(function(response) {
 					return readOfferRefusal(response).then(function(reason) {
 						return refresh().then(function() {
-							if (response && response.ok === false) showOfferError(reason || label("acceptFailed", "The call could not be answered. It may have been taken or re-offered."), reservationId);
+							if (response && response.ok === false) showOfferError(reason || acceptFailedText(), reservationId);
 						});
 					});
 				}).catch(function(error) {
-					showOfferError(error && error.offerAcceptTimedOut ? label("acceptTimedOut", "The call is taking too long to connect. Check your soft phone, then try again.") : label("acceptFailed", "The call could not be answered. It may have been taken or re-offered."), reservationId);
+					showOfferError(error && error.offerAcceptTimedOut ? label("acceptTimedOut", "The call is taking too long to connect. Check your soft phone, then try again.") : acceptFailedText(), reservationId);
 				}).finally(function() {
 					showOfferAccepting(inner.querySelector("[data-cc-offer]"), {
 						pending: false,
 						preview: offerState.preview
 					}, offerLabels);
 				});
+			}
+			function acceptFailedText() {
+				return pageSession().isEnded() ? label("acceptSignedOut", "The call was not answered because your session ended. Sign in again.") : label("acceptFailed", "The call could not be answered. It may have been taken or re-offered.");
 			}
 			function showOfferError(message, reservationId) {
 				var offer = inner.querySelector("[data-cc-offer]");
@@ -813,6 +964,9 @@
 				},
 				onDisconnected: function() {
 					setConnectionStatus("disconnected", "Disconnected", "is-disconnected");
+				},
+				onSessionEnded: function() {
+					setConnectionStatus("signedOut", "Signed out", "is-disconnected");
 				},
 				onError: function() {
 					setConnectionStatus("disconnected", "Disconnected", "is-disconnected");

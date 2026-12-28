@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Users.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -15,7 +16,8 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// Applies the session policy to the sign-in cookie: it stamps when the person signed in, records the session's last
 /// activity, and rejects a session that sat idle or lasted longer than the policy allows, so the person signs in again.
 /// The cookie's own events, such as the security stamp check, run first. A request to an endpoint marked
-/// <see cref="NotUserActivityAttribute"/> is still checked but is not recorded as activity.
+/// <see cref="NotUserActivityAttribute"/> is still checked but is not recorded as activity. The live connections of a
+/// session that ends, or that the person signs out of, are closed with it (<see cref="SessionConnections"/>).
 /// </summary>
 internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieAuthenticationOptions>
 {
@@ -29,6 +31,7 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
         options.Events ??= new CookieAuthenticationEvents();
 
         var signingIn = options.Events.OnSigningIn;
+        var signingOut = options.Events.OnSigningOut;
         var validatePrincipal = options.Events.OnValidatePrincipal;
 
         options.Events.OnSigningIn = async context =>
@@ -49,6 +52,19 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
             SessionPolicy.Write(context.Properties, SessionPolicy.LastSeenKey, now);
         };
 
+        options.Events.OnSigningOut = async context =>
+        {
+            if (signingOut is not null)
+            {
+                await signingOut(context);
+            }
+
+            if (context.HttpContext.Items[typeof(SignedInSession)] is SignedInSession session)
+            {
+                context.HttpContext.RequestServices.GetRequiredService<SessionConnections>().End(session);
+            }
+        };
+
         options.Events.OnValidatePrincipal = async context =>
         {
             if (validatePrincipal is not null)
@@ -63,17 +79,21 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
 
             var services = context.HttpContext.RequestServices;
             var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<SessionPolicySettings>();
-
-            if (settings.IdleMinutes <= 0 && settings.AbsoluteHours <= 0)
-            {
-                return;
-            }
-
             var now = new DateTimeOffset(services.GetRequiredService<IClock>().UtcNow, TimeSpan.Zero);
 
             // A cookie issued before the policy was on counts from when it was issued.
             var signedIn = SessionPolicy.Read(context.Properties, SessionPolicy.SignedInKey) ?? context.Properties.IssuedUtc ?? now;
             var lastSeen = SessionPolicy.Read(context.Properties, SessionPolicy.LastSeenKey) ?? context.Properties.IssuedUtc ?? now;
+
+            var session = new SignedInSession(context.Principal.FindFirstValue(ClaimTypes.NameIdentifier), signedIn, lastSeen, settings);
+
+            // A live connection this request opens, and a sign-out it asks for, read the session from here.
+            context.HttpContext.Items[typeof(SignedInSession)] = session;
+
+            if (settings.IdleMinutes <= 0 && settings.AbsoluteHours <= 0)
+            {
+                return;
+            }
 
             switch (SessionPolicy.Evaluate(settings, now, signedIn, lastSeen))
             {
@@ -99,6 +119,9 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                     SessionPolicy.Write(context.Properties, SessionPolicy.SignedInKey, signedIn);
                     SessionPolicy.Write(context.Properties, SessionPolicy.LastSeenKey, now);
                     context.ShouldRenew = true;
+                    session = session with { LastSeen = now };
+                    context.HttpContext.Items[typeof(SignedInSession)] = session;
+                    services.GetRequiredService<SessionConnections>().Touch(session);
                     break;
             }
         };

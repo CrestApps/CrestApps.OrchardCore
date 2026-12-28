@@ -25,6 +25,7 @@ import {
     transferTargetInputName,
     unseenInboundCount,
 } from './shared/messaging-state.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { createAttentionBadge } from './shared/messaging-attention-badge.js';
 import {
     findAttachmentFormat,
@@ -162,7 +163,7 @@ import {
 
         var url = inboxListUrl(inboxUrl, root.location.href, search ? search.value : '', loadedSearch);
 
-        refreshingInbox = fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        refreshingInbox = pageSession().fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.text() : null; })
             .then(function (html) {
                 if (html === null) { return; }
@@ -235,7 +236,7 @@ import {
     function markRead() {
         if (!readUrl) { return; }
 
-        fetch(readUrl, {
+        pageSession().fetch(readUrl, {
             method: 'POST',
             headers: { 'RequestVerificationToken': antiforgeryToken(), 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
@@ -279,7 +280,7 @@ import {
         var seen = isThreadInView(document.hidden, isPinnedToBottom());
         var url = messagesUrl + (messagesUrl.indexOf('?') >= 0 ? '&' : '?') + 'afterTicks=' + after + '&seen=' + seen;
 
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        pageSession().fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.text() : ''; })
             .then(function (html) {
                 if (!html || !html.trim()) { return; }
@@ -377,6 +378,11 @@ import {
     // channel's own list of formats. Pictures are shrunk to fit only when the message is sent, because the share of
     // the size budget each gets depends on how many files there are by then.
     var composerForm = composerBody ? composerBody.form : null;
+
+    // Writing a message makes no request, so it is reported as the agent's activity, and a message sent after the session
+    // ended stays in the composer until they signed in again.
+    pageSession().trackActivity(composerForm);
+    pageSession().guardForm(composerForm);
     var fileInput = composerForm ? composerForm.querySelector('[data-composer-files]') : null;
     var pending = [];
 
@@ -808,7 +814,7 @@ import {
 
     if (toggle && availabilityUrl) {
         toggle.addEventListener('change', function () {
-            fetch(availabilityUrl + '?available=' + (toggle.checked ? 'true' : 'false'), {
+            pageSession().fetch(availabilityUrl + '?available=' + (toggle.checked ? 'true' : 'false'), {
                 method: 'POST',
                 headers: { 'RequestVerificationToken': antiforgeryToken() },
                 credentials: 'same-origin',
@@ -996,6 +1002,12 @@ import {
 
     attentionBadge.start();
 
+    // Signed in again: what arrived meanwhile is read at once.
+    pageSession().onResumed(function () {
+        pullThread();
+        refreshInbox();
+    });
+
     if (root.signalR && hubUrl) {
         try {
             var connection = new root.signalR.HubConnectionBuilder()
@@ -1042,9 +1054,18 @@ import {
                 }
             });
 
-            connection.start()
-                .then(startHeartbeat)
-                .catch(function () { /* the fallback poll keeps the thread current */ });
+            var start = function () {
+                return connection.start()
+                    .then(startHeartbeat)
+                    .catch(function () {
+                        // The fallback poll keeps the thread current.
+                        pageSession().check();
+                    });
+            };
+
+            // The connection is the agent's presence, so it ends with their session and comes back with it.
+            pageSession().followConnection(connection, start);
+            start();
         } catch (e) {
             // SignalR unavailable; the fallback poll keeps the thread current.
         }

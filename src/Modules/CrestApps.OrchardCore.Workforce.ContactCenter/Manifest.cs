@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.ContactCenter;
@@ -70,6 +71,7 @@ using OrchardCore.Modules.Manifest;
         WorkforceContactCenterConstants.Features.ContactCenter,
         WorkforceConstants.Features.ShiftPlanning,
         ContactCenterConstants.Feature.IntervalStatistics,
+        ResourcesConstants.Feature.Area,
     ]
 )]
 

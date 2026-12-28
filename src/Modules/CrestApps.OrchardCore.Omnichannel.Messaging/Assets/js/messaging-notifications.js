@@ -16,6 +16,7 @@ import {
     notificationKey,
     sameOriginUrl,
 } from './shared/messaging-state.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { createAttentionBadge } from './shared/messaging-attention-badge.js';
 
 (function (root) {
@@ -221,14 +222,23 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
         });
 
         var start = function () {
+            if (pageSession().isEnded()) { return; }
+
             startAttempts++;
 
             connection.start().catch(function () {
+                pageSession().check();
+
                 if (startAttempts < maxStartAttempts) {
                     setTimeout(start, startRetryMs);
                 }
             });
         };
+
+        pageSession().followConnection(connection, function () {
+            startAttempts = 0;
+            start();
+        });
 
         start();
     } catch (e) {

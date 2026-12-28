@@ -5,16 +5,18 @@ using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Hubs;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
+using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Workforce.ContactCenter;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
@@ -117,11 +119,13 @@ public sealed partial class SessionPolicyTests
             "/Admin/messaging/inbox",
             "/Admin/messaging/conversation/none/messages?afterTicks=0",
             "/Admin/contact-center/workspace/state",
+            "/Admin/contact-center/agent/soft-phone/registration-config",
             "/Admin/contact-center/dashboard/state",
             "/Admin/contact-center/dashboard/dispatch",
             "/Admin/contact-center/dashboard/dialer",
             "/Admin/contact-center/shared-voicemail/count",
             "/Admin/workforce/adherence/rows",
+            "/api/crestapps/session",
         ];
 
         // Act: the control is a page a person opens.
@@ -141,6 +145,102 @@ public sealed partial class SessionPolicyTests
         // Assert: a path that no endpoint answers would count as activity too, so each of these is a real endpoint.
         Assert.True(page.CountsAsActivity);
         Assert.Empty(activity);
+    }
+
+    [Theory]
+    [InlineData(HttpTransportType.WebSockets)]
+    [InlineData(HttpTransportType.LongPolling)]
+    public async Task ALiveConnection_ClosesWithItsSession_SoTheAgentIsNoLongerRouted(HttpTransportType transport)
+    {
+        // Arrange: two agents whose sessions run out in a few seconds, each with the live connection their page opens.
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var idleId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "idle", "Administrator"));
+        var activeId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "active", "Administrator"));
+        var signedIn = DateTimeOffset.UtcNow.AddMinutes(-60);
+        var lastSeen = DateTimeOffset.UtcNow.AddMinutes(-30).AddSeconds(15);
+
+        await using var idle = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
+        await using var active = await ConnectAgentAsync(tenant, "active", signedIn, lastSeen, transport);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        idle.Closed += _ =>
+        {
+            closed.TrySetResult();
+
+            return Task.CompletedTask;
+        };
+
+        Assert.True(await IsOnlineAsync(tenant, idleId));
+        Assert.True(await IsOnlineAsync(tenant, activeId));
+
+        // Act: one agent opens a page, which counts as activity. The other only has a page open, whose check-ins don't.
+        using var page = await SendAsync(tenant, HttpMethod.Get, "/Admin", signedIn, lastSeen, "active");
+        await idle.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        // Assert: the agent whose session ended is offline to routing and can't connect again; the other goes on.
+        Assert.True(page.CountsAsActivity);
+
+        for (var attempt = 0; attempt < 50 && await IsOnlineAsync(tenant, idleId); attempt++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        Assert.False(await IsOnlineAsync(tenant, idleId));
+        await Assert.ThrowsAnyAsync<Exception>(() => idle.StartAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(HubConnectionState.Connected, active.State);
+        await active.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
+        Assert.True(await IsOnlineAsync(tenant, activeId));
+    }
+
+    [Fact]
+    public async Task SigningOut_ClosesTheSessionsLiveConnections_AndNoOtherSessions()
+    {
+        // Arrange: one person signed in on two devices.
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "agent", "Administrator"));
+        var now = DateTimeOffset.UtcNow;
+        await using var here = await ConnectAgentAsync(tenant, "agent", now.AddMinutes(-10), now, HttpTransportType.WebSockets);
+        await using var elsewhere = await ConnectAgentAsync(tenant, "agent", now.AddMinutes(-20), now, HttpTransportType.WebSockets);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        here.Closed += _ =>
+        {
+            closed.TrySetResult();
+
+            return Task.CompletedTask;
+        };
+
+        // Act: a request with a cookie the policy refuses signs the session out, as the 'Sign out' button does.
+        using var refused = await SendAsync(tenant, HttpMethod.Get, "/Admin", now.AddMinutes(-10), now.AddMinutes(-31), "agent");
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        // Assert
+        AssertSignIn(refused.Response);
+        Assert.Equal(HubConnectionState.Connected, elsewhere.State);
+        await elsewhere.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AnOpenPage_LearnsWhetherItsSessionEnded_AndReportsWhatThePersonDid()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var now = DateTimeOffset.UtcNow;
+
+        // Act
+        using var goesOn = await SendAsync(tenant, HttpMethod.Get, "/api/crestapps/session", now.AddMinutes(-60), now.AddMinutes(-20));
+        using var ended = await SendAsync(tenant, HttpMethod.Get, "/api/crestapps/session", now.AddMinutes(-60), now.AddMinutes(-31));
+        using var typed = await SendAsync(tenant, HttpMethod.Post, "/api/crestapps/session/activity", now.AddMinutes(-60), now.AddMinutes(-20));
+        var active = await goesOn.Response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var over = await ended.Response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert: asking about the session doesn't keep it open; what the person typed does.
+        Assert.Contains("\"signedIn\":true", active, StringComparison.Ordinal);
+        Assert.Contains("\"signedIn\":false", over, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, ended.Response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, typed.Response.StatusCode);
+        Assert.True(typed.CountsAsActivity);
     }
 
     [Fact]
@@ -250,6 +350,29 @@ public sealed partial class SessionPolicyTests
         Assert.Equal(HttpStatusCode.OK, agent.StatusCode);
     }
 
+    private async Task<HubConnection> ConnectAgentAsync(TestTenant tenant, string userName, DateTimeOffset signedIn, DateTimeOffset lastSeen, HttpTransportType transport)
+    {
+        var (_, cookies) = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateSessionCookieAsync(services, userName, signedIn, lastSeen));
+        var address = new Uri(_host.BaseAddress, _host.GetSettings(tenant.Name).RequestUrlPrefix + SignalRHubRoutes.GetHubPath<ContactCenterHub>());
+        var connection = new HubConnectionBuilder()
+            .WithUrl(address, options =>
+            {
+                options.Transports = transport;
+                options.Headers["Cookie"] = string.Join("; ", cookies);
+            })
+            .Build();
+
+        await connection.StartAsync(TestContext.Current.CancellationToken);
+
+        // Answered only once the hub finished registering the connection.
+        await connection.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
+
+        return connection;
+    }
+
+    private Task<bool> IsOnlineAsync(TestTenant tenant, string userId)
+        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IAgentSessionService>().BuildSnapshotAsync(userId, TestContext.Current.CancellationToken)).IsOnline);
+
     private static void AssertSignIn(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -320,38 +443,7 @@ public sealed partial class SessionPolicyTests
         DateTimeOffset? issuedUtc = null)
     {
         var settings = _host.GetSettings(tenant.Name);
-        var (cookieName, cookies) = await _host.InTenantAsync(tenant, async services =>
-        {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
-            var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
-            var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
-            var issued = issuedUtc ?? lastSeen ?? DateTimeOffset.UtcNow;
-            var properties = new AuthenticationProperties
-            {
-                IssuedUtc = issued,
-                ExpiresUtc = issued.AddDays(14),
-            };
-
-            if (signedIn is { } signedInUtc)
-            {
-                properties.Items[".crestapps.signedIn"] = signedInUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
-            }
-
-            if (lastSeen is { } lastSeenUtc)
-            {
-                properties.Items[".crestapps.lastSeen"] = lastSeenUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
-            }
-
-            var value = options.TicketDataFormat.Protect(new AuthenticationTicket(principal, properties, IdentityConstants.ApplicationScheme));
-
-            // The cookie manager splits a large cookie into chunks, as the site would write it.
-            var context = new DefaultHttpContext();
-            options.CookieManager.AppendResponseCookie(context, options.Cookie.Name, value, new CookieOptions());
-
-            return (options.Cookie.Name, context.Response.Headers.SetCookie
-                .Select(header => header.Split(';', 2)[0])
-                .ToList());
-        });
+        var (cookieName, cookies) = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateSessionCookieAsync(services, userName, signedIn, lastSeen, issuedUtc));
 
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
         using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress };

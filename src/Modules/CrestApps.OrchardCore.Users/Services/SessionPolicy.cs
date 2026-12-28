@@ -66,6 +66,22 @@ internal static class SessionPolicy
     }
 
     /// <summary>
+    /// Gets when a session ends unless it is used again, or <see langword="null"/> when the policy sets no limit.
+    /// </summary>
+    /// <param name="settings">The policy.</param>
+    /// <param name="signedIn">When the person signed in.</param>
+    /// <param name="lastSeen">When the session was last used.</param>
+    public static DateTimeOffset? GetEnd(SessionPolicySettings settings, DateTimeOffset signedIn, DateTimeOffset lastSeen)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        DateTimeOffset? idle = settings.IdleMinutes > 0 ? lastSeen.AddMinutes(settings.IdleMinutes) : null;
+        DateTimeOffset? expired = settings.AbsoluteHours > 0 ? signedIn.AddHours(settings.AbsoluteHours) : null;
+
+        return idle < expired || expired is null ? idle : expired;
+    }
+
+    /// <summary>
     /// Reads a time the policy keeps in the cookie's properties.
     /// </summary>
     /// <param name="properties">The properties.</param>

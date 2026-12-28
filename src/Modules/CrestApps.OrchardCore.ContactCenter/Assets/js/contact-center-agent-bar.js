@@ -13,6 +13,7 @@
 import { coalesceRefresh } from './shared/coalesced-refresh.js';
 import { agentStatusLabel, dialPhaseHint, dialPhaseLabel, normalizeDialPhase, showsDialProgress } from './shared/agent-presence.js';
 import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './shared/offer-actions.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOfferForUser, readPoppedActivities, rememberPoppedActivity } from './shared/agent-bar-work.js';
 
 (function (window, document) {
@@ -85,7 +86,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
             }
         });
 
-        return fetch(url, {
+        return pageSession().fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -349,7 +350,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
                 return Promise.resolve();
             }
 
-            return fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            return pageSession().fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (data) {
                     if (data) {
@@ -848,7 +849,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
                     return readOfferRefusal(response).then(function (reason) {
                         return refresh().then(function () {
                             if (response && response.ok === false) {
-                                showOfferError(reason || label('acceptFailed', 'The call could not be answered. It may have been taken or re-offered.'), reservationId);
+                                showOfferError(reason || acceptFailedText(), reservationId);
                             }
                         });
                     });
@@ -856,11 +857,18 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
                 .catch(function (error) {
                     showOfferError(error && error.offerAcceptTimedOut
                         ? label('acceptTimedOut', 'The call is taking too long to connect. Check your soft phone, then try again.')
-                        : label('acceptFailed', 'The call could not be answered. It may have been taken or re-offered.'), reservationId);
+                        : acceptFailedText(), reservationId);
                 })
                 .finally(function () {
                     showOfferAccepting(inner.querySelector('[data-cc-offer]'), { pending: false, preview: offerState.preview }, offerLabels);
                 });
+        }
+
+        // A call the agent could not answer because they are signed out was not taken by anyone.
+        function acceptFailedText() {
+            return pageSession().isEnded()
+                ? label('acceptSignedOut', 'The call was not answered because your session ended. Sign in again.')
+                : label('acceptFailed', 'The call could not be answered. It may have been taken or re-offered.');
         }
 
         // An accept that failed says so on the offer itself, so the agent knows to act rather than wait. When the offer is
@@ -1033,6 +1041,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
                 onConnected: function () { setConnectionStatus('connected', 'Connected', 'is-connected'); },
                 onReconnecting: function () { setConnectionStatus('reconnecting', 'Reconnecting…', 'is-reconnecting'); },
                 onDisconnected: function () { setConnectionStatus('disconnected', 'Disconnected', 'is-disconnected'); },
+                onSessionEnded: function () { setConnectionStatus('signedOut', 'Signed out', 'is-disconnected'); },
                 onError: function () { setConnectionStatus('disconnected', 'Disconnected', 'is-disconnected'); },
                 onSnapshot: refresh,
                 onPresenceChanged: refresh,

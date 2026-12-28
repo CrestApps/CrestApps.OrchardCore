@@ -112,6 +112,7 @@
             ["failed"] = T["Call failed"].Value,
             ["disconnectedHub"] = T["Disconnected"].Value,
             ["reconnecting"] = T["Reconnecting..."].Value,
+            ["signedOut"] = T["Signed out"].Value,
             ["poorConnection"] = T["Poor connection"].Value,
             ["notReady"] = T["Not ready"].Value,
             ["notConfigured"] = T["No provider is configured. To use the soft phone enable at least one provider and update the site settings by setting the default phone provider."].Value,
@@ -331,6 +332,8 @@
         },
     };
 }
+
+@await Component.InvokeAsync("SessionNotice")
 
 <div id="telephony-soft-phone"
      class="telephony-soft-phone"

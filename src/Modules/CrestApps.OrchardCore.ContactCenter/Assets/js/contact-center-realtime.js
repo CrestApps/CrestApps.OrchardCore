@@ -14,9 +14,15 @@
  *       onOfferReceived: (n) => { ... },
  *       onOfferRevoked: (n) => { ... },
  *       onQueueStatsChanged: (n) => { ... },
- *       onInteractionChanged: (n) => { ... }
+ *       onInteractionChanged: (n) => { ... },
+ *       onSessionEnded: () => { ... }
  *   });
+ *
+ * The connection ends with the person's session. It is not tried again then until they signed in again (see the Resources
+ * module's session/session-monitor.js), and onSessionEnded says so in place of onDisconnected.
  */
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
+
 (function (window) {
     'use strict';
 
@@ -55,6 +61,7 @@
             })
             .build();
 
+        var session = pageSession();
         var stopped = false;
         var restartAttempt = 0;
         var restartTimer = null;
@@ -115,6 +122,7 @@
 
         connection.onreconnecting(function (error) {
             stopHeartbeat();
+            session.check();
 
             if (typeof options.onReconnecting === 'function') {
                 options.onReconnecting(error);
@@ -123,6 +131,13 @@
 
         connection.onclose(function (error) {
             stopHeartbeat();
+
+            // Said by the session's own handler below.
+            if (session.isEnded()) {
+                return;
+            }
+
+            session.check();
 
             if (typeof options.onDisconnected === 'function') {
                 options.onDisconnected(error);
@@ -141,7 +156,7 @@
         });
 
         function scheduleRestart() {
-            if (restartTimer || stopped) {
+            if (restartTimer || stopped || session.isEnded()) {
                 return;
             }
 
@@ -171,13 +186,46 @@
                     resolveStarted(snapshot);
                 });
             }).catch(function (error) {
+                if (session.isEnded()) {
+                    return;
+                }
+
                 if (typeof options.onError === 'function') {
                     options.onError(error);
                 }
 
                 scheduleRestart();
+                session.check();
             });
         }
+
+        session.onEnded(function () {
+            if (stopped) {
+                return;
+            }
+
+            stopHeartbeat();
+
+            if (restartTimer) {
+                window.clearTimeout(restartTimer);
+                restartTimer = null;
+            }
+
+            connection.stop().catch(function () { });
+
+            if (typeof options.onSessionEnded === 'function') {
+                options.onSessionEnded();
+            } else if (typeof options.onDisconnected === 'function') {
+                options.onDisconnected();
+            }
+        });
+
+        session.onResumed(function () {
+            if (!stopped) {
+                restartAttempt = Math.max(1, restartAttempt);
+                startConnection();
+            }
+        });
 
         startConnection();
 

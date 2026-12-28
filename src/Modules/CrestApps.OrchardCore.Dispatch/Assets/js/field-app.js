@@ -1,7 +1,10 @@
 // The technician app in My Work. It keeps the technician's visits (the pack) on the device, so the page works
 // offline: every change is applied to the pack at once and kept in an outbox with its own key, then sent in order
 // once the device is online. The server applies each command once and refuses changes to a visit given to someone
-// else; those come back as notices. With the technician's consent, their position is sent while they work.
+// else; those come back as notices. When the person's session ended, the outbox waits on the device until they signed in
+// again. With the technician's consent, their position is sent while they work.
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
+
 (function () {
     'use strict';
 
@@ -11,6 +14,7 @@
         return;
     }
 
+    const session = pageSession();
     const texts = JSON.parse(root.dataset.texts || '{}');
     const workerId = root.dataset.workerId;
     const apiUrl = root.dataset.apiUrl;
@@ -222,6 +226,9 @@
         } else if (!navigator.onLine) {
             text = pending === 1 ? texts.offlinePendingOne : pending > 0 ? format(texts.offlinePending, pending) : texts.offline;
             className += 'text-bg-warning';
+        } else if (session.isEnded()) {
+            text = pending > 0 ? texts.signInToSend : texts.signedOut;
+            className += 'text-bg-warning';
         } else if (pending > 0) {
             text = pending === 1 ? texts.pendingOne : format(texts.pending, pending);
             className += 'text-bg-warning';
@@ -235,7 +242,7 @@
     };
 
     const tokenAsync = async () => {
-        const response = await fetch(apiUrl + '/token', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const response = await session.fetch(apiUrl + '/token', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
 
         if (!response.ok) {
             throw new Error('token');
@@ -245,7 +252,7 @@
     };
 
     const post = async (path, body, token) => {
-        const response = await fetch(apiUrl + '/' + path, {
+        const response = await session.fetch(apiUrl + '/' + path, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', [token.header]: token.token },
@@ -261,7 +268,7 @@
 
     // Sends the outbox in the order it was made, then the positions, then gets the pack again.
     const sync = async () => {
-        if (syncing || !navigator.onLine) {
+        if (syncing || !navigator.onLine || session.isEnded()) {
             updateBadge();
 
             return;
@@ -293,7 +300,7 @@
                 await remove('pings', pings.map((item) => item.seq));
             }
 
-            const response = await fetch(apiUrl + '/pack', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const response = await session.fetch(apiUrl + '/pack', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
 
             if (!response.ok) {
                 throw new Error('pack');
@@ -312,7 +319,7 @@
                 scheduleSync(1000);
             }
         } catch {
-            // Still offline, or the server is away: everything stays in the outbox for the next try.
+            // Still offline, the server is away, or the person must sign in first: everything stays in the outbox for the next try.
         } finally {
             syncing = false;
 
@@ -1025,7 +1032,7 @@
             pack.location.consented = result.consented;
             await savePack(pack);
         } catch {
-            notice(texts.loadFailed);
+            notice(session.isEnded() ? texts.signInFirst : texts.loadFailed);
         }
 
         render();
@@ -1109,6 +1116,8 @@
     });
     window.addEventListener('online', () => scheduleSync(0));
     window.addEventListener('offline', updateBadge);
+    session.onEnded(updateBadge);
+    session.onResumed(() => scheduleSync(0));
 
     // The pack on the device shows at once; the server's comes next, when online.
     (async () => {
@@ -1123,7 +1132,7 @@
         await sync();
 
         if (!pack) {
-            view.replaceChildren(element('div', 'alert alert-warning', texts.loadFailed));
+            view.replaceChildren(element('div', 'alert alert-warning', session.isEnded() ? texts.signInFirst : texts.loadFailed));
         }
 
         scheduleSync(syncEveryMs);

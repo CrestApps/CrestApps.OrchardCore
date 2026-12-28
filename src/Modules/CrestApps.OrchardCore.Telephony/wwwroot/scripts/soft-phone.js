@@ -3,6 +3,154 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
+	var activityIntervalMs = 6e4;
+	var checkTimeoutMs = 1e4;
+	function isRefused(response) {
+		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
+			400,
+			401,
+			403
+		].includes(response.status));
+	}
+	/**
+	* Creates the monitor of a page.
+	* @param {object} options
+	* @param {typeof globalThis.fetch} options.fetch - The browser's fetch.
+	* @param {string} [options.stateUrl] - Answers whose session it is ({ signedIn, user }). Without it nothing is watched.
+	* @param {string} [options.activityUrl] - A request to it counts as the person's activity.
+	* @param {string} [options.user] - Who the page was made for.
+	* @param {() => number} [options.now]
+	* @param {(state: 'active' | 'ended' | 'other') => void} [options.onChange] - Shows or hides the notice.
+	*/
+	function createSessionMonitor(options) {
+		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
+		const endedHandlers = [];
+		const resumedHandlers = [];
+		let state = "active";
+		let checking = null;
+		let lastActivity = now();
+		let activityTimer = null;
+		const isEnded = () => state !== "active";
+		const run = (handlers) => handlers.forEach((handler) => {
+			try {
+				handler();
+			} catch (error) {
+				console.error(error);
+			}
+		});
+		const setState = (next) => {
+			if (next === state) return;
+			const wasEnded = isEnded();
+			state = next;
+			onChange?.(state);
+			if (isEnded() && !wasEnded) run(endedHandlers);
+			else if (!isEnded()) {
+				lastActivity = now();
+				run(resumedHandlers);
+			}
+		};
+		const check = () => {
+			if (!stateUrl) return Promise.resolve(false);
+			checking ??= fetch(stateUrl, {
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: {
+					Accept: "application/json",
+					"X-Requested-With": "XMLHttpRequest"
+				},
+				signal: AbortSignal.timeout(checkTimeoutMs)
+			}).then((response) => response.ok ? response.json() : null).then((answer) => {
+				if (answer && typeof answer.signedIn === "boolean") setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+			}).catch(() => {}).then(() => {
+				checking = null;
+				return isEnded();
+			});
+			return checking;
+		};
+		const sessionFetch = async (url, init = {}) => {
+			if (!stateUrl) return fetch(url, init);
+			if (isEnded()) return new Response(null, { status: 401 });
+			const headers = new Headers(init.headers);
+			headers.set("X-Requested-With", "XMLHttpRequest");
+			const response = await fetch(url, {
+				credentials: "same-origin",
+				...init,
+				headers,
+				redirect: "manual"
+			});
+			return isRefused(response) && await check() ? new Response(null, { status: 401 }) : response;
+		};
+		const reportActivity = () => {
+			activityTimer = null;
+			if (isEnded() || !activityUrl) return;
+			lastActivity = now();
+			sessionFetch(activityUrl, { method: "POST" }).catch(() => {});
+		};
+		const activity = () => {
+			if (activityTimer !== null || isEnded() || !activityUrl) return;
+			const wait = lastActivity + activityIntervalMs - now();
+			if (wait <= 0) reportActivity();
+			else activityTimer = setTimeout(reportActivity, wait);
+		};
+		return {
+			check,
+			isEnded,
+			fetch: sessionFetch,
+			activity,
+			onEnded: (handler) => {
+				endedHandlers.push(handler);
+			},
+			onResumed: (handler) => {
+				resumedHandlers.push(handler);
+			},
+			trackActivity: (element, events = ["input", "change"]) => {
+				events.forEach((name) => element?.addEventListener(name, (event) => {
+					if (event.isTrusted) activity();
+				}, {
+					capture: true,
+					passive: true
+				}));
+			},
+			followConnection: (connection, start) => {
+				connection.onreconnecting(check);
+				connection.onclose(check);
+				endedHandlers.push(() => Promise.resolve(connection.stop()).catch(() => {}));
+				resumedHandlers.push(start);
+			},
+			guardForm: (form, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				form?.addEventListener("submit", (event) => {
+					if (passing || !stateUrl) {
+						passing = false;
+						return;
+					}
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					check().then((ended) => {
+						waiting = false;
+						if (ended) {
+							onRefused?.();
+							return;
+						}
+						passing = true;
+						form.requestSubmit(event.submitter);
+						passing = false;
+					});
+				}, true);
+			}
+		};
+	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js
+	var fallback = null;
+	function pageSession() {
+		const page = globalThis;
+		fallback ??= createSessionMonitor({ fetch: (...args) => globalThis.fetch(...args) });
+		return page.crestAppsSession || fallback;
+	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/format.js
 	function normalizeDialNumber(value) {
 		var input = String(value || "").trim();
@@ -4807,7 +4955,7 @@
 			return "/" + (parts.length ? parts[0] : "Admin") + "/contact-center/agent/soft-phone/registration-config";
 		}
 		function fetchRegistrationConfig(config) {
-			return fetch(buildRegistrationConfigUrl(config), {
+			return pageSession().fetch(buildRegistrationConfigUrl(config), {
 				method: "GET",
 				credentials: "same-origin",
 				headers: { Accept: "application/json" }
@@ -9346,7 +9494,7 @@
 				if (currentCall) clearPendingDial();
 				var baseStatus = currentCall ? statusTextForCall(currentCall) : pendingDial ? strings.connecting || "Connecting" : strings.idle || "Ready";
 				if (currentCall && isRingingInbound() && (answerInProgress() || incomingHandled)) baseStatus = strings.connecting || "Connecting";
-				if (hubReconnecting || mediaReconnecting) baseStatus = strings.reconnecting || "Reconnecting...";
+				if (hubReconnecting || mediaReconnecting) baseStatus = pageSession().isEnded() ? strings.signedOut || "Signed out" : strings.reconnecting || "Reconnecting...";
 				else if (connectionQualityPoor && liveMedia) baseStatus = strings.poorConnection || "Poor connection";
 				if (currentCall && currentCall.callId) callConnectedAt[currentCall.callId] = connectedAtFor((stateName === "Connected" || stateName === "OnHold") && !remotePartyRinging(currentCall), callConnectedAt[currentCall.callId], Date.now());
 				setStatus(formatCallStatus(baseStatus, currentCallElapsedSeconds()));
@@ -10135,7 +10283,7 @@
 				var headers = { "Content-Type": "application/json" };
 				if (config.antiForgeryToken) headers["RequestVerificationToken"] = config.antiForgeryToken;
 				try {
-					return fetch(url, {
+					return pageSession().fetch(url, {
 						method: "POST",
 						credentials: "same-origin",
 						headers,
@@ -10364,7 +10512,7 @@
 				var headers = {};
 				if (config.antiForgeryToken) headers.RequestVerificationToken = config.antiForgeryToken;
 				try {
-					return fetch(url, {
+					return pageSession().fetch(url, {
 						method: "POST",
 						credentials: "same-origin",
 						headers
@@ -10627,7 +10775,7 @@
 				headers["X-Requested-With"] = "XMLHttpRequest";
 				voicemailDeleteFailures = {};
 				deleteVoicemailsInTurn(ids, function(id) {
-					return fetch(buildVoicemailDeleteUrl(id), {
+					return pageSession().fetch(buildVoicemailDeleteUrl(id), {
 						method: "POST",
 						headers,
 						redirect: "manual"
@@ -10803,12 +10951,14 @@
 				connection.on("CredentialsIssued", function() {});
 				if (typeof connection.onreconnecting === "function") connection.onreconnecting(function() {
 					setHubReconnecting(true);
+					pageSession().check();
 				});
 				connection.onclose(function() {
 					clearActiveCallsRefresh();
 					stopBrowserAudioHeartbeat();
 					setHubReconnecting(true);
 					scheduleManualReconnect();
+					pageSession().check();
 				});
 				if (typeof connection.onreconnected === "function") connection.onreconnected(function() {
 					manualReconnectAttempt = 0;
@@ -10855,7 +11005,7 @@
 				});
 			}
 			function scheduleManualReconnect() {
-				if (manualReconnectTimer || pageUnloading || !connection) return;
+				if (manualReconnectTimer || pageUnloading || !connection || pageSession().isEnded()) return;
 				var delay = reconnectDelayMs(manualReconnectAttempt);
 				manualReconnectAttempt++;
 				setHubReconnecting(true);
@@ -10866,6 +11016,7 @@
 						return afterConnected();
 					}).catch(function() {
 						scheduleManualReconnect();
+						pageSession().check();
 					});
 				}, delay);
 			}
@@ -10884,7 +11035,28 @@
 				}).catch(function(error) {
 					showError(error && error.message ? error.message : String(error));
 					scheduleManualReconnect();
+					pageSession().check();
 				});
+			}
+			function followSession() {
+				var session = pageSession();
+				session.onEnded(function() {
+					if (manualReconnectTimer) {
+						window.clearTimeout(manualReconnectTimer);
+						manualReconnectTimer = null;
+					}
+					clearActiveCallsRefresh();
+					stopBrowserAudioHeartbeat();
+					if (connection) connection.stop().catch(function() {});
+					setHubReconnecting(true);
+					render();
+				});
+				session.onResumed(function() {
+					manualReconnectAttempt = 0;
+					scheduleManualReconnect();
+					render();
+				});
+				session.trackActivity(rootElement, ["pointerdown", "keydown"]);
 			}
 			function bindEvents() {
 				document.addEventListener("visibilitychange", function() {
@@ -11045,6 +11217,7 @@
 				});
 			}
 			bindEvents();
+			followSession();
 			restoreLayout();
 			loadDeviceSelection();
 			syncProcessingControls();

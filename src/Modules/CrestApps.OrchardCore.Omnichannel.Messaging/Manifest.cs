@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Outreach;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Teams;
 using OrchardCore.Modules.Manifest;
 
@@ -27,6 +28,7 @@ using OrchardCore.Modules.Manifest;
         ContactCenterConstants.Feature.EntryPoints,
         OrchardCoreFeatureIds.SignalR,
         TeamsConstants.Features.Teams,
+        ResourcesConstants.Feature.Area,
         OutreachConstants.Feature,
     ]
 )]

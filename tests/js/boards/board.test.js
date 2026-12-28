@@ -136,11 +136,21 @@ describe('format', () => {
 describe('connectLive', () => {
     function fakeSignalR(subscribed) {
         const handlers = {};
+
+        // As in SignalR, each handler given is called.
+        const add = (name, handler) => {
+            const earlier = handlers[name];
+
+            handlers[name] = async () => {
+                await earlier?.();
+                await handler();
+            };
+        };
         const connection = {
             on: (name, handler) => { handlers[name] = handler; },
-            onreconnecting: (handler) => { handlers.reconnecting = handler; },
-            onreconnected: (handler) => { handlers.reconnected = handler; },
-            onclose: (handler) => { handlers.close = handler; },
+            onreconnecting: (handler) => add('reconnecting', handler),
+            onreconnected: (handler) => add('reconnected', handler),
+            onclose: (handler) => add('close', handler),
             start: vi.fn(async () => {}),
             invoke: vi.fn(async () => subscribed),
         };

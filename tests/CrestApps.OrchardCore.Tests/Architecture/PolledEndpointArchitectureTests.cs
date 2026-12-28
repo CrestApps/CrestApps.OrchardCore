@@ -14,6 +14,11 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// not available) and a page that refreshes itself. Each is listed below with how often it does so, and either the
 /// actions, endpoint handlers and hubs it calls or the reason why it calls none that must be marked. A new timer, or one
 /// more in a listed file, fails until someone says here what it calls.
+/// <para>
+/// It counts timers, not what they call. A request added inside a timer that is already listed isn't noticed, so whoever
+/// adds one lists its endpoint here. Neither is a <c>setTimeout</c> that starts itself again through a second function or
+/// a class method.
+/// </para>
 /// </remarks>
 public sealed partial class PolledEndpointArchitectureTests
 {
@@ -26,7 +31,7 @@ public sealed partial class PolledEndpointArchitectureTests
         ["Calendars/Assets/js/calendar-reminders.js"] = Calls(1, "Calendars:Endpoints.CalendarReminderEndpoints.ListAsync"),
         ["ContactCenter/Assets/js/agent-workspace.js"] = Calls(2, "ContactCenter:Endpoints.AgentWorkspaceEndpoints.HandleStateAsync"),
         ["ContactCenter/Assets/js/contact-center-agent-bar.js"] = Calls(2, "ContactCenter:Endpoints.AgentWorkspaceEndpoints.HandleStateAsync"),
-        ["ContactCenter/Assets/js/contact-center-realtime.js"] = Calls(2, "ContactCenter:Hubs.ContactCenterHub"),
+        ["ContactCenter/Assets/js/contact-center-realtime.js"] = Calls(2, "ContactCenter:Hubs.ContactCenterHub", "Resources:Endpoints.SessionEndpoints.HandleState"),
         ["ContactCenter/Assets/js/supervisor-dashboard.js"] = Calls(3, "ContactCenter:Endpoints.SupervisorDashboardEndpoints.HandleStateAsync", "ContactCenter:Endpoints.SupervisorDashboardEndpoints.HandleDispatchAsync"),
         ["ContactCenter/Views/NavigationItemText-contactCenterSharedVoicemail.Id.cshtml"] = Calls(1, "ContactCenter:Controllers.SharedVoicemailController.Count"),
         ["ContactCenter/Views/SupervisorDashboard/Index.cshtml"] = Calls(3, "ContactCenter:Endpoints.SupervisorDashboardEndpoints.HandleDialerAsync", "ContactCenter:Endpoints.SupervisorAICallsEndpoints.HandleListAsync", "ContactCenter:Endpoints.SupervisorAICallsEndpoints.HandleTranscriptAsync"),
@@ -40,7 +45,7 @@ public sealed partial class PolledEndpointArchitectureTests
         ["Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js"] = Calls(1, "Omnichannel.Messaging:Controllers.AdminController.Attention"),
         ["Reports/Assets/js/report-designer/designer-history.js"] = Calls(1, "Reports:Designer.RealTime.ReportsHub"),
         ["Resources/Assets/js/board.js"] = Calls(2, "Boards:Controllers.BoardsController.Data", "Tickets:RealTime.TicketBoardHub"),
-        ["Telephony/Assets/js/soft-phone.js"] = Calls(12, "Telephony:Hubs.TelephonyHub"),
+        ["Telephony/Assets/js/soft-phone.js"] = Calls(12, "Telephony:Hubs.TelephonyHub", "ContactCenter:Endpoints.AgentSoftPhoneEndpoints.HandleRegistrationConfigAsync", "Resources:Endpoints.SessionEndpoints.HandleState"),
         ["Telephony/Assets/js/soft-phone/transfer-panel.js"] = Calls(1, "Telephony:Hubs.TelephonyHub"),
         ["TenantHierarchy/Views/ChildTenants/Index.cshtml"] = Calls(1, "TenantHierarchy:Controllers.ChildTenantsController.Status"),
         ["Tickets/Views/Tickets/Display.cshtml"] = Calls(1, "Tickets:Controllers.TicketsController.Presence"),

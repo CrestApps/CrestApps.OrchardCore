@@ -104,7 +104,7 @@ On the visit's page, under **Move it along**, choose what happened: dispatched, 
 
 <YouTube video="field-service-technician-field-page" title="Video of the technician's Field page" />
 
-With **Technician Mobile** on, technicians have a **Field** page in My Work, made for a phone. It shows their visits today and in the next two days (a setting of the site, see [Technician Mobile](../../modules/dispatch.md#technician-mobile)), and keeps working without a connection, such as in a basement: everything they do is kept on the phone and sent once it is back online. The badge at the top says whether everything was sent, or how many changes are waiting.
+With **Technician Mobile** on, technicians have a **Field** page in My Work, made for a phone. It shows their visits today and in the next two days (a setting of the site, see [Technician Mobile](../../modules/dispatch.md#technician-mobile)), and keeps working without a connection, such as in a basement: everything they do is kept on the phone and sent once it is back online. The badge at the top says whether everything was sent, or how many changes are waiting. *Sign in to send your changes* means the technician's session ended: their changes stay on the phone, and are sent once they select **Sign in** in the notice at the top and come back to the page.
 
 On a visit, technicians:
 

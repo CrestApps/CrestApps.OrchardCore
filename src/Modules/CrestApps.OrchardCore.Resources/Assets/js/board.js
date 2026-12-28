@@ -13,6 +13,8 @@
  * The script knows nothing of what the cards are beyond the data contract: columns with statuses, cards with a status,
  * badges and people, and a move endpoint.
  */
+import { pageSession } from './session/page-session.js';
+
 (function () {
     'use strict';
 
@@ -145,12 +147,18 @@
         });
         connection.onclose(() => onConnected(false));
 
-        try {
-            await connection.start();
-            onConnected(Boolean(await connection.invoke('Subscribe')));
-        } catch {
-            onConnected(false);
-        }
+        const start = async () => {
+            try {
+                await connection.start();
+                onConnected(Boolean(await connection.invoke('Subscribe')));
+            } catch {
+                onConnected(false);
+                pageSession().check();
+            }
+        };
+
+        pageSession().followConnection(connection, start);
+        await start();
 
         return connection;
     }
@@ -457,7 +465,7 @@
                 body.append('__RequestVerificationToken', token.value);
             }
 
-            const response = await fetch(root.dataset.moveUrl, { method: 'POST', body, credentials: 'same-origin' });
+            const response = await pageSession().fetch(root.dataset.moveUrl, { method: 'POST', body, credentials: 'same-origin' });
 
             if (!response.ok) {
                 throw new Error(String(response.status));
@@ -605,7 +613,7 @@
             }
 
             try {
-                const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                const response = await pageSession().fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
 
                 if (!response.ok) {
                     throw new Error(String(response.status));
@@ -630,7 +638,10 @@
                     board.replaceChildren(element('p', 'text-muted', texts.loadFailed));
                 }
 
-                showMessage(texts.loadFailed, 'danger');
+                // The notice says why once the session ended.
+                if (!pageSession().isEnded()) {
+                    showMessage(texts.loadFailed, 'danger');
+                }
             }
         };
 
@@ -697,6 +708,7 @@
 
         load();
         connect();
+        pageSession().onResumed(() => load());
     }
 
     if (document.readyState === 'loading') {

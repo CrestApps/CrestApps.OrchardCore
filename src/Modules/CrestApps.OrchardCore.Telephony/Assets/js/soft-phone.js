@@ -6,6 +6,7 @@
  * call history, and reaches the same provider implementation regardless of which telephony provider
  * is configured server-side.
  */
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { formatPhoneNumber, normalizeDialNumber } from './soft-phone/format.js';
 import {
     QUALITY_POOR_LOSS_PERCENT,
@@ -411,7 +412,7 @@ import {
     }
 
     function fetchRegistrationConfig(config) {
-        return fetch(buildRegistrationConfigUrl(config), {
+        return pageSession().fetch(buildRegistrationConfigUrl(config), {
             method: 'GET',
             credentials: 'same-origin',
             headers: {
@@ -8758,7 +8759,9 @@ import {
             // soft phone is trying to recover; a measured poor connection is surfaced while media is live. Both
             // signals are toggled only on a real state change, so the status does not flap.
             if (hubReconnecting || mediaReconnecting) {
-                baseStatus = strings.reconnecting || 'Reconnecting...';
+                baseStatus = pageSession().isEnded()
+                    ? strings.signedOut || 'Signed out'
+                    : strings.reconnecting || 'Reconnecting...';
             } else if (connectionQualityPoor && liveMedia) {
                 baseStatus = strings.poorConnection || 'Poor connection';
             }
@@ -10119,7 +10122,7 @@ import {
             }
 
             try {
-                return fetch(url, {
+                return pageSession().fetch(url, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: headers,
@@ -10538,7 +10541,7 @@ import {
             }
 
             try {
-                return fetch(url, {
+                return pageSession().fetch(url, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: headers
@@ -11010,7 +11013,7 @@ import {
             voicemailDeleteFailures = {};
 
             deleteVoicemailsInTurn(ids, function (id) {
-                return fetch(buildVoicemailDeleteUrl(id), { method: 'POST', headers: headers, redirect: 'manual' });
+                return pageSession().fetch(buildVoicemailDeleteUrl(id), { method: 'POST', headers: headers, redirect: 'manual' });
             }).then(function (outcome) {
                 outcome.failed.forEach(function (failure) {
                     voicemailDeleteFailures[failure.id] = failure.reason;
@@ -11345,6 +11348,7 @@ import {
                     // layers a debounced degraded-state manager over this same status line) instead of leaving a
                     // stale "Ready" while calls cannot be placed or received.
                     setHubReconnecting(true);
+                    pageSession().check();
                 });
             }
 
@@ -11357,6 +11361,7 @@ import {
                 // below brings the hub back and re-runs setup; browser audio is only released on sign-out/unload.
                 setHubReconnecting(true);
                 scheduleManualReconnect();
+                pageSession().check();
             });
 
             if (typeof connection.onreconnected === 'function') {
@@ -11457,7 +11462,7 @@ import {
         // that never succeeded. This loop guarantees the soft phone keeps trying to reconnect indefinitely (same
         // backoff as the automatic policy) so an agent is never stranded unable to receive calls until a reload.
         function scheduleManualReconnect() {
-            if (manualReconnectTimer || pageUnloading || !connection) {
+            if (manualReconnectTimer || pageUnloading || !connection || pageSession().isEnded()) {
                 return;
             }
 
@@ -11475,6 +11480,7 @@ import {
                 }).catch(function () {
                     // Still down: keep trying. The status stays on "Reconnecting...".
                     scheduleManualReconnect();
+                    pageSession().check();
                 });
             }, delay);
         }
@@ -11510,7 +11516,40 @@ import {
                 // SignalR's automatic reconnect does not cover a start that never succeeded, so kick off the
                 // manual restart loop to keep trying instead of leaving the soft phone permanently offline.
                 scheduleManualReconnect();
+                pageSession().check();
             });
+        }
+
+        // The hub connection ends with the person's session, and is not tried again until they signed in again. A call in
+        // progress goes on: its audio runs between the browser and the provider, and is not released here.
+        function followSession() {
+            var session = pageSession();
+
+            session.onEnded(function () {
+                if (manualReconnectTimer) {
+                    window.clearTimeout(manualReconnectTimer);
+                    manualReconnectTimer = null;
+                }
+
+                clearActiveCallsRefresh();
+                stopBrowserAudioHeartbeat();
+
+                if (connection) {
+                    connection.stop().catch(function () { });
+                }
+
+                setHubReconnecting(true);
+                render();
+            });
+
+            session.onResumed(function () {
+                manualReconnectAttempt = 0;
+                scheduleManualReconnect();
+                render();
+            });
+
+            // Much of the phone's work goes over the hub, which makes no request that would count as the agent's own.
+            session.trackActivity(rootElement, ['pointerdown', 'keydown']);
         }
 
         function bindEvents() {
@@ -11816,6 +11855,7 @@ import {
         }
 
         bindEvents();
+        followSession();
         restoreLayout();
         // Load the persisted device selection before the first registration so getUserMedia uses the saved
         // input device (item 5).

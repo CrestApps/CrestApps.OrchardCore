@@ -13,6 +13,7 @@ import {
     emptyStateHtml,
     signInsHtml,
 } from './shared/workspace-panels.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { coalesceRefresh } from './shared/coalesced-refresh.js';
 import {
     agentStatusLabel,
@@ -69,7 +70,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
             }
         });
 
-        return fetch(url, {
+        return pageSession().fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -189,7 +190,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
 
         // One state fetch at a time: a burst of hub events folds into it (see shared/coalesced-refresh.js).
         var refresh = coalesceRefresh(function () {
-            return fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            return pageSession().fetch(config.stateUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (data) {
                     if (data) {
@@ -545,6 +546,13 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
             }
         }
 
+        // Why an offer could not be answered: signed out, or what the caller says.
+        function failedText(key, fallback) {
+            return pageSession().isEnded()
+                ? label('offerSignedOut', 'Your session ended, so the offer was not answered. Sign in again.')
+                : label(key, fallback);
+        }
+
         function accept(reservationId) {
             if (!config.acceptOfferUrl) {
                 return;
@@ -558,7 +566,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
                 .then(function (response) {
                     return readOfferRefusal(response).then(function (reason) {
                         if (!response.ok) {
-                            showError(reason || label('acceptFailed', 'The offer could not be accepted. It may have been re-offered.'));
+                            showError(reason || failedText('acceptFailed', 'The offer could not be accepted. It may have been re-offered.'));
                         } else {
                             clearError();
                         }
@@ -569,7 +577,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
                 .catch(function (error) {
                     showError(error && error.offerAcceptTimedOut
                         ? label('acceptTimedOut', 'The call is taking too long to connect. Check your soft phone, then try again.')
-                        : label('acceptFailed', 'The offer could not be accepted. It may have been re-offered.'));
+                        : failedText('acceptFailed', 'The offer could not be accepted. It may have been re-offered.'));
                 })
                 .finally(function () {
                     showOfferAccepting(refs.offer, { pending: false }, answeringLabels);
@@ -586,7 +594,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
             post(config.declineOfferUrl, config.antiForgeryToken, { reservationId: reservationId })
                 .then(function (response) {
                     if (!response.ok) {
-                        showError(label('declineFailed', 'The offer could not be declined. Refresh the workspace and try again.'));
+                        showError(failedText('declineFailed', 'The offer could not be declined. Refresh the workspace and try again.'));
                     } else {
                         clearError();
                     }
@@ -594,7 +602,7 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
                     return refresh();
                 })
                 .catch(function () {
-                    showError(label('declineFailed', 'The offer could not be declined. Refresh the workspace and try again.'));
+                    showError(failedText('declineFailed', 'The offer could not be declined. Refresh the workspace and try again.'));
                 })
                 .finally(function () {
                     setOfferButtonsDisabled(false);
@@ -895,6 +903,9 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
                 },
                 onError: function () {
                     setConnectionStatus('disconnected', 'Disconnected. Live updates are paused.', 'is-disconnected');
+                },
+                onSessionEnded: function () {
+                    setConnectionStatus('signedOut', 'Signed out. Live updates are paused.', 'is-disconnected');
                 },
                 onSnapshot: refresh,
                 onPresenceChanged: refresh,

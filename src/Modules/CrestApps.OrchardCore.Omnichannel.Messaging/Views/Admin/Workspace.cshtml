@@ -452,4 +452,5 @@
 </style>
 
 <script asp-name="signalr" at="Foot"></script>
-<script asp-src="~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-workspace.min.js" debug-src="~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-workspace.js" depends-on="signalr" at="Foot"></script>
+@await Component.InvokeAsync("SessionNotice")
+<script asp-src="~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-workspace.min.js" debug-src="~/CrestApps.OrchardCore.Omnichannel.Messaging/scripts/messaging-workspace.js" depends-on="signalr,crestapps-session" at="Foot"></script>
