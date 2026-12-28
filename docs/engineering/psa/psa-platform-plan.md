@@ -1,6 +1,6 @@
 # PSA Platform Blueprint — Orchard Core + CrestApps
 
-Status: built, with the exceptions listed under "Built and changed", in section 18 and in section 27. Revision 3 of the plan (27 November 2026), corrected after a review of the plan and its implementation in December 2026. Every architecture decision is taken, and the questions raised since are open in section 25.3; the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Sections 5 to 8 and the "support today" column of section 21 describe the repository before the work, at commit `9b276b34`. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
+Status: built. What is known to be deferred, not built or built in another way is marked in the text, under "Built and changed", in section 18 and in section 27. Revision 3 of the plan (27 November 2026), corrected after a review of the plan and its implementation in December 2026. Every architecture decision is taken, and the questions raised since are open in section 25.3; the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Section 1's account of what exists and what is missing, sections 5 to 8 and the "support today" column of section 21 describe the repository before the work, at commit `9b276b34`. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
 
 ## How to read this document
 
@@ -23,7 +23,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
-**Built and changed (after the review of the first implementation).** The plan is built, except for what is marked as deferred in its text. The review found five items not built; they were built in the same pull request, and two parts changed from the plan:
+**Built and changed (after the review of the first implementation).** The plan is built, except for what its text marks as deferred or not built. The review found five items not built, which were built in the same pull request, and parts that changed from the plan:
 
 | Plan item | State |
 | --- | --- |
@@ -44,6 +44,9 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 | M07 `IChangeService`, `IChangeRiskCalculator`, `IChangeCalendar`, `ITicketEmailIntake` | The classes `ChangeService`, `ChangeRiskCalculator`, `ChangeCalendar` and `TicketEmailIntake` in their features, without an interface of their own |
 | M07 `EscalationChain` | `TicketEscalationChain` |
 | M08 `IKnowledgeArticleService`, permission `PublishArticles` | No single service: `KnowledgeArticleDrafts` makes an article from a ticket, and handlers of the Lifecycle feature hold the publish gate and the reviews. One permission, `ManageKnowledgeArticles` |
+| M07 change columns on `TicketIndex` | An index of its own, `ChangeIndex` |
+| M09 feature `Agreements.Coverage` | No separate feature: coverage is part of the Agreements feature |
+| M10 `CostSnapshot` of an estimate line | `UnitCost` |
 | M11 `IProjectScheduleOptimizer`, `ProjectScopeFilter`, `ProjectDependencyIndex` | Not built: no optimizer seam; `IProjectAccessService.GetScopeAsync` gives a `ProjectScope` that `ProjectStore` applies; dependencies are read from the tasks |
 | M12 `IResourceFinder`, `CapacityDayIndex` | Not built; capacity is computed on read |
 | M13 permission `ViewAllTime` | `ViewTimeEntries` |
@@ -56,7 +59,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 
 ## 1. Executive Summary
 
-**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that exist and are tested today; the work left is five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
+**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that existed and were tested before the work; the rest was five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
 
 **What already exists \[V-Repo\].** CrestApps.OrchardCore is a building-block library: 119 modules and 331 features (per its November 2026 audit), a building-block catalog (`docs/engineering/building-blocks.md`), layering rules enforced by 36 architecture tests, and approved engineering plans for the areas a PSA needs. PSA-relevant blocks that are implemented and tested:
 
@@ -355,7 +358,7 @@ Each candidate was scored against the brief's ten building-block tests (single r
 
 ## 9. Target PSA Architecture
 
-**The target is a modular monolith in four layers: Orchard Core, CrestApps platform primitives, business building blocks, and thin PSA composition modules; dependencies only point downward.** \[Dec\]
+**The target is a modular monolith in four layers: Orchard Core, CrestApps platform primitives, business building blocks, and PSA composition modules; dependencies only point downward.** \[Dec\]
 
 ```mermaid
 flowchart TB
@@ -868,7 +871,7 @@ stateDiagram-v2
 
 **I. Security.** Per-desk permissions where relevant: `ManageChanges`, `ApproveChanges` (also via policy), `ManageRecurringTickets`, `ManageTicketTemplates`, `ManageEscalations`. Category audience enforced on the server at submit. Approval decisions are recorded by Approvals.
 
-**J–K.** `TicketIndex` adds IsChange, ChangeType, PlannedStart, Risk (additive); `RecurringTicketScheduleIndex(NextRunUtc, Enabled)`; webhooks `ticket.change.*` (deferred, section 18); API additions under `api/tickets/v1`.
+**J–K.** `TicketIndex` adds IsChange, ChangeType, PlannedStart, Risk (additive); `RecurringTicketScheduleIndex(NextRunUtc, Enabled)`; webhooks `ticket.change.*` (deferred, section 18); API additions under `api/tickets/v1` for changes (deferred, not built).
 
 **L. Reporting.** SLA attainment, escalation counts, change success rate, emergency ratio, CAB approval time, recurring compliance, catalog request volume, tickets by CI.
 
@@ -884,13 +887,13 @@ stateDiagram-v2
 
 **B. Existing \[V-Repo\].** `KnowledgeArticle` content type, `/help` center with search and feedback, `help/api/suggest`, role restriction via Content Access Control, articles linkable as `Content` records.
 
-**C–D. Missing and requirements.** Article owner, review date and review reminders (Calendars reminder or background task); states Draft → In review → Published → Retired with Approvals for publishing in governed categories; audience presets (internal, all customers, specific accounts via Content Access Control roles or an account audience \[Dec: add an account-audience condition to Content Access Control; deferred, section 27\]); "create article from ticket" (prefilled from the solved ticket, linked both ways); known-error article type linked to problem tickets; article usage metrics (views, linked tickets, helpfulness, deflection: portal searches followed by no ticket within 24 h); AI draft from ticket thread (draft only, human publishes).
+**C–D. Missing and requirements.** Article owner, review date and review reminders (Calendars reminder or background task); states Draft → In review → Published → Retired with Approvals for publishing in governed categories; audience presets (internal, all customers, specific accounts via Content Access Control roles or an account audience \[Dec: add an account-audience condition to Content Access Control; deferred, section 27\]); "create article from ticket" (prefilled from the solved ticket, linked both ways); known-error article type linked to problem tickets; article usage metrics (views, linked tickets, helpfulness, deflection: portal searches followed by no ticket within 24 h; status: helpfulness is built; views and deflection are not measured, deferred); AI draft from ticket thread (draft only, human publishes).
 
 **E–F.** An approval is for the text that was reviewed: the request keeps a fingerprint of the article, no decision is taken once the article changed, and publishing it again asks about the new text. `KnowledgeArticlePart` gains Owner, ReviewDate, KnownErrorFor (RecordRef), Audience; `IKnowledgeArticleService` (publish, retire, link to ticket); observer for article events.
 
 **I. Security.** `PublishArticles`, `ManageArticles`; AI data source indexing obeys `IIndexedDocumentVisibility` so restricted articles never reach a public AI profile \[V-Repo\].
 
-**L–O.** Reports: articles due for review, deflection rate, top linked articles. Tests: audience enforcement in help center, suggest API, search and AI retrieval. Acceptance: an internal article is never returned to a portal user through any channel; review reminders fire once. Needs Approvals, Content Access Control. WP04.
+**L–O.** Reports: articles due for review, deflection rate, top linked articles (status: a report on feedback, and a data set of articles with their review dates, are built; the deflection rate and top linked articles are deferred, not built). Tests: audience enforcement in help center, suggest API, search and AI retrieval. Acceptance: an internal article is never returned to a portal user through any channel; review reminders fire once. Needs Approvals, Content Access Control. WP04.
 
 ### M14 Expenses
 
@@ -970,7 +973,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M02 Boards
 
-**A.** `CrestApps.OrchardCore.Boards` · Shared building block · Extract from Tickets as `building-blocks.md` prescribes \[V-Repo\]. **C–D.** Column model (columns = sets of status values of a board source), cards from an `IBoardSource` (kind-specific query and move rules), WIP limits per column, swimlanes by a field, saved boards per user/team/all, move endpoint calling the source's transition service (never writing status directly); the script moves to Resources. **F.** `IBoardSource { Kind; GetColumnsAsync; GetCardsAsync(filter, viewer); MoveAsync(card, toColumn) }`. **I.** A card is shown only if the source's access service allows it. **O.** Tickets boards behave identically after extraction (existing tests pass); Projects tasks and CRM opportunities get boards by registering sources. WP02.
+**A.** `CrestApps.OrchardCore.Boards` · Shared building block · Extract from Tickets as `building-blocks.md` prescribes \[V-Repo\]. **C–D.** Column model (columns = sets of status values of a board source), cards from an `IBoardSource` (kind-specific query and move rules), WIP limits per column, swimlanes by a field, saved boards per user/team/all, move endpoint calling the source's transition service (never writing status directly); the script moves to Resources. **F.** `IBoardSource { Kind; GetColumnsAsync; GetCardsAsync(filter, viewer); MoveAsync(card, toColumn) }`. **I.** A card is shown only if the source's access service allows it. **O.** Tickets boards behave identically after extraction (existing tests pass); Projects tasks and CRM opportunities get boards by registering sources (status: tickets and project tasks have one; a source for opportunities is not built, deferred). WP02.
 
 ### M03 Approvals enhancement
 
