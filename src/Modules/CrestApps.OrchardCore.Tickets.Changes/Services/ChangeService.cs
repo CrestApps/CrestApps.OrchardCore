@@ -198,13 +198,14 @@ public sealed class ChangeService
         }
 
         // The request itself is read, not what the change says of it, and it must be about the plan the change has now.
+        var approvedPlan = ChangePlan.VersionOf(source);
         var request = string.IsNullOrEmpty(source.ApprovalRequestId) ? null : await _approvalRequests.FindByIdAsync(source.ApprovalRequestId, cancellationToken);
 
         if (source.IsTemplate
             || request is not { Status: ApprovalStatus.Approved }
             || !string.Equals(request.SubjectKind, TicketsCmdbConstants.Changes.ApprovalType, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(request.SubjectId, ticket.ContentItemId, StringComparison.OrdinalIgnoreCase)
-            || request.SubjectVersion?.EndsWith(":" + ChangePlan.VersionOf(source), StringComparison.Ordinal) != true)
+            || request.SubjectVersion?.EndsWith(":" + approvedPlan, StringComparison.Ordinal) != true)
         {
             return Refuse(S["Only a change that was approved with the plan it has now can be made a template."]);
         }
@@ -218,6 +219,12 @@ public sealed class ChangeService
 
         return await ApplyAsync(created.Ticket.ContentItemId, Actor(user), part =>
         {
+            // The copy is saved by now, and something else may have changed it since, such as a workflow or a person.
+            if (part.Type != ChangeType.Standard || !string.Equals(ChangePlan.VersionOf(part), approvedPlan, StringComparison.Ordinal))
+            {
+                return S["{0} changed while it was being made a template, so it stays a draft.", created.Ticket.GetOrCreate<TicketPart>().Number].Value;
+            }
+
             _plans.Approve(created.Ticket.ContentItemId, part, new ChangeTemplateApproval { ApprovalRequestId = request.ItemId, ApprovedUtc = request.ClosedUtc ?? _clock.UtcNow });
 
             return null;

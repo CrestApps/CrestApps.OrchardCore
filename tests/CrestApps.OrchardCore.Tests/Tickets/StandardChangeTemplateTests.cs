@@ -394,6 +394,87 @@ public sealed class StandardChangeTemplateTests
     }
 
     [Fact]
+    public async Task PlanChangedOnAChangeNobodyLoaded_CountsWhoChangedIt()
+    {
+        // Arrange: riley writes the plan, and code of the site that read the ticket with a query changes it for pat.
+        var harness = await WithDraftAsync("riley");
+        await harness.SignIn("pat").SaveUnloadedAsync("c-1", part => part.BackoutPlan = "Start it again.");
+
+        // Act
+        var errors = await harness.SignIn("pat").PostAsync("c-1", model => model.IsTemplate = true, _approve);
+
+        // Assert
+        Assert.Single(errors);
+        Assert.Equal(["riley-id", "pat-id"], harness.Part("c-1").PlanWriterIds);
+    }
+
+    [Fact]
+    public async Task ApprovalWrittenOnAChangeNobodyLoaded_IsNotBelieved()
+    {
+        // Arrange
+        var harness = await WithDraftAsync("riley");
+
+        // Act
+        await harness.SignIn("riley").SaveUnloadedAsync("c-1", part =>
+        {
+            part.IsTemplate = true;
+            part.PlanWriterIds = [];
+            part.TemplateApproval = new ChangeTemplateApproval { PlanVersion = ChangePlan.VersionOf(part), ApprovedById = "pat-id" };
+        });
+
+        // Assert
+        Assert.False(harness.Part("c-1").IsTemplate);
+        Assert.Null(harness.Part("c-1").TemplateApproval);
+        Assert.Equal(["riley-id"], harness.Part("c-1").PlanWriterIds);
+    }
+
+    [Fact]
+    public async Task TemplateNobodyLoaded_SavedWithItsPlan_StaysOne()
+    {
+        // Arrange: such as erasing a person's data, which saves tickets it read with a query.
+        var harness = await WithTemplateAsync();
+
+        // Act
+        await harness.SignIn("sam").SaveUnloadedAsync("c-1", part => part.PlannedStartUtc = ChangeHarness.WindowStart);
+
+        // Assert
+        Assert.True(ChangePlan.IsApprovedTemplate(harness.Part("c-1")));
+        Assert.Equal(["riley-id"], harness.Part("c-1").PlanWriterIds);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DraftThatChangesBeforeItsApproval_IsNotMadeATemplate(bool typeChanges)
+    {
+        // Arrange: something else, such as a workflow, changes the new draft as soon as it is created.
+        var harness = await WithApprovedChangeAsync();
+
+        harness.SignIn("riley");
+        harness.Tickets.Created = item => item.Alter<ChangePart>(part =>
+        {
+            if (typeChanges)
+            {
+                part.Type = ChangeType.Normal;
+            }
+            else
+            {
+                part.ImplementationPlan = "Replace the core switch.";
+            }
+        });
+
+        // Act
+        var made = await harness.Changes.CreateTemplateAsync("c-1", TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+        // Assert
+        var draft = Assert.Single(harness.Tickets.Items.Keys, id => id != "c-1");
+
+        Assert.Equal([$"T-{draft} changed while it was being made a template, so it stays a draft."], made.Errors);
+        Assert.False(harness.Part(draft).IsTemplate);
+        Assert.Null(harness.Part(draft).TemplateApproval);
+    }
+
+    [Fact]
     public void PlanVersion_ChangesWithEveryPartOfThePlan()
     {
         // Arrange

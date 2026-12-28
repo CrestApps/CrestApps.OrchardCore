@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -16,6 +17,7 @@ using OrchardCore.Security.Services;
 using OrchardCore.Title.Models;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
@@ -76,18 +78,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         Assert.Equal([string.Empty], (await PartAsync(tenant, createdId)).PlanWriterIds);
 
         // Act: the site approves it, as the editor and 'Make template' do.
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var plans = services.GetRequiredService<ChangePlanTracker>();
-            var edited = await services.GetRequiredService<ITicketService>().EditAsync(createdId, item =>
-            {
-                item.Alter<ChangePart>(part => plans.Approve(createdId, part, new ChangeTemplateApproval { ApprovedById = "approver", ApprovedUtc = DateTime.UtcNow }));
-
-                return Task.FromResult(true);
-            });
-
-            Assert.True(edited.Succeeded, string.Join(" ", edited.Errors));
-        });
+        await ApproveAsync(tenant, createdId);
 
         // Assert: it is one in later requests, after a save that leaves the plan alone, and no longer after one that doesn't.
         Assert.True(ChangePlan.IsApprovedTemplate(await PartAsync(tenant, createdId)));
@@ -96,6 +87,33 @@ public sealed class StandardChangeTemplateIntegrationTests
         await ImportPlanAsync(tenant, createdId, "Replace the core switch.");
         Assert.Equal("Replace the core switch.", (await PartAsync(tenant, createdId)).ImplementationPlan);
         Assert.False((await PartAsync(tenant, createdId)).IsTemplate);
+    }
+
+    [Fact]
+    public async Task ATicketReadByAQuery_IsComparedWithWhatIsStored()
+    {
+        // Arrange: an approved template.
+        var tenant = await _host.CreateTenantAsync(TicketsCmdbConstants.Features.Changes);
+        var id = await _host.InTenantAsync(tenant, services => CreateAsync(services, new ChangePart { Type = ChangeType.Standard, ImplementationPlan = Plan }));
+
+        await ApproveAsync(tenant, id);
+
+        // Act: code that reads it with its own query saves it with the plan it has.
+        await SaveQueriedAsync(tenant, id, part => part.PlannedStartUtc = DateTime.UtcNow);
+
+        // Assert
+        Assert.True(ChangePlan.IsApprovedTemplate(await PartAsync(tenant, id)));
+
+        // Act: and with another plan, which it says was approved.
+        await SaveQueriedAsync(tenant, id, part =>
+        {
+            part.ImplementationPlan = "Replace the core switch.";
+            part.TemplateApproval = Forged(part.ImplementationPlan).TemplateApproval;
+        });
+
+        // Assert
+        Assert.Equal("Replace the core switch.", (await PartAsync(tenant, id)).ImplementationPlan);
+        Assert.False((await PartAsync(tenant, id)).IsTemplate);
     }
 
     [Fact]
@@ -185,6 +203,33 @@ public sealed class StandardChangeTemplateIntegrationTests
 
             item.Alter(change);
             await manager.UpdateAsync(item);
+        });
+
+    // The site's own approval, as the editor and 'Make template' give it.
+    private Task ApproveAsync(PsaTenant tenant, string id)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var plans = services.GetRequiredService<ChangePlanTracker>();
+            var edited = await services.GetRequiredService<ITicketService>().EditAsync(id, item =>
+            {
+                item.Alter<ChangePart>(part => plans.Approve(id, part, new ChangeTemplateApproval { ApprovedById = "approver", ApprovedUtc = DateTime.UtcNow }));
+
+                return Task.FromResult(true);
+            });
+
+            Assert.True(edited.Succeeded, string.Join(" ", edited.Errors));
+        });
+
+    // Saves a ticket read with a query, which the content manager never loaded.
+    private Task SaveQueriedAsync(PsaTenant tenant, string id, Action<ChangePart> change)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var item = await services.GetRequiredService<ISession>()
+                .Query<ContentItem, ContentItemIndex>(index => index.ContentItemId == id && index.Latest)
+                .FirstOrDefaultAsync();
+
+            item.Alter(change);
+            await services.GetRequiredService<IContentManager>().UpdateAsync(item);
         });
 
     // Imports the stored version of a ticket with another plan, as a deployment plan of a changed copy does.
