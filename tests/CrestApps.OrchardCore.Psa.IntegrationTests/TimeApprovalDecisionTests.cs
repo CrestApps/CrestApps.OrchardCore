@@ -235,8 +235,8 @@ public sealed class TimeApprovalDecisionTests
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var admin = (User)await users.FindByNameAsync(PsaTestHost.AdminUserName);
-            var created = await users.CreateAsync(new User { UserName = "lead", Email = "lead@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, PsaTestHost.AdminPassword);
+            var admin = (User)await users.FindByNameAsync(TestSiteLogin.UserName);
+            var created = await users.CreateAsync(new User { UserName = "lead", Email = "lead@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
