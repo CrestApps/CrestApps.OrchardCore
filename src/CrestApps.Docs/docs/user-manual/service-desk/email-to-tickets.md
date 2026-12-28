@@ -45,9 +45,9 @@ An e-mail joins its ticket by the reference at the bottom of the ticket's e-mail
 
 Anyone can type a customer's address into an e-mail, and an e-mail about a ticket can be forwarded to anyone. An e-mail that names a ticket but may not come from one of its people is therefore kept as an internal note. Only agents see it, and its warning says why it is not a reply:
 
-- **This address isn't on the ticket.** If the sender should be able to write on it, add them as a participant.
+- **This address isn't on the ticket.** If the sender should be able to write on it, make them a member or a contact of the company the ticket is filed under.
 - **The check of the sending domain didn't pass.** The e-mail may be forged, or a visitor sent it through a form on your website, where anyone can type any address. Make sure who wrote it, for example by answering the requester on the ticket, before you act on it.
-- **The account hasn't confirmed this e-mail address.** The sender is on the ticket or belongs to its company, but nobody confirmed that the address is theirs. If you know it is, ask an administrator to choose **Confirm email** for them in the list of users. Their next reply is then added as their own. Adding them as a participant again changes nothing.
+- **The account hasn't confirmed this e-mail address.** The sender is on the ticket or belongs to its company, but nobody confirmed that the address is theirs. If you know it is, ask an administrator to choose **Confirm email** for them in the list of users. Their next reply is then added as their own.
 - **The agent's account is disabled or locked out.**
 
 If all your customers' replies arrive this way, the address receives its mail through a service that does not check senders. Ask your administrator to receive it through the mailbox itself, Amazon SES or SendGrid.
