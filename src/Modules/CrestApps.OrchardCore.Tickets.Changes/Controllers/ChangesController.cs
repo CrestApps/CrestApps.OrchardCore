@@ -169,6 +169,33 @@ public sealed class ChangesController : Controller
             : RedirectToAction(nameof(Templates));
     }
 
+    /// <summary>
+    /// Makes a standard change template of an approved change.
+    /// </summary>
+    /// <param name="id">The change's ticket.</param>
+    /// <returns>The template's page.</returns>
+    [HttpPost]
+    [Admin("ticket/{id}/change/template", "TicketChangeMakeTemplate")]
+    public async Task<IActionResult> MakeTemplate(string id)
+    {
+        if (await _tickets.GetAsync(id) is not { } ticket)
+        {
+            return NotFound();
+        }
+
+        if (!await _authorizationService.AuthorizeAsync(User, TicketsChangesPermissions.ManageChanges)
+            || !await _access.CanAsync(User, ticket, TicketOperation.ViewAssigned, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        var result = await _changes.CreateTemplateAsync(id, User, HttpContext.RequestAborted);
+
+        await NotifyAsync(result, H["A standard change template was made from the approved change."]);
+
+        return RedirectToAction("Display", "Tickets", new { area = TicketsConstants.Features.Tickets, id = result.Succeeded ? result.Ticket.ContentItemId : id });
+    }
+
     private async Task<IActionResult> ListAsync(ChangesListViewModel form, bool templates, PagerParameters pagerParameters, PagerOptions pagerOptions, IShapeFactory shapeFactory)
     {
         if (!await _authorizationService.AuthorizeAsync(User, TicketsChangesPermissions.ViewChanges))

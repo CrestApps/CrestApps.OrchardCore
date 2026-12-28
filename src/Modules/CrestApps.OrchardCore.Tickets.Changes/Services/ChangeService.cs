@@ -25,6 +25,8 @@ public sealed class ChangeService
     private readonly ITicketService _tickets;
     private readonly ICatalog<TicketStatus> _statuses;
     private readonly IApprovalService _approvals;
+    private readonly IApprovalRequestManager _approvalRequests;
+    private readonly ChangePlanTracker _plans;
     private readonly ISiteService _siteService;
     private readonly IContentManager _contentManager;
     private readonly IEnumerable<IChangeObserver> _observers;
@@ -40,6 +42,8 @@ public sealed class ChangeService
         ITicketService tickets,
         ICatalog<TicketStatus> statuses,
         IApprovalService approvals,
+        IApprovalRequestManager approvalRequests,
+        ChangePlanTracker plans,
         ISiteService siteService,
         IContentManager contentManager,
         IEnumerable<IChangeObserver> observers,
@@ -50,6 +54,8 @@ public sealed class ChangeService
         _tickets = tickets;
         _statuses = statuses;
         _approvals = approvals;
+        _approvalRequests = approvalRequests;
+        _plans = plans;
         _siteService = siteService;
         _contentManager = contentManager;
         _observers = observers;
@@ -168,19 +174,94 @@ public sealed class ChangeService
     {
         if (await _tickets.GetAsync(templateId) is not { } template
             || !template.TryGet<ChangePart>(out var source)
-            || !source.IsTemplate
-            || source.Type != ChangeType.Standard)
+            || !ChangePlan.IsApprovedTemplate(source))
         {
             return Refuse(S["Choose a standard change template."]);
         }
 
-        var ticketPart = template.GetOrCreate<TicketPart>();
-        var item = await _contentManager.NewAsync(template.ContentType);
+        return await CopyPlanAsync(template, source, templateId: template.ContentItemId, S["A standard change from the template {0}.", template.GetOrCreate<TicketPart>().Number].Value, user, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a standard change template of a change its CAB approved: a new ticket with the approved plan, so the change
+    /// itself goes on.
+    /// </summary>
+    /// <param name="ticketId">The approved change's ticket.</param>
+    /// <param name="user">Who makes it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The template, or why it wasn't made.</returns>
+    public async Task<ChangeResult> CreateTemplateAsync(string ticketId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (await _tickets.GetAsync(ticketId) is not { } ticket || !ticket.TryGet<ChangePart>(out var source))
+        {
+            return Refuse(S["The change doesn't exist."]);
+        }
+
+        // The request itself is read, not what the change says of it, and it must be about the plan the change has now.
+        var request = string.IsNullOrEmpty(source.ApprovalRequestId) ? null : await _approvalRequests.FindByIdAsync(source.ApprovalRequestId, cancellationToken);
+
+        if (source.IsTemplate
+            || request is not { Status: ApprovalStatus.Approved }
+            || !string.Equals(request.SubjectKind, TicketsCmdbConstants.Changes.ApprovalType, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(request.SubjectId, ticket.ContentItemId, StringComparison.OrdinalIgnoreCase)
+            || request.SubjectVersion?.EndsWith(":" + ChangePlan.VersionOf(source), StringComparison.Ordinal) != true)
+        {
+            return Refuse(S["Only a change that was approved with the plan it has now can be made a template."]);
+        }
+
+        var created = await CopyPlanAsync(ticket, source, templateId: null, S["A standard change template from the approved change {0}.", ticket.GetOrCreate<TicketPart>().Number].Value, user, cancellationToken);
+
+        if (!created.Succeeded)
+        {
+            return created;
+        }
+
+        return await ApplyAsync(created.Ticket.ContentItemId, Actor(user), part =>
+        {
+            _plans.Approve(created.Ticket.ContentItemId, part, new ChangeTemplateApproval { ApprovalRequestId = request.ItemId, ApprovedUtc = request.ClosedUtc ?? _clock.UtcNow });
+
+            return null;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns whether a person may make a draft standard change a template, as far as the change goes: it is a draft, and
+    /// its plan is written, by others. The caller checks that the person may approve changes.
+    /// </summary>
+    /// <param name="part">The change.</param>
+    /// <param name="user">The person.</param>
+    /// <returns><see langword="true"/> when they may.</returns>
+    public static bool CanApproveAsTemplate(ChangePart part, ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+
+        return part.State == ChangeState.Draft && ChangePlan.IsWrittenByOthers(part, user?.FindFirstValue(ClaimTypes.NameIdentifier));
+    }
+
+    /// <summary>
+    /// Makes a draft standard change a template, approved by a person with the plan it has now. It is kept when the change
+    /// is saved; the caller saves it, and has checked <see cref="CanApproveAsTemplate"/> and that the person may approve
+    /// changes.
+    /// </summary>
+    /// <param name="part">The change.</param>
+    /// <param name="user">The person.</param>
+    public void ApproveAsTemplate(ChangePart part, ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+
+        _plans.Approve(part.ContentItem.ContentItemId, part, new ChangeTemplateApproval { ApprovedById = user?.FindFirstValue(ClaimTypes.NameIdentifier), ApprovedUtc = _clock.UtcNow });
+    }
+
+    // Opens a draft standard change with a copy of another change's plan, in its desk and team.
+    private async Task<ChangeResult> CopyPlanAsync(ContentItem from, ChangePart source, string templateId, string body, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var ticketPart = from.GetOrCreate<TicketPart>();
+        var item = await _contentManager.NewAsync(from.ContentType);
 
         item.Apply(new ChangePart
         {
             Type = ChangeType.Standard,
-            TemplateId = template.ContentItemId,
+            TemplateId = templateId,
             Impact = source.Impact,
             Reason = source.Reason,
             ImplementationPlan = source.ImplementationPlan,
@@ -189,17 +270,16 @@ public sealed class ChangeService
             RiskAnswers = new Dictionary<string, string>(source.RiskAnswers ?? [], StringComparer.OrdinalIgnoreCase),
         });
 
-        var actor = Actor(user);
         var result = await _tickets.CreateAsync(new TicketCreateRequest
         {
             Ticket = item,
-            ContentType = template.ContentType,
-            Subject = template.DisplayText,
-            Body = string.IsNullOrWhiteSpace(source.Reason) ? S["A standard change from the template {0}.", ticketPart.Number].Value : source.Reason,
+            ContentType = from.ContentType,
+            Subject = from.DisplayText,
+            Body = string.IsNullOrWhiteSpace(source.Reason) ? body : source.Reason,
             DeskId = ticketPart.DeskId,
             TeamId = ticketPart.TeamId,
             Channel = TicketsConstants.Channels.Agent,
-            CreatedBy = actor.Party,
+            CreatedBy = Actor(user).Party,
         }, cancellationToken);
 
         return result.Succeeded ? new ChangeResult { Ticket = result.Ticket } : new ChangeResult { Errors = result.Errors };
@@ -220,10 +300,9 @@ public sealed class ChangeService
         if (part.Type == ChangeType.Standard
             && (await _tickets.GetAsync(part.TemplateId) is not { } templateItem
                 || !templateItem.TryGet(out template)
-                || !template.IsTemplate
-                || template.Type != ChangeType.Standard))
+                || !ChangePlan.IsApprovedTemplate(template)))
         {
-            return Refuse(S["The standard change template this change was made from no longer exists. Make it a normal change instead."]);
+            return Refuse(S["The standard change template this change was made from is no longer an approved template. Make it a normal change instead."]);
         }
 
         var settings = await GetRiskSettingsAsync();
@@ -253,7 +332,7 @@ public sealed class ChangeService
                 return S["Set the change's planned start and end before submitting it."];
             }
 
-            if (template is not null && !SamePlan(change, template))
+            if (template is not null && !string.Equals(ChangePlan.VersionOf(change), ChangePlan.VersionOf(template), StringComparison.Ordinal))
             {
                 return S["A standard change runs its template's plan as it is. Make it a normal change to change the plan."];
             }
@@ -276,7 +355,7 @@ public sealed class ChangeService
             SubjectKind = TicketsCmdbConstants.Changes.ApprovalType,
             SubjectId = ticket.ContentItemId,
             Title = S["Change {0}: {1}", ticket.GetOrCreate<TicketPart>().Number, ticket.DisplayText].Value,
-            SubjectVersion = string.Create(CultureInfo.InvariantCulture, $"{part.Type}:{risk}:{now.Ticks}"),
+            SubjectVersion = string.Create(CultureInfo.InvariantCulture, $"{part.Type}:{risk}:{now.Ticks}:{ChangePlan.VersionOf(assessed.Ticket.GetOrCreate<ChangePart>())}"),
         }, user, cancellationToken);
 
         if (!request.Succeeded)
@@ -381,15 +460,6 @@ public sealed class ChangeService
 
         return result.Succeeded ? result.Ticket : ticket;
     }
-
-    private static bool SamePlan(ChangePart change, ChangePart template)
-        => string.Equals(change.Impact, template.Impact, StringComparison.Ordinal)
-            && string.Equals(change.Reason, template.Reason, StringComparison.Ordinal)
-            && string.Equals(change.ImplementationPlan, template.ImplementationPlan, StringComparison.Ordinal)
-            && string.Equals(change.BackoutPlan, template.BackoutPlan, StringComparison.Ordinal)
-            && string.Equals(change.TestPlan, template.TestPlan, StringComparison.Ordinal)
-            && (change.RiskAnswers ?? []).Count == (template.RiskAnswers ?? []).Count
-            && (change.RiskAnswers ?? []).All(answer => template.RiskAnswers.TryGetValue(answer.Key, out var value) && string.Equals(value, answer.Value, StringComparison.Ordinal));
 
     private static TicketActor Actor(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? TicketActor.User(userId, user.Identity?.Name) : TicketActor.Site;
