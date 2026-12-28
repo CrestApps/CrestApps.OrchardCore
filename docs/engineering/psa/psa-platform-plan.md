@@ -1,16 +1,16 @@
 # PSA Platform Blueprint — Orchard Core + CrestApps
 
-Status: proposal, revision 3 (27 November 2026). Every architecture decision is now taken (section 25), the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Planning document only; no implementation is included. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
+Status: built. What is known to be deferred, not built or built in another way is marked in the text, under "Built and changed", in section 18 and in section 27. Revision 3 of the plan (27 November 2026), corrected after a review of the plan and its implementation in December 2026. Every architecture decision is taken, and the questions raised since are open in section 25.3; the plan builds on the existing ticket, agreement, time and e-mail plans and on open pull requests #817 and #1379 instead of competing with them, and competitor product names were removed as `AGENTS.md` requires. Section 1's account of what exists and what is missing, sections 5 to 8 and the "support today" column of section 21 describe the repository before the work, at commit `9b276b34`. The task-by-task guide for implementing this plan is [`psa-implementation-guide.md`](psa-implementation-guide.md).
 
 ## How to read this document
 
-This is a planning and architecture blueprint only: it adds no code and changes no module. It is written for an AI coding agent that will implement the platform work package by work package, and for the people reviewing that agent's work.
+This is a planning and architecture blueprint. It is written for an AI coding agent that will implement the platform work package by work package, and for the people reviewing that agent's work.
 
 **Evidence labels.** Every important claim carries one of these labels:
 
 | Label | Meaning |
 | --- | --- |
-| **\[V-Repo\]** | Verified by reading the CrestApps.OrchardCore source at commit `9b276b34` (main, 25 Nov 2026), the engineering plans under `docs/engineering`, and open pull requests #817 and #1379. |
+| **\[V-Repo\]** | Verified by reading the CrestApps.OrchardCore source at commit `9b276b34` (main, 25 Nov 2026), the engineering plans under `docs/engineering`, and open pull requests #817 and #1379. Status notes, the table of planned names, what section 18 calls built, and section 27 were verified on the implementation branch in December 2026. |
 | **\[V-Ind\]** | Industry practice: verified in the public documentation of the leading PSA products reviewed (named only in the private research notes, see section 2), or a published standard named in the text. |
 | **\[Dec\]** | A decision taken in this plan (section 25 lists every one, with its industry basis and the alternatives rejected). |
 
@@ -23,7 +23,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
-**Built and changed (after the review of the first implementation).** The plan is built. The review found five items not built; they were built in the same pull request, and two parts changed from the plan:
+**Built and changed (after the review of the first implementation).** The plan is built; what is known to be deferred or not built is marked in its text. The review found five items not built, which were built in the same pull request, and parts that changed from the plan:
 
 | Plan item | State |
 | --- | --- |
@@ -37,11 +37,29 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 | M09 (J) `Agreements.Billing` | Changed: there is no billing feature inside Agreements. The **Agreement Billing** module (`CrestApps.OrchardCore.Agreements.Invoicing`) bills recurring lines, overage, milestones and top-ups on invoices of its own and is the only owner of an agreement's overage; it also registers the grouping policy of billing review and the prepaid revenue of Accounting Sync. Where this plan says `Agreements.Billing`, read that module. |
 | M10 (C, E) signature on estimates | Changed: Invoicing keeps no signature record of its own. The customer's acceptance is kept as `AssentEvidence` of **Signatures**, and signing an estimate online, with the agreement made from it, belongs to **Proposals** (`CrestApps.OrchardCore.Proposals`). |
 
+**Planned names and what exists.** The specifications of section 12 name some types that were built under another name or not built. The specifications keep the planned names; this table says what to look for.
+
+| Planned (section 12) | In the code \[V-Repo\] |
+| --- | --- |
+| M07 `IChangeService`, `IChangeRiskCalculator`, `IChangeCalendar`, `ITicketEmailIntake` | The classes `ChangeService`, `ChangeRiskCalculator`, `ChangeCalendar` and `TicketEmailIntake` in their features, without an interface of their own |
+| M07 `EscalationChain` | `TicketEscalationChain` |
+| M08 `IKnowledgeArticleService`, permission `PublishArticles` | No single service: `KnowledgeArticleDrafts` makes an article from a ticket, and handlers of the Lifecycle feature hold the publish gate and the reviews. One permission, `ManageKnowledgeArticles` |
+| M07 change columns on `TicketIndex` | An index of its own, `ChangeIndex` |
+| M09 feature `Agreements.Coverage` | No separate feature: coverage is part of the Agreements feature |
+| M10 `CostSnapshot` of an estimate line | `UnitCost` |
+| M11 `IProjectScheduleOptimizer`, `ProjectScopeFilter`, `ProjectDependencyIndex` | Not built: no optimizer seam; `IProjectAccessService.GetScopeAsync` gives a `ProjectScope` that `ProjectStore` applies; dependencies are read from the tasks |
+| M12 `IResourceFinder`, `CapacityDayIndex` | Not built; capacity is computed on read |
+| M13 permission `ViewAllTime` | `ViewTimeEntries` |
+| M14 feature `Expenses.Reimbursement`, `IExpenseReimbursementProvider`, `IReceiptExtractor` | No separate feature: Expenses hands approved reports to Payroll as an `IPayInputSource` and has an export; receipts are read by an AI Suggestions kind, `ReceiptExtractionKind` |
+| M16 `IPurchaseOrderTransmitter` | Not built (section 27, distributor catalog) |
+| 16.1 staff mapped at single sign-on | Not built (section 16.1) |
+| 16.2 `IRecordScopeFilter<TIndex>` | A convention, not a type (section 16.2) |
+
 **Naming.** Module identifiers follow the repository convention `CrestApps.OrchardCore.<Name>` with `<Name>.Abstractions` and `<Name>.Core` projects. The PSA product modules use `CrestApps.OrchardCore.Psa.*`.
 
 ## 1. Executive Summary
 
-**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that exist and are tested today; the work left is five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three thin PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
+**The PSA platform is built mostly by composing what CrestApps already has: 42 of the 55 capabilities traced against the leading products (76%) rest on building blocks that existed and were tested before the work; the rest was five new building blocks, thirteen enhancements to existing blocks, two integration blocks and three PSA modules, delivered as 17 work packages.** \[V-Repo\] \[Dec\]
 
 **What already exists \[V-Repo\].** CrestApps.OrchardCore is a building-block library: 119 modules and 331 features (per its November 2026 audit), a building-block catalog (`docs/engineering/building-blocks.md`), layering rules enforced by 36 architecture tests, and approved engineering plans for the areas a PSA needs. PSA-relevant blocks that are implemented and tested:
 
@@ -57,7 +75,7 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 
 **What is enhanced \[Dec\].** Agreements grows into the full contract model (recurring additions, block hours, retainer, per incident, time and materials, fixed price, unlimited) without changing how usage is counted today. Tickets gains change management, recurring tickets, ticket templates, configuration-item links, SLA attainment and escalation chains, and e-mail intake on the #817 channel; the service catalog extends the intake plan's categories instead of adding a parallel model. Time Tracker gains work roles and an approval step. Assets (after #1379) gains configuration-item relationships. Estimates become full quotes. Invoicing Billing gains one approve-and-post review.
 
-**What the PSA product itself is \[Dec\].** Three thin modules: `Psa` (setup recipe, role templates, Get Started page, settings), `Psa.Portal` (one client portal composed from existing portal pages) and `Psa.Analytics` (cross-module KPIs). PSA adds no admin menu groups: work goes under the existing menus (section 25, D-16). Nothing outside PSA may reference PSA.
+**What the PSA product itself is \[Dec\].** Three modules, the first two thin: `Psa` (setup recipe, role templates, Get Started page, settings), `Psa.Portal` (one client portal composed from existing portal pages) and `Psa.Analytics` (cross-module KPIs, their nightly snapshots, and the insight cards with their detector and dashboard widget; about 5,700 lines of C#). PSA adds no admin menu groups: work goes under the existing menus (section 25, D-16). Nothing outside PSA may reference PSA.
 
 **Key decisions \[Dec\].** Modular monolith on Orchard Core; one tenant per service provider, customers isolated by scope filters; YesSql catalogs with locks and idempotency keys; in-process observers plus webhooks; billable decided by Time Tracker stage categories; time charged to an agreement when logged; contacts reached through Parties; one branch and one pull request per work package with a commit per task; additive migrations with dual-read and a verification report; golden test data authored independently of the implementation. Section 25 lists all 28 decisions with their industry basis.
 
@@ -76,14 +94,14 @@ The three products reviewed are the most widely used PSA products for managed IT
 - **Recurring billing with quantity sync (all three).** Recurring lines take quantities from device or license counts, pro-rate mid-period changes, bill some lines in advance and others in arrears, and apply yearly price increases.
 - **Prepaid revenue (one of three documents it).** Prepaid amounts are invoiced to a deferred-revenue item and drawn down as work is approved; recognition itself happens in the accounting package.
 - **SLAs with business hours (all three).** Targets per priority for first response and resolution; one product adds a "resolution plan" event; goal percentages are reported against actuals.
-- **ITIL processes (two of three document them).** Change requests are tickets of a change type with risk, plans, linked incidents and problems, and approval by a change advisory board (CAB) that can need every member or one; approvals can be given by e-mail.
+- **ITIL processes (two of three document them).** The terms are those of ITIL 4; ITIL (Version 5), published in 2026, runs beside it. Change requests are tickets of a change type with risk, plans, linked incidents and problems, and approval by a change advisory board (CAB) that can need every member or one; approvals can be given by e-mail.
 - **E-mail is first-class intake (all three).** Mailboxes turn e-mail into tickets and notes, thread replies by a ticket token and message headers, ignore automatic mail and stop loops.
 - **Event-condition-action workflow rules (all three).**
 - **Approve and post (two of three).** Finance reviews every billable item before it becomes an invoice.
 - **Procurement (all three, one natively deep).** Requisitions from quotes and projects, purchase orders, receiving with serial numbers, distributor ordering through companion products.
 - **Projects (all three).** Templates, phases, tasks, Gantt and Kanban views; critical-path scheduling and capacity what-if are sold as add-ons by one product and not documented by the others.
 - **Resource planning (two of three).** A planner that combines tickets, service calls and calendar availability; one product released it in 2026.
-- **AI (all three).** Ticket triage (category, priority, routing), summaries, suggested resolutions from past tickets, drafted replies; one adds sentiment scoring.
+- **AI (all three).** Ticket triage (category, priority, routing), summaries, suggested resolutions from past tickets, drafted replies; one adds sentiment scoring. By 2026 they also ship agent protocol servers and triage agents, while agents that take a request from intake to resolution are mostly announced or in early access. Approving, overseeing and marking the work an agent does without a person is a gap of this plan (section 20).
 
 ### 2.2 Functional anatomy of the shared PSA spine
 
@@ -142,10 +160,11 @@ Prevalence: **3/3** all three leading products document it · **2/3** two do · 
 | Accounting package sync | 3/3 | — |
 | RMM and security alerts to tickets | 3/3 | Vendor integrations |
 | Assets / configuration items with relationships | 3/3 | — |
-| AI triage, summary, suggestions | 3/3 | Sentiment (1/3) |
+| AI triage, summary, suggestions | 3/3 | Sentiment (1/3); oversight of unattended agents is a gap of this plan (section 20) |
 | Dashboards and reports | 3/3 | — |
 | REST API and webhooks | 3/3 | — |
 | Documented per-customer data separation | 1/3 | — |
+| Co-managed IT (the customer's own IT staff work their account's tickets as restricted agents) | 1/3 | Not covered by this plan (section 27) |
 
 ### 3.1 Common, distinctive and missing
 
@@ -154,7 +173,7 @@ Prevalence: **3/3** all three leading products document it · **2/3** two do · 
 
 ### 3.2 Industry-standard capability set
 
-A complete PSA provides the 32 capabilities in the table plus three platform qualities: permissions by queue and customer, an audit trail of every change that affects money, and an API covering every entity. Section 21 traces these 35 items, split finer and extended with the brief's workforce, finance and platform items, as 55 rows.
+A complete PSA provides the 33 capabilities in the table plus three platform qualities: permissions by queue and customer, an audit trail of every change that affects money, and an API covering every entity. Section 21 traces 35 of these 36 items (all but co-managed IT, which section 27 lists), split finer and extended with the brief's workforce, finance and platform items, as 55 rows.
 
 ## 4. Orchard Core Architecture Assessment
 
@@ -291,7 +310,7 @@ Each candidate was scored against the brief's ten building-block tests (single r
 
 ### 7.3 Improvements to existing blocks
 
-- **Agreements:** add agreement kinds, entitlements (hours, money, incidents, unlimited) with purchases (top-ups), coverage rules, additions, milestones, renewals and amendments; billing through Invoicing recurring plans in a bridge feature. Usage stays computed by `IAgreementUsageProvider`s (A4).
+- **Agreements:** add agreement kinds, entitlements (hours, money, incidents, unlimited) with purchases (top-ups), coverage rules, additions, milestones, renewals and amendments; billing through Invoicing recurring plans in a bridge feature. Usage stays computed by `IAgreementUsageProvider`s (A4); closed periods are stored (D-06).
 - **Tickets:** coverage through A2 with `ITicketAgreementResolver` kept as an adapter; ticket-to-ticket links on A6 with `TicketLinkKinds` kept; new optional features for change management, recurring tickets, templates, CI links, and the catalog additions of section 5.3; SLA attainment reporting and escalation chains on Service Levels observers.
 - **Time Tracker:** a work role per entry, a rate snapshot frozen at approval, and a time approval per person and period through Approvals; billable stays decided by stage categories.
 - **Invoicing:** `IEstimateConversionTarget`, recurring and optional estimate lines, signature capture; one approve-and-post review over all `IBillableSource`s.
@@ -339,7 +358,7 @@ Each candidate was scored against the brief's ten building-block tests (single r
 
 ## 9. Target PSA Architecture
 
-**The target is a modular monolith in four layers: Orchard Core, CrestApps platform primitives, business building blocks, and thin PSA composition modules; dependencies only point downward.** \[Dec\]
+**The target is a modular monolith in four layers: Orchard Core, CrestApps platform primitives, business building blocks, and PSA composition modules; dependencies only point downward.** \[Dec\]
 
 ```mermaid
 flowchart TB
@@ -414,7 +433,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Records admins extend with fields and that need versioning, drafts or rich display | Orchard **content items** with parts and fields | Field extensibility, editors, Liquid, search indexing, access control by role | Tickets (existing), KB articles, accounts, opportunities, service catalog items, project templates' descriptions |
 | High-volume transactional records with strict invariants | CrestApps **catalog records** (YesSql documents) with **map indexes** and **distributed locks** | Fast, typed, validated by handlers; the ecosystem's proven pattern for invoices and ledgers | Agreements, entitlement ledger, time entries, expenses, projects, tasks, allocations, rate cards, invoices |
-| Balances that change by dated postings | `IQuantityLedger<T>` and the Transactions ledger | Posting once by key, balance as of a date | Time off, AR. Agreement balances stay computed from usage providers (D-06) |
+| Balances that change by dated postings | `IQuantityLedger<T>` and the Transactions ledger | Posting once by key, balance as of a date | Time off, AR. Agreement balances are not posted: an open period is computed from the usage providers, and a period that is over is stored once with how it stood (D-06) |
 | Reporting reads | `IndexedReportDataSet` over index tables; optional export to a warehouse later | Reports already runs 24 data sets; avoids a second store until volume demands it | Utilization, profitability, SLA attainment |
 | Files | Attachments (encrypted tenant file store) and protected files with signed links | One upload policy and access check | Receipts, signed work orders, change plans |
 
@@ -525,6 +544,7 @@ Specifications appear in order of business weight (contracts and money first, pl
 - **Layout:** `X.Abstractions` (contracts, records, constants, permissions, feature IDs), `X.Core` (implementations, stores, indexes, handlers), `X` module (manifest, startups, drivers, controllers, views, migrations, recipe and deployment steps, endpoints). Optional integrations live in `[RequireFeatures]` startups or bridge features.
 - **Records** are CrestApps catalog records managed through catalog managers with `AuditedCatalogEntryHandlerBase`; admin CRUD uses `CatalogAdminController<T>`, `<admin-list>` and `action-bar-bottom`.
 - **State machines** use `TransitionTable<TEnum>`; numbers use `INumberSeries`; money uses `Money`, `CurrencyScale` and `IMoneyFormatter`; dates shown to people use `ILocalClock`.
+- **Status of the two rules above:** they hold for most modules, not for all. The settings-like records use `CatalogAdminController<T>`, while projects, tasks, change orders, expense reports, allocations and time approvals have controllers of their own. The statuses of projects, change orders, expense reports, time approvals and AI suggestions are checked in their services, not in a `TransitionTable<TEnum>`. A few labels print an amount without its currency. The rules stay the target.
 - **Every record type** has a recipe step, a deployment step, a personal-data contributor if it holds personal data, a `ConfigurationSchema.json` entry for options, telemetry through `CrestAppsOrchardCoreTelemetry`, and an entry in `docs/engineering/building-blocks.md`.
 - **Testing** follows the repository's test-first rule: a failing test before each behaviour; unit tests per rule; integration tests on SQLite and SQL Server for indexes and locks.
 
@@ -581,7 +601,7 @@ Specifications appear in order of business weight (contracts and money first, pl
     - `CarryCapped`: as `Carry`, but the amount carried out of one period is at most `CapPercent` of that period's allowance (100 = up to one more period's worth).
     - `ExpiresAfterPeriods` (with either carry mode): a carried amount expires that many periods after the period it came from (1 = usable in the next period only). Empty means it never expires while the agreement is active.
     - **Consumption order**, the same for every kind: carried amounts first, oldest origin first; then the current period's allowance; then purchases, earliest expiry first; then overage. Rollover never applies to `Term` entitlements (a block has no periods) or to `Unlimited`.
-    - Carried and purchased amounts are computed from usage at read time, like the rest of the balance (D-06); nothing is posted. Balances stay **computed** from usage providers, as today (D-06); `AgreementUsage` gains `Unit` and `Quantity` (A4) so a retainer counts money and a per-incident contract counts tickets.
+    - Carried and purchased amounts of an open period are computed from usage at read time, like the rest of its balance (D-06). A period that is over is **stored** and never changes (`AgreementClosedPeriod`): Agreement Billing bills it once by its ID, and usage logged late for it counts in the next open period, of the same agreement while it runs or of its renewal when the renewal goes on with the entitlement. Only an agreement that ended, for an entitlement no renewal goes on with, gets a late adjustment (`AgreementLateAdjustment`): what its last period had left covers it first, and the rest is overage that is billed once. Work logged later for the days of an entitlement a change removed counts nowhere. `AgreementUsage` gains `Unit` and `Quantity` (A4) so a retainer counts money and a per-incident contract counts tickets.
 - **Coverage rules** (A2): covered and excluded work roles, Time Tracker stages, subject filters registered by consumers (desks, ticket types, categories for Tickets; project types for Projects), time window (a Business Hours schedule: inside or outside), sites; per-rule rate override (a Rates scope). `TicketAgreementTerms` become coverage rules through a resumable step with dual-read (D-19).
 - **Additions** (recurring lines): product, quantity (fixed or from an `IAdditionQuantitySource`), unit price, unit cost, frequency, advance or arrears, pro-rata policy, start, end.
 - **Milestones** for fixed price: amount, due rule (date, or project milestone achieved), status.
@@ -623,7 +643,7 @@ Exceptions: a failed automatic top-up records a payment issue through Checkout's
 
 **I. Security.** Existing Agreements permissions plus `ManageAgreementTypes`, `RenewAgreements`, `ViewAgreementFinancials`. Portal users see their own parties' agreements without costs. Renewals, amendments and top-ups are audited.
 
-**J. Integrations.** Charge resolvers of Tickets, Work Orders and Projects call coverage; `Agreements.Billing` creates and syncs one Invoicing recurring plan per agreement with additions, posts milestones and overage as `BillableItem`s, and registers an `IInvoiceGroupingPolicy` and an `IEstimateConversionTarget`; Rates scope `Agreement`; webhooks `agreement.*`.
+**J. Integrations.** Charge resolvers of Tickets, Work Orders and Projects call coverage; `Agreements.Billing` creates and syncs one Invoicing recurring plan per agreement with additions, posts milestones and overage as `BillableItem`s, and registers an `IInvoiceGroupingPolicy` and an `IEstimateConversionTarget`; Rates scope `Agreement`; webhooks `agreement.*` (deferred, section 18).
 
 **K. Persistence.** Catalog `Agreements` (existing). `AgreementIndex` adds Kind, TypeId, Version, ParentAgreementId (additive migration); `AgreementCoverageIndex(AgreementId, AccountId, Include, WorkRoleId, TimeStageId, SubjectKind, SubjectValue)` as a multi-row index (added to the `IndexDeclarationArchitectureTests` list). Migration: resumable steps (a) write `Entitlements` from `AgreementHours` and (b) write coverage rules from `TicketAgreementTerms`, both with a verification report (D-19); old fields stay until a later release removes them.
 
@@ -639,15 +659,15 @@ Exceptions: a failed automatic top-up records a payment issue through Checkout's
 
 **A. Identity.** Invoicing Estimates · `CrestApps.OrchardCore.Invoicing.Estimates` · Shared building block. Objective: a PSA-grade quote and proposal that converts into the records that deliver it.
 
-**B. Existing \[V-Repo\].** `IEstimateCommandService`: send, accept, decline, revise, cancel, convert to invoice or deposit invoice, partial invoicing by percent, expiry; public accept page `estimates/view/{token}`; e-mail; workflow events; webhooks; data set; Orders quotes are sent as estimates. Products for items; Taxation for tax.
+**B. Existing \[V-Repo\].** `IEstimateCommandService`: send, accept, decline, revise, cancel, convert to invoice or deposit invoice, partial invoicing by percent, expiry; public accept page `estimates/view/{token}`; e-mail; workflow events; webhooks; data set; Orders quotes are sent as estimates. Products for items; Taxation for tax. **Signatures** owns the proof that someone agreed (`ISignatureRequestService`, `IAssentEvidenceFactory`, one `AssentEvidence` record), and **Proposals** owns an estimate the client signs online: its frozen terms (`ProposalTerms`), its conversion to an active agreement and a first invoice (`IProposalConversionService`) and renewal by a proposal (`IProposalRenewalService`). Must not duplicate: signing, evidence, or that conversion.
 
 **C. Missing.** Sections and optional/alternative lines; recurring lines (monthly/annual) separate from one-time totals; labor lines priced by Rates (role × type × hours); margin view (cost from products and rates) with approval when margin or discount crosses a threshold (Approvals type `Estimate`); e-signature capture on accept (typed name, signed timestamp, IP, document hash); opportunity link; `IEstimateConversionTarget` extension point; proposal templates (cover, terms) via Business Documents.
 
 **D. Functional.** Rules: totals are shown as one-time and recurring separately; accepting creates conversions selected per section (e.g. hardware → order or requisitions, services → agreement additions, labor → project from template, deposit → deposit invoice); conversions run once per estimate version and are idempotent; an expired estimate cannot be accepted; a revised estimate supersedes the old one.
 
-**E. Domain.** `Estimate` (existing) + `Sections[] {Title, Lines[], Optional, Selected}`, line `Kind` adds `Labor`, `Recurring {Frequency, TermMonths}`, `CostSnapshot`; `Signature {Name, SignedUtc, IpHash, DocumentSha256}`; `OpportunityId`; `Conversions[] {TargetKind, TargetRef, CreatedUtc}`. Events: EstimateAccepted (existing), EstimateConverted.
+**E. Domain.** `Estimate` (existing) + `Sections[] {Title, Lines[], Optional, Selected}`, line `Kind` adds `Labor`, `Recurring {Frequency, TermMonths}`, `CostSnapshot`; the acceptance as an `AssentEvidence` of Signatures (`Estimate.AcceptanceEvidence`: signer, time, method, SHA-256 of the text, network address), not a signature record of its own; `OpportunityId`; `Conversions[] {TargetKind, TargetRef, CreatedUtc}`. Events: EstimateAccepted (existing), EstimateConverted.
 
-**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders and Inventory (status: the Orders target is not built and is deferred); `IEstimateMarginService`.
+**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders, Inventory and Proposals (status: all built); `IEstimateMarginService`.
 
 **G. Workflows.** Draft → (Approval if thresholds) → Sent → Viewed → Accepted → Converted; Declined, Expired, Superseded as terminals.
 
@@ -694,9 +714,11 @@ Exceptions: a failed automatic top-up records a payment issue through Checkout's
 | ChangeOrder | Aggregate root | Number, Description, EffortDelta, AmountDelta, Status, ApprovalRequestId | Project, Approvals |
 | ProjectTemplate | Aggregate root | Phases, tasks (roles not people), dependencies, budget lines, default type | — |
 
+Status: the manager, the assignee and the team are built with user IDs (`ManagerUserId`, `AssigneeUserId`, `ProjectMember.UserId`), not with the staff IDs named here and in the indexes of K. A staff member without a user can't be on a project yet. Staff IDs stay the design.
+
 States: Project Planning → Active → OnHold → Active → Completed → Closed; Cancelled from Planning/Active/OnHold. Task NotStarted → InProgress → Completed; Blocked; Cancelled. ChangeOrder Draft → Submitted → Approved/Rejected → Applied, and Submitted → Draft when its approval request is withdrawn; a pending request holds the decision on the page, in the portal and in a workflow, and the author never decides. Events: ProjectCreated, ProjectStatusChanged, TaskStatusChanged, TaskRescheduled, MilestoneAchieved, BudgetThresholdReached, ChangeOrderApproved, ProjectClosed. Invariants: acyclic dependencies; rollups consistent after each command; closed projects reject time.
 
-**F. Services.** `IProjectService` (create from template, change status, close), `IProjectTaskService` (create, assign, reschedule, complete), `IProjectScheduler` (forward/backward pass, critical path; pure and unit-testable; an optional `IProjectScheduleOptimizer` seam like `IDispatchOptimizer`), `IProjectBudgetService` (actuals from `IProjectCostSource` registered by Time Tracker, Expenses, Inventory), `IProjectTemplateService`, `IChangeOrderService`, `IProjectObserver`, `IProjectAccessService` + `ProjectScopeFilter` (manager, team member, all, account portal). Implements `IWorkItemSource` (M12) for tasks and `IEstimateConversionTarget` (M10). Registers `Project` record source, Rates scope, Service Levels scope (optional task SLAs), Timeline access provider, Attachments access provider.
+**F. Services.** `IProjectService` (create from template, change status, close), `IProjectTaskService` (create, assign, reschedule, complete), `IProjectScheduler` (forward/backward pass, critical path; pure and unit-testable; an optional `IProjectScheduleOptimizer` seam like `IDispatchOptimizer`, deferred and not built), `IProjectBudgetService` (actuals from `IProjectCostSource` registered by Time Tracker, Expenses, Inventory), `IProjectTemplateService`, `IChangeOrderService`, `IProjectObserver`, `IProjectAccessService` + `ProjectScopeFilter` (manager, team member, all, account portal). Implements `IWorkItemSource` (M12) for tasks and `IEstimateConversionTarget` (M10). Registers `Project` record source, Rates scope, Service Levels scope (optional task SLAs), Timeline access provider, Attachments access provider.
 
 **G. Workflows.** Quote accepted → project from template (Planning) → PM assigns roles and people → baseline 1 → Active → time and expenses accumulate → milestone achieved → `Projects.Billing` marks the agreement milestone billable or posts T&M items → change order → approval → budget update → completion checks → Closed. Exceptions: rescheduling conflict with pinned task (warn, keep pin); budget threshold (notify, optional approval to continue); close refused with listed blockers.
 
@@ -704,7 +726,7 @@ States: Project Planning → Active → OnHold → Active → Completed → Clos
 
 **I. Security.** Permissions `ManageProjects`, `ViewAllProjects`, `ViewOwnProjects` (manager or team member), `ManageProjectTemplates`, `ApproveChangeOrders`, `ViewProjectFinancials`. Scope filter in every list, data set, search index and AI tool. Portal users see projects of their parties and only fields marked customer-visible. Audit: status, budget, baseline and change-order events.
 
-**J. Integrations.** Estimates (conversion), Agreements (milestones, coverage, scope), Rates (budget pricing), Time Tracker and Expenses (actuals, `IProjectCostSource`), Tickets (task-to-ticket links; a ticket can be converted into a project), Resource Planning (demand), Calendars (project calendar type), Approvals (change orders), Webhooks (`project.*`), API `api/projects/v1` (projects, tasks, time summary). Status: the webhooks and the API are not built and are deferred.
+**J. Integrations.** Estimates (conversion), Agreements (milestones, coverage, scope), Rates (budget pricing), Time Tracker and Expenses (actuals, `IProjectCostSource`), Tickets (task-to-ticket links; a ticket can be converted into a project), Resource Planning (demand), Calendars (project calendar type), Approvals (change orders), Webhooks (`project.*`), API `api/projects/v1` (projects, tasks, time summary). Status: the webhooks and the API are built.
 
 **K. Persistence.** Catalog collection `Projects`: `ProjectIndex(Number, AccountId, Status, ManagerStaffId, TypeId, TargetEndDate)`, `ProjectTaskIndex(ProjectId, PhaseId, Status, AssigneeStaffId, WorkRoleId, Start, Finish)`, `ProjectDependencyIndex(PredecessorTaskId, SuccessorTaskId)`. Tasks are separate documents so two people can edit different tasks without document conflicts; schedule recalculation runs under a project lock and writes changed tasks in one session. Numbers via `INumberSeries` (`PRJ-`, `T-`).
 
@@ -849,7 +871,7 @@ stateDiagram-v2
 
 **I. Security.** Per-desk permissions where relevant: `ManageChanges`, `ApproveChanges` (also via policy), `ManageRecurringTickets`, `ManageTicketTemplates`, `ManageEscalations`. Category audience enforced on the server at submit. Approval decisions are recorded by Approvals.
 
-**J–K.** `TicketIndex` adds IsChange, ChangeType, PlannedStart, Risk (additive); `RecurringTicketScheduleIndex(NextRunUtc, Enabled)`; webhooks `ticket.change.*`; API additions under `api/tickets/v1`.
+**J–K.** `TicketIndex` adds IsChange, ChangeType, PlannedStart, Risk (additive); `RecurringTicketScheduleIndex(NextRunUtc, Enabled)`; webhooks `ticket.change.*` (deferred, section 18); API additions under `api/tickets/v1` for changes (deferred, not built).
 
 **L. Reporting.** SLA attainment, escalation counts, change success rate, emergency ratio, CAB approval time, recurring compliance, catalog request volume, tickets by CI.
 
@@ -865,13 +887,13 @@ stateDiagram-v2
 
 **B. Existing \[V-Repo\].** `KnowledgeArticle` content type, `/help` center with search and feedback, `help/api/suggest`, role restriction via Content Access Control, articles linkable as `Content` records.
 
-**C–D. Missing and requirements.** Article owner, review date and review reminders (Calendars reminder or background task); states Draft → In review → Published → Retired with Approvals for publishing in governed categories; audience presets (internal, all customers, specific accounts via Content Access Control roles or an account audience \[Dec: add an account-audience condition to Content Access Control\]); "create article from ticket" (prefilled from the solved ticket, linked both ways); known-error article type linked to problem tickets; article usage metrics (views, linked tickets, helpfulness, deflection: portal searches followed by no ticket within 24 h); AI draft from ticket thread (draft only, human publishes).
+**C–D. Missing and requirements.** Article owner, review date and review reminders (Calendars reminder or background task); states Draft → In review → Published → Retired with Approvals for publishing in governed categories; audience presets (internal, all customers, specific accounts via Content Access Control roles or an account audience \[Dec: add an account-audience condition to Content Access Control; deferred, section 27\]); "create article from ticket" (prefilled from the solved ticket, linked both ways); known-error article type linked to problem tickets; article usage metrics (views, linked tickets, helpfulness, deflection: portal searches followed by no ticket within 24 h; status: helpfulness is built; views and deflection are not measured, deferred); AI draft from ticket thread (draft only, human publishes).
 
 **E–F.** An approval is for the text that was reviewed: the request keeps a fingerprint of the article, no decision is taken once the article changed, and publishing it again asks about the new text. `KnowledgeArticlePart` gains Owner, ReviewDate, KnownErrorFor (RecordRef), Audience; `IKnowledgeArticleService` (publish, retire, link to ticket); observer for article events.
 
 **I. Security.** `PublishArticles`, `ManageArticles`; AI data source indexing obeys `IIndexedDocumentVisibility` so restricted articles never reach a public AI profile \[V-Repo\].
 
-**L–O.** Reports: articles due for review, deflection rate, top linked articles. Tests: audience enforcement in help center, suggest API, search and AI retrieval. Acceptance: an internal article is never returned to a portal user through any channel; review reminders fire once. Needs Approvals, Content Access Control. WP04.
+**L–O.** Reports: articles due for review, deflection rate, top linked articles (status: a report on feedback, and a data set of articles with their review dates, are built; the deflection rate and top linked articles are deferred, not built). Tests: audience enforcement in help center, suggest API, search and AI retrieval. Acceptance: an internal article is never returned to a portal user through any channel; review reminders fire once. Needs Approvals, Content Access Control. WP04.
 
 ### M14 Expenses
 
@@ -917,7 +939,7 @@ stateDiagram-v2
 
 **B. Existing \[V-Repo\].** Stock per product, variant and location with history; purchase orders and receiving; Work Orders parts; Fleet vans. Today the Inventory feature depends on `CommerceConstants.Features.Area` (the storefront Commerce feature) and its module references Orders.Core, Commerce.Core, Commerce.Api.Core and Commerce webhooks; order code sits in `InventoryOrderEventHandler`, `InventoryAvailabilityProvider`, `InventoryLocationService` and `Startup`.
 
-**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times (status: lead times built, price lists not built and deferred); (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering.
+**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times (status: built); (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering (deferred, not built).
 
 **I.** `ManageRequisitions`; approval type `PurchaseOrder` by amount. **N.** Needs Products, Accounts, Commerce Foundation; M10 for quote demand. WP12. **O.** Inventory runs on a tenant without the storefront Commerce feature; a quote's hardware lines become requisitions, a purchase order, a receipt with serials and assets at the customer, linked by record links.
 
@@ -939,7 +961,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M19 Integration connectors
 
-**A. Identity.** `CrestApps.OrchardCore.Integrations.Rmm` (abstractions + providers per vendor, e.g. `...Rmm.<Vendor>` per tool) and `CrestApps.OrchardCore.AccountingSync` (+ `...QuickBooksOnline`, `...Xero`) · Infrastructure. Objective: bring device inventory and alerts in, push invoices and payments out.
+**A. Identity.** `CrestApps.OrchardCore.Integrations.Rmm` (abstractions + providers per vendor, e.g. `...Rmm.<Vendor>` per tool) and `CrestApps.OrchardCore.AccountingSync` (+ `...QuickBooksOnline`, `...Xero`) · Infrastructure. Objective: bring device inventory and alerts in, push invoices and payments out. Status: each accounting provider is a module of its own, as planned; the one RMM provider that ships is a feature of the RMM module (a provider feature per tool, as `building-blocks.md` says). A module per RMM provider stays the plan, so that a site installs only the tool it uses.
 
 **D.** RMM: device sync to Assets via `IAssetDiscoverySource`; alerts to tickets through the provider webhook inbox (`IProviderWebhookInbox`) with alert-key de-duplication, auto-resolve when the alert clears (configurable), account mapping table; device counts as agreement quantity sources. Accounting: customer and item mapping, invoice and credit note export on issue, payment import, sync log with retry through the leased work queue, never two-way edits of issued invoices. Credentials: Data Connectors and Secrets; outbound calls through `EgressNetwork` \[V-Repo\].
 
@@ -951,7 +973,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M02 Boards
 
-**A.** `CrestApps.OrchardCore.Boards` · Shared building block · Extract from Tickets as `building-blocks.md` prescribes \[V-Repo\]. **C–D.** Column model (columns = sets of status values of a board source), cards from an `IBoardSource` (kind-specific query and move rules), WIP limits per column, swimlanes by a field, saved boards per user/team/all, move endpoint calling the source's transition service (never writing status directly); the script moves to Resources. **F.** `IBoardSource { Kind; GetColumnsAsync; GetCardsAsync(filter, viewer); MoveAsync(card, toColumn) }`. **I.** A card is shown only if the source's access service allows it. **O.** Tickets boards behave identically after extraction (existing tests pass); Projects tasks and CRM opportunities get boards by registering sources. WP02.
+**A.** `CrestApps.OrchardCore.Boards` · Shared building block · Extract from Tickets as `building-blocks.md` prescribes \[V-Repo\]. **C–D.** Column model (columns = sets of status values of a board source), cards from an `IBoardSource` (kind-specific query and move rules), WIP limits per column, swimlanes by a field, saved boards per user/team/all, move endpoint calling the source's transition service (never writing status directly); the script moves to Resources. **F.** `IBoardSource { Kind; GetColumnsAsync; GetCardsAsync(filter, viewer); MoveAsync(card, toColumn) }`. **I.** A card is shown only if the source's access service allows it. **O.** Tickets boards behave identically after extraction (existing tests pass); Projects tasks and CRM opportunities get boards by registering sources (status: tickets and project tasks have one; a source for opportunities is not built, deferred). WP02.
 
 ### M03 Approvals enhancement
 
@@ -975,7 +997,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M23 Psa.Analytics
 
-**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: the insight cards are not built and are deferred; the rest is built. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
+**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: built, the insight cards too; their explanation is drafted when someone asks (see "Built and changed"). **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
 
 ## 13. Domain Entity and Relationship Catalog
 
@@ -1025,7 +1047,7 @@ erDiagram
 | Opportunity | Sales / Omnichannel CRM | Content item | Stage, probability, amounts, close date, estimates | Open stages → Won/Lost |
 | Estimate (Quote) | Sales / Invoicing Estimates | Catalog | Number, sections, lines, signature, conversions | Draft → Sent → Accepted → Converted; Declined, Expired, Superseded |
 | Agreement | Contracts / Agreements | Catalog | Number, kind, type, version, account, dates | Draft → Active → Expired/Renewed/Cancelled; Suspended |
-| Entitlement / purchase | Contracts / Agreements | Inside the agreement document | Entitlement ID; balance computed from usage providers (D-06) | Balance by period |
+| Entitlement / purchase | Contracts / Agreements | Inside the agreement document | Entitlement ID; balance computed from usage providers for open periods, stored for closed ones (D-06) | Balance by period |
 | Coverage rule, Addition, Milestone | Contracts / Agreements | Inside agreement document | Positional IDs | Follows agreement; milestone Pending → Billable → Billed |
 | Work role, Rate card (lines by role × Time Tracker stage) | Contracts / Rates | Catalog | Code; card scope and effective range | Draft → Active → Retired |
 | Ticket (incl. change) | Service / Tickets | Content item + `TicketIndex` | Number, desk, status category, priority, requester `PartyRef` | New, Open, Pending, OnHold, Solved, Closed; change sub-states |
@@ -1195,7 +1217,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | W1 | Lead → opportunity → quote → contract → onboarding | CRM, Estimates, Approvals, Agreements, Projects, Inventory, Invoicing | ConvertLead, CreateEstimate, SendEstimate, AcceptEstimate → EstimateAccepted; ConvertEstimate → EstimateConverted, AgreementActivated, ProjectCreated | Opportunity → Won; Estimate Sent → Accepted → Converted; Agreement Draft → Active; Project Planning | Conversion once per estimate version; expired quotes cannot be accepted; margin below threshold needs approval | Sales: manage opportunities and estimates; approvers: approve margins; PM: receives project | Each conversion target runs in its own unit of work keyed by (estimate, section); a failed target is retried by a resumable step and shown on the estimate | Acceptance signature hash, approvals, conversions | Account manager on acceptance; PM on project creation; finance on deposit invoice | Deposit invoice, recurring revenue starts at agreement start date |
 | W2 | Request → ticket → resolution → billing | Messaging, Tickets, Agreements, Service Levels, Teams, Time Tracker, Rates, Billing, Invoicing | EmailReceived (#817) → TicketCreated; Assign → Assigned; Reply; LogTime; Solve → Solved; ApproveTime → TimeApprovalApproved, TimeEntryPosted; Post → InvoiceIssued | Ticket New → Open → Pending → Solved → Closed; timers Running → Completed | Charged to the covering agreement when logged; billable by stage; rounding per entry; reopen within window else follow-up ticket | Desk permissions with scope; time submit/approve; billing review | Duplicate e-mail ignored by key; timer jobs idempotent; posting idempotent per entry | Status, assignment, time edits, billing adjustments | Requester acknowledgement, replies, solved and CSAT; assignee; SLA warnings | Entitlement usage; billable items for uncovered and overage time; invoice |
-| W3 | Contract creation → coverage → service delivery | Agreements, Rates, Tickets, Work Orders, Projects, Time Tracker | CreateAgreement, Activate → AgreementActivated; LogTime → charge resolver → ChargedTo; usage counted by providers → ThresholdReached, Exhausted; TopUp → ToppedUp | Agreement Draft → Active; entitlement balance per period | Most specific coverage wins, umbrella last; exclusions fall through; charged once when logged and never moved; rounding per entry; overage billable past 100% | Manage agreements; view financials | Balance computed, so nothing to replay; top-up idempotent per threshold and period; failed top-up → payment issue | Renewals, amendments, top-ups, threshold notices | Account manager at 80%/100% and expiry; customer optional | Prepaid revenue consumed; overage billable |
+| W3 | Contract creation → coverage → service delivery | Agreements, Rates, Tickets, Work Orders, Projects, Time Tracker | CreateAgreement, Activate → AgreementActivated; LogTime → charge resolver → ChargedTo; usage counted by providers → ThresholdReached, Exhausted; TopUp → ToppedUp | Agreement Draft → Active; entitlement balance per period | Most specific coverage wins, umbrella last; exclusions fall through; charged once when logged and never moved; rounding per entry; overage billable past 100% | Manage agreements; view financials | Open balances computed and closed periods stored once, so nothing to replay; top-up idempotent per threshold and period; failed top-up → payment issue | Renewals, amendments, top-ups, threshold notices | Account manager at 80%/100% and expiry; customer optional | Prepaid revenue consumed; overage billable |
 | W4 | Ticket → SLA evaluation → escalation → resolution | Tickets, Service Levels, Business Hours, Teams, Notifications, Workflows | StartTimer; Pause (Pending); Resume; Warn → SLA warning; Breach → SLA breached; Escalate → EscalationLevel+1 | Timer Running ↔ Paused → Completed; Breached flag | Business-hours clock; pause in Pending/OnHold status categories; retarget on priority change; escalation chain per desk (observer: reassign to team lead, notify manager, raise priority) | Desk managers configure; agents see timers | Monitor task idempotent per timer and threshold | Breaches, escalations, retargets | Assignee, team lead, service manager; optional customer | Breaches reported per agreement; service credits issued by finance as credit notes (D-22) |
 | W5 | Project creation → resource allocation → time → invoicing | Estimates, Projects, Resource Planning, Time Tracker, Expenses, Agreements, Billing | CreateFromTemplate → ProjectCreated; RequestRole; BookAllocation → AllocationBooked; LogTime; AchieveMilestone → MilestoneAchieved → MilestoneBillable; Close → ProjectClosed | Project Planning → Active → Completed → Closed; Allocation Soft → Hard → Released | Fixed price: bill by milestones; T&M: bill approved time; budget threshold alerts; close blockers | PM, resource manager, finance | Recalculation under project lock; milestone billing once | Baselines, change orders, budget changes | PM on threshold; resource on booking; finance on milestone | Milestone invoices or T&M invoices; margin |
 | W6 | Work order → dispatch → field execution → sign-off → billing | Tickets, Work Orders, Dispatch, Calendars, Inventory, Assets, Agreements, Invoicing | CreateWorkOrder (from ticket) → WorkOrderCreated; Dispatch → VisitScheduled; status En route/On site; ConsumePart; CaptureSignature; Complete → WorkOrderCompleted; Bill (`IWorkOrderBilling`) | Visit Scheduled → En route → On site → Completed; Work order Open → Completed → Billed | No double booking (per-technician lock); parts reduce stock at location; coverage decides labor billing; signature required by type | Dispatcher, technician (own visits), billing | Offline Field page sends queued actions once back online (existing, D-24) | Status, parts, signature | Customer appointment confirmation and on-the-way; dispatcher on exceptions | Labor and parts invoice; stock valuation |
@@ -1244,16 +1266,16 @@ flowchart LR
 
 ### 16.1 Identity and authentication
 
-- **Staff:** Orchard Users with mandatory MFA for roles holding financial, admin or cross-account permissions \[Dec\]; SSO through OpenID Connect (Entra ID, Okta, Google) with just-in-time provisioning mapped to staff records; session cookies `Secure`, `HttpOnly`, `SameSite=Lax`, re-authentication after 30 minutes idle and 12 hours at most (NIST SP 800-63B AAL2, D-20).
+- **Staff:** Orchard Users with mandatory MFA for roles holding financial, admin or cross-account permissions \[Dec\]; SSO through OpenID Connect (Entra ID, Okta, Google) with just-in-time provisioning mapped to staff records (deferred: a site can turn on Orchard Core's external sign-in, but nothing maps the new user to a staff record, and the `Psa` recipe turns on no external sign-in); session cookies `Secure`, `HttpOnly`, `SameSite=Lax`, re-authentication after 30 minutes idle and 12 hours at most (D-20; stricter than NIST SP 800-63B-4, which recommends at most 1 hour idle and 24 hours in all at AAL2).
 - **Portal users:** Orchard Users linked to parties; sign in by password, e-mail code (Users "Sign in with an email code" feature \[V-Repo\]) or customer SSO; MFA for portal administrators through the Portal Administrator role (D-20), and for others only when the site's Orchard Core login settings require it; self-registration only by verified e-mail domain of an account (Accounts E-mail Domains \[V-Repo\]) or invitation.
-- **APIs:** OpenId client credentials or authorization code with PKCE; scopes per module (`tickets.read`, `tickets.write`, `billing.read` ...); module APIs use `MapModuleApi` (Api scheme, no antiforgery, idempotency keys on writes) \[V-Repo\]; API keys are never long-lived bearer secrets in URLs.
+- **APIs:** OpenId client credentials or authorization code with PKCE; scopes per module (`tickets.read`, `tickets.write`, `billing.read` ...; deferred: today an API checks the permissions and record scope of its caller, as the pages do); module APIs use `MapModuleApi` (Api scheme, no antiforgery, idempotency keys on writes) \[V-Repo\]; API keys are never long-lived bearer secrets in URLs.
 - **AI agents:** MCP and A2A endpoints act as the signed-in user or as a client with explicit scopes; AI tools call the same services and scope filters as the UI (existing pattern: Invoicing AI tools "act as the signed-in user with their permissions" \[V-Repo\]); AI writes are drafts unless the user confirms.
 
 ### 16.2 Authorization model
 
 - **RBAC:** each module defines permissions in its `.Abstractions` permissions class; PSA role templates (M21) bundle them. Administrative privilege is split: tenant administrator (features, settings), security administrator (roles, users), finance administrator (rates, billing, payroll), service administrator (desks, SLAs). In the `Psa` recipe the PSA Administrator role is the service administrator and holds no user or role management; the Security Administrator role holds users, roles, role assignment, the session policy, the access review and the audit trail (Orchard Core's login and two-factor settings are under `ManageUsers`).
 - **ABAC / record scope:** one scope service per record family, all following the Tickets pattern (`ITicketAccessService` + `TicketScopeFilter` applied in SQL) \[V-Repo\]: tickets by desk and all/teams/mine; projects by manager, team membership, account; agreements and invoices by account manager or finance; staff data by `IStaffScopeService` hierarchy; payroll by employer (`PayrollScope`); approvals by `SourceAccess`. Portal scope: `UserParties` + `IPartyMembershipService` \[V-Repo\].
-- **Standardisation \[Dec\]:** introduce an `IRecordScopeFilter<TIndex>` convention (not a new framework) documented in `building-blocks.md`, and a test helper that runs every list endpoint, data set, search query and AI tool for a set of fixture users and asserts no out-of-scope IDs. This is the single most important security test of the platform.
+- **Standardisation \[Dec\]:** introduce an `IRecordScopeFilter<TIndex>` convention (not a new framework; status: followed without a type of that name) documented in `building-blocks.md`, and a test helper that runs every list endpoint, data set, search query and AI tool for a set of fixture users and asserts no out-of-scope IDs. This is the single most important security test of the platform.
 - **Field-level:** cost rates, margins, pay data, bank data and personal data have their own permissions and are removed server-side, not hidden in views.
 
 ### 16.3 Protection controls
@@ -1272,18 +1294,27 @@ flowchart LR
 | Retention | `IRetentionPolicy` per record family (e-mail bodies, attachments, audit, timeline) \[V-Repo\] configurable per tenant |
 | Backup and recovery | Point-in-time restore of tenant databases; file store versioning; quarterly restore drills (section 24) |
 
-### 16.4 Public endpoints (explicit allow-list)
+### 16.4 Public endpoints
 
-All other routes require authentication and a named permission.
+The known routes that the features the `Psa` recipe turns on open to a visitor who is not signed in, and those of the optional features named here. The list was read from the code in December 2026 and no test keeps it complete. Orchard Core opens a page to everyone unless its code asks for sign-in, so a new route asks for sign-in and a permission, or gets a row here with its protection. The table does not list Orchard Core's own public pages, or those of other optional features (calendar feeds and invitations, the time clock kiosk, the storefront).
 
 | Endpoint | Purpose | Protection |
 | --- | --- | --- |
 | Sign-in, password reset, e-mail code | Authentication | Rate limited, lockout, generic errors |
-| `estimates/view/{token}` | Accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
-| `invoices/view/{token}` | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
-| `approvals/decision/{token}` | Approve or reject a request from an e-mailed link | Signed token, expiry, used once, rate limited; the approver signs in unless the approval type a module registers allows the link alone \[V-Repo\] |
+| `estimates/view/{token}`, with its PDF, `accept`, `choose` and `decline` | Read, accept or decline a quote | Signed token, expiry, rate limited, no costs \[V-Repo\] |
+| `proposals/view`, `sign`, `decline` and `signed` with `/{token}` | Read, sign or decline a proposal, and get the signed copy | The estimate's share link, rate limited with the estimate pages, antiforgery on the posts \[V-Repo\] |
+| `invoices/view/{token}` and its PDF | View and pay an invoice | Signed token, viewed tracking \[V-Repo\] |
+| `approvals/decision/{token}` | Approve or reject a request from an e-mailed link | Signed token, expiry, used once, rate limited; opening it decides nothing, the approver confirms with a post (antiforgery); the approver signs in unless the approval type a module registers allows the link alone \[V-Repo\] |
+| `requests/{id}`, with `reply` and `protected/remove` | A guest follows and answers their ticket | Signed link of 90 days for one ticket and its requester, traded for a cookie so that the page's address holds no token; a new requester, a merge or an erasure ends it; posts are rate limited per address \[V-Repo\] |
+| `requests/{id}/rate` | Rate a solved ticket | The same, with a rating link of 30 days that opens only the rating \[V-Repo\] |
+| `account/invitations/{token}` | See an invitation to an account | Random token, stored as a hash, 14 days unless the invitation says otherwise; accepting it needs sign-in \[V-Repo\] |
+| `sign/{token}`, and `sign/document/{link}` with `decline` and `signed-copy` | Sign or decline a document without an account (Signatures) | Signed token that expires and signs once, traded for a cookie only the server reads; antiforgery on the posts \[V-Repo\] |
+| `attachments/{id}` | Download a file | The right to read the file's record, or a signed link with an expiry; anyone else is asked to sign in, whether or not the file exists \[V-Repo\] |
+| `transactions/pay/{token}` | Pay a balance | Signed token of 60 days, antiforgery on the post \[V-Repo\] |
+| `products/cards`, `products/compare`, `stock/alerts` | Product cards and comparison, and asking to be told when a product is back in stock (Products and Inventory, which procurement needs) | Published products only; the alert form has antiforgery and an hourly limit per address \[V-Repo\] |
+| `addresses/formats/{countryCode}` and address suggestions | The layout of a country's addresses; suggestions when a provider is set up | No personal data; suggestions are rate limited per address when Rate Limits is on \[V-Repo\] |
 | Ticket web form widget | Anonymous ticket submission where enabled | CAPTCHA, rate limit, unverified requester flag \[V-Repo\] |
-| `help` center and suggest API | Public knowledge articles only | Content Access Control filters \[V-Repo\] |
+| `help` center, suggest API and article feedback | Public knowledge articles only | Content Access Control filters; feedback is rate limited \[V-Repo\] |
 | Provider webhook endpoints (mail push, RMM, payments) | Inbound events | Signature validation, durable inbox, replay protection \[V-Repo\] |
 | OpenId discovery and JWKS | Token validation | Standard |
 
@@ -1298,6 +1329,8 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 | SOC 2 (Security, Availability, Confidentiality) | Evidence exports: access reviews (users, roles, permissions per tenant), audit trail exports, change history of configuration (recipes and deployments), backup/restore logs, incident records |
 | ISO/IEC 27001:2022 | Annex A support: access control, logging and monitoring, secure development, supplier (integration) management, cryptography, backup; the PSA itself can be the ISMS's asset and incident register |
 | GDPR / UK GDPR / CCPA | Data subject export and erasure, retention policies, consent, records of processing, data residency by tenant database location, sub-processor list for AI providers |
+
+**Known gaps.** Two controls an assessor may ask for are not covered by this plan, and no work package builds them: automatic de-provisioning of leavers from the identity provider (SCIM), and sign-in limited to known networks.
 
 ## 17. Multi-Tenancy and Data Isolation Strategy
 
@@ -1318,13 +1351,13 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 
 **Each block exposes its own versioned REST API on the shared module-API conventions, emits signed webhooks for its events, and receives provider events through the durable inbox; no shared "integration hub" is introduced.** \[Dec\]
 
-- **REST APIs.** Route groups per module `api/{module}/v{n}` via `MapModuleApi` (Api auth scheme, problem details through `ApiProblems`, `IdempotencyEndpointFilter` with `Idempotency-Key` on POST/PUT/PATCH) \[V-Repo\]. Existing: `api/tickets/v1`, `api/workforce/v1`, Invoicing, Inventory and Catalog APIs on the commerce API \[V-Repo\]. New: `api/agreements/v1`, `api/rates/v1`, `api/projects/v1`, `api/resource-planning/v1`, `api/time/v1`, `api/expenses/v1`, `api/assets/v1` (extend), `api/psa/v1` (portal aggregation only).
-- **Versioning.** URL major version; additive changes within a version; deprecation header and 12-month overlap for breaking changes \[Dec\]; OpenAPI documents per module through the OpenAPI feature (Inventory README already references it \[V-Repo\]).
-- **Pagination and filtering.** Cursor pagination on index-backed lists; filter parameters mapped to index columns only (no free-form queries); maximum page size 200.
-- **Webhooks (outbound).** Event providers per module (`IWebhookEventProvider`), signed with `IWebhookSigner`, retried by the outbox, egress-guarded, with retention \[V-Repo\]. Event names `{entity}.{verb}` (`ticket.created`, `agreement.entitlement.threshold`, `project.milestone.achieved`, `timesheet.approved`, `invoice.issued`). Payloads carry IDs, numbers and changed fields, never full personal data by default.
-- **Inbound.** `IProviderWebhookInbox` for mail push, RMM alerts, payment providers and e-signature callbacks: durable, de-duplicated, processed on the leased work queue \[V-Repo\].
+- **REST APIs.** Route groups per module `api/{module}/v{n}` via `MapModuleApi` (Api auth scheme, problem details through `ApiProblems`, `IdempotencyEndpointFilter` with `Idempotency-Key` on POST/PUT/PATCH) \[V-Repo\]. Built: `api/tickets/v1`, `api/workforce/v1`, `api/projects/v1` (projects, tasks, time summary), `api/rates/v1` (resolve a rate), `api/work-orders/v1`, `api/dispatch/v1` and `api/geo/v1` (work orders, the dispatch board with its visits, geocoding and territories: the field service APIs), `api/assets/v1` (assets and meter readings), `api/calendars/v1`, and the Invoicing, Inventory and Catalog APIs on the commerce API \[V-Repo\]. The workforce, field service and assets APIs (the last two in the Dispatch module) map their own groups and don't use `MapModuleApi` yet. **Deferred, not built:** `api/agreements/v1` (with Service Agreements on, `api/work-orders/v1/agreements` already lists and reads the records of the Agreements block, so an agreements API takes those reads over instead of adding a second one), `api/resource-planning/v1`, `api/time/v1`, `api/expenses/v1` and `api/psa/v1` (portal aggregation only). Open: OD-20.
+- **Versioning.** URL major version; additive changes within a version; deprecation header and 12-month overlap for breaking changes \[Dec\] (deferred: no API has a second version, and there is no deprecation header); OpenAPI documents per module through the OpenAPI feature (Inventory README already references it \[V-Repo\]).
+- **Pagination and filtering.** Cursor pagination on index-backed lists (deferred: most lists take `skip` and `take`; the lists of the workforce API are not paged); filter parameters mapped to index columns only (no free-form queries); maximum page size 200.
+- **Webhooks (outbound).** Event providers per module (`IWebhookEventProvider`), signed with `IWebhookSigner`, retried by the outbox, egress-guarded, with retention \[V-Repo\]. Event names `{entity}.{verb}` (`ticket.created`, `project.milestone.achieved`, `estimate.accepted`, `invoice.issued`). Built for the PSA: `ticket.*`, `project.*`, `estimate.*` and `invoice.*`. **Deferred, not built:** `agreement.*`, `timesheet.*`, `ticket.change.*` and events for expenses. Open: OD-20. Payloads carry IDs, numbers and changed fields, never full personal data by default.
+- **Inbound.** `IProviderWebhookInbox` for mail push, RMM alerts, payment providers and e-signature callbacks (deferred: Signatures uses links of its own, and no e-signature provider is connected): durable, de-duplicated, processed on the leased work queue \[V-Repo\].
 - **Connections.** Data Connectors hold endpoints and credentials (`IDataConnector`, `DataConnection`) \[V-Repo\]; every connector declares its egress hosts.
-- **Import/export.** ContentTransfer record importers for accounts, contacts, assets, agreements, rate cards, projects (templates) and opening balances; recipes and deployment plans for configuration.
+- **Import/export.** ContentTransfer record importers for accounts, contacts, assets, agreements, rate cards, projects (templates) and opening balances (deferred: projects and opening balances have no importer; accounts and contacts are imported as content items); recipes and deployment plans for configuration.
 - **AI protocols.** MCP server tools and A2A agents reuse module services with user permissions \[V-Repo\].
 
 **Integration contract rule \[Dec\].** An integration event contract (webhook payload or API DTO) is owned by the publishing module's `.Abstractions`, versioned with the API, covered by contract tests, and never exposes an internal document shape.
@@ -1378,12 +1411,13 @@ The platform will support assessments; it does not make a tenant compliant. OWAS
 | Project plan draft | Draft phases and tasks from a quote's scope | AI agent with Projects tools | Draft project in Planning only |
 | Natural-language reporting | Ask questions over data sets | Reports + AI tools | Runs as the user; financial data sets need permissions |
 | Agentic operations | MCP/A2A tools for external agents (e.g. RMM remediation agents updating tickets) | MCP, A2A modules | Client scopes; rate limits; audit every tool call |
+| Unattended agent work: approval, oversight and marking | **Gap, not planned here** (section 27; open: OD-6) | Approval of single tool calls in the AI suite; a suggestion records that it was applied automatically | Missing: approval for runs without a person, an oversight report, "changed by an agent" on the record |
 
 **Data and model governance \[Dec\].** Provider choice per tenant (OpenAI, Azure OpenAI, Ollama, Azure AI Inference, Claude are existing provider modules \[V-Repo\]); tenant setting to disable AI or restrict to self-hosted models; no customer data used for training by contract with the provider; prompts stored as templates (`Templates/Prompts/*.md`) with version history; evaluation sets per use case (triage accuracy, summary faithfulness) run in CI with recorded baselines; cost metering per tenant through existing AI usage analytics.
 
 ## 21. Feature-to-Module Traceability Matrix
 
-**55 capabilities are traced: 17 are reused as they are, 25 are reused with an enhancement or extraction, 8 need a new building block, 2 are PSA-specific and 3 are optional future work; none is dropped.** \[Dec\]
+**55 capabilities are traced: 17 are reused as they are, 25 are reused with an enhancement or extraction, 8 need a new building block, 2 are PSA-specific and 3 are optional future work; none of the 55 is dropped. Co-managed IT is not among them: it is in section 27.** \[Dec\]
 
 Key — Prevalence: how many of the three leading products document the capability (section 3); "brief" = required by the project brief. Importance: **C** critical, **H** high, **M** medium. Priority = roadmap phase (section 22). OC = Orchard Core support. Acceptance = the module's criterion O in section 12 (or the workflow ID).
 
@@ -1398,9 +1432,9 @@ Key — Prevalence: how many of the three leading products document the capabili
 | T07 | Change management with CAB | 2/3 | Control risky changes | H | — | Ticket Approvals, Approvals stages | Tickets.Changes, Team approver rule | Tickets, Approvals | — | Reuse with enhancement | 6 | M03, M01 | M07-O |
 | T08 | Parent/child and related tickets | 3/3 | Group related work | M | — | Link kinds Parent, Child, Related, Duplicate, merge | — | Tickets | — | Reuse as-is | 3 | — | existing tests |
 | T09 | Recurring / scheduled tickets | 2/3 | Planned maintenance | M | Background tasks | — (work orders recur) | Tickets.Recurring | Tickets, Calendars | — | Reuse with enhancement | 3 | — | M07-O |
-| T10 | Ticket templates | 1/3 | Consistent intake | M | — | Reply templates | Tickets.Templates | Tickets | — | Reuse with enhancement | 3 | — | M07-O |
+| T10 | Ticket templates | 3/3 | Consistent intake | M | — | Reply templates | Tickets.Templates | Tickets | — | Reuse with enhancement | 3 | — | M07-O |
 | T11 | Customer portal | 3/3 | Self-service | C | Users | Tickets Portal, My invoices, Scheduling self-service, help center | One composed portal | Several | Psa.Portal | Create PSA-specific functionality | 3–7 | M04 | M22-O |
-| T12 | Knowledge base | 2/3 | Deflect and speed resolution | H | Content, search | Knowledge Base, Content Access Control | Lifecycle, ticket-to-article | KB | — | Reuse with enhancement | 3 | — | M08-O |
+| T12 | Knowledge base | 3/3 | Deflect and speed resolution | H | Content, search | Knowledge Base, Content Access Control | Lifecycle, ticket-to-article | KB | — | Reuse with enhancement | 3 | — | M08-O |
 | T13 | Service catalog, request forms | 3/3 | Standardise requests | H | Content | Portal catalog of customer-submittable types, categories with routing, questions that follow the answers (intake plan), Ticket Approvals | Per-category approvals, fulfilment templates, account audience | Tickets | Psa.Portal | Reuse with enhancement | 3 | — | M07-O |
 | T14 | CSAT surveys | 2/3 | Measure satisfaction | M | — | `TicketSatisfaction`, rating requests | — | Tickets | — | Reuse as-is | 3 | — | existing tests |
 | T15 | Contract types (recurring, block, retainer, incident, T&M, fixed price) | 3/3 | Bill by contract | C | — | Agreements hours only | Kinds, entitlements, milestones | Agreements | — | Reuse with enhancement | 4 | M05 | M09-O |
@@ -1409,7 +1443,7 @@ Key — Prevalence: how many of the three leading products document the capabili
 | T18 | Recurring billing with quantity sync and pro-rata | 3/3 | Bill managed services | C | — | Invoicing Recurring Plans, usage meters | Additions and quantity sources | Agreements, Invoicing | — | Reuse with enhancement | 4 | M15 | W8 |
 | T19 | Retainers, prepay, automatic top-up | 2/3 | Prepaid revenue | H | — | Agreements block hours and allowances; Invoicing deposits | Money and incident entitlements, purchases, top-up | Agreements | — | Reuse with enhancement | 4 | — | M09-O |
 | T20 | Deferred revenue | 1/3 | Accurate revenue | M | — | Invoicing items | Prepaid lines to a deferred-revenue item; usage exported per period | Agreements.Billing, AccountingSync | — | Optional future enhancement (recognition stays in accounting, D-09) | 7 | M09, M19 | M18 |
-| T21 | Opportunities and pipeline | 2/3 | Forecast sales | H | Content | Omnichannel CRM opportunities and stages | Quote links, forecast categories | CRM | — | Reuse with enhancement | 2 | M04 | M04-O |
+| T21 | Opportunities and pipeline | 3/3 | Forecast sales | H | Content | Omnichannel CRM opportunities and stages | Quote links, forecast categories | CRM | — | Reuse with enhancement | 2 | M04 | M04-O |
 | T22 | Quotes with recurring lines, e-sign, conversion | 3/3 | Win and hand off deals | C | — | Estimates with accept page, conversion to invoice | Sections, recurring, signature, targets | Invoicing Estimates | — | Reuse with enhancement | 4 | M05, M09 | M10-O, W1 |
 | T23 | Sales orders | 2/3 | Fulfil product sales | M | — | Orders (draft orders, quotes) | — | Orders | — | Reuse as-is | 6 | — | existing tests |
 | T24 | Procurement: requisitions, POs, receiving | 3/3 | Buy what was sold | H | — | Purchase Orders, receiving | Requisitions, suppliers as accounts, serials | Inventory | — | Reuse with enhancement | 6 | M10 | M16-O |
@@ -1445,7 +1479,7 @@ Key — Prevalence: how many of the three leading products document the capabili
 | T54 | Data import and export | 3/3 | Migration and onboarding | H | Recipes, deployment | ContentTransfer, recipe steps | Importers for new records | Each block | Psa | Reuse as-is | all | — | Section 18 |
 | T55 | Native mobile apps | 3/3 | Work on the move | M | — | Responsive admin, Technician Mobile, Workforce portal (installable) | Native apps later | — | — | Optional future enhancement | 9+ | APIs | — |
 
-**Intentional exclusions \[Dec\].** None of the competitive capabilities is excluded. Deferred items (T20, T25, T55) are deferred because they depend on an accounting decision (T20), are vendor-specific (T25), or are served first by responsive and installable web apps (T55).
+**Intentional exclusions \[Dec\].** None of the 55 capabilities is excluded. What the review of the plan added is in section 27. Deferred items (T20, T25, T55) are deferred because they depend on an accounting decision (T20), are vendor-specific (T25), or are served first by responsive and installable web apps (T55).
 
 ## 22. Implementation Roadmap
 
@@ -1493,7 +1527,7 @@ flowchart LR
 | P7 | WP13 Billing review and expenses | Approve-and-post, expenses | M17, M14 | WP08, WP09 | W9; month-end golden fixture | — |
 | P7 | WP14 Accounting and portal v2 | Accounting sync; invoices, agreements and projects in the portal | M19 (accounting), M22 | WP13 | Invoice export and payment import once | Provider limits → leased queue with backoff |
 | P8 | WP15 Analytics, AI, RMM | Data sets, role dashboards, KPIs, AI use cases, RMM connector | M20, M23, M19 (RMM) | WP14, WP10, WP11 | KPI golden values; alert → ticket once | AI drift → evaluation baselines |
-| P9 | WP16 Enterprise readiness | Threat models, ASVS 5.0 L2 verification, penetration test, load and soak, DR drill, evidence exports, localization and accessibility audit, migration toolkit | All, M21 (toolkit) | WP15 | W1–W9 on a fresh tenant | Late findings → security checklist in every work package |
+| P9 | WP16 Enterprise readiness | Threat models, ASVS 5.0 L2 verification, penetration test, load and soak, DR drill, evidence exports, localization audit, accessibility audit (WCAG 2.2 AA), migration toolkit | All, M21 (toolkit) | WP15 | W1–W9 on a fresh tenant | Late findings → security checklist in every work package |
 
 **Parallel lanes.** WP01 and WP02; WP04, WP05 and WP06 after WP03; WP07 and WP08 after WP06; WP10, WP11 and WP12 once their needs are merged; integration connectors by a separate person once their sources exist.
 
@@ -1512,6 +1546,7 @@ flowchart LR
 | Architecture | All 36 tests in `tests/CrestApps.OrchardCore.Tests/Architecture` plus the PSA guards | Existing | End of each work package |
 | Contract | API DTOs and webhook payloads per version | Snapshot tests and Public API baselines | When a contract changes |
 | Security | SAST, dependency audit, secret scan; ASVS 5.0 checklist items per work package; DAST and penetration test in WP16 | CI | Continuous; WP16 |
+| Accessibility | WCAG 2.2 level AA (ISO/IEC 40500:2025) for every page the PSA adds | `PsaAccessibilityTests`, a scripted subset of the criteria, with the PSA Playwright suite. The rest is checked by hand: keyboard access, focus order, focus not obscured, dragging, reflow and zoom, status messages. **These manual checks are open**; [`accessibility.md`](accessibility.md) lists them | With the PSA Playwright suite; the manual checks before a release |
 | Performance | Budgets below on the reference data set | `tests/CrestApps.OrchardCore.Benchmarks` | End of WP06, WP08, WP09, WP10 and in WP16 |
 | AI evaluation | Triage accuracy, summary faithfulness, no out-of-scope data | Evaluation sets with recorded baselines | WP15 and after model changes |
 
@@ -1577,7 +1612,7 @@ flowchart TB
 
 ## 25. Risks and Decisions
 
-**All 28 decisions are taken; none is left to the implementing agent. Each follows established industry practice or a published standard, and each names what was rejected.** \[Dec\]
+**All 28 decisions are taken; none is left to the implementing agent, and the questions raised about them since are open in section 25.3. Each follows established industry practice or a published standard, and each names what was rejected.** \[Dec\]
 
 ### 25.1 Architecture decisions
 
@@ -1588,7 +1623,7 @@ flowchart TB
 | D-03 | Domain events through in-process observer interfaces; integration events through signed outbound webhooks; durable work through leased queues | Outbox-style reliability without a broker until a measured need | Message broker from day one |
 | D-04 | CQRS-lite: commands through application services, reads through indexes and report data sets | Read/write split where it pays, no dual stores | Full CQRS with projections |
 | D-05 | One Orchard tenant per service provider; the provider's customers are Accounts isolated by scope filters | How the leading products model customers inside one provider | Tenant per customer (staff, rates and boards are shared across customers) |
-| D-06 | Agreements stays the single contract owner; entitlement balances stay computed by `IAgreementUsageProvider`s with units, plus purchases for top-ups; no separate ledger | Contract balances in the leading products are derived from approved usage and purchases; the existing approved design already works this way | A new Contracts module; a quantity ledger with a data migration |
+| D-06 | Agreements stays the single contract owner; entitlement balances of open periods are computed by `IAgreementUsageProvider`s with units, plus purchases for top-ups; closed periods and late adjustments are stored with the agreement and are what billing reads; no separate ledger | Contract balances in the leading products are derived from approved usage and purchases; the existing approved design already works this way | A new Contracts module; a quantity ledger with a data migration |
 | D-07 | Contacts reached through Parties; moving contact contracts (audit D3) is not a PSA prerequisite | Least change; Parties already serves every module | Refactoring contacts before PSA work |
 | D-08 | Projects as catalog records; phases inside the project document (at most 50); tasks as separate documents | Phases are few and edited with the project; tasks are many and edited concurrently | Tasks as tickets; everything in one document |
 | D-09 | The platform is the billing sub-ledger (AR). The general ledger and revenue recognition (ASC 606 / IFRS 15) stay in the accounting package; prepaid lines post to a deferred-revenue item and usage per period is exported | Separation of PSA and accounting systems used by the leading products | A built-in GL or recognition engine |
@@ -1602,7 +1637,7 @@ flowchart TB
 | D-17 | One branch and one pull request per work package, a commit per task | Maintainer convention for plans in this repository | One pull request per task |
 | D-18 | Golden test data written independently of the implementation, before the work package that uses it, to shared conventions; checksummed; maintainer-approved | Test oracles must not come from the code under test | Expected values written by the implementer |
 | D-19 | Additive migrations, dual-read, verification report, removal of old fields only in a later release | Expand-and-contract (parallel change) migration practice | In-place rewrites |
-| D-20 | Sessions per NIST SP 800-63B AAL2: re-authentication after 30 minutes idle and 12 hours at most; MFA required for staff with financial, security or cross-account permissions and for portal administrators. Built as a reusable Users feature, `CrestApps.OrchardCore.Users.SessionPolicy` (idle and absolute limits on the sign-in cookie, password and lockout rules), enabled and configured by the `Psa` recipe; who signs in with two factors is Orchard Core's own `RoleLoginSettings`, which the recipe sets for the roles that see finance, security or every account's data (changed after review: the policy first had its own permission and role lists). Changed after the second review: there is no per-account portal flag and no CrestApps two-factor handler; Accounts puts every account admin in the site role its options name (`AccountMembersOptions.AdministratorRoleName`, Portal Administrator in the PSA) and takes them out when no account makes them an admin, so the recipe's `RoleLoginSettings` reach portal administrators; the recipe requires it of Service Manager, Dispatcher, Project Manager, Resource Manager, Account Manager, Finance, Executive, PSA Administrator, Security Administrator and Portal Administrator | Published standard; ASVS 5.0 session and authentication chapters | Fixed long sessions; MFA for nobody or everybody |
+| D-20 | Sessions stricter than NIST SP 800-63B-4 recommends at AAL2 (at most 1 hour idle and 24 hours in all): re-authentication after 30 minutes idle and 12 hours at most; MFA required for staff with financial, security or cross-account permissions and for portal administrators. Built as a reusable Users feature, `CrestApps.OrchardCore.Users.SessionPolicy` (idle and absolute limits on the sign-in cookie, password and lockout rules), enabled and configured by the `Psa` recipe; who signs in with two factors is Orchard Core's own `RoleLoginSettings`, which the recipe sets for the roles that see finance, security or every account's data (changed after review: the policy first had its own permission and role lists). Changed after the second review: there is no per-account portal flag and no CrestApps two-factor handler; Accounts puts every account admin in the site role its options name (`AccountMembersOptions.AdministratorRoleName`, Portal Administrator in the PSA) and takes them out when no account makes them an admin, so the recipe's `RoleLoginSettings` reach portal administrators; the recipe requires it of Service Manager, Dispatcher, Project Manager, Resource Manager, Account Manager, Finance, Executive, PSA Administrator, Security Administrator and Portal Administrator. Open: two-factor sign-in for the other staff roles, passkeys and the password rules (OD-12) | Published standard; ASVS 5.0 session and authentication chapters | Fixed long sessions; MFA for nobody or everybody |
 | D-21 | SaaS targets: 99.9% monthly availability, RPO 15 minutes, RTO 4 hours, 35-day point-in-time restore, quarterly restore drill | Common SaaS service levels for business systems | — |
 | D-22 | SLA service credits are not automatic: the agreement SLA report shows breaches, and finance issues credit notes | Service credits depend on contract wording; automatic credits are rare | Automatic credit notes |
 | D-23 | Inventory depends on Commerce Foundation and Products; order, API and webhook integration in `[RequireFeatures]` startups. Decided by reading the code; confirmed by a throwaway-branch compile in WP00 before WP12 relies on it | Layering rules; a PSA does not need a storefront | Enabling the storefront for every PSA tenant |
@@ -1625,9 +1660,67 @@ flowchart TB
 | Scope creep toward ERP | High | Medium | Exclusions in section 11; D-09 |
 | AI cost and quality variance | Medium | Medium | Metering; evaluation baselines; thresholds |
 
+### 25.3 Open decisions
+
+The review of the plan and of its implementation raised questions that would change an approved decision, a public name, a golden result or the size of the program. **They are open: the maintainer decides, and the decisions above stand until then.** OD-9, OD-10 and OD-11 of that review are about how its pull requests are delivered, not about the platform, and are left out.
+
+| ID | Question | Touches |
+| --- | --- | --- |
+| OD-1 | Does `Integrations.Rmm` keep its name? | M19 |
+| OD-2 | Do record links stay in Resources and the solution-wide `Abstractions`? | D-15, M01 |
+| OD-3 | Is there a money value type beside `CurrencyScale`? | Section 12 |
+| OD-4 | May a time entry override its billing, and may a charge move before it is posted? | D-11, M13 |
+| OD-5 | Is co-managed IT planned next? | Section 27 |
+| OD-6 | How is unattended AI work approved and overseen? | D-10, section 20 |
+| OD-7 | Do purchase orders, requisitions, suppliers and supplier prices leave Inventory for a module of their own? | M16 |
+| OD-8 | Are work roles a feature of Rates or a module? | D-25, M05 |
+| OD-12 | Which staff roles must use two-factor sign-in, are passkeys offered, and do the password rules follow NIST SP 800-63B-4? | D-20 |
+| OD-13 | Which moves may a project task make between its statuses? | M11 |
+| OD-14 | Is time with no stage, or an unknown one, billable? | D-11, M13 |
+| OD-15 | In which order do the provider and the customer approve a change order? | M11 |
+| OD-16 | Does the project page keep its tabs, or use the side list of the account and staff pages? | M11 |
+| OD-17 | What happens to an expense report or estimate that no approval policy covers? | M03, M10, M14 |
+| OD-18 | Who issues structured e-invoices: Invoicing or the accounting package? | D-09 |
+| OD-19 | Where do escalations live, and do ticket templates and recurring tickets become modules? | M07 |
+| OD-20 | Are the deferred APIs and webhooks built, and when? | Section 18 |
+
 ## 26. Final Implementation Checklist
 
 The task-by-task checklist, with what to read, steps, tests and completion criteria for every task of every work package, is [`psa-implementation-guide.md`](psa-implementation-guide.md). Its progress table is the single place where implementation status is recorded.
+
+## 27. Next: capabilities not planned here
+
+**The review of the plan (December 2026) found capabilities the leading products have that this plan does not cover. They are recorded here with their home, so that nobody builds them twice; none has a work package, and a row is not a decision to build it.**
+
+The first column is the finding's number in that review. "Home" is the building block that owns the concept; the `Psa*` modules only compose. Rows with an open decision name it (section 25.3).
+
+| Review | Capability | What exists today \[V-Repo\] | Home | Priority |
+| --- | --- | --- | --- | --- |
+| P-10 | A billing override on one time entry: billable, no charge (shown at zero on the invoice) or do not bill, with a reason | The stage decides (D-11), and for time on a project the project's billing method too (time on a fixed-price or non-billable project is never billed); a reviewer can mark a billable item non-billable, but covered time never becomes a billable item | Time Tracker: an audited, permissioned override on the entry; the stage stays the default. Open: OD-4 | High |
+| P-11 | Co-managed IT: the customer's own IT staff work their account's tickets as restricted agents | Nothing | Accounts (a member role), Tickets (a scope in `ITicketAccessService`), a role template in the `Psa` recipe. Open: OD-5 | High |
+| P-12 | Moving a charge to another agreement before it is posted | Time is charged when it is logged and never moved | Time Tracker: an audited command for entries not posted yet, with pending and approved usage shown apart. Open: OD-4 | High |
+| P-13 | Supervised autonomy for AI: approval of what an unattended agent does, an oversight report, a mark on the changed record | Approval of single tool calls; a suggestion records that it was applied automatically (`AISuggestionStatus.AutoApplied`) | AI suite with an Approvals queue, and Timeline for the mark. Open: OD-6 | Medium |
+| P-14 | Licence and consumption reconciliation: cloud subscription quantities compared with what the agreement bills | `IAdditionQuantitySource` for contacts, assets and RMM devices | An integration block that registers one more quantity source; a variance data set in Agreement Billing | Medium |
+| P-15 | Revenue schedules: recognized, billed and deferred revenue per period for fixed-price and prepaid work | Prepaid usage is exported (`IPrepaidRevenueSource`); fixed-price progress is not | A schedule per agreement or project, exported by Accounting Sync; D-09 stays | Medium |
+| P-16 | One revenue and margin forecast from backlog and the weighted pipeline; the pipeline as soft demand | The opportunity pipeline report (weighted amounts) and the agreement billing forecast, not joined | One forecast data set; soft demand from the labor lines of estimates, through `IWorkItemSource` | Medium |
+| P-17 | Covered time in the billing review, as lines at zero | Only uncovered or overage time becomes a billable item (M13, M17) | Invoicing Billing | Medium |
+| P-18 | Chat intake from the collaboration tools customers use | Nothing | A channel provider in Omnichannel Messaging and a Tickets bridge shaped like `Tickets.Email` | Low |
+| P-19 | A project risk and issue log; earned value by method, since percent of effort overstates fixed-price progress | Earned value from effort only | Projects | Low |
+| P-20 | A cap on time and materials (not to exceed), and a rate for one person | Rates are keyed by role and stage | A cap on the agreement's billing terms or the project budget, applied at posting; an optional staff member on a rate line in Rates | Low |
+| P-21 | A customer-facing AI assistant that gathers details and resolves or files the request | Section 20 covers staff only | An AI chat profile on the portal with portal-safe ticket and knowledge tools scoped by party; it says that it is an AI | Low |
+| P-22 | Customer documentation and a credential store linked to accounts, assets and tickets | Knowledge Base articles restricted by role; no stored credentials | Knowledge Base articles with an account audience (PN-8), and a small block for stored credentials on `ISensitiveValueProtector` | Low |
+| P-23 | Business reviews: a roadmap, asset life cycle and costed recommendations per account | Account health | Accounts: a review record whose recommendations become opportunities, and a report template | Low |
+| P-24 | Distributor catalog: live price and stock, electronic orders | Supplier price lists | Inventory: a catalog source, together with the purchase order transmitter of M16 (7), which is not built | Low |
+| P-25 | Automatic payment of recurring agreements | Built (`AgreementCollectionMode`), not set up by the `Psa` recipe or offered on the portal | The `Psa` recipe and the portal's agreement page | Low |
+| PN-2 | Rules for monitoring and backup alerts that arrive by e-mail: match, de-duplicate, close when clear | Nothing | `Tickets.Email`: rules per sender on `ConditionRule`, feeding the alerts of RMM Integration (`IRmmAlertService`) | — |
+| PN-3 | Structured e-invoices, which some countries require | Nothing | Invoicing (a format and a transmission provider), or the accounting package. Open: OD-18 | — |
+| PN-4 | A customer's purchase order number carried from the agreement, project or ticket to the invoice | A field on the invoice (`PurchaseOrderNumber`) that nothing fills from them | Agreements, Projects and Tickets hold it; Agreement Billing and Invoicing Billing carry it over | — |
+| PN-5 | True-up of counted quantities after a charge in advance | Quantities are read once, at the billing run | An optional true-up line in Agreement Billing | — |
+| PN-6 | Escalation to whoever is on call | An on-call event type in Calendars; escalation steps can't use it | One more action kind of the escalation chain | — |
+| PN-7 | The APIs and webhooks section 18 marks as deferred | See section 18 | Each owner, with `MapModuleApi` and `AddWebhookEvent`. Open: OD-20 | — |
+| PN-8 | An account audience for knowledge articles | Audience by role only | Content Access Control (M08 already names it) | — |
+| D-12 | A desk setting that posts a ticket's time when the ticket is solved, instead of waiting for the period's approval | Billing waits for the time approval | Tickets and Time Tracker | — |
+| D-24, D-27 | Acceptance criteria for the installable web app: push for assignments, service level warnings and approvals; time entry offline; the camera for receipts and serial numbers | The offline Field page and the installable My Work portal, without written criteria | Dispatch, Workforce portal | — |
 
 ## Appendix: Sources
 
@@ -1647,10 +1740,12 @@ The task-by-task checklist, with what to read, steps, tests and completion crite
 **Standards**
 
 - [OWASP ASVS](https://github.com/OWASP/ASVS) (5.0.0, May 2025)
-- NIST SP 800-63B (Digital Identity Guidelines, authentication and lifecycle)
-- ITIL 4 change enablement and problem management practices
+- [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) (Digital Identity Guidelines, authentication and authenticator management, July 2025)
+- ITIL 4 change enablement and problem management practices; ITIL (Version 5), published in 2026, runs beside it
+- WCAG 2.2, level AA (ISO/IEC 40500:2025)
 - ASC 606 / IFRS 15 (revenue from contracts with customers), referenced for D-09
 - RFC 3834 (automatic responses to e-mail), RFC 5322 (message format and threading headers)
-- Critical path method and earned value management (ANSI/EIA-748) for project scheduling and reporting
+- Critical path method and earned value management (EIA-748, revision E, February 2026) for project scheduling and reporting
+- PMBOK Guide, eighth edition (November 2025), whose seven performance domains include risk and finance; a project risk and issue log is in section 27
 
 Product research on the three leading PSA products is kept outside the repository (D-28).

@@ -2,7 +2,7 @@
 
 Provides the **contact center orchestration layer** that turns the CrestApps CRM (Omnichannel) into a full contact center. It owns the orchestration boundary between the CRM (which owns business work data) and Telephony providers (which execute media): the interaction lifecycle, a durable domain-event log, agent presence and availability, work queues and routing, an outbound dialer with compliance, recording orchestration, administration, real-time experiences, and analytics.
 
-`OmnichannelActivity` remains the universal work item; a Contact Center `Interaction` is the communication history for a single attempt and never owns workflow or disposition.
+`OmnichannelActivity` is the work item of contact work; a Contact Center `Interaction` is the communication history for a single attempt and never owns workflow or disposition.
 
 ## Features
 
