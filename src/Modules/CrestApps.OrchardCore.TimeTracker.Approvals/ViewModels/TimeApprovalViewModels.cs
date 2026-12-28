@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.TimeTracker.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 
@@ -20,12 +19,6 @@ public class TimeApprovalsIndexViewModel
     /// Gets or sets the status filter, the name of a <see cref="TimeApprovalStatus"/>.
     /// </summary>
     public string Status { get; set; }
-
-    /// <summary>
-    /// Gets or sets the statuses to filter by.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> StatusOptions { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the rows.

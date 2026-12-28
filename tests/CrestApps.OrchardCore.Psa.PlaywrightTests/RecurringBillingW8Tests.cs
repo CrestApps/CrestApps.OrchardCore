@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
@@ -11,9 +12,9 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflow W8 in the browser (WP16-T10): recurring agreement → invoice creation → payment tracking. The administrator
-/// activates a managed-services agreement with two recurring lines, which makes its recurring plan and issues this
-/// month's invoice, finds the invoice and records the customer's payment against it, which leaves nothing due.
+/// From a recurring agreement to a paid invoice in the browser: the administrator activates a managed-services agreement
+/// with two recurring lines and bills it, finds the one issued invoice and records the customer's payment against it,
+/// which leaves nothing due.
 /// </summary>
 public sealed class RecurringBillingW8Tests
 {
@@ -31,7 +32,7 @@ public sealed class RecurringBillingW8Tests
 
         if (!_site.IsHosted)
         {
-            Assert.Skip("W8 sets up a draft agreement inside the site, so it runs on the site the run hosts, not on " + PsaSiteFixture.SiteUrlVariable + ".");
+            Assert.Skip("This test sets up a draft agreement inside the site, so it runs on the site the run hosts, not on " + PsaSiteFixture.SiteUrlVariable + ".");
         }
 
         // Arrange: an account's draft managed-services agreement, from the first of this month, with two recurring lines.
@@ -46,14 +47,13 @@ public sealed class RecurringBillingW8Tests
             await contentManager.CreateAsync(account, VersionOptions.Published);
 
             var manager = services.GetRequiredService<IAgreementManager>();
-            var today = DateOnly.FromDateTime(services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow);
+            var today = DateOnly.FromDateTime((await services.GetRequiredService<global::OrchardCore.Modules.ILocalClock>().GetLocalNowAsync()).DateTime);
             var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             agreement.Name = "W8 Managed Services " + suffix;
             agreement.AccountId = account.ContentItemId;
             agreement.Kind = AgreementKinds.RecurringService;
             agreement.Currency = "USD";
-            agreement.TimeZoneId = "UTC";
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
             agreement.Additions =
             [
@@ -69,27 +69,44 @@ public sealed class RecurringBillingW8Tests
         var page = await context.NewPageAsync();
         await SignInAsync(page);
 
-        // Act 1: activate the agreement from its editor; Agreement Billing makes its recurring plan and this month's invoice.
+        // Act 1: activate the agreement from its editor.
         await page.GotoAsync($"Admin/agreements/edit/{agreementId}");
         await page.Locator("a[href*='move=Activate']").ClickAsync();
         await ConfirmAsync(page);
 
-        var (planId, invoice) = await _site.InSiteAsync(async services =>
+        var status = await _site.InSiteAsync(async services => (await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken)).Status);
+        Assert.True(status == AgreementStatus.Active, $"The agreement is {status}: {await page.Locator("body").InnerTextAsync()}");
+
+        // Act 2: bill it from its editor. Activating it may have made the invoice already, and billing again makes no other.
+        for (var run = 0; run < 2; run++)
         {
-            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken);
+            await page.GotoAsync($"Admin/agreements/edit/{agreementId}");
+            await page.Locator("[data-agreement-billing] a[data-title='Bill now']").ClickAsync();
+            await ConfirmAsync(page);
+        }
 
-            Assert.True(agreement.Status == AgreementStatus.Active, $"The agreement is {agreement.Status}: {await page.Locator("body").InnerTextAsync()}");
+        await page.GotoAsync($"Admin/agreements/edit/{agreementId}");
+        var listed = await page.Locator("[data-agreement-invoice]").CountAsync();
+        var billed = await page.Locator("[data-agreement-billing]").InnerTextAsync();
+        var invoices = await _site.InSiteAsync(async services =>
+        {
+            var record = await services.GetRequiredService<IAgreementBillingService>().FindAsync(agreementId, TestContext.Current.CancellationToken);
+            var store = services.GetRequiredService<IInvoiceStore>();
+            var found = new List<Invoice>();
 
-            var billing = await services.GetRequiredService<IAgreementBillingService>().FindAsync(agreementId, TestContext.Current.CancellationToken);
-            var invoiceId = billing?.Invoices.SingleOrDefault()?.InvoiceId;
+            foreach (var item in record?.Invoices ?? [])
+            {
+                found.Add(await store.FindByIdAsync(item.InvoiceId, TestContext.Current.CancellationToken));
+            }
 
-            return (billing?.Plans.Keys.FirstOrDefault(), invoiceId is null ? null : await services.GetRequiredService<IInvoiceStore>().FindByIdAsync(invoiceId, TestContext.Current.CancellationToken));
+            return found;
         });
 
-        Assert.False(string.IsNullOrEmpty(planId), "Activating the agreement made no recurring plan.");
-
-        Assert.True(invoice is not null, "Activating the agreement made no invoice.");
+        Assert.True(invoices.Count == 1, $"Billing the agreement made {invoices.Count} invoices: {billed}");
+        var invoice = invoices[0];
+        Assert.Equal(1, listed);
         Assert.Equal(1200m, invoice.Totals.Total);
+        Assert.Equal(2, invoice.Lines.Count);
         Assert.False(string.IsNullOrEmpty(invoice.TransactionId), "The invoice was not issued.");
 
         // Act 2: the invoice is in the list, and the customer's payment is recorded on what it posted.
@@ -116,6 +133,7 @@ public sealed class RecurringBillingW8Tests
 
         await confirm.WaitForAsync(new LocatorWaitForOptions { Timeout = 10_000 });
         await confirm.ClickAsync();
+        await Assertions.Expect(page.Locator(".modal.show")).ToHaveCountAsync(0);
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 

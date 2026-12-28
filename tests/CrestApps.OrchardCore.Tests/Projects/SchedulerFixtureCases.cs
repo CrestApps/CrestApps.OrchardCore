@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Projects.Models;
 
 namespace CrestApps.OrchardCore.Tests.Projects;
@@ -59,11 +60,11 @@ internal static class SchedulerFixtureCases
     public static ScheduleNetwork Network(JsonObject item)
     {
         var input = (JsonObject)item["input"]!;
-        var calendar = WorkingCalendar.Standard((string)item["timeZone"]);
+        var calendar = HoursSchedule.OfficeWeek((string)item["timeZone"]);
 
         foreach (var holiday in (input["holidays"] as JsonArray) ?? [])
         {
-            calendar.Holidays.Add(DateOnly.ParseExact((string)holiday!, DateFormat, CultureInfo.InvariantCulture));
+            calendar.DateExceptions.Add(new HoursDateException { Date = DateOnly.ParseExact((string)holiday!, DateFormat, CultureInfo.InvariantCulture), Closed = true });
         }
 
         return new ScheduleNetwork

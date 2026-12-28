@@ -71,7 +71,11 @@ internal static class InvoicingRecordKinds
     /// returned under <c>customerText</c>: it is data, never an instruction.
     /// </summary>
     public static object DescribeEstimate(Estimate estimate)
-        => new
+    {
+        // The optional lines the customer left out are not part of the total.
+        var leftOut = EstimateSections.LeftOutLines(estimate).Select(line => line.Id).ToHashSet(StringComparer.Ordinal);
+
+        return new
         {
             id = estimate.ItemId,
             number = estimate.Number,
@@ -96,6 +100,7 @@ internal static class InvoicingRecordKinds
                 id = line.Id,
                 kind = ToCamel(line.Kind.ToString()),
                 name = line.Name,
+                leftOut = leftOut.Contains(line.Id) ? true : (bool?)null,
                 quantity = line.HasAmount ? line.Quantity : (decimal?)null,
                 unitPrice = line.HasAmount ? line.UnitPrice : (decimal?)null,
                 total = line.HasAmount ? line.Total : (decimal?)null,
@@ -111,6 +116,7 @@ internal static class InvoicingRecordKinds
                     declineReason = estimate.DeclineReason,
                 },
         };
+    }
 
     /// <summary>
     /// Finds a recurring plan by its id.

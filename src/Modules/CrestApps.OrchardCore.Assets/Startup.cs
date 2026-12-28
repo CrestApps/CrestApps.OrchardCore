@@ -6,10 +6,10 @@ using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Drivers;
 using CrestApps.OrchardCore.Assets.Fleet;
+using CrestApps.OrchardCore.Assets.FollowUps;
 using CrestApps.OrchardCore.Assets.Migrations;
 using CrestApps.OrchardCore.Assets.Navigation;
 using CrestApps.OrchardCore.Assets.Models;
-using CrestApps.OrchardCore.Assets.Notifications;
 using CrestApps.OrchardCore.Assets.Owners;
 using CrestApps.OrchardCore.Assets.Relationships;
 using CrestApps.OrchardCore.Assets.Reports;
@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Assets.Software;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using OrchardCore.BackgroundTasks;
@@ -30,8 +31,10 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Users.Core;
 using CrestApps.OrchardCore.Users.Core.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,7 +43,6 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
-using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -79,10 +81,6 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Asset, AssetLifecycleDisplayDriver>();
         services.AddDisplayDriver<AssetTypeEditViewModel, AssetTypeEditDisplayDriver>();
         services.AddNavigationProvider<AssetsAdminMenu>();
-
-        // Warranty and license expiry notices, once for each end date; the lead days come from CrestApps:Assets.
-        services.AddTransient<IConfigureOptions<AssetExpiryOptions>, AssetExpiryOptionsConfiguration>();
-        services.AddSingleton<IBackgroundTask, AssetExpiryBackgroundTask>();
     }
 
     /// <inheritdoc/>
@@ -165,14 +163,51 @@ public sealed class FleetInventoryStartup : StartupBase
 }
 
 /// <summary>
-/// Tells the people who manage assets, through Notifications, that a warranty or a software license ends soon.
+/// Tells the people who manage assets that a warranty ends soon, as a kind of follow-up.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
-public sealed class NotificationsStartup : StartupBase
+[RequireFeatures(FollowUpsConstants.Features.FollowUps)]
+public sealed class FollowUpsStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddAssetExpiryNotifier<AssetExpiryNotificationNotifier>();
+    {
+        services.AddAssetExpiryFollowUps();
+        services.AddFollowUpKind<AssetWarrantyFollowUpHandler>(AssetsConstants.FollowUpKinds.WarrantyEnding, kind =>
+        {
+            kind.DisplayName = LocalizationSource.Create<FollowUpsStartup>("Asset warranty ending");
+            kind.Description = LocalizationSource.Create<FollowUpsStartup>("Tells the people who manage assets that a warranty ends soon. The days are counted from 90 days before the warranty's last day: 60 tells them 30 days before it, 90 on the day itself.");
+            kind.DefaultOffsets = [.. AssetExpiryScheduler.DefaultOffsets];
+        });
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Asset>, AssetWarrantyFollowUpTrigger>());
+        services.AddTimelineAccessProvider<AssetTimelineAccess>();
+        services.AddResumableStep<AssetWarrantyFollowUpsStep>();
+        services.AddDataMigration<AssetWarrantyFollowUpsMigrations>();
+    }
+}
+
+/// <summary>
+/// Tells the people who manage assets that a software license expires soon, as a kind of follow-up.
+/// </summary>
+[Feature(AssetsConstants.Features.Software)]
+[RequireFeatures(FollowUpsConstants.Features.FollowUps)]
+public sealed class SoftwareFollowUpsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddAssetExpiryFollowUps();
+        services.AddFollowUpKind<SoftwareLicenseFollowUpHandler>(AssetsConstants.FollowUpKinds.SoftwareLicenseExpiring, kind =>
+        {
+            kind.DisplayName = LocalizationSource.Create<SoftwareFollowUpsStartup>("Software license expiring");
+            kind.Description = LocalizationSource.Create<SoftwareFollowUpsStartup>("Tells the people who manage assets that a software license expires soon. The days are counted from 90 days before the license's last day: 60 tells them 30 days before it, 90 on the day itself.");
+            kind.DefaultOffsets = [.. AssetExpiryScheduler.DefaultOffsets];
+        });
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseFollowUpTrigger>());
+        services.AddRecordSource<SoftwareLicenseRecordSource>();
+        services.AddTimelineAccessProvider<SoftwareLicenseTimelineAccess>();
+        services.AddResumableStep<SoftwareLicenseFollowUpsStep>();
+        services.AddDataMigration<SoftwareLicenseFollowUpsMigrations>();
+    }
 }
 
 /// <summary>
@@ -255,7 +290,7 @@ public sealed class SoftwareWorkflowsStartup : StartupBase
         services.AddActivity<AssetWarrantyExpiringEvent, AssetEventDisplayDriver<AssetWarrantyExpiringEvent>>();
         services.AddActivity<AssignSoftwareLicenseTask, AssignSoftwareLicenseTaskDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseWorkflowHandler>());
-        services.AddAssetExpiryNotifier<AssetExpiryWorkflowNotifier>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAssetExpiryObserver, AssetExpiryWorkflowObserver>());
     }
 }
 

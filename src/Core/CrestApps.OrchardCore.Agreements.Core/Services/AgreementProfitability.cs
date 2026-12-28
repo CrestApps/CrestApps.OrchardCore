@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Currencies;
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
-/// Computes an agreement's profitability for a period (plan M09 C; read model for analytics): billed revenue of every
+/// Computes an agreement's profitability for a period (the read model analytics reads): billed revenue of every
 /// kind charged to it against the cost of its time (each entry's cost rounded to the currency's minor unit), expenses and parts (each line
 /// rounded), with the effective hourly rate and the margin. Pure.
 /// </summary>

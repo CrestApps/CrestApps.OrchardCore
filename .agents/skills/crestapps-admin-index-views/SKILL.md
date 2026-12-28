@@ -212,7 +212,7 @@ The view keeps the form, its hidden inputs and the action bar, and renders the l
       new AdminListFilter("Options.Filter", options.Filters, S["Show"], S["Show"]));
   ```
 
-  A commerce list uses the shared `CommerceAdminListFilters` shape (Commerce module, model `AdminListFiltersViewModel`
+  Any list whose filters are plain selects uses the shared `CommerceAdminListFilters` shape (Resources module, model `AdminListFiltersViewModel`
   in `CrestApps.OrchardCore.Core.Models`). It renders the selects in a `<div class="btn-group filter">`, each with
   `data-style="btn-sm"`, `data-commerce-list-filter` and `form="<the filter form's id>"`, so it submits the filter form
   wherever the list is rendered. A theme overrides one list's filters with `CommerceAdminListFilters-{ListName}.cshtml`.

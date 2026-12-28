@@ -121,7 +121,7 @@ public sealed class InvoicesAdminController : Controller
             Status = options.Status,
             Settlement = options.Settlement,
 
-            // A member of staff who sees only the accounts they look after (plan 16.2) lists only their invoices.
+            // A member of staff who sees only the accounts they look after lists only their invoices.
             BillTo = billTo ?? [],
             OnlyBillTo = billTo is not null,
         });
@@ -300,7 +300,7 @@ public sealed class InvoicesAdminController : Controller
             return NotFound();
         }
 
-        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        // A member of staff who sees only the accounts they look after gets no other account's invoice.
         if (!scope.Includes(invoice))
         {
             return Forbid();
@@ -333,7 +333,7 @@ public sealed class InvoicesAdminController : Controller
             return NotFound();
         }
 
-        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        // A member of staff who sees only the accounts they look after gets no other account's invoice.
         if (!scope.Includes(invoice))
         {
             return Forbid();
@@ -365,7 +365,7 @@ public sealed class InvoicesAdminController : Controller
             return NotFound();
         }
 
-        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        // A member of staff who sees only the accounts they look after gets no other account's invoice.
         if (!scope.Includes(invoice))
         {
             return Forbid();

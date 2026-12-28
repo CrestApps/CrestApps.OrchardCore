@@ -65,6 +65,7 @@
         "CrestApps.OrchardCore.Approvals",
         "CrestApps.OrchardCore.Attachments",
         "CrestApps.OrchardCore.Timeline",
+        "CrestApps.OrchardCore.FollowUps",
         "CrestApps.OrchardCore.ExchangeRates",
         "CrestApps.OrchardCore.Invoicing",
         "CrestApps.OrchardCore.Invoicing.Estimates",
@@ -72,6 +73,7 @@
         "CrestApps.OrchardCore.Invoicing.Recurring",
         "CrestApps.OrchardCore.Agreements",
         "CrestApps.OrchardCore.Agreements.Invoicing",
+        "CrestApps.OrchardCore.Proposals",
         "CrestApps.OrchardCore.KnowledgeBase",
         "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
         "CrestApps.OrchardCore.Tickets.Portal",
@@ -711,7 +713,7 @@
             "Height": 2
           },
           "ReportWidgetPart": {
-            "ReportName": "tickets-service-level-attainment",
+            "ReportName": "tickets-service-levels",
             "Period": "Last30Days",
             "Show": "FiguresOnly",
             "CacheMinutes": 30,

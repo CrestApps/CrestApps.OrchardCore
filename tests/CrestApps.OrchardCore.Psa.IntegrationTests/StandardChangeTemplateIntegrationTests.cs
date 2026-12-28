@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -15,11 +17,12 @@ using OrchardCore.Security.Services;
 using OrchardCore.Title.Models;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The second person of a standard change template (WP-33) on a real site: what a created, imported or updated content item
+/// The second person of a standard change template on a real site: what a created, imported or updated content item
 /// says about its template is not believed, an approval the site holds outlives a request, and the page that makes a
 /// template of an approved change refuses who may not manage changes.
 /// </summary>
@@ -75,18 +78,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         Assert.Equal([string.Empty], (await PartAsync(tenant, createdId)).PlanWriterIds);
 
         // Act: the site approves it, as the editor and 'Make template' do.
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var plans = services.GetRequiredService<ChangePlanTracker>();
-            var edited = await services.GetRequiredService<ITicketService>().EditAsync(createdId, item =>
-            {
-                item.Alter<ChangePart>(part => plans.Approve(createdId, part, new ChangeTemplateApproval { ApprovedById = "approver", ApprovedUtc = DateTime.UtcNow }));
-
-                return Task.FromResult(true);
-            });
-
-            Assert.True(edited.Succeeded, string.Join(" ", edited.Errors));
-        });
+        await ApproveAsync(tenant, createdId);
 
         // Assert: it is one in later requests, after a save that leaves the plan alone, and no longer after one that doesn't.
         Assert.True(ChangePlan.IsApprovedTemplate(await PartAsync(tenant, createdId)));
@@ -95,6 +87,33 @@ public sealed class StandardChangeTemplateIntegrationTests
         await ImportPlanAsync(tenant, createdId, "Replace the core switch.");
         Assert.Equal("Replace the core switch.", (await PartAsync(tenant, createdId)).ImplementationPlan);
         Assert.False((await PartAsync(tenant, createdId)).IsTemplate);
+    }
+
+    [Fact]
+    public async Task ATicketReadByAQuery_IsComparedWithWhatIsStored()
+    {
+        // Arrange: an approved template.
+        var tenant = await _host.CreateTenantAsync(TicketsCmdbConstants.Features.Changes);
+        var id = await _host.InTenantAsync(tenant, services => CreateAsync(services, new ChangePart { Type = ChangeType.Standard, ImplementationPlan = Plan }));
+
+        await ApproveAsync(tenant, id);
+
+        // Act: code that reads it with its own query saves it with the plan it has.
+        await SaveQueriedAsync(tenant, id, part => part.PlannedStartUtc = DateTime.UtcNow);
+
+        // Assert
+        Assert.True(ChangePlan.IsApprovedTemplate(await PartAsync(tenant, id)));
+
+        // Act: and with another plan, which it says was approved.
+        await SaveQueriedAsync(tenant, id, part =>
+        {
+            part.ImplementationPlan = "Replace the core switch.";
+            part.TemplateApproval = Forged(part.ImplementationPlan).TemplateApproval;
+        });
+
+        // Assert
+        Assert.Equal("Replace the core switch.", (await PartAsync(tenant, id)).ImplementationPlan);
+        Assert.False((await PartAsync(tenant, id)).IsTemplate);
     }
 
     [Fact]
@@ -125,13 +144,18 @@ public sealed class StandardChangeTemplateIntegrationTests
 
         async Task<(HttpStatusCode Status, string Location, bool ReachedTheAction)> PostAsync(string userName)
         {
-            using var session = await PsaAdminSession.SignInAsync(_host, tenant, userName);
-            var page = await session.GetAsync("Admin/ticket/" + changeId);
+            using var client = await _host.CreateClientAsync(tenant, userName);
+            using var page = await client.GetAsync("Admin/ticket/" + changeId, TestContext.Current.CancellationToken);
 
-            Assert.True(page.Status == HttpStatusCode.OK, $"{userName}: {page.Status}");
+            Assert.True(page.StatusCode == HttpStatusCode.OK, $"{userName}: {page.StatusCode}");
 
-            var token = PsaAdminSession.ReadForm(page.Html, "/ticket/" + changeId).Fields.Where(field => field.Key == "__RequestVerificationToken");
-            var (status, _, location) = await session.PostAsync($"Admin/ticket/{changeId}/change/template", token);
+            using var content = new FormUrlEncodedContent(
+            [
+                KeyValuePair.Create("__RequestVerificationToken", OrchardTestHost.AntiforgeryToken(await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))),
+            ]);
+            using var response = await client.PostAsync($"Admin/ticket/{changeId}/change/template", content, TestContext.Current.CancellationToken);
+            var status = response.StatusCode;
+            var location = response.Headers.Location?.ToString();
 
             return (status, location, status == HttpStatusCode.Redirect && location?.Contains("/ticket/", StringComparison.OrdinalIgnoreCase) == true && !location.Contains("ReturnUrl", StringComparison.OrdinalIgnoreCase));
         }
@@ -168,10 +192,10 @@ public sealed class StandardChangeTemplateIntegrationTests
         return created.Ticket.ContentItemId;
     }
 
-    private Task<ChangePart> PartAsync(PsaTenant tenant, string id)
+    private Task<ChangePart> PartAsync(TestTenant tenant, string id)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IContentManager>().GetAsync(id, VersionOptions.Latest)).GetOrCreate<ChangePart>());
 
-    private Task SaveAsync(PsaTenant tenant, string id, Action<ChangePart> change)
+    private Task SaveAsync(TestTenant tenant, string id, Action<ChangePart> change)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IContentManager>();
@@ -181,8 +205,35 @@ public sealed class StandardChangeTemplateIntegrationTests
             await manager.UpdateAsync(item);
         });
 
+    // The site's own approval, as the editor and 'Make template' give it.
+    private Task ApproveAsync(TestTenant tenant, string id)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var plans = services.GetRequiredService<ChangePlanTracker>();
+            var edited = await services.GetRequiredService<ITicketService>().EditAsync(id, item =>
+            {
+                item.Alter<ChangePart>(part => plans.Approve(id, part, new ChangeTemplateApproval { ApprovedById = "approver", ApprovedUtc = DateTime.UtcNow }));
+
+                return Task.FromResult(true);
+            });
+
+            Assert.True(edited.Succeeded, string.Join(" ", edited.Errors));
+        });
+
+    // Saves a ticket read with a query, which the content manager never loaded.
+    private Task SaveQueriedAsync(TestTenant tenant, string id, Action<ChangePart> change)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var item = await services.GetRequiredService<ISession>()
+                .Query<ContentItem, ContentItemIndex>(index => index.ContentItemId == id && index.Latest)
+                .FirstOrDefaultAsync();
+
+            item.Alter(change);
+            await services.GetRequiredService<IContentManager>().UpdateAsync(item);
+        });
+
     // Imports the stored version of a ticket with another plan, as a deployment plan of a changed copy does.
-    private Task ImportPlanAsync(PsaTenant tenant, string id, string plan)
+    private Task ImportPlanAsync(TestTenant tenant, string id, string plan)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IContentManager>();
@@ -193,7 +244,7 @@ public sealed class StandardChangeTemplateIntegrationTests
         });
 
     // The pages are asked for with a password-only cookie, by people whose roles this test made.
-    private Task PrepareSignInAsync(PsaTenant tenant)
+    private Task PrepareSignInAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var features = services.GetRequiredService<IShellFeaturesManager>();
@@ -220,7 +271,7 @@ public sealed class StandardChangeTemplateIntegrationTests
 
         await services.GetRequiredService<IUserService>().CreateUserAsync(
             new User { UserName = userName, Email = userName + "@example.com", EmailConfirmed = true, IsEnabled = true, RoleNames = [role.RoleName] },
-            PsaTestHost.AdminPassword,
+            TestSiteLogin.Password,
             (_, message) => errors.Add(message));
 
         Assert.Empty(errors);

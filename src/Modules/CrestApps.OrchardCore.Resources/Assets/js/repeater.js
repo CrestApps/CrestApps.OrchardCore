@@ -14,8 +14,10 @@
 //
 // Rows bind through ASP.NET Core's ".Index" hidden-field convention, so a new row only needs a key no other row has
 // and removed rows leave no gap the model binder trips over. A repeater nested in a row of another one is its own.
-// After a row is added or removed the section raises "crestapps:repeater-added" or "crestapps:repeater-removed"
-// with the row in event.detail.row, so a page can set up the widgets of a new row (a select picker, say).
+// A template's markup is inert, so the pickers of a new row (Orchard Core's "selectpicker" selects and this module's
+// item selectors) start when it is added. Then, and after a row is removed, the section raises
+// "crestapps:repeater-added" or "crestapps:repeater-removed" with the row in event.detail.row, so a page can set up
+// anything else of a new row.
 (function () {
     'use strict';
 
@@ -50,6 +52,19 @@
         container.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { row } }));
     };
 
+    // Pages without pickers don't load the scripts these need.
+    const startPickers = (row) => {
+        if (window.CrestAppsItemSelector) {
+            window.CrestAppsItemSelector.initAll(row);
+        }
+
+        if (window.Selectpicker) {
+            row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach((select) => {
+                window.Selectpicker.getOrCreateInstance(select);
+            });
+        }
+    };
+
     const add = (container) => {
         const rows = ownFirst(container, '[data-repeater-rows]');
         const template = ownFirst(container, 'template[data-repeater-template]');
@@ -78,6 +93,7 @@
                 first.focus();
             }
 
+            added.forEach(startPickers);
             raise(container, 'crestapps:repeater-added', row);
         }
 

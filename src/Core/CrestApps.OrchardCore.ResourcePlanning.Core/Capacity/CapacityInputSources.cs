@@ -137,15 +137,15 @@ public sealed class WorkforceTimeOffCapacitySource : ICapacityInputSource
 /// </summary>
 public sealed class HolidayCapacitySource : ICapacityInputSource
 {
-    private readonly IEnumerable<IHoursScheduleSource> _schedules;
+    private readonly IOpenHoursService _openHours;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HolidayCapacitySource"/> class.
     /// </summary>
-    /// <param name="schedules">The Business Hours schedules.</param>
-    public HolidayCapacitySource(IEnumerable<IHoursScheduleSource> schedules)
+    /// <param name="openHours">The Business Hours schedules.</param>
+    public HolidayCapacitySource(IOpenHoursService openHours)
     {
-        _schedules = schedules;
+        _openHours = openHours;
     }
 
     /// <inheritdoc/>
@@ -162,7 +162,7 @@ public sealed class HolidayCapacitySource : ICapacityInputSource
         {
             if (!found.TryGetValue(person.HolidayScheduleId, out var schedule))
             {
-                found[person.HolidayScheduleId] = schedule = await FindAsync(person.HolidayScheduleId, cancellationToken);
+                found[person.HolidayScheduleId] = schedule = await _openHours.FindScheduleAsync(person.HolidayScheduleId, cancellationToken);
             }
 
             foreach (var exception in schedule?.DateExceptions ?? [])
@@ -173,19 +173,6 @@ public sealed class HolidayCapacitySource : ICapacityInputSource
                 }
             }
         }
-    }
-
-    private async Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken)
-    {
-        foreach (var source in _schedules)
-        {
-            if (await source.FindAsync(scheduleId, cancellationToken) is { } schedule)
-            {
-                return schedule;
-            }
-        }
-
-        return null;
     }
 }
 

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Approvals
 title: Approvals
-description: "Approve pay runs, tickets and other requests on the site or from the e-mail, set who approves each type and in what stages, and hand approvals over while away."
+description: "Approve pay runs, tickets and other requests, by e-mail too, set who approves each type and when, delegate while away and test policies."
 technical_manual:
   - modules/approvals
 ---

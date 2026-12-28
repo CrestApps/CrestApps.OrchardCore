@@ -88,7 +88,7 @@
                 @foreach (var move in Model.Moves)
                 {
                     <form asp-area="CrestApps.OrchardCore.Tickets.Changes" asp-controller="Changes" asp-action="Move" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
-                        <input type="hidden" name="state" value="@move" />
+                        <input type="hidden" name="move" value="@move" />
                         <button type="submit" class="btn btn-sm @(move == ChangeState.BackedOut ? "btn-outline-danger" : "btn-secondary") change-move" data-state="@move">@MoveLabel(move)</button>
                     </form>
                 }

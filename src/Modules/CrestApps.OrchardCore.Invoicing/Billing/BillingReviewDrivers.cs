@@ -127,7 +127,7 @@ public sealed class BillingReviewSettingsDisplayDriver : SiteDisplayDriver<Billi
 }
 
 /// <summary>
-/// The invoice grouping an account chooses (plan M17), kept on the account.
+/// The invoice grouping an account chooses, kept on the account.
 /// </summary>
 public sealed class AccountInvoicingPart : ContentPart
 {

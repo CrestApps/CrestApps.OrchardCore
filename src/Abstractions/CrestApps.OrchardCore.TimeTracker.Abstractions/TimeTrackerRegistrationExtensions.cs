@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -41,6 +42,23 @@ public static class TimeTrackerRegistrationExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryBillingRule, TRule>());
 
         return services;
+    }
+
+    /// <summary>
+    /// Registers the source of time logged on records of a kind; the entry's source ref is the record, as
+    /// <c>Kind:Id</c>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="recordKind">The kind of the record.</param>
+    /// <param name="source">The source of its time entries.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryRecordSource(this IServiceCollection services, string recordKind, string source)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(recordKind);
+        ArgumentException.ThrowIfNullOrEmpty(source);
+
+        return services.Configure<TimeEntryRecordSourceOptions>(options => options.Sources[recordKind] = source);
     }
 
     /// <summary>

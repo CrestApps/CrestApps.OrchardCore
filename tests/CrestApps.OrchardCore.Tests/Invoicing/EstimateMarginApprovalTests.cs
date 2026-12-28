@@ -12,7 +12,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// The margin of an estimate and its approval (WP07-T02, plan M10): an estimate whose margin is below, or whose discount
+/// The margin of an estimate and its approval: an estimate whose margin is below, or whose discount
 /// is above, the thresholds of the settings waits for approval before it is sent, someone other than whoever submitted it
 /// decides, and a change to the offer after approval needs approval again.
 /// </summary>

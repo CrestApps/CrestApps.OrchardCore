@@ -23,6 +23,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Tickets;
 
@@ -111,7 +112,7 @@ internal sealed class ChangeHarness
 
         UserName = userName;
         Notifier = new RecordingNotifier();
-        Tickets.Handler = new ChangePartHandler(plans, RequestOf(userName));
+        Tickets.Handler = new ChangePartHandler(plans, RequestOf(userName), StoredTickets());
         Changes = new ChangeService(
             Tickets,
             Statuses,
@@ -168,6 +169,33 @@ internal sealed class ChangeHarness
         return [.. context.Updater.ModelState.Values.SelectMany(entry => entry.Errors).Select(error => error.ErrorMessage)];
     }
 
+    /// <summary>
+    /// Saves a change as code that read it with a query of its own does: the content manager never loaded it.
+    /// </summary>
+    public async Task SaveUnloadedAsync(string id, Action<ChangePart> change)
+    {
+        var item = FakeChangeTicketService.Copy(Tickets.Items[id]);
+
+        item.Alter(change);
+        await Tickets.Handler.UpdatingAsync(new UpdateContentContext(item), item.GetOrCreate<ChangePart>());
+        Tickets.Items[id] = FakeChangeTicketService.Copy(item);
+    }
+
+    // The committed tickets, as a session of its own reads them: by document id, never the instance a request changed.
+    private IStore StoredTickets()
+    {
+        var session = new Mock<global::YesSql.ISession>();
+
+        session.Setup(value => value.GetAsync<ContentItem>(It.IsAny<long[]>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((long[] ids, string _, CancellationToken _) => Tickets.Items.Values.Where(item => ids.Contains(item.Id)).Select(FakeChangeTicketService.Copy).ToList());
+
+        var store = new Mock<IStore>();
+
+        store.Setup(value => value.CreateSession(It.IsAny<bool>())).Returns(session.Object);
+
+        return store.Object;
+    }
+
     // Not HttpContextAccessor: its instances share one value, so the driver's would end the handler's.
     private static IHttpContextAccessor RequestOf(string userName)
     {
@@ -201,7 +229,7 @@ internal sealed class ChangeHarness
 
     public void AddChange(string id, ChangeType type, Dictionary<string, string> answers = null, Action<ChangePart> configure = null)
     {
-        var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Firewall upgrade " + id, Latest = true };
+        var ticket = new ContentItem { Id = Tickets.Items.Count + 1, ContentItemId = id, ContentType = "Change", DisplayText = "Firewall upgrade " + id, Latest = true };
         var part = new ChangePart { Type = type, RiskAnswers = answers ?? [], PlannedStartUtc = WindowStart, PlannedEndUtc = WindowStart.AddHours(2) };
 
         configure?.Invoke(part);
@@ -215,7 +243,7 @@ internal sealed class ChangeHarness
     // An approved standard change template with a plan, as Service desk > Changes > Standard changes keeps it.
     public void AddTemplate(string id, string plan = "Restart the print spooler.")
     {
-        var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Template " + id, Latest = true };
+        var ticket = new ContentItem { Id = Tickets.Items.Count + 1, ContentItemId = id, ContentType = "Change", DisplayText = "Template " + id, Latest = true };
 
         ticket.Apply(new TicketPart { Number = "T-" + id, DeskId = "it", StatusId = "s-new", StatusCategory = TicketStatusCategory.New });
 
@@ -268,6 +296,11 @@ internal sealed class FakeChangeTicketService : ITicketService
     }
 
     public ChangePartHandler Handler { get; set; }
+
+    /// <summary>
+    /// Gets or sets what something else does to a new ticket right after it is saved, such as a workflow.
+    /// </summary>
+    public Action<ContentItem> Created { get; set; }
 
     public Dictionary<string, ContentItem> Items { get; } = new(StringComparer.Ordinal);
 
@@ -338,13 +371,22 @@ internal sealed class FakeChangeTicketService : ITicketService
         });
 
         await Handler.CreatingAsync(new CreateContentContext(item), item.GetOrCreate<ChangePart>());
+        item.Id = Items.Count + 1;
         Items[item.ContentItemId] = Copy(item);
+        Created?.Invoke(Items[item.ContentItemId]);
 
         return new TicketResult { Ticket = Items[item.ContentItemId] };
     }
 
-    private static ContentItem Copy(ContentItem item)
-        => JObject.FromObject(item).ToObject<ContentItem>();
+    internal static ContentItem Copy(ContentItem item)
+    {
+        var copy = JObject.FromObject(item).ToObject<ContentItem>();
+
+        // The database's id, which is not part of the document.
+        copy.Id = item.Id;
+
+        return copy;
+    }
 
     public Task<ContentItem> FindByNumberAsync(string number) => throw new NotSupportedException();
 

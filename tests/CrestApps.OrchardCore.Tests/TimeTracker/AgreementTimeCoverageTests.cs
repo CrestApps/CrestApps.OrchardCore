@@ -134,42 +134,123 @@ public sealed class AgreementTimeCoverageTests
             Entitlements = [new AgreementEntitlement { Id = "hrs", Kind = EntitlementKind.Hours, Amount = 45, Period = EntitlementPeriod.Month }],
         };
 
+        var versions = new Mock<IAgreementVersionService>();
+        versions.Setup(service => service.ListIdsAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>())).ReturnsAsync(["agr"]);
+
         // Act
         var (usage, cover) = await kit.Harness.RunAsync(async services =>
         {
-            var project = ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services, OneVersion());
+            var project = ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services, versions.Object);
             var listed = await project.ListAsync(agreement, _nine.AddDays(-1), _nine.AddDays(1), TestContext.Current.CancellationToken);
             var entry = await services.GetRequiredService<ITimeTrackerService>().FindAsync("e1");
 
             return (listed, await Provider(agreement, project).GetCoverageAsync(Ref("agr"), [entry], TestContext.Current.CancellationToken));
         }, commit: false);
 
-        // Assert
+        // Assert: the 15 minutes over the month's hours are the agreement's too. Agreement Billing bills them once the month
+        // is over, so posting the time bills none of it.
         Assert.True(added.Succeeded, string.Join(" ", added.Errors));
         Assert.Equal(60d, Assert.Single(usage).Minutes);
-        Assert.Equal(45, cover.CoveredMinutes["e1"]);
+        Assert.Equal("e1", usage[0].EntryId);
+        Assert.Equal(60, cover.CoveredMinutes["e1"]);
     }
 
     [Fact]
-    public async Task Hours_SomethingElseBillsTheirOverage_CoverAllTheTimeCounted()
+    public async Task ProjectTimeNotBilledByTime_UsesNoAgreementHours()
     {
-        // Arrange: 45 minutes a month, billed by Agreement Billing; 60 minutes counted, and 60 no module counts.
-        var agreement = Block(45);
-        var billing = new Mock<IBillableCoverage>();
-        billing.Setup(coverage => coverage.IsCoveredAsync(It.Is<BillableCandidate>(candidate => candidate.Kind == DocumentLineKind.Time && candidate.ChargedTo == Ref("agr")), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var counted = Entry("e1", _nine, 60, 150m);
-        var provider = Provider(agreement, [billing.Object], new ListedUsage(counted));
+        // Arrange: an hour on a task of a project that isn't billed by time, such as a fixed-price one.
+        var rule = new Mock<ITimeEntryBillingRule>();
+        rule.Setup(value => value.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimeEntry entry, CancellationToken _) => entry.SourceRef != "ProjectTask:fixed");
+
+        await using var kit = await TimeApprovalKit.CreateAsync(configure: services => services.AddSingleton(rule.Object));
+
+        foreach (var (id, task, hours) in new[] { ("e1", "fixed", 0), ("e2", "hourly", 1) })
+        {
+            var added = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
+            {
+                ItemId = id,
+                UserId = TimeApprovalKit.UserId,
+                UserName = "Ana",
+                StageId = kit.Billable.ItemId,
+                StartUtc = _nine.AddHours(hours),
+                EndUtc = _nine.AddHours(hours + 1),
+                Source = "ProjectTask",
+                SourceRef = "ProjectTask:" + task,
+                ChargedTo = Ref("agr"),
+            }, "manager", "Logged after the fact."));
+
+            Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+        }
+
+        var versions = new Mock<IAgreementVersionService>();
+        versions.Setup(service => service.ListIdsAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>())).ReturnsAsync(["agr"]);
 
         // Act
-        var cover = await provider.GetCoverageAsync(Ref("agr"), [counted, Entry("e2", _nine.AddHours(2), 60, 150m)], TestContext.Current.CancellationToken);
+        var usage = await kit.Harness.RunAsync(
+            services => ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services, versions.Object)
+                .ListAsync(new Agreement { ItemId = "agr", Kind = AgreementKinds.BlockHours }, _nine.AddDays(-1), _nine.AddDays(1), TestContext.Current.CancellationToken),
+            commit: false);
 
-        // Assert: the 15 minutes over are billed when the period closes, not now.
-        Assert.Equal(60, cover.CoveredMinutes["e1"]);
-        Assert.Equal(0, cover.CoveredMinutes["e2"]);
+        // Assert
+        Assert.Equal("e2", Assert.Single(usage).EntryId);
     }
 
     [Fact]
-    public async Task Hours_OfAClosedPeriod_CoverItsEntriesInOrder_AndLateOnesFromTheOpenPeriod()
+    public async Task Hours_TimeAgreementBillingKeeps_IsNotBilledByPosting()
+    {
+        // Arrange: time after the agreement's last day, which no balance counts but which waits for a renewal.
+        var coverage = new Mock<IBillableCoverage>();
+        coverage.Setup(service => service.IsCoveredAsync(It.IsAny<BillableCandidate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((BillableCandidate candidate, CancellationToken _) => candidate.Id == "e1");
+        var provider = Provider(
+            new Agreement
+            {
+                ItemId = "agr",
+                Kind = AgreementKinds.BlockHours,
+                StartDate = new DateOnly(2026, 1, 1),
+                EndDate = new DateOnly(2026, 11, 30),
+                Entitlements = [new AgreementEntitlement { Id = "hrs", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }],
+            },
+            [coverage.Object]);
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [Entry("e1", _nine, 60, 150m), Entry("e2", _nine, 30, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(60, cover.CoveredMinutes["e1"]);
+        Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("e2"));
+    }
+
+    [Theory]
+    [InlineData(AgreementKinds.TimeAndMaterials)]
+    [InlineData(AgreementKinds.Retainer)]
+    public async Task TimeTheRenewalsHoursCount_IsNotBilledUnderTheOldVersion(string kind)
+    {
+        // Arrange: the old version has no hours; its renewal's hours count one of the two entries still charged to it.
+        var coverage = new Mock<IBillableCoverage>();
+        coverage.Setup(value => value.IsCoveredAsync(It.Is<BillableCandidate>(candidate => candidate.Id == "after"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var provider = Provider(new Agreement
+        {
+            ItemId = "agr",
+            Kind = kind,
+            Currency = "USD",
+            StartDate = new DateOnly(2026, 1, 1),
+            Entitlements = kind == AgreementKinds.Retainer ? [new AgreementEntitlement { Id = "ret", Kind = EntitlementKind.Money, Amount = 0m, Period = EntitlementPeriod.Month }] : [],
+        }, [coverage.Object]);
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [Entry("before", _nine, 60, 150m), Entry("after", _nine.AddDays(1), 45, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(TimeCoverageKind.Hours, cover.Kind);
+        Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("before"));
+        Assert.Equal(45, cover.CoveredMinutes["after"]);
+    }
+
+    [Fact]
+    public async Task Hours_OfAClosedPeriod_AreCoveredInFull_LateOnesToo()
     {
         // Arrange: 90 minutes a month. November closed with 60 and 60 minutes counted, 30 of them over; 60 more were logged
         // for it since, which December gives. The clock is 6 December.
@@ -201,8 +282,8 @@ public sealed class AgreementTimeCoverageTests
         // Act
         var cover = await provider.GetCoverageAsync(Ref("agr"), entries, TestContext.Current.CancellationToken);
 
-        // Assert
-        Assert.Equal((60, 30, 60), (cover.CoveredMinutes["e1"], cover.CoveredMinutes["e2"], cover.CoveredMinutes["late"]));
+        // Assert: Agreement Billing bills the 30 minutes over, posting never does.
+        Assert.Equal((60, 60, 60), (cover.CoveredMinutes["e1"], cover.CoveredMinutes["e2"], cover.CoveredMinutes["late"]));
     }
 
     private static Agreement Block(decimal minutes)
@@ -239,9 +320,9 @@ public sealed class AgreementTimeCoverageTests
     }
 
     private static AgreementTimeCoverageProvider Provider(Agreement agreement, params IAgreementUsageProvider[] usage)
-        => Provider(agreement, null, usage);
+        => Provider(agreement, [], usage);
 
-    private static AgreementTimeCoverageProvider Provider(Agreement agreement, IBillableCoverage[] billedElsewhere, params IAgreementUsageProvider[] usage)
+    private static AgreementTimeCoverageProvider Provider(Agreement agreement, IBillableCoverage[] coverages, params IAgreementUsageProvider[] usage)
     {
         agreement.TimeZoneId ??= "America/New_York";
 
@@ -249,7 +330,7 @@ public sealed class AgreementTimeCoverageTests
         manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => id == agreement.ItemId ? agreement : null);
         var balances = new AgreementBalanceService(null, new AgreementStore(null), usage, Mock.Of<IClock>(clock => clock.UtcNow == _nine.AddDays(5)), NullLogger<AgreementBalanceService>.Instance);
 
-        return new AgreementTimeCoverageProvider(manager.Object, balances, billedElsewhere ?? []);
+        return new AgreementTimeCoverageProvider(manager.Object, balances, coverages);
     }
 
     private static RecordRef Ref(string id)

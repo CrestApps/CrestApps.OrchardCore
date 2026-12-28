@@ -72,7 +72,7 @@ public interface IKnowledgeArticleLifecycleObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// An article is due for review and its owner was reminded.
+    /// An article is due for review: a step of its follow-up went out, after its owner was told.
     /// </summary>
     /// <param name="article">The article.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

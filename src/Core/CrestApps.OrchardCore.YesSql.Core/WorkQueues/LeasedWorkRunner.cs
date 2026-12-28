@@ -107,12 +107,16 @@ public sealed class LeasedWorkRunner<T>
     private async Task<bool> SettleAsync(T work)
     {
         LeasedWorkOutcome outcome = default;
+        var tellHandler = false;
 
         try
         {
             await InScopeAsync(async services =>
             {
-                outcome = await services.GetRequiredService<ILeasedWorkHandler<T>>().HandleAsync(work, CancellationToken.None);
+                var handler = services.GetRequiredService<ILeasedWorkHandler<T>>();
+
+                tellHandler = handler is ILeasedWorkSettledHandler<T>;
+                outcome = await handler.HandleAsync(work, CancellationToken.None);
 
                 // Saved here rather than when the scope ends, so work whose writes fail counts as failed.
                 await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
@@ -125,6 +129,8 @@ public sealed class LeasedWorkRunner<T>
             if (await _queue.RetryAsync(work, Fit(exception.Message), _options.Backoff, cancellationToken: CancellationToken.None) == LeasedWorkItemStatus.DeadLettered)
             {
                 _logger.LogError("The {WorkType} '{WorkId}' failed too often and is no longer tried.", typeof(T).Name, work.ItemId);
+
+                await TellSettledAsync(work, tellHandler, LeasedWorkItemStatus.DeadLettered, Fit(exception.Message));
             }
 
             return false;
@@ -139,14 +145,49 @@ public sealed class LeasedWorkRunner<T>
 
             case LeasedWorkOutcomeKind.GiveUp:
                 _logger.LogError("The {WorkType} '{WorkId}' was given up: {Reason}", typeof(T).Name, work.ItemId, outcome.Reason);
-                await _queue.AbandonAsync(work, Fit(outcome.Reason), cancellationToken: CancellationToken.None);
+
+                if (await _queue.AbandonAsync(work, Fit(outcome.Reason), cancellationToken: CancellationToken.None))
+                {
+                    await TellSettledAsync(work, tellHandler, LeasedWorkItemStatus.DeadLettered, Fit(outcome.Reason));
+                }
 
                 return false;
 
             default:
-                await _queue.CompleteAsync(work, cancellationToken: CancellationToken.None);
+                if (await _queue.CompleteAsync(work, cancellationToken: CancellationToken.None))
+                {
+                    await TellSettledAsync(work, tellHandler, LeasedWorkItemStatus.Completed, error: null);
+                }
 
                 return true;
+        }
+    }
+
+    private async Task TellSettledAsync(T work, bool tellHandler, LeasedWorkItemStatus status, string error)
+    {
+        if (!tellHandler)
+        {
+            return;
+        }
+
+        // The claimed copy is told as it was settled; the stored item was changed in a session of the queue's own.
+        work.Status = status;
+        work.LastError = error;
+
+        try
+        {
+            await InScopeAsync(async services =>
+            {
+                if (services.GetRequiredService<ILeasedWorkHandler<T>>() is ILeasedWorkSettledHandler<T> handler)
+                {
+                    await handler.SettledAsync(work, CancellationToken.None);
+                    await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "What follows the settled {WorkType} '{WorkId}' failed.", typeof(T).Name, work.ItemId);
         }
     }
 

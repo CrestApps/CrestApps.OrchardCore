@@ -85,18 +85,6 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
     }
 
     /// <summary>
-    /// Finds the approval an Approvals request is about.
-    /// </summary>
-    /// <param name="requestId">The request.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The approval, or <see langword="null"/>.</returns>
-    public async Task<TimeApproval> FindByRequestAsync(string requestId, CancellationToken cancellationToken = default)
-        => string.IsNullOrEmpty(requestId)
-            ? null
-            : await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.ApprovalRequestId == requestId, collection: CollectionName)
-                .FirstOrDefaultAsync(cancellationToken);
-
-    /// <summary>
     /// Lists the approvals that are approved but whose billable time isn't posted yet, oldest first.
     /// </summary>
     /// <param name="take">How many at most.</param>

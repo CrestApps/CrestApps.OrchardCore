@@ -95,9 +95,37 @@ public sealed class ArticleFromTicketEvaluationTests
         Assert.False(result.Succeeded);
     }
 
-    private static (KnowledgeArticleFromTicketKind Kind, TicketAIEvaluationWorld World) CreateKind(JsonObject input, List<AIModelPrompt> prompts, TicketStatusCategory status = TicketStatusCategory.Solved)
+    [Fact]
+    public async Task ATicketOfADeskWithItsAIOff_IsNeverSentToAModel()
     {
-        var world = TicketAIEvaluationWorld.Create(input, _ => "{}");
+        // Arrange
+        var input = AIEvaluationKit.LoadCases("article-from-ticket.json")[0]["input"]!.AsObject();
+        var prompts = new List<AIModelPrompt>();
+        var (kind, world) = CreateKind(input, prompts, aiOff: true);
+        var context = new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User };
+
+        // Act
+        var result = await kind.SuggestAsync(context, TestContext.Current.CancellationToken);
+        var offered = await kind.CanSuggestAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.False(offered);
+        Assert.Empty(prompts);
+        Assert.Empty(world.Prompts);
+    }
+
+    private static (KnowledgeArticleFromTicketKind Kind, TicketAIEvaluationWorld World) CreateKind(JsonObject input, List<AIModelPrompt> prompts, TicketStatusCategory status = TicketStatusCategory.Solved, bool aiOff = false)
+    {
+        var world = TicketAIEvaluationWorld.Create(
+            input,
+            prompt =>
+            {
+                prompts.Add(prompt);
+
+                return ExtractiveArticleModel(prompt);
+            },
+            aiOff);
         world.Ticket.Alter<TicketPart>(part => part.StatusCategory = status);
 
         var access = new Mock<ITicketAccessService>();
@@ -127,6 +155,7 @@ public sealed class ArticleFromTicketEvaluationTests
             contentManager.Object,
             TicketAIEvaluationWorld.AllowAll(),
             AIEvaluationKit.CreateService(ExtractiveArticleModel, "CrestApps.OrchardCore.KnowledgeBase", prompts),
+            world.Models,
             world.Services,
             new EvaluationLocalizer<KnowledgeArticleFromTicketKind>());
 

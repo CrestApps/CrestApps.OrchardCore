@@ -1,9 +1,9 @@
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
-/// What a line of an estimate adds to a document line: whether the customer may leave it out, how often a
-/// recurring line is billed, the work role and stage a labor line is priced for, what one unit costs, and for a section
-/// heading, what accepting turns the section into. Invoices never carry it.
+/// What a line of an estimate adds to a document line: whether the customer may leave it out, how often a recurring line
+/// is billed, the work role and stage a labor line is priced for, what one unit costs, and for a section heading, what
+/// accepting turns the section into. Invoices never carry it.
 /// </summary>
 public sealed class EstimateLineOptions
 {

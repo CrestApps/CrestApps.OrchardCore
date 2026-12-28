@@ -1,16 +1,16 @@
 ---
 sidebar_label: Article lifecycle
 title: Article Lifecycle
-description: "Knowledge Base Lifecycle: article owners, review dates with one reminder, the Draft, In review, Published and Retired states, approval to publish in governed categories, Create Article from a ticket and known errors."
+description: "Knowledge Base Lifecycle: article owners, review dates with a reminder, the Draft, In review, Published and Retired states, approval to publish in governed categories, Create Article from a ticket and known errors."
 user_manual: user-manual/knowledge-base/article-lifecycle
 ---
 
-The **Knowledge Base Lifecycle** feature (`CrestApps.OrchardCore.KnowledgeBase.Lifecycle`, depends on Knowledge Base and Users) gives each article a lifecycle. Its migration adds the **Article Lifecycle** part (`KnowledgeArticleLifecyclePart`) to the Knowledge Article type and the **Category Governance** part (`KnowledgeCategoryGovernancePart`) to the Knowledge Category term type, and creates `KnowledgeArticleLifecycleIndex` (the latest version of each article: state, owner, review date, whether a reminder is due).
+The **Knowledge Base Lifecycle** feature (`CrestApps.OrchardCore.KnowledgeBase.Lifecycle`, depends on Knowledge Base and Users) gives each article a lifecycle. Its migration adds the **Article Lifecycle** part (`KnowledgeArticleLifecyclePart`) to the Knowledge Article type and the **Category Governance** part (`KnowledgeCategoryGovernancePart`) to the Knowledge Category term type, and creates `KnowledgeArticleLifecycleIndex` (the latest version of each article: state, owner, review date).
 
 | Value | Use |
 | --- | --- |
 | `OwnerId` | The user who keeps the article right; chosen with the user picker |
-| `ReviewDate`, `ReviewReminderSentFor` | The day the article is due for review, and the review date its owner was reminded of |
+| `ReviewDate` | The day the article is due for review |
 | `State` | `Draft`, `InReview`, `Published` or `Retired` |
 | `KnownError`, `KnownErrorTicketId` | The article describes a known error, of this problem ticket |
 
@@ -34,11 +34,15 @@ An article can be edited while it is In review, and a draft edited in place keep
 | Someone publishes the unchanged article again | The pending request is kept |
 | The article is published without the request, such as after it moved to a category that needs no approval | The requests pending when it was published are withdrawn once the publish is saved (`IKnowledgeArticleApprovalGateway.WithdrawIfPublishedAsync`); one asked for because of the publish is kept |
 
-The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state, `ReviewReminderSentFor` and the counts of readers' answers. A request made without a version, such as by the workflow **Request approval** task, gets the fingerprint of the article as it is then. Whoever asks, the request is about the article's owner too, who doesn't decide it unless the policy lets them. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
+The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state and the counts of readers' answers. A request made without a version, such as by the workflow **Request approval** task, gets the fingerprint of the article as it is then. Whoever asks, the request is about the article's owner too, who doesn't decide it unless the policy lets them. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
 
 ## Review reminders
 
-The **Remind knowledge article reviews** background task (hourly, with `BackgroundTaskTelemetry`) runs `KnowledgeArticleReviewReminders.SendDueAsync`: each published article whose review date is today (in the site's time zone) or before and whose owner wasn't reminded of that date gets `ReviewReminderSentFor` set first, then its owner is told through `IKnowledgeArticleReviewNotifier` (Orchard's notifications, with Notifications on). A reminder is sent once per review date; setting a new review date starts the next one.
+With [Follow-ups](../follow-ups.md) on, the review of an article is a follow-up of the kind **Knowledge article review** (`KnowledgeArticleReview`), counted from midnight of the review date in the site's time zone. By default its owner gets one notice, on the review date; **Settings** → **Follow-ups** changes the days. Without Follow-ups, nobody is reminded.
+
+- **Scheduled on save.** A content handler schedules it when the latest version of a published article has an owner and a review date, whoever saves it: the editor, a recipe, an import, a workflow or an AI tool. Only another date or another owner schedules it again. Clearing the date or the owner, moving the date to the past, unpublishing, retiring or deleting the article cancels it. A date already past schedules nothing.
+- **Checked when it is sent.** The handler reads the article again and stops when it is gone, no longer published, or has another review date or owner. After telling the owner it calls `IKnowledgeArticleLifecycleObserver.ReviewDueAsync`, which starts **Knowledge Article Review Due**, also when the owner could not be reached.
+- **Articles from before.** The first time Follow-ups is on together with the feature, a background step schedules the reviews still to come of the articles already there, 100 a run. It runs once: a review date changed while Follow-ups or the kind is off gets its follow-up the next time the article is saved with it on.
 
 ## Articles from tickets
 
@@ -48,7 +52,7 @@ With [Tickets](../tickets.md) on, the feature registers the record link kind `Do
 
 | Kind | Name |
 | --- | --- |
-| Workflow events | **Knowledge Article State Changed** (input `ContentItemId`, `Title`, `State`, `Previous`, `OwnerId`); **Knowledge Article Review Due** (input `ContentItemId`, `Title`, `OwnerId`, `ReviewDate`) |
+| Workflow events | **Knowledge Article State Changed** (input `ContentItemId`, `Title`, `State`, `Previous`, `OwnerId`); **Knowledge Article Review Due**, with Follow-ups on (input `ContentItemId`, `Title`, `OwnerId`, `ReviewDate`) |
 | Workflow task | **Retire Knowledge Article** (`RetireKnowledgeArticleTask`), the article's id as Liquid |
 | Data set | `KnowledgeArticles` in the **Knowledge base** data source: state, owner, review date, known error, for readers with **Manage knowledge article lifecycle** |
 | Permission | **Manage knowledge article lifecycle** (`ManageKnowledgeArticles`), Administrator and Editor by default |

@@ -72,7 +72,7 @@ An asset linked to another record (a relationship, a ticket, a change) can't be 
 
 With **Software licenses** on, go to **Assets** → **Software licenses** and select **Add software license**. Enter the product, version, publisher, where it was bought (never the license key), the number of seats and the last day it is valid, then choose the account it belongs to and the assets it is installed on. A license can't be installed on more assets than it has seats.
 
-An asset's page lists the licenses installed on it. The people who manage assets get one notification before a license or a warranty ends (30 days before, unless your administrator changed it).
+An asset's page lists the licenses installed on it. With **Follow-ups** and **Notifications** on, the people who manage assets get one notification 30 days before a license or a warranty ends. Your administrator can change when under **Settings** → **Follow-ups**, where the days are counted from 90 days before the last day.
 
 ## Record a meter reading
 

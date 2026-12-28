@@ -26,8 +26,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<TicketChangesReportDataSet>()
             .AddScoped<TicketLinksReportDataSet>()
             .AddScoped<TicketBacklogReportDataSet>()
-            .AddScoped<TicketCategoriesReportDataSet>()
-            .AddScoped<ITicketReportDataSet, TicketServiceLevelAttainmentReportDataSet>();
+            .AddScoped<TicketCategoriesReportDataSet>();
     }
 }
 
@@ -47,7 +46,6 @@ public sealed class ReportsStartup : StartupBase
             .AddReport<TicketVolumeReport>()
             .AddReport<TicketResponseTimesReport>()
             .AddReport<TicketServiceLevelReport>()
-            .AddReport<TicketServiceLevelAttainmentReport>()
             .AddReport<TicketPerformanceReport>()
             .AddReport<TicketDistributionReport>()
             .AddReport<TicketAccountHealthReport>();

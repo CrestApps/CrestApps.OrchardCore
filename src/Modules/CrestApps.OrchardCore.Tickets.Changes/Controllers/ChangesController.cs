@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Tickets.Changes.Calendar;
 using CrestApps.OrchardCore.Tickets.Changes.Indexes;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
@@ -10,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
@@ -37,8 +40,10 @@ public sealed class ChangesController : Controller
     private readonly IContentManager _contentManager;
     private readonly IContentDefinitionManager _contentDefinitions;
     private readonly INotifier _notifier;
+    private readonly IStringLocalizer<ChangeNames> _names;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChangesController"/> class.
@@ -52,7 +57,9 @@ public sealed class ChangesController : Controller
         IContentManager contentManager,
         IContentDefinitionManager contentDefinitions,
         INotifier notifier,
-        IHtmlLocalizer<ChangesController> htmlLocalizer)
+        IStringLocalizer<ChangeNames> names,
+        IHtmlLocalizer<ChangesController> htmlLocalizer,
+        IStringLocalizer<ChangesController> stringLocalizer)
     {
         _changes = changes;
         _tickets = tickets;
@@ -62,7 +69,9 @@ public sealed class ChangesController : Controller
         _contentManager = contentManager;
         _contentDefinitions = contentDefinitions;
         _notifier = notifier;
+        _names = names;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     /// <summary>
@@ -116,11 +125,11 @@ public sealed class ChangesController : Controller
     /// Moves a change: submits, schedules, starts, completes, backs out, reviews or closes it.
     /// </summary>
     /// <param name="id">The change's ticket.</param>
-    /// <param name="state">The state.</param>
+    /// <param name="move">The state it moves to.</param>
     /// <returns>The ticket page.</returns>
     [HttpPost]
     [Admin("ticket/{id}/change/move", "TicketChangeMove")]
-    public async Task<IActionResult> Move(string id, ChangeState state)
+    public async Task<IActionResult> Move(string id, ChangeState move)
     {
         if (await _tickets.GetAsync(id) is not { } ticket)
         {
@@ -133,9 +142,9 @@ public sealed class ChangesController : Controller
             return Forbid();
         }
 
-        var result = await _changes.MoveAsync(id, state, User, HttpContext.RequestAborted);
+        var result = await _changes.MoveAsync(id, move, User, HttpContext.RequestAborted);
 
-        await NotifyAsync(result, H["The change is now {0}.", state]);
+        await NotifyAsync(result, H["The change is now {0}.", move]);
 
         return RedirectToAction("Display", "Tickets", new { area = TicketsConstants.Features.Tickets, id });
     }
@@ -262,11 +271,28 @@ public sealed class ChangesController : Controller
         form.List = new AdminListContext<ChangeRow>
         {
             Source = rows,
+            ToolbarActions = templates ? null : await CreateFiltersAsync(form, shapeFactory),
             Pager = await shapeFactory.PagerAsync(pager, count),
         };
 
         return View(nameof(Index), form);
     }
+
+    // The parameters keep their lowercase names in the address.
+    private ValueTask<IShape> CreateFiltersAsync(ChangesListViewModel form, IShapeFactory shapeFactory)
+        => shapeFactory.CreateAdminListFiltersAsync(
+            "Changes",
+            "changes-filter",
+            new AdminListFilter("state",
+            [
+                new SelectListItem(S["Every state"], string.Empty),
+                .. Enum.GetValues<ChangeState>().Select(state => new SelectListItem(ChangeNames.Of(_names, state), state.ToString(), form.State == state.ToString())),
+            ], S["State"], S["State"]),
+            new AdminListFilter("type",
+            [
+                new SelectListItem(S["Every type"], string.Empty),
+                .. Enum.GetValues<ChangeType>().Select(type => new SelectListItem(ChangeNames.Of(_names, type), type.ToString(), form.Type == type.ToString())),
+            ], S["Type"], S["Type"]));
 
     private async Task NotifyAsync(ChangeResult result, LocalizedHtmlString success)
     {

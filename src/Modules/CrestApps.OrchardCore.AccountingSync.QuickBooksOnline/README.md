@@ -7,8 +7,8 @@ Accounting API (`v3/company/{realm id}`, minor version 75).
 - **Connection.** Create an HTTP API data connection with OAuth 2 authentication: the app's client ID and client secret,
   and the token URL only to override `https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer`; the base URL only to
   use the sandbox (`https://sandbox-quickbooks.api.intuit.com`). In **Settings > Integrations > Accounting** choose
-  QuickBooks Online, the connection, the company (realm) ID, the secret that holds the refresh token and the secret
-  that holds the webhook verifier token. The sync refreshes the access token under a lock and saves each rotated refresh
+  QuickBooks Online, the connection, the company (realm) ID, the secret that holds the refresh token and the webhook
+  verifier token (typed, or a secret). The sync refreshes the access token under a lock and saves each rotated refresh
   token back to its secret. Getting the first refresh token (the consent flow) is done outside the site for now.
 - **What is sent.** Customers (found by display name, else created), items (found by name, else created as services
   with the revenue account as their income account), invoices, credit memos and, for prepaid revenue, journal entries.

@@ -191,6 +191,7 @@ public sealed class TicketRequesterNotificationTests
             .AddSingleton<ITicketRequesterNotifier>(notifier)
             .AddSingleton(RecipeRoundTrip.Localizer<TicketEmailOutbox>())
             .AddLogging()
+            .AddSingleton<IClock>(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)))
             .AddSingleton<TicketEmailOutbox>();
 
         return new TicketEmailObserver(desks.Object, Mock.Of<IPartyDirectory>(), services.BuildServiceProvider(), RecipeRoundTrip.Localizer<TicketEmailObserver>());

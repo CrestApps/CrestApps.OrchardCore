@@ -57,16 +57,28 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
-    <label asp-for="WebhookSecretName" class="ocat-label">@T["Webhook key secret"]</label>
+<div class="ocat-wrapper" asp-validation-class-for="WebhookKey">
+    <label asp-for="WebhookKey" class="ocat-label">@T["Webhook key"]</label>
     <div class="ocat-end">
-        <select asp-for="WebhookSecretName" asp-items="Model.Secrets" class="form-select">
-            <option value="">@T["Choose a secret"]</option>
-        </select>
-        <span class="hint">@T["The text secret that holds the key the package signs its webhooks with. A webhook whose signature doesn't match is refused."]</span>
+        <secret-input asp-for="WebhookKey" secret-name="Accounting.WebhookKey" />
+        <span asp-validation-for="WebhookKey" class="text-danger"></span>
+        <span class="hint">@T["The key the package signs its webhooks with. A webhook whose signature doesn't match is refused, and so is every webhook while there is no key."]</span>
         @if (!string.IsNullOrEmpty(Model.WebhookUrl))
         {
             <span class="hint">@T["Give the package this webhook address:"] <code>@Model.WebhookUrl</code></span>
         }
     </div>
 </div>
+
+@if (Model.HasWebhookKey)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RemoveWebhookKey" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveWebhookKey" class="form-check-label">@T["Remove the webhook key"]</label>
+                <span class="hint dashed">@T["Refuses every webhook of the package until a new key is entered."]</span>
+            </div>
+        </div>
+    </div>
+}

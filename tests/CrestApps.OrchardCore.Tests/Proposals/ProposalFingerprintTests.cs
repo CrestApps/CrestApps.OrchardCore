@@ -48,6 +48,41 @@ public sealed class ProposalFingerprintTests
         Assert.False(ProposalFingerprint.Matches(estimate, offer));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnotherChoiceOfAnOptionalLine_NoLongerMatches(bool isSelected)
+    {
+        // Arrange
+        var (estimate, offer) = Create();
+        estimate.Lines[0].EstimateOptions ??= new EstimateLineOptions();
+        (estimate.Lines[0].EstimateOptions.Optional, estimate.Lines[0].EstimateOptions.Selected) = (true, isSelected);
+        ProposalFingerprint.Seal(estimate, offer);
+
+        // Act
+        var before = ProposalFingerprint.Matches(estimate, offer);
+        estimate.Lines[0].EstimateOptions.Selected = !isSelected;
+        var flipped = ProposalFingerprint.Matches(estimate, offer);
+        (estimate.Lines[0].EstimateOptions.Optional, estimate.Lines[0].EstimateOptions.Selected) = (false, isSelected);
+
+        // Assert: nor when it is no longer optional.
+        Assert.True(before);
+        Assert.False(flipped);
+        Assert.False(ProposalFingerprint.Matches(estimate, offer));
+    }
+
+    [Fact]
+    public void AnOfferWithoutOptionalLines_ReadsAsItDidBeforeThereWereAny()
+    {
+        // Arrange
+        var (estimate, offer) = Create();
+        estimate.Lines[0].EstimateOptions ??= new EstimateLineOptions();
+
+        // Assert: the offers sent before keep their fingerprint.
+        Assert.DoesNotContain("choice", ProposalFingerprint.Write(estimate, offer), StringComparison.Ordinal);
+        Assert.True(ProposalFingerprint.Matches(estimate, offer));
+    }
+
     [Fact]
     public void TheWayADecimalIsStored_ChangesNothing()
     {

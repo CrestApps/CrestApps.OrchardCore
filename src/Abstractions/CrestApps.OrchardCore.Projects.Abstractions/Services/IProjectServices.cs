@@ -315,6 +315,14 @@ public interface IChangeOrderService
     Task<ProjectResult<ChangeOrder>> SubmitAsync(string changeOrderId, ClaimsPrincipal requester, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Takes a submitted change order back to a draft, such as when its approval request is withdrawn.
+    /// </summary>
+    /// <param name="changeOrderId">The change order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The change order, or why it was refused.</returns>
+    Task<ProjectResult<ChangeOrder>> WithdrawAsync(string changeOrderId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Approves a submitted change order and applies it to the project's budget.
     /// </summary>
     /// <param name="changeOrderId">The change order.</param>

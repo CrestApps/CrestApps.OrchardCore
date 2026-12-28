@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -185,7 +186,7 @@ public sealed class PsaPortalTests
     [Theory]
     [InlineData("u-ana", true)]
     [InlineData("u-ben", false)]
-    public async Task AccountMenu_LinksThePortalAndTheSectionsNoOtherModuleAdds(string userId, bool administrator)
+    public async Task AccountMenu_LinksThePortalAndThePagesNoOtherModuleAdds(string userId, bool administrator)
     {
         // Arrange: the sections every portal startup registers.
         var menu = AccountMenu(CalendarTestHarness.User(userId));
@@ -194,9 +195,9 @@ public sealed class PsaPortalTests
         // Act
         await menu.BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
 
-        // Assert: the portal itself, then its sections in portal order. Requests, Invoices, Estimates and Account members come from
-        // their own modules, and Request a Service and Your Account are not pages of the account.
-        var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-HelpCenter" };
+        // Assert: the portal itself, then its own pages in portal order. Requests, Invoices, Estimates and Account members
+        // come from their own modules, so the menu lists none of them twice.
+        var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-RequestService", "account-portal-HelpCenter" };
 
         if (administrator)
         {
@@ -229,7 +230,45 @@ public sealed class PsaPortalTests
         Assert.Empty(admin.Build());
     }
 
-    private static PsaPortalAccountMenu AccountMenu(System.Security.Claims.ClaimsPrincipal user)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Tiles_ShowThePagesOfTheViewersAccountMenu(bool administrator)
+    {
+        // Arrange: the menu as /account builds it, with the modules' own items and the portal's. Invoicing's items are
+        // missing, as for a person without its permission.
+        using var provider = PortalServices();
+        var options = provider.GetRequiredService<IOptions<PsaPortalOptions>>().Value;
+        var builder = new NavigationBuilder();
+        await AccountMenu(CalendarTestHarness.User(administrator ? "u-ana" : "u-ben")).BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
+        List<MenuItem> menu =
+        [
+            Item("account-home", "Overview", "~/account"),
+            Item("account-members", "Account members", "~/account/members"),
+            Item("account-tickets", "Requests", "~/account/requests"),
+            Item("account-orders", "Orders", "~/my-orders"),
+            .. builder.Build().Select(item => Item(item.Id, item.Text.Value, item.Url)),
+        ];
+
+        // Act
+        var tiles = options.CreateTiles(menu, administrator);
+        var withInvoicing = options.CreateTiles([.. menu, Item("account-estimates", "Estimates", "~/my-estimates"), Item("account-invoices", "Invoices", "~/my-invoices")], administrator);
+
+        // Assert: portal order, each with the menu item's title and link, and no page the portal has no section for.
+        string[] expected = administrator
+            ? ["MyRequests", "RequestService", "HelpCenter", "Approvals", "People", "Agreements", "Projects", "Account"]
+            : ["MyRequests", "RequestService", "HelpCenter", "Agreements", "Projects", "Account"];
+        string[] expectedOfInvoicing = administrator ? ["MyInvoices", "Quotes"] : [];
+
+        Assert.Equal(expected, tiles.Select(tile => tile.Section.Name));
+        Assert.Equal(("Requests", "~/account/requests"), (tiles[0].Item.Text.Value, tiles[0].Item.Href));
+        Assert.Equal(expectedOfInvoicing, withInvoicing.Select(tile => tile.Section.Name).Except(expected));
+    }
+
+    private static MenuItem Item(string id, string text, string href)
+        => new() { Id = id, Text = new LocalizedString(text, text), Href = href };
+
+    private static ServiceProvider PortalServices()
     {
         var services = new ServiceCollection();
         new CrestApps.OrchardCore.Psa.Portal.Startup().ConfigureServices(services);
@@ -239,7 +278,12 @@ public sealed class PsaPortalTests
         new ProjectsStartup().ConfigureServices(services);
         new QuotesStartup().ConfigureServices(services);
 
-        using var provider = services.BuildServiceProvider();
+        return services.BuildServiceProvider();
+    }
+
+    private static PsaPortalAccountMenu AccountMenu(System.Security.Claims.ClaimsPrincipal user)
+    {
+        using var provider = PortalServices();
         var options = provider.GetRequiredService<IOptions<PsaPortalOptions>>();
 
         return new PsaPortalAccountMenu(

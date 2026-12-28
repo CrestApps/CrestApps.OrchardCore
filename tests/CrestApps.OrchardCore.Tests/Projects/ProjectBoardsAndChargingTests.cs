@@ -127,6 +127,44 @@ public sealed class ProjectBoardsAndChargingTests
         Assert.True(charges[3].IsEmpty);
     }
 
+    [Theory]
+    [InlineData(ProjectBillingMethod.TimeAndMaterials, "acc-acme", true)]
+    [InlineData(ProjectBillingMethod.Retainer, "acc-acme", true)]
+    [InlineData(ProjectBillingMethod.FixedPrice, "acc-acme", false)]
+    [InlineData(ProjectBillingMethod.NonBillable, "acc-acme", false)]
+    [InlineData(ProjectBillingMethod.TimeAndMaterials, null, false)]
+    public async Task ProjectTaskTime_BilledAsTheProjectIs_ToItsAccount(ProjectBillingMethod method, string accountId, bool billable)
+    {
+        // Arrange
+        await using var kit = await ProjectsKit.CreateAsync();
+        var project = await kit.AddProjectAsync(project => (project.AccountId, project.BillingMethod) = (accountId, method));
+        var task = (await kit.AddTaskAsync(project.ItemId, "Install", 480)).Value;
+        var ticket = new TimeEntry { Source = "Ticket", SourceRef = "Ticket:t-1", StartUtc = CalendarTestHarnessNow };
+
+        // Act
+        var onProject = new TimeEntry { Source = ProjectsConstants.TimeSource, SourceRef = ProjectTime.SourceRefOfProject(project.ItemId), StartUtc = CalendarTestHarnessNow };
+        var (bills, billsTicket, party, ticketParty, projectBills, projectParty) = await kit.RunAsync(async services =>
+        {
+            var rule = ActivatorUtilities.CreateInstance<ProjectTimeBillingRule>(services);
+            var parties = ActivatorUtilities.CreateInstance<ProjectTimeEntryPartyResolver>(services);
+
+            return (
+                await rule.IsBillableAsync(Entry(task.ItemId), TestContext.Current.CancellationToken),
+                await rule.IsBillableAsync(ticket, TestContext.Current.CancellationToken),
+                await parties.ResolveAsync(Entry(task.ItemId), TestContext.Current.CancellationToken),
+                await parties.ResolveAsync(ticket, TestContext.Current.CancellationToken),
+                await rule.IsBillableAsync(onProject, TestContext.Current.CancellationToken),
+                await parties.ResolveAsync(onProject, TestContext.Current.CancellationToken));
+        });
+
+        // Assert: time on the project as a whole is billed like time on its tasks, and other modules' time is left to them.
+        Assert.Equal((bills, party), (projectBills, projectParty));
+        Assert.Equal(billable, bills);
+        Assert.Equal(accountId is null ? default : new RecordRef("Account", accountId), party);
+        Assert.True(billsTicket);
+        Assert.True(ticketParty.IsEmpty);
+    }
+
     private static readonly DateTime CalendarTestHarnessNow = new(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc);
 
     private static TimeEntry Entry(string taskId)

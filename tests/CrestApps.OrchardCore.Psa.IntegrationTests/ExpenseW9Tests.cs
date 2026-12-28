@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Users;
@@ -16,7 +17,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// W9 end to end on a tenant set up from the Psa recipe (WP13-T06, plan W9): a person submits an expense report with an
+/// Expenses end to end on a tenant set up from the Psa recipe: a person submits an expense report with an
 /// expense outside policy; Approvals asks the Expense reports policy's approver, then someone who approves policy
 /// exceptions; the approved billable expenses go to billing review once each, are approved there and posted to the
 /// customer's draft invoice; finance marks the report reimbursed.
@@ -119,11 +120,11 @@ public sealed class ExpenseW9Tests
         Assert.Equal(ExpenseReportStatus.Reimbursed, Assert.Single(reimbursed).Status);
     }
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role)
+    private Task<User> UserAsync(TestTenant tenant, string name, string role)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
@@ -133,10 +134,10 @@ public sealed class ExpenseW9Tests
     private static async Task<ClaimsPrincipal> PrincipalAsync(IServiceProvider services, User user)
         => await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync(user.UserId));
 
-    private Task<ApprovalRequest> PendingAsync(PsaTenant tenant, string reportId)
+    private Task<ApprovalRequest> PendingAsync(TestTenant tenant, string reportId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, reportId, cancellationToken: TestContext.Current.CancellationToken));
 
-    private Task<ApprovalResult> DecideAsync(PsaTenant tenant, string requestId, User user)
+    private Task<ApprovalResult> DecideAsync(TestTenant tenant, string requestId, User user)
         => _host.InTenantAsync(tenant, async services =>
         {
             var request = await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, TestContext.Current.CancellationToken);
@@ -144,10 +145,10 @@ public sealed class ExpenseW9Tests
             return await services.GetRequiredService<IApprovalService>().DecideAsync(request, await PrincipalAsync(services, user), ApprovalDecisionKind.Approve, "Fine.", TestContext.Current.CancellationToken);
         });
 
-    private Task<ExpenseReport> ReportAsync(PsaTenant tenant, string reportId)
+    private Task<ExpenseReport> ReportAsync(TestTenant tenant, string reportId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IExpenseReportService>().FindAsync(reportId, TestContext.Current.CancellationToken));
 
-    private Task<List<BillableItem>> ExpenseItemsAsync(PsaTenant tenant)
+    private Task<List<BillableItem>> ExpenseItemsAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken))
             .Where(item => item.SourceType == ExpensesConstants.BillableSourceType)
             .ToList());

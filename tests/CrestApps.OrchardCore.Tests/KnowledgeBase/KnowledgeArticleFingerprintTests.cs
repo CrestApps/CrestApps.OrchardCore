@@ -53,11 +53,7 @@ public sealed class KnowledgeArticleFingerprintTests
         var asked = KnowledgeArticleFingerprint.Compute(article);
 
         // Act
-        article.Alter<KnowledgeArticleLifecyclePart>(part =>
-        {
-            part.State = KnowledgeArticleState.InReview;
-            part.ReviewReminderSentFor = new DateOnly(2026, 12, 1);
-        });
+        article.Alter<KnowledgeArticleLifecyclePart>(part => part.State = KnowledgeArticleState.InReview);
         article.Alter<KnowledgeArticlePart>(part =>
         {
             part.HelpfulCount = 3;

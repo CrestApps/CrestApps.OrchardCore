@@ -12,7 +12,7 @@ Articles go out of date. With the article lifecycle, each article has an owner w
 | --- | --- |
 | **Menu** | The article's editor (**Content** → **Content Items**); the category's term in **Content** → **Taxonomies**; a ticket's page for **Create article** |
 | **Permission** | Edit Knowledge Articles; **Manage knowledge article lifecycle** to retire articles from workflows and read the articles data set |
-| **Feature** | Knowledge Base Lifecycle; **Approvals** for approval, **Notifications** for reminders, **Tickets** for articles from tickets |
+| **Feature** | Knowledge Base Lifecycle; **Approvals** for approval, **Follow-ups** and **Notifications** for reminders, **Tickets** for articles from tickets |
 
 <AskYourAdmin />
 
@@ -23,7 +23,7 @@ Articles go out of date. With the article lifecycle, each article has an owner w
 3. In **Review date**, choose when it should be checked again.
 4. Save or publish it.
 
-On the review date, the owner gets a notification, once. After the review, set the next review date.
+On the review date, the owner gets a notification, once, unless your administrator changed the days under **Settings** → **Follow-ups**. After the review, set the next review date.
 
 ## Approval before publishing
 

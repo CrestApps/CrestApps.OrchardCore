@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.AspNetCore.Http;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tickets.Changes.Handlers;
 
@@ -16,11 +17,13 @@ internal sealed class ChangePartHandler : ContentPartHandler<ChangePart>
 {
     private readonly ChangePlanTracker _tracker;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IStore _store;
 
-    public ChangePartHandler(ChangePlanTracker tracker, IHttpContextAccessor httpContextAccessor)
+    public ChangePartHandler(ChangePlanTracker tracker, IHttpContextAccessor httpContextAccessor, IStore store)
     {
         _tracker = tracker;
         _httpContextAccessor = httpContextAccessor;
+        _store = store;
     }
 
     public override Task LoadedAsync(LoadContentContext context, ChangePart part)
@@ -33,16 +36,38 @@ internal sealed class ChangePartHandler : ContentPartHandler<ChangePart>
     public override Task CreatingAsync(CreateContentContext context, ChangePart part)
         => SettleAsync(context.ContentItem, part);
 
-    public override Task UpdatingAsync(UpdateContentContext context, ChangePart part)
+    public override async Task UpdatingAsync(UpdateContentContext context, ChangePart part)
     {
         // Code of the site that read the ticket with a query of its own (such as erasing a person's data) never loaded it
-        // through the content manager; what it holds is what is stored.
+        // through the content manager, and may have changed it since, so it is compared with what is stored.
         if (!_tracker.Knows(context.ContentItem))
         {
-            _tracker.Remember(context.ContentItem, part);
+            await RememberStoredAsync(context.ContentItem);
         }
 
-        return SettleAsync(context.ContentItem, part);
+        await SettleAsync(context.ContentItem, part);
+    }
+
+    // The change as committed: read in a session of its own, so what is being saved is not seen, and by document id, so
+    // the read waits for no other ticket this request wrote. A change that isn't stored is left unknown, so its plan
+    // counts as written by who saves it, and as approved by nobody.
+    private async Task RememberStoredAsync(ContentItem ticket)
+    {
+        if (ticket.Id <= 0)
+        {
+            return;
+        }
+
+        await using var session = _store.CreateSession();
+
+        var stored = await session.GetAsync<ContentItem>(ticket.Id);
+
+        if (stored is not null
+            && string.Equals(stored.ContentItemId, ticket.ContentItemId, StringComparison.OrdinalIgnoreCase)
+            && stored.TryGet<ChangePart>(out var part))
+        {
+            _tracker.Remember(stored, part);
+        }
     }
 
     private Task SettleAsync(ContentItem ticket, ChangePart part)

@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.AspNetCore.Identity;
@@ -25,7 +26,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The migration toolkit (WP16-T08): each CSV template the Psa module ships under <c>wwwroot/migration</c> imports its
+/// The migration toolkit: each CSV template the Psa module ships under <c>wwwroot/migration</c> imports its
 /// sample file through ContentTransfer on a fresh PSA tenant, in the order a provider moving from another system loads
 /// them: accounts, contacts, assets, agreements with entitlements, open tickets and rate cards.
 /// </summary>
@@ -174,7 +175,7 @@ public sealed class MigrationToolkitTests
         Assert.True(stats?.ImportedCount > 0, $"{file} imported no row.");
     }
 
-    private async Task AssertTemplateColumnsAsync(PsaTenant tenant, string file, string targetName)
+    private async Task AssertTemplateColumnsAsync(TestTenant tenant, string file, string targetName)
     {
         var header = File.ReadLines(TemplatePath(file)).First().Split(',');
 
@@ -193,15 +194,15 @@ public sealed class MigrationToolkitTests
     }
 
     // Uploads a template as the Bulk Import page does and runs the import to its end.
-    private Task<ContentTransferEntry> ImportAsync(PsaTenant tenant, string targetName, string file)
+    private Task<ContentTransferEntry> ImportAsync(TestTenant tenant, string targetName, string file)
         => ImportFileAsync(tenant, targetName, file, TemplatePath(file));
 
-    private async Task<ContentTransferEntry> ImportFileAsync(PsaTenant tenant, string targetName, string file, string path)
+    private async Task<ContentTransferEntry> ImportFileAsync(TestTenant tenant, string targetName, string file, string path)
     {
         var entryId = await _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var admin = await users.FindByNameAsync(PsaTestHost.AdminUserName);
+            var admin = await users.FindByNameAsync(TestSiteLogin.UserName);
             var target = await services.GetRequiredService<IContentTransferImportTargetResolver>().FindAsync(targetName);
             await using var stream = File.OpenRead(path);
             var storedName = await services.GetRequiredService<IContentTransferFileStore>().CreateFileFromStreamAsync(Guid.NewGuid().ToString("n") + ".csv", stream, false);

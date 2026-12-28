@@ -276,22 +276,6 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
-    /// Lists the assets whose warranty ends between two days, both included, in the database.
-    /// </summary>
-    /// <param name="from">The first day.</param>
-    /// <param name="to">The last day.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The assets.</returns>
-    public async Task<IReadOnlyList<Asset>> ListWarrantiesEndingAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
-    {
-        var first = AssetDayNumbers.Of(from);
-        var last = AssetDayNumbers.Of(to);
-
-        return await LoadedAsync(await Session.Query<Asset, AssetIndex>(index => index.WarrantyEndDay >= first && index.WarrantyEndDay <= last, collection: CollectionName)
-            .ListAsync(cancellationToken));
-    }
-
-    /// <summary>
     /// Counts an owner's active assets of some types, in the database: those in use (state Active) whose life cycle
     /// state, when they have one, is Deployed.
     /// </summary>

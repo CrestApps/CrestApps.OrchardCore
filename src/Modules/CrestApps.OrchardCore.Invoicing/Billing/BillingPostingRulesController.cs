@@ -33,7 +33,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// Commerce &gt; Billing Posting Rules: the automatic posting rules of billing review (plan M17).
+/// Commerce &gt; Billing Posting Rules: the automatic posting rules of billing review.
 /// </summary>
 [Admin]
 [Feature(InvoicingConstants.Features.Billing)]

@@ -43,7 +43,6 @@ internal sealed class ChangePartSchemaDefinition : PartSchemaDefinitionBase
             (nameof(ChangePart.ApprovalRequestId), Text("Its approval request.")),
             (nameof(ChangePart.ApprovalOutcome), Choice<ChangeApprovalOutcome>("Where its approval stands.")),
             (nameof(ChangePart.ReviewOutcome), Choice<ChangeReviewOutcome>("How the review judged it, or null before it.", optional: true)),
-            (nameof(ChangePart.ReviewNotes), Text("What the review found.")),
             (nameof(ChangePart.IsTemplate), Flag("Whether the ticket is a standard change template, which standard changes are made from and which never moves itself. Only a template this site already holds, with the same plan, stays one when it is imported; any other arrives as a standard change someone who didn't write it makes a template of.")),
             (nameof(ChangePart.TemplateApproval), Record(
                 "The approval of the template's plan. The site keeps it; an imported one is ignored.",

@@ -21,7 +21,7 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// WP11-T06: a normal change on a configuration item, approved by its CAB. The site gets, through its host, a firewall
+/// A normal change on a configuration item, approved by its CAB. The site gets, through its host, a firewall
 /// asset, a CAB team the administrator is a member of (as a staff member), a Change approval policy whose stage is the
 /// team, and a draft change with a planned window. In the browser the administrator links the firewall to the change from
 /// the ticket's Assets panel, submits the change, approves it as the CAB on the approval page, schedules it, finds the

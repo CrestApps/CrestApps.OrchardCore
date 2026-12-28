@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.KnowledgeBase;
 using CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -114,10 +115,10 @@ public sealed class KnowledgeArticleApprovalOutcomeTests
     }
 
     // A policy for knowledge articles that the tenant's administrator decides.
-    private Task<string> PolicyDecidedByTheAdministratorAsync(PsaTenant tenant)
+    private Task<string> PolicyDecidedByTheAdministratorAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
-            var administrator = (User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var administrator = (User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
             var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
             var policy = await policies.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 

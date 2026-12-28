@@ -1,4 +1,3 @@
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -11,8 +10,7 @@ namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
 /// <summary>
 /// Offers the solved tickets of the ticket's own account that the user may see, with the answer that solved each, as
-/// sources of a suggestion; for a query that does not check access (an AI tool's), every solved ticket of the account.
-/// Another account's tickets are never offered.
+/// sources of a suggestion. Another account's tickets are never offered, nor a ticket of a desk without an AI assistant.
 /// </summary>
 internal sealed class SolvedTicketAISourceProvider : ITicketAISourceProvider
 {
@@ -21,14 +19,14 @@ internal sealed class SolvedTicketAISourceProvider : ITicketAISourceProvider
     private readonly ITicketService _tickets;
     private readonly ITicketAccessService _access;
     private readonly ITimelineService _timeline;
-    private readonly ICatalog<TicketDesk> _desks;
+    private readonly ITicketAIModelProvider _models;
 
-    public SolvedTicketAISourceProvider(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, ICatalog<TicketDesk> desks)
+    public SolvedTicketAISourceProvider(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, ITicketAIModelProvider models)
     {
         _tickets = tickets;
         _access = access;
         _timeline = timeline;
-        _desks = desks;
+        _models = models;
     }
 
     public async Task<IReadOnlyList<TicketAISource>> FindAsync(TicketAISourceQuery query, CancellationToken cancellationToken = default)
@@ -49,10 +47,7 @@ internal sealed class SolvedTicketAISourceProvider : ITicketAISourceProvider
             Take = Candidates,
         };
 
-        var scoped = query.CheckAccess
-            ? await _access.ApplyScopeAsync(query.User, solved, cancellationToken)
-            : new TicketScopedQuery { Query = solved, AllDeskIds = [.. (await _desks.GetAllAsync(cancellationToken)).Select(desk => desk.ItemId)] };
-
+        var scoped = await _access.ApplyScopeAsync(query.User, solved, cancellationToken);
         var (candidates, _) = await _tickets.ListAsync(scoped, cancellationToken);
         var sources = new List<TicketAISource>();
 
@@ -64,7 +59,13 @@ internal sealed class SolvedTicketAISourceProvider : ITicketAISourceProvider
             .Take(Math.Clamp(query.Take, 1, 10)))
         {
             // Checked one by one: the list's scope is a query, the access service is the rule.
-            if (query.CheckAccess && !await _access.CanAsync(query.User, candidate.Ticket, TicketOperation.ViewAssigned, cancellationToken))
+            if (!await _access.CanAsync(query.User, candidate.Ticket, TicketOperation.ViewAssigned, cancellationToken))
+            {
+                continue;
+            }
+
+            // Its desk keeps its tickets from every model, whichever desk asks.
+            if (await _models.FindAsync(candidate.Ticket, cancellationToken) is null)
             {
                 continue;
             }

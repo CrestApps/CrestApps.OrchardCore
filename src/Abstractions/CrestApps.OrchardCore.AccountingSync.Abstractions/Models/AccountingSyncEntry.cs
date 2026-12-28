@@ -91,6 +91,18 @@ public sealed class AccountingSyncEntry : CatalogItem, ILeasedWorkItem
     public DateOnly? PeriodEnd { get; set; }
 
     /// <summary>
+    /// Gets or sets, for a payment check, the site's invoices the payments it read are recorded on. A payment voided or
+    /// deleted at the accounting package later may name no invoice any more, so they are found here.
+    /// </summary>
+    public IList<string> InvoiceIds { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for the export of an invoice, the payments of the accounting package a payment issue was recorded
+    /// for, as <c>{issue kind}:{payment id}</c>. Every check of the same payment finds it here, so it is reported once.
+    /// </summary>
+    public IList<string> ReportedPaymentIssues { get; set; }
+
+    /// <summary>
     /// Gets or sets what the sync did, in words, such as how many payments it recorded.
     /// </summary>
     public string Message { get; set; }

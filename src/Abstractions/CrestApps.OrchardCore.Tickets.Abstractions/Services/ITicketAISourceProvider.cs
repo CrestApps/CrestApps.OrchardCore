@@ -36,13 +36,6 @@ public sealed class TicketAISourceQuery
     /// <summary>Gets or sets the words to look for: the ticket's subject and request.</summary>
     public string Text { get; set; }
 
-    /// <summary>
-    /// Gets or sets whether only the sources the user may see are offered. On by default, the AI tools included; a
-    /// request the site makes (a workflow's) turns it off. The ticket's own account and <see cref="CustomerFacing"/> still
-    /// limit the sources.
-    /// </summary>
-    public bool CheckAccess { get; set; } = true;
-
     /// <summary>Gets or sets whether the result will be read by the customer, so internal sources are left out.</summary>
     public bool CustomerFacing { get; set; }
 

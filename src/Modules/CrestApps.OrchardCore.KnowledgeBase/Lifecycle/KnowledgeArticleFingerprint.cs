@@ -9,14 +9,13 @@ namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 /// <summary>
 /// Fingerprints what an approver of an article reviews: its title and all its content, the parts and fields a site added
 /// to the type included, so none of them is published unreviewed. Only what the site itself keeps on the article is left
-/// out: its state, the review reminder already sent and the readers' answers.
+/// out: its state and the readers' answers.
 /// </summary>
 internal static class KnowledgeArticleFingerprint
 {
     private static readonly (string Part, string Property)[] _bookkeeping =
     [
         (KnowledgeLifecycleConstants.PartName, nameof(KnowledgeArticleLifecyclePart.State)),
-        (KnowledgeLifecycleConstants.PartName, nameof(KnowledgeArticleLifecyclePart.ReviewReminderSentFor)),
         (KnowledgeBaseConstants.PartName, nameof(KnowledgeArticlePart.HelpfulCount)),
         (KnowledgeBaseConstants.PartName, nameof(KnowledgeArticlePart.NotHelpfulCount)),
     ];

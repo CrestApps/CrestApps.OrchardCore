@@ -29,7 +29,6 @@ public static class AssetsServiceCollectionExtensions
         services.TryAddScoped<AssetService>();
         services.AddPartyDirectory();
         services.TryAddScoped<AssetOwnerDirectory>();
-        services.TryAddScoped<AssetExpiryNotices>();
 
         return services;
     }

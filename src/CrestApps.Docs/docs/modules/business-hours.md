@@ -108,6 +108,7 @@ Inject `IOpenHoursService`:
 | --- | --- |
 | `IsOpenAsync(scheduleId, utcInstant, timeZoneId?)` | `true`/`false`, or `null` when the id is empty or no source knows the schedule (or it is disabled). Treat `null` as open, so a missing schedule never blocks live work. |
 | `GetOpenWindowsAsync(scheduleId, fromUtc, toUtc, timeZoneId?)` | The open `TimeWindow`s, merged and clipped to the range, or `null` for an unknown schedule. |
+| `FindScheduleAsync(scheduleId)` | The `HoursSchedule` itself, or `null` when unknown or disabled, for a consumer that reads its holidays or evaluates it with `HoursScheduleEvaluator`. |
 | `ListSchedulesAsync()` | Every source's schedules, each once, by name, for an editor picker. |
 | `AddOpenTimeAsync(scheduleId, fromUtc, duration, timeZoneId?)` | The instant at which the schedule has been open for `duration`: "eight business hours from Friday 4 pm". An unknown schedule counts around the clock. |
 | `GetOpenTimeBetweenAsync(scheduleId, fromUtc, toUtc, timeZoneId?)` | How long the schedule is open between two instants. An unknown schedule counts around the clock. |
@@ -126,7 +127,7 @@ services
     .AddHoursScheduleSource<MyHoursScheduleSource>();
 ```
 
-The first source that knows an id answers for it. A module that holds a schedule in memory can evaluate it without the service through `HoursScheduleEvaluator.IsOpen` and `HoursScheduleEvaluator.GetOpenWindows`.
+The first source that knows an id answers for it. A module that holds a schedule in memory can evaluate it without the service through `HoursScheduleEvaluator.IsOpen`, `GetOpenWindows` and `GetDayStretches` (the open minutes of one local date). `HoursSchedule.OfficeWeek(timeZoneId)` is Monday to Friday, 09:00 to 17:00, for a consumer that needs hours where nobody chose a schedule.
 
 ## Consumers
 
@@ -135,5 +136,7 @@ The first source that knows an id answers for it. A module that holds a schedule
 | Contact Center queues, entry points, dialer and manual screening | `IBusinessHoursService`, which answers through `IOpenHoursService` |
 | Omnichannel automated sends and the load editor | `IBusinessHoursGate` (`OpenHoursBusinessHoursGate`), registered by Omnichannel Activities; always open when no source knows the calendar |
 | Service levels (work orders and every other scope) | The shared Service Levels block counts each timer on its policy's schedule through `AddOpenTimeAsync` and `GetOpenTimeBetweenAsync`; see [Service Levels](service-levels.md) |
+| Projects | The scheduler counts task durations and lags on the project's schedule; see [Projects](projects.md) |
+| Resource Planning | The closed dates of a person's schedule are their holidays; see [Resource Planning](resource-planning.md) |
 
 The SMS automation feature no longer depends on the Contact Center Business Hours feature: it uses the gate that Omnichannel Activities registers, and the calendars appear in its pickers when the Business Hours feature is enabled.

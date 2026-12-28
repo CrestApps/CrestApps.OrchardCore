@@ -2,12 +2,13 @@ using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Billing review posting on a real tenant (WP13-T03, plan M17, R11, R16): postings run at the same time put each
+/// Billing review posting on a real tenant: postings run at the same time put each
 /// approved item on one draft invoice line, once, and an item reversed before issue is posted again once.
 /// </summary>
 [Collection(PsaCollection.Name)]
@@ -64,7 +65,7 @@ public sealed class BillingReviewPostingTests
         Assert.Equal(ids.Order(StringComparer.Ordinal), lines.Select(line => line.SourceId).Order(StringComparer.Ordinal));
     }
 
-    private async Task<List<string>> ApprovedItemsAsync(PsaTenant tenant)
+    private async Task<List<string>> ApprovedItemsAsync(TestTenant tenant)
     {
         var ids = await _host.InTenantAsync(tenant, async services =>
         {
@@ -97,11 +98,11 @@ public sealed class BillingReviewPostingTests
         return ids;
     }
 
-    private Task<BillingPostResult> PostAsync(PsaTenant tenant)
+    private Task<BillingPostResult> PostAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IBillingReviewService>().PostAsync(new BillingPostRequest { CutOffDate = new DateOnly(2026, 11, 30) }, TestContext.Current.CancellationToken));
 
     // Every billable line of every invoice billing review made, with its invoice.
-    private Task<List<(string InvoiceId, string SourceId)>> LinesAsync(PsaTenant tenant)
+    private Task<List<(string InvoiceId, string SourceId)>> LinesAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var invoices = await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken);
