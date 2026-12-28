@@ -234,9 +234,14 @@ public sealed class AgreementBillingTests
         var tenant = await _host.CreateTenantAsync(_features);
         var accountId = await CreateAccountAsync(tenant);
         await KeepCardAsync(tenant, accountId);
-        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active);
-        await BillAsync(tenant, id);
         var end = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
+
+        // The renewal begins with a part of a month. At a whole price a day, no date makes it an amount that the test
+        // provider answers otherwise, such as 58.06 for 6 of 31 days at 300, which stays in process.
+        var renewalStart = end.AddDays(1);
+        var unitPrice = 10m * DateTime.DaysInMonth(renewalStart.Year, renewalStart.Month);
+        var id = await CreateAgreementAsync(tenant, accountId, AgreementCollectionMode.AutoPay, AgreementStatus.Active, unitPrice);
+        await BillAsync(tenant, id);
         await _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -270,7 +275,7 @@ public sealed class AgreementBillingTests
         await BillAsync(tenant, ended.RenewedById);
         await BillAsync(tenant, ended.RenewedById);
         var renewal = await ReadAsync(tenant, ended.RenewedById);
-        Assert.Equal((AgreementStatus.Active, end.AddDays(1)), (renewal.Status, renewal.StartDate));
+        Assert.Equal((AgreementStatus.Active, renewalStart), (renewal.Status, renewal.StartDate));
         var billed = (await FindAsync(tenant, renewal.ItemId)).Invoices.Select(invoice => invoice.InvoiceId).ToList();
         Assert.NotEmpty(billed);
         Assert.All((await ListInvoicesAsync(tenant)).Where(invoice => billed.Contains(invoice.ItemId)), invoice => Assert.Equal(InvoiceSettlement.Paid, invoice.Settlement));
@@ -500,8 +505,8 @@ public sealed class AgreementBillingTests
             new SavedPaymentMethod { ProviderKey = "test", CustomerReference = "test_cus_1", PaymentMethodReference = "test_pm_1", Brand = "visa", Last4 = "4242", ExpirationMonth = 12, ExpirationYear = 2040 },
             cancellationToken: TestContext.Current.CancellationToken));
 
-    // An agreement in force since the first of this month, at 300 a month in advance.
-    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft)
+    // An agreement in force since the first of this month, at 300 a month in advance unless another price is given.
+    private Task<string> CreateAgreementAsync(TestTenant tenant, string accountId, AgreementCollectionMode? mode, AgreementStatus status = AgreementStatus.Draft, decimal unitPrice = 300m)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -514,7 +519,7 @@ public sealed class AgreementBillingTests
             agreement.TimeZoneId = "UTC";
             agreement.Status = status;
             agreement.StartDate = new DateOnly(today.Year, today.Month, 1);
-            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = 300m, ProRata = AdditionProRata.Daily }];
+            agreement.Additions = [new AgreementAddition { Id = "support", Description = "Support", Quantity = 1, UnitPrice = unitPrice, ProRata = AdditionProRata.Daily }];
 
             if (mode is { } value)
             {
