@@ -111,6 +111,7 @@ internal sealed class ThemeDesignOverview : IThemeDesignOverview
             if (!change.Removed)
             {
                 item.Type = GetType(change);
+                item.Resource = change.Resource;
                 item.Description = change.Resource?.Description ?? change.Description ?? item.Description;
             }
 
@@ -129,7 +130,7 @@ internal sealed class ThemeDesignOverview : IThemeDesignOverview
             Name = snapshot.Name,
             Description = snapshot.Resource?.Description ?? snapshot.Description,
             IsLive = !current.Removed,
-            LiveResourceId = current.Resource?.ItemId,
+            Resource = snapshot.Resource,
             Notice = GetNotice(current, themes),
             ModifiedUtc = current.Resource?.ModifiedUtc ?? current.Resource?.CreatedUtc,
             CanManage = canManage,

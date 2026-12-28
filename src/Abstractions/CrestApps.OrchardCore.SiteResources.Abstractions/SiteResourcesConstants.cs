@@ -31,7 +31,13 @@ public static class SiteResourcesConstants
     public static class Features
     {
         /// <summary>
-        /// The Site Resources feature.
+        /// What the site resources need to work, without admin pages of their own: storage, serving, permissions, the
+        /// editor other modules show, and the recipe and deployment steps. Turned on by the features that depend on it.
+        /// </summary>
+        public const string Core = "CrestApps.OrchardCore.SiteResources.Core";
+
+        /// <summary>
+        /// The Site Resources feature: the admin pages that change the live resources.
         /// </summary>
         public const string SiteResources = "CrestApps.OrchardCore.SiteResources";
     }

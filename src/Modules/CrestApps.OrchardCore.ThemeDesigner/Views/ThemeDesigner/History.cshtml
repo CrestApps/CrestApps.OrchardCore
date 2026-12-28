@@ -17,9 +17,7 @@
 @if (Model.Page.ChangedElsewhere)
 {
     <div class="alert alert-info" role="status">
-        @(isResource
-            ? T["What is live now was changed somewhere else, such as on the 'Site resources' page, so it is not in this list. It is kept here the next time something on these pages replaces it."]
-            : T["What is live now was changed somewhere else, such as by a recipe, so it is not in this list. It is kept here the next time something on these pages replaces it."])
+        @T["What is live now was changed somewhere else, such as by a recipe, so it is not in this list. It is kept here the next time something on these pages replaces it."]
     </div>
 }
 

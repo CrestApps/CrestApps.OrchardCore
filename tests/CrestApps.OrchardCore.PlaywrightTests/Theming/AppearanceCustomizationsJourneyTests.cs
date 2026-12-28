@@ -68,6 +68,8 @@ public sealed class AppearanceCustomizationsJourneyTests
         await TypeAsync(admin, ".designed { color: rgb(1, 2, 3); }");
         await SaveAsync(admin);
         await Expect(Row(admin, "site-colors")).ToContainTextAsync("Added in your draft");
+        await Expect(Row(admin, "site-colors")).ToContainTextAsync("Front end, every page");
+        await Expect(admin.Page.Locator("a[href*='/site-resources']")).ToHaveCountAsync(0);
 
         // Act: a template that asks for a stylesheet nothing defines would fail every page, so it is not saved.
         await AddAsync(admin, "Front-end template");

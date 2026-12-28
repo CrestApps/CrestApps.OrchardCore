@@ -18,6 +18,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         OrchardCoreFeatureIds.Templates,
-        SiteResourcesConstants.Features.SiteResources,
+        SiteResourcesConstants.Features.Core,
     ]
 )]

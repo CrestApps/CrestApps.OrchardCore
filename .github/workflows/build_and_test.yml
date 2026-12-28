@@ -121,6 +121,7 @@ jobs:
                 'tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
                 'tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
+                'tests/CrestApps.OrchardCore.SiteResources.IntegrationTests/CrestApps.OrchardCore.SiteResources.IntegrationTests.csproj -c Release /p:RunAnalyzers=false'
             }
         }
 
@@ -270,6 +271,12 @@ jobs:
       if: matrix.suite == 'integration'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
+    # The Site Resources suite runs real tenants to check that its admin pages are optional: without them the resources are
+    # still imported, served and exported, and the Theme Designer offers every field of their editor.
+    - name: Site Resources integration tests
+      if: matrix.suite == 'integration'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.SiteResources.IntegrationTests/CrestApps.OrchardCore.SiteResources.IntegrationTests.csproj
 
   # The soft phone's arithmetic and state mapping - number formatting, the call-quality score, the Telnyx
   # call-state mapping, the reconnect schedule - now live in their own files with unit tests. A mistake in any

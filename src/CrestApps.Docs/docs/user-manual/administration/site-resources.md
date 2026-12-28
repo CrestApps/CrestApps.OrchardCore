@@ -10,7 +10,7 @@ Site resources are stylesheets and scripts you keep in the site instead of in a 
 
 | | |
 | --- | --- |
-| **Menu** | Design > Site Resources |
+| **Menu** | Design > Site resources |
 | **Permission** | Manage site stylesheets and scripts |
 | **Feature** | Site Resources |
 
@@ -18,17 +18,19 @@ Site resources are stylesheets and scripts you keep in the site instead of in a 
 
 ## Add a stylesheet or a script
 
-1. Open **Design > Site Resources** and click **Add resource**.
+1. Open **Design > Site resources** and click **Add resource**.
 2. Give it a **Name**, such as `site-colors`. Use letters, digits, dots, dashes and underscores.
 3. Choose **Stylesheet (CSS)** or **Script (JavaScript)**, and enter its content.
 4. Under **Where it goes**, choose the pages that get it.
 5. Click **Save**.
 
-Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Appearance customizations** of the [Theme Designer](theme-designer.md) when it is on. It lists the same stylesheets and scripts.
+Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Appearance customizations** of the [Theme Designer](theme-designer.md) when it is on. It lists the same stylesheets and scripts, with the same fields.
+
+If you don't see **Design > Site resources**, its feature is off. With the Theme Designer on you don't need it.
 
 | Field | What it does |
 | --- | --- |
-| **Minify** | Serve it without comments and extra spaces. On at first. When it can't be made smaller, it is served as you wrote it. |
+| **Minify** | Serve it without comments and extra spaces. On at first. When it can't be made smaller, it is served as you wrote it; **Appearance customizations** asks you to fix it or turn this off instead. |
 | **Enabled** | Turn it off to take it off every page without removing it. A template that asks for it by name gets nothing. Don't remove a resource a template still asks for: its pages fail until the template stops asking. |
 | **Pages** | The front end, the admin, or both. |
 | **Themes** | Tick themes to add the resource only to the pages they render, so a stylesheet written for one theme stays out of the others, even after you switch themes. Tick none for every theme. |

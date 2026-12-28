@@ -601,8 +601,11 @@ public sealed class ThemeDesignerController : Controller
         var details = await _draftService.GetResourceAsync(name);
         var resource = details?.Draft ?? details?.Published;
 
-        // The editor shows the address of a resource with a version, and the draft's copy isn't served there.
-        resource?.Version = null;
+        if (details?.Draft is not null)
+        {
+            // The editor shows the address of a resource with a version, and the draft's copy isn't served there.
+            resource.Version = null;
+        }
 
         return resource;
     }

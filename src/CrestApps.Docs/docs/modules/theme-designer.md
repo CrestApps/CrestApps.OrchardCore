@@ -9,7 +9,7 @@ user_manual: user-manual/administration/theme-designer
 | --- | --- |
 | **Feature Name** | Theme Designer |
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
-| **Dependencies** | `OrchardCore.Templates`, `CrestApps.OrchardCore.SiteResources` |
+| **Dependencies** | `OrchardCore.Templates`, `CrestApps.OrchardCore.SiteResources.Core` |
 | **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**, and **Manage site stylesheets and scripts** |
 | **Admin menu** | Design > Appearance customizations |
 
@@ -23,13 +23,13 @@ The designer sees the draft while browsing the site and the admin; nobody else d
 
 ## Which version wins, and changes made elsewhere
 
-**Design > Appearance customizations** is the one list of everything that changes how the site looks: one row per name, with what is live, wherever it was added, and what the signed-in designer's draft does to it. It has its own editors, because they save to the draft; Orchard Core's template editors save straight to the live site, so the list doesn't send anyone there. Other ways to change the same items keep working:
+**Design > Appearance customizations** is the one list of everything that changes how the site looks: one row per name, with what is live, wherever it was added, and what the signed-in designer's draft does to it. It has its own editors, because they save to the draft; Orchard Core's template editors and the Site Resources pages save straight to the live site, so the list doesn't send anyone there. Other ways to change the same items keep working:
 
 | Way to change it | What it is for | When a change goes live |
 | --- | --- | --- |
 | **Design > Appearance customizations** | See everything in one place; add and edit front-end templates, admin templates, stylesheets and scripts by hand; compare, publish, restore and remove them. The AI tools' changes land here too. | When it is published |
 | Orchard Core's Templates feature: its pages, recipes and deployment plans | Not needed for a designer's work. The feature stores the live templates, so the module still depends on it. | At once, for everyone |
-| **Design > Site resources** | Change a live stylesheet or script directly, and set up the site's resources. | At once, for everyone |
+| The Site Resources feature's pages (**Design > Site resources**), and the `SiteResources` recipe and deployment steps | Not needed for a designer's work. The pages are optional: the module depends on Site Resources Core only, which keeps and serves the resources. | At once, for everyone |
 
 **Which one wins.** There is only ever one live template or resource per name, and all of these change that one. There is no hidden second copy: whoever saves or publishes last wins. A page is rendered with, in this order:
 
@@ -39,7 +39,7 @@ The designer sees the draft while browsing the site and the admin; nobody else d
 
 **Edits made elsewhere.** A draft change remembers what was live when it was started (a fingerprint of the content and settings, without line endings). When the live version is no longer that one, the row says **Newer version live**, and publishing first shows which newer versions it would overwrite and asks for a second confirmation. An edit saved anywhere else isn't recorded in the history when it is saved. The history page says that what is live was changed somewhere else, and keeps that version the next time a publish, restore or removal here replaces it. So nothing these pages overwrite is lost, but an edit made elsewhere that is overwritten by another one made elsewhere is.
 
-A live stylesheet or script also links to its page in Site Resources, which returns to the list after saving.
+The form for a stylesheet or script is the Site Resources editor itself (`IDisplayManager<SiteResource>`), so both pages have the same fields. Two things are stricter here: a name can't change, because templates ask for a resource by its name, and content that can't be minified is refused until it is fixed or **Minify** is turned off.
 
 ## Drafts
 

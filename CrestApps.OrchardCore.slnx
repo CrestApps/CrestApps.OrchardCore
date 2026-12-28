@@ -410,6 +410,7 @@
     <Project Path="tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj" />
+    <Project Path="tests/CrestApps.OrchardCore.SiteResources.IntegrationTests/CrestApps.OrchardCore.SiteResources.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
     <Project Path="tests/CrestApps.OrchardCore.Testing.Playwright/CrestApps.OrchardCore.Testing.Playwright.csproj" />

@@ -17,3 +17,24 @@
             break;
     }
 </span>
+
+@if (Model.Value.Resource is { } resource)
+{
+    var isOnDemand = resource.Placement == SiteResourcePlacement.OnDemand;
+
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Pages that get it"]">
+        <i class="fa-solid fa-display text-secondary me-1" aria-hidden="true"></i>@(resource.Target switch
+        {
+            SiteResourceTarget.Admin => isOnDemand ? T["Admin, on demand"] : T["Admin, every page"],
+            SiteResourceTarget.Everywhere => isOnDemand ? T["Front end and admin, on demand"] : T["Front end and admin, every page"],
+            _ => isOnDemand ? T["Front end, on demand"] : T["Front end, every page"],
+        })
+    </span>
+
+    @if (resource.Themes is { Count: > 0 })
+    {
+        <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Themes"]">
+            <i class="fa-solid fa-swatchbook text-secondary me-1" aria-hidden="true"></i>@string.Join(", ", resource.Themes)
+        </span>
+    }
+}

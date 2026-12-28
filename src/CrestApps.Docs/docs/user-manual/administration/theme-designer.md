@@ -14,7 +14,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 | --- | --- |
 | **Menu** | Design > Appearance customizations |
 | **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts (site resources) |
-| **Feature** | Theme Designer, Site Resources, Templates (and Admin Templates to restyle the admin) |
+| **Feature** | Theme Designer (and Admin Templates to restyle the admin). It turns on what else it needs. |
 
 <AskYourAdmin />
 
@@ -68,6 +68,6 @@ The 50 newest versions of each item are kept.
 
 ## Changes made somewhere else
 
-Make your changes here: you try them first, and you can go back. A change someone makes another way, for example on **Design > Site resources** or with a recipe, is live the moment it is saved. It shows up in this list, and the last one saved or published is what everyone sees. It is not in the history until something here replaces it.
+Make your changes here: you try them first, and you can go back. A change someone makes another way, for example with a recipe, is live the moment it is saved. It shows up in this list, and the last one saved or published is what everyone sees. It is not in the history until something here replaces it.
 
-Stylesheets and scripts are explained in [Site Resources](site-resources.md).
+The fields of a stylesheet or script, such as **Themes** and **Depends on**, are explained in [Site Resources](site-resources.md).
