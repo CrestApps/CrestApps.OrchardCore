@@ -31,6 +31,8 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// <item>A per-incident agreement (an Incidents entitlement and nothing for time) covers all its time: the incident is
 /// what is counted.</item>
 /// <item>Otherwise (time and materials) none is covered.</item>
+/// <item>Whatever this version covers, time its renewal counts in its hours is covered in full, such as time done after
+/// this version's end and logged before the renewal was made: the renewal's hours pay for it.</item>
 /// </list>
 /// Time drawn from a retainer and posted before its period closed keeps the cover it was posted with.
 /// </summary>
@@ -108,18 +110,50 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
         if (money.Count > 0)
         {
             coverage.Kind = TimeCoverageKind.Hours;
-            coverage.CoveredMinutes = CoverMoney(money, entries, coverage.RoundingMinutes, agreement.TimeZoneId);
+
+            var covered = CoverMoney(money, entries, coverage.RoundingMinutes, agreement.TimeZoneId);
+
+            foreach (var (entryId, minutes) in await CoverKeptAsync(agreement, entries, coverage.RoundingMinutes, cancellationToken))
+            {
+                covered[entryId] = minutes;
+            }
+
+            coverage.CoveredMinutes = covered;
 
             return coverage;
         }
 
         // A per-incident agreement prices the incident, not the time spent on it.
-        coverage.Kind = string.Equals(agreement.Kind, AgreementKinds.PerIncident, StringComparison.Ordinal)
-            || balances.Any(balance => balance.Entitlement.Kind == EntitlementKind.Incidents)
-            ? TimeCoverageKind.Unlimited
-            : TimeCoverageKind.None;
+        if (string.Equals(agreement.Kind, AgreementKinds.PerIncident, StringComparison.Ordinal)
+            || balances.Any(balance => balance.Entitlement.Kind == EntitlementKind.Incidents))
+        {
+            coverage.Kind = TimeCoverageKind.Unlimited;
+
+            return coverage;
+        }
+
+        var kept = await CoverKeptAsync(agreement, entries, coverage.RoundingMinutes, cancellationToken);
+
+        coverage.Kind = kept.Count > 0 ? TimeCoverageKind.Hours : TimeCoverageKind.None;
+        coverage.CoveredMinutes = kept;
 
         return coverage;
+    }
+
+    // The entries Agreement Billing keeps, in full: the hours of another version of the agreement count them.
+    private async Task<Dictionary<string, int>> CoverKeptAsync(Agreement agreement, IReadOnlyList<TimeEntry> entries, int rounding, CancellationToken cancellationToken)
+    {
+        var covered = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var entry in entries)
+        {
+            if (await IsKeptAsync(agreement, entry, cancellationToken))
+            {
+                covered[entry.ItemId] = TimeEntryPostingCalculator.RoundUp(TimeAgreementUsageProvider.MinutesOf(entry), rounding);
+            }
+        }
+
+        return covered;
     }
 
     // An entry that counts in the hours is the agreement's, overage included: Agreement Billing bills that.

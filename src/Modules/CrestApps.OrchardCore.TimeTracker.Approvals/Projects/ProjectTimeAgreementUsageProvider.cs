@@ -123,6 +123,14 @@ internal sealed class ProjectTimeRateScope : ITimeEntryRateScope
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(request);
 
+        if (string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
+            && ProjectTime.ProjectIdOf(entry.SourceRef) is { } projectId)
+        {
+            request.Project = new RecordRef(ProjectsConstants.RecordKinds.Project, projectId);
+
+            return;
+        }
+
         if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
             || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
             || await _tasks.FindAsync(taskId, cancellationToken) is not { ProjectId.Length: > 0 } task)

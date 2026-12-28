@@ -45,6 +45,19 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
     public override Task RejectedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => DecideLaterAsync(request, approve: false);
 
+    // A withdrawn request leaves nobody to decide the change order, so it goes back to a draft and is submitted again; one
+    // decided already, or whose request was replaced by a new one, stays as it is.
+    public override Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var changeOrderId = request.SubjectId;
+
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IChangeOrderService>().WithdrawAsync(changeOrderId));
+
+        return Task.CompletedTask;
+    }
+
     private static Task DecideLaterAsync(ApprovalRequest request, bool approve)
     {
         var changeOrderId = request.SubjectId;

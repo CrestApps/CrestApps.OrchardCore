@@ -99,6 +99,32 @@ public sealed class ChangeOrderApprovalWithdrawTests
                 : services.GetRequiredService<IChangeOrderService>().RejectAsync(id, actor, null, TestContext.Current.CancellationToken);
     }
 
+    [Fact]
+    public async Task WithdrawnChangeOrder_IsADraftAgain_AndDecidedByNobody()
+    {
+        // Arrange
+        await using var kit = await ProjectsKit.CreateAsync();
+        var project = await kit.AddProjectAsync();
+        var id = await kit.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<IChangeOrderService>();
+            var created = await service.CreateAsync(new ChangeOrder { ProjectId = project.ItemId, Title = "Extra room", AmountDelta = 900m }, TestContext.Current.CancellationToken);
+
+            Assert.True((await service.SubmitAsync(created.Value.ItemId, null, TestContext.Current.CancellationToken)).Succeeded);
+
+            return created.Value.ItemId;
+        });
+
+        // Act
+        var withdrawn = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().WithdrawAsync(id, TestContext.Current.CancellationToken));
+        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, "customer", null, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(withdrawn.Succeeded, string.Join(" ", withdrawn.Errors));
+        Assert.Equal((ChangeOrderStatus.Draft, (DateTime?)null), (withdrawn.Value.Status, withdrawn.Value.SubmittedUtc));
+        Assert.False(approved.Succeeded);
+    }
+
     private ChangeOrderApprovalRequestObserver Observer()
     {
         var services = new ServiceCollection()

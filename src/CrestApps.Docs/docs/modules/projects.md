@@ -71,11 +71,11 @@ Projects also registers record sources `Project` and `ProjectTask` (so tickets c
 
 ## Templates and quotes
 
-`IProjectTemplateService.CreateProjectAsync` copies a template's phases, tasks, dependencies and budget under new ids and schedules the project. With Estimates on, the `Project` conversion target turns an accepted estimate's section of `Labor` lines into a project: from the template named like the section when there is one, else one task per labor line with its work role and hours, and the labor at cost as the budget. The project is billed at a **Fixed price**, because the estimate's invoice already bills the labor; choose another billing method on the project when its time is billed on top. Invoicing runs it once per estimate and section.
+`IProjectTemplateService.CreateProjectAsync` copies a template's phases, tasks, dependencies and budget under new ids and schedules the project. With Estimates on, the `Project` conversion target turns an accepted estimate's section of `Labor` lines into a project: from the template named like the section when there is one, else one task per labor line with its work role and hours, and the labor at cost as the budget. The project is billed at a **Fixed price**, because the estimate's invoice already bills the labor; choose another billing method on the project when its time and expenses are billed on top. A project drafted by AI from an estimate starts the same way. Invoicing runs it once per estimate and section.
 
 ## Time billing
 
-With Time Tracker on, approved time on a project's tasks is billed as the project is: by **Time and materials** or from a **Retainer** to its agreement or else to its account; time on a **Fixed price** or non-billable project, or on a project of no account, is never billed and uses no agreement hours.
+With Time Tracker on, approved time on a project or its tasks is billed as the project is: by **Time and materials** or from a **Retainer** to its agreement or else to its account; time on a **Fixed price** or non-billable project, or on a project of no account, is never billed, by approval or by hand, and uses no agreement hours.
 
 ## Milestone billing
 

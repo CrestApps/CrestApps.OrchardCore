@@ -168,6 +168,9 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
         project.Name = S["Plan for estimate {0}", estimate.Number ?? estimate.ItemId];
         project.AccountId = estimate.BillTo?.Party is { Kind: PartyKinds.Account, IsEmpty: false } party ? party.Id : null;
         project.EstimateId = estimate.ItemId;
+
+        // The estimate prices this work, and its invoice bills it: the time isn't billed again.
+        project.BillingMethod = ProjectBillingMethod.FixedPrice;
         project.Currency = estimate.Currency;
         project.StartDate = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
         project.Phases = phases;

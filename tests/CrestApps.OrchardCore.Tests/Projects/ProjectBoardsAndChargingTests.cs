@@ -142,7 +142,8 @@ public sealed class ProjectBoardsAndChargingTests
         var ticket = new TimeEntry { Source = "Ticket", SourceRef = "Ticket:t-1", StartUtc = CalendarTestHarnessNow };
 
         // Act
-        var (bills, billsTicket, party, ticketParty) = await kit.RunAsync(async services =>
+        var onProject = new TimeEntry { Source = ProjectsConstants.TimeSource, SourceRef = ProjectTime.SourceRefOfProject(project.ItemId), StartUtc = CalendarTestHarnessNow };
+        var (bills, billsTicket, party, ticketParty, projectBills, projectParty) = await kit.RunAsync(async services =>
         {
             var rule = ActivatorUtilities.CreateInstance<ProjectTimeBillingRule>(services);
             var parties = ActivatorUtilities.CreateInstance<ProjectTimeEntryPartyResolver>(services);
@@ -151,10 +152,13 @@ public sealed class ProjectBoardsAndChargingTests
                 await rule.IsBillableAsync(Entry(task.ItemId), TestContext.Current.CancellationToken),
                 await rule.IsBillableAsync(ticket, TestContext.Current.CancellationToken),
                 await parties.ResolveAsync(Entry(task.ItemId), TestContext.Current.CancellationToken),
-                await parties.ResolveAsync(ticket, TestContext.Current.CancellationToken));
+                await parties.ResolveAsync(ticket, TestContext.Current.CancellationToken),
+                await rule.IsBillableAsync(onProject, TestContext.Current.CancellationToken),
+                await parties.ResolveAsync(onProject, TestContext.Current.CancellationToken));
         });
 
-        // Assert: other modules' time is left to them.
+        // Assert: time on the project as a whole is billed like time on its tasks, and other modules' time is left to them.
+        Assert.Equal((bills, party), (projectBills, projectParty));
         Assert.Equal(billable, bills);
         Assert.Equal(accountId is null ? default : new RecordRef("Account", accountId), party);
         Assert.True(billsTicket);

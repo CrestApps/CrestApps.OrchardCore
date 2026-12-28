@@ -222,6 +222,33 @@ public sealed class AgreementTimeCoverageTests
         Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("e2"));
     }
 
+    [Theory]
+    [InlineData(AgreementKinds.TimeAndMaterials)]
+    [InlineData(AgreementKinds.Retainer)]
+    public async Task TimeTheRenewalsHoursCount_IsNotBilledUnderTheOldVersion(string kind)
+    {
+        // Arrange: the old version has no hours; its renewal's hours count one of the two entries still charged to it.
+        var coverage = new Mock<IBillableCoverage>();
+        coverage.Setup(value => value.IsCoveredAsync(It.Is<BillableCandidate>(candidate => candidate.Id == "after"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var provider = Provider(new Agreement
+        {
+            ItemId = "agr",
+            Kind = kind,
+            Currency = "USD",
+            StartDate = new DateOnly(2026, 1, 1),
+            Entitlements = kind == AgreementKinds.Retainer ? [new AgreementEntitlement { Id = "ret", Kind = EntitlementKind.Money, Amount = 0m, Period = EntitlementPeriod.Month }] : [],
+        }, [coverage.Object]);
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [Entry("before", _nine, 60, 150m), Entry("after", _nine.AddDays(1), 45, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(TimeCoverageKind.Hours, cover.Kind);
+        Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("before"));
+        Assert.Equal(45, cover.CoveredMinutes["after"]);
+    }
+
     [Fact]
     public async Task Hours_OfAClosedPeriod_AreCoveredInFull_LateOnesToo()
     {

@@ -39,15 +39,10 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        if (taskIds is not { Count: > 0 })
-        {
-            return [];
-        }
-
         var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
         {
             Source = ProjectsConstants.TimeSource,
-            SourceRefs = [.. taskIds.Select(ProjectTime.SourceRefOf)],
+            SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. (taskIds ?? []).Select(ProjectTime.SourceRefOf)],
         }, cancellationToken);
         var rates = new TimeEntryCosts(_services, _rates);
         var costs = new List<ProjectCost>();

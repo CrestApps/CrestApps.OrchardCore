@@ -110,6 +110,16 @@ public sealed class ChangeOrderService : IChangeOrderService
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public async Task<ProjectResult<ChangeOrder>> WithdrawAsync(string changeOrderId, CancellationToken cancellationToken = default)
+        => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, (project, changeOrder) =>
+        {
+            changeOrder.Status = ChangeOrderStatus.Draft;
+            changeOrder.SubmittedUtc = null;
+
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<ProjectResult<ChangeOrder>> ApproveAsync(string changeOrderId, string actor, string note, CancellationToken cancellationToken = default)
         => await MoveAsync(changeOrderId, ChangeOrderStatus.Submitted, async (project, changeOrder) =>
         {
