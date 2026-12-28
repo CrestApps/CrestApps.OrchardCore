@@ -55,6 +55,13 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
             && await _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken) is { } project
             && await _access.CanViewAsync(user, project, cancellationToken);
 
+    // A request made without a version, as the workflow Request approval task makes it, is about the submission as it is, so
+    // it never replaces the one that waits, which would return the change order to draft.
+    public override async Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => await _changeOrders.FindByIdAsync(submission.SubjectId.Trim(), cancellationToken) is { } changeOrder
+            ? VersionOf(changeOrder)
+            : null;
+
     public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
     {
         if (context.User?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId

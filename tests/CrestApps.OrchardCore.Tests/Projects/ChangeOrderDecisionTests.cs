@@ -228,6 +228,22 @@ public sealed class ChangeOrderDecisionTests
         Assert.Equal("20261201083015", asked.SubjectVersion);
     }
 
+    [Fact]
+    public async Task RequestWithoutAVersion_IsAboutTheSubmissionThatWaits()
+    {
+        // Arrange: a workflow asks about the change order and names no version.
+        await using var kit = await KitAsync();
+        var (_, changeOrder) = await SubmittedAsync(kit);
+        var submission = new ApprovalSubmission { SubjectKind = ProjectsConstants.ApprovalTypes.ChangeOrder, SubjectId = $" {changeOrder.ItemId} " };
+
+        // Act
+        var version = await kit.RunAsync(services => Handler(services).GetSubjectVersionAsync(submission, TestContext.Current.CancellationToken));
+
+        // Assert: Approvals finds the pending request with this version, and doesn't replace it.
+        Assert.NotNull(version);
+        Assert.Equal(Request(changeOrder).SubjectVersion, version);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
