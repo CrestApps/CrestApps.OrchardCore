@@ -12,15 +12,20 @@ namespace CrestApps.OrchardCore.Testing;
 public static partial class TestForm
 {
     /// <summary>
-    /// Reads the first form of a page whose action contains a text.
+    /// Reads the first form of a page whose action contains a text, or the first one that posts to its own page.
     /// </summary>
     /// <param name="html">The page.</param>
-    /// <param name="actionContains">A part of the form's action, such as <c>/agreements/edit/</c>.</param>
-    /// <returns>The form's action and its fields in document order.</returns>
+    /// <param name="actionContains">A part of the form's action, such as <c>/agreements/edit/</c>, or <see langword="null"/>
+    /// for the first form with <c>method="post"</c> and no action, which posts to the page's own address.</param>
+    /// <returns>The form's action, <see langword="null"/> when it has none, and its fields in document order.</returns>
     public static (string Action, List<KeyValuePair<string, string>> Fields) Read(string html, string actionContains)
     {
         ArgumentNullException.ThrowIfNull(html);
-        ArgumentException.ThrowIfNullOrEmpty(actionContains);
+
+        if (actionContains is not null)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(actionContains);
+        }
 
         // A browser posts no field of a template, and runs no script here.
         var page = TemplateRegex().Replace(ScriptRegex().Replace(html, string.Empty), string.Empty);
@@ -29,7 +34,11 @@ public static partial class TestForm
         {
             var attributes = Attributes(form.Groups["tag"].Value);
 
-            if (!attributes.TryGetValue("action", out var action) || !action.Contains(actionContains, StringComparison.OrdinalIgnoreCase))
+            var found = attributes.TryGetValue("action", out var action)
+                ? actionContains is not null && action.Contains(actionContains, StringComparison.OrdinalIgnoreCase)
+                : actionContains is null && attributes.TryGetValue("method", out var method) && string.Equals(method, "post", StringComparison.OrdinalIgnoreCase);
+
+            if (!found)
             {
                 continue;
             }
