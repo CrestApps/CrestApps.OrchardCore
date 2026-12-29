@@ -64,7 +64,9 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
             return AISuggestionResult.Fail(S["A suggestion needs a kind, a record, a user and a prompt template."]);
         }
 
-        if (!await _model.IsAvailableAsync(cancellationToken))
+        var model = request.Model ?? _model;
+
+        if (!await model.IsAvailableAsync(cancellationToken))
         {
             return AISuggestionResult.Fail(S["No AI model is set up. An administrator sets one under 'Artificial intelligence'."]);
         }
@@ -83,7 +85,7 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
 
         try
         {
-            answer = await _model.CompleteAsync(new AIModelPrompt
+            answer = await model.CompleteAsync(new AIModelPrompt
             {
                 TemplateId = request.TemplateId,
                 SystemPrompt = systemPrompt,
@@ -96,6 +98,11 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
             _logger.LogError(exception, "The AI model failed to answer a {Kind} suggestion.", request.Kind.SanitizeLogValue());
 
             return AISuggestionResult.Fail(S["The AI model isn't available right now. Try again later."]);
+        }
+
+        if (!string.IsNullOrEmpty(answer?.Error))
+        {
+            return AISuggestionResult.Fail(answer.Error);
         }
 
         if (string.IsNullOrWhiteSpace(answer?.Text))

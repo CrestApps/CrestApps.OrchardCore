@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Psa.Analytics.Reports;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataSources;
@@ -93,7 +94,7 @@ public sealed class PsaAnalyticsTests
 
     private static async Task<ClaimsPrincipal> AdminAsync(IServiceProvider services)
     {
-        var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+        var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
 
         return await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
     }

@@ -67,6 +67,7 @@ public static class ExpensesIndexSchema
             table.CreateIndex("IDX_ExpenseItemIndex_Report", "ReportId");
             table.CreateIndex("IDX_ExpenseItemIndex_UserDate", "UserId", "Date");
             table.CreateIndex("IDX_ExpenseItemIndex_Project", "ProjectId", "Status");
+            table.CreateIndex("IDX_ExpenseItemIndex_Agreement", "AgreementId", "Status");
             table.CreateIndex("IDX_ExpenseItemIndex_Subject", "SubjectKind", "SubjectId");
             table.CreateIndex("IDX_ExpenseItemIndex_Billable", "Billable", "Billed", "Status");
         }, collection: collection);

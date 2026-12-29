@@ -20,10 +20,6 @@ public static class PsaAnalyticsConstants
     /// </summary>
     public const string CollectionName = "PsaAnalytics";
 
-    /// <summary>
-    /// The report category of the KPI reports.
-    /// </summary>
-    public const string ReportCategory = "PSA";
 
     /// <summary>
     /// The code of the Time Tracker category whose stages are billable and count toward utilization.

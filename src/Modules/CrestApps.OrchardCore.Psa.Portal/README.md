@@ -1,10 +1,11 @@
 # PSA Portal
 
-The client portal of the PSA: one page at `/portal` built from registered sections (my requests, request a service, the
-help center, and approvals and people for an account's portal administrators), account-wide request sharing, the
-approvals of portal administrators and their second sign-in factor. The portal's sections that no other module adds
-to the account menu (help center, approvals, agreements, projects, quotes) are added to it with a **Client Portal**
-item, and the portal's **Your Account** section leads to `/account`, so the portal and the account link to each other.
+The client portal of the PSA: one page at `/portal`, account-wide request sharing, the approvals of portal
+administrators and their second sign-in factor. Each tile of the page shows an item of the account menu (`/account`),
+with that item's title, icon and link: an item another module adds (requests, account members, invoices, estimates;
+`AddPsaPortalSection`), or a page only the portal adds to the menu (request a service, help center, approvals,
+agreements, projects; `AddPsaPortalPage`). A **Client Portal** item in the menu and the portal's **Your Account** tile
+lead from one to the other.
 
 - Feature: `CrestApps.OrchardCore.Psa.Portal` (depends on Accounts, the Tickets Portal and Rate Limits).
 - Technical manual: `src/CrestApps.Docs/docs/modules/psa-portal.md`.

@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Reports;
+using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Reports;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -66,6 +67,9 @@ internal static class PsaDataSetProbes
         yield return new DataSetProbe("Projects: budget lines data set", ProjectBudgetLinesDataSet.DataSetName, "LineId", Staff(ProjectsPermissions.ViewProjectFinancials), services =>
             new ProjectBudgetLinesDataSet(Session(services), Authorization(services), ProjectAccess(services), RecipeRoundTrip.Localizer<ProjectBudgetLinesDataSet>()));
 
+        yield return new DataSetProbe("Projects: budgets against actuals data set", ProjectBudgetsDataSet.DataSetName, ProjectsDataSet.ProjectIdField, Staff(ProjectsPermissions.ViewProjectFinancials), services =>
+            new ProjectBudgetsDataSet(Session(services), Authorization(services), ProjectAccess(services), Mock.Of<IProjectBudgetService>(), RecipeRoundTrip.Localizer<ProjectBudgetsDataSet>()));
+
         // PSA lane hardening-2 (G5): the agreements and invoices of the accounts a member of staff looks after (plan
         // 16.2). They moved here from the tenant-wide probes: the PSA Account Manager role now holds the narrow
         // permissions, so each side's account manager must see only their accounts' rows.
@@ -75,8 +79,11 @@ internal static class PsaDataSetProbes
         yield return new DataSetProbe("Agreements: recurring lines data set", AgreementRecurringLinesDataSet.DataSetName, "LineId", Staff(AgreementsPermissions.ViewAccountAgreements, AgreementsPermissions.ViewAgreementFinancials), services =>
             new AgreementRecurringLinesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), [], services.GetRequiredService<IClock>(), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
 
+        yield return new DataSetProbe("Agreements: milestones data set", AgreementMilestonesDataSet.DataSetName, "MilestoneId", Staff(AgreementsPermissions.ViewAccountAgreements, AgreementsPermissions.ViewAgreementFinancials), services =>
+            new AgreementMilestonesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementMilestonesDataSet>()));
+
         yield return new DataSetProbe("Agreements: amendments data set", AgreementAmendmentsDataSet.DataSetName, "AmendmentId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
-            new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), Mock.Of<IAgreementAmendmentService>(), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
+            new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), Moq.Mock.Of<IAgreementAmendmentService>(), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
 
         yield return new DataSetProbe("Agreements: balances data set", AgreementBalancesDataSet.DataSetName, "EntitlementId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
             new AgreementBalancesDataSet(Session(services), Authorization(services), Balances(), services.GetRequiredService<IClock>(), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementBalancesDataSet>()));

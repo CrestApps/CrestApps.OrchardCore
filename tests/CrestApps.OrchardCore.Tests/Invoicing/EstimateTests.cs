@@ -94,7 +94,7 @@ public sealed class EstimateTests
         Assert.Equal((EstimateStatus.Invoiced, "Pat Doe", AssentMethod.Typed), (accepted.Estimate.Status, evidence.SignerName, evidence.Method));
         Assert.Null(accepted.Estimate.Acceptance);
         Assert.Equal(AssentHashing.Sha256(evidence.DocumentText), evidence.DocumentSha256);
-        Assert.Equal("estimate/2", evidence.DocumentFormat);
+        Assert.Equal("estimate/3", evidence.DocumentFormat);
         Assert.Contains("\"name\": \"Consulting\"", evidence.DocumentText, StringComparison.Ordinal);
         Assert.Equal("Estimate EST-1001", evidence.DocumentTitle);
         Assert.StartsWith("By accepting, you agree to the terms.", evidence.ConsentText, StringComparison.Ordinal);
@@ -156,13 +156,13 @@ public sealed class EstimateTests
         };
         var text = EstimateAcceptanceText.Write(estimate, document);
 
-        // Assert: "estimate/2" is written in evidence that is kept for years. A change here needs a new format version,
+        // Assert: "estimate/3" is written in evidence that is kept for years. A change here needs a new format version,
         // not another text in this test.
         Assert.Equal(text, EstimateAcceptanceText.Write(stored, document));
         Assert.Equal(
             """
             {
-              "format": "estimate/2",
+              "format": "estimate/3",
               "number": "EST-1",
               "revision": 1,
               "issueDate": "2026-12-01",
@@ -189,7 +189,9 @@ public sealed class EstimateTests
                   "net": "100",
                   "documentDiscount": "0",
                   "taxAmount": "0",
-                  "total": "100"
+                  "total": "100",
+                  "optional": false,
+                  "included": true
                 }
               ],
               "charges": [],

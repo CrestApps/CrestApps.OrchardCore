@@ -1,9 +1,14 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.ExchangeRates.Models;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Psa.Analytics.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -13,11 +18,13 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Tests.Psa;
 
 /// <summary>
-/// The KPI loader reads each data set once (WP16-T04). The load run found the time entries, the largest data set, read
-/// twice per KPI page: once for the entries and again for the work roles of people.
+/// The KPI loader reads each data set once (a load run found the time entries, the largest data set, read twice per KPI
+/// page), says what it leaves out, and takes what a block computes itself as the block gives it.
 /// </summary>
 public sealed class PsaKpiDataLoaderTests
 {
+    private static readonly KpiPeriod _november = new(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30));
+
     [Fact]
     public async Task LoadAsync_ReadsEachDataSetOnce()
     {
@@ -26,7 +33,7 @@ public sealed class PsaKpiDataLoaderTests
         var loader = new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), new ServiceCollection().BuildServiceProvider(), NullLogger<PsaKpiDataLoader>.Instance);
 
         // Act
-        await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+        await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", new KpiLoadOptions(_november, Projects: true), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("TimeEntries", dataSource.Reads);
@@ -43,7 +50,7 @@ public sealed class PsaKpiDataLoaderTests
         var loader = new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), new ServiceCollection().BuildServiceProvider(), NullLogger<PsaKpiDataLoader>.Instance);
 
         // Act
-        var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+        var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", options: null, TestContext.Current.CancellationToken);
 
         // Assert: the report can say what its figures leave out, rather than show figures that look complete.
         Assert.Contains(data.Issues, issue => issue.DataSet == "Tickets" && issue.Kind == KpiDataIssueKind.Unreadable);
@@ -60,7 +67,7 @@ public sealed class PsaKpiDataLoaderTests
         var loader = new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<PsaKpiDataLoader>.Instance);
 
         // Act
-        await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+        await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)), TimeZoneInfo.Utc, "USD", options: null, TestContext.Current.CancellationToken);
 
         // Assert: the reads cover every day of the year once.
         var ranges = dataSource.Queries
@@ -76,43 +83,136 @@ public sealed class PsaKpiDataLoaderTests
     }
 
     [Fact]
-    public async Task LoadAsync_ALineAgreementBillingInvoiced_BelongsToItsAgreementAndProject()
+    public async Task LoadAsync_TakesMetAndBreachedFromServiceLevels()
     {
-        // Arrange: an invoice of a monthly line, of the milestone due on a task of the agreement's project and of a line
-        // that isn't an agreement's.
+        // Arrange: a response met, a resolution that ended breached, one still running that is breached, and the timer
+        // of a work order.
+        var solved = new DateTime(2026, 11, 10, 15, 0, 0, DateTimeKind.Utc);
         var dataSource = new CountingDataSource();
-        dataSource.Tables["Invoices"] = (["ItemId", "Status", "Currency", "IssueDate", "Total", "AmountDue"], [["inv-1", "Open", "USD", new DateTime(2026, 11, 5), 660m, 660m]]);
-        dataSource.Tables["InvoiceLines"] = (
-            ["InvoiceId", "SourceType", "SourceId", "Net", "DocumentDiscount"],
-            [
-                ["inv-1", "Agreement", "agr-1|line:l1:2026-11-01", 100m, 0m],
-                ["inv-1", "Agreement", "agr-1|milestone:m-1", 550m, 50m],
-                ["inv-1", "charges:TimeEntry", "agr-1|other", 40m, 0m],
-            ]);
-        dataSource.Tables["Projects"] = (["ProjectId", "AgreementId"], [["p-0", "agr-0"], ["p-1", "agr-1"]]);
-        dataSource.Tables["ProjectTasks"] = (["TaskId", "ProjectId", "Number"], [["t-0", "p-0", "T-1"], ["t-1", "p-1", "T-1"]]);
-
-        var agreements = new Mock<IAgreementManager>();
-        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Agreement
-        {
-            ItemId = "agr-1",
-            Milestones = [new AgreementMilestone { Id = "m-1", DueOn = "ProjectTask:T-1" }],
-        });
-        var services = new ServiceCollection().AddSingleton(agreements.Object).BuildServiceProvider();
-        var loader = new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<PsaKpiDataLoader>.Instance);
+        dataSource.Tables["ServiceLevelTimers"] = (["SubjectKind", "SubjectId", "Metric", "Met", "Breached", "ElapsedMinutes", "EndedUtc"],
+        [
+            ["Ticket", "t1", "FirstResponse", true, false, 12.5m, solved],
+            ["Ticket", "t1", "Resolution", false, true, 60m, solved],
+            ["Ticket", "t2", "Resolution", false, true, null, null],
+            ["WorkOrder", "t1", "Resolution", true, false, 5m, solved],
+        ]);
+        dataSource.Tables["Tickets"] = (["TicketId", "Priority", "CreatedUtc", "StatusCategory"],
+        [
+            ["t1", "High", solved.AddHours(-1), "Solved"],
+            ["t2", "High", solved.AddHours(-1), "Open"],
+        ]);
 
         // Act
-        var data = await loader.LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), new KpiPeriod(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
+        var data = await LoadAsync(dataSource, new ServiceCollection().BuildServiceProvider(), options: null);
+        var calculator = new PsaKpiCalculator(data, TimeZoneInfo.Utc);
 
-        // Assert: the rest of the total is a line of its own.
-        Assert.Equal(
-            [
-                new KpiInvoiceLine("Agreement:agr-1|line:l1:2026-11-01", "agr-1", null, 100m),
-                new KpiInvoiceLine("Agreement:agr-1|milestone:m-1", "agr-1", "p-1", 500m),
-                new KpiInvoiceLine(null, null, null, 60m),
-            ],
-            Assert.Single(data.Invoices).Lines);
+        // Assert: only timers that ended count toward attainment.
+        var condition = Assert.Single(dataSource.Queries.Single(query => query.DataSet == "ServiceLevelTimers").Conditions);
+        Assert.Equal(("SubjectKind", "Ticket"), (condition.Field, condition.Values[0]?.ToString()));
+        Assert.Equal([("FirstResponse", 1, 1), ("Resolution", 1, 0)], calculator.SlaAttainment(_november).Select(row => (row.Metric, row.Completed, row.Met)));
+        Assert.Equal(750L, calculator.Times(_november, "FirstResponse").MedianSeconds);
+        Assert.Equal(["t1", "t2"], data.Tickets.Where(ticket => ticket.Timers.Any(timer => timer.Breached)).Select(ticket => ticket.Id));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadAsync_ReadsTheAgreementsOwnProfitability_WithThePermission(bool permitted)
+    {
+        // Arrange: a euro agreement earning 1,000 for 10 hours at 40, one that started later and one that ended before;
+        // a euro is 1.10 dollars.
+        var dataSource = new CountingDataSource();
+        dataSource.Tables["AgreementRegister"] = (["AgreementId", "StartDate", "EndDate", "Status"],
+        [
+            ["agr", new DateTime(2026, 1, 1), null, "Active"],
+            ["later", new DateTime(2026, 12, 1), null, "Active"],
+            ["over", new DateTime(2025, 1, 1), new DateTime(2025, 12, 31), "Expired"],
+        ]);
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => new Agreement { ItemId = id, Currency = "EUR" });
+        var source = new Mock<IAgreementProfitabilitySource>();
+        source.Setup(value => value.ContributeAsync(It.IsAny<Agreement>(), It.IsAny<AgreementProfitabilityInput>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement _, AgreementProfitabilityInput input, CancellationToken _) =>
+            {
+                input.Revenue.Add(new ProfitabilityRevenue("Addition", input.PeriodStart, 1000m, "EUR", Billed: true));
+                input.Time.Add(new ProfitabilityTime(input.PeriodStart, 600, 40m, "EUR"));
+            })
+            .Returns(Task.CompletedTask);
+        var rates = new Mock<IExchangeRateService>();
+        rates.Setup(service => service.GetRateAsync("EUR", "USD", It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string _, DateOnly day, CancellationToken _) => new ExchangeRateQuote(1.10m, day, "Test"));
+        await using var services = new ServiceCollection()
+            .AddSingleton(new AgreementProfitabilityService(agreements.Object, [source.Object]))
+            .AddSingleton(rates.Object)
+            .AddSingleton(permitted ? TestSecurity.Granting(AgreementsPermissions.ViewAgreementFinancials) : TestSecurity.Granting())
+            .BuildServiceProvider();
+
+        // Act
+        var data = await LoadAsync(dataSource, services, new KpiLoadOptions(_november));
+        var without = await LoadAsync(dataSource, services, options: null);
+
+        // Assert
+        Assert.Empty(without.AgreementEconomics);
+
+        if (permitted)
+        {
+            Assert.Equal(new AgreementEconomics("agr", 1100m, 600, 110m, 440m, 0m, 0m, 660m, 60m), Assert.Single(data.AgreementEconomics));
+            Assert.Empty(data.Issues);
+        }
+        else
+        {
+            Assert.Empty(data.AgreementEconomics);
+            Assert.Equal(KpiDataIssueKind.NotPermitted, Assert.Single(data.Issues).Kind);
+        }
+    }
+
+    [Fact]
+    public async Task LoadAsync_AnAgreementWithNoRateForACost_IsLeftOutAndSaid()
+    {
+        // Arrange
+        var dataSource = new CountingDataSource();
+        dataSource.Tables["AgreementRegister"] = (["AgreementId", "StartDate", "Status"], [["agr", new DateTime(2026, 1, 1), "Active"]]);
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr", It.IsAny<CancellationToken>())).ReturnsAsync(new Agreement { ItemId = "agr", Currency = "USD" });
+        var source = new Mock<IAgreementProfitabilitySource>();
+        source.Setup(value => value.ContributeAsync(It.IsAny<Agreement>(), It.IsAny<AgreementProfitabilityInput>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement _, AgreementProfitabilityInput input, CancellationToken _) => input.Expenses.Add(new ProfitabilityExpense(input.PeriodStart, 10m, "GBP")))
+            .Returns(Task.CompletedTask);
+        await using var services = new ServiceCollection()
+            .AddSingleton(new AgreementProfitabilityService(agreements.Object, [source.Object]))
+            .AddSingleton(TestSecurity.Granting(AgreementsPermissions.ViewAgreementFinancials))
+            .BuildServiceProvider();
+
+        // Act
+        var data = await LoadAsync(dataSource, services, new KpiLoadOptions(_november));
+
+        // Assert
+        Assert.Empty(data.AgreementEconomics);
+        var issue = Assert.Single(data.Issues);
+        Assert.Equal((KpiDataIssueKind.NoProfitability, 1), (issue.Kind, issue.Count));
+    }
+
+    [Fact]
+    public async Task LoadAsync_TakesTheProjectsOwnActualCostAndForecast()
+    {
+        // Arrange
+        var dataSource = new CountingDataSource();
+        dataSource.Tables["ProjectBudgets"] = (["ProjectId", "Currency", "PlannedAmount", "ActualAmount", "ForecastAmount"], [["p", "USD", 1000m, 250m, 1050m]]);
+        dataSource.Tables["Projects"] = (["ProjectId", "Number", "Name"], [["p", "PRJ-1", "Migration"]]);
+
+        // Act
+        var data = await LoadAsync(dataSource, new ServiceCollection().BuildServiceProvider(), new KpiLoadOptions(Projects: true));
+        var result = new PsaKpiCalculator(data, TimeZoneInfo.Utc).ProjectEconomics("p", _november.End);
+
+        // Assert
+        Assert.Equal((1000m, 250m, 1050m), (result.BudgetAtCompletion, result.ActualCost, result.EstimateAtCompletion.Value));
+        Assert.Equal("PRJ-1 Migration", Assert.Single(data.Projects).Name);
+    }
+
+    private static Task<PsaKpiData> LoadAsync(CountingDataSource dataSource, IServiceProvider services, KpiLoadOptions options)
+        => new PsaKpiDataLoader(new SingleDataSourceManager(dataSource), services, NullLogger<PsaKpiDataLoader>.Instance)
+            .LoadAsync(new ClaimsPrincipal(new ClaimsIdentity("Test")), _november, TimeZoneInfo.Utc, "USD", options, TestContext.Current.CancellationToken);
 
     private sealed class CountingDataSource : IDataSource
     {
@@ -130,7 +230,10 @@ public sealed class PsaKpiDataLoaderTests
 
         public HashSet<string> Huge { get; } = [];
 
-        public Dictionary<string, (string[] Fields, object[][] Rows)> Tables { get; } = [];
+        /// <summary>
+        /// Gets the fields and rows of the data sets that aren't empty.
+        /// </summary>
+        public Dictionary<string, (string[] Fields, object[][] Rows)> Tables { get; } = new(StringComparer.Ordinal);
 
         public Task<IReadOnlyList<DataSetDescriptor>> GetDataSetsAsync(DataSourceContext context, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<DataSetDescriptor>>([]);
@@ -148,12 +251,16 @@ public sealed class PsaKpiDataLoaderTests
                 throw new InvalidOperationException("The store is down.");
             }
 
-            if (Tables.TryGetValue(query.DataSet, out var table))
-            {
-                return Table(table.Fields, table.Rows);
-            }
+            return Huge.Contains(query.DataSet)
+                ? Many(query.MaxRows)
+                : Tables.TryGetValue(query.DataSet, out var table) ? Rows(table.Fields, table.Rows) : Empty();
+        }
 
-            return Huge.Contains(query.DataSet) ? Many(query.MaxRows) : Empty();
+        private static async IAsyncEnumerable<DataBatch> Rows(string[] fields, object[][] rows)
+        {
+            await Task.CompletedTask;
+
+            yield return new DataBatch([.. fields.Select(field => new DataField(field, field, DataFieldType.Text))], [.. rows]);
         }
 
         private static async IAsyncEnumerable<DataBatch> Table(string[] fields, object[][] rows)

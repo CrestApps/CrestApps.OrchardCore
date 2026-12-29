@@ -36,7 +36,7 @@ Without an approval policy for expense reports, approvers decide on the report's
 
 ## What happens when a report is approved
 
-- **Billed to the customer.** Each approved expense marked **Bill to the customer** goes to **Commerce** → **Billing review**, once, at cost plus the markup of the customer's agreement (set on the agreement's **Expenses** card) or else of the category. Expenses on a fixed-price agreement or project are not billed.
+- **Billed to the customer.** Each approved expense marked **Bill to the customer** goes to **Commerce** → **Billing review**, once, at cost plus the markup of the customer's agreement (set on the agreement's **Expenses** card) or else of the category. Expenses on a fixed-price agreement or project, or on a project that is not billable, are not billed.
 - **Project costs.** Expenses on a project count in the project's actual costs.
 - **Paid back.** What you paid personally is offered to the next pay run as a reimbursement when the site runs payroll. Otherwise, finance goes to **Content** → **Expenses** → **Expense reports**, clicks **Export reimbursements** to download what to pay, pays it, then ticks the reports, chooses **Mark reimbursed** from the list's **Actions** menu, enters the payment reference in the dialog and clicks **Mark reimbursed**.
 

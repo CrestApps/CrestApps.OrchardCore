@@ -194,6 +194,9 @@ public sealed class EmailDispatcher : IEmailDispatcher
             var sentMessageId = result.ProviderMessageId ?? (transport.SupportsHeaders ? transportMessage.MessageId : null);
 
             await _governor.RecordSentAsync(endpoint, contactAddress, sentMessageId, isBulk, cancellationToken);
+
+            // The caller threads the next email under this one, so it learns the id the mail carries.
+            result.ProviderMessageId = sentMessageId;
         }
         else
         {

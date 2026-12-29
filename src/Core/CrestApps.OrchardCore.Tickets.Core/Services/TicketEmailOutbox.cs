@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Modules;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tickets.Core.Services;
@@ -15,7 +16,8 @@ namespace CrestApps.OrchardCore.Tickets.Core.Services;
 /// whose account is gone, gets it by e-mail through the durable templated e-mail outbox (<see cref="ITemplatedEmailOutbox"/>),
 /// which tries a failed e-mail again after 5 minutes, 15 minutes, an hour, 4 hours and 12 hours, then gives it up. A
 /// reply's entry on the ticket says when its message couldn't be delivered (<see cref="TicketEmailDeliveryObserver"/>),
-/// so the agent doesn't believe the requester got an answer they never saw.
+/// so the agent doesn't believe the requester got an answer they never saw. An e-mail the ticket's own mailbox holds back
+/// (<see cref="TicketEmailRouteOutcome.Held"/>) is kept and tried again by <see cref="SendHeldAsync"/>.
 /// </summary>
 public sealed class TicketEmailOutbox
 {
@@ -31,12 +33,16 @@ public sealed class TicketEmailOutbox
     /// </summary>
     public const string EntryIdProperty = "Tickets.EntryId";
 
+    // An acknowledgement a day late helps nobody, so an e-mail held back longer is dropped.
+    private static readonly TimeSpan _longestHold = TimeSpan.FromDays(1);
+
     private readonly ISession _session;
     private readonly ITemplatedEmailOutbox _outbox;
     private readonly ITicketRequesterNotifier _notifier;
     private readonly ITemplatedEmailTemplates _templates;
     private readonly ITimelineService _timeline;
     private readonly IEnumerable<ITicketRequesterEmailRoute> _routes;
+    private readonly IClock _clock;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -52,9 +58,11 @@ public sealed class TicketEmailOutbox
         ITimelineService timeline,
         ILogger<TicketEmailOutbox> logger,
         IStringLocalizer<TicketEmailOutbox> stringLocalizer,
-        IEnumerable<ITicketRequesterEmailRoute> routes)
+        IEnumerable<ITicketRequesterEmailRoute> routes,
+        IClock clock)
     {
         _routes = routes;
+        _clock = clock;
         _session = session;
         _outbox = outbox;
         _notifier = notifiers.LastOrDefault();
@@ -74,15 +82,87 @@ public sealed class TicketEmailOutbox
     {
         ArgumentNullException.ThrowIfNull(item);
 
+        var (sent, heldUntilUtc) = await DeliverAsync(item, cancellationToken);
+
+        if (heldUntilUtc is { } retryAfterUtc)
+        {
+            await _session.SaveAsync(Hold(item, retryAfterUtc), false, TicketsConstants.CollectionName, cancellationToken);
+        }
+
+        return sent;
+    }
+
+    /// <summary>
+    /// Tries the e-mails their ticket's mailbox held back whose wait is over. One held back again waits on, for a day in
+    /// all; it is then dropped.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>How many e-mails it sent.</returns>
+    public async Task<int> SendHeldAsync(CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+        var items = await _session.Query<TicketEmailOutboxItem, TicketEmailOutboxIndex>(
+                index => index.Status == TicketEmailOutboxStatus.Pending && index.NextAttemptUtc != null && index.NextAttemptUtc <= now,
+                TicketsConstants.CollectionName)
+            .OrderBy(index => index.NextAttemptUtc)
+            .Take(SendsPerRun)
+            .ListAsync(cancellationToken);
+        var count = 0;
+
+        foreach (var item in items)
+        {
+            var (sent, heldUntilUtc) = await DeliverAsync(item, cancellationToken);
+
+            if (sent)
+            {
+                count++;
+            }
+
+            if (heldUntilUtc is { } retryAfterUtc && retryAfterUtc - item.CreatedUtc <= _longestHold)
+            {
+                await _session.SaveAsync(Hold(item, retryAfterUtc), false, TicketsConstants.CollectionName, cancellationToken);
+
+                continue;
+            }
+
+            if (heldUntilUtc is not null)
+            {
+                _logger.LogWarning("The {Kind} e-mail of ticket {Number} was dropped: its address could not send it for a day.", item.Kind, item.TicketNumber.SanitizeLogValue());
+            }
+
+            _session.Delete(item, TicketsConstants.CollectionName);
+        }
+
+        return count;
+    }
+
+    // Sends the message by the first way that takes it. Not sent with a time means the ticket's mailbox holds it back
+    // until then.
+    private async Task<(bool Sent, DateTime? HeldUntilUtc)> DeliverAsync(TicketEmailOutboxItem item, CancellationToken cancellationToken)
+    {
         // A ticket that came in by e-mail is answered from the mailbox it came to, in its thread (Tickets E-mail), even
         // for a requester with an account: they wrote by e-mail and read the answer there.
         foreach (var route in _routes)
         {
-            if (await route.TrySendAsync(item, cancellationToken))
-            {
-                await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, null, cancellationToken);
+            var routed = await route.TrySendAsync(item, cancellationToken);
 
-                return true;
+            switch (routed.Outcome)
+            {
+                case TicketEmailRouteOutcome.Sent:
+                    await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, null, cancellationToken);
+
+                    return (true, null);
+
+                case TicketEmailRouteOutcome.Held:
+                    await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, S["Not delivered yet; trying again. {0}", routed.Reason], cancellationToken);
+
+                    return (false, routed.RetryAfterUtc ?? _clock.UtcNow);
+
+                // An address that takes no mail takes none from the site's own e-mail either.
+                case TicketEmailRouteOutcome.Refused:
+                    await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, S["Not delivered to the requester: {0}", routed.Reason], cancellationToken);
+
+                    return (false, null);
             }
         }
 
@@ -92,7 +172,7 @@ public sealed class TicketEmailOutbox
         {
             await TicketEmailDeliveryObserver.MarkEntryAsync(_timeline, item.EntryId, null, cancellationToken);
 
-            return true;
+            return (true, null);
         }
 
         var result = await _outbox.SendAsync(Email(item), _ => Task.FromResult(new TemplatedEmailContent { Subject = item.Subject, Html = item.Html }), cancellationToken);
@@ -107,7 +187,20 @@ public sealed class TicketEmailOutbox
                 cancellationToken);
         }
 
-        return result.Status == TemplatedEmailOutboxStatus.Sent;
+        return (result.Status == TemplatedEmailOutboxStatus.Sent, null);
+    }
+
+    private TicketEmailOutboxItem Hold(TicketEmailOutboxItem item, DateTime retryAfterUtc)
+    {
+        if (item.CreatedUtc == default)
+        {
+            item.CreatedUtc = _clock.UtcNow;
+        }
+
+        item.Status = TicketEmailOutboxStatus.Pending;
+        item.NextAttemptUtc = retryAfterUtc;
+
+        return item;
     }
 
     /// <summary>
@@ -126,12 +219,16 @@ public sealed class TicketEmailOutbox
         foreach (var item in items)
         {
             count++;
-            _session.Delete(item, TicketsConstants.CollectionName);
 
-            if (item.Status == TicketEmailOutboxStatus.Pending)
+            if (item.Status == TicketEmailOutboxStatus.Pending
+                && (await DeliverAsync(item, cancellationToken)).HeldUntilUtc is { } retryAfterUtc)
             {
-                await SendAsync(item, cancellationToken);
+                await _session.SaveAsync(Hold(item, retryAfterUtc), false, TicketsConstants.CollectionName, cancellationToken);
+
+                continue;
             }
+
+            _session.Delete(item, TicketsConstants.CollectionName);
         }
 
         return count;

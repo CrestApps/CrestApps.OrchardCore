@@ -15,7 +15,7 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// One row per billable item of billing review (plan M17): its state, customer, source, agreement, project, subject,
+/// One row per billable item of billing review: its state, customer, source, agreement, project, subject,
 /// day, quantity, price and amount, and how often reviewers adjusted it. It is all money, so it needs the Review billing
 /// permission; readers without it get no rows.
 /// </summary>

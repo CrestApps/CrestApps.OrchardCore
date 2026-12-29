@@ -21,10 +21,16 @@
             <span class="hint">@T["A normal change waits for its CAB; an emergency change is approved after it is implemented; a standard change comes from a template and is pre-approved."]</span>
         </div>
     </div>
-    @if (Model.TypeLocked)
+    @if (Model.Submitted)
     {
         <div class="ocat-wrapper">
             <div class="ocat-end-offset"><span class="hint">@T["The change is submitted: its plans, planned window and risk answers are what was approved and can't change."]</span></div>
+        </div>
+    }
+    else if (Model.PlanLocked && Model.IsTemplate)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset"><span class="hint">@T["A standard change template's plan was approved. Only people who manage changes can edit it."]</span></div>
         </div>
     }
     else if (Model.PlanLocked)
@@ -82,15 +88,29 @@
             </div>
         </div>
     }
-    @if (Model.CanManage)
+    @if (Model.ShowTemplate)
     {
         <div class="ocat-wrapper" asp-validation-class-for="IsTemplate">
             <div class="ocat-end-offset">
                 <div class="form-check">
-                    <input type="checkbox" class="form-check-input" asp-for="IsTemplate" />
+                    <input type="checkbox" class="form-check-input" asp-for="IsTemplate" disabled="@(!Model.CanChangeTemplate)" aria-describedby="change-template-hint" />
                     <label class="form-check-label" asp-for="IsTemplate">@T["Standard change template"]</label>
                     <span asp-validation-for="IsTemplate" class="text-danger"></span>
-                    <span class="hint dashed">@T["A standard change kept as a template: standard changes are made from it under 'Service desk' > 'Changes' > 'Standard changes', and skip approval."]</span>
+                    <span class="hint dashed" id="change-template-hint">
+                        @T["A standard change kept as a template: standard changes are made from it under 'Service desk' > 'Changes' > 'Standard changes', and skip approval."]
+                        @if (Model.IsTemplate)
+                        {
+                            @T["When its plan changes it is no longer a template, until someone else who may approve changes turns this on again."]
+                        }
+                        else if (Model.CanChangeTemplate)
+                        {
+                            @T["Turning this on approves the plan as it is above."]
+                        }
+                        else
+                        {
+                            @T["Someone who may approve changes and didn't write any of the plan turns this on once the change is saved. Or make it a normal change: when it is approved, 'Make template' keeps its plan."]
+                        }
+                    </span>
                 </div>
             </div>
         </div>

@@ -4,13 +4,21 @@ using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.ContentManagement.Metadata.Settings;
+using OrchardCore.Contents;
 using OrchardCore.Security;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
@@ -109,5 +117,78 @@ public sealed class PsaRecipeTests
                 Assert.Equal(["Security Administrator"], design.SharedRoles);
             }
         });
+    }
+
+    [Fact]
+    public async Task PsaRecipe_RolesThatKeepAccounts_ChangeNoOtherContentType()
+    {
+        // Arrange: a public page, a securable type of the site beside the account type.
+        var tenant = await _host.CreateTenantAsync();
+
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IContentDefinitionManager>().AlterTypeDefinitionAsync("Page", type => type
+            .WithDisplayName("Page")
+            .Creatable()
+            .Listable()
+            .Draftable()
+            .Securable()
+            .WithPart("TitlePart")));
+
+        // Act
+        var grants = await _host.InTenantAsync(tenant, async services =>
+        {
+            var authorization = services.GetRequiredService<IAuthorizationService>();
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var roleManager = services.GetRequiredService<RoleManager<IRole>>();
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var principals = services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>();
+            var grants = new List<string>();
+
+            foreach (var role in roleManager.Roles.Select(role => role.RoleName).Where(name => name != OrchardCoreConstants.Roles.Administrator).ToList())
+            {
+                // A member of the role as they sign in: the principal carries what the role grants.
+                var member = new User
+                {
+                    UserName = "member-" + role.Replace(' ', '-'),
+                    Email = $"member-{role.Replace(' ', '-')}@example.com",
+                    EmailConfirmed = true,
+                    RoleNames = [role],
+                };
+                Assert.True((await users.CreateAsync(member, TestSiteLogin.Password)).Succeeded);
+                var user = await principals.CreateAsync(member);
+
+                foreach (var type in new[] { "Account", "Page" })
+                {
+                    // Their own item too: an own-content permission must not reach a page either.
+                    foreach (var (whose, owner) in new[] { ("their own", member.UserId), ("another", "someone-else") })
+                    {
+                        var item = await contentManager.NewAsync(type);
+                        item.Owner = owner;
+
+                        foreach (var permission in new[] { CommonPermissions.EditContent, CommonPermissions.PublishContent, CommonPermissions.DeleteContent })
+                        {
+                            if (await authorization.AuthorizeAsync(user, permission, item))
+                            {
+                                grants.Add($"{role}: {permission.Name} on {whose} {type}");
+                            }
+                        }
+                    }
+                }
+            }
+
+            return grants;
+        });
+
+        // Assert: Sales and Account Manager edit and publish accounts; no role of the recipe publishes a page.
+        Assert.Equal(
+        [
+            "Account Manager: EditContent on another Account",
+            "Account Manager: EditContent on their own Account",
+            "Account Manager: PublishContent on another Account",
+            "Account Manager: PublishContent on their own Account",
+            "Sales: EditContent on another Account",
+            "Sales: EditContent on their own Account",
+            "Sales: PublishContent on another Account",
+            "Sales: PublishContent on their own Account",
+        ], grants.Order(StringComparer.Ordinal));
     }
 }

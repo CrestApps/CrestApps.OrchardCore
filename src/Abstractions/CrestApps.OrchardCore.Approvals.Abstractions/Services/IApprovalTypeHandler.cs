@@ -21,6 +21,17 @@ public interface IApprovalTypeHandler
     Task RequestingAsync(ApprovalRequestingContext context, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the version of a subject asked about without an <see cref="ApprovalSubmission.SubjectVersion"/>, such as by
+    /// the workflow Request approval task, for a type whose <see cref="DecidingAsync"/> compares versions. It is stored on
+    /// the request, and a pending request about another version is replaced.
+    /// </summary>
+    /// <param name="submission">What is asked.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The version, or <see langword="null"/> when the type keeps none.</returns>
+    Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
+
+    /// <summary>
     /// Called before a decision is recorded, once the person is known to be an approver: refuse it, such as when the
     /// subject changed since the request was made.
     /// </summary>
@@ -114,6 +125,10 @@ public abstract class ApprovalTypeHandlerBase : IApprovalTypeHandler
     /// <inheritdoc />
     public virtual Task RequestingAsync(ApprovalRequestingContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public virtual Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
 
     /// <inheritdoc />
     public virtual Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)

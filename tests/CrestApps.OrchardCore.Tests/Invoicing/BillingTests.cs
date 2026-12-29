@@ -148,7 +148,14 @@ public sealed class BillingTests
         localClock.Setup(clock => clock.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
         localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
-        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+
+        // Time on a record its rule doesn't bill, such as a fixed-price project.
+        var unbilled = new Mock<CrestApps.OrchardCore.TimeTracker.Services.ITimeEntryBillingRule>();
+        unbilled.Setup(rule => rule.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var ruled = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [unbilled.Object], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+
+        Assert.Empty(await ruled.ListUnbilledAsync(new BillableQuery { UserId = "user-9", HourlyRate = 120m, Currency = "USD" }, TestContext.Current.CancellationToken));
 
         // Act
         var candidates = await source.ListUnbilledAsync(new BillableQuery { UserId = "user-9", HourlyRate = 120m, Currency = "USD" }, TestContext.Current.CancellationToken);

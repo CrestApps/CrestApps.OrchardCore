@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.ViewModels;
 
@@ -26,8 +27,14 @@ public class RmmConnectionViewModel
 
     public string AssetTypeId { get; set; }
 
-    /// <summary>Gets or sets a new webhook key, kept as a secret of the data connection; empty keeps the saved one.</summary>
-    public string WebhookKey { get; set; }
+    /// <summary>
+    /// Gets or sets the webhook key, typed or picked from the site's secrets, kept with the data connection. Left empty it
+    /// keeps the saved one.
+    /// </summary>
+    public SecretInputViewModel WebhookKey { get; set; }
+
+    /// <summary>Gets or sets whether to remove the saved webhook key.</summary>
+    public bool RemoveWebhookKey { get; set; }
 
     /// <summary>Gets or sets whether the data connection already holds a webhook key.</summary>
     [BindNever]

@@ -87,6 +87,12 @@ public sealed class AISuggestionRequest
     public string DeploymentName { get; set; }
 
     /// <summary>
+    /// Gets or sets the model to ask instead of the site's, for a record whose owner already decides which model reads
+    /// it, such as a ticket desk's AI assistant; <see langword="null"/> asks the site's.
+    /// </summary>
+    public IAISuggestionModel Model { get; set; }
+
+    /// <summary>
     /// Gets the records the input was built from, which the viewer may see.
     /// </summary>
     public IList<RecordRef> Sources { get; } = [];

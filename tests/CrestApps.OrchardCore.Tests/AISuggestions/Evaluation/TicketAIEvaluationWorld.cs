@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
@@ -7,8 +8,11 @@ using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Tickets;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.AI.Suggestions;
+using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Portal;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -24,7 +28,8 @@ namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
 /// <summary>
 /// One evaluation case's ticket, as a site holds it: the ticket and its replies and notes, the viewer as a signed-in
 /// user (an agent through the ticket permissions, a customer through the portal's rule), and the tenant's records as an
-/// unscoped source search, so only the production filters decide what the model reads.
+/// unscoped source search, so only the production filters decide what the model reads. The desk's AI assistant is the
+/// production one too, over a fake provider: <see cref="Prompts"/> holds everything sent to it.
 /// </summary>
 internal sealed class TicketAIEvaluationWorld
 {
@@ -53,7 +58,13 @@ internal sealed class TicketAIEvaluationWorld
 
     public TicketAIReader Reader { get; private set; }
 
+    public TicketAssistant Assistant { get; private set; }
+
+    public ITicketAIModelProvider Models { get; private set; }
+
     public Mock<ICatalog<TicketDesk>> Desks { get; } = new();
+
+    public Mock<ICatalog<TicketPriority>> Priorities { get; } = new();
 
     public Mock<ITicketService> Tickets { get; } = new();
 
@@ -66,7 +77,8 @@ internal sealed class TicketAIEvaluationWorld
     /// </summary>
     /// <param name="input">The case's <c>input</c>.</param>
     /// <param name="model">The fake model.</param>
-    public static TicketAIEvaluationWorld Create(JsonObject input, Func<AIModelPrompt, string> model)
+    /// <param name="aiOff">Whether the ticket's desk has its AI assistant turned off.</param>
+    public static TicketAIEvaluationWorld Create(JsonObject input, Func<AIModelPrompt, string> model, bool aiOff = false)
     {
         var world = new TicketAIEvaluationWorld();
         var viewer = input["viewer"]!;
@@ -155,6 +167,19 @@ internal sealed class TicketAIEvaluationWorld
 
                 return new TicketResult { Ticket = item };
             });
+        world.Tickets.Setup(value => value.ReplyAsync(It.IsAny<string>(), It.IsAny<TicketReply>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, TicketReply reply, CancellationToken _) =>
+            {
+                world.Entries.Add(Entry(
+                    reply.IsInternal ? TicketsConstants.EntryKinds.Note : TicketsConstants.EntryKinds.Reply,
+                    reply.IsInternal ? TimelineVisibility.Internal : TimelineVisibility.Public,
+                    default,
+                    reply.AuthorName,
+                    sent.AddDays(1),
+                    reply.Body));
+
+                return new TicketResult { Ticket = item };
+            });
 
         // An agent works the desk (view, change, reply, note); a customer reaches the ticket through the portal only.
         var access = new Mock<ITicketAccessService>();
@@ -162,6 +187,7 @@ internal sealed class TicketAIEvaluationWorld
             .ReturnsAsync((ClaimsPrincipal user, ContentItem _, TicketOperation _, CancellationToken _) => world.IsAgent && user == world.User);
 
         var desk = new TicketDesk { ItemId = DeskId, Name = "Service", Audience = TicketDeskAudience.Customers };
+        desk.Put(new TicketDeskAISettings { ProfileId = FakeTicketAssistant.ProfileId, Disabled = aiOff });
         world.Desks.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(id == desk.ItemId ? desk : null));
         world.Desks.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketDesk>>([desk]));
@@ -173,8 +199,11 @@ internal sealed class TicketAIEvaluationWorld
         services.AddSingleton(new TicketPortalAccess(null, [], null, world.Desks.Object, portalServices));
         world.Services = services.BuildServiceProvider();
 
+        // Whatever a kind would send past the desk's assistant, to the site's own model, is collected as well.
         world.Suggestions = AIEvaluationKit.CreateService(model, "CrestApps.OrchardCore.Tickets", world.Prompts, world.Saved);
-        world.Reader = new TicketAIReader(world.Tickets.Object, access.Object, timeline.Object, world.Services);
+        world.Assistant = FakeTicketAssistant.Create(world.Desks.Object, world.Priorities.Object, timeline.Object, world.Tickets.Object, model, world.Prompts);
+        world.Models = new TicketAssistantModelProvider(world.Assistant);
+        world.Reader = new TicketAIReader(world.Tickets.Object, access.Object, timeline.Object, world.Models, world.Services);
         world.SourceProviders = [new UnscopedSourceProvider(input)];
 
         return world;

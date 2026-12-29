@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
-using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
@@ -12,7 +12,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflow W9 in the browser (WP13-T06): the administrator starts an expense report from My Work &gt; Expenses, adds an
+/// Expenses in the browser: the administrator starts an expense report from My Work &gt; Expenses, adds an
 /// expense with its receipt and submits it; the report waits in Approvals (the Psa recipe's Expense reports policy);
 /// withdrawing the request there gives the report back, and once it is submitted again another administrator approves
 /// it; the report shows as approved, is listed under Content &gt; Expenses and is
@@ -41,7 +41,7 @@ public sealed class ExpensesW9Tests
         var leadName = "approver" + Guid.NewGuid().ToString("n")[..6];
         await _site.Host.InTenantAsync(_site.Tenant, async services =>
         {
-            var created = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(new User { UserName = leadName, Email = leadName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, PsaTestHost.AdminPassword);
+            var created = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(new User { UserName = leadName, Email = leadName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
         });

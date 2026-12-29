@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AccountingSync.Core.Services;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Models;
 using CrestApps.OrchardCore.Webhooks.Core.Signatures;
@@ -17,7 +18,6 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.RateLimits;
-using OrchardCore.Secrets;
 using OrchardCore.Settings;
 using YesSql;
 
@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.AccountingSync.Endpoints;
 
 /// <summary>
 /// Receives the webhooks of the accounting packages. A webhook is taken only from the package chosen in the settings and
-/// only with a signature made with the webhook key secret; it is stored in the provider webhook inbox, answered at once,
+/// only with a signature made with the webhook key; it is stored in the provider webhook inbox, answered at once,
 /// and handled after the response. Nothing in it is trusted: it only says which payments to read back from the package.
 /// </summary>
 internal static class AccountingWebhookEndpoint
@@ -62,7 +62,6 @@ internal static class AccountingWebhookEndpoint
         string provider,
         HttpContext context,
         ISiteService siteService,
-        ISecretManager secretManager,
         IShellHost shellHost,
         ShellSettings shellSettings,
         ILogger<AccountingWebhookInboxHandler> logger)
@@ -93,11 +92,14 @@ internal static class AccountingWebhookEndpoint
         }
 
         var body = read.Body ?? string.Empty;
-        var key = string.IsNullOrEmpty(settings.WebhookSecretName) ? null : (await secretManager.GetSecretAsync<TextSecret>(settings.WebhookSecretName))?.Text;
+        var key = await services.ReadSecretAsync(
+            AccountingSyncConstants.WebhookKeyProtectionPurpose,
+            new StoredSecret(settings.WebhookKey, settings.WebhookKeySecretName),
+            logger);
 
         if (string.IsNullOrEmpty(key))
         {
-            logger.LogWarning("Refused a webhook of {Provider}: no webhook key secret is set in the accounting settings.", accountingProvider.Name);
+            logger.LogWarning("Refused a webhook of {Provider}: no webhook key is set in the accounting settings, or it could not be read.", accountingProvider.Name);
 
             return TypedResults.Unauthorized();
         }

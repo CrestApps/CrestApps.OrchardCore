@@ -37,7 +37,7 @@ public static class InvoicingConstants
     public static class ApprovalTypes
     {
         /// <summary>
-        /// An estimate whose margin or discount crosses a threshold, before it is sent (plan M10).
+        /// An estimate whose margin or discount crosses a threshold, before it is sent.
         /// </summary>
         public const string Estimate = "Estimate";
     }
@@ -316,7 +316,7 @@ public static class InvoicingConstants
     }
 
     /// <summary>
-    /// The names billing review (plan M17) uses.
+    /// The names billing review uses.
     /// </summary>
     public static class BillingReview
     {

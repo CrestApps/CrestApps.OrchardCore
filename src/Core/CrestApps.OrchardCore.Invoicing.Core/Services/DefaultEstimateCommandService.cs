@@ -253,10 +253,15 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            // The customer accepts the document as they chose it.
+            // The customer accepts the document as they chose it. One a signature accepts was fixed when it was sent.
             if (request.SelectedOptionIds is not null)
             {
-                await ApplyChoicesAsync(estimate, request.SelectedOptionIds, cancellationToken);
+                await ApplyChoicesAsync(estimate, request.SelectedOptionIds, result, cancellationToken);
+
+                if (!result.Succeeded)
+                {
+                    return null;
+                }
             }
 
             // What the customer accepts is the document their page shows, with what the template and other modules add to it.
@@ -336,41 +341,58 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            if (!await ApplyChoicesAsync(estimate, selectedOptionIds ?? [], cancellationToken))
+            if (!await ApplyChoicesAsync(estimate, selectedOptionIds ?? [], result, cancellationToken))
             {
-                result.AlreadyDone = true;
+                result.AlreadyDone = result.Succeeded;
 
                 return null;
             }
 
-            AddHistory(estimate, DocumentEventKinds.Note, S["The customer chose the options: {0}.", string.Join(", ", EstimateSections.IncludedLines(estimate).Where(line => line.EstimateOptions?.Optional == true).Select(line => line.Name))].Value);
+            var chosen = EstimateSections.IncludedLines(estimate).Where(line => line.EstimateOptions?.Optional == true).Select(line => line.Name).ToList();
 
-            return null;
+            AddHistory(estimate, DocumentEventKinds.Note, chosen.Count == 0
+                ? S["The customer left out every option."].Value
+                : S["The customer chose the options: {0}.", string.Join(", ", chosen)].Value);
+
+            return observer => observer.OptionsChosenAsync(estimate, cancellationToken);
         }, cancellationToken);
 
     // Sets which optional lines and sections are in the offer, and works the totals out again with the prices as sent.
-    private async Task<bool> ApplyChoicesAsync(Estimate estimate, IEnumerable<string> selectedOptionIds, CancellationToken cancellationToken)
+    // Returns whether anything changed. What a signature accepts, or an invoice bills already, no longer changes.
+    private async Task<bool> ApplyChoicesAsync(Estimate estimate, IEnumerable<string> selectedOptionIds, EstimateCommandResult result, CancellationToken cancellationToken)
     {
         var chosen = selectedOptionIds.Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
-        var changed = false;
+        var changes = estimate.Lines
+            .Where(line => line?.EstimateOptions is { Optional: true } options && options.Selected != chosen.Contains(line.Id))
+            .ToList();
 
-        foreach (var line in estimate.Lines.Where(line => line.EstimateOptions?.Optional == true))
+        if (changes.Count == 0)
         {
-            var pick = chosen.Contains(line.Id);
-
-            if (line.EstimateOptions.Selected != pick)
-            {
-                line.EstimateOptions.Selected = pick;
-                changed = true;
-            }
+            return false;
         }
 
-        if (changed)
+        if (estimate.RequiresSignature)
         {
-            await EstimateCalculation.ApplyAsync(_calculator, [], estimate, await GetSettingsAsync(), estimate.IssueDate, cancellationToken);
+            result.Fail(S["What this estimate offers was fixed when it was sent to be signed. Ask for a new one to change it."]);
+
+            return false;
         }
 
-        return changed;
+        if (estimate.InvoiceIds.Count > 0)
+        {
+            result.Fail(S["Part of this estimate was invoiced already, so its options can't be changed. Ask for a new one."]);
+
+            return false;
+        }
+
+        foreach (var line in changes)
+        {
+            line.EstimateOptions.Selected = !line.EstimateOptions.Selected;
+        }
+
+        await EstimateCalculation.ApplyAsync(_calculator, estimate, await GetSettingsAsync(), estimate.IssueDate, cancellationToken);
+
+        return true;
     }
 
     /// <inheritdoc/>
@@ -770,7 +792,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             estimate.MarginApproval = new EstimateMarginApproval
             {
                 Status = EstimateApprovalStatus.Pending,
-                OfferHash = EstimateDocumentHash.ComputeOffer(estimate),
+                OfferHash = EstimateOfferHash.Compute(estimate),
                 MarginPercent = margin.MarginPercent,
                 DiscountPercent = margin.DiscountPercent,
                 Reasons = [.. margin.Reasons],
@@ -918,7 +940,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     // Approved, and the offer is still the one approved.
     private static bool IsApproved(Estimate estimate)
         => estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval &&
-            string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal);
+            string.Equals(approval.OfferHash, EstimateOfferHash.Compute(estimate), StringComparison.Ordinal);
 
     // Makes the draft invoice of an estimate, or returns the one made already.
     private async Task<Invoice> ConvertCoreAsync(Estimate estimate, EstimateConversion conversion, EstimateCommandResult result, CancellationToken cancellationToken)

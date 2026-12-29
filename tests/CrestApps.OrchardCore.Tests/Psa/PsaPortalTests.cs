@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -102,10 +103,90 @@ public sealed class PsaPortalTests
         Assert.False(PsaPortalAccess.IsWaitingFor(Waiting("acme", "u-ben"), member));
     }
 
+    [Fact]
+    public async Task Approvals_FindTheOldestRequestWaitingForTheViewer_BehindHundredsOfNewerOnes()
+    {
+        // Arrange: 250 requests, newest first. The newest, one in the middle and the oldest wait for Ana, the others for
+        // somebody else.
+        var requests = Enumerable.Range(0, 250)
+            .Select(index => Waiting("acme", index is 0 or 125 or 249 ? "u-ana" : "u-someone", $"t-{index}"))
+            .ToList();
+        var (access, queries) = AccessOver(requests);
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ana", "ana", "acme", "Acme", IsAdministrator: true), TestContext.Current.CancellationToken);
+
+        // Assert: every page is read, each of the viewer's account and of the desks that serve customers only.
+        Assert.Equal(["t-0", "t-125", "t-249"], waiting.Select(ticket => ticket.ContentItemId));
+        Assert.All(queries, query => Assert.Equal("acme", query.AccountId));
+        Assert.All(queries, query => Assert.Equal(["customers"], query.DeskIds));
+    }
+
+    [Fact]
+    public async Task Approvals_ListARequestOnce_WhenANewOneMovesItToTheNextPage()
+    {
+        // Arrange: a request is made after the first page is read, so its last request is on the second page as well.
+        var requests = Enumerable.Range(0, 150).Select(index => Waiting("acme", "u-ana", $"t-{index}")).ToList();
+        var (access, _) = AccessOver(requests, afterFirstPage: () => requests.Insert(0, Waiting("acme", "u-ana", "t-new")));
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ana", "ana", "acme", "Acme", IsAdministrator: true), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(Enumerable.Range(0, 150).Select(index => $"t-{index}"), waiting.Select(ticket => ticket.ContentItemId));
+    }
+
+    [Fact]
+    public async Task Approvals_ReadNoRequest_ForAMemberWhoDoesNotAdministerTheAccount()
+    {
+        // Arrange
+        var (access, queries) = AccessOver([Waiting("acme", "u-ben", "t-1")]);
+
+        // Act
+        var waiting = await access.ListApprovalsAsync(new PsaPortalViewer("u-ben", "ben", "acme", "Acme", IsAdministrator: false), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(waiting);
+        Assert.Empty(queries);
+    }
+
+    [Theory]
+    [InlineData("new")]
+    [InlineData("open")]
+    [InlineData("pending")]
+    public async Task Approvals_ListARequest_InWhicheverStatusItWaits(string statusId)
+    {
+        // Arrange: a ticket type may name any status that isn't solved or closed as the one its requests wait in.
+        await using var kit = await CreateAsync(shares: false);
+        var ticketId = await CreateTicketAsync(kit, "u-ben", "acme");
+        var started = await kit.RunAsync(services => services.GetRequiredService<ITicketService>().StartApprovalAsync(
+            ticketId,
+            [new TicketApprovalStep { Name = "Customer", ApproverIds = ["u-ana"] }],
+            statusId,
+            cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(started.Succeeded, string.Join(" ", started.Errors));
+        Assert.Equal(statusId, started.Ticket.GetOrCreate<TicketPart>().StatusId);
+
+        // Act
+        var waiting = await kit.ReadAsync(async services =>
+        {
+            var access = new PsaPortalAccess(
+                services.GetServices<IAccountMemberService>(),
+                services.GetRequiredService<ITicketService>(),
+                services.GetRequiredService<CrestApps.Core.Services.ICatalog<TicketDesk>>());
+            var ana = await access.GetViewerAsync(CalendarTestHarness.User("u-ana"), TestContext.Current.CancellationToken);
+
+            return (await access.ListApprovalsAsync(ana, TestContext.Current.CancellationToken)).Select(ticket => ticket.ContentItemId).ToList();
+        });
+
+        // Assert
+        Assert.Equal([ticketId], waiting);
+    }
+
     [Theory]
     [InlineData("u-ana", true)]
     [InlineData("u-ben", false)]
-    public async Task AccountMenu_LinksThePortalAndTheSectionsNoOtherModuleAdds(string userId, bool administrator)
+    public async Task AccountMenu_LinksThePortalAndThePagesNoOtherModuleAdds(string userId, bool administrator)
     {
         // Arrange: the sections every portal startup registers.
         var menu = AccountMenu(CalendarTestHarness.User(userId));
@@ -114,9 +195,9 @@ public sealed class PsaPortalTests
         // Act
         await menu.BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
 
-        // Assert: the portal itself, then its sections in portal order. Requests, Invoices, Estimates and Account members come from
-        // their own modules, and Request a Service and Your Account are not pages of the account.
-        var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-HelpCenter" };
+        // Assert: the portal itself, then its own pages in portal order. Requests, Invoices, Estimates and Account members
+        // come from their own modules, so the menu lists none of them twice.
+        var expected = new List<string> { PsaPortalAccountMenu.PortalItemId, "account-portal-RequestService", "account-portal-HelpCenter" };
 
         if (administrator)
         {
@@ -149,7 +230,45 @@ public sealed class PsaPortalTests
         Assert.Empty(admin.Build());
     }
 
-    private static PsaPortalAccountMenu AccountMenu(System.Security.Claims.ClaimsPrincipal user)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Tiles_ShowThePagesOfTheViewersAccountMenu(bool administrator)
+    {
+        // Arrange: the menu as /account builds it, with the modules' own items and the portal's. Invoicing's items are
+        // missing, as for a person without its permission.
+        using var provider = PortalServices();
+        var options = provider.GetRequiredService<IOptions<PsaPortalOptions>>().Value;
+        var builder = new NavigationBuilder();
+        await AccountMenu(CalendarTestHarness.User(administrator ? "u-ana" : "u-ben")).BuildNavigationAsync(UsersConstants.Account.MenuName, builder);
+        List<MenuItem> menu =
+        [
+            Item("account-home", "Overview", "~/account"),
+            Item("account-members", "Account members", "~/account/members"),
+            Item("account-tickets", "Requests", "~/account/requests"),
+            Item("account-orders", "Orders", "~/my-orders"),
+            .. builder.Build().Select(item => Item(item.Id, item.Text.Value, item.Url)),
+        ];
+
+        // Act
+        var tiles = options.CreateTiles(menu, administrator);
+        var withInvoicing = options.CreateTiles([.. menu, Item("account-estimates", "Estimates", "~/my-estimates"), Item("account-invoices", "Invoices", "~/my-invoices")], administrator);
+
+        // Assert: portal order, each with the menu item's title and link, and no page the portal has no section for.
+        string[] expected = administrator
+            ? ["MyRequests", "RequestService", "HelpCenter", "Approvals", "People", "Agreements", "Projects", "Account"]
+            : ["MyRequests", "RequestService", "HelpCenter", "Agreements", "Projects", "Account"];
+        string[] expectedOfInvoicing = administrator ? ["MyInvoices", "Quotes"] : [];
+
+        Assert.Equal(expected, tiles.Select(tile => tile.Section.Name));
+        Assert.Equal(("Requests", "~/account/requests"), (tiles[0].Item.Text.Value, tiles[0].Item.Href));
+        Assert.Equal(expectedOfInvoicing, withInvoicing.Select(tile => tile.Section.Name).Except(expected));
+    }
+
+    private static MenuItem Item(string id, string text, string href)
+        => new() { Id = id, Text = new LocalizedString(text, text), Href = href };
+
+    private static ServiceProvider PortalServices()
     {
         var services = new ServiceCollection();
         new CrestApps.OrchardCore.Psa.Portal.Startup().ConfigureServices(services);
@@ -159,7 +278,12 @@ public sealed class PsaPortalTests
         new ProjectsStartup().ConfigureServices(services);
         new QuotesStartup().ConfigureServices(services);
 
-        using var provider = services.BuildServiceProvider();
+        return services.BuildServiceProvider();
+    }
+
+    private static PsaPortalAccountMenu AccountMenu(System.Security.Claims.ClaimsPrincipal user)
+    {
+        using var provider = PortalServices();
         var options = provider.GetRequiredService<IOptions<PsaPortalOptions>>();
 
         return new PsaPortalAccountMenu(
@@ -171,9 +295,39 @@ public sealed class PsaPortalTests
             RecipeRoundTrip.Localizer<PsaPortalAccountMenu>());
     }
 
-    private static ContentItem Waiting(string accountId, string approverId)
+    // The portal's access over an account's requests, newest first, read a page at a time as the ticket service reads them.
+    private static (PsaPortalAccess Access, List<(string AccountId, IReadOnlyList<string> DeskIds)> Queries) AccessOver(List<ContentItem> requests, Action afterFirstPage = null)
     {
-        var ticket = new ContentItem { ContentItemId = "t-" + accountId, ContentType = TicketsConstants.DefaultContentType };
+        var queries = new List<(string AccountId, IReadOnlyList<string> DeskIds)>();
+        var tickets = new Mock<ITicketService>();
+        tickets.Setup(service => service.ListAsync(It.IsAny<TicketScopedQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TicketScopedQuery scoped, CancellationToken _) =>
+            {
+                queries.Add((scoped.Query.AccountId, scoped.AllDeskIds));
+                var page = requests.Skip(scoped.Query.Skip).Take(scoped.Query.Take).ToList();
+                var total = requests.Count;
+
+                if (queries.Count == 1)
+                {
+                    afterFirstPage?.Invoke();
+                }
+
+                return (page, total);
+            });
+
+        var desks = new Mock<CrestApps.Core.Services.ICatalog<TicketDesk>>();
+        desks.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new TicketDesk { ItemId = "customers", Audience = TicketDeskAudience.Customers },
+            new TicketDesk { ItemId = "internal", Audience = TicketDeskAudience.Internal },
+        ]);
+
+        return (new PsaPortalAccess([], tickets.Object, desks.Object), queries);
+    }
+
+    private static ContentItem Waiting(string accountId, string approverId, string id = null)
+    {
+        var ticket = new ContentItem { ContentItemId = id ?? "t-" + accountId, ContentType = TicketsConstants.DefaultContentType };
         ticket.Apply(new TicketPart
         {
             AccountId = accountId,

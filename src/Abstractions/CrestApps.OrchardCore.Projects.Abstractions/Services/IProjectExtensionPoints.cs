@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Projects.Models;
 
 namespace CrestApps.OrchardCore.Projects.Services;
@@ -33,6 +34,41 @@ public interface IProjectCloseCheck
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The blockers, empty when this check finds none.</returns>
     Task<IReadOnlyList<ProjectCloseBlocker>> GetBlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Finds what keeps a submitted change order from being approved or rejected, whoever decides it and wherever, such as
+/// an approval request that waits for its approvers. <see cref="IChangeOrderService"/> asks every check under the
+/// project's lock, so the project's page, the customer's portal and a workflow are held alike. Register one with
+/// <c>services.AddChangeOrderDecisionCheck&lt;T&gt;()</c>.
+/// </summary>
+public interface IChangeOrderDecisionCheck
+{
+    /// <summary>
+    /// Finds why a change order can't be decided now.
+    /// </summary>
+    /// <param name="changeOrder">The change order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why, or <see langword="null"/> when this check lets it be decided.</returns>
+    Task<string> GetBlockerAsync(ChangeOrder changeOrder, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Finds what keeps a draft change order from being submitted, such as an approval policy that leaves nobody to decide it.
+/// <see cref="IChangeOrderService"/> asks every check under the project's lock, before the change order moves. Register one
+/// with <c>services.AddChangeOrderSubmitCheck&lt;T&gt;()</c>.
+/// </summary>
+public interface IChangeOrderSubmitCheck
+{
+    /// <summary>
+    /// Finds why a change order can't be submitted now.
+    /// </summary>
+    /// <param name="project">Its project.</param>
+    /// <param name="changeOrder">The change order, still a draft.</param>
+    /// <param name="requester">Who submits it, or <see langword="null"/> when a workflow does.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why, or <see langword="null"/> when this check lets it be submitted.</returns>
+    Task<string> GetBlockerAsync(Project project, ChangeOrder changeOrder, ClaimsPrincipal requester, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

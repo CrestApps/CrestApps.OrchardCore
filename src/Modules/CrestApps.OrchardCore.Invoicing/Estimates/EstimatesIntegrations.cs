@@ -67,8 +67,6 @@ internal static class EstimateWorkflowInput
             ["OpportunityId"] = estimate.OpportunityId,
             ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
             ["ApprovalNote"] = estimate.MarginApproval?.Note,
-            ["SignedBy"] = estimate.GetAcceptanceEvidence()?.SignerName,
-            ["DocumentSha256"] = estimate.GetAcceptanceEvidence()?.DocumentSha256,
             ["Conversions"] = estimate.Conversions.Select(conversion => new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["SectionId"] = conversion.SectionId,
@@ -664,7 +662,7 @@ public sealed class EstimatesRecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, EstimatesRecipeStepSchema>();
-        services.AddScoped<ISiteSettingsSchemaDefinition, CrestApps.OrchardCore.Invoicing.Recipes.EstimateApprovalSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, EstimateApprovalSettingsSchema>();
         services.AddDeploymentStepSchema<EstimatesDeploymentStepSchema>();
     }
 }
@@ -713,7 +711,6 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField("CreatedUtc", S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
         AddField(nameof(Estimate.SentUtc), S["Sent"], DataFieldType.DateTime, record => record.SentUtc, dates);
         AddField(nameof(Estimate.ClosedUtc), S["Answered or expired"], DataFieldType.DateTime, record => record.ClosedUtc, dates);
-        AddField("SignedUtc", S["Signed"], DataFieldType.DateTime, record => record.GetAcceptanceEvidence()?.SignedUtc, dates);
 
         CompleteDescription();
     }
@@ -723,7 +720,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
 }
 
 /// <summary>
-/// One row per estimate with its revenue, cost, margin and discount (plan M10, L), for people who may see costs
+/// One row per estimate with its revenue, cost, margin and discount, for people who may see costs
 /// (<see cref="RatesPermissions.ViewCostRates"/>): the average margin of quotes, and quotes needing approval.
 /// </summary>
 public sealed class EstimateMarginsReportDataSet : IndexedReportDataSet<Estimate, EstimateIndex>, IInvoicingReportDataSet

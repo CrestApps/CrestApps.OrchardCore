@@ -23,11 +23,6 @@ public sealed class SoftwareLicenseRow
     /// Gets or sets today, in the site's time zone.
     /// </summary>
     public DateOnly Today { get; set; }
-
-    /// <summary>
-    /// Gets or sets how many days ahead an expiry is shown as soon.
-    /// </summary>
-    public int LeadDays { get; set; }
 }
 
 /// <summary>

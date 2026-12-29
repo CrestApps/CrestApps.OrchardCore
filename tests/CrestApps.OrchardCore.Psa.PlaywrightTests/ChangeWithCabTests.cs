@@ -21,11 +21,11 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// WP11-T06: a normal change on a configuration item, approved by its CAB. The site gets, through its host, a firewall
+/// A normal change on a configuration item, approved by its CAB. The site gets, through its host, a firewall
 /// asset, a CAB team the administrator is a member of (as a staff member), a Change approval policy whose stage is the
 /// team, and a draft change with a planned window. In the browser the administrator links the firewall to the change from
-/// the ticket's Assets panel, submits the change, approves it as the CAB on the approval page, schedules it, and finds
-/// the change on the firewall's page.
+/// the ticket's Assets panel, submits the change, approves it as the CAB on the approval page, schedules it, finds the
+/// change on the firewall's page, and makes a standard change template of it.
 /// </summary>
 /// <remarks>
 /// The administrator both asks and approves, so the policy lets the requester approve, as a one-person CAB would. The
@@ -98,12 +98,19 @@ public sealed class ChangeWithCabTests
         await page.GotoAsync($"Admin/assets/view/{assetId}");
         var assetTickets = await page.Locator("#asset-tickets").InnerTextAsync();
 
+        // The approved plan becomes a standard change template.
+        await page.GotoAsync($"Admin/ticket/{ticketId}");
+        await page.Locator(".change-make-template").ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("/ticket/", StringComparison.OrdinalIgnoreCase) && !url.Contains(ticketId, StringComparison.OrdinalIgnoreCase));
+        var templatePanel = await page.Locator("#change-panel").InnerTextAsync();
+
         // Assert
         Assert.Contains("Edge firewall " + suffix, assetsPanel, StringComparison.Ordinal);
         Assert.Contains("Awaiting approval", afterSubmit, StringComparison.Ordinal);
         Assert.Contains("Approved", afterApproval, StringComparison.Ordinal);
         Assert.Contains("Scheduled", afterSchedule, StringComparison.Ordinal);
         Assert.Contains("Upgrade the edge firewall " + suffix, assetTickets, StringComparison.Ordinal);
+        Assert.Contains("Standard change template", templatePanel, StringComparison.Ordinal);
     }
 
     private async Task<(string TicketId, string AssetId)> SetUpAsync(string suffix)

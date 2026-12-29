@@ -13,11 +13,12 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditViewModel>
 {
-    private readonly IProductCurrencyProvider _currencies;
     private static readonly LocalizationSource _preparedForSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Prepared for");
     private static readonly LocalizationSource _linesSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Lines");
     private static readonly LocalizationSource _offerSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Offer");
     private static readonly LocalizationSource _printedTextSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Printed text");
+
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 

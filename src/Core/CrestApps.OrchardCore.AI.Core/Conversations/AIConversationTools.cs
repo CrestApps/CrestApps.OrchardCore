@@ -153,7 +153,65 @@ public static class AIConversationTools
     }
 
     /// <summary>
-    /// Replaces the named tools the completion offers with ones that return a fixed result, for simulation tests.
+    /// Reports what every tool the completion offers was asked and returned, whatever the provider's response shows of it.
+    /// A tool that throws is not reported. One that returns its error as a result is: it may have done part of its work.
+    /// </summary>
+    /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
+    /// <param name="ran">Called when a tool has run. Tools may run side by side.</param>
+    public static void RecordRuns(AICompletionContext context, Action<AIToolRun> ran)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(ran);
+
+        if (!context.AdditionalProperties.TryGetValue(FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey, out var value) ||
+            value is not IEnumerable<ToolRegistryEntry> current)
+        {
+            return;
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = current
+            .Where(entry => entry is not null)
+            .Select(entry => entry.CreateAsync is null
+                ? entry
+                : Wrap(entry, function => new RecordedAIFunction(function, ran)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Answers the calls a reply already made from what its tools returned then, for a reply that is asked for again. A
+    /// tool called with the arguments of an earlier run returns that run's result without running. Called with other
+    /// arguments, a tool that only reads (<see cref="AIToolKind.Read"/>) runs, because the reply may need something the
+    /// first attempt did not look up. Any other tool that already ran returns what it returned before, so nothing is
+    /// booked, sent or changed twice.
+    /// </summary>
+    /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
+    /// <param name="runs">What the tools were asked and returned, as <see cref="RecordRuns"/> reported it.</param>
+    public static void Replay(AICompletionContext context, IEnumerable<AIToolRun> runs)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var earlier = (runs ?? [])
+            .Where(run => !string.IsNullOrEmpty(run?.Name))
+            .ToLookup(run => run.Name, StringComparer.OrdinalIgnoreCase);
+
+        if (earlier.Count == 0 ||
+            !context.AdditionalProperties.TryGetValue(FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey, out var value) ||
+            value is not IEnumerable<ToolRegistryEntry> current)
+        {
+            return;
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = current
+            .Where(entry => entry is not null)
+            .Select(entry => entry.CreateAsync is null || !earlier.Contains(entry.Name ?? string.Empty)
+                ? entry
+                : Wrap(entry, function => new ReplayedAIFunction(function, [.. earlier[entry.Name]], entry.Kind == AIToolKind.Read)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Replaces the named tools the completion offers with ones that return a fixed result instead of running, for
+    /// simulation tests.
     /// </summary>
     /// <param name="context">The completion context whose tools <see cref="AttachAsync"/> set.</param>
     /// <param name="mockedTools">The result each tool returns, by tool name.</param>
@@ -174,12 +232,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !mocks.TryGetValue(entry.Name ?? string.Empty, out var result)
                 ? entry
-                : entry.Copy(async serviceProvider =>
-                {
-                    var tool = await entry.CreateAsync(serviceProvider);
-
-                    return tool is AIFunction function ? new MockedAIFunction(function, result) : tool;
-                }))
+                : Wrap(entry, function => new MockedAIFunction(function, result)))
             .ToList();
     }
 
@@ -222,6 +275,16 @@ public static class AIConversationTools
             await accessGate.CanOfferAsync(entry.AccessSubject, AIToolCaller.Visitor, cancellationToken);
 
     private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
+        => Wrap(entry, function => function is TimeLimitedAIFunction
+            ? function
+            : new TimeLimitedAIFunction(function, timeout, started, finished)
+            {
+                ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
+            });
+
+    // A copy, never the registry's own entry: a registry may hand the same instance to every request. It keeps every
+    // property, because CrestApps.Core reads the approval ones to decide whether the tool may run at all.
+    private static ToolRegistryEntry Wrap(ToolRegistryEntry entry, Func<AIFunction, AIFunction> wrap)
     {
         var create = entry.CreateAsync;
 
@@ -229,12 +292,7 @@ public static class AIConversationTools
         {
             var tool = await create(serviceProvider);
 
-            return tool is AIFunction function and not TimeLimitedAIFunction
-                ? new TimeLimitedAIFunction(function, timeout, started, finished)
-                {
-                    ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
-                }
-                : tool;
+            return tool is AIFunction function ? wrap(function) : tool;
         });
     }
 }

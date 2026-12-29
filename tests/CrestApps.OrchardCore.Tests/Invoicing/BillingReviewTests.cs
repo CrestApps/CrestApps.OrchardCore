@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// Billing review (WP13-T02, T03, plan M17): reviewers approve, adjust with a reason (before and after kept), mark
+/// Billing review: reviewers approve, adjust with a reason (before and after kept), mark
 /// non-billable and defer billable items; posting puts the approved items up to the cut-off day on draft invoices, once;
 /// a posted item is reversed before its invoice is issued, not after; and an agreement's overage total and the entries
 /// time posting billed one by one never bill the same hour twice.
@@ -143,79 +143,6 @@ public sealed class BillingReviewTests
         Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
         Assert.False(refused.Succeeded);
         Assert.Equal(BillableReviewState.Posted, (await FindAsync(harness, second.ItemId)).EffectiveReviewState);
-    }
-
-    [Fact]
-    public async Task Overage_PerEntryAndPeriodTotal_OneHourBilledOnce()
-    {
-        // Arrange: an agreement's November overage of 2 hours posted as a total, and the same two
-        // hours posted one entry at a time by time approval.
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var total = await AddItemAsync(harness, "Overage November", 2m, 150m, new DateOnly(2026, 11, 30), item =>
-        {
-            item.Kind = DocumentLineKind.Time;
-            item.SourceType = "Agreement";
-            item.AgreementId = "agr-1";
-            item.PeriodStart = new DateOnly(2026, 11, 1);
-            item.PeriodEnd = new DateOnly(2026, 11, 30);
-        });
-        var entryA = await AddItemAsync(harness, "60 min on Nov 10", 1m, 150m, new DateOnly(2026, 11, 10), item =>
-        {
-            item.Kind = DocumentLineKind.Time;
-            item.SourceType = "TimeEntry";
-            item.AgreementId = "agr-1";
-        });
-        var entryB = await AddItemAsync(harness, "60 min on Nov 12", 1m, 150m, new DateOnly(2026, 11, 12), item =>
-        {
-            item.Kind = DocumentLineKind.Time;
-            item.SourceType = "TimeEntry";
-            item.AgreementId = "agr-1";
-        });
-        await ReviewAsync(harness, review => review.ApproveAsync([total.ItemId, entryA.ItemId, entryB.ItemId], _reviewer, TestContext.Current.CancellationToken));
-
-        // Act
-        var posted = await PostAsync(harness, new DateOnly(2026, 12, 1));
-        var invoice = await harness.FindInvoiceAsync(posted.Invoices[0].InvoiceId);
-        var superseded = await FindAsync(harness, total.ItemId);
-
-        // Assert: two hours on the invoice, not four.
-        Assert.Equal([total.ItemId], posted.SupersededItemIds);
-        Assert.Equal(new[] { entryA.ItemId, entryB.ItemId }.Order(StringComparer.Ordinal), posted.PostedItemIds.Order(StringComparer.Ordinal));
-        Assert.Equal(2m, invoice.Lines.Sum(line => line.Quantity));
-        Assert.Equal(BillableReviewState.NonBillable, superseded.EffectiveReviewState);
-        Assert.Contains(superseded.Adjustments, adjustment => adjustment.Action == BillableReviewActions.NonBillable && adjustment.UserId is null);
-    }
-
-    [Fact]
-    public async Task Overage_TotalAlreadyPosted_LaterEntriesTakenOff()
-    {
-        // Arrange: the total was posted before time approval billed the entries.
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var total = await AddItemAsync(harness, "Overage November", 1m, 150m, new DateOnly(2026, 11, 30), item =>
-        {
-            item.Kind = DocumentLineKind.Time;
-            item.SourceType = "Agreement";
-            item.AgreementId = "agr-1";
-            item.PeriodStart = new DateOnly(2026, 11, 1);
-            item.PeriodEnd = new DateOnly(2026, 11, 30);
-        });
-        await ReviewAsync(harness, review => review.ApproveAsync([total.ItemId], _reviewer, TestContext.Current.CancellationToken));
-        var first = await PostAsync(harness, new DateOnly(2026, 12, 1));
-        var entry = await AddItemAsync(harness, "60 min on Nov 10", 1m, 150m, new DateOnly(2026, 11, 10), item =>
-        {
-            item.Kind = DocumentLineKind.Time;
-            item.SourceType = "TimeEntry";
-            item.AgreementId = "agr-1";
-        });
-        await ReviewAsync(harness, review => review.ApproveAsync([entry.ItemId], _reviewer, TestContext.Current.CancellationToken));
-
-        // Act
-        var second = await PostAsync(harness, new DateOnly(2026, 12, 1));
-
-        // Assert
-        Assert.Equal([total.ItemId], first.PostedItemIds);
-        Assert.Empty(second.PostedItemIds);
-        Assert.Equal([entry.ItemId], second.SupersededItemIds);
     }
 
     private static Task<BillableItem> AddItemAsync(InvoicingTestHarness harness, string description, decimal quantity, decimal price, DateOnly? date = null, Action<BillableItem> configure = null)

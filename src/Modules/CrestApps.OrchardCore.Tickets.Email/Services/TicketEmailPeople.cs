@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tickets.Email.Services;
 
@@ -22,8 +23,8 @@ public interface ITicketEmailPeople
     /// Finds the user with an e-mail address.
     /// </summary>
     /// <param name="email">The address, in its canonical form.</param>
-    /// <returns>The user's id, or <see langword="null"/>.</returns>
-    Task<string> FindUserIdAsync(string email);
+    /// <returns>The user, or <see langword="null"/>.</returns>
+    Task<TicketEmailUser> FindUserAsync(string email);
 
     /// <summary>
     /// Determines whether a user may reply on a ticket, which makes them one of its agents.
@@ -52,13 +53,23 @@ public interface ITicketEmailPeople
     Task<string> CreateContactAsync(string email, string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the person of an account with an e-mail address: one of its contacts, or a user who is a member of it.
+    /// Finds the person of an account with an e-mail address: one of its contacts, or a user who is a member of it and
+    /// confirmed the address.
     /// </summary>
     /// <param name="accountId">The account.</param>
     /// <param name="email">The address.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The person, or <see langword="null"/> when nobody of the account has the address.</returns>
     Task<PartyRef?> FindAccountPersonAsync(string accountId, string email, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets whether a user is a member of an account, whether or not they confirmed their address.
+    /// </summary>
+    /// <param name="accountId">The account.</param>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Whether the user is a member.</returns>
+    Task<bool> IsAccountMemberAsync(string accountId, string userId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -79,7 +90,7 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
     }
 
     /// <inheritdoc/>
-    public async Task<string> FindUserIdAsync(string email)
+    public async Task<TicketEmailUser> FindUserAsync(string email)
     {
         if (string.IsNullOrEmpty(email) || _services.GetService<UserManager<IUser>>() is not { } users)
         {
@@ -88,7 +99,12 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
 
         var user = await users.FindByEmailAsync(email);
 
-        return user is null ? null : await users.GetUserIdAsync(user);
+        return user is null
+            ? null
+            : new TicketEmailUser(
+                await users.GetUserIdAsync(user),
+                IsConfirmed: await users.IsEmailConfirmedAsync(user),
+                CanSignIn: user is not User { IsEnabled: false } && !await users.IsLockedOutAsync(user));
     }
 
     /// <inheritdoc/>
@@ -151,13 +167,15 @@ public sealed class TicketEmailPeople : ITicketEmailPeople
             return new PartyRef(PartyKinds.Contact, contactId);
         }
 
-        if (_services.GetService<IPartyMembershipService>() is { } membership
-            && await FindUserIdAsync(email) is { } userId
-            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), userId, cancellationToken))
-        {
-            return new PartyRef(PartyKinds.User, userId);
-        }
-
-        return null;
+        return await FindUserAsync(email) is { IsConfirmed: true } user && await IsAccountMemberAsync(accountId, user.UserId, cancellationToken)
+            ? new PartyRef(PartyKinds.User, user.UserId)
+            : null;
     }
+
+    /// <inheritdoc/>
+    public async Task<bool> IsAccountMemberAsync(string accountId, string userId, CancellationToken cancellationToken = default)
+        => !string.IsNullOrEmpty(accountId)
+            && !string.IsNullOrEmpty(userId)
+            && _services.GetService<IPartyMembershipService>() is { } membership
+            && await membership.IsMemberAsync(new PartyRef(PartyKinds.Account, accountId), userId, cancellationToken);
 }

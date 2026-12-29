@@ -135,22 +135,6 @@ public sealed class ProjectStore : DocumentCatalog<Project, ProjectIndex>
 
         return await LoadedAsync(await Session.Query<Project, ProjectIndex>(index => index.EstimateId == estimateId, collection: CollectionName).ListAsync(cancellationToken));
     }
-
-    /// <summary>
-    /// Finds the projects of an agreement.
-    /// </summary>
-    /// <param name="agreementId">The agreement.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The projects.</returns>
-    public async Task<IReadOnlyList<Project>> ListByAgreementAsync(string agreementId, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrEmpty(agreementId))
-        {
-            return [];
-        }
-
-        return await LoadedAsync(await Session.Query<Project, ProjectIndex>(index => index.AgreementId == agreementId, collection: CollectionName).ListAsync(cancellationToken));
-    }
 }
 
 /// <summary>
@@ -214,15 +198,6 @@ public sealed class ProjectTaskStore : DocumentCatalog<ProjectTask, ProjectTaskI
 
         return byNumber is null ? null : await LoadedAsync(byNumber);
     }
-
-    /// <summary>
-    /// Counts the tasks of a project.
-    /// </summary>
-    /// <param name="projectId">The project.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>How many tasks it has.</returns>
-    public Task<int> CountByProjectAsync(string projectId, CancellationToken cancellationToken = default)
-        => Session.QueryIndex<ProjectTaskIndex>(index => index.ProjectId == projectId, collection: CollectionName).CountAsync(cancellationToken);
 
     /// <summary>
     /// Lists, a page at a time, the tasks of some projects in some statuses, by order.
@@ -338,6 +313,24 @@ public sealed class ChangeOrderStore : DocumentCatalog<ChangeOrder, ChangeOrderI
         : base(session)
     {
         CollectionName = ProjectsConstants.CollectionName;
+    }
+
+    /// <summary>
+    /// Reads a change order as the database holds it now, not the copy this unit of work may have loaded before.
+    /// </summary>
+    /// <param name="changeOrderId">The change order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The change order, or <see langword="null"/> when there is none.</returns>
+    public async Task<ChangeOrder> FindCommittedAsync(string changeOrderId, CancellationToken cancellationToken = default)
+    {
+        if (await FindByIdAsync(changeOrderId, cancellationToken) is not { } tracked)
+        {
+            return null;
+        }
+
+        Session.Detach(tracked, CollectionName);
+
+        return await FindByIdAsync(changeOrderId, cancellationToken);
     }
 
     /// <summary>

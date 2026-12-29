@@ -71,7 +71,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
         ArgumentNullException.ThrowIfNull(context);
 
         return context.User?.Identity?.IsAuthenticated == true
-            && await FindAsync(context.SubjectId, context.User, true, cancellationToken) is not null;
+            && await FindAsync(context.SubjectId, context.User, cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -79,7 +79,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.User?.Identity?.IsAuthenticated != true || await FindAsync(context.SubjectId, context.User, context.CheckAccess, cancellationToken) is not { } insight)
+        if (context.User?.Identity?.IsAuthenticated != true || await FindAsync(context.SubjectId, context.User, cancellationToken) is not { } insight)
         {
             return AISuggestionResult.Fail(S["The insight doesn't exist, or you may not see it."]);
         }
@@ -100,7 +100,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is null
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is null
             || await _insights.FindAsync(suggestion.Subject.Id, cancellationToken) is not { } insight)
         {
             return AISuggestionApplyResult.Fail(S["The insight doesn't exist, or you may not see it."]);
@@ -125,7 +125,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is null
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is null
             || await _insights.FindAsync(suggestion.Subject.Id, cancellationToken) is not { } insight)
         {
             return S["The insight doesn't exist, or you may not see it."];
@@ -178,14 +178,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
             reasons = insight.Reasons.Select(reason => new { code = reason.Code, text = _text.Reason(reason) }),
         });
 
-    // The card as the user sees it, or whole when access isn't checked (the AI tool).
-    private async Task<PsaInsight> FindAsync(string id, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
-    {
-        if (await _insights.FindAsync(id, cancellationToken) is not { } insight)
-        {
-            return null;
-        }
-
-        return checkAccess ? await _access.FilterAsync(user, insight, cancellationToken) : insight;
-    }
+    // The card as the user sees it.
+    private async Task<PsaInsight> FindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken)
+        => await _insights.FindAsync(id, cancellationToken) is { } insight
+            ? await _access.FilterAsync(user, insight, cancellationToken)
+            : null;
 }

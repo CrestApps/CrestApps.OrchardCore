@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Serialized units delivered for a requisition become the customer's assets on a real tenant (WP12-T04): one asset per
+/// Serialized units delivered for a requisition become the customer's assets on a real tenant: one asset per
 /// serial number, of the product's asset type, deployed, keyed by the unit and linked to the requisition; delivering
 /// again makes no second asset.
 /// </summary>

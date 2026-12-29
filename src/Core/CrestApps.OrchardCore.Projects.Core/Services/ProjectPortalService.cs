@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Projects.Core.Services;
 /// The projects a customer's portal user sees: those of the accounts the user is a member of, with the fields a customer
 /// may read (number, name, status, dates), their milestones and the change orders sent for approval. Budgets, costs,
 /// health comments, the team and internal tasks are never part of it. Only an account's administrators (billing access)
-/// approve or reject a change order.
+/// approve or reject a change order, once nothing at the provider still decides it first.
 /// </summary>
 public sealed class ProjectPortalService
 {
@@ -100,7 +100,16 @@ public sealed class ProjectPortalService
 
         var canDecide = (await GetAccountIdsAsync(userId, PartyAccess.Billing, cancellationToken)).Contains(project.AccountId, StringComparer.Ordinal);
 
-        return ToPortal(project, milestones, changeOrders, canDecide);
+        var portal = ToPortal(project, milestones, changeOrders, canDecide);
+
+        // What waits for a review at the provider is shown so, without its decision buttons.
+        foreach (var (shown, changeOrder) in portal.ChangeOrders.Zip(changeOrders).Where(pair => pair.Second.Status == ChangeOrderStatus.Submitted))
+        {
+            shown.WaitingForReview = await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null;
+            shown.CanDecide = canDecide && !shown.WaitingForReview;
+        }
+
+        return portal;
     }
 
     /// <summary>
@@ -134,12 +143,18 @@ public sealed class ProjectPortalService
             return ProjectResult<ChangeOrder>.Failure(S["This change order was decided already."]);
         }
 
+        // The blocker is worded for the provider's staff; the customer only hears that it isn't their turn yet.
+        if (await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null)
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["This change order isn't ready for your decision yet."]);
+        }
+
         var actor = string.IsNullOrWhiteSpace(userName) ? userId : userName;
         var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
         return approve
-            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, actor, trimmed, cancellationToken)
-            : await _changeOrders.RejectAsync(changeOrder.ItemId, actor, trimmed, cancellationToken);
+            ? await _changeOrders.ApproveAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken)
+            : await _changeOrders.RejectAsync(changeOrder.ItemId, userId, actor, trimmed, cancellationToken);
     }
 
     private async Task<Project> FindVisibleAsync(string userId, string projectId, PartyAccess access, CancellationToken cancellationToken)
@@ -256,11 +271,19 @@ public sealed class PortalChangeOrder
     /// <summary>Gets or sets what it changes.</summary>
     public string Description { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the user may approve or reject it now.</summary>
+    public bool CanDecide { get; set; }
+
     /// <summary>Gets or sets the hours of work it adds, or takes away when negative.</summary>
     public decimal EffortDeltaHours { get; set; }
 
     /// <summary>Gets or sets where it stands.</summary>
     public ChangeOrderStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether it is still being reviewed, so it can't be approved or rejected here now.
+    /// </summary>
+    public bool WaitingForReview { get; set; }
 
     /// <summary>Gets or sets when it was sent for approval, in UTC.</summary>
     public DateTime? SubmittedUtc { get; set; }

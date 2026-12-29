@@ -156,6 +156,11 @@ public sealed class TicketNotificationTypesTests
         return (new TicketNotificationSender(userManager.Object, notifications.Object, manager.Object, accessor.Object, Options.Create(new AdminOptions()), new PassThroughStringLocalizer<TicketNotificationSender>()), sent);
     }
 
+    /// <summary>
+    /// When the notifications of <see cref="Sender"/> were sent.
+    /// </summary>
+    internal static readonly DateTime NotifiedUtc = new(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc);
+
     internal static ContentItem Ticket(string id, string assigneeId = null, string teamId = null, string deskId = "support")
     {
         var ticket = new ContentItem { ContentItemId = id, ContentType = TicketsConstants.DefaultContentType, DisplayText = "Printer jam" };
@@ -167,7 +172,7 @@ public sealed class TicketNotificationTypesTests
     // What the notification service keeps from a message, for the sender's check of what a user already has.
     private static Notification Stored(string userId, INotificationMessage message)
     {
-        var notification = new Notification { UserId = userId, Type = message.Type, ReferenceId = message.ReferenceId, Subject = message.Subject };
+        var notification = new Notification { UserId = userId, Type = message.Type, ReferenceId = message.ReferenceId, Subject = message.Subject, CreatedUtc = NotifiedUtc };
 
         if (message is NotificationMessage entity && entity.TryGet<TicketNotificationInfo>(out var info))
         {

@@ -41,7 +41,8 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Money entitlements are drawn by billable items, so Invoicing's Billing feature says that it bills them.
+        // Money entitlements stay off: they are drawn by work charged to an agreement in money, so the feature that charges
+        // it, such as Time Approval, turns them on.
         services.AddAgreementBilling(options =>
         {
             options.PricedTopUps = true;
@@ -66,11 +67,13 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpCharger>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, AgreementBillingTermsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, AgreementBillingProfitabilitySource>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, AgreementBillableItemsProfitabilitySource>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, AgreementInvoicesObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Invoice>, AgreementInvoiceHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionEventHandler, AgreementChargesHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionChargeHold, AgreementChargeHold>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBillableCoverage, AgreementTimeCoverage>());
+        services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
         services.AddAgreementPartDescriber<AgreementBillingPartDescriber>();
         services.AddIndexProvider<AgreementBillingIndexProvider>();
         services.AddDataMigration<AgreementBillingMigrations>();
@@ -82,28 +85,6 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(AgreementInvoicingConstants.SettingsGroupId, AgreementInvoicingPermissions.ManageAgreementBillingSettings);
         services.AddNavigationProvider<AgreementBillingSettingsAdminMenu>();
     }
-}
-
-/// <summary>
-/// Offers a draft agreement as what a section of an accepted estimate is turned into.
-/// </summary>
-[RequireFeatures(InvoicingConstants.Features.Estimates)]
-public sealed class EstimatesStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddEstimateConversionTarget<AgreementEstimateConversionTarget>();
-}
-
-/// <summary>
-/// Lets billing group the work it invoices by agreement.
-/// </summary>
-[RequireFeatures(InvoicingConstants.Features.Billing)]
-public sealed class BillingStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
 }
 
 /// <summary>

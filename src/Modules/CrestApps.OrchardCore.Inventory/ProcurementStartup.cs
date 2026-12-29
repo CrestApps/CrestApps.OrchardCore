@@ -65,20 +65,6 @@ public sealed class SuppliersStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the Supplier part to CrestApps Recipes.
-/// </summary>
-[Feature(InventoryConstants.Features.PurchaseOrders)]
-[RequireFeatures(AccountsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
-public sealed class SuppliersRecipeSchemasStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IContentSchemaDefinition, SupplierPartSchemaDefinition>();
-    }
-}
-
-/// <summary>
 /// Imports supplier price lists with a recipe step.
 /// </summary>
 [Feature(InventoryConstants.Features.PurchaseOrders)]
@@ -101,7 +87,7 @@ public sealed class SupplierPricesDeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the supplier price lists recipe and deployment steps to CrestApps Recipes.
+/// Describes the Supplier part and the supplier price lists recipe and deployment steps to CrestApps Recipes.
 /// </summary>
 [Feature(InventoryConstants.Features.PurchaseOrders)]
 [RequireFeatures(AccountsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
@@ -111,6 +97,7 @@ public sealed class SupplierPricesRecipeSchemasStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, SupplierPricesRecipeStepSchema>();
         services.AddDeploymentStepSchema<SupplierPricesDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, SupplierPartSchemaDefinition>();
     }
 }
 

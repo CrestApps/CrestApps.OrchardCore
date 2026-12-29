@@ -57,6 +57,8 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ProjectTemplateIndexProvider>();
         services.AddIndexProvider<ChangeOrderIndexProvider>();
         services.AddDataMigration<ProjectsMigrations>();
+        services.AddScoped<ProjectReferenceCheck>();
+        services.AddScoped<ProjectTimeAccess>();
         services.AddDisplayDriver<Project, ProjectDisplayDriver>();
         services.AddDisplayDriver<ProjectTask, ProjectTaskDisplayDriver>();
         services.AddDisplayDriver<ProjectType, ProjectTypeDisplayDriver>();
@@ -229,6 +231,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IProjectsReportDataSet, ProjectsDataSet>()
             .AddScoped<IProjectsReportDataSet, ProjectTasksDataSet>()
             .AddScoped<IProjectsReportDataSet, ProjectBudgetLinesDataSet>()
+            .AddScoped<IProjectsReportDataSet, ProjectBudgetsDataSet>()
             .AddScoped<IProjectsReportDataSet, ChangeOrdersDataSet>();
     }
 }

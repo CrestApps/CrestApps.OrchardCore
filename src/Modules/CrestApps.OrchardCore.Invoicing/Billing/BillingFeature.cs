@@ -94,14 +94,16 @@ public sealed class TimeTrackerBillableSource : IBillableSource
     private readonly ITimeTrackerService _tracker;
     private readonly ITimeStageManager _stages;
     private readonly ILocalClock _localClock;
+    private readonly IEnumerable<ITimeEntryBillingRule> _billingRules;
 
     internal readonly IStringLocalizer S;
 
-    public TimeTrackerBillableSource(ITimeTrackerService tracker, ITimeStageManager stages, ILocalClock localClock, IStringLocalizer<TimeTrackerBillableSource> stringLocalizer)
+    public TimeTrackerBillableSource(ITimeTrackerService tracker, ITimeStageManager stages, ILocalClock localClock, IEnumerable<ITimeEntryBillingRule> billingRules, IStringLocalizer<TimeTrackerBillableSource> stringLocalizer)
     {
         _tracker = tracker;
         _stages = stages;
         _localClock = localClock;
+        _billingRules = billingRules;
         S = stringLocalizer;
     }
 
@@ -131,7 +133,8 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         {
             var hours = Math.Round((decimal)(entry.EndUtc.Value - entry.StartUtc).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 
-            if (hours <= 0m)
+            // Time on a record that isn't billed, such as a no-charge ticket or a fixed-price project, is not offered.
+            if (hours <= 0m || !await RecordBillsAsync(entry, cancellationToken))
             {
                 continue;
             }
@@ -160,6 +163,19 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         }
 
         return candidates;
+    }
+
+    private async Task<bool> RecordBillsAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var rule in _billingRules)
+        {
+            if (!await rule.IsBillableAsync(entry, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <inheritdoc/>

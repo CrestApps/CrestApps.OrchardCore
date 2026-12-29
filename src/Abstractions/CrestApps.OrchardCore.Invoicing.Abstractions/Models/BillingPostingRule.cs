@@ -3,7 +3,7 @@ using CrestApps.Core.Models;
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
-/// An automatic posting rule of billing review (plan M17): the billable items of a trusted source, such as an
+/// An automatic posting rule of billing review: the billable items of a trusted source, such as an
 /// agreement's recurring additions, are approved without a reviewer, up to an amount, and posted at once when the rule
 /// says so.
 /// </summary>
@@ -61,7 +61,7 @@ public sealed class BillingPostingRule : CatalogItem
 }
 
 /// <summary>
-/// The settings of billing review, under Settings &gt; Invoicing; PSA sites set them on Settings &gt; PSA.
+/// The settings of billing review, under Settings &gt; Invoicing.
 /// </summary>
 public sealed class BillingReviewSettings
 {

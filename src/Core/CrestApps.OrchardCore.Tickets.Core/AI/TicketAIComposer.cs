@@ -150,12 +150,14 @@ public static class TicketAIComposer
         confidence = Math.Round(confidence * (3 - missing) / 3, 4);
 
         var reason = AISuggestionGuards.String(value, "reason");
+        var summary = AISuggestionGuards.String(value, "summary");
 
         return new AISuggestionReading
         {
             Confidence = confidence,
             Text = string.Join(Environment.NewLine, new[]
             {
+                summary,
                 category is null ? null : $"Category: {category.Name}",
                 priority is null ? null : $"Priority: {priority.Name}",
                 desk is null ? null : $"Desk: {desk.Name}",
@@ -163,6 +165,7 @@ public static class TicketAIComposer
             }.Where(line => !string.IsNullOrEmpty(line))),
             Result = new JsonObject
             {
+                ["summary"] = summary,
                 ["category"] = category?.Id,
                 ["categoryName"] = category?.Name,
                 ["priority"] = priority?.Id,

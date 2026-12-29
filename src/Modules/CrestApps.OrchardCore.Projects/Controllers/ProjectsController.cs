@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Projects.Models;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -168,10 +170,31 @@ public sealed class ProjectsController : Controller
         options.List = new AdminListContext<Project>
         {
             Source = projects,
+            ToolbarActions = await _shapeFactory.CreateAdminListFiltersAsync(
+                "Projects",
+                "projects-filter",
+                new AdminListFilter(nameof(options.Status),
+                [
+                    new SelectListItem(S["Any status"], string.Empty, options.Status is null),
+                    StatusItem(ProjectStatus.Planning, S["Planning"]),
+                    StatusItem(ProjectStatus.Active, S["Active"]),
+                    StatusItem(ProjectStatus.OnHold, S["On hold"]),
+                    StatusItem(ProjectStatus.Completed, S["Completed"]),
+                    StatusItem(ProjectStatus.Closed, S["Closed"]),
+                    StatusItem(ProjectStatus.Cancelled, S["Cancelled"]),
+                ], S["Status"], S["Status"]),
+                new AdminListFilter(nameof(options.Mine),
+                [
+                    new SelectListItem(S["All I can see"], "false", !options.Mine),
+                    new SelectListItem(S["I manage"], "true", options.Mine),
+                ], S["Show"], S["Show"])),
             Pager = pagerShape,
         };
 
         return View(options);
+
+        SelectListItem StatusItem(ProjectStatus value, string text)
+            => new(text, value.ToString(), options.Status == value);
     }
 
     /// <summary>

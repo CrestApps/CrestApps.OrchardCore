@@ -73,7 +73,7 @@ public sealed class BillableItem : CatalogItem
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets where the item stands in billing review (plan M17): waiting, approved to post, not billed, deferred,
+    /// Gets or sets where the item stands in billing review: waiting, approved to post, not billed, deferred,
     /// or posted to an invoice. An item an invoice bills reads as <see cref="BillableReviewState.Posted"/> whatever is
     /// kept here (<see cref="EffectiveReviewState"/>).
     /// </summary>
@@ -99,17 +99,6 @@ public sealed class BillableItem : CatalogItem
     /// Gets or sets the project the work or cost was for, when any.
     /// </summary>
     public string ProjectId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the first day of the period an item bills in total, such as the month of an agreement's overage;
-    /// <see langword="null"/> for an item of one day.
-    /// </summary>
-    public DateOnly? PeriodStart { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last day of the period the item bills in total.
-    /// </summary>
-    public DateOnly? PeriodEnd { get; set; }
 
     /// <summary>
     /// Gets or sets the price a reviewer set for each, in place of the cost plus the markup; <see langword="null"/> when
@@ -151,7 +140,7 @@ public sealed class BillableItem : CatalogItem
 }
 
 /// <summary>
-/// Where a billable item stands in billing review (plan M17).
+/// Where a billable item stands in billing review.
 /// </summary>
 public enum BillableReviewState
 {

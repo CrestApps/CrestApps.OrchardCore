@@ -296,17 +296,14 @@ public sealed class SessionPolicyStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the session policy settings to CrestApps Recipes.
+/// Describes the session policy to CrestApps Recipes.
 /// </summary>
 [Feature(UsersConstants.Feature.SessionPolicy)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class SessionPolicyRecipesSchemaStartup : StartupBase
 {
-    /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<ISiteSettingsSchemaDefinition, SessionPolicySettingsSchema>();
-    }
+        => services.AddScoped<ISiteSettingsSchemaDefinition, SessionPolicySettingsSchema>();
 }
 
 /// <summary>

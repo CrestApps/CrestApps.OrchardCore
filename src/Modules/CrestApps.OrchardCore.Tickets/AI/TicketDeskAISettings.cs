@@ -20,4 +20,10 @@ public sealed class TicketDeskAISettings
     /// Gets or sets whether a triage sets the priority it suggests, rather than only noting it.
     /// </summary>
     public bool ApplyPriority { get; set; }
+
+    /// <summary>
+    /// Gets or sets the confidence, from 0 to 1, from which an automatic triage also sets the category and the desk it
+    /// suggests, or <see langword="null"/> to leave them to a person. Only a triage of AI Suggestions suggests them.
+    /// </summary>
+    public decimal? AutoApplyConfidence { get; set; }
 }

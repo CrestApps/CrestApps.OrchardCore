@@ -1,4 +1,6 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -92,8 +94,8 @@ public sealed class ProjectScheduleService : IProjectScheduleService
             {
                 var task = tasks[i];
                 var result = schedule.Tasks[i];
-                var startUtc = ProjectCalendarResolver.ToUtc(calendar, result.StartLocal);
-                var finishUtc = ProjectCalendarResolver.ToUtc(calendar, result.FinishLocal);
+                var startUtc = CalendarTime.ToUtc(result.StartLocal, calendar.TimeZoneId);
+                var finishUtc = CalendarTime.ToUtc(result.FinishLocal, calendar.TimeZoneId);
                 var scheduledBefore = task.StartUtc is not null;
                 var moved = task.StartUtc != startUtc || task.FinishUtc != finishUtc;
 
@@ -122,13 +124,13 @@ public sealed class ProjectScheduleService : IProjectScheduleService
             {
                 var rollup = schedule.Phases.FirstOrDefault(candidate => string.Equals(candidate.Id, phase.Id, StringComparison.Ordinal));
 
-                phase.StartUtc = rollup?.StartLocal is { } start ? ProjectCalendarResolver.ToUtc(calendar, start) : null;
-                phase.FinishUtc = rollup?.FinishLocal is { } finish ? ProjectCalendarResolver.ToUtc(calendar, finish) : null;
+                phase.StartUtc = rollup?.StartLocal is { } start ? CalendarTime.ToUtc(start, calendar.TimeZoneId) : null;
+                phase.FinishUtc = rollup?.FinishLocal is { } finish ? CalendarTime.ToUtc(finish, calendar.TimeZoneId) : null;
                 phase.EffortMinutes = rollup?.EffortMinutes ?? 0;
             }
 
-            project.ScheduledStartUtc = tasks.Count == 0 ? null : ProjectCalendarResolver.ToUtc(calendar, schedule.ProjectStartLocal);
-            project.ScheduledFinishUtc = tasks.Count == 0 ? null : ProjectCalendarResolver.ToUtc(calendar, schedule.ProjectFinishLocal);
+            project.ScheduledStartUtc = tasks.Count == 0 ? null : CalendarTime.ToUtc(schedule.ProjectStartLocal, calendar.TimeZoneId);
+            project.ScheduledFinishUtc = tasks.Count == 0 ? null : CalendarTime.ToUtc(schedule.ProjectFinishLocal, calendar.TimeZoneId);
             project.ScheduledUtc = _clock.UtcNow;
 
             await _projects.UpdateAsync(project, cancellationToken);
@@ -165,7 +167,7 @@ public sealed class ProjectScheduleService : IProjectScheduleService
     }
 
     // Cancelled tasks take no time but keep their links, so their successors stay where the plan put them.
-    private static ScheduleNetwork Build(Project project, IReadOnlyList<ProjectTask> tasks, WorkingCalendar calendar)
+    private static ScheduleNetwork Build(Project project, IReadOnlyList<ProjectTask> tasks, HoursSchedule calendar)
         => new()
         {
             ProjectStart = project.StartDate,
@@ -176,7 +178,7 @@ public sealed class ProjectScheduleService : IProjectScheduleService
                 Id = task.ItemId,
                 Minutes = task.Status == ProjectTaskStatus.Cancelled ? 0 : task.DurationMinutes,
                 PhaseId = task.PhaseId,
-                PinnedStartLocal = task.PinnedStartUtc is { } pinned ? ProjectCalendarResolver.ToLocal(calendar, pinned) : null,
+                PinnedStartLocal = task.PinnedStartUtc is { } pinned ? CalendarTime.ToLocal(pinned, calendar.TimeZoneId) : null,
                 DependsOn = [.. (task.Dependencies ?? []).Select(dependency => new ScheduleLink(dependency.PredecessorTaskId, dependency.Type, dependency.LagMinutes))],
             })],
         };

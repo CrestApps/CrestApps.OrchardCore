@@ -178,7 +178,10 @@ public sealed class TimeApprovalTests
         await kit.Harness.RunAsync(services => new WorkforceTimesheetApprovalObserver(
                 services.GetRequiredService<CrestApps.OrchardCore.Staff.Services.IStaffMemberManager>(),
                 services.GetRequiredService<ITimeApprovalService>(),
-                NullLogger<WorkforceTimesheetApprovalObserver>.Instance)
+                new Microsoft.AspNetCore.Http.HttpContextAccessor(),
+                new CrestApps.OrchardCore.Tests.Doubles.RecordingNotifier(),
+                NullLogger<WorkforceTimesheetApprovalObserver>.Instance,
+                new CrestApps.OrchardCore.Tests.Doubles.EchoHtmlLocalizer<WorkforceTimesheetApprovalObserver>())
             .ApprovedAsync(new Timesheet { ItemId = "ts-1", WorkerId = TimeApprovalKit.StaffMemberId, PeriodStart = _monday, PeriodEnd = new DateOnly(2026, 12, 6) }, "supervisor"));
         var approval = await kit.FindAsync(_monday);
         var entry = await kit.EntryAsync("e1");

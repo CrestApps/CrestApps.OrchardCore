@@ -39,11 +39,11 @@ what they bill each period, and how they renew.
   hidden and refused), hears every agreement added, save, status change, renewal, amendment, closed period, late adjustment,
   top-up and billable milestone through `IAgreementObserver` (told after the change is saved, each observer on its own, and again
   when it failed), charges top-ups through `IAgreementTopUpCharger` and adds revenue to the profitability read
-  model through `IAgreementProfitabilitySource`.
+  model through `IAgreementProfitabilitySource`; Time Approval and Expenses add the costs through it.
 - A portal page, `~/account/agreements`, where the members of an account see its agreements and their balances.
 - The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
   only the agreements of the accounts the user may see.
-- Account health signals, a profitability read model, the **Agreements** Data Pipelines source (register, types,
+- A profitability read model, the **Agreements** Data Pipelines source (register, types,
   amendments, entitlement balances and recurring lines), and the `Agreements`,
   `AgreementTypes` and `AgreementAmendments` recipe and deployment steps.
 

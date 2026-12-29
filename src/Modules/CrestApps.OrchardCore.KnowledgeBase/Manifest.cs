@@ -37,7 +37,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = CrestApps.OrchardCore.KnowledgeBase.Lifecycle.KnowledgeLifecycleConstants.Feature,
     Name = "Knowledge Base Lifecycle",
-    Description = "An owner, a review date with one reminder, and the states Draft, In review, Published and Retired for each article; publishing in a governed category asks Approvals; Create Article from a ticket, linked to it, and known errors of problem tickets.",
+    Description = "An owner, a review date (the owner is reminded when Follow-ups is on), and the states Draft, In review, Published and Retired for each article; publishing in a governed category asks Approvals; Create Article from a ticket, linked to it, and known errors of problem tickets.",
     Category = "Content Management",
     Dependencies =
     [

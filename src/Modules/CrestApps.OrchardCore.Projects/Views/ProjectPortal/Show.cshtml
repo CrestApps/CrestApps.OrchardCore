@@ -74,7 +74,11 @@ else
                     <div class="mb-1">@changeOrder.Description</div>
                 }
                 <div class="text-body-secondary small mb-2">@T["Changes the effort by {0:0.##} hours.", changeOrder.EffortDeltaHours]</div>
-                @if (Model.CanDecideChangeOrders && changeOrder.Status == CrestApps.OrchardCore.Projects.Models.ChangeOrderStatus.Submitted)
+                @if (Model.CanDecideChangeOrders && changeOrder.WaitingForReview)
+                {
+                    <div class="small portal-waiting-for-review"><i class="fa-solid fa-hourglass-half text-body-secondary" aria-hidden="true"></i> @T["Waiting for review. You can't approve or reject it yet."]</div>
+                }
+                else if (changeOrder.CanDecide)
                 {
                     <form method="post" asp-area="CrestApps.OrchardCore.Projects" asp-controller="ProjectPortal" asp-action="Decide" asp-route-projectId="@Model.Id" asp-route-changeOrderId="@changeOrder.Id" class="row g-2 align-items-end">
                         <div class="col-md">

@@ -1,8 +1,8 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Assets.Core.Services;
+using CrestApps.OrchardCore.Assets.FollowUps;
 using CrestApps.OrchardCore.Assets.Models;
-using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Json.Schema;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,7 +115,7 @@ public sealed class SoftwareLicenseDeletedEvent : AssetEventActivity
 }
 
 /// <summary>
-/// Starts once for each expiry date of a software license, when it is close.
+/// Starts with each step of the follow-up of a software license that expires soon: once for each expiry date by default.
 /// </summary>
 public sealed class SoftwareLicenseExpiringEvent : AssetEventActivity
 {
@@ -136,7 +136,7 @@ public sealed class SoftwareLicenseExpiringEvent : AssetEventActivity
 }
 
 /// <summary>
-/// Starts once for each end date of an asset's warranty, when it is close.
+/// Starts with each step of the follow-up of a warranty that ends soon: once for each end date by default.
 /// </summary>
 public sealed class AssetWarrantyExpiringEvent : AssetEventActivity
 {
@@ -339,11 +339,11 @@ internal sealed class SoftwareLicenseWorkflowHandler : CatalogEntryHandlerBase<S
 }
 
 /// <summary>
-/// Starts the expiring events once for each end date, from the expiry notice run.
+/// Starts the expiring events when a step of the follow-up of a warranty or a software license goes out.
 /// </summary>
-internal sealed class AssetExpiryWorkflowNotifier : IAssetExpiryNotifier
+internal sealed class AssetExpiryWorkflowObserver : IAssetExpiryObserver
 {
-    public Task WarrantyExpiringAsync(Asset asset, CancellationToken cancellationToken = default)
+    public Task WarrantyEndingAsync(Asset asset, CancellationToken cancellationToken = default)
     {
         var input = new Dictionary<string, object>
         {
@@ -432,7 +432,7 @@ internal sealed class SoftwareLicenseExpiringEventSchema : AssetEventSchema
 
     protected override string DisplayText => "Software License Expiring";
 
-    protected override string Description => "Starts once for each expiry date of a software license, within the lead days before it. Input: LicenseId, Number, Product, AccountId, Seats, AssetIds and ExpiresOn.";
+    protected override string Description => "Starts when a software license expires soon, with each step of its follow-up (30 days before by default). Needs the Follow-ups feature. Input: LicenseId, Number, Product, AccountId, Seats, AssetIds and ExpiresOn.";
 }
 
 internal sealed class AssetWarrantyExpiringEventSchema : AssetEventSchema
@@ -441,7 +441,7 @@ internal sealed class AssetWarrantyExpiringEventSchema : AssetEventSchema
 
     protected override string DisplayText => "Asset Warranty Expiring";
 
-    protected override string Description => "Starts once for each end date of an asset's warranty, within the lead days before it. Input: AssetId, Number, Name and EndDate.";
+    protected override string Description => "Starts when an asset's warranty ends soon, with each step of its follow-up (30 days before by default). Needs the Follow-ups feature. Input: AssetId, Number, Name and EndDate.";
 }
 
 /// <summary>

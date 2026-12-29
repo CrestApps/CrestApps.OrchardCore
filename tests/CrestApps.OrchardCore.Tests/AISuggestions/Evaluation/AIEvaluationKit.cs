@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
@@ -243,7 +244,21 @@ internal sealed class EvaluationLocalizer<T> : IStringLocalizer<T>
         => new(name, name);
 
     public LocalizedString this[string name, params object[] arguments]
-        => new(name, string.Format(CultureInfo.InvariantCulture, name, arguments));
+    {
+        get
+        {
+            var text = name;
+
+            // A plural is given as the forms and the count, which is the first argument of each form.
+            if (arguments is [PluralizationArgument plural])
+            {
+                text = plural.Count == 1 ? plural.Forms[0] : plural.Forms[^1];
+                arguments = [plural.Count, .. plural.Arguments];
+            }
+
+            return new(name, string.Format(CultureInfo.InvariantCulture, text, arguments));
+        }
+    }
 
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
         => [];
