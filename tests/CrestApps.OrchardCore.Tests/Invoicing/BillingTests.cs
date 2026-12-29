@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -148,12 +149,12 @@ public sealed class BillingTests
         localClock.Setup(clock => clock.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "UTC"));
         localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
-        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+        var source = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [], [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
 
         // Time on a record its rule doesn't bill, such as a fixed-price project.
         var unbilled = new Mock<CrestApps.OrchardCore.TimeTracker.Services.ITimeEntryBillingRule>();
         unbilled.Setup(rule => rule.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        var ruled = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [unbilled.Object], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
+        var ruled = new TimeTrackerBillableSource(tracker.Object, stages.Object, localClock.Object, [unbilled.Object], [], new PassThroughStringLocalizer<TimeTrackerBillableSource>());
 
         Assert.Empty(await ruled.ListUnbilledAsync(new BillableQuery { UserId = "user-9", HourlyRate = 120m, Currency = "USD" }, TestContext.Current.CancellationToken));
 
@@ -168,6 +169,47 @@ public sealed class BillingTests
         Assert.Equal(start.AddDays(100), candidate.LoggedUtc);
         Assert.Null(refused);
         tracker.Verify(service => service.SetBilledAsync("t1", "invoice-1", "line-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TimeOfAnotherCustomersRecord_IsNotOffered_NorAddedByItsId()
+    {
+        // Arrange: an hour on a ticket of the invoice's account, one on another account's, and one on nobody's record.
+        var start = new DateTime(2026, 11, 10, 14, 0, 0, DateTimeKind.Utc);
+        var tracker = new Mock<ITimeTrackerService>();
+        tracker.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync([.. new[] { "own", "foreign", "nobodys" }.Select(id => new TimeEntry { ItemId = id, UserId = "user-9", UserName = "Pat", StartUtc = start, EndUtc = start.AddHours(1) })]);
+        tracker.Setup(service => service.SetBilledAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new TimeTrackerResult());
+        var stages = new Mock<ITimeStageManager>();
+        stages.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var parties = new Mock<ITimeEntryPartyResolver>();
+        parties.Setup(resolver => resolver.ResolveAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimeEntry entry, CancellationToken _) => entry.ItemId == "nobodys" ? default : new RecordRef(PartyKinds.Account, entry.ItemId == "own" ? "account-1" : "account-2"));
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services
+            .AddSingleton(tracker.Object)
+            .AddSingleton(stages.Object)
+            .AddSingleton(parties.Object)
+            .AddScoped<IBillableSource, TimeTrackerBillableSource>());
+        var draft = await harness.CreateDraftAsync(invoice => invoice.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, "account-1"), Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } });
+        var kept = draft.Lines.Count;
+
+        // Act
+        var offered = await BillingAsync(harness, billing => billing.ListUnbilledAsync(TimeTrackerBillableSource.SourceType, Query(new PartyRef(PartyKinds.Account, "account-1")), TestContext.Current.CancellationToken));
+        var withoutCustomer = await BillingAsync(harness, billing => billing.ListUnbilledAsync(TimeTrackerBillableSource.SourceType, Query(default), TestContext.Current.CancellationToken));
+
+        // The request names the other account's time, and its account as the customer.
+        var refused = await BillingAsync(harness, billing => billing.AddToInvoiceAsync(draft.ItemId, TimeTrackerBillableSource.SourceType, ["foreign"], Query(new PartyRef(PartyKinds.Account, "account-2")), TestContext.Current.CancellationToken));
+        var added = await BillingAsync(harness, billing => billing.AddToInvoiceAsync(draft.ItemId, TimeTrackerBillableSource.SourceType, ["own", "foreign"], Query(default), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(["nobodys", "own"], offered.Select(candidate => candidate.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["nobodys"], withoutCustomer.Select(candidate => candidate.Id));
+        Assert.False(refused.Succeeded);
+        Assert.True(added.Succeeded, string.Join(" ", added.Errors));
+        Assert.Equal(["own"], (await harness.FindInvoiceAsync(draft.ItemId)).Lines.Skip(kept).Select(line => line.SourceId));
+        tracker.Verify(service => service.SetBilledAsync("foreign", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        static BillableQuery Query(PartyRef party)
+            => new() { UserId = "user-9", HourlyRate = 120m, Currency = "USD", Party = party };
     }
 
     private static void BillToCustomer(Invoice invoice)
