@@ -67,11 +67,6 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
 
         options.Events.OnValidatePrincipal = async context =>
         {
-            if (validatePrincipal is not null)
-            {
-                await validatePrincipal(context);
-            }
-
             if (context.Principal is null)
             {
                 return;
@@ -87,8 +82,23 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
 
             var session = new SignedInSession(context.Principal.FindFirstValue(ClaimTypes.NameIdentifier), signedIn, lastSeen, settings);
 
-            // A live connection this request opens, and a sign-out it asks for, read the session from here.
+            // A live connection this request opens, and a sign-out it asks for, read the session from here. It is known
+            // before the cookie's own events run, since they may reject it: the security stamp check does after a
+            // password change or a sign-out everywhere.
             context.HttpContext.Items[typeof(SignedInSession)] = session;
+
+            if (validatePrincipal is not null)
+            {
+                await validatePrincipal(context);
+            }
+
+            if (context.Principal is null)
+            {
+                services.GetRequiredService<SessionConnections>().End(session);
+                context.HttpContext.Items.Remove(typeof(SignedInSession));
+
+                return;
+            }
 
             if (settings.IdleMinutes <= 0 && settings.AbsoluteHours <= 0)
             {
@@ -106,8 +116,11 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                         logger.LogInformation("A session was ended by the session policy after {Minutes} minutes since sign-in.", (int)(now - signedIn).TotalMinutes);
                     }
 
+                    // Nobody chose to sign out: whoever hands work to the person keeps their place for when they are back.
+                    context.HttpContext.SetSessionLapsed();
                     context.RejectPrincipal();
                     await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    context.HttpContext.Items.Remove(typeof(SignedInSession));
                     break;
 
                 // A request the page made on its own, such as a presence check-in, is not the person's activity: it

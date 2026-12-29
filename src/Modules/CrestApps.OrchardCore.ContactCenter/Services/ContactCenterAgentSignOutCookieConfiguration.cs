@@ -3,6 +3,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -21,6 +22,13 @@ namespace CrestApps.OrchardCore.ContactCenter.Services;
 /// and their browser SIP credentials live. The agent-session cleanup background task remains the durable backstop
 /// for pure cookie expiry, which never calls sign-out.
 /// </summary>
+/// <remarks>
+/// A session that ended by itself, because it sat idle or lasted too long, is not a sign-out. Its live connections close
+/// with it, which takes the agent out of routing, and the cleanup task then sets them offline and revokes their
+/// credentials, but keeps their queues, as after any other lost connection. Signing them out here would empty their
+/// queues, so an agent who signs in again would look available and get no calls; it would also sign out an agent who is
+/// at work on another device while a forgotten browser runs out.
+/// </remarks>
 internal sealed class ContactCenterAgentSignOutCookieConfiguration
     : IPostConfigureOptions<CookieAuthenticationOptions>
 {
@@ -49,6 +57,11 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
                 await priorOnSigningOut(context);
             }
 
+            if (context.HttpContext.HasSessionLapsed())
+            {
+                return;
+            }
+
             var userId = context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             await SynchronizeAgentSignOutAsync(context.HttpContext, userId);
@@ -69,7 +82,7 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
             // That rejection happens inside cookie authentication, before HttpContext.User is populated, so the
             // OnSigningOut it triggers cannot see the user. Synchronize here using the id captured from the
             // principal before rejection, and only when the principal was actually rejected.
-            if (!string.IsNullOrEmpty(userId) && context.Principal is null)
+            if (!string.IsNullOrEmpty(userId) && context.Principal is null && !context.HttpContext.HasSessionLapsed())
             {
                 await SynchronizeAgentSignOutAsync(context.HttpContext, userId);
             }

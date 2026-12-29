@@ -224,6 +224,133 @@ describe('a live connection', () => {
     });
 });
 
+describe('a connection that closed for good', () => {
+    // SignalR's own reconnecting gives up after a few tries.
+    function createConnection() {
+        const connection = {
+            state: 'Disconnected',
+            onreconnecting: () => { },
+            onclose: (handler) => { connection.close = handler; },
+            stop: vi.fn(async () => { connection.state = 'Disconnected'; }),
+        };
+
+        return connection;
+    }
+
+    it('is started again for as long as it takes, while the session goes on', async () => {
+        const site = createSite();
+        const connection = createConnection();
+        let reachable = false;
+        const start = vi.fn(async () => { connection.state = reachable ? 'Connected' : 'Disconnected'; });
+
+        createMonitor(site).followConnection(connection, start);
+        connection.close();
+        await vi.advanceTimersByTimeAsync(95000);
+        expect(start).toHaveBeenCalledTimes(3);
+
+        reachable = true;
+        await vi.advanceTimersByTimeAsync(300000);
+        expect(start).toHaveBeenCalledTimes(4);
+    });
+
+    it('stays closed when its session ended', async () => {
+        const site = createSite();
+        const connection = createConnection();
+        const start = vi.fn(async () => { });
+
+        createMonitor(site).followConnection(connection, start);
+        site.signedIn = false;
+        connection.close();
+        await vi.advanceTimersByTimeAsync(300000);
+
+        expect(start).not.toHaveBeenCalled();
+    });
+
+    it('is started once by the function it hands back, and again when that failed', async () => {
+        const site = createSite();
+        const connection = createConnection();
+        const start = vi.fn(async () => { });
+
+        await createMonitor(site).followConnection(connection, start)();
+        expect(start).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(31000);
+        expect(start).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('a page that watches its session', () => {
+    it('learns that it ended once the network is back, though nothing else asks', async () => {
+        const site = createSite();
+        const onChange = vi.fn();
+        const monitor = createMonitor(site, { onChange });
+        const answer = site.fetch;
+        let online = false;
+
+        monitor.watch();
+        site.fetch.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
+
+        // The connection dropped with the network, and the one check it causes gets no answer.
+        await monitor.check();
+        site.signedIn = false;
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(onChange).not.toHaveBeenCalled();
+
+        online = true;
+        answer.mockImplementation(async () => new Response(JSON.stringify({ signedIn: !online, user: null }), { status: 200 }));
+        await vi.advanceTimersByTimeAsync(10000);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('ended');
+    });
+
+    it('asks once a minute while the session goes on', async () => {
+        const site = createSite();
+
+        createMonitor(site).watch();
+        await vi.advanceTimersByTimeAsync(600000);
+
+        expect(site.requests.length).toBeGreaterThanOrEqual(8);
+        expect(site.requests.length).toBeLessThanOrEqual(10);
+        expect(new Set(site.requests)).toEqual(new Set([stateUrl]));
+    });
+
+    it('goes on by itself after the person signed in elsewhere, as a wallboard nobody touches must', async () => {
+        const site = createSite();
+        const onResumed = vi.fn();
+        const monitor = createMonitor(site);
+
+        monitor.onResumed(onResumed);
+        monitor.watch();
+        site.signedIn = false;
+        await monitor.check();
+        expect(monitor.isEnded()).toBe(true);
+
+        site.signedIn = true;
+        await vi.advanceTimersByTimeAsync(40000);
+        expect(onResumed).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks when the person comes back in any state, but not on every change of window', async () => {
+        const site = createSite();
+        const monitor = createMonitor(site);
+
+        monitor.lookAgain();
+        expect(site.requests).toEqual([]);
+
+        await vi.advanceTimersByTimeAsync(5000);
+        monitor.lookAgain();
+        monitor.lookAgain();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(site.requests).toEqual([stateUrl]);
+
+        site.signedIn = false;
+        await monitor.check();
+        site.signedIn = true;
+        monitor.lookAgain();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(monitor.isEnded()).toBe(false);
+    });
+});
+
 describe('a guarded form', () => {
     function createForm() {
         const form = {

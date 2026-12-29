@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Hubs;
+using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.SignalR.Core;
@@ -14,6 +16,7 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Workforce.ContactCenter;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -232,6 +235,96 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
+    public async Task AChangedPassword_ClosesTheSessionsLiveConnections()
+    {
+        // Arrange: a session with a live connection, whose cookie is old enough to have its security stamp checked.
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "agent", "Administrator"));
+        var now = DateTimeOffset.UtcNow;
+        var signedIn = now.AddMinutes(-60);
+        var (_, cookies) = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateSessionCookieAsync(services, "agent", signedIn, now, now.AddMinutes(-45)));
+        await using var connection = await ConnectAgentAsync(tenant, "agent", signedIn, now, HttpTransportType.WebSockets);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        connection.Closed += _ =>
+        {
+            closed.TrySetResult();
+
+            return Task.CompletedTask;
+        };
+
+        // Act: the password changes on another device, and the page asks for something.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var result = await users.UpdateSecurityStampAsync(await users.FindByNameAsync("agent"));
+
+            Assert.True(result.Succeeded);
+        });
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+        using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress };
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/{_host.GetSettings(tenant.Name).RequestUrlPrefix}/Admin");
+        request.Headers.Add("Cookie", string.Join("; ", cookies));
+        using var refused = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        AssertSignIn(refused);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AnIdleAgent_IsTakenOffline_AndKeepsTheirQueues_WhileSigningOutLeavesThem()
+    {
+        // Arrange: an available agent in a queue, whose page's session then ends.
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var userId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "agent", "Administrator"));
+        var queueId = await SignInToQueueAsync(tenant, userId);
+        var now = DateTimeOffset.UtcNow;
+        await using var connection = await ConnectAgentAsync(tenant, "agent", now.AddMinutes(-10), now, HttpTransportType.WebSockets);
+
+        // Act: idle, then found by the cleanup that runs each minute, once the agent wasn't heard from for a while.
+        using var idle = await SendAsync(tenant, HttpMethod.Get, "/Admin", now.AddMinutes(-10), now.AddMinutes(-31), "agent");
+
+        for (var attempt = 0; attempt < 50 && await IsOnlineAsync(tenant, userId); attempt++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        var isOnline = await IsOnlineAsync(tenant, userId);
+        var atTheEnd = await FindAgentAsync(tenant, userId);
+        var revokedAtTheEnd = await CountRevokedAsync(tenant, userId);
+        await ExpireAsync(tenant, userId);
+        var later = await FindAgentAsync(tenant, userId);
+        var revokedLater = await CountRevokedAsync(tenant, userId);
+
+        // Assert: out of routing at once, offline with no phone credentials a little later, and still in the queue.
+        AssertSignIn(idle.Response);
+        Assert.False(isOnline);
+        Assert.Equal([queueId], atTheEnd.QueueIds);
+        Assert.Equal(0, revokedAtTheEnd);
+        Assert.Equal(AgentPresenceStatus.Offline, later.PresenceStatus);
+        Assert.Equal([queueId], later.QueueIds);
+        Assert.Equal(1, revokedLater);
+
+        // Act: the agent comes back and signs out by hand.
+        await SignInToQueueAsync(tenant, userId, queueId);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var context = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = services };
+            context.User = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(await users.FindByNameAsync("agent"));
+            await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+        });
+        var signedOut = await FindAgentAsync(tenant, userId);
+
+        // Assert
+        Assert.Equal(AgentPresenceStatus.Offline, signedOut.PresenceStatus);
+        Assert.Empty(signedOut.QueueIds);
+        Assert.Equal(2, await CountRevokedAsync(tenant, userId));
+    }
+
+    [Fact]
     public async Task AnOpenPage_LearnsWhetherItsSessionEnded_AndReportsWhatThePersonDid()
     {
         // Arrange
@@ -391,6 +484,54 @@ public sealed partial class SessionPolicyTests
 
             jar.Add(new Cookie(parts[0], parts[1], "/", _host.BaseAddress.Host));
         }
+    }
+
+    // Makes the user an available agent of a queue, a new one unless its identifier is given.
+    private Task<string> SignInToQueueAsync(TestTenant tenant, string userId, string queueId = null)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            if (queueId is null)
+            {
+                var queues = services.GetRequiredService<IActivityQueueManager>();
+                var queue = await queues.NewAsync(cancellationToken: cancellationToken);
+                queue.Name = "Support";
+                await queues.CreateAsync(queue, cancellationToken);
+                queueId = queue.ItemId;
+
+                var agents = services.GetRequiredService<IAgentProfileManager>();
+                var agent = await agents.NewAsync(cancellationToken: cancellationToken);
+                agent.UserId = userId;
+                agent.Name = userId;
+                agent.AllowedQueueIds = [queueId];
+                await agents.CreateAsync(agent, cancellationToken);
+            }
+
+            var presence = services.GetRequiredService<IAgentPresenceManager>();
+            await presence.SignInAsync(userId, [queueId], [], cancellationToken);
+
+            return queueId;
+        });
+
+    private Task<AgentProfile> FindAgentAsync(TestTenant tenant, string userId)
+        => _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId, TestContext.Current.CancellationToken));
+
+    private Task<int> CountRevokedAsync(TestTenant tenant, string userId)
+        => _host.InTenantAsync(tenant, services => Task.FromResult(services.GetServices<ISoftPhoneCredentialRevoker>().OfType<RecordingCredentialRevoker>().Single().UserIds.Count(id => id == userId)));
+
+    // As the background cleanup does, two minutes after the agent was last heard from.
+    private async Task ExpireAsync(TestTenant tenant, string userId)
+    {
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var sessions = services.GetRequiredService<IAgentSessionManager>();
+            var session = await sessions.FindByUserIdAsync(userId, TestContext.Current.CancellationToken);
+            session.LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-2);
+            await sessions.UpdateAsync(session, cancellationToken: TestContext.Current.CancellationToken);
+        });
+
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgentSessionService>().ExpireStaleAsync(TestContext.Current.CancellationToken));
     }
 
     private Task<bool> IsOnlineAsync(TestTenant tenant, string userId)

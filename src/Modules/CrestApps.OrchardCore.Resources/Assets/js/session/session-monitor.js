@@ -14,6 +14,19 @@ export const activityIntervalMs = 60000;
 
 const checkTimeoutMs = 10000;
 
+// How often an open page looks at the session on its own: every minute while it goes on, sooner once it ended, so a page
+// nobody returns to goes on by itself after a sign-in elsewhere, and sooner still when the last look got no answer, such
+// as after sleep or an outage.
+const tickMs = 10000;
+const activeIntervalMs = 60000;
+const endedIntervalMs = 30000;
+
+// A person who switches between windows asks no more often than this.
+const lookAgainMs = 5000;
+
+// How long a dropped connection waits before it is started again.
+const restartMs = 30000;
+
 // Whether an answer may mean that the session ended. A refused antiforgery token (400) is one: it was made for the
 // person who is no longer signed in.
 export function isRefused(response) {
@@ -43,6 +56,9 @@ export function createSessionMonitor(options) {
     /** @type {'active' | 'ended' | 'other'} */
     let state = 'active';
     let checking = null;
+    let lastCheck = now();
+    let lastAnswer = now();
+    let nextCheck = now() + activeIntervalMs;
     let lastActivity = now();
     let activityTimer = null;
 
@@ -75,12 +91,15 @@ export function createSessionMonitor(options) {
     };
 
     // Asks the server whether the session goes on, and resolves to whether it ended. An answer that doesn't come (the
-    // device is offline) changes nothing.
+    // device is offline) changes nothing, and is asked for again soon where the page watches its session.
     const check = () => {
         if (!stateUrl) {
             return Promise.resolve(false);
         }
 
+        let answered = false;
+
+        lastCheck = now();
         checking ??= fetch(stateUrl, {
             credentials: 'same-origin',
             cache: 'no-store',
@@ -90,12 +109,15 @@ export function createSessionMonitor(options) {
             .then((response) => (response.ok ? response.json() : null))
             .then((answer) => {
                 if (answer && typeof answer.signedIn === 'boolean') {
+                    answered = true;
+                    lastAnswer = now();
                     setState(!answer.signedIn ? 'ended' : answer.user === user ? 'active' : 'other');
                 }
             })
             .catch(() => { /* no answer: nothing is known */ })
             .then(() => {
                 checking = null;
+                nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
 
                 return isEnded();
             });
@@ -132,7 +154,11 @@ export function createSessionMonitor(options) {
         }
 
         lastActivity = now();
-        sessionFetch(activityUrl, { method: 'POST' }).catch(() => { /* the next input tries again */ });
+        sessionFetch(activityUrl, { method: 'POST' }).then((response) => {
+            if (response.ok) {
+                lastAnswer = now();
+            }
+        }).catch(() => { /* the next input tries again */ });
     };
 
     // The person did something that makes no request, such as typing: their session goes on. Reported at once, or a
@@ -151,9 +177,30 @@ export function createSessionMonitor(options) {
         }
     };
 
+    // Keeps looking at the session while the page is open. A request that was refused, or a connection that dropped, is
+    // only the first sign of its end: the answer may not come then, and a page may ask for nothing itself.
+    const watch = () => {
+        if (stateUrl) {
+            setInterval(() => {
+                if (now() >= nextCheck) {
+                    check();
+                }
+            }, tickMs);
+        }
+    };
+
+    // The person came back to the page, or the device to the network.
+    const lookAgain = () => {
+        if (isEnded() || now() - lastCheck >= lookAgainMs) {
+            check();
+        }
+    };
+
     return {
         check,
         isEnded,
+        watch,
+        lookAgain,
         fetch: sessionFetch,
         activity,
 
@@ -175,12 +222,90 @@ export function createSessionMonitor(options) {
         },
 
         // Follows a SignalR connection: one that drops may have been closed with the session. It stops when the
-        // session ended, and start() connects it again afterwards.
+        // session ended and starts again afterwards. SignalR gives up on a connection after a few tries, so one that
+        // closed while the session goes on is started again too. start() connects, and deals with its own failure;
+        // returns what starts the connection and keeps trying.
         followConnection: (connection, start) => {
+            let restartTimer = null;
+
+            const isDown = () => connection.state === 'Disconnected' || connection.state === 'Disconnecting';
+
+            const restartLater = () => {
+                restartTimer ??= setTimeout(async () => {
+                    restartTimer = null;
+
+                    if (!isEnded() && isDown()) {
+                        await connect();
+                    }
+                }, restartMs);
+            };
+
+            const connect = async () => {
+                await start();
+
+                if (!isEnded() && isDown()) {
+                    restartLater();
+                }
+            };
+
             connection.onreconnecting(check);
-            connection.onclose(check);
-            endedHandlers.push(() => Promise.resolve(connection.stop()).catch(() => { /* already closed */ }));
-            resumedHandlers.push(start);
+            connection.onclose(() => check().then((ended) => {
+                if (!ended) {
+                    restartLater();
+                }
+            }));
+            endedHandlers.push(() => {
+                clearTimeout(restartTimer);
+                restartTimer = null;
+                Promise.resolve(connection.stop()).catch(() => { /* already closed */ });
+            });
+            resumedHandlers.push(connect);
+
+            return connect;
+        },
+
+        // Keeps what the person wrote in a box that a script sends, such as a chat's: the script clears the box and
+        // sends it over a connection that ended with the session. Enter in the box and a click on the button wait for
+        // the answer unless one just came, and go on as they were when the session didn't end.
+        guardSend: (input, button, onRefused) => {
+            let passing = false;
+            let waiting = false;
+
+            const hold = (event, replay) => {
+                if (passing || !stateUrl || (!isEnded() && now() - lastAnswer < lookAgainMs)) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                // A second press while the first is checked sends nothing twice.
+                if (waiting) {
+                    return;
+                }
+
+                waiting = true;
+                check().then((ended) => {
+                    waiting = false;
+
+                    if (ended) {
+                        onRefused?.();
+
+                        return;
+                    }
+
+                    passing = true;
+                    replay();
+                    passing = false;
+                });
+            };
+
+            input?.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+                    hold(event, () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })));
+                }
+            }, true);
+            button?.addEventListener('click', (event) => hold(event, () => button.click()), true);
         },
 
         // Checks the session before a form is sent, since an answer from the sign-in page loses what the person typed.

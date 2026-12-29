@@ -1,8 +1,13 @@
+using System.Text.RegularExpressions;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
@@ -65,6 +70,7 @@ public sealed class SessionEndJourneyTests
         var typed = page.Page.Locator("input[name$='SiteName']");
         await typed.FillAsync("Typed before the session ended");
         await WaitForOnlineAsync(tenant, true);
+        var queueId = await SignInToQueueAsync(tenant);
         var before = await FindingsAsync(page);
 
         // Act: the agent does nothing until the session ends.
@@ -72,6 +78,7 @@ public sealed class SessionEndJourneyTests
 
         // Assert: they are no longer offered calls, the notice covers nothing, and what they typed is still there.
         await WaitForOnlineAsync(tenant, false);
+        Assert.Equal([queueId], (await FindAgentAsync(tenant)).QueueIds);
         await Assertions.Expect(typed).ToHaveValueAsync("Typed before the session ended");
         await AssertCoversNothingAsync(page);
         await CheckAsync(page, "session-ended-agent", before);
@@ -83,7 +90,126 @@ public sealed class SessionEndJourneyTests
         await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
         await Assertions.Expect(typed).ToHaveValueAsync("Typed before the session ended");
         await WaitForOnlineAsync(tenant, true);
+        Assert.Equal([queueId], (await FindAgentAsync(tenant)).QueueIds);
         await page.ScreenshotAsync("session-ended-agent-signed-in");
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ADispatchBoardThatLostTheNetwork_SaysSo_ComesBack_AndLearnsThatItsSessionEnded(string viewportName)
+    {
+        // Arrange: a board whose live connection the test can cut.
+        var tenant = await CreateTenantAsync(DispatchConstants.Features.Dispatch, OrchardCoreFeatureIds.SignalR);
+        await using var page = await OpenAsync(tenant, viewportName);
+        IWebSocketRoute socket = null;
+        await page.Page.RouteWebSocketAsync(new Regex("/DispatchHub"), route =>
+        {
+            route.ConnectToServer();
+            socket = route;
+        });
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(10));
+        await page.GotoAsync("Admin/dispatch/board", LoadState.Load);
+        var live = page.Page.Locator("[data-board-live]");
+        await Assertions.Expect(live).ToHaveTextAsync("Live");
+
+        // Act: the network goes, for longer than SignalR tries to connect again.
+        await page.Context.SetOfflineAsync(true);
+        await socket.CloseAsync();
+        await Assertions.Expect(live).ToHaveTextAsync("Updates every minute");
+        await page.Page.WaitForTimeoutAsync(50_000);
+
+        // Assert: the board doesn't claim to be live, and nobody's session ended.
+        await Assertions.Expect(live).ToHaveTextAsync("Updates every minute");
+        await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+        await page.ScreenshotAsync("dispatch-board-offline");
+
+        // Act
+        await page.Context.SetOfflineAsync(false);
+
+        // Assert
+        await Assertions.Expect(live).ToHaveTextAsync("Live", new() { Timeout = 60_000 });
+
+        // Act: the session ends while the network is away, so nothing can tell the page.
+        await page.Context.SetOfflineAsync(true);
+        await socket.CloseAsync();
+        await Assertions.Expect(live).ToHaveTextAsync("Updates every minute");
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31));
+        await page.Page.WaitForTimeoutAsync(5_000);
+        await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+        await page.Context.SetOfflineAsync(false);
+
+        // Assert
+        await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Your session ended.", new() { Timeout = 30_000 });
+        await page.ScreenshotAsync("session-ended-after-offline");
+
+        // Act: the person signs in on another device's window of the same browser, and nobody touches this one.
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+
+        // Assert: it goes on by itself.
+        await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync(new() { Timeout = 60_000 });
+        await Assertions.Expect(live).ToHaveTextAsync("Live", new() { Timeout = 60_000 });
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task SomeoneInAnAIChat_StaysSignedInWhileTheyType_AndKeepsTheirMessageWhenTheSessionEnds(string viewportName)
+    {
+        // Arrange: no AI answers on this site. What matters is where the message is.
+        const string Message = "Which visits are late today?";
+        var tenant = await CreateTenantAsync(AIConstants.Feature.Chat, AIConstants.Feature.ChatInteractions);
+        var profileId = await CreateChatProfileAsync(tenant);
+        await using var page = await OpenAsync(tenant, viewportName);
+
+        foreach (var (name, path, box, app) in new[]
+        {
+            ("chat", $"Admin/ai/chat/session/{profileId}", "[data-coreai-chat-config]", "__coreAIChatApp"),
+            ("chat-interaction", "Admin/ai/chat/interaction/chat", "[data-chat-interaction-config]", "__chatInteractionApp"),
+        })
+        {
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+            await page.GotoAsync(path, LoadState.Load);
+            var input = page.Page.Locator("textarea.chat-user-prompt-input");
+            var isConnected = $"() => document.querySelector('{box}')?.{app}?.connection?.state === 'Connected'";
+            await page.Page.WaitForFunctionAsync(isConnected);
+            var before = await FindingsAsync(page);
+
+            // Act: they write for longer than the idle minute, and nothing else asks the server for anything.
+            await input.ClickAsync();
+
+            for (var second = 0; second < 80; second += 4)
+            {
+                await page.Page.Keyboard.TypeAsync("a ");
+                await page.Page.WaitForTimeoutAsync(4_000);
+            }
+
+            // Assert
+            await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
+            await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+            Assert.True(await page.Page.EvaluateAsync<bool>(isConnected), $"The {name} lost its connection while the person typed.");
+
+            // Act: the session ends, and they send their message.
+            await input.FillAsync(Message);
+            await page.Page.WaitForTimeoutAsync(6_000);
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31));
+            await input.PressAsync("Enter");
+
+            // Assert: it is still in the box, nothing was sent, and the keyboard is on the way to sign in.
+            await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Your session ended.");
+            await Assertions.Expect(input).ToHaveValueAsync(Message);
+            await Assertions.Expect(page.Page.Locator($"{Notice} a")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Page.Locator(".ai-chat-message-item", new() { HasText = Message })).ToHaveCountAsync(0);
+            await CheckAsync(page, $"session-ended-{name}", before);
+
+            // Act: they sign in, come back and send it.
+            await SignInFromNoticeAsync(page);
+            await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+            await page.Page.WaitForFunctionAsync(isConnected);
+            await input.PressAsync("Enter");
+
+            // Assert
+            await Assertions.Expect(input).ToHaveValueAsync(string.Empty);
+            await Assertions.Expect(page.Page.GetByText(Message).First).ToBeVisibleAsync();
+        }
     }
 
     [Theory]
@@ -100,6 +226,13 @@ public sealed class SessionEndJourneyTests
         var onMyWay = page.Page.GetByRole(AriaRole.Button, new() { Name = "On my way", Exact = true });
         await onMyWay.WaitForAsync();
         var before = await FindingsAsync(page);
+
+        // Without a network the badge says so: that isn't a reason to sign in.
+        await page.Context.SetOfflineAsync(true);
+        await Assertions.Expect(badge).ToHaveTextAsync("Offline");
+        await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+        await page.Context.SetOfflineAsync(false);
+        await Assertions.Expect(badge).ToContainTextAsync("Updated", new() { Timeout = 30_000 });
         await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31));
 
         // Act
@@ -159,6 +292,45 @@ public sealed class SessionEndJourneyTests
         var activity = await FindActivityAsync(tenant, activityId);
         Assert.Equal(ActivityStatus.Completed, activity.Status);
         Assert.Equal(Text, activity.Notes);
+    }
+
+    [Fact]
+    public async Task TypingAndClicking_KeepTheSession_WhichEndsOnceThePersonLeavesThePageAlone()
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(OmnichannelConstants.Features.Managements, ContactCenterConstants.Feature.InboundVoice, TelephonyConstants.Feature.SoftPhone, TelephonyConstants.Feature.SoftPhoneExtension);
+        var activityId = await CreateActivityAsync(tenant);
+        await using var page = await OpenAsync(tenant, Viewport.Desktop.Name);
+
+        foreach (var (path, selector, act) in new (string Path, string Selector, Func<ILocator, Task> Act)[]
+        {
+            ($"Admin/omnichannel/activities/complete/{activityId}", "textarea[name$='Notes']", field => field.PressSequentiallyAsync("a ")),
+            ("softphone", "#telephony-soft-phone", phone => phone.ClickAsync(new() { Position = new() { X = 5, Y = 5 } })),
+        })
+        {
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+            await page.GotoAsync(path, LoadState.Load);
+            var element = page.Page.Locator(selector);
+
+            // Act: active for longer than the idle minute, without a request of the page's own.
+            for (var second = 0; second < 90; second += 5)
+            {
+                await act(element);
+                await page.Page.WaitForTimeoutAsync(5_000);
+            }
+
+            // Assert
+            await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
+            await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+
+            // Act: the person goes away, while the page asks for the phone's registration as it does on its own.
+            await page.Page.EvaluateAsync("""
+                url => setInterval(() => fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => { }), 5000)
+                """, new Uri(tenant.BaseAddress, "Admin/contact-center/agent/soft-phone/registration-config").ToString());
+
+            // Assert
+            await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Your session ended.", new() { Timeout = 150_000 });
+        }
     }
 
     [Theory]
@@ -379,6 +551,63 @@ public sealed class SessionEndJourneyTests
 
         Assert.Equal(expected, online);
     }
+
+    // Makes the administrator an available agent of a new queue.
+    private Task<string> SignInToQueueAsync(TestTenant tenant)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var queues = services.GetRequiredService<IActivityQueueManager>();
+            var queue = await queues.NewAsync(cancellationToken: cancellationToken);
+            queue.Name = "Support";
+            await queues.CreateAsync(queue, cancellationToken);
+
+            var userId = await FindUserIdAsync(services);
+            var agents = services.GetRequiredService<IAgentProfileManager>();
+            var agent = await agents.FindByUserIdAsync(userId, cancellationToken);
+
+            if (agent is null)
+            {
+                agent = await agents.NewAsync(cancellationToken: cancellationToken);
+                agent.UserId = userId;
+                agent.Name = userId;
+                agent.AllowedQueueIds = [queue.ItemId];
+                await agents.CreateAsync(agent, cancellationToken);
+            }
+            else
+            {
+                agent.AllowedQueueIds = [queue.ItemId];
+                await agents.UpdateAsync(agent, cancellationToken: cancellationToken);
+            }
+
+            await services.GetRequiredService<IAgentPresenceManager>().SignInAsync(userId, [queue.ItemId], [], cancellationToken);
+
+            return queue.ItemId;
+        });
+
+    private Task<AgentProfile> FindAgentAsync(TestTenant tenant)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+            await services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(await FindUserIdAsync(services), TestContext.Current.CancellationToken));
+
+    private static async Task<string> FindUserIdAsync(IServiceProvider services)
+    {
+        var users = services.GetRequiredService<UserManager<IUser>>();
+
+        return await users.GetUserIdAsync(await users.FindByNameAsync(TestSiteLogin.UserName));
+    }
+
+    private Task<string> CreateChatProfileAsync(TestTenant tenant)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var profiles = services.GetRequiredService<IAIProfileManager>();
+            var profile = await profiles.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            profile.Name = "assistant";
+            profile.DisplayText = "Assistant";
+            profile.Type = AIProfileType.Chat;
+            await profiles.CreateAsync(profile, TestContext.Current.CancellationToken);
+
+            return profile.ItemId;
+        });
 
     private Task<string> CreateActivityAsync(TestTenant tenant)
         => _site.Host.InTenantAsync(tenant.Name, async services =>

@@ -147,18 +147,24 @@ import { pageSession } from './session/page-session.js';
         });
         connection.onclose(() => onConnected(false));
 
-        const start = async () => {
+        // Started again after it closed for good, and what changed meanwhile is read then.
+        let wasConnected = false;
+
+        await pageSession().followConnection(connection, async () => {
             try {
                 await connection.start();
                 onConnected(Boolean(await connection.invoke('Subscribe')));
+
+                if (wasConnected) {
+                    onPing();
+                }
+
+                wasConnected = true;
             } catch {
                 onConnected(false);
                 pageSession().check();
             }
-        };
-
-        pageSession().followConnection(connection, start);
-        await start();
+        })();
 
         return connection;
     }

@@ -375,6 +375,16 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "~/CrestApps.OrchardCore.Resources/scripts/session.js")
             .SetVersion("1.0.0");
 
+        // Ties the AI chats on a page to the person's session: typing counts as activity, and a message written after
+        // the session ended stays in the box.
+        _manifest
+            .DefineScript("chat-session")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-session.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-session.js")
+            .SetDependencies("crestapps-session")
+            .SetVersion("1.0.0");
+
         // Add and Remove buttons for the rows of a list edited in a form ([data-repeater] markup, rows bound
         // through the ".Index" hidden field); see the README.
         _manifest

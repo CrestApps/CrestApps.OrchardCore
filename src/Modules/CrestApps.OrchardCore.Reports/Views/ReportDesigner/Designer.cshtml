@@ -74,7 +74,12 @@
 {
     <script asp-name="signalr" at="Foot"></script>
 }
+@await Component.InvokeAsync("SessionNotice")
 <script asp-name="CrestApps.OrchardCore.Reports.Builder" at="Foot"></script>
+<script at="Foot">
+    // Building a report makes few requests, so what the person does here is reported as their activity.
+    window.crestAppsSession?.trackActivity(document.querySelector('[data-report-designer]'), ['input', 'change', 'pointerdown', 'keydown']);
+</script>
 
 @Html.AntiForgeryToken()
 

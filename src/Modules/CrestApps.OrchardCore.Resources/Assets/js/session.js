@@ -64,9 +64,12 @@ import { createSessionMonitor } from './session/session-monitor.js';
         onChange: show,
     });
 
+    const focusNotice = () => /** @type {HTMLElement} */ (region?.querySelector('a, button'))?.focus();
+
     page.crestAppsSession = {
         ...monitor,
-        guardForm: (form) => monitor.guardForm(form, () => /** @type {HTMLElement} */ (region?.querySelector('a, button'))?.focus()),
+        guardForm: (form) => monitor.guardForm(form, focusNotice),
+        guardSend: (input, button) => monitor.guardSend(input, button, focusNotice),
     };
 
     if (!region) {
@@ -76,13 +79,16 @@ import { createSessionMonitor } from './session/session-monitor.js';
     // In place before it says anything, so a screen reader announces the text when it comes.
     (document.querySelector('.ta-content-column') || document.querySelector('main') || document.body).prepend(region);
 
-    // The person signs in on another tab and comes back.
+    // The person comes back: after signing in on another tab, or to a page whose session ended while they were away.
     const comeBack = () => {
-        if (monitor.isEnded() && !document.hidden) {
-            monitor.check();
+        if (!document.hidden) {
+            monitor.lookAgain();
         }
     };
 
     window.addEventListener('focus', comeBack);
+    window.addEventListener('pageshow', comeBack);
+    window.addEventListener('online', monitor.lookAgain);
     document.addEventListener('visibilitychange', comeBack);
+    monitor.watch();
 })();

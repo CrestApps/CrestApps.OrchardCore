@@ -1064,8 +1064,7 @@ import {
             };
 
             // The connection is the agent's presence, so it ends with their session and comes back with it.
-            pageSession().followConnection(connection, start);
-            start();
+            pageSession().followConnection(connection, start)();
         } catch (e) {
             // SignalR unavailable; the fallback poll keeps the thread current.
         }

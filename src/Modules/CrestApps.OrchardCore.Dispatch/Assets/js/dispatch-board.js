@@ -637,31 +637,47 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
 
         const connection = new signalR.HubConnectionBuilder().withUrl(hubUrl).withAutomaticReconnect().build();
 
-        connection.on('VisitChanged', scheduleReload);
-        connection.onreconnected(() => connection.invoke('Subscribe').then(scheduleReload));
-
         let refreshTimer = null;
 
-        const start = async () => {
-            try {
-                await connection.start();
-
-                if (await connection.invoke('Subscribe')) {
-                    live.textContent = texts.live;
-                }
-            } catch {
-                await session.check();
-
-                if (!session.isEnded()) {
-                    live.textContent = texts.refreshing;
-                }
-
+        // The board refreshes every minute for as long as the server doesn't tell it about changes, and says which.
+        const setLive = (connected) => {
+            if (connected) {
+                window.clearInterval(refreshTimer);
+                refreshTimer = null;
+            } else {
                 refreshTimer ??= window.setInterval(load, 60000);
+            }
+
+            if (!session.isEnded()) {
+                live.textContent = connected ? texts.live : texts.refreshing;
             }
         };
 
-        session.followConnection(connection, start);
-        await start();
+        const subscribe = async () => setLive(Boolean(await connection.invoke('Subscribe')));
+
+        connection.on('VisitChanged', scheduleReload);
+        connection.onreconnecting(() => setLive(false));
+        connection.onreconnected(() => subscribe().then(scheduleReload).catch(() => setLive(false)));
+        connection.onclose(() => setLive(false));
+
+        // What changed while the connection was down is read once it is back.
+        let wasConnected = false;
+
+        await session.followConnection(connection, async () => {
+            try {
+                await connection.start();
+                await subscribe();
+
+                if (wasConnected) {
+                    scheduleReload();
+                }
+
+                wasConnected = true;
+            } catch {
+                await session.check();
+                setLive(false);
+            }
+        })();
     };
 
     load();

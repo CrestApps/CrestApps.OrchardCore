@@ -459,5 +459,11 @@
     "name": "session.js",
     "source": "Assets/js/session.js",
     "dest": "wwwroot/scripts/session.js"
+  },
+  {
+    "action": "vite",
+    "name": "chat-session.js",
+    "source": "Assets/js/chat-session.js",
+    "dest": "wwwroot/scripts/chat-session.js"
   }
 ]

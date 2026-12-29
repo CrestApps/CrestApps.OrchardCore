@@ -42,6 +42,7 @@ The feature also registers reusable scripts that other modules can require by na
 | `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. A bulk action, or a row button with `data-list-prompt="Action"`, that a modal inside the list's form names in `data-list-action-prompt` (space-separated actions) opens that modal first; its fields post with the form, and its `data-list-action-prompt-ok` button runs the action once they are valid. |
 | `item-selector` | – | A reusable item selector widget (script and style). The style also gives every `bootstrap-select` picker of the page a visible focus ring. |
 | `crestapps-session` | – | Notices that the person's session ended while a page stays open, described below. |
+| `chat-session` | `crestapps-session` | Ties the AI chats on a page to the person's session, described below. |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
@@ -70,9 +71,14 @@ The script exposes `window.crestAppsSession`:
 | `check()` | Asks the server whether the session goes on. Call it when a connection drops. |
 | `isEnded()` | Whether the session ended. |
 | `onEnded(handler)`, `onResumed(handler)` | Stop and start what the page repeats. |
-| `followConnection(connection, start)` | Stops a SignalR connection with the session and calls `start` after the person signed in. |
+| `followConnection(connection, start)` | Stops a SignalR connection with the session and calls `start` after the person signed in. Also calls it, every 30 seconds until it connects, when the connection closed for good while the session goes on. Returns the function that starts it the first time. |
 | `trackActivity(element, events)` | Counts the person's typing in an element as activity, reported at most once a minute. |
 | `guardForm(form)` | Keeps a form on the page when it is sent after the session ended. |
+| `guardSend(input, button)` | The same for a box whose text a script sends on Enter or a click, such as a chat's. |
+
+The page itself asks once a minute whether the session goes on, every 10 seconds while it gets no answer, every 30 seconds once the session ended, and when the person comes back to the page or the network returns.
+
+The `chat-session` script does all of this for the AI chats on a page. Render it with the notice, for a signed-in person, on a page with a chat.
 
 A script built with the asset pipeline imports `pageSession` from `Assets/js/session/page-session.js` of the Resources module, which also works on a page without the notice.
 
