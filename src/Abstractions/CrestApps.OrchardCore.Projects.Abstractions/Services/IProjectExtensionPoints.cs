@@ -146,7 +146,8 @@ public interface IProjectObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// Called once when a milestone is achieved.
+    /// Called once when a milestone is achieved. One that is reopened and achieved again isn't told a second time: what
+    /// follows whether a milestone is achieved uses <see cref="OnTaskStatusChangedAsync"/>.
     /// </summary>
     /// <param name="project">The project.</param>
     /// <param name="milestone">The milestone.</param>

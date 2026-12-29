@@ -132,6 +132,37 @@ public sealed class ProjectsWorkflowTests
     }
 
     [Fact]
+    public async Task MilestoneCompletedByMistake_AndMovedBack_IsNotInvoiced()
+    {
+        // Arrange: a fixed-price project with a billing milestone its agreement's milestone is due on.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var (_, milestoneId, agreementId) = await FixedPriceProjectAsync(tenant, "acc-reopen");
+        Task SetStatusAsync(ProjectTaskStatus status)
+            => _host.InTenantAsync(tenant, async services => Assert.True((await services.GetRequiredService<IProjectTaskService>().SetStatusAsync(milestoneId, status, "pm", TestContext.Current.CancellationToken)).Succeeded));
+        Task SyncAsync()
+            => _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementBillingService>().SyncAsync(agreementId, TestContext.Current.CancellationToken));
+
+        // Act: completed while the agreement is suspended, so nothing is invoiced yet, moved back, and the billing run after.
+        await ApplyAsync(tenant, agreementId, AgreementAction.Suspend);
+        await SetStatusAsync(ProjectTaskStatus.Completed);
+        var completed = await MilestoneAsync(tenant, agreementId);
+        await SetStatusAsync(ProjectTaskStatus.InProgress);
+        var reopened = await MilestoneAsync(tenant, agreementId);
+        await ApplyAsync(tenant, agreementId, AgreementAction.Resume);
+        await SyncAsync();
+        var invoicesAfterReopening = await InvoicesAsync(tenant, agreementId);
+        await SetStatusAsync(ProjectTaskStatus.Completed);
+        await SyncAsync();
+        var invoicesAfterCompleting = await InvoicesAsync(tenant, agreementId);
+
+        // Assert: nothing is invoiced until the milestone is achieved for good, and then once.
+        Assert.Equal(MilestoneStatus.Billable, completed.Status);
+        Assert.Equal(MilestoneStatus.Pending, reopened.Status);
+        Assert.Empty(invoicesAfterReopening);
+        Assert.Equal(2500m, Assert.Single(Assert.Single(invoicesAfterCompleting).Lines).UnitPrice);
+    }
+
+    [Fact]
     public async Task ProjectTimeWithoutAnAgreement_IsBilledAsItsProjectIs()
     {
         // Arrange: a customer with no agreement, and an hour yesterday on a project of each kind: billed by time, not

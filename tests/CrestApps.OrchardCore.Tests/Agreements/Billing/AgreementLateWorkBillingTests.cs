@@ -523,6 +523,9 @@ public sealed class AgreementLateWorkBillingTests
         public Task<AgreementCommandResult> ReleaseAsync(string agreementId, string milestoneId, string billableItemId, CancellationToken cancellationToken = default)
             => IsBusy ? Busy() : Inner.ReleaseAsync(agreementId, milestoneId, billableItemId, cancellationToken);
 
+        public Task<AgreementCommandResult> ReopenAsync(string agreementId, string milestoneId, CancellationToken cancellationToken = default)
+            => IsBusy ? Busy() : Inner.ReopenAsync(agreementId, milestoneId, cancellationToken);
+
         private static Task<AgreementCommandResult> Busy()
             => Task.FromResult(new AgreementCommandResult { CanRetry = true }.Fail("The agreement was changed at the same time."));
     }

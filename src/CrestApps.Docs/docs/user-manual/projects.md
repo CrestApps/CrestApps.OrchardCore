@@ -48,7 +48,7 @@ On the **Change orders** tab, select **Add change order** to describe a change o
 
 ## Status, milestone billing and closing
 
-Use **Change status** to move the project from **Planning** to **Active**, **On hold**, **Completed** or **Cancelled**. When a milestone marked **Bill when achieved** is achieved on a fixed-price project, the agreement's milestone that names it becomes billable, and [Agreement Billing](administration/agreement-billing.md) puts it on an invoice of the agreement.
+Use **Change status** to move the project from **Planning** to **Active**, **On hold**, **Completed** or **Cancelled**. When a milestone marked **Bill when achieved** is achieved on a fixed-price project, the agreement's milestone that names it becomes billable, and [Agreement Billing](administration/agreement-billing.md) puts it on an invoice of the agreement. If a milestone was completed by mistake, move it back to another status: it isn't achieved any more and isn't invoiced. Once it is on an invoice, correct the invoice instead.
 
 A completed project shows **Close the project**. If tasks are still open, time is not approved, or an achieved milestone is not billed yet, you can close it only with a reason, which is kept with the project. An achieved milestone that wasn't billed is billed again when you try to close; try again a moment later.
 

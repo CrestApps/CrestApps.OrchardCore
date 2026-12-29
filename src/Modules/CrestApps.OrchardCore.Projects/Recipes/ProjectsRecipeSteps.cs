@@ -273,6 +273,7 @@ internal sealed class ProjectTasksRecipeStepSchema : RecipeStepSchemaBase
                             ("DurationMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The working minutes it takes; 0 makes a milestone.")),
                             ("EstimateMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The effort estimated, in minutes.")),
                             ("RemainingMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The effort still to do, in minutes; omit it on a new task that is not completed to use the estimate.")),
+                            ("RemainingWhenCompletedMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(0).Description("The effort that was still to do when the task was completed, in minutes, which it has again when it is reopened.")),
                             ("Dependencies", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(ProjectsRecipeSchemas.Dependency()).Description("The tasks it depends on.")),
                             ("PinnedStartUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The start it is pinned to, in UTC.")),
                             ("BillingTrigger", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether an achieved milestone bills its agreement milestone.")))

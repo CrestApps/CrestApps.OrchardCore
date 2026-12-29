@@ -75,6 +75,12 @@ public sealed class ProjectTask : CatalogItem, IAuditedModel
     public int RemainingMinutes { get; set; }
 
     /// <summary>
+    /// Gets or sets the effort that was still to do when the task was completed, in minutes, which it has again when it is
+    /// reopened; <see langword="null"/> while it isn't completed.
+    /// </summary>
+    public int? RemainingWhenCompletedMinutes { get; set; }
+
+    /// <summary>
     /// Gets or sets the tasks this one depends on.
     /// </summary>
     public List<ProjectTaskDependency> Dependencies { get; set; } = [];
@@ -94,6 +100,12 @@ public sealed class ProjectTask : CatalogItem, IAuditedModel
     /// Gets or sets when the milestone was achieved, in UTC.
     /// </summary>
     public DateTime? AchievedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the milestone was achieved before and then reopened, so what hears of an achievement once (the
+    /// workflows, the webhooks) isn't told again when it is achieved for good.
+    /// </summary>
+    public bool WasAchievedBefore { get; set; }
 
     /// <summary>
     /// Gets or sets when the task was completed, in UTC.

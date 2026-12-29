@@ -195,17 +195,28 @@ public sealed class ProjectTaskService : IProjectTaskService
             if (status == ProjectTaskStatus.Completed)
             {
                 task.CompletedUtc = now;
+                task.RemainingWhenCompletedMinutes = task.RemainingMinutes;
                 task.RemainingMinutes = 0;
 
                 if (task.IsMilestone && task.AchievedUtc is null)
                 {
                     task.AchievedUtc = now;
-                    achieved = true;
+                    achieved = !task.WasAchievedBefore;
                 }
             }
             else
             {
                 task.CompletedUtc = null;
+
+                // Not done after all: a milestone isn't achieved any more, and the work that was left is to do again (all of
+                // it, for a task completed before what was left was kept).
+                if (previous == ProjectTaskStatus.Completed)
+                {
+                    task.WasAchievedBefore |= task.AchievedUtc is not null;
+                    task.AchievedUtc = null;
+                    task.RemainingMinutes = task.RemainingMinutes > 0 ? task.RemainingMinutes : task.RemainingWhenCompletedMinutes ?? task.EstimateMinutes;
+                    task.RemainingWhenCompletedMinutes = null;
+                }
             }
 
             await _manager.UpdateAsync(task, null, cancellationToken);
@@ -228,7 +239,8 @@ public sealed class ProjectTaskService : IProjectTaskService
             await observer.OnTaskStatusChangedAsync(project, task, previous, cancellationToken);
         }
 
-        // A milestone completed here is achieved too; its observers hear of it once.
+        // A milestone completed here is achieved too; its observers hear of it once, also when it is reopened and achieved
+        // again.
         if (achieved)
         {
             foreach (var observer in _observers)

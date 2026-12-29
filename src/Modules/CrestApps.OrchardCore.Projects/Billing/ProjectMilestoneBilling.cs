@@ -56,16 +56,12 @@ public sealed class ProjectMilestoneBillingService
     public async Task<bool> MarkBillableAsync(string taskId, CancellationToken cancellationToken = default)
     {
         if (await _tasks.FindByIdAsync(taskId, cancellationToken) is not { IsMilestone: true, AchievedUtc: not null } milestone
-            || await _projects.FindByIdAsync(milestone.ProjectId, cancellationToken) is not { } project
-            || project.BillingMethod != ProjectBillingMethod.FixedPrice
-            || string.IsNullOrEmpty(project.AgreementId)
-            || await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is not { } agreement
-            || agreement.Milestones?.Find(candidate => IsDueOn(candidate, milestone)) is not { } due)
+            || await FindDueAsync(milestone, cancellationToken) is not { } due)
         {
             return false;
         }
 
-        var result = await _milestones.MarkAsync(agreement.ItemId, due.Id, MilestoneStatus.Billable, cancellationToken: cancellationToken);
+        var result = await _milestones.MarkAsync(due.AgreementId, due.MilestoneId, MilestoneStatus.Billable, cancellationToken: cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -74,6 +70,40 @@ public sealed class ProjectMilestoneBillingService
 
         return result.Succeeded;
     }
+
+    /// <summary>
+    /// Makes pending again the agreement milestone due on a project milestone that was achieved and then reopened, so it
+    /// isn't invoiced. One on an invoice already stays billed: that invoice is credited or voided instead.
+    /// </summary>
+    /// <param name="taskId">The project milestone.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the agreement milestone doesn't wait to be invoiced any more.</returns>
+    public async Task<bool> ReopenAsync(string taskId, CancellationToken cancellationToken = default)
+    {
+        // Achieved again since: it is billable after all.
+        if (await _tasks.FindByIdAsync(taskId, cancellationToken) is not { IsMilestone: true, AchievedUtc: null } milestone
+            || await FindDueAsync(milestone, cancellationToken) is not { } due)
+        {
+            return false;
+        }
+
+        var result = await _milestones.ReopenAsync(due.AgreementId, due.MilestoneId, cancellationToken);
+
+        if (!result.Succeeded)
+        {
+            _logger.LogWarning("The agreement milestone of the reopened project milestone {TaskId} couldn't be made pending again, so it may be invoiced: {Errors}", taskId, string.Join(" ", result.Errors));
+        }
+
+        return result.Succeeded;
+    }
+
+    // The agreement milestone a fixed-price project's milestone bills.
+    private async Task<(string AgreementId, string MilestoneId)?> FindDueAsync(ProjectTask milestone, CancellationToken cancellationToken)
+        => await _projects.FindByIdAsync(milestone.ProjectId, cancellationToken) is { BillingMethod: ProjectBillingMethod.FixedPrice, AgreementId.Length: > 0 } project
+            && await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is { } agreement
+            && agreement.Milestones?.Find(candidate => IsDueOn(candidate, milestone)) is { } due
+                ? (agreement.ItemId, due.Id)
+                : null;
 
     // An agreement milestone is due on a project milestone it names as Kind:Id (ProjectTask:...), by id or by number.
     internal static bool IsDueOn(AgreementMilestone candidate, ProjectTask milestone)
@@ -84,20 +114,28 @@ public sealed class ProjectMilestoneBillingService
 }
 
 /// <summary>
-/// Bills a billing-trigger milestone once it is achieved, after the achievement's unit of work.
+/// Bills a billing-trigger milestone once it is achieved, after the achievement's unit of work, and takes that back when the
+/// milestone is reopened before it is invoiced.
 /// </summary>
 internal sealed class ProjectMilestoneBillingObserver : IProjectObserver
 {
-    public Task OnMilestoneAchievedAsync(Project project, ProjectTask milestone, CancellationToken cancellationToken = default)
+    public Task OnTaskStatusChangedAsync(Project project, ProjectTask task, ProjectTaskStatus previous, CancellationToken cancellationToken = default)
     {
-        if (!milestone.BillingTrigger || project.BillingMethod != ProjectBillingMethod.FixedPrice || string.IsNullOrEmpty(project.AgreementId))
+        var isAchieved = task.Status == ProjectTaskStatus.Completed;
+
+        if (!(isAchieved || previous == ProjectTaskStatus.Completed) || !task.IsMilestone || !task.BillingTrigger || project.BillingMethod != ProjectBillingMethod.FixedPrice || string.IsNullOrEmpty(project.AgreementId))
         {
             return Task.CompletedTask;
         }
 
-        var taskId = milestone.ItemId;
+        var taskId = task.ItemId;
 
-        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(taskId));
+        ShellScope.AddDeferredTask(scope =>
+        {
+            var billing = scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>();
+
+            return isAchieved ? billing.MarkBillableAsync(taskId) : billing.ReopenAsync(taskId);
+        });
 
         return Task.CompletedTask;
     }

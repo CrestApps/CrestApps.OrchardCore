@@ -150,6 +150,68 @@ public sealed class ProjectBillingTests
         milestones.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task AReopenedMilestone_IsNotAchievedAnyMore_AndCanBeAchievedAgain()
+    {
+        // Arrange
+        await using var kit = await ProjectsKit.CreateAsync();
+        var project = await kit.AddProjectAsync();
+        var milestone = (await kit.AddTaskAsync(project.ItemId, "Design signed off", 0, task => task.BillingTrigger = true)).Value;
+
+        // Act: completed by mistake, moved back, and completed later.
+        await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().SetStatusAsync(milestone.ItemId, ProjectTaskStatus.Completed, "pm", TestContext.Current.CancellationToken));
+        var reopened = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().SetStatusAsync(milestone.ItemId, ProjectTaskStatus.InProgress, "pm", TestContext.Current.CancellationToken));
+        var achievedWhileOpen = reopened.Value.AchievedUtc;
+        var again = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestone.ItemId, "pm", TestContext.Current.CancellationToken));
+
+        // Assert: achieved again, while its observers hear of an achievement once.
+        Assert.Null(achievedWhileOpen);
+        Assert.Equal(ProjectTaskStatus.Completed, again.Value.Status);
+        Assert.NotNull(again.Value.AchievedUtc);
+        Assert.Single(kit.Observer.Events, "milestone:Design signed off");
+    }
+
+    [Theory]
+    [InlineData(300, 300)]
+    [InlineData(0, 480)]
+    public async Task AReopenedTask_HasItsRemainingWorkAgain(int remaining, int expected)
+    {
+        // Arrange: 8 hours of work of which some are left, or a task stored before what was left was kept.
+        await using var kit = await ProjectsKit.CreateAsync();
+        var project = await kit.AddProjectAsync();
+        var task = (await kit.AddTaskAsync(project.ItemId, "Configure the firewall", 480, item =>
+        {
+            item.EstimateMinutes = 480;
+            item.RemainingMinutes = remaining;
+
+            if (remaining == 0)
+            {
+                item.Status = ProjectTaskStatus.Completed;
+            }
+        })).Value;
+
+        if (remaining == 0)
+        {
+            await kit.RunAsync(async services =>
+            {
+                var store = services.GetRequiredService<ProjectTaskStore>();
+                var stored = await store.FindByIdAsync(task.ItemId, TestContext.Current.CancellationToken);
+                stored.RemainingMinutes = 0;
+                await store.UpdateAsync(stored, TestContext.Current.CancellationToken);
+
+                return true;
+            });
+        }
+
+        // Act
+        await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().SetStatusAsync(task.ItemId, ProjectTaskStatus.Completed, "pm", TestContext.Current.CancellationToken));
+        var reopened = await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().SetStatusAsync(task.ItemId, ProjectTaskStatus.InProgress, "pm", TestContext.Current.CancellationToken));
+
+        // Assert: the forecast counts the work again.
+        Assert.Equal(expected, reopened.Value.RemainingMinutes);
+        Assert.Null(reopened.Value.CompletedUtc);
+    }
+
     [Theory]
     [InlineData(MilestoneStatus.Billable, 5000, 1)]
     [InlineData(MilestoneStatus.Billable, 0, 0)]
