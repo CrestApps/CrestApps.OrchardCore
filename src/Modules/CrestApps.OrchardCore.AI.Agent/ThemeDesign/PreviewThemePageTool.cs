@@ -74,9 +74,10 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
         var markup = parts[part - 1];
         var drawn = ThemePageMarkup.GetStarted(markup);
 
-        // The templates no mark in the body leads to, such as those of the head, go with the first part.
+        // The templates no part has a mark of, such as those of the head, go with the first one.
+        var marked = part == 1 ? ThemePageMarkup.GetStarted(preview.BodyMarkup) : null;
         var templates = preview.RenderedTemplates
-            .Where(template => drawn.Contains(template.Id) || inside.Contains(template.Id) || (part == 1 && template.Place != ThemeRenderedPlace.Body))
+            .Where(template => drawn.Contains(template.Id) || inside.Contains(template.Id) || marked?.Contains(template.Id) == false)
             .Select(ThemePageMarkup.Describe)
             .ToArray();
 

@@ -112,7 +112,7 @@ While a designer previews a profile:
 
 - `ThemeProfileShapeBindingResolver`, registered before Orchard Core's template resolvers, renders the profile's templates. It serves visitors the published profile the same way.
 - `ThemeProfileSiteResourcesHandler` (an `ISiteResourcesHandler`) puts the profile's stylesheets and scripts on the page.
-- Previews bypass Dynamic Cache, so they never reach other visitors.
+- Previews bypass Dynamic Cache and the caches of Razor's `<cache>` and `<distributed-cache>` elements, so they never reach other visitors.
 - A small bar at the bottom left of each page names the profile, with a link to it and **Stop preview**.
 
 The admin pages of the Theme Designer render without the profile's admin templates, so a profile that breaks the admin can still be repaired there.
@@ -130,12 +130,12 @@ The admin pages of the Theme Designer render without the profile's admin templat
 No list says which template to replace for a part of a page: a module can bring templates nobody documented, and a page can use a name that only one content item has. So the previewer asks for a copy of the page in which each shape's output is marked, and `ThemePagePreview` returns:
 
 - `BodyMarkup`: the whole body, in which what template 3 drew is between `<!--3-->` and `<!--/3-->`.
-- `RenderedTemplates`: each template with its number, the name a replacement must take, where the one used comes from, every more specific name for that content only, the templates that wrap it, and whether its output went to the body, the head, an attribute, title or script, or nowhere. Parts that code draws, such as pagers, are in it too, with the names of what a template can read from `Model`.
+- `RenderedTemplates`: each template with its number, the name a replacement must take, where the one used comes from, every more specific name for that content only, the templates that wrap it, and whether its output went to the body, the head, an attribute, title, script or SVG drawing, or nowhere. Parts that code draws, such as pagers, are in it too, with the names of what a template can read from `Model`.
 
 The names are the ones Orchard Core itself used: they are read when it has chosen the template, with the same resolvers and the same shorter forms of a name (`Widget__Notice`, then `Widget`).
 
 - Only a request with the previewer's header, by someone who may change a kind of item, is marked. Visitors never get marks, whatever they send.
-- A marked page neither reads nor fills Dynamic Cache, and is sent with `Cache-Control: no-store`.
+- A marked page neither reads nor fills Dynamic Cache or the caches of Razor's `<cache>` and `<distributed-cache>` elements, and is sent with `Cache-Control: no-store`.
 - A mark is letters and digits that start with an id made up for that page. It breaks nothing in an attribute, a title or a script, and text on the page can't pass for one. The previewer takes the marks out before anyone reads the page.
 - Each mark holds what there is to know about its template, so it doesn't matter which server of a site renders the page.
 - A shape that draws nothing stays empty, because templates ask whether a part is empty.

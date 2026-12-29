@@ -187,7 +187,10 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
         markup = SvgPattern().Replace(markup, "<svg/>");
         markup = WhiteSpacePattern().Replace(markup, " ").Trim();
 
-        preview.BodyMarkup = ThemeShapeMarkers.WriteBody(body.Success ? page.Marked[..body.Groups[1].Index] : string.Empty, markup);
+        // Taking something out can make a comment of what was around it, which must not pass for a mark.
+        markup = markup.Replace("<!--", "&lt;!--", StringComparison.Ordinal);
+
+        preview.BodyMarkup = ThemeShapeMarkers.WriteBody(body.Success ? page.Marked[..body.Groups[1].Index] : string.Empty, markup, page.Templates);
 
         return preview;
     }

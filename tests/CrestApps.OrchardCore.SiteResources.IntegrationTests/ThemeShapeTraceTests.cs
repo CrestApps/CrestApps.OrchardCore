@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
@@ -7,6 +8,12 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.TagHelpers;
+using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -81,6 +88,68 @@ public sealed class ThemeShapeTraceTests : IClassFixture<SiteResourcesTestHost>
         Assert.Contains(listPage.RenderedTemplates, template => template.Name == "Content_SummaryAdmin" && template.MoreSpecificNames.Count > 0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADesignersCopy_DoesNotFillTheCacheOfRazorsTagHelpers(bool isTurnedOnByTheTemplate)
+    {
+        // Arrange: Razor's own cache and distributed-cache elements, which don't use Dynamic Cache.
+        var tenant = await CreateSiteAsync();
+        var key = Guid.NewGuid().ToString("N");
+
+        // Act
+        var results = new[]
+        {
+            await RenderPageAsync("marked", isMarked: true),
+            await RenderPageAsync("plain", isMarked: false),
+            await RenderPageAsync("later", isMarked: false),
+            await RenderPageAsync("marked again", isMarked: true),
+        };
+
+        // Assert: visitors still get what was cached for them, and the designer never does.
+        Assert.Equal(["marked, marked", "plain, plain", "plain, plain", "marked again, marked again"], results);
+
+        Task<string> RenderPageAsync(string content, bool isMarked)
+            => InRequestAsync(tenant, string.Empty, isMarked ? "Administrator" : "Anonymous", async httpContext =>
+            {
+                if (isMarked)
+                {
+                    // The previewer makes up a new one for each page.
+                    httpContext.Request.Headers[ThemeShapeTrace.Header] = Guid.NewGuid().ToString("N");
+                }
+
+                Assert.Equal(isMarked, await httpContext.RequestServices.GetRequiredService<ThemePrivateRendering>().IsPrivateAsync());
+
+                return $"{await RenderAsync<CacheTagHelper>(httpContext, content)}, {await RenderAsync<DistributedCacheTagHelper>(httpContext, content)}";
+            });
+
+        async Task<string> RenderAsync<TTagHelper>(HttpContext httpContext, string content)
+            where TTagHelper : CacheTagHelperBase
+        {
+            var viewContext = new ViewContext { HttpContext = httpContext, RouteData = new RouteData(), ActionDescriptor = new ActionDescriptor() };
+            var tagHelper = httpContext.RequestServices.GetRequiredService<ITagHelperFactory>().CreateTagHelper<TTagHelper>(viewContext);
+
+            // A view sets the attributes it has after the tag helper is made.
+            if (tagHelper is DistributedCacheTagHelper distributed)
+            {
+                distributed.Name = key;
+            }
+
+            if (isTurnedOnByTheTemplate)
+            {
+                tagHelper.Enabled = true;
+                tagHelper.VaryBy = "language";
+            }
+
+            var output = new TagHelperOutput("cache", [], (_, _) => Task.FromResult(new DefaultTagHelperContent().SetHtmlContent(content)));
+            await tagHelper.ProcessAsync(new TagHelperContext([], new Dictionary<object, object>(), key), output);
+            using var writer = new StringWriter();
+            output.Content.WriteTo(writer, HtmlEncoder.Default);
+
+            return writer.ToString();
+        }
+    }
+
     [Fact]
     public async Task TheAITools_ReadTheTemplatesOfAPageOfTheSite()
     {
@@ -106,33 +175,44 @@ public sealed class ThemeShapeTraceTests : IClassFixture<SiteResourcesTestHost>
 
     // The tools run in a request of the person who chats, and ask for the page with that person's cookies.
     private Task<JsonElement> RunAsync(TestTenant tenant, string cookies, ThemeDesignTool tool, Dictionary<string, object> arguments)
+        => InRequestAsync(tenant, cookies, "Administrator", async httpContext =>
+        {
+            var result = await tool.InvokeAsync(new AIFunctionArguments(arguments) { Services = httpContext.RequestServices }, TestContext.Current.CancellationToken);
+
+            return JsonElement.Parse(result.ToString());
+        });
+
+    private Task<T> InRequestAsync<T>(TestTenant tenant, string cookies, string role, Func<HttpContext, Task<T>> operation)
         => _host.InTenantAsync(tenant.Name, async services =>
         {
-            var httpContext = new DefaultHttpContext
-            {
-                RequestServices = services,
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "designer")], "Test")),
-            };
-            httpContext.Request.Scheme = tenant.BaseAddress.Scheme;
-            httpContext.Request.Host = new HostString(tenant.BaseAddress.Authority);
-            httpContext.Request.PathBase = tenant.BaseAddress.AbsolutePath.TrimEnd('/');
-            httpContext.Request.Headers.Cookie = cookies;
-
             var accessor = services.GetRequiredService<IHttpContextAccessor>();
             var outer = accessor.HttpContext;
-            accessor.HttpContext = httpContext;
+            accessor.HttpContext = CreateHttpContext(services, tenant, cookies, role);
 
             try
             {
-                var result = await tool.InvokeAsync(new AIFunctionArguments(arguments) { Services = services }, TestContext.Current.CancellationToken);
-
-                return JsonElement.Parse(result.ToString());
+                return await operation(accessor.HttpContext);
             }
             finally
             {
                 accessor.HttpContext = outer;
             }
         });
+
+    private static DefaultHttpContext CreateHttpContext(IServiceProvider services, TestTenant tenant, string cookies, string role)
+    {
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "designer"), new Claim(ClaimTypes.Role, role)], "Test")),
+        };
+        httpContext.Request.Scheme = tenant.BaseAddress.Scheme;
+        httpContext.Request.Host = new HostString(tenant.BaseAddress.Authority);
+        httpContext.Request.PathBase = tenant.BaseAddress.AbsolutePath.TrimEnd('/');
+        httpContext.Request.Headers.Cookie = cookies;
+
+        return httpContext;
+    }
 
     private static async Task<string> SignInAsync(TestTenant tenant)
     {

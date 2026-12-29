@@ -16,7 +16,7 @@ public enum ThemeRenderedPlace
     Head,
 
     /// <summary>
-    /// Inside an attribute, the page's title, a script, a style or a comment, where nothing can mark it.
+    /// Inside an attribute, the page's title, a script, a style, a comment or an SVG drawing, where nothing can mark it.
     /// </summary>
     Value,
 

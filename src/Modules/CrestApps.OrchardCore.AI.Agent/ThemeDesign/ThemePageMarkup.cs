@@ -216,7 +216,7 @@ internal static partial class ThemePageMarkup
             Place = template.Place switch
             {
                 ThemeRenderedPlace.Head => "the head of the page",
-                ThemeRenderedPlace.Value => "inside an attribute, the title or a script",
+                ThemeRenderedPlace.Value => "inside an attribute, the title, a script or an SVG drawing",
                 ThemeRenderedPlace.Nothing => "drew nothing on this page",
                 _ => null,
             },

@@ -113,6 +113,38 @@ public sealed class ThemeShapeMarkersTests
         Assert.Equal("<!--1--><p>x</p><!--/1-->", preview.BodyMarkup);
     }
 
+    [Theory]
+    [InlineData("<!<!---->--99999999999--><p>x</p>")]
+    [InlineData("<!<!-- a -->--1--><p>x</p>")]
+    [InlineData("<!<!---->--/1--><p>x</p>")]
+    public void Parse_MarkupThatBecomesACommentWhenItIsCleaned_CannotPassForAMark(string forged)
+    {
+        // Act
+        var preview = ThemePagePreviewer.Parse($"<body>{Mark("Layout", forged)}</body>", TraceId);
+
+        // Assert
+        Assert.StartsWith("<!--1-->&lt;!--", preview.BodyMarkup, StringComparison.Ordinal);
+        Assert.EndsWith("<p>x</p><!--/1-->", preview.BodyMarkup, StringComparison.Ordinal);
+        Assert.Equal(2, preview.BodyMarkup.Split("<!--").Length - 1);
+    }
+
+    [Fact]
+    public void Parse_ATemplateInsideADrawing_IsWhereNothingCanMarkIt()
+    {
+        // Arrange
+        var html = $"<body>{Mark("Layout", $"<svg>{Mark("IconPath", "<path/>")}</svg>{Mark("Icon", "<svg><path/></svg>")}")}</body>";
+
+        // Act
+        var preview = ThemePagePreviewer.Parse(html, TraceId);
+
+        // Assert
+        var icon = preview.RenderedTemplates.Single(template => template.Name == "Icon");
+
+        Assert.Equal($"<!--1--><svg/><!--{icon.Id}--><svg/><!--/{icon.Id}--><!--/1-->", preview.BodyMarkup);
+        Assert.Equal(ThemeRenderedPlace.Body, icon.Place);
+        Assert.Equal(ThemeRenderedPlace.Value, preview.RenderedTemplates.Single(template => template.Name == "IconPath").Place);
+    }
+
     private string Mark(string name, string content, params string[] moreSpecificNames)
         => ThemeShapeMarkers.Wrap(
             TraceId,

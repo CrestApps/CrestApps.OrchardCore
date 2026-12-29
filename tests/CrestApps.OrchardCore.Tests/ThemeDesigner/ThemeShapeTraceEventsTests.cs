@@ -2,10 +2,16 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Filters;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.TagHelpers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -198,10 +204,39 @@ public sealed class ThemeShapeTraceEventsTests
         Assert.Equal("cached", other);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public async Task APage_IsPrivate_WhenItIsMarkedOrPreviewed(bool isMarked, bool isPreview, bool expected)
+    {
+        // Arrange
+        var profile = new Mock<IThemeProfileContext>();
+        profile.Setup(context => context.GetActiveAsync()).ReturnsAsync(new ActiveThemeProfile { IsPreview = isPreview });
+        var rendering = new ThemePrivateRendering(CreateTrace(isMarked ? TraceId : null, _designer), profile.Object);
+        var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
+        var factory = new CacheTagHelperMemoryCacheFactory(Options.Create(new CacheTagHelperOptions()));
+        var before = new CacheTagHelper(factory, HtmlEncoder.Default);
+        var after = new CacheTagHelper(factory, HtmlEncoder.Default);
+
+        // Act
+        new ThemeCacheTagHelperInitializer<CacheTagHelper>(rendering).Initialize(before, null);
+        await new ThemePrivateRenderingFilter(rendering).OnResultExecutionAsync(
+            new ResultExecutingContext(actionContext, [], new ViewResult(), null),
+            () => Task.FromResult(new ResultExecutedContext(actionContext, [], new ViewResult(), null)));
+        new ThemeCacheTagHelperInitializer<CacheTagHelper>(rendering).Initialize(after, null);
+
+        // Assert: nothing is cached until it is known who the page is for.
+        Assert.False(before.Enabled);
+        Assert.Equal(expected, rendering.Known);
+        Assert.Equal(!expected, after.Enabled);
+    }
+
     private static ServiceProvider CreateCacheServices(string header)
         => new ServiceCollection()
             .AddSingleton(CreateTrace(header, _designer))
             .AddSingleton(Mock.Of<IThemeProfileContext>())
+            .AddSingleton<ThemePrivateRendering>()
             .BuildServiceProvider();
 
     private async Task<ThemeRenderedTemplate> RenderAndReadAsync(IShape shape)

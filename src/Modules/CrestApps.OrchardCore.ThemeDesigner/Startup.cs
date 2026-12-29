@@ -15,6 +15,8 @@ using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.TagHelpers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -75,6 +77,9 @@ public sealed class Startup : StartupBase
         InsertFirst<IShapeBindingResolver, ThemeProfileShapeBindingResolver>(services);
         InsertFirst<IShapeDisplayEvents, ThemeProfileCacheEvents>(services);
         services.AddScoped<ThemeShapeTrace>();
+        services.AddScoped<ThemePrivateRendering>();
+        services.AddScoped<ITagHelperInitializer<CacheTagHelper>, ThemeCacheTagHelperInitializer<CacheTagHelper>>();
+        services.AddScoped<ITagHelperInitializer<DistributedCacheTagHelper>, ThemeCacheTagHelperInitializer<DistributedCacheTagHelper>>();
         services.AddScoped<IShapeDisplayEvents, ThemeShapeTraceEvents>();
 
         services.AddDisplayDriver<ThemeProfileSummary, ThemeProfileSummaryDisplayDriver>();
@@ -85,7 +90,11 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeTemplateItemDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeResourceItemDisplayDriver>();
-        services.Configure<MvcOptions>(options => options.Filters.Add<ThemeProfilePreviewFilter>());
+        services.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add<ThemePrivateRenderingFilter>();
+            options.Filters.Add<ThemeProfilePreviewFilter>();
+        });
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
     }
 

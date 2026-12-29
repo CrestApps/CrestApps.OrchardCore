@@ -85,30 +85,41 @@ internal static class ThemeShapeMarkers
     /// around it, and each one that is opened is closed.
     /// </summary>
     /// <param name="before">The page before the body.</param>
-    /// <param name="body">The body.</param>
-    public static string WriteBody(string before, string body)
+    /// <param name="body">The body, as far as it is shown.</param>
+    /// <param name="templates">The templates of the page. One that only drew what isn't shown, such as the inside of a drawing, is placed where nothing can mark it.</param>
+    public static string WriteBody(string before, string body, IReadOnlyList<ThemeRenderedTemplate> templates)
     {
         var open = new List<string>();
+        var written = new HashSet<string>(StringComparer.Ordinal);
         var output = new StringBuilder(body.Length);
 
-        Walk(before, null, open);
+        Walk(before, null, open, null);
 
         foreach (var id in open)
         {
+            written.Add(id);
             output.Append("<!--").Append(id).Append("-->");
         }
 
-        Walk(body, output, open);
+        Walk(body, output, open, written);
 
         for (var i = open.Count - 1; i >= 0; i--)
         {
             output.Append("<!--/").Append(open[i]).Append("-->");
         }
 
+        foreach (var template in templates)
+        {
+            if (template.Place == ThemeRenderedPlace.Body && !written.Contains(template.Id.ToString(CultureInfo.InvariantCulture)))
+            {
+                template.Place = ThemeRenderedPlace.Value;
+            }
+        }
+
         return output.ToString();
     }
 
-    private static void Walk(string markup, StringBuilder output, List<string> open)
+    private static void Walk(string markup, StringBuilder output, List<string> open, HashSet<string> written)
     {
         var position = 0;
 
@@ -133,6 +144,7 @@ internal static class ThemeShapeMarkers
             if (markup[next] == OpenMark)
             {
                 open.Add(id);
+                written?.Add(id);
                 output?.Append("<!--").Append(id).Append("-->");
 
                 continue;

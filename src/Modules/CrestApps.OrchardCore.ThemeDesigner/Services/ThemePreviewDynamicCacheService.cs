@@ -22,11 +22,11 @@ internal sealed class ThemePreviewDynamicCacheService : IDynamicCacheService
     }
 
     public async Task<string> GetCachedValueAsync(CacheContext context)
-        => await IsForDesignerAsync() ? null : await _inner.GetCachedValueAsync(context);
+        => await IsPrivateAsync() ? null : await _inner.GetCachedValueAsync(context);
 
     public async Task SetCachedValueAsync(CacheContext context, string value)
     {
-        if (!await IsForDesignerAsync())
+        if (!await IsPrivateAsync())
         {
             await _inner.SetCachedValueAsync(context, value);
         }
@@ -36,7 +36,6 @@ internal sealed class ThemePreviewDynamicCacheService : IDynamicCacheService
         => _inner.TagRemovedAsync(tag, keys);
 
     // Looked up when it is needed: the profile context uses the tag cache, which tells this service about removed tags.
-    private async Task<bool> IsForDesignerAsync()
-        => await _serviceProvider.GetRequiredService<ThemeShapeTrace>().GetIdAsync() is not null ||
-            await _serviceProvider.GetRequiredService<IThemeProfileContext>().GetActiveAsync() is { IsPreview: true };
+    private ValueTask<bool> IsPrivateAsync()
+        => _serviceProvider.GetRequiredService<ThemePrivateRendering>().IsPrivateAsync();
 }
