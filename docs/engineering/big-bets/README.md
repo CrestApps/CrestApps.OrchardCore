@@ -38,7 +38,7 @@ One item is one session and one reviewable pull request: S is up to about 500 ch
 
 **Now, in small pull requests that need nothing else**
 
-1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). The 2027 federal figures (01-P0-2) are in #1731 and merge first, then 01-P0-1, which stops a run that has no current rule. The Canadian figures wait for official documents that could not be opened from the build environment.
+1. **01 Phase 0: payroll after 31 December 2026.** Every shipped United States and Canada income tax rule ends on that day, so a later pay date gets no tax and no message. The United States case was run on 2026-12-28 (section 2.2 of the plan). The 2027 federal figures (01-P0-2) are built in #1731. Next is 01-P0-1, which stops a run that has no current rule. The Canadian figures wait for official documents that could not be opened from the build environment.
 2. **02-P0-1: an integration test on `main` that fails on some calendar days**, next on 31 December, and stops the merge queue with it, as it did on 2026-12-28. Its failure also skips the test suites that run after it. #1706 and #1558 each contain a different fix.
 3. **12-P0-2 to 12-P0-5: forecast demand and the auto-scheduler use different interval lengths**, so part of the demand is lost on the way. This was run too (12, section 2). The correction makes some sites plan more hours, not fewer.
 4. **05-P0-6: Moodle completion rules** are read from a path that real backups do not use, so their completion rules are lost.

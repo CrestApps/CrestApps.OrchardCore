@@ -29,10 +29,10 @@ using OrchardCore.Recipes.Models;
 namespace CrestApps.OrchardCore.Tests.Payroll;
 
 /// <summary>
-/// The United States pack: the shipped 2026 federal recipe imported as it is, and withholding worked out from it by
+/// The United States pack: the shipped 2026 and 2027 federal recipes imported as they are, and withholding worked out from it by
 /// the Form W-4 method (IRS Publication 15-T, Worksheet 1A), the Social Security wage base, the Additional Medicare
 /// threshold, the supplemental rates and a second pay in a period. Every expected amount is worked by hand below from
-/// the 2026 annual tables.
+/// that year's annual tables.
 /// </summary>
 public sealed class UnitedStatesPayrollTests
 {
@@ -85,6 +85,115 @@ public sealed class UnitedStatesPayrollTests
         var lines = await CalculateAsync(harness, request);
 
         Assert.Equal(expected, Math.Round(Assert.Single(lines, line => line.TaxCode == "US-FIT").Amount, 2, MidpointRounding.AwayFromZero));
+    }
+
+    public static TheoryData<string, string, decimal> FormW4Cases2027()
+        => new()
+        {
+            // 2000 x 26 = 52000 - 8600 = 43400; single: 1280 + 12% of 22600 = 3992; / 26 = 153.54.
+            { "Single, no adjustments", """{ "FormYear": "2020", "FilingStatus": "Single" }""", 153.54m },
+
+            // 3000 x 26 = 78000; married, Step 2: 5987 + 22% of 9375 = 8049.50; / 26 = 309.5962 less 4000 / 26: 155.75.
+            { "Married, Step 2, dependents", """{ "FormYear": "2020", "FilingStatus": "MarriedFilingJointly", "MultipleJobs": "true", "Dependents": "4000", "Wages": "3000" }""", 155.75m },
+
+            // Single, Step 2: 2993.50 (column C) + 22% of (52000 - 34313) = 6884.64; / 26 = 264.79.
+            { "Single, Step 2", """{ "FormYear": "2020", "FilingStatus": "Single", "MultipleJobs": "true" }""", 264.79m },
+
+            // 1000 x 52 = 52000 + 5200 - 2600 - 8600 = 46000; head of household: 1825 + 12% of 11425 = 3196;
+            // / 52 = 61.4615 + 25 extra: 86.46.
+            { "Head of household, other income, deductions, extra", """{ "FormYear": "2020", "FilingStatus": "HeadOfHousehold", "OtherIncome": "5200", "Deductions": "2600", "ExtraWithholding": "25", "Wages": "1000", "Weekly": "true" }""", 86.46m },
+
+            // A 2019 form: 2500 x 26 = 65000 - 3 x 4300 = 52100; married: 2560 + 12% of 6200 = 3304; / 26 = 127.08.
+            { "2019 form, married, 3 allowances", """{ "FormYear": "2019", "FilingStatus": "MarriedFilingJointly", "Allowances": "3", "Wages": "2500" }""", 127.08m },
+
+            // A nonresident alien: 52000 - 8600 + 16600 = 60000; single: 1280 + 12% of 39200 = 5984; / 26 = 230.15.
+            { "Nonresident alien, single", """{ "FormYear": "2020", "FilingStatus": "Single", "NonresidentAlien": "true" }""", 230.15m },
+        };
+
+    [Theory]
+    [MemberData(nameof(FormW4Cases2027))]
+    public async Task FederalIncomeTax_In2027_FollowsWorksheet1A_OnTheShippedTables(string description, string election, decimal expected)
+    {
+        Assert.NotNull(description);
+
+        await using var harness = await CreateHarnessAsync();
+
+        Assert.Empty(await ImportRecipeAsync(harness));
+        Assert.Empty(await ImportRecipeAsync(harness, "2027"));
+
+        var values = election is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(election);
+        var wages = values?.GetValueOrDefault("Wages") is { } text ? decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : 2000m;
+        var request = Request(wages, periods: values?.GetValueOrDefault("Weekly") == "true" ? 52 : 26);
+
+        request.PayDate = new DateOnly(2027, 1, 8);
+        request.Elections = [new IncomeTaxElection { Jurisdiction = "US", Values = values }];
+
+        var lines = await CalculateAsync(harness, request);
+
+        Assert.Equal(expected, Math.Round(Assert.Single(lines, line => line.TaxCode == "US-FIT").Amount, 2, MidpointRounding.AwayFromZero));
+    }
+
+    // Publication 15-T (2027), Annual Percentage Method tables, columns A, C and D of every row: the standard
+    // schedules, then the Step 2 checkbox schedules.
+    public static TheoryData<string, decimal[]> Publication15T2027Tables()
+        => new()
+        {
+            { "married filing jointly", [0, 0, 0, 20300, 0, 10, 45900, 2560, 12, 124350, 11974, 22, 238550, 37098, 24, 436950, 84714, 32, 549400, 120698, 35, 813950, 213290.50m, 37] },
+            { "single or married filing separately", [0, 0, 0, 8000, 0, 10, 20800, 1280, 12, 60025, 5987, 22, 117125, 18549, 24, 216325, 42357, 32, 272550, 60349, 35, 669375, 199237.75m, 37] },
+            { "head of household", [0, 0, 0, 16325, 0, 10, 34575, 1825, 12, 85975, 7993, 22, 125425, 16672, 24, 224625, 40480, 32, 280875, 58480, 35, 677675, 197360, 37] },
+            { "married filing jointly, Step 2 checked", [0, 0, 0, 16600, 0, 10, 29400, 1280, 12, 68625, 5987, 22, 125725, 18549, 24, 224925, 42357, 32, 281150, 60349, 35, 413425, 106645.25m, 37] },
+            { "single or married filing separately, Step 2 checked", [0, 0, 0, 8300, 0, 10, 14700, 640, 12, 34313, 2993.50m, 22, 62863, 9274.50m, 24, 112463, 21178.50m, 32, 140575, 30174.50m, 35, 338988, 99618.88m, 37] },
+            { "head of household, Step 2 checked", [0, 0, 0, 12463, 0, 10, 21588, 912.50m, 12, 47288, 3996.50m, 22, 67013, 8336, 24, 116613, 20240, 32, 144738, 29240, 35, 343138, 98680, 37] },
+        };
+
+    [Theory]
+    [MemberData(nameof(Publication15T2027Tables))]
+    public async Task Table2027_GivesThePublishedTentativeAmount_InEveryRow(string schedule, decimal[] rows)
+    {
+        var recipe = JsonNode.Parse(await File.ReadAllTextAsync(RecipePath("2027"), TestContext.Current.CancellationToken))!.AsObject();
+        var table = recipe["steps"]!.AsArray()
+            .Single(step => step!["name"]!.GetValue<string>() == "TaxTable")!["TaxTables"].Deserialize<List<TaxTable>>(_options)
+            .Single(candidate => candidate.Name == $"US federal withholding 2027: {schedule}");
+        var method = new ProgressiveTaxCalculationMethod();
+
+        Assert.Equal(rows.Length / 3, table.Rows.Count);
+
+        for (var index = 0; index < rows.Length; index += 3)
+        {
+            // 1,000 into the row: column C, plus column D of what is over column A.
+            var result = method.Compute(new TaxComputationRequest { TaxableBase = rows[index] + 1000m, Table = table });
+
+            Assert.Equal(rows[index + 1] + (10m * rows[index + 2]), result.TaxAmount);
+        }
+    }
+
+    [Fact]
+    public async Task In2027_TheNewWageBaseApplies_AndThe2026RulesStop()
+    {
+        await using var harness = await CreateHarnessAsync();
+
+        Assert.Empty(await ImportRecipeAsync(harness));
+        Assert.Empty(await ImportRecipeAsync(harness, "2027"));
+
+        var request = Request(10000m);
+
+        request.PayDate = new DateOnly(2027, 1, 8);
+        request.TaxesToDate["US-SS-EE"] = new IncomeTaxToDate { YearTaxableIncome = 190000m };
+        request.TaxesToDate["US-SS-ER"] = new IncomeTaxToDate { YearTaxableIncome = 190000m };
+
+        var lines = await CalculateAsync(harness, request);
+
+        // 192300 - 190000 = 2300 at 6.2% = 142.60, each; one line of each tax, so no 2026 rule applies too.
+        Assert.Equal((142.60m, 2300m), Taxed(lines, "US-SS-EE"));
+        Assert.Equal((142.60m, 2300m), Taxed(lines, "US-SS-ER"));
+        Assert.Equal((145.00m, 10000m), Taxed(lines, "US-MED-EE"));
+        Assert.Equal((42.00m, 7000m), Taxed(lines, "US-FUTA"));
+
+        // A 2026 pay date keeps the 2026 wage base: 184500 - 180000 = 4500 at 6.2% = 279.00.
+        request.PayDate = new DateOnly(2026, 12, 31);
+        request.TaxesToDate["US-SS-EE"] = new IncomeTaxToDate { YearTaxableIncome = 180000m };
+
+        Assert.Equal((279.00m, 4500m), Taxed(await CalculateAsync(harness, request), "US-SS-EE"));
     }
 
     [Fact]
@@ -372,11 +481,13 @@ public sealed class UnitedStatesPayrollTests
         Assert.Contains(usages, usage => usage.Contains("US-FIT", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task Recipe_GivesEveryTableAndRuleAValidUniqueId_SoTheImportKeepsTheirLinks()
+    [Theory]
+    [InlineData("2026")]
+    [InlineData("2027")]
+    public async Task Recipe_GivesEveryTableAndRuleAValidUniqueId_SoTheImportKeepsTheirLinks(string year)
     {
         // The import replaces an id that is not a UniqueId, and the rules' links to their tables would break.
-        var recipe = JsonNode.Parse(await File.ReadAllTextAsync(RecipePath(), TestContext.Current.CancellationToken))!.AsObject();
+        var recipe = JsonNode.Parse(await File.ReadAllTextAsync(RecipePath(year), TestContext.Current.CancellationToken))!.AsObject();
         var ids = recipe["steps"]!.AsArray()
             .SelectMany(step => (step!["TaxTables"] ?? step["Rules"])?.AsArray() ?? [])
             .Select(entry => entry!["ItemId"]!.GetValue<string>())
@@ -489,9 +600,9 @@ public sealed class UnitedStatesPayrollTests
         }, commit: false);
 
     // Imports the shipped recipe: its tax tables into the catalog, its rules through the rules step (and their handler).
-    private static async Task<IReadOnlyList<string>> ImportRecipeAsync(CalendarTestHarness harness)
+    private static async Task<IReadOnlyList<string>> ImportRecipeAsync(CalendarTestHarness harness, string year = "2026")
     {
-        var recipe = JsonNode.Parse(await File.ReadAllTextAsync(RecipePath(), TestContext.Current.CancellationToken))!.AsObject();
+        var recipe = JsonNode.Parse(await File.ReadAllTextAsync(RecipePath(year), TestContext.Current.CancellationToken))!.AsObject();
         var steps = recipe["steps"]!.AsArray();
 
         Assert.Equal([TaxationConstants.Feature.IncomeTax, TaxationConstants.Feature.IncomeTaxUnitedStates], steps.Single(step => step!["name"]!.GetValue<string>() == "Feature")!["enable"]!.AsArray().Select(feature => feature!.GetValue<string>()));
@@ -516,7 +627,7 @@ public sealed class UnitedStatesPayrollTests
         });
     }
 
-    private static string RecipePath()
+    private static string RecipePath(string year = "2026")
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -525,7 +636,7 @@ public sealed class UnitedStatesPayrollTests
             directory = directory.Parent;
         }
 
-        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("The repository root was not found."), "src", "Modules", "CrestApps.OrchardCore.Taxation", "Recipes", "income-tax-united-states-2026.recipe.json");
+        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("The repository root was not found."), "src", "Modules", "CrestApps.OrchardCore.Taxation", "Recipes", $"income-tax-united-states-{year}.recipe.json");
     }
 
     private static Task<CalendarTestHarness> CreateHarnessAsync()
