@@ -45,11 +45,9 @@ public sealed class AppearanceCustomizationsJourneyTests
     public async Task Designer_AddsPublishesAndRestoresATemplate(string viewportName)
     {
         // Arrange
-        var viewport = Viewport.Named(viewportName);
         var tenant = await CreateTenantAsync();
 
-        await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
-        await using var visitor = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
 
         // Act: add a stylesheet from the empty list.
@@ -83,8 +81,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
         await Expect(admin.Page.Locator("link[href*='/appearance-customizations/resources/site-colors']")).ToHaveCountAsync(1);
         Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+        await AsVisitorAsync(admin, () => Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0));
 
         // Act: publishing the template takes the stylesheet it asks for along.
         await admin.GotoAsync("Admin/appearance-customizations");
@@ -100,9 +97,11 @@ public sealed class AppearanceCustomizationsJourneyTests
         Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
 
         // Assert
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
+        await AsVisitorAsync(admin, async () =>
+        {
+            await Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
+            await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
+        });
 
         // Act: someone changes the live template elsewhere while the designer drafts another change.
         await ActAsync(admin, TemplateName, "Edit");
@@ -125,8 +124,8 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(admin.Page.Locator(".alert-warning")).ToContainTextAsync(TemplateName);
         await CheckAsync(admin, "appearance-publish-conflict");
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Overwrite and publish" }).ClickAsync();
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("Second design");
+        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Live");
+        await AsVisitorAsync(admin, () => Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync("Second design"));
 
         // Act: go back to the first version.
         await ActAsync(admin, TemplateName, "History");
@@ -143,17 +142,17 @@ public sealed class AppearanceCustomizationsJourneyTests
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await ConfirmAsync(admin);
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Restored");
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
+        await AsVisitorAsync(admin, () => Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync("First design"));
 
         // Act: go back to the theme's own file.
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Use the theme's own file" }).ClickAsync();
         await ConfirmAsync(admin);
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Removed");
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
-        await Expect(visitor.Page.GetByText("Find your next trail")).ToBeVisibleAsync();
-        Assert.Empty(visitor.Problems);
+        await AsVisitorAsync(admin, async () =>
+        {
+            await Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+            await Expect(admin.Page.GetByText("Find your next trail")).ToBeVisibleAsync();
+        });
     }
 
     [Theory]
@@ -177,30 +176,26 @@ public sealed class AppearanceCustomizationsJourneyTests
         await TypeAsync(admin, Design("First design"));
         await SaveAsync(admin);
 
-        var otherTab = await admin.Context.NewPageAsync();
-
-        // Act: the live stylesheet is open in two tabs, and the other one saves first. The change is dropped again.
-        await SaveAfterTheOtherTabAsync(admin, otherTab, "site-colors", ".designed { color: rgb(4, 5, 6); }", ".designed { color: rgb(7, 8, 9); }");
+        // Act: the live stylesheet is saved elsewhere while its page is open. The change is dropped again.
+        await SaveAfterAnotherSaveAsync(admin, "site-colors", ".designed { color: rgb(4, 5, 6); }", ".designed { color: rgb(7, 8, 9); }");
         await CheckAsync(admin, "appearance-stale-stylesheet", _stylesheetEditor);
         await ClickAsync(admin, ".action-bar-bottom .cancel");
         await ActAsync(admin, "site-colors", "Drop from draft");
         await ConfirmAsync(admin);
 
         // Act: the same with the template, which the draft has already.
-        await SaveAfterTheOtherTabAsync(admin, otherTab, TemplateName, Design("Saved in the other tab"), Design("Typed here"));
+        await SaveAfterAnotherSaveAsync(admin, TemplateName, Design("Saved elsewhere"), Design("Typed here"));
         await CheckAsync(admin, "appearance-stale-edit", _codeEditor);
-        await otherTab.GotoAsync(tenant.BaseAddress.ToString());
-        await Expect(otherTab.Locator("h1.designed")).ToHaveTextAsync("Saved in the other tab");
+        var preview = await admin.Context.APIRequest.GetAsync(tenant.BaseAddress.ToString());
+        Assert.Contains("Saved elsewhere</h1>", await preview.TextAsync(), StringComparison.Ordinal);
 
         // Act: saving again is a choice.
         await SaveAsync(admin);
         await Expect(Row(admin, TemplateName)).ToContainTextAsync("Not live");
-        await otherTab.ReloadAsync();
-        await Expect(otherTab.Locator("h1.designed")).ToHaveTextAsync("Typed here");
-        await otherTab.CloseAsync();
 
         // Act: the published site is one click away while previewing.
         await admin.GotoAsync("");
+        await Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync("Typed here");
         await admin.ScreenshotAsync("appearance-preview");
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Stop preview" }).ClickAsync();
         await Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0);
@@ -232,17 +227,38 @@ public sealed class AppearanceCustomizationsJourneyTests
         static string Design(string title) => $"{{% style name: \"site-colors\" %}}<h1 class=\"designed\">{title}</h1>";
 
         // The page says that the item was changed, keeps what was typed and saves nothing.
-        static async Task SaveAfterTheOtherTabAsync(SitePage admin, IPage otherTab, string name, string inOtherTab, string here)
+        static async Task SaveAfterAnotherSaveAsync(SitePage admin, string name, string elsewhere, string here)
         {
             await ActAsync(admin, name, "Edit");
-            await otherTab.GotoAsync(admin.Page.Url);
-            await TypeAsync(otherTab, inOtherTab);
-            await SaveAsync(otherTab);
-            await Expect(otherTab.Locator(".action-bar-bottom")).ToHaveCountAsync(0);
+            await SaveElsewhereAsync(admin, elsewhere);
             await TypeAsync(admin, here);
             await SaveAsync(admin);
             await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync($"'{name}' was changed on the site or in your draft after you opened this page.");
             await Expect(admin.Page.Locator("textarea[name$='Content']")).ToHaveValueAsync(here);
+        }
+
+        // Sends the open form with another text and stays on the page, as saving it in a second tab would. The tests keep
+        // to one tab, because more of them can lock the tenant's SQLite database.
+        static async Task SaveElsewhereAsync(SitePage admin, string text)
+        {
+            var landedOn = await admin.Page.EvaluateAsync<string>(
+                """
+                async text => {
+                    const content = document.querySelector("textarea[name$='Content']");
+                    const data = new FormData(content.form);
+                    data.set(content.name, text);
+                    data.set('submit', 'Save');
+
+                    // Reading it to the end keeps the browser from reporting it as aborted when the page is left.
+                    const response = await fetch(content.form.action, { method: 'POST', body: data });
+                    await response.text();
+
+                    return response.url;
+                }
+                """,
+                text);
+
+            Assert.EndsWith("/Admin/appearance-customizations", landedOn, StringComparison.OrdinalIgnoreCase);
         }
 
         static async Task RemoveLiveAsync(SitePage admin)
@@ -272,6 +288,37 @@ public sealed class AppearanceCustomizationsJourneyTests
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
 
         return tenant;
+    }
+
+    // Opens the site as someone who is not signed in, then goes back to where the designer was. It is the designer's own
+    // tab, because more of them can lock the tenant's SQLite database.
+    private static async Task AsVisitorAsync(SitePage admin, Func<Task> look)
+    {
+        // Leaving a page that still loads would cut off its requests.
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        var address = admin.Page.Url;
+        var cookies = await admin.Context.CookiesAsync();
+        var problems = admin.Problems.Count;
+
+        await admin.Context.ClearCookiesAsync();
+        await admin.GotoAsync("");
+        await look();
+        Assert.Empty(admin.Problems.Skip(problems));
+
+        await admin.Context.ClearCookiesAsync();
+        await admin.Context.AddCookiesAsync(cookies.Select(cookie => new Cookie
+        {
+            Name = cookie.Name,
+            Value = cookie.Value,
+            Domain = cookie.Domain,
+            Path = cookie.Path,
+            Expires = cookie.Expires,
+            HttpOnly = cookie.HttpOnly,
+            Secure = cookie.Secure,
+            SameSite = cookie.SameSite,
+        }));
+        await admin.GotoAsync(address);
     }
 
     // A notification covers the buttons at the top of the page until it is closed.
@@ -314,22 +361,16 @@ public sealed class AppearanceCustomizationsJourneyTests
     }
 
     // The code editors are Monaco, which keeps a hidden text area up to date.
-    private static Task TypeAsync(SitePage admin, string text)
-        => TypeAsync(admin.Page, text);
-
-    private static async Task TypeAsync(IPage page, string text)
+    private static async Task TypeAsync(SitePage admin, string text)
     {
-        await Expect(page.Locator(".monaco-editor").First).ToBeVisibleAsync();
-        await page.EvaluateAsync("text => window.__orchardCoreMonacoReady.then(monaco => monaco.editor.getEditors()[0].setValue(text))", text);
+        await Expect(admin.Page.Locator(".monaco-editor").First).ToBeVisibleAsync();
+        await admin.Page.EvaluateAsync("text => window.__orchardCoreMonacoReady.then(monaco => monaco.editor.getEditors()[0].setValue(text))", text);
     }
 
-    private static Task SaveAsync(SitePage admin)
-        => SaveAsync(admin.Page);
-
-    private static async Task SaveAsync(IPage page)
+    private static async Task SaveAsync(SitePage admin)
     {
-        await page.Locator(".action-bar-bottom button[value='Save']").ClickAsync();
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await admin.Page.Locator(".action-bar-bottom button[value='Save']").ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
     private static async Task ClickAsync(SitePage admin, string selector)
