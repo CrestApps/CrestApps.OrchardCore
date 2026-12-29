@@ -102,8 +102,9 @@ public sealed class ProjectPortalService
 
         var portal = ToPortal(project, milestones, changeOrders, canDecide);
 
-        // What waits for a review at the provider is shown so, without its decision buttons.
-        foreach (var (shown, changeOrder) in portal.ChangeOrders.Zip(changeOrders).Where(pair => pair.Second.Status == ChangeOrderStatus.Submitted))
+        // What waits for a review at the provider is shown so, without its decision buttons. Nothing is decided any more on a
+        // closed or cancelled project.
+        foreach (var (shown, changeOrder) in portal.ChangeOrders.Zip(changeOrders).Where(pair => ProjectLifecycle.IsOpen(project.Status) && pair.Second.Status == ChangeOrderStatus.Submitted))
         {
             shown.WaitingForReview = await _changeOrders.GetDecisionBlockerAsync(changeOrder, userId, cancellationToken) is not null;
             shown.CanDecide = canDecide && !shown.WaitingForReview;
@@ -141,6 +142,11 @@ public sealed class ProjectPortalService
         if (changeOrder.Status != ChangeOrderStatus.Submitted)
         {
             return ProjectResult<ChangeOrder>.Failure(S["This change order was decided already."]);
+        }
+
+        if (!ProjectLifecycle.IsOpen(project.Status))
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["This project is closed or cancelled, so its change orders can't be decided."]);
         }
 
         // The blocker is worded for the provider's staff; the customer only hears that it isn't their turn yet.

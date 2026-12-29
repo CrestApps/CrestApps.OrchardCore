@@ -70,6 +70,9 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
             ? null
             : await _changeOrders.GetDecisionBlockerAsync(changeOrder, approver.FindFirstValue(ClaimTypes.NameIdentifier));
         var canDecide = approver is not null && blocker is null;
+        var canSubmit = changeOrder.Status == ChangeOrderStatus.Draft
+            && await _projects.FindByIdAsync(changeOrder.ProjectId) is { } project
+            && ProjectLifecycle.IsOpen(project.Status);
 
         return Combine(
             Initialize<ChangeOrderSummaryViewModel>("ChangeOrder_Fields_SummaryAdmin", model =>
@@ -94,6 +97,7 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
             {
                 model.ChangeOrder = changeOrder;
                 model.CanDecide = canDecide;
+                model.CanSubmit = canSubmit;
             })
                 .Location("ActionsMenu:10")
                 // Without an action there is no menu to open.
@@ -197,4 +201,7 @@ public class ChangeOrderSummaryViewModel
 
     /// <summary>Gets or sets whether the viewer may approve or reject it now.</summary>
     public bool CanDecide { get; set; }
+
+    /// <summary>Gets or sets whether it is a draft that can be submitted: its project is neither closed nor cancelled.</summary>
+    public bool CanSubmit { get; set; }
 }

@@ -122,6 +122,7 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
     private static Task DecideLaterAsync(ApprovalRequest request, bool approve)
     {
+        var requestId = request.ItemId;
         var changeOrderId = request.SubjectId;
         var decision = request.Decisions.Count > 0 ? request.Decisions[^1] : null;
         var userId = decision?.UserId;
@@ -131,14 +132,15 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
         ShellScope.AddDeferredTask(async scope =>
         {
             var service = scope.ServiceProvider.GetRequiredService<IChangeOrderService>();
+            var result = approve
+                ? await service.ApproveAsync(changeOrderId, userId, decidedBy, note)
+                : await service.RejectAsync(changeOrderId, userId, decidedBy, note);
 
-            if (approve)
+            // The request is decided already, so a decision the change order refuses is only found again in the log.
+            if (!result.Succeeded)
             {
-                await service.ApproveAsync(changeOrderId, userId, decidedBy, note);
-            }
-            else
-            {
-                await service.RejectAsync(changeOrderId, userId, decidedBy, note);
+                scope.ServiceProvider.GetRequiredService<ILogger<ChangeOrderApprovalTypeHandler>>()
+                    .LogWarning("The change order {ChangeOrderId} wasn't {Decision}, as its approval request {RequestId} was: {Errors}", changeOrderId, approve ? "approved" : "rejected", requestId, string.Join(" ", result.Errors));
             }
         });
 
