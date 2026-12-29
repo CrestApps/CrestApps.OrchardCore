@@ -24,6 +24,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     public const string StepKey = "AIProviderConnections";
 
     private readonly INamedSourceCatalogManager<AIProviderConnection> _manager;
+    private readonly IEnumerable<ICatalogEntryHandler<AIProviderConnection>> _handlers;
     private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
 
@@ -33,17 +34,20 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     /// Initializes a new instance of the <see cref="AIProviderConnectionsStep"/> class.
     /// </summary>
     /// <param name="manager">The AI provider connection manager.</param>
+    /// <param name="handlers">The handlers an update is applied through before it is validated.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
     /// <param name="logger">The logger, to warn about encrypted credentials that are left out.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIProviderConnectionsStep(
         INamedSourceCatalogManager<AIProviderConnection> manager,
+        IEnumerable<ICatalogEntryHandler<AIProviderConnection>> handlers,
         IOptions<AIOptions> aiOptions,
         ILogger<AIProviderConnectionsStep> logger,
         IStringLocalizer<AIProfileStep> stringLocalizer)
         : base(StepKey, "Connections")
     {
         _manager = manager;
+        _handlers = handlers;
         _aiOptions = aiOptions.Value;
         _logger = logger;
         S = stringLocalizer;
@@ -68,12 +72,16 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         return CatalogRecipeLookup<AIProviderConnection>.Found(string.IsNullOrEmpty(name) ? null : await _manager.GetAsync(name, source));
     }
 
-    protected override ValueTask UpdateAsync(AIProviderConnection entry, JsonObject token)
+    // The update is validated on a copy, so a rejected one leaves the stored entry as it was.
+    protected override ValueTask<AIProviderConnection> PrepareUpdateAsync(AIProviderConnection entry, JsonObject token)
     {
         RemoveProtectedSecrets(token);
 
-        return _manager.UpdateAsync(entry, token);
+        return DetachedCatalogUpdate.ApplyAsync(entry, token, _handlers, _logger);
     }
+
+    protected override ValueTask CommitUpdateAsync(AIProviderConnection entry, JsonObject token)
+        => _manager.UpdateAsync(entry, token);
 
     protected override async ValueTask<AIProviderConnection> NewAsync(JsonObject token, RecipeExecutionContext context)
     {
