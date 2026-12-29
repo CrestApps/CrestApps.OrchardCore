@@ -78,6 +78,12 @@ public sealed class TelephonyInteraction : Entity
     public DateTime StartedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the owning user was first on the call, in UTC, or <see langword="null"/> when they never were
+    /// or nothing reported it.
+    /// </summary>
+    public DateTime? AnsweredUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the time, in UTC, when the call ended.
     /// </summary>
     public DateTime? EndedUtc { get; set; }

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -43,10 +44,11 @@ public sealed class PsaTestHost : IAsyncLifetime
             RunBackgroundTasks = false,
 
             // The accounting package of the accounting sync tests: present in every tenant, used only where chosen.
-            // A phone provider's credentials that only remember who they were taken from.
+            // A phone provider's credentials that only remember who they were taken from, and calls that a test sets.
             ConfigureOrchard = builder => builder.ConfigureServices(services => services
                 .AddAccountingProvider<IntegrationAccountingProvider>()
-                .AddSingleton<ISoftPhoneCredentialRevoker, RecordingCredentialRevoker>()),
+                .AddSingleton<ISoftPhoneCredentialRevoker, RecordingCredentialRevoker>()
+                .AddTelephonyProvider<TestPhoneProvider>(TestPhoneProvider.ProviderName)),
         });
 
     /// <summary>

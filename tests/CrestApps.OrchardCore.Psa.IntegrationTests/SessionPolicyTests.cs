@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Workforce.ContactCenter;
@@ -325,6 +326,89 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
+    public async Task AnAgentOnACall_StaysSignedIn_UntilTheIdleTimeAfterIt_OrTheAbsoluteLimit()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var userId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "agent", "Administrator"));
+        var now = DateTimeOffset.UtcNow;
+        var signedIn = now.AddMinutes(-90);
+
+        async Task<bool> GoesOnAsync(string path, DateTimeOffset since)
+        {
+            using var response = await SendAsync(tenant, HttpMethod.Get, path, since, now.AddMinutes(-40), "agent");
+            var body = await response.Response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+            return response.Response.StatusCode == HttpStatusCode.OK && !body.Contains("\"signedIn\":false", StringComparison.Ordinal);
+        }
+
+        // Act: 40 minutes after the agent last did anything, during each of these calls.
+        var withoutCall = await GoesOnAsync("/Admin", signedIn);
+        var callId = await CreateCallAsync(tenant, userId, CallState.Connected);
+        var onCall = await GoesOnAsync("/Admin", signedIn);
+        var pollOnCall = await GoesOnAsync("/api/crestapps/session", signedIn);
+        var tooLong = await GoesOnAsync("/Admin", now.AddHours(-13));
+        TestPhoneProvider.SetState(callId, CallState.OnHold);
+        var onHold = await GoesOnAsync("/Admin", signedIn);
+        await SetCallAsync(tenant, callId, call => call.AwaitingAnswer = true);
+        var ringing = await GoesOnAsync("/Admin", signedIn);
+        await SetCallAsync(tenant, callId, call =>
+        {
+            call.AwaitingAnswer = false;
+            call.Outcome = CallOutcome.Completed;
+            call.EndedUtc = now.UtcDateTime.AddMinutes(-20);
+        });
+        var afterTheCall = await GoesOnAsync("/Admin", signedIn);
+        await SetCallAsync(tenant, callId, call => call.EndedUtc = now.UtcDateTime.AddMinutes(-31));
+        var longAfterTheCall = await GoesOnAsync("/Admin", signedIn);
+
+        // A record that says the call goes on, of a call the provider doesn't know any more.
+        await CreateCallAsync(tenant, userId, state: null);
+        var stale = await GoesOnAsync("/Admin", signedIn);
+
+        // Assert
+        Assert.False(withoutCall);
+        Assert.True(onCall);
+        Assert.True(pollOnCall);
+        Assert.False(tooLong);
+        Assert.True(onHold);
+        Assert.False(ringing);
+        Assert.True(afterTheCall);
+        Assert.False(longAfterTheCall);
+        Assert.False(stale);
+    }
+
+    [Fact]
+    public async Task ALiveConnection_StaysOpenDuringACall()
+    {
+        // Arrange: two agents whose sessions run out in a few seconds, one of them on a call.
+        var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
+        var onCallId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "talking", "Administrator"));
+        await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "idle", "Administrator"));
+        await CreateCallAsync(tenant, onCallId, CallState.Connected);
+        var lastSeen = DateTimeOffset.UtcNow.AddMinutes(-30).AddSeconds(15);
+        await using var onCall = await ConnectAgentAsync(tenant, "talking", lastSeen.AddMinutes(-10), lastSeen, HttpTransportType.WebSockets);
+        await using var idle = await ConnectAgentAsync(tenant, "idle", lastSeen.AddMinutes(-10), lastSeen, HttpTransportType.WebSockets);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        idle.Closed += _ =>
+        {
+            closed.TrySetResult();
+
+            return Task.CompletedTask;
+        };
+
+        // Act
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HubConnectionState.Connected, onCall.State);
+        await onCall.InvokeAsync("Heartbeat", TestContext.Current.CancellationToken);
+        Assert.True(await IsOnlineAsync(tenant, onCallId));
+    }
+
+    [Fact]
     public async Task AnOpenPage_LearnsWhetherItsSessionEnded_AndReportsWhatThePersonDid()
     {
         // Arrange
@@ -516,6 +600,39 @@ public sealed partial class SessionPolicyTests
 
     private Task<AgentProfile> FindAgentAsync(TestTenant tenant, string userId)
         => _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId, TestContext.Current.CancellationToken));
+
+    // A call the user has been on for an hour. Without a state, the provider doesn't know it.
+    private async Task<string> CreateCallAsync(TestTenant tenant, string userId, CallState? state)
+    {
+        var callId = Guid.NewGuid().ToString("N");
+
+        if (state is { } known)
+        {
+            TestPhoneProvider.SetState(callId, known);
+        }
+
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITelephonyInteractionStore>().CreateAsync(new TelephonyInteraction
+        {
+            InteractionId = callId,
+            CallId = callId,
+            ProviderName = TestPhoneProvider.ProviderName,
+            UserId = userId,
+            Direction = CallDirection.Inbound,
+            Outcome = CallOutcome.InProgress,
+            StartedUtc = DateTime.UtcNow.AddHours(-1),
+            AnsweredUtc = DateTime.UtcNow.AddHours(-1),
+        }, TestContext.Current.CancellationToken));
+
+        return callId;
+    }
+
+    private Task SetCallAsync(TestTenant tenant, string callId, Action<TelephonyInteraction> change)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<ITelephonyInteractionStore>().UpdateByIdAsync(callId, call =>
+        {
+            change(call);
+
+            return true;
+        }, TestContext.Current.CancellationToken));
 
     private Task<int> CountRevokedAsync(TestTenant tenant, string userId)
         => _host.InTenantAsync(tenant, services => Task.FromResult(services.GetServices<ISoftPhoneCredentialRevoker>().OfType<RecordingCredentialRevoker>().Single().UserIds.Count(id => id == userId)));

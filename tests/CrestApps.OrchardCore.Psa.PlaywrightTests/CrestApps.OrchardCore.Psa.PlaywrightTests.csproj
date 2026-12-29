@@ -28,6 +28,8 @@
     <!-- The browser tests host the site the same way the integration tests do, unless PSA_SITE_URL names a running one. -->
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaTestHost.cs" Link="Hosting/PsaTestHost.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/IntegrationAccountingProvider.cs" Link="Hosting/IntegrationAccountingProvider.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/RecordingCredentialRevoker.cs" Link="Hosting/RecordingCredentialRevoker.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/TestPhoneProvider.cs" Link="Hosting/TestPhoneProvider.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -20,6 +20,12 @@ internal static class ClientRecordedCallPolicy
             string.IsNullOrWhiteSpace(interaction.ProviderName);
 
     /// <summary>
+    /// Whether one of the phone's reports saw the call connected.
+    /// </summary>
+    public static bool IsConnected(TelephonyInteraction interaction)
+        => ActivityOf(interaction)?.ConnectedUtc is not null;
+
+    /// <summary>
     /// When the phone was last heard from about the call: its last report, else when the call started.
     /// </summary>
     public static DateTime LastHeardUtc(TelephonyInteraction interaction)
@@ -76,7 +82,7 @@ internal static class ClientRecordedCallPolicy
             return false;
         }
 
-        Settle(interaction, connected || ActivityOf(interaction)?.ConnectedUtc is not null, utcNow);
+        Settle(interaction, connected || IsConnected(interaction), utcNow);
 
         return true;
     }

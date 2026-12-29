@@ -17,7 +17,8 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// activity, and rejects a session that sat idle or lasted longer than the policy allows, so the person signs in again.
 /// The cookie's own events, such as the security stamp check, run first. A request to an endpoint marked
 /// <see cref="NotUserActivityAttribute"/> is still checked but is not recorded as activity. The live connections of a
-/// session that ends, or that the person signs out of, are closed with it (<see cref="SessionConnections"/>).
+/// session that ends, or that the person signs out of, are closed with it (<see cref="SessionConnections"/>). A session
+/// whose person is active without any request, such as on a call, isn't idle (<see cref="ISessionActivitySource"/>).
 /// </summary>
 internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieAuthenticationOptions>
 {
@@ -105,7 +106,22 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                 return;
             }
 
-            switch (SessionPolicy.Evaluate(settings, now, signedIn, lastSeen))
+            var decision = SessionPolicy.Evaluate(settings, now, signedIn, lastSeen);
+
+            if (decision == SessionPolicyDecision.Idle &&
+                await SessionActivity.FindLastAsync(services, session, context.HttpContext.RequestAborted) is { } lastActivity)
+            {
+                lastSeen = lastActivity;
+                decision = SessionPolicy.Evaluate(settings, now, signedIn, lastSeen);
+
+                // Written to the cookie whatever the request is, so the next ones needn't ask again.
+                if (decision is SessionPolicyDecision.Continue or SessionPolicyDecision.Touch)
+                {
+                    RecordActivity(lastSeen);
+                }
+            }
+
+            switch (decision)
             {
                 case SessionPolicyDecision.Idle:
                 case SessionPolicyDecision.Expired:
@@ -129,13 +145,18 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                     break;
 
                 case SessionPolicyDecision.Touch:
-                    SessionPolicy.Write(context.Properties, SessionPolicy.SignedInKey, signedIn);
-                    SessionPolicy.Write(context.Properties, SessionPolicy.LastSeenKey, now);
-                    context.ShouldRenew = true;
-                    session = session with { LastSeen = now };
-                    context.HttpContext.Items[typeof(SignedInSession)] = session;
-                    services.GetRequiredService<SessionConnections>().Touch(session);
+                    RecordActivity(now);
                     break;
+            }
+
+            void RecordActivity(DateTimeOffset time)
+            {
+                SessionPolicy.Write(context.Properties, SessionPolicy.SignedInKey, signedIn);
+                SessionPolicy.Write(context.Properties, SessionPolicy.LastSeenKey, time);
+                context.ShouldRenew = true;
+                session = session with { LastSeen = time };
+                context.HttpContext.Items[typeof(SignedInSession)] = session;
+                services.GetRequiredService<SessionConnections>().Touch(session);
             }
         };
     }

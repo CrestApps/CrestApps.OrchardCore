@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentFields.Drivers;
 using OrchardCore.ContentFields.Fields;
@@ -38,6 +39,7 @@ using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -285,7 +287,12 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddTransient<IConfigureOptions<IdentityOptions>, SessionPolicyIdentityOptions>();
 
         // A live connection ends with the session that opened it, on every hub.
-        services.AddSingleton(_ => new SessionConnections(TimeProvider.System));
+        services.AddSingleton(serviceProvider => new SessionConnections(
+            TimeProvider.System,
+            SessionActivity.InScopeOf(
+                serviceProvider.GetRequiredService<IShellHost>(),
+                serviceProvider.GetRequiredService<ShellSettings>(),
+                serviceProvider.GetRequiredService<ILogger<SessionConnections>>())));
         services.AddSingleton<SessionConnectionHubFilter>();
         services.Configure<HubOptions>(options => options.AddFilter<SessionConnectionHubFilter>());
 

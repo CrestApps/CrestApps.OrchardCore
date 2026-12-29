@@ -56,6 +56,71 @@ public sealed class SessionConnectionsTests
     }
 
     [Fact]
+    public void ACall_KeepsTheConnectionsOpen_AndTheIdleTimeStartsWhenItEnds()
+    {
+        // Arrange: a call from minute 10 to minute 95, and nothing else.
+        var time = new TestTime(_start);
+        DateTimeOffset? callEnded = null;
+        using var connections = new SessionConnections(time, _ => Task.FromResult<DateTimeOffset?>(callEnded ?? time.GetUtcNow()));
+        var closed = 0;
+        connections.Add(Session("ana", _start), "page", () => closed++);
+
+        // Act
+        time.Advance(TimeSpan.FromMinutes(95));
+        var duringTheCall = closed;
+        callEnded = time.GetUtcNow();
+        time.Advance(TimeSpan.FromMinutes(30));
+        var atTheLimit = closed;
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        Assert.Equal(0, duringTheCall);
+        Assert.Equal(0, atTheLimit);
+        Assert.Equal(1, closed);
+        Assert.Equal(0, time.PendingTimers);
+    }
+
+    [Fact]
+    public void ACall_DoesNotOutlastTheAbsoluteLimit()
+    {
+        // Arrange
+        var time = new TestTime(_start);
+        using var connections = new SessionConnections(time, _ => Task.FromResult<DateTimeOffset?>(time.GetUtcNow()));
+        var closed = 0;
+        connections.Add(Session("ana", _start), "page", () => closed++);
+
+        // Act
+        time.Advance(TimeSpan.FromHours(12));
+        var atTheLimit = closed;
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        Assert.Equal(0, atTheLimit);
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
+    public async Task ASessionThatEndsWhileTheCallIsLookedUp_ClosesItsConnectionsOnce()
+    {
+        // Arrange
+        var time = new TestTime(_start);
+        var answer = new TaskCompletionSource<DateTimeOffset?>();
+        using var connections = new SessionConnections(time, _ => answer.Task);
+        var closed = 0;
+        connections.Add(Session("ana", _start), "page", () => closed++);
+
+        // Act: the person signs out while the provider is asked.
+        time.Advance(TimeSpan.FromMinutes(31));
+        connections.End(Session("ana", _start));
+        answer.SetResult(time.GetUtcNow());
+        await Task.Yield();
+
+        // Assert
+        Assert.Equal(1, closed);
+        Assert.Equal(0, time.PendingTimers);
+    }
+
+    [Fact]
     public void SigningOut_ClosesThatSessionOnly()
     {
         // Arrange: the same person signed in on two devices, and somebody else.

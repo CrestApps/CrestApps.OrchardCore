@@ -94,6 +94,48 @@ public sealed class SessionPolicyCookieOptionsTests
         kit.Credentials.Verify(revoker => revoker.RevokeForUserAsync(UserId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(0, -600, true)]
+    [InlineData(-29, -600, true)]
+    [InlineData(-31, -600, false)]
+    [InlineData(null, -600, false)]
+    [InlineData(0, -721, false)]
+    public async Task ACall_CountsAsActivity_UntilItEnds_ButNotPastTheAbsoluteLimit(int? lastOnCallMinute, int signedInMinute, bool goesOn)
+    {
+        // Arrange: a page's own request, 40 minutes after the person last did anything.
+        using var kit = new Kit(_now, rejects: false, policyFirst: true, _now.AddMinutes(signedInMinute));
+        kit.HttpContext.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new NotUserActivityAttribute()), "poll"));
+        kit.Calls
+            .Setup(source => source.GetLastActiveUtcAsync(UserId, _now.AddMinutes(-40), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lastOnCallMinute is { } minute ? _now.AddMinutes(minute) : null);
+
+        // Act
+        var context = await kit.ValidateAsync(lastSeen: _now.AddMinutes(-40));
+
+        // Assert: the cookie remembers the call, not the request.
+        Assert.Equal(goesOn, context.Principal is not null);
+        Assert.Equal(goesOn, context.ShouldRenew);
+        Assert.Equal(goesOn ? 0 : 1, kit.Closed);
+
+        if (goesOn)
+        {
+            Assert.Equal(new DateTimeOffset(_now.AddMinutes(lastOnCallMinute.Value)), SessionPolicy.Read(context.Properties, SessionPolicy.LastSeenKey));
+        }
+    }
+
+    [Fact]
+    public async Task ASessionInUse_AsksNobodyAboutCalls()
+    {
+        // Arrange
+        using var kit = new Kit(_now, rejects: false, policyFirst: true);
+
+        // Act
+        await kit.ValidateAsync(lastSeen: _now.AddMinutes(-20));
+
+        // Assert
+        kit.Calls.VerifyNoOtherCalls();
+    }
+
     // The sign-in cookie with both modules' events, and one live connection of the session.
     private sealed class Kit : IDisposable
     {
@@ -103,9 +145,9 @@ public sealed class SessionPolicyCookieOptionsTests
         private readonly AuthenticationScheme _scheme = new(IdentityConstants.ApplicationScheme, null, typeof(CookieAuthenticationHandler));
         private readonly ClaimsPrincipal _person = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, UserId)], IdentityConstants.ApplicationScheme));
 
-        public Kit(DateTime now, bool rejects, bool policyFirst)
+        public Kit(DateTime now, bool rejects, bool policyFirst, DateTime? signedIn = null)
         {
-            _signedIn = now.AddHours(-1);
+            _signedIn = signedIn ?? now.AddHours(-1);
 
             var settings = new SessionPolicySettings { IdleMinutes = 30, AbsoluteHours = 12 };
             var sites = new Mock<ISiteService>();
@@ -124,6 +166,7 @@ public sealed class SessionPolicyCookieOptionsTests
                 .AddSingleton<SessionConnections>()
                 .AddSingleton(Presence.Object)
                 .AddSingleton(Credentials.Object)
+                .AddSingleton(Calls.Object)
                 .BuildServiceProvider();
             HttpContext = new DefaultHttpContext { RequestServices = _services };
 
@@ -152,11 +195,13 @@ public sealed class SessionPolicyCookieOptionsTests
 
         public Mock<ISoftPhoneCredentialRevoker> Credentials { get; } = new();
 
+        public Mock<ISessionActivitySource> Calls { get; } = new();
+
         public DefaultHttpContext HttpContext { get; }
 
         public int Closed { get; private set; }
 
-        public async Task ValidateAsync(DateTimeOffset lastSeen)
+        public async Task<CookieValidatePrincipalContext> ValidateAsync(DateTimeOffset lastSeen)
         {
             var properties = new AuthenticationProperties();
             SessionPolicy.Write(properties, SessionPolicy.SignedInKey, _signedIn);
@@ -170,6 +215,8 @@ public sealed class SessionPolicyCookieOptionsTests
             {
                 HttpContext.User = principal;
             }
+
+            return context;
         }
 
         public Task SignOutAsync()

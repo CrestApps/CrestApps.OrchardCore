@@ -18,9 +18,11 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Telephony;
+using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using CrestApps.OrchardCore.Tickets;
@@ -92,6 +94,51 @@ public sealed class SessionEndJourneyTests
         await WaitForOnlineAsync(tenant, true);
         Assert.Equal([queueId], (await FindAgentAsync(tenant)).QueueIds);
         await page.ScreenshotAsync("session-ended-agent-signed-in");
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task AgentOnACall_KeepsTheirCallButtons_AndIsSignedOutTheIdleTimeAfterIt(string viewportName)
+    {
+        // Arrange: an agent on a call, whose session may sit idle for a minute.
+        var tenant = await CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice, TelephonyConstants.Feature.SoftPhone);
+        var callId = await CreateCallAsync(tenant);
+        await using var page = await OpenAsync(tenant, viewportName);
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+        await page.GotoAsync("Admin/Settings/general", LoadState.Load);
+        var hold = page.Page.Locator("[data-telephony-hold]");
+        var notice = page.Page.Locator(Notice);
+
+        if (!await hold.IsVisibleAsync())
+        {
+            await page.Page.Locator("[data-telephony-toggle]").ClickAsync();
+        }
+
+        await Assertions.Expect(hold).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await WaitForOnlineAsync(tenant, true);
+
+        // Act: they only talk, for longer than the idle minute.
+        await page.Page.WaitForTimeoutAsync(80_000);
+
+        // Assert: nothing changed, and the buttons still reach the call.
+        await Assertions.Expect(notice).ToBeEmptyAsync();
+        await WaitForOnlineAsync(tenant, true);
+        await page.ScreenshotAsync("agent-on-a-call");
+        await hold.ClickAsync();
+        await Assertions.Expect(page.Page.Locator("[data-telephony-resume]")).ToBeVisibleAsync();
+        Assert.Equal(CallState.OnHold, TestPhoneProvider.GetState(callId));
+
+        // Act: the call waits on hold for as long, and then the other side hangs up.
+        await page.Page.WaitForTimeoutAsync(80_000);
+        await Assertions.Expect(notice).ToBeEmptyAsync();
+        TestPhoneProvider.SetState(callId, CallState.Disconnected);
+        await Assertions.Expect(page.Page.Locator("[data-telephony-resume]")).ToBeHiddenAsync(new() { Timeout = 30_000 });
+
+        // Assert: the idle minute starts there.
+        await page.Page.WaitForTimeoutAsync(40_000);
+        await Assertions.Expect(notice).ToBeEmptyAsync();
+        await Assertions.Expect(notice).ToContainTextAsync("Your session ended.", new() { Timeout = 90_000 });
+        await WaitForOnlineAsync(tenant, false);
     }
 
     [Theory]
@@ -594,6 +641,37 @@ public sealed class SessionEndJourneyTests
         var users = services.GetRequiredService<UserManager<IUser>>();
 
         return await users.GetUserIdAsync(await users.FindByNameAsync(TestSiteLogin.UserName));
+    }
+
+    // A call the administrator has been on for a few minutes.
+    private async Task<string> CreateCallAsync(TestTenant tenant)
+    {
+        var callId = Guid.NewGuid().ToString("N");
+        TestPhoneProvider.SetState(callId, CallState.Connected);
+
+        await _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var sites = services.GetRequiredService<ISiteService>();
+            var settings = await sites.LoadSiteSettingsAsync();
+            settings.Put(new TelephonySettings { DefaultProviderName = TestPhoneProvider.ProviderName });
+            await sites.UpdateSiteSettingsAsync(settings);
+
+            await services.GetRequiredService<ITelephonyInteractionStore>().CreateAsync(new TelephonyInteraction
+            {
+                InteractionId = callId,
+                CallId = callId,
+                ProviderName = TestPhoneProvider.ProviderName,
+                UserId = await FindUserIdAsync(services),
+                From = "+17025550101",
+                To = "+17025550100",
+                Direction = CallDirection.Inbound,
+                Outcome = CallOutcome.InProgress,
+                StartedUtc = DateTime.UtcNow.AddMinutes(-3),
+                AnsweredUtc = DateTime.UtcNow.AddMinutes(-3),
+            }, TestContext.Current.CancellationToken);
+        });
+
+        return callId;
     }
 
     private Task<string> CreateChatProfileAsync(TestTenant tenant)

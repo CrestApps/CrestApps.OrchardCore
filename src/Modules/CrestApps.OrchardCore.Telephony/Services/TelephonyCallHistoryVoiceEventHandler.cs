@@ -165,6 +165,11 @@ public sealed class TelephonyCallHistoryVoiceEventHandler : INormalizedVoiceEven
             interaction.AwaitingAnswer = false;
         }
 
+        if (state is CallState.Connected or CallState.OnHold)
+        {
+            interaction.AnsweredUtc ??= now;
+        }
+
         if (state is CallState.Disconnected or CallState.Failed)
         {
             interaction.EndedUtc = now;

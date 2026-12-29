@@ -44,6 +44,7 @@ public sealed class ContactCenterSoftPhoneAwaitingAnswerTests
         // Assert
         Assert.NotNull(created);
         Assert.True(created.AwaitingAnswer);
+        Assert.Null(created.AnsweredUtc);
     }
 
     [Fact]
@@ -72,6 +73,7 @@ public sealed class ContactCenterSoftPhoneAwaitingAnswerTests
 
         // Assert
         Assert.False(existing.AwaitingAnswer);
+        Assert.NotNull(existing.AnsweredUtc);
         store.Verify(value => value.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
     }
 

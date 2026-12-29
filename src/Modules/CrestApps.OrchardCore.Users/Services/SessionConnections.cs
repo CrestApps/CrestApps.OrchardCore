@@ -26,7 +26,8 @@ internal sealed record SignedInSession(string UserId, DateTimeOffset SignedIn, D
 /// <remarks>
 /// A connection closes at the time its session would end, unless a request showed activity in the meantime. When that
 /// request went to another server, the connection closes although the session goes on: the page connects again, and its
-/// cookie says the session is active. A session that ended can't connect again.
+/// cookie says the session is active. A session that ended can't connect again. Somebody who is active without any
+/// request, such as on a call, keeps their connections (<see cref="ISessionActivitySource"/>).
 /// </remarks>
 internal sealed class SessionConnections : IDisposable
 {
@@ -36,15 +37,18 @@ internal sealed class SessionConnections : IDisposable
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     private readonly TimeProvider _timeProvider;
+    private readonly Func<SignedInSession, Task<DateTimeOffset?>> _findLastActivity;
     private bool _disposed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionConnections"/> class.
     /// </summary>
     /// <param name="timeProvider">The time provider.</param>
-    public SessionConnections(TimeProvider timeProvider)
+    /// <param name="findLastActivity">Asked when the person of an idle session was last active; it must not throw.</param>
+    public SessionConnections(TimeProvider timeProvider, Func<SignedInSession, Task<DateTimeOffset?>> findLastActivity = null)
     {
         _timeProvider = timeProvider;
+        _findLastActivity = findLastActivity;
     }
 
     /// <summary>
@@ -163,6 +167,8 @@ internal sealed class SessionConnections : IDisposable
 
     private void OnDue(Entry entry)
     {
+        SignedInSession idle = null;
+
         lock (_lock)
         {
             // Closed, ended or replaced while the timer was on its way.
@@ -171,6 +177,52 @@ internal sealed class SessionConnections : IDisposable
                 return;
             }
 
+            var decision = SessionPolicy.Evaluate(entry.Session.Settings, _timeProvider.GetUtcNow(), entry.Session.SignedIn, entry.Session.LastSeen);
+
+            if (decision is not (SessionPolicyDecision.Idle or SessionPolicyDecision.Expired))
+            {
+                Schedule(entry);
+
+                return;
+            }
+
+            if (decision == SessionPolicyDecision.Idle && _findLastActivity is not null)
+            {
+                idle = entry.Session;
+            }
+            else
+            {
+                Forget(entry);
+            }
+        }
+
+        if (idle is null)
+        {
+            Close(entry);
+        }
+        else
+        {
+            _ = CloseUnlessActiveAsync(entry, idle);
+        }
+    }
+
+    private async Task CloseUnlessActiveAsync(Entry entry, SignedInSession idle)
+    {
+        var lastActivity = await _findLastActivity(idle);
+
+        lock (_lock)
+        {
+            if (!_entries.TryGetValue(idle.Key, out var current) || !ReferenceEquals(current, entry))
+            {
+                return;
+            }
+
+            if (lastActivity > entry.Session.LastSeen)
+            {
+                entry.Session = entry.Session with { LastSeen = lastActivity.Value };
+            }
+
+            // Evaluated again, since a request may have shown activity in the meantime.
             var decision = SessionPolicy.Evaluate(entry.Session.Settings, _timeProvider.GetUtcNow(), entry.Session.SignedIn, entry.Session.LastSeen);
 
             if (decision is not (SessionPolicyDecision.Idle or SessionPolicyDecision.Expired))
