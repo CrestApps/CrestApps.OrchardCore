@@ -31,4 +31,19 @@ public sealed class AIVisitorIdentityResolverRegistrationTests
 
         Assert.Equal(typeof(DefaultAIVisitorIdentityResolver), registered.ImplementationType);
     }
+
+    /// <summary>
+    /// AI Chat works without Chat Interactions, whose own registration used to hide that AI Chat had lost this one.
+    /// </summary>
+    [Fact]
+    public void TheContainer_ResolvesThePackageResolver_WithAIChatAlone()
+    {
+        var services = new ServiceCollection();
+
+        new CrestApps.OrchardCore.AI.Chat.Startup().ConfigureServices(services);
+
+        var registered = services.Last(descriptor => descriptor.ServiceType == typeof(IAIVisitorIdentityResolver));
+
+        Assert.Equal(typeof(DefaultAIVisitorIdentityResolver), registered.ImplementationType);
+    }
 }

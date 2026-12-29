@@ -127,6 +127,10 @@ public sealed class Startup : StartupBase
         services.AddDataProtection();
         services.AddTenantRemoteAddressProtector();
         services.AddOptions<AIVisitorIdentityOptions>();
+
+        // The stores fall back to a resolver that knows no visitor. Without this one, unless Chat Interactions is on too,
+        // an anonymous visitor's next message finds no session and the limits per visitor and address have no key.
+        services.Replace(ServiceDescriptor.Singleton<IAIVisitorIdentityResolver, DefaultAIVisitorIdentityResolver>());
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
