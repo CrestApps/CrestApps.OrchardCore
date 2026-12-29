@@ -70,6 +70,13 @@ public sealed class EmailMailboxSyncState : CatalogItem
     public string CursorSource { get; set; }
 
     /// <summary>
+    /// Gets or sets the emails a push source failed on, by the provider's message identifier, with how many reads have
+    /// failed on each. The cursor moves past them, and each read tries them again before the new mail, until one that keeps
+    /// failing is passed over once it reaches its limit.
+    /// </summary>
+    public Dictionary<string, int> RetryMessageIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the provider's identifier of the address's push subscription (a Graph subscription id).
     /// </summary>
     public string SubscriptionId { get; set; }

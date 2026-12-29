@@ -114,6 +114,54 @@ public sealed class GmailInboundSourceTests
     }
 
     [Fact]
+    public async Task AnEmailThatCantBeRead_HoldsUpNoOtherMail_AndIsPassedOverAfterFiveReads()
+    {
+        // Arrange: three messages were added; the second isn't an email that can be parsed.
+        var kit = Kit(out var source, out _, out var state);
+        kit.Http.Answer(History("9876"), """{"history":[{"id":"9877","messagesAdded":[{"message":{"id":"m1"}}]},{"id":"9878","messagesAdded":[{"message":{"id":"m2"}}]},{"id":"9879","messagesAdded":[{"message":{"id":"m3"}}]}],"historyId":"9880"}""");
+        kit.Http.Answer(History("9880"), """{"historyId":"9880"}""");
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m1?format=raw", Raw(EmailPushSourceKit.Mime("m1@mail.example.com", "First")));
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m2?format=raw", Raw("This is not an email."));
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m3?format=raw", Raw(EmailPushSourceKit.Mime("m3@mail.example.com", "Third")));
+
+        // Act
+        var first = await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        var cursorAfterFirst = state.Cursor;
+
+        for (var read = 0; read < 9; read++)
+        {
+            await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        }
+
+        // Assert: the other mail arrives at once and only once, and the bad email is tried five times.
+        Assert.True(first.Succeeded, first.Error);
+        Assert.Equal("9880", cursorAfterFirst);
+        Assert.Equal(["First", "Third"], kit.Received.Select(received => received.Email.Subject));
+        Assert.Equal(5, kit.Http.Requests.Count(request => request.Url.Contains("/messages/m2", StringComparison.Ordinal)));
+        Assert.Equal(0, state.ConsecutiveFailures);
+    }
+
+    [Fact]
+    public async Task AnEmailTheReceiverFailsOnOnce_IsReceivedByTheNextRead()
+    {
+        // Arrange: the database is briefly out of reach while the first message is stored.
+        var kit = Kit(out var source, out _, out var state);
+        kit.Http.Answer(History("9876"), """{"history":[{"id":"9877","messagesAdded":[{"message":{"id":"m1"}}]},{"id":"9878","messagesAdded":[{"message":{"id":"m2"}}]}],"historyId":"9880"}""");
+        kit.Http.Answer(History("9880"), """{"historyId":"9880"}""");
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m1?format=raw", Raw(EmailPushSourceKit.Mime("m1@mail.example.com", "First")));
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m2?format=raw", Raw(EmailPushSourceKit.Mime("m2@mail.example.com", "Second")));
+        kit.FailOnce("m1@mail.example.com");
+
+        // Act
+        await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Second", "First"], kit.Received.Select(received => received.Email.Subject));
+        Assert.Equal("9880", state.Cursor);
+    }
+
+    [Fact]
     public async Task ABacklogLongerThanOneRead_MovesTheCursorToTheLastRecordRead_AndTheNextReadGoesOn()
     {
         // Arrange: more history pages than one read takes. Each page holds one record with one message.

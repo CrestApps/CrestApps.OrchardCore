@@ -102,6 +102,33 @@ public sealed class MicrosoftGraphInboundSourceTests
     }
 
     [Fact]
+    public async Task AnEmailThatCantBeRead_HoldsUpNoOtherMail_AndIsPassedOverAfterFiveReads()
+    {
+        // Arrange: a page of three messages, the first of which isn't an email that can be parsed.
+        var kit = Kit(out var source, out _, out var state);
+        kit.Http.Answer(DeltaLink1, DeltaPage(DeltaLink2, "bad-1", "good-2", "good-3"));
+        kit.Http.Answer(DeltaLink2, DeltaPage(DeltaLink2));
+        kit.Http.Answer($"{MicrosoftGraphInboundSource.GraphRoot}/me/messages/bad-1/$value", "This is not an email.");
+        kit.Http.Answer($"{MicrosoftGraphInboundSource.GraphRoot}/me/messages/good-2/$value", EmailPushSourceKit.Mime("m2@mail.example.com", "Second"));
+        kit.Http.Answer($"{MicrosoftGraphInboundSource.GraphRoot}/me/messages/good-3/$value", EmailPushSourceKit.Mime("m3@mail.example.com", "Third"));
+
+        // Act
+        var first = await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        var cursorAfterFirst = state.Cursor;
+
+        for (var read = 0; read < 9; read++)
+        {
+            await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        }
+
+        // Assert: the other mail arrives at once and only once, and the bad email is tried five times.
+        Assert.True(first.Succeeded, first.Error);
+        Assert.Equal(DeltaLink2, cursorAfterFirst);
+        Assert.Equal(["Second", "Third"], kit.Received.Select(received => received.Email.Subject));
+        Assert.Equal(5, kit.Http.Requests.Count(request => request.Url.Contains("/bad-1/", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task TheFirstRead_StartsFromNow_AndRemovedMessagesAreSkipped()
     {
         // Arrange: a mailbox read for the first time; Graph also reports a removed message.

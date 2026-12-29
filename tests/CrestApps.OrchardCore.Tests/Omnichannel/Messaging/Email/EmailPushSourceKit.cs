@@ -55,6 +55,11 @@ internal sealed class EmailPushSourceKit
             .Setup(receiver => receiver.ReceiveAsync(It.IsAny<InboundEmail>(), It.IsAny<string>(), false, It.IsAny<CancellationToken>()))
             .ReturnsAsync((InboundEmail email, string source, bool _, CancellationToken _) =>
             {
+                if (_failOnce.Remove(email.MessageId))
+                {
+                    throw new InvalidOperationException("The database is out of reach.");
+                }
+
                 Received.Add((email, source));
 
                 return new EmailInboundResult { Status = EmailInboundStatus.Accepted, InboxMessageId = $"inbox-{Received.Count}" };
@@ -64,6 +69,8 @@ internal sealed class EmailPushSourceKit
 
         HttpFactory.Setup(factory => factory.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(Http, disposeHandler: false));
     }
+
+    private readonly HashSet<string> _failOnce = new(StringComparer.Ordinal);
 
     public OmnichannelChannelEndpoint Address { get; }
 
@@ -84,6 +91,12 @@ internal sealed class EmailPushSourceKit
     public InMemoryCatalog<EmailMailboxSyncState> States { get; } = new();
 
     public PrefixProtector Protector { get; } = new();
+
+    /// <summary>
+    /// Makes the receiver fail the first time it is handed an email.
+    /// </summary>
+    public void FailOnce(string messageId)
+        => _failOnce.Add(messageId);
 
     public static IEmailPushNotificationUrls Urls(string baseUrl)
     {

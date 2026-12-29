@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 /// Gmail as an inbound source of a Google mailbox signed in with OAuth. The mailbox's watch publishes to a Google Cloud
 /// Pub/Sub topic whose push subscription posts to the site with the site's webhook key; a push only asks for a read. The
 /// read lists the Inbox's added messages since the stored history id, fetches each in raw form and hands it to the
-/// inbound receiver; the history id moves only once every message is committed.
+/// inbound receiver; the history id moves only once every message is committed, or remembered to be tried again.
 /// </summary>
 public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSource
 {
@@ -85,7 +85,10 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
         {
             state.Cursor = null;
             state.CursorSource = Name;
+            state.RetryMessageIds = [];
         }
+
+        state.RetryMessageIds ??= [];
 
         try
         {
@@ -100,8 +103,9 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
                 return result;
             }
 
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var messageIds = new List<string>();
+            // The emails that failed before come first; one the history lists again is still tried once a read.
+            var messageIds = state.RetryMessageIds.Keys.ToList();
+            var seen = new HashSet<string>(messageIds, StringComparer.Ordinal);
             string latest = null;
             string lastRecord = null;
             string pageToken = null;
@@ -135,25 +139,7 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
 
             foreach (var id in messageIds)
             {
-                JsonElement message;
-
-                try
-                {
-                    message = await SendJsonAsync(address, HttpMethod.Get, $"{GmailRoot}/messages/{Uri.EscapeDataString(id)}?format=raw", null, cancellationToken);
-                }
-                catch (EmailPushSourceException ex) when (ex.Status == 404)
-                {
-                    // A message deleted since it was added is gone; there is nothing to receive, and the rest of the
-                    // history is still read.
-                    continue;
-                }
-
-                if (Text(message, "raw") is not { Length: > 0 } raw)
-                {
-                    continue;
-                }
-
-                if ((await ReceiveRawAsync(address, settings, WebEncoders.Base64UrlDecode(raw), result, cancellationToken)).Status == EmailInboundStatus.Busy)
+                if (!await ReceiveMessageAsync(address, settings, state, id, () => FetchRawAsync(address, id, cancellationToken), result, cancellationToken))
                 {
                     // The same email is being received elsewhere; the history is read again next time.
                     RecordSuccess(state, _clock.UtcNow);
@@ -164,9 +150,9 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
                 }
             }
 
-            // Every message is committed, so the history id moves past them: to the mailbox's history id when every page
-            // was read, and to the last history record read when the read stopped at its page limit, so the next read
-            // goes on after it instead of listing the same pages again.
+            // Every message is committed or remembered, so the history id moves past them: to the mailbox's history id when
+            // every page was read, and to the last history record read when the read stopped at its page limit, so the next
+            // read goes on after it instead of listing the same pages again.
             var next = result.HasMore ? lastRecord : latest;
 
             if (next is not null)
@@ -184,21 +170,28 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
             RecordFailure(state, "Gmail no longer had the mailbox's history; the next read starts from now.", _clock.UtcNow);
             result.Error = state.LastError;
         }
-        catch (Exception ex) when (ex is EmailPushSourceException or EmailOAuthSignInException or HttpRequestException or JsonException or FormatException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            RecordFailure(state, ex.Message, _clock.UtcNow);
+            RecordFailure(address, state, ex, "Gmail", _clock.UtcNow);
             result.Error = state.LastError;
-
-            if (ex is EmailOAuthSignInException { IsDisabled: true })
-            {
-                state.OAuthDisabledUtc ??= _clock.UtcNow;
-                state.OAuthDisabledReason ??= ex.Message;
-            }
-
-            Logger.LogWarning("Reading the Gmail mailbox of email address '{AddressId}' failed: {Reason}", address.ItemId.SanitizeLogValue(), ex.Message.SanitizeLogValue());
         }
 
         return result;
+    }
+
+    // The raw email, or null for one deleted since it was added.
+    private async Task<byte[]> FetchRawAsync(OmnichannelChannelEndpoint address, string messageId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var message = await SendJsonAsync(address, HttpMethod.Get, $"{GmailRoot}/messages/{Uri.EscapeDataString(messageId)}?format=raw", null, cancellationToken);
+
+            return Text(message, "raw") is { Length: > 0 } raw ? WebEncoders.Base64UrlDecode(raw) : null;
+        }
+        catch (EmailPushSourceException ex) when (ex.Status == 404)
+        {
+            return null;
+        }
     }
 
     /// <inheritdoc/>

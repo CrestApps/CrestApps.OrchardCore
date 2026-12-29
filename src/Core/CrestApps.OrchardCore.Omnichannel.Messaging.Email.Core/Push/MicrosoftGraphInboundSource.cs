@@ -20,8 +20,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
 /// Microsoft Graph as an inbound source of a Microsoft 365 mailbox signed in with OAuth. A change notification (its
 /// client state checked) only asks for a read; the read runs a delta query on the Inbox from the stored delta link,
 /// fetches each new message as MIME (<c>/messages/{id}/$value</c>) and hands it to the inbound receiver. The delta link
-/// moves only once every message of its page is committed, so a failure part-way reads the page again, and the inbox's
-/// <c>Message-ID</c> check absorbs what was already received.
+/// moves only once every message of its page is committed, or remembered to be tried again, so a failure part-way reads the
+/// page again, and the inbox's <c>Message-ID</c> check absorbs what was already received.
 /// </summary>
 public sealed class MicrosoftGraphInboundSource : EmailPushSourceBase, IEmailInboundSource
 {
@@ -101,49 +101,40 @@ public sealed class MicrosoftGraphInboundSource : EmailPushSourceBase, IEmailInb
         {
             state.Cursor = null;
             state.CursorSource = Name;
+            state.RetryMessageIds = [];
         }
+
+        state.RetryMessageIds ??= [];
 
         var url = state.Cursor ?? InitialDeltaUrl(settings.Mailbox?.InitialLookbackDays ?? 0, _clock.UtcNow);
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         try
         {
+            // The emails that failed before come first; one a page lists again is still tried once a read.
+            foreach (var id in state.RetryMessageIds.Keys.ToArray())
+            {
+                seen.Add(id);
+
+                if (!await ReceiveMessageAsync(address, settings, state, id, () => FetchRawAsync(address, id, cancellationToken), result, cancellationToken))
+                {
+                    return Busy(state, result);
+                }
+            }
+
             for (var page = 0; page < MaxPagesPerRead && url is not null; page++)
             {
                 var answer = await SendJsonAsync(address, HttpMethod.Get, url, null, cancellationToken);
 
                 foreach (var id in NewMessageIds(answer))
                 {
-                    if (!seen.Add(id))
+                    if (seen.Add(id) && !await ReceiveMessageAsync(address, settings, state, id, () => FetchRawAsync(address, id, cancellationToken), result, cancellationToken))
                     {
-                        continue;
-                    }
-
-                    var (status, raw) = await SendAsync(address, HttpMethod.Get, $"{GraphRoot}/me/messages/{Uri.EscapeDataString(id)}/$value", null, cancellationToken);
-
-                    // A message deleted since the delta was taken is gone; there is nothing to receive.
-                    if (status == 404)
-                    {
-                        continue;
-                    }
-
-                    if (status is < 200 or > 299)
-                    {
-                        throw new EmailPushSourceException(status, null);
-                    }
-
-                    if ((await ReceiveRawAsync(address, settings, raw, result, cancellationToken)).Status == EmailInboundStatus.Busy)
-                    {
-                        // The same email is being received elsewhere; the page is read again next time.
-                        RecordSuccess(state, _clock.UtcNow);
-                        result.Succeeded = true;
-                        result.HasMore = true;
-
-                        return result;
+                        return Busy(state, result);
                     }
                 }
 
-                // Every message of the page is committed, so the cursor moves past it.
+                // Every message of the page is committed or remembered, so the cursor moves past it.
                 if (Text(answer, "@odata.nextLink") is { } next)
                 {
                     state.Cursor = next;
@@ -167,21 +158,36 @@ public sealed class MicrosoftGraphInboundSource : EmailPushSourceBase, IEmailInb
             RecordFailure(state, "Microsoft Graph asked for a new sync; the next read starts from now.", _clock.UtcNow);
             result.Error = state.LastError;
         }
-        catch (Exception ex) when (ex is EmailPushSourceException or EmailOAuthSignInException or HttpRequestException or JsonException or FormatException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            RecordFailure(state, ex.Message, _clock.UtcNow);
+            RecordFailure(address, state, ex, "Microsoft 365", _clock.UtcNow);
             result.Error = state.LastError;
-
-            if (ex is EmailOAuthSignInException { IsDisabled: true })
-            {
-                state.OAuthDisabledUtc ??= _clock.UtcNow;
-                state.OAuthDisabledReason ??= ex.Message;
-            }
-
-            Logger.LogWarning("Reading the Microsoft 365 mailbox of email address '{AddressId}' through Microsoft Graph failed: {Reason}", address.ItemId.SanitizeLogValue(), ex.Message.SanitizeLogValue());
         }
 
         return result;
+    }
+
+    // The same email is being received elsewhere: the page is read again next time.
+    private EmailMailboxReadResult Busy(EmailMailboxSyncState state, EmailMailboxReadResult result)
+    {
+        RecordSuccess(state, _clock.UtcNow);
+        result.Succeeded = true;
+        result.HasMore = true;
+
+        return result;
+    }
+
+    // The raw email, or null for one deleted since the delta was taken.
+    private async Task<byte[]> FetchRawAsync(OmnichannelChannelEndpoint address, string messageId, CancellationToken cancellationToken)
+    {
+        var (status, raw) = await SendAsync(address, HttpMethod.Get, $"{GraphRoot}/me/messages/{Uri.EscapeDataString(messageId)}/$value", null, cancellationToken);
+
+        return status switch
+        {
+            404 => null,
+            >= 200 and <= 299 => raw,
+            _ => throw new EmailPushSourceException(status, null),
+        };
     }
 
     /// <inheritdoc/>

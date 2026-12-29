@@ -75,6 +75,10 @@ Both are `IEmailInboundSource` implementations, read by the same `IEmailMailboxP
 - **Push.** The call must carry the webhook key (or the endpoint answers `401`); the message's data names the mailbox, which must be the signed-in account of an address that receives from Gmail.
 - **Read.** The first read only records the mailbox's current history id. Later reads list `history?historyTypes=messageAdded&labelId=INBOX` from the stored id, fetch each added message with `format=raw`, and store the newest history id once all are committed. A message deleted before it is fetched (`404` on the message) is skipped and the rest of the mail is read. A read takes at most a few pages of history; with more waiting, it stores the id of the last history record it read, and the next read goes on from there. A history id Gmail no longer keeps (`404` on the history list) starts again from now.
 
+### An email that can't be received
+
+An email that can't be fetched, parsed or stored doesn't hold up the mail after it. The read moves past it and remembers it on the mailbox state (`EmailMailboxSyncState.RetryMessageIds`); each later read tries it again before the new mail, five times in all, as the IMAP reader does. After that it is passed over, stays in the mailbox and is written to the site's log as an error with its message identifier. A failure that isn't the email's own ends the read instead, which starts again from the same place later: the provider refuses the sign-in, answers `429` or a `5xx`, or is out of reach. The address shows the reason.
+
 ### Size limit
 
 Both endpoints take at most 256 KB, counted while the body is read, so a call that declares no length is held to it too. A larger one is answered `400`.
