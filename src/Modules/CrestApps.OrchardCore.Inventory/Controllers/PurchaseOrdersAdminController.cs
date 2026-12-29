@@ -413,7 +413,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
             foreach (var error in result.Errors)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
 
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });

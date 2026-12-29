@@ -528,7 +528,7 @@ public sealed class TicketsController : Controller
 
             foreach (var warning in fromTemplate.Warnings)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(warning, warning));
+                await _notifier.WarningAsync(new LocalizedHtmlString(warning, "{0}", false, warning));
             }
         }
         else

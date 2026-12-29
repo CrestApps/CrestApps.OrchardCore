@@ -397,7 +397,7 @@ public sealed class InventoryAdminController : Controller
         {
             foreach (var error in transfer.Errors)
             {
-                await _notifier.ErrorAsync(new LocalizedHtmlString(error, error));
+                await _notifier.ErrorAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
 
             return RedirectToAction(nameof(Item), new { stockItemId });

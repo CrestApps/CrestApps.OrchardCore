@@ -151,7 +151,7 @@ public sealed class ShipmentsAdminController : Controller
             case ShipmentError.Refused:
                 foreach (var error in result.Errors)
                 {
-                    await _notifier.ErrorAsync(new LocalizedHtmlString(error, error));
+                    await _notifier.ErrorAsync(new LocalizedHtmlString(error, "{0}", false, error));
                 }
 
                 break;
