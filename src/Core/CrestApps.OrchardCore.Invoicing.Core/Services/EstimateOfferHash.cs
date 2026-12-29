@@ -10,8 +10,9 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 public static class EstimateOfferHash
 {
     /// <summary>
-    /// Returns the fingerprint of what decides the margin and the discount of an estimate: its currency, customer,
-    /// lines with their prices, discounts, costs and choices, and its charges. An approval holds for that offer only.
+    /// Returns the fingerprint of the offer an approver approves: its currency, customer, lines with what they sell, their
+    /// prices, discounts, costs, terms and choices, and its charges. An approval holds for that offer only, so another
+    /// product at the same price needs a new one.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
     /// <returns>The SHA-256 of the offer, as lowercase hexadecimal.</returns>
@@ -28,6 +29,10 @@ public static class EstimateOfferHash
             {
                 line.Id,
                 Kind = line.Kind.ToString(),
+                line.ProductId,
+                line.Sku,
+                line.Name,
+                line.Description,
                 line.Quantity,
                 line.UnitPrice,
                 line.DiscountPercent,
@@ -35,7 +40,9 @@ public static class EstimateOfferHash
                 Optional = line.EstimateOptions?.Optional ?? false,
                 Selected = line.EstimateOptions?.Selected ?? true,
                 line.EstimateOptions?.UnitCost,
+                line.EstimateOptions?.WorkRoleId,
                 Frequency = line.EstimateOptions?.Recurrence?.Frequency.ToString(),
+                line.EstimateOptions?.Recurrence?.TermMonths,
             }),
             Charges = (estimate.Charges ?? []).Select(charge => new { charge.Id, charge.Amount, charge.Percent }),
         };

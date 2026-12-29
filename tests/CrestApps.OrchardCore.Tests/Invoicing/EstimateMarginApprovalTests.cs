@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Entities;
@@ -67,6 +68,88 @@ public sealed class EstimateMarginApprovalTests
 
         // Assert
         Assert.True(sent.NeedsApproval);
+    }
+
+    [Fact]
+    public async Task AnotherProductAtTheApprovedPrice_NeedsApprovalAgain()
+    {
+        // Arrange: a firewall at a 10% margin is approved. Someone who can't see costs then puts another product on the same
+        // line, with the same quantity, price and discount.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => Kit.UseSettings(services, new EstimateApprovalSettings { MinimumMarginPercent = 30m }));
+        var quote = Kit.Firewall(unitCost: 90m);
+        quote.Lines[0].ProductId = "product-a";
+        quote.Lines[0].Sku = "FW-A";
+        var estimate = await EstimateQuoteTests.Kit.CreateAsync(harness, quote);
+        await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SubmitForApprovalAsync(estimate.ItemId, "pat", TestContext.Current.CancellationToken));
+        await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.DecideApprovalAsync(estimate.ItemId, true, "sam", null, TestContext.Current.CancellationToken));
+        await Kit.EditLineAsync(harness, estimate.ItemId, row => (row.ProductId, row.Sku, row.Name) = ("product-b", "FW-B", "Bigger firewall"));
+
+        // Act
+        var sent = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(sent.NeedsApproval);
+        Assert.False(sent.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("Name")]
+    [InlineData("Description")]
+    [InlineData("TermMonths")]
+    public void OfferHash_ChangesWithWhatTheLineSells(string field)
+    {
+        // Arrange
+        var estimate = Kit.Firewall(unitCost: 90m);
+        estimate.Lines[0].EstimateOptions.Recurrence = new EstimateRecurrence { Frequency = EstimateRecurringFrequency.Month, TermMonths = 36 };
+        var approved = EstimateOfferHash.Compute(estimate);
+
+        // Act
+        switch (field)
+        {
+            case "Name": estimate.Lines[0].Name = "Another firewall"; break;
+            case "Description": estimate.Lines[0].Description = "With five years of support."; break;
+            default: estimate.Lines[0].EstimateOptions.Recurrence.TermMonths = 12; break;
+        }
+
+        // Assert
+        Assert.NotEqual(approved, EstimateOfferHash.Compute(estimate));
+    }
+
+    [Fact]
+    public async Task AnotherProductOnALineThatPassed_LosesTheOldCost_AndNeedsApproval()
+    {
+        // Arrange: a firewall at a 40% margin, which needs no approval, then another product on its line by someone who
+        // can't see costs.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => Kit.UseSettings(services, new EstimateApprovalSettings { MinimumMarginPercent = 30m }));
+        var quote = Kit.Firewall(unitCost: 60m);
+        quote.Lines[0].ProductId = "product-a";
+        var estimate = await EstimateQuoteTests.Kit.CreateAsync(harness, quote);
+        await Kit.EditLineAsync(harness, estimate.ItemId, row => row.ProductId = "product-b");
+
+        // Act
+        var sent = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert: the cost of the first product says nothing about the second.
+        Assert.True(sent.NeedsApproval);
+        Assert.Null(sent.Estimate.Lines[0].EstimateOptions?.UnitCost);
+    }
+
+    [Fact]
+    public async Task SameProductWithAnotherPrice_KeepsItsCost()
+    {
+        // Arrange: the price goes from 100 to 110; the product and its cost of 60 stay.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => Kit.UseSettings(services, new EstimateApprovalSettings { MinimumMarginPercent = 30m }));
+        var quote = Kit.Firewall(unitCost: 60m);
+        quote.Lines[0].ProductId = "product-a";
+        var estimate = await EstimateQuoteTests.Kit.CreateAsync(harness, quote);
+        await Kit.EditLineAsync(harness, estimate.ItemId, row => row.UnitPrice = 110m);
+
+        // Act
+        var sent = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(sent.Succeeded, string.Join(" ", sent.Errors));
+        Assert.Equal(60m, sent.Estimate.Lines[0].EstimateOptions.UnitCost);
     }
 
     [Fact]
@@ -189,6 +272,23 @@ public sealed class EstimateMarginApprovalTests
                     new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 2m, UnitPrice = 100m, Net = 200m, EstimateOptions = new EstimateLineOptions { UnitCost = unitCost } },
                 ],
             };
+
+        // Saves the estimate from its editor, with its first line changed, as someone who can't see costs.
+        public static async Task EditLineAsync(InvoicingTestHarness harness, string estimateId, Action<InvoiceLineEditViewModel> change)
+            => await harness.InScopeAsync(async services =>
+            {
+                var manager = services.GetRequiredService<IEstimateManager>();
+                var estimate = await manager.FindByIdAsync(estimateId, TestContext.Current.CancellationToken);
+                var model = new EstimateEditViewModel();
+
+                EstimateDraftEditor.Build(estimate, model);
+                change(model.Lines[0]);
+                model.Lines[0].UnitCost = null;
+                EstimateDraftEditor.Apply(model, estimate, canSeeCost: false);
+                await manager.UpdateAsync(estimate, cancellationToken: TestContext.Current.CancellationToken);
+
+                return true;
+            });
 
         public static void UseSettings(IServiceCollection services, EstimateApprovalSettings settings)
         {

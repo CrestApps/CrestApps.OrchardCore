@@ -65,7 +65,8 @@ internal static class EstimateDraftEditor
 
     /// <summary>
     /// Writes what was posted onto the draft. Totals are worked out after, by the calculator. A line's cost is written
-    /// only when the person may see costs; otherwise the line keeps the cost it had.
+    /// only when the person may see costs; otherwise the line keeps the cost it had, unless it sells something else now: the
+    /// cost of another product isn't known, and a line without a cost needs approval instead of passing on the old margin.
     /// </summary>
     public static void Apply(EstimateEditViewModel model, Estimate estimate, bool canSeeCost = false)
     {
@@ -100,15 +101,26 @@ internal static class EstimateDraftEditor
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
 
-        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) => ApplyOptions(row, line, canSeeCost));
+        var sold = estimate.Lines
+            .Where(line => !string.IsNullOrEmpty(line.Id))
+            .ToDictionary(line => line.Id, line => (line.ProductId, line.Sku, line.EstimateOptions?.WorkRoleId), StringComparer.Ordinal);
+
+        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) =>
+        {
+            var sellsSomethingElse = sold.TryGetValue(line.Id, out var before) &&
+                !(Same(before.ProductId, line.ProductId) && Same(before.Sku, line.Sku) && Same(before.WorkRoleId, line.Kind == DocumentLineKind.Labor ? row.WorkRoleId : null));
+
+            ApplyOptions(row, line, canSeeCost, sellsSomethingElse);
+        });
     }
 
     // The estimate's own options of a line, kept only where they mean something for the line's kind.
-    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line, bool canSeeCost)
+    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line, bool canSeeCost, bool sellsSomethingElse)
     {
         var saved = line.EstimateOptions;
         var isLabor = line.Kind == DocumentLineKind.Labor;
-        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : saved?.UnitCost;
+        var savedCost = sellsSomethingElse ? null : saved?.UnitCost;
+        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : savedCost;
 
         var options = new EstimateLineOptions
         {
@@ -130,6 +142,9 @@ internal static class EstimateDraftEditor
 
         line.EstimateOptions = options is { Optional: false, Recurrence: null, WorkRoleId: null, UnitCost: null, ConversionTarget: null } ? null : options;
     }
+
+    private static bool Same(string first, string second)
+        => string.Equals(Clean(first), Clean(second), StringComparison.Ordinal);
 
     private static string Clean(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
