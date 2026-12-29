@@ -240,7 +240,7 @@
                 <div class="card-header">@T["Invoice in part"]</div>
                 <form asp-action="Progress" asp-route-itemId="@estimate.ItemId" method="post">
                     <ul class="list-group list-group-flush">
-                        @foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
+                        @foreach (var line in Model.LinesToInvoice)
                         {
                             var done = Model.InvoicedPercents.TryGetValue(line.Id, out var percent) ? percent : 0m;
                             <li class="list-group-item">
@@ -279,6 +279,10 @@
                     {
                         <li class="list-group-item small">
                             <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
+                            @if (item.IsOnNeither)
+                            {
+                                <div class="alert alert-warning py-2 px-3 my-1" data-estimate-section-neither>@T["This section is on neither an order nor an invoice. Turn it into an order, or invoice it."]</div>
+                            }
                             @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
                             {
                                 @if (item.Record is { } record && !string.IsNullOrEmpty(record.AdminUrl))
@@ -288,6 +292,10 @@
                                 else
                                 {
                                     <div class="text-success">@T["Turned into {0}: {1}", TargetName(done.Target), done.TargetRef]</div>
+                                }
+                                @if (item.IsOrdered)
+                                {
+                                    <div class="text-muted" data-estimate-section-ordered>@T["It is paid with the order, so the estimate's invoice leaves it out."]</div>
                                 }
                             }
                             else
