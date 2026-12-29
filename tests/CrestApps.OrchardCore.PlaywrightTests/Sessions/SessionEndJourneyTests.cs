@@ -315,7 +315,19 @@ public sealed class SessionEndJourneyTests
         await AssertCoversNothingAsync(page);
         await CheckAsync(page, "session-ended-technician", before);
 
-        // Act
+        // Act: a colleague signs in on the same device.
+        await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateUserAsync(services, "colleague", "Administrator"));
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow, "colleague");
+        await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
+
+        // Assert: the page isn't theirs, so nothing is sent in their name.
+        await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Someone else signed in.");
+        await CheckAsync(page, "someone-else-signed-in", before);
+        Assert.Equal(VisitStatus.Dispatched, await VisitStatusAsync(tenant, visitId));
+
+        // Act: that session ends too, and the technician signs in.
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31), "colleague");
+        await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
         await SignInFromNoticeAsync(page);
 
         // Assert
@@ -509,9 +521,9 @@ public sealed class SessionEndJourneyTests
     }
 
     // Puts a session last used at a time in the browser, in place of the one it has.
-    private async Task SetSessionAsync(SitePage page, TestTenant tenant, DateTimeOffset lastSeen)
+    private async Task SetSessionAsync(SitePage page, TestTenant tenant, DateTimeOffset lastSeen, string userName = TestSiteLogin.UserName)
     {
-        var (name, cookies) = await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateSessionCookieAsync(services, TestSiteLogin.UserName, lastSeen.AddMinutes(-5), lastSeen));
+        var (name, cookies) = await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateSessionCookieAsync(services, userName, lastSeen.AddMinutes(-5), lastSeen));
 
         // The site takes the cookie of an ended session away, so where it belongs is read from the first one.
         _issued ??= (await page.Context.CookiesAsync()).First(cookie => cookie.Name.StartsWith(name, StringComparison.Ordinal));
