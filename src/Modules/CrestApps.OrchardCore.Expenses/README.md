@@ -20,6 +20,9 @@ duplicate, and kept with its receipt as an attachment of the report.
   `IAttachmentAccessProvider` for the `ExpenseReport` owner kind.
 - **Lifecycle:** a report is created, and numbered, when its **New Expense Report** form is saved. Draft, Submitted, Approved (some expenses can be rejected on the way), Rejected, Reimbursed. An expense
   outside policy is allowed only with a reason, and approving a report with one needs `ApproveExpensePolicyExceptions`.
+  While a report waits in Approvals only its request decides it; withdrawing the request returns the report to a draft.
+- **Charged to:** a customer, agreement or project the person who saves the expense may view (`ExpenseReferenceAccess`);
+  a customer is always an account.
 - **Extension points:** `IExpenseReportService`, `IExpensePolicyEvaluator`, `IExpenseObserver`.
 - **Integrations:** Attachments (receipts), Exchange Rates (conversion on the expense's day), Approvals (the
   `ExpenseReport` approval type with a policy-exception stage), Invoicing billing review (Expense Billing: rebillable
