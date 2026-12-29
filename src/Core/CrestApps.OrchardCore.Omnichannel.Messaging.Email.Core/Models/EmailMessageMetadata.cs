@@ -47,7 +47,8 @@ public sealed class EmailMessageMetadata
     /// <summary>
     /// Gets or sets a value indicating whether the system that received the email reported its <c>From</c> domain
     /// authenticated (DMARC passed), so the sender is who the email says. A module that trusts the sender's address,
-    /// such as the service desk naming the requester, reads it.
+    /// such as the service desk naming the requester, reads it. It is <see langword="false"/> for a visitor's address that a
+    /// form on the business's own site relayed: the domain that was checked is the business's.
     /// </summary>
     public bool IsFromDomainAuthenticated { get; set; }
 }
