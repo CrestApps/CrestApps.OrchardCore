@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -51,6 +52,24 @@ public sealed class BillingTests
 
         var line = issued.Invoice.Lines.Single(item => item.SourceId == charge.ItemId);
         Assert.Equal((DocumentLineKind.Expense, 220m, "billable:charges"), (line.Kind, line.UnitPrice, line.SourceType));
+    }
+
+    // What makes a charge may know only who it bills, such as posted time: lists and billing review show the name kept on it.
+    [Fact]
+    public async Task AChargeWithoutTheCustomersName_IsNamedWhenItIsSaved()
+    {
+        // Arrange
+        var parties = new Mock<IPartyDirectory>();
+        parties.Setup(directory => directory.GetNameAsync(_customer, It.IsAny<CancellationToken>())).ReturnsAsync("Fabrikam, Inc.");
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(parties.Object));
+
+        // Act
+        var unnamed = await AddChargeAsync(harness, "An hour of support", 90m, 0m, name: null);
+        var named = await AddChargeAsync(harness, "Travel to the site", 200m, 10m);
+
+        // Assert
+        Assert.Equal("Fabrikam, Inc.", (await FindChargeAsync(harness, unnamed.ItemId)).PartyName);
+        Assert.Equal("Fabrikam Ltd.", (await FindChargeAsync(harness, named.ItemId)).PartyName);
     }
 
     [Fact]
@@ -224,14 +243,14 @@ public sealed class BillingTests
     private static Task<BillableItem> FindChargeAsync(InvoicingTestHarness harness, string id)
         => harness.InScopeAsync(services => services.GetRequiredService<IBillableItemManager>().FindByIdAsync(id, TestContext.Current.CancellationToken).AsTask());
 
-    private static Task<BillableItem> AddChargeAsync(InvoicingTestHarness harness, string description, decimal cost, decimal markup, DateOnly? date = null)
+    private static Task<BillableItem> AddChargeAsync(InvoicingTestHarness harness, string description, decimal cost, decimal markup, DateOnly? date = null, string name = "Fabrikam Ltd.")
         => harness.InScopeAsync(async services =>
         {
             var manager = services.GetRequiredService<IBillableItemManager>();
             var item = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             item.Party = _customer;
-            item.PartyName = "Fabrikam Ltd.";
+            item.PartyName = name;
             item.Description = description;
             item.Date = date ?? new DateOnly(2026, 11, 5);
             item.UnitCost = cost;

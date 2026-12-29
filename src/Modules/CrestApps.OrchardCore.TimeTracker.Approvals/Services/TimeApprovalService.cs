@@ -898,7 +898,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
         {
             total += MinutesOf(entry);
 
-            if (await _billing.IsBillableAsync(entry.StageId, cancellationToken))
+            if (await _billing.IsBillableAsync(entry, cancellationToken))
             {
                 billable += (int)Math.Round(MinutesOf(entry));
             }
