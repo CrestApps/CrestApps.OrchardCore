@@ -260,6 +260,8 @@ public sealed class TimeEntryEvaluationTests
             localClock.Object,
             clock.Object,
             Microsoft.Extensions.Options.Options.Create(recordSources),
+            [],
+            [],
             new EvaluationLocalizer<TimeEntrySuggestionKind>());
     }
 
