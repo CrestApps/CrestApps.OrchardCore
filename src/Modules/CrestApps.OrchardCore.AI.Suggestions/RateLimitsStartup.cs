@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 using OrchardCore.RateLimits;
