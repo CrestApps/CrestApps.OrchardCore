@@ -116,7 +116,8 @@ public sealed class TicketEmailMessage
     public string TicketId { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the site sent the e-mail.
+    /// Gets or sets a value indicating whether the site sent the e-mail. The id of one it received was chosen by its
+    /// sender, so it leads to the ticket only for somebody the ticket knows.
     /// </summary>
     public bool IsOutbound { get; set; }
 
