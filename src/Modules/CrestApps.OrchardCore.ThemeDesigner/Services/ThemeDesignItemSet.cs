@@ -54,13 +54,13 @@ internal sealed class ThemeDesignItemSet
     }
 
     /// <summary>
-    /// Gets the templates that fail here and didn't in <paramref name="before"/>, and the changed ones that fail. A
+    /// Gets the templates that fail here and in none of <paramref name="before"/>, and the changed ones that fail. A
     /// template that fails already isn't blamed on the change.
     /// </summary>
-    /// <param name="before">The items before the change.</param>
+    /// <param name="before">The items before the change, and any others that show already.</param>
     /// <param name="changed">The items the change adds or replaces.</param>
     /// <param name="resourceManager">The resource manager.</param>
-    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenSince(ThemeDesignItemSet before, IEnumerable<ThemeProfileItem> changed, IResourceManager resourceManager)
+    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenSince(IEnumerable<ThemeDesignItemSet> before, IEnumerable<ThemeProfileItem> changed, IResourceManager resourceManager)
     {
         var broken = GetBrokenTemplates(resourceManager);
 
@@ -69,7 +69,7 @@ internal sealed class ThemeDesignItemSet
             return broken;
         }
 
-        var brokenBefore = before.GetBrokenTemplates(resourceManager);
+        var brokenBefore = before.SelectMany(items => items.GetBrokenTemplates(resourceManager)).ToArray();
         var changedKeys = changed.Select(item => ThemeProfileContent.GetKey(item.Kind, item.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return broken

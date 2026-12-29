@@ -244,6 +244,58 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemoveAsync_WhenTheLiveTemplateFailsAlready_TakesTheItemOut()
+    {
+        // Arrange: the site's own menu asks for a stylesheet that is gone, and the profile's doesn't.
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"gone\" %}");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        var menu = await _harness.FindTemplateAsync("Menu");
+
+        // Act
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Empty((await _harness.GetContentAsync()).Items);
+    }
+
+    [Fact]
+    public async Task RemoveAsync_TheTemplateThatKeepsTheLiveSiteFromFailing_IsRefused()
+    {
+        // Arrange: visitors get the profile's menu, so taking it out would make their pages fail.
+        await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"gone\" %}");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.PublishAsync();
+        var menu = await _harness.FindTemplateAsync("Menu");
+
+        // Act
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId);
+
+        // Assert
+        Assert.Contains("'gone'", Assert.Single(result.Errors));
+    }
+
+    [Fact]
+    public async Task SaveAsync_AStylesheetWhoseSiteCopyWasRemovedAndAddedAgain_IsSaved()
+    {
+        // Arrange: the profile's copy was made from a stylesheet of the site that has another id by now.
+        await _harness.SetLiveResourceAsync(new SiteResource { ItemId = "before", Name = "brand", Content = "a{}" });
+        await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand");
+        await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand");
+        await _harness.SetLiveResourceAsync(new SiteResource { ItemId = "after", Name = "brand", Content = "b{}" });
+        var brand = (await _harness.GetContentAsync()).Find(ThemeProfileItemKinds.Stylesheet, "brand");
+
+        // Act
+        brand.Resource.Content = "a { color: blue; }";
+        var result = await _harness.Items.SaveAsync(_harness.ProfileId, brand, brand.Revision);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal("a { color: blue; }", (await _harness.GetContentAsync()).Find(ThemeProfileItemKinds.Stylesheet, "brand").Resource.Content);
+        Assert.Equal("after", _harness.GetLiveResource("brand").ItemId);
+    }
+
+    [Fact]
     public async Task SaveAsync_AStylesheetTurnedIntoAScriptATemplateAsksForAsAStylesheet_IsRefused()
     {
         // Arrange

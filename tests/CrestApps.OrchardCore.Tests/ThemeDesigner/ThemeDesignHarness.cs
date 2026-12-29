@@ -152,6 +152,8 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
     public Mock<ITagCache> TagCache { get; } = new();
 
+    public ThemePublishedProfileMonitor Monitor { get; } = new();
+
     public ThemeProfileStore Store { get; private set; }
 
     public ThemeProfileManager Profiles { get; private set; }
@@ -262,7 +264,9 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         explorer.Setup(service => service.GetActiveThemesAsync()).ReturnsAsync(new ActiveThemes { SiteThemeId = "SiteTheme", AdminThemeId = "AdminTheme" });
 
-        var handler = new ThemeTemplateAndResourceHandler(siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
+        Store = new ThemeProfileStore(Session, _published, _states, clock);
+
+        var handler = new ThemeTemplateAndResourceHandler(Store, siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
 
         var definitions = new Mock<IContentDefinitionManager>();
         definitions.Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>())).Returns<string>(name => Task.FromResult(ContentTypes.GetValueOrDefault(name)));
@@ -282,8 +286,6 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
             new ThemeWidgetHandler(Widgets, new PermissionClaimsAuthorizationService(), _httpContextAccessor, Localizer<ThemeWidgetHandler>()),
         ];
 
-        Store = new ThemeProfileStore(Session, _published, _states, clock);
-
         var layerService = new Mock<ILayerService>();
 
         layerService
@@ -302,7 +304,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, Localizer<ThemeProfileItemManager>());
         Publisher = new ThemeProfilePublisher(access, Store, editor, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
         Importer = new ThemeProfileImporter(Store, editor, Publisher, clock, Localizer<ThemeProfileImporter>());
-        Context = new ThemeProfileContext(_httpContextAccessor, Store, access, new ThemePublishedProfileMonitor(), TagCache.Object);
+        Context = new ThemeProfileContext(_httpContextAccessor, Store, access, Monitor, TagCache.Object);
     }
 
     /// <summary>

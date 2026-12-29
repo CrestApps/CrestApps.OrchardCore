@@ -275,7 +275,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         var errors = profiles
             .Append((await _store.GetPublishedAsync()).Content)
             .Append(ThemeProfileContent.Empty)
-            .SelectMany(profile => new ThemeDesignItemSet(remaining, profile).GetTemplatesBrokenSince(new ThemeDesignItemSet(site, profile), [], _resourceManager))
+            .SelectMany(profile => new ThemeDesignItemSet(remaining, profile).GetTemplatesBrokenSince([new ThemeDesignItemSet(site, profile)], [], _resourceManager))
             .Select(_checks.Describe)
             .Distinct(StringComparer.Ordinal)
             .ToArray();

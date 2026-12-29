@@ -46,6 +46,26 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PublishAsync_ThenRenderingInTheSameRequest_LeavesTheCacheForTheNextRequestToClear()
+    {
+        // Arrange: this server rendered a page with the first version.
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+        _harness.SignInWith(ThemeDesignHarness.Everything);
+        await _harness.Context.GetActiveAsync();
+        _harness.SignInWith(ThemeDesignHarness.Everything);
+
+        // Act
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        await _harness.PublishAsync();
+        var active = await _harness.Context.GetActiveAsync();
+
+        // Assert: until the commit, another request can still cache a part of a page with the first version.
+        Assert.Equal("<ul>two</ul>", Assert.Single(active.Content.Items).Content);
+        Assert.True(_harness.Monitor.HasChanged((await _harness.Store.GetPublishedAsync()).VersionId));
+    }
+
+    [Fact]
     public async Task PublishAsync_ThenEditing_ChangesNothingForVisitorsUntilItIsPublishedAgain()
     {
         // Arrange

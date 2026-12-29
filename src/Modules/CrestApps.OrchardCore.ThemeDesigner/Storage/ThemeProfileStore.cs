@@ -23,6 +23,11 @@ internal sealed class ThemeProfileStore
     private readonly IDocumentManager<ThemeDesignUserStatesDocument> _statesManager;
     private readonly IClock _clock;
 
+    // The shared cache gets a change once the request's changes are committed. Until then a later step of the same
+    // request, such as an AI turn that saves a template into the profile it just made, reads what was saved here.
+    private ThemePublishedProfileDocument _savedPublished;
+    private ThemeDesignUserStatesDocument _savedStates;
+
     public ThemeProfileStore(
         ISession session,
         IDocumentManager<ThemePublishedProfileDocument> publishedManager,
@@ -78,11 +83,17 @@ internal sealed class ThemeProfileStore
     }
 
     /// <summary>
-    /// Gets the published profile, to read only. Its <see cref="ThemePublishedProfileDocument.ProfileId"/> is
-    /// <see langword="null"/> when none is published.
+    /// Gets whether this request published or unpublished something, which other requests don't see before it is committed.
+    /// </summary>
+    public bool HasChangedPublished
+        => _savedPublished is not null;
+
+    /// <summary>
+    /// Gets the published profile, also as this request changed it, to read only. Its
+    /// <see cref="ThemePublishedProfileDocument.ProfileId"/> is <see langword="null"/> when none is published.
     /// </summary>
     public Task<ThemePublishedProfileDocument> GetPublishedAsync()
-        => _publishedManager.GetOrCreateImmutableAsync();
+        => _savedPublished is null ? _publishedManager.GetOrCreateImmutableAsync() : Task.FromResult(_savedPublished);
 
     /// <summary>
     /// Makes a version the published one, or publishes nothing when <paramref name="version"/> is
@@ -98,6 +109,7 @@ internal sealed class ThemeProfileStore
         document.Items = version?.Items.Select(item => item.Clone()).ToList() ?? [];
 
         await _publishedManager.UpdateAsync(document);
+        _savedPublished = document;
     }
 
     /// <summary>
@@ -108,6 +120,7 @@ internal sealed class ThemeProfileStore
         var document = await _publishedManager.GetOrCreateMutableAsync();
         document.ProfileName = name;
         await _publishedManager.UpdateAsync(document);
+        _savedPublished = document;
     }
 
     /// <summary>
@@ -215,12 +228,12 @@ internal sealed class ThemeProfileStore
             await QueryItemVersionIndex(profileId, itemId).CountAsync());
 
     /// <summary>
-    /// Gets what a designer is doing, to read only.
+    /// Gets what a designer is doing, also as this request changed it, to read only.
     /// </summary>
     public async Task<ThemeDesignUserState> GetStateAsync(string userId)
         => string.IsNullOrEmpty(userId)
             ? null
-            : (await _statesManager.GetOrCreateImmutableAsync()).Users.GetValueOrDefault(userId);
+            : (_savedStates ?? await _statesManager.GetOrCreateImmutableAsync()).Users.GetValueOrDefault(userId);
 
     /// <summary>
     /// Changes what a designer is doing.
@@ -245,6 +258,7 @@ internal sealed class ThemeProfileStore
         document.Users[userId] = new ThemeDesignUserState { CurrentProfileId = currentProfileId, PreviewProfileId = previewProfileId };
 
         await _statesManager.UpdateAsync(document);
+        _savedStates = document;
     }
 
     private IQuery<ThemeProfileVersion, ThemeProfileVersionIndex> QueryVersions(string profileId)

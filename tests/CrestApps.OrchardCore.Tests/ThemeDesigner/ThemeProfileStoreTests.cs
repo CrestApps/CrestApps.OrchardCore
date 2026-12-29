@@ -1,0 +1,85 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using Moq;
+using OrchardCore.Data.Documents;
+using OrchardCore.Documents;
+using OrchardCore.Modules;
+using YesSql;
+
+namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
+
+/// <summary>
+/// The document manager shares a change with later reads only once the request's changes are committed. The store must
+/// show it to the rest of the request: an AI turn creates a profile and saves a template into it right after.
+/// </summary>
+public sealed class ThemeProfileStoreTests
+{
+    private const string UserId = "designer-1";
+
+    [Fact]
+    public async Task GetStateAsync_AfterAChangeInTheSameRequest_ReturnsWhatWasSaved()
+    {
+        // Arrange: the designer works on another profile already.
+        var committed = new ThemeDesignUserStatesDocument();
+        committed.Users[UserId] = new ThemeDesignUserState { CurrentProfileId = "standard" };
+        var store = CreateStore(states: committed);
+
+        // Act
+        await store.SetStateAsync(UserId, "holiday", "holiday");
+        var changed = await store.GetStateAsync(UserId);
+
+        // Going back to what is committed is a change too.
+        await store.SetStateAsync(UserId, "standard", null);
+        var changedBack = await store.GetStateAsync(UserId);
+
+        // Assert
+        Assert.Equal("holiday", changed.CurrentProfileId);
+        Assert.Equal("holiday", changed.PreviewProfileId);
+        Assert.Equal("standard", changedBack.CurrentProfileId);
+        Assert.Null(changedBack.PreviewProfileId);
+    }
+
+    [Fact]
+    public async Task GetPublishedAsync_AfterAPublishInTheSameRequest_ReturnsWhatWasPublished()
+    {
+        // Arrange
+        var store = CreateStore();
+        var version = new ThemeProfileVersion { VersionId = "version-1", ProfileId = "standard" };
+        version.Items.Add(new ThemeProfileItem { ItemId = "item-1", Kind = ThemeProfileItemKinds.SiteTemplate, Name = "Menu", Content = "<ul></ul>" });
+
+        // Act
+        await store.SetPublishedAsync(new ThemeProfile { ProfileId = "standard", Name = "Standard" }, version);
+        var published = await store.GetPublishedAsync();
+        var publishedId = published.ProfileId;
+        var content = published.Content;
+        await store.RenamePublishedAsync("Everyday");
+        var renamed = (await store.GetPublishedAsync()).ProfileName;
+        await store.SetPublishedAsync(null, null);
+        var unpublished = await store.GetPublishedAsync();
+
+        // Assert
+        Assert.Equal("standard", publishedId);
+        Assert.Equal("<ul></ul>", content.Find(ThemeProfileItemKinds.SiteTemplate, "Menu").Content);
+        Assert.Equal("Everyday", renamed);
+        Assert.Null(unpublished.ProfileId);
+        Assert.Empty(unpublished.Content.Items);
+    }
+
+    // What is read is always the committed document, which stays as it is here.
+    private static ThemeProfileStore CreateStore(ThemeDesignUserStatesDocument states = null)
+        => new(
+            Mock.Of<ISession>(),
+            CreateManager(new ThemePublishedProfileDocument(), new ThemePublishedProfileDocument()),
+            CreateManager(states ?? new ThemeDesignUserStatesDocument(), new ThemeDesignUserStatesDocument()),
+            Mock.Of<IClock>());
+
+    private static IDocumentManager<TDocument> CreateManager<TDocument>(TDocument committed, TDocument mutable)
+        where TDocument : class, IDocument, new()
+    {
+        var manager = new Mock<IDocumentManager<TDocument>>();
+        manager.Setup(documents => documents.GetOrCreateImmutableAsync(It.IsAny<Func<Task<TDocument>>>())).ReturnsAsync(committed);
+        manager.Setup(documents => documents.GetOrCreateMutableAsync(It.IsAny<Func<Task<TDocument>>>())).ReturnsAsync(mutable);
+
+        return manager.Object;
+    }
+}

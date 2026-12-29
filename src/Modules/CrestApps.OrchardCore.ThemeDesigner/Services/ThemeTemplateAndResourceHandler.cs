@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.SiteResources.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ResourceManagement;
 
@@ -12,6 +13,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// </summary>
 internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerBase
 {
+    private readonly ThemeProfileStore _store;
     private readonly ThemeSiteItems _siteItems;
     private readonly ThemeDesignChecks _checks;
     private readonly ISiteResourceService _siteResourceService;
@@ -20,12 +22,14 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
     internal readonly IStringLocalizer S;
 
     public ThemeTemplateAndResourceHandler(
+        ThemeProfileStore store,
         ThemeSiteItems siteItems,
         ThemeDesignChecks checks,
         ISiteResourceService siteResourceService,
         IResourceManager resourceManager,
         IStringLocalizer<ThemeTemplateAndResourceHandler> stringLocalizer)
     {
+        _store = store;
         _siteItems = siteItems;
         _checks = checks;
         _siteResourceService = siteResourceService;
@@ -60,9 +64,12 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
             }
         }
 
-        // Also when something is only taken away, which the site's own templates may still ask for.
+        // Also when something is only taken away, which the site's own templates may still ask for. A template visitors get
+        // that fails already is no reason to keep an item in the profile.
+        var live = (await _store.GetPublishedAsync()).Content;
+
         context.Errors.AddRange(after
-            .GetTemplatesBrokenSince(new ThemeDesignItemSet(site, context.Before), context.Changed, _resourceManager)
+            .GetTemplatesBrokenSince([new ThemeDesignItemSet(site, context.Before), new ThemeDesignItemSet(site, live)], context.Changed, _resourceManager)
             .Select(_checks.Describe));
     }
 
@@ -75,7 +82,7 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
 
         context.Errors.AddRange(await CheckAsync(context.After.Items, after));
         context.Errors.AddRange(after
-            .GetTemplatesBrokenSince(new ThemeDesignItemSet(site, context.Before), context.After.Items, _resourceManager)
+            .GetTemplatesBrokenSince([new ThemeDesignItemSet(site, context.Before)], context.After.Items, _resourceManager)
             .Select(_checks.Describe));
     }
 

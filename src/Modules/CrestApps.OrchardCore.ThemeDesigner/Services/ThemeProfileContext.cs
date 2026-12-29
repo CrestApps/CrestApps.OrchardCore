@@ -49,7 +49,8 @@ internal sealed class ThemeProfileContext : IThemeProfileContext
     {
         var published = await _store.GetPublishedAsync();
 
-        if (_monitor.HasChanged(published.VersionId))
+        // The request that publishes leaves it to the next one, because others still cache what was published before.
+        if (!_store.HasChangedPublished && _monitor.HasChanged(published.VersionId))
         {
             await _tagCache.RemoveTagAsync(PublishedCacheTag);
         }
