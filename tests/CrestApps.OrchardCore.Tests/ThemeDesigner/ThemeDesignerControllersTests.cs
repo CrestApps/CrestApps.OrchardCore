@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.ThemeDesigner.Controllers;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -171,6 +172,37 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         AssertOpensTheProfiles(published);
     }
 
+    [Fact]
+    public async Task PublishAndRestore_SayWhichWidgetsNoPageShows()
+    {
+        // Arrange
+        await _harness.AddLayerAsync();
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        await _harness.CommitAsync();
+        await _harness.SiteLayers.UpdateAsync(new());
+        var notifier = new Mock<INotifier>();
+        using var controller = CreateDesignerController(notifier.Object);
+
+        // Act
+        await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Token);
+        await _harness.CommitAsync();
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        await controller.Restore(_harness.ProfileId, version, publish: true);
+
+        // Assert
+        notifier.Verify(notify => notify.AddAsync(NotifyType.Success, It.IsAny<LocalizedHtmlString>()), Times.Exactly(2));
+        notifier.Verify(notify => notify.AddAsync(NotifyType.Warning, It.Is<LocalizedHtmlString>(message => Render(message).Contains("Banner"))), Times.Exactly(2));
+    }
+
+    private static string Render(LocalizedHtmlString message)
+    {
+        using var writer = new StringWriter();
+
+        message.WriteTo(writer, HtmlEncoder.Default);
+
+        return writer.ToString();
+    }
+
     private static void AssertOpensTheProfiles(IActionResult result)
     {
         var redirect = Assert.IsType<RedirectToActionResult>(result);
@@ -178,12 +210,12 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         Assert.Equal((nameof(ThemeDesignerController.Index), null), (redirect.ActionName, redirect.ControllerName));
     }
 
-    private ThemeDesignerController CreateDesignerController()
+    private ThemeDesignerController CreateDesignerController(INotifier notifier = null)
         => new(
             _harness.Profiles,
             _harness.Items,
             _harness.Publisher,
-            Mock.Of<INotifier>(),
+            notifier ?? Mock.Of<INotifier>(),
             new HtmlLocalizer<ThemeDesignerController>(new PlainHtmlLocalizerFactory()),
             ThemeDesignHarness.Localizer<ThemeDesignerController>());
 

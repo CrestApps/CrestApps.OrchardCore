@@ -91,7 +91,7 @@ public abstract class ThemeDesignTool : AIFunction
     /// <param name="success">What to say when the change was made.</param>
     protected static string Report(ThemeDesignResult result, string success)
         => result.Succeeded
-            ? success
+            ? string.Join(" ", result.Warnings.Prepend(success))
             : "The change was not made: " + string.Join(" ", result.Errors);
 
     /// <summary>

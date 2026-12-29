@@ -78,7 +78,7 @@ To move a widget, drag it to another place or zone. On a phone, press it a momen
 
 You can't delete a layer while a widget is in it. The message names the profiles. Move their widgets to another layer first, and publish the profile again if visitors see it.
 
-If a widget says **Not used: layer deleted**, its layer was deleted on another page. Edit the widget and choose another layer.
+If a widget says **Not used: layer deleted**, its layer was deleted on another page. Edit the widget and choose another layer. The publish page also lists such widgets: you can still publish, but no page shows them.
 
 **Edit zones** changes the list of zones. Add a name only if your theme's layout has a zone by that name. A zone with widgets in it can't be taken off the list.
 

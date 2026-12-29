@@ -32,6 +32,11 @@ public sealed class ThemeProfilePublishingContext
     public List<string> Errors { get; } = [];
 
     /// <summary>
+    /// Gets what visitors won't see of the profile, or not as it is meant. It doesn't keep the profile from being published.
+    /// </summary>
+    public List<string> Warnings { get; } = [];
+
+    /// <summary>
     /// Gets whether the change is made for the signed-in user, whose permissions count. It isn't when a recipe makes it.
     /// </summary>
     public bool ChecksPermissions { get; init; } = true;

@@ -526,7 +526,11 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
             => throw new NotSupportedException();
 
         public Task<IEnumerable<LayerMetadata>> GetLayerWidgetsMetadataAsync(Expression<Func<ContentItemIndex, bool>> predicate)
-            => Task.FromResult<IEnumerable<LayerMetadata>>(Widgets);
+            => Task.FromResult(Widgets.Where(widget => Matches(predicate.Compile(), widget.ContentItem)));
+
+        // A widget without a content item is published and has no draft.
+        private static bool Matches(Func<ContentItemIndex, bool> predicate, ContentItem version)
+            => predicate(new ContentItemIndex { Latest = version?.Latest ?? true, Published = version?.Published ?? true });
 
         public Task UpdateAsync(LayersDocument layers)
         {

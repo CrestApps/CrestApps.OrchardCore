@@ -15,6 +15,11 @@ internal static class ThemeDesignNotifierExtensions
         {
             await notifier.SuccessAsync(success);
 
+            foreach (var warning in result.Warnings)
+            {
+                await notifier.WarningAsync(new LocalizedHtmlString("{0}", "{0}", false, warning));
+            }
+
             return;
         }
 

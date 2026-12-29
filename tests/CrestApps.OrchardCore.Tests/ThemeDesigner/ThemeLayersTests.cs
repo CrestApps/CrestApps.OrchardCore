@@ -135,6 +135,73 @@ public sealed class ThemeLayersTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Visitors see the published version of a widget of the site, also while its draft is in another layer.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_ALayerOfAPublishedSiteWidgetWhoseDraftMoved_IsRefused()
+    {
+        // Arrange
+        await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync("Home page");
+        await _harness.AddLayerAsync("Members");
+        AddSiteWidget("moved", ThemeDesignHarness.LayerName, published: true, latest: false);
+        AddSiteWidget("moved", "Home page", published: false, latest: true);
+        AddSiteWidget("edited", "Members", published: true, latest: false);
+        AddSiteWidget("edited", "Members", published: false, latest: true);
+        AddSiteWidget("edited", "Members", published: false, latest: false);
+
+        // Act
+        var layers = await _harness.Layers.ListAsync();
+        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName);
+
+        // Assert: a widget whose draft is in the same layer counts once.
+        Assert.Equal([(ThemeDesignHarness.LayerName, 1), ("Home page", 1), ("Members", 1)], layers.Select(layer => (layer.Name, layer.SiteWidgetCount)));
+        Assert.Contains("1 of the site's own widgets is in it", Assert.Single(refused.Errors));
+
+        void AddSiteWidget(string id, string layer, bool published, bool latest)
+            => _harness.SiteWidgets.Add(new() { Zone = "Footer", Layer = layer, ContentItem = new() { ContentItemId = id, Published = published, Latest = latest } });
+    }
+
+    /// <summary>
+    /// Publishing and restoring go on without the widgets of a layer that is gone, but say which ones no page shows.
+    /// </summary>
+    [Fact]
+    public async Task PublishAndRestore_WidgetsInALayerThatIsGone_AreNamedAndNotInTheWay()
+    {
+        // Arrange: the first version has two widgets in the layer that is deleted later, and one that isn't meant to show.
+        await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync("Home page");
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        await _harness.SaveAsync(_harness.CreateWidget("Hours", layer: "EVERY PAGE"));
+        await _harness.SaveAsync(_harness.CreateWidget("Welcome", layer: "Home page"));
+        var whole = await _harness.PublishAsync();
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        await _harness.SiteLayers.UpdateAsync(new LayersDocument { Layers = [.. (await _harness.SiteLayers.GetLayersAsync()).Layers.Where(layer => layer.Name == "Home page")] });
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        // Act
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var published = await _harness.PublishAsync();
+        var restored = await _harness.Publisher.RestoreAsync(first, publish: false);
+        await _harness.CommitAsync();
+        var restoredAndPublished = await _harness.Publisher.RestoreAsync(first, publish: true);
+        await _harness.CommitAsync();
+        var restoredAgain = await _harness.Publisher.RestoreAsync(first, publish: true);
+
+        // Assert
+        Assert.Empty(whole.Warnings);
+        Assert.True(plan.CanPublish);
+        Assert.All([plan.Warnings, published.Warnings, restored.Warnings, restoredAndPublished.Warnings, restoredAgain.Warnings], warnings =>
+        {
+            var warning = Assert.Single(warnings);
+            Assert.Contains("doesn't have the layer 'Every page'", warning);
+            Assert.Contains("Banner, Hours", warning);
+            Assert.DoesNotContain("Welcome", warning);
+        });
+        Assert.All([published, restored, restoredAndPublished, restoredAgain], result => Assert.Empty(result.Errors));
+    }
+
+    /// <summary>
     /// Orchard Core's own page only looks at the site's widgets before it deletes a layer.
     /// </summary>
     [Fact]

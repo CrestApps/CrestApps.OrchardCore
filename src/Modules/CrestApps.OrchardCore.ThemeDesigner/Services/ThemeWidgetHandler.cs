@@ -114,6 +114,8 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     /// <inheritdoc />
     public override async Task PublishingAsync(ThemeProfilePublishingContext context)
     {
+        await WarnAboutMissingLayersAsync(context);
+
         if (!context.ChecksPermissions)
         {
             return;
@@ -129,6 +131,22 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             GetRemoved(context.Before, context.After),
             CommonPermissions.PublishContent,
             (name, type) => context.Errors.Add(S["You aren't allowed to take '{0}' off the site, because you may not publish content of the type '{1}'.", name, type]));
+    }
+
+    // The profile can still be published, but whoever does it would think that everyone sees these widgets.
+    private async Task WarnAboutMissingLayersAsync(ThemeProfilePublishingContext context)
+    {
+        var layers = (await _layers.GetNamesAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = context.After.Items
+            .Where(item => item.Kind == ThemeProfileItemKinds.Widget && !item.Hidden)
+            .Select(item => (item.Name, _widgets.Read(item)?.Layer))
+            .Where(widget => !string.IsNullOrEmpty(widget.Layer) && !layers.Contains(widget.Layer))
+            .GroupBy(widget => widget.Layer, widget => widget.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var layer in missing)
+        {
+            context.Warnings.Add(S["The site doesn't have the layer '{0}', so no page shows these widgets in it: {1}. Add the layer on the 'Layers' page, or choose another one for them.", layer.Key, string.Join(", ", layer)]);
+        }
     }
 
     // Only someone who puts a widget in a layer can choose another one. One that was in it before, or is taken back from an

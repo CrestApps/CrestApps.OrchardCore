@@ -23,6 +23,11 @@ public sealed class ThemeDesignResult
     public IReadOnlyList<string> Errors { get; }
 
     /// <summary>
+    /// Gets what the person should know about a change that was made.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; private init; } = [];
+
+    /// <summary>
     /// Gets the identifier of the profile or item the change was made to, when there is one.
     /// </summary>
     public string Id { get; private init; }
@@ -44,6 +49,13 @@ public sealed class ThemeDesignResult
     /// <param name="id">The identifier of the profile or item.</param>
     public static ThemeDesignResult Success(string id)
         => new([]) { Id = id };
+
+    /// <summary>
+    /// Gets the same result with what the person should know about the change.
+    /// </summary>
+    /// <param name="warnings">What they should know, or nothing.</param>
+    public ThemeDesignResult WithWarnings(IReadOnlyList<string> warnings)
+        => new(Errors) { Id = Id, IsConflict = IsConflict, Warnings = warnings ?? [] };
 
     /// <summary>
     /// Gets a result for a change that was not made, because someone changed the same thing since it was opened.

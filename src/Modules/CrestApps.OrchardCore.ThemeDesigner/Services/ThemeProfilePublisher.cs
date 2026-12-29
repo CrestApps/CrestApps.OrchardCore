@@ -44,7 +44,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     {
         var published = await _store.GetPublishedAsync();
         var changes = ThemeProfileComparer.Compare(published.Content, after);
-        var errors = await CheckAsync(published.Content, after, changes, checkPermissions);
+        var (errors, warnings) = await CheckAsync(published.Content, after, changes, checkPermissions);
         var state = await _store.GetStateAsync(_access.UserId);
 
         return new ThemeProfilePublishPlan
@@ -53,12 +53,13 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             PublishedName = published.ProfileName,
             Changes = changes,
             Errors = errors,
+            Warnings = warnings,
             Token = $"{profile.Revision}.{published.VersionId}",
         };
     }
 
-    // Gets why visitors can't get what comes after instead of what they see now.
-    private async Task<IReadOnlyList<string>> CheckAsync(ThemeProfileContent before, ThemeProfileContent after, IEnumerable<ThemeProfileChange> changes, bool checkPermissions)
+    // Gets why visitors can't get what comes after instead of what they see now, and what of it they won't see.
+    private async Task<(IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings)> CheckAsync(ThemeProfileContent before, ThemeProfileContent after, IEnumerable<ThemeProfileChange> changes, bool checkPermissions)
     {
         var context = new ThemeProfilePublishingContext(before, after)
         {
@@ -75,7 +76,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             await handler.PublishingAsync(context);
         }
 
-        return context.Errors.Distinct(StringComparer.Ordinal).ToArray();
+        return (context.Errors.Distinct(StringComparer.Ordinal).ToArray(), context.Warnings.Distinct(StringComparer.Ordinal).ToArray());
     }
 
     /// <inheritdoc />
@@ -106,7 +107,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ThemeDesignResult.Failed(S["The site shows '{0}' as it is already.", plan.Profile.Name]);
         }
 
-        return await PublishAsync(await _store.FindAsync(profileId));
+        return (await PublishAsync(await _store.FindAsync(profileId))).WithWarnings(plan.Warnings);
     }
 
     /// <summary>
@@ -125,7 +126,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         }
 
         // Running the same recipe again changes nothing.
-        return plan.CanPublish ? await PublishAsync(profile) : ThemeDesignResult.Success(profile.ProfileId);
+        return (plan.CanPublish ? await PublishAsync(profile) : ThemeDesignResult.Success(profile.ProfileId)).WithWarnings(plan.Warnings);
     }
 
     private async Task<ThemeDesignResult> PublishAsync(ThemeProfile profile)
@@ -164,9 +165,11 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         var before = published.Content;
         var changes = ThemeProfileComparer.Compare(before, ThemeProfileContent.Empty);
 
-        if (await CheckAsync(before, ThemeProfileContent.Empty, changes, checkPermissions: true) is { Count: > 0 } errors)
+        var check = await CheckAsync(before, ThemeProfileContent.Empty, changes, checkPermissions: true);
+
+        if (check.Errors.Count > 0)
         {
-            return ThemeDesignResult.Failed(errors);
+            return ThemeDesignResult.Failed(check.Errors);
         }
 
         await _store.SetPublishedAsync(null, null);
@@ -233,17 +236,25 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ProfileNotFound();
         }
 
-        // What is in the way of publishing is found first, so a refusal leaves the profile as it was.
-        var plan = publish ? await CreatePlanAsync(profile, new ThemeProfileContent(version.Items), checkPermissions: true) : null;
+        // What is in the way of publishing is found first, so a refusal leaves the profile as it was. What visitors won't see
+        // of the version is worth knowing either way.
+        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(version.Items), checkPermissions: true);
 
-        if (plan?.Errors.Count > 0)
+        if (publish && plan.Errors.Count > 0)
         {
             return ThemeDesignResult.Failed(plan.Errors);
         }
 
         var result = await _editor.ReplaceAllAsync(profile, version.Items, ThemeProfileItemVersionSource.Restored);
 
-        if (!result.Succeeded || plan is null)
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        result = result.WithWarnings(plan.Warnings);
+
+        if (!publish)
         {
             return result;
         }

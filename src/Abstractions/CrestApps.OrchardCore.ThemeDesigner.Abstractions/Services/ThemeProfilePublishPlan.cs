@@ -47,6 +47,11 @@ public sealed class ThemeProfilePublishPlan
     public IReadOnlyList<string> Errors { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets what visitors won't see of the profile although it is published.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets what identifies this plan. Publishing with it fails when something changed since.
     /// </summary>
     public string Token { get; set; }

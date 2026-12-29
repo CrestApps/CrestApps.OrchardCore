@@ -59,7 +59,9 @@ internal sealed class ThemeLayers
     {
         var layers = (await _layerService.GetLayersAsync()).Layers;
         var uses = await GetUsesAsync();
-        var siteWidgets = (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Latest)).ToArray();
+
+        // Visitors see the published version of a widget, whose draft can be in another layer.
+        var siteWidgets = (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Latest || index.Published)).ToArray();
 
         return layers
             .Select(layer => new ThemeLayer
@@ -68,7 +70,7 @@ internal sealed class ThemeLayers
                 Description = layer.Description,
                 Rule = IsReadable(layer) ? layer.LayerRule ?? new Rule() : null,
                 Profiles = [.. uses[layer.Name]],
-                SiteWidgetCount = siteWidgets.Count(widget => IsNamed(layer, widget.Layer)),
+                SiteWidgetCount = siteWidgets.Where(widget => IsNamed(layer, widget.Layer)).DistinctBy(widget => widget.ContentItem?.ContentItemId ?? (object)widget).Count(),
             })
             .OrderBy(layer => layer.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
@@ -222,7 +224,7 @@ internal sealed class ThemeLayers
 
         if (layer.SiteWidgetCount > 0)
         {
-            errors.Add(S.Plural(layer.SiteWidgetCount, "The layer '{1}' can't be deleted, because 1 of the site's own widgets is in it. Move it to another layer first.", "The layer '{1}' can't be deleted, because {0} of the site's own widgets are in it. Move them to another layer first.", layer.Name));
+            errors.Add(S.Plural(layer.SiteWidgetCount, "The layer '{1}' can't be deleted, because 1 of the site's own widgets is in it. Move it to another layer and publish it first.", "The layer '{1}' can't be deleted, because {0} of the site's own widgets are in it. Move them to another layer and publish them first.", layer.Name));
         }
 
         var document = await _layerService.LoadLayersAsync();

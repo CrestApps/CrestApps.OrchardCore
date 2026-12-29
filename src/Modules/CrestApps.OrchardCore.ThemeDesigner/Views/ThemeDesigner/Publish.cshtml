@@ -26,6 +26,19 @@
     </div>
 }
 
+@if (Model.Warnings.Count > 0)
+{
+    <div class="alert alert-warning" role="status" data-appearance-publish-warnings>
+        <p>@T["Visitors won't see everything in this profile."]</p>
+        <ul class="mb-0">
+            @foreach (var warning in Model.Warnings)
+            {
+                <li>@warning</li>
+            }
+        </ul>
+    </div>
+}
+
 <p>
     @if (profile.IsPublished)
     {
