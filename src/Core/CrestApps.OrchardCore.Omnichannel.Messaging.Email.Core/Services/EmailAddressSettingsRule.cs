@@ -85,6 +85,8 @@ public sealed class EmailAddressSettingsRule : IChannelEndpointRule
             }
         }
 
+        ValidateSignInServers(settings, context);
+
         var limits = settings.Limits;
 
         if (limits is not null)
@@ -106,6 +108,31 @@ public sealed class EmailAddressSettingsRule : IChannelEndpointRule
         }
 
         return Task.CompletedTask;
+    }
+
+    // The provider's sign-in only works at the provider's own mail servers, and is never sent to another.
+    private void ValidateSignInServers(EmailAddressSettings settings, ValidatingContext<OmnichannelChannelEndpoint> context)
+    {
+        if (settings.OAuth is not { IsConfigured: true } connection || EmailOAuthProviders.GetMailHosts(connection.Provider) is not { Count: > 1 } hosts)
+        {
+            return;
+        }
+
+        if (connection.UseForSmtp &&
+            string.Equals(settings.TransportName, EmailChannelConstants.Transports.Smtp, StringComparison.OrdinalIgnoreCase) &&
+            settings.Smtp is { IsConfigured: true } smtp &&
+            !EmailOAuthProviders.IsMailHost(connection.Provider, smtp.Host))
+        {
+            context.Result.Fail(new ValidationResult(S["The address signs in with its provider, so it can only send through the provider's own server, {0}. Enter that server, or sign in to this one with a password.", hosts[1]], ["SmtpHost"]));
+        }
+
+        if (connection.UseForImap &&
+            settings.InboundMode == EmailInboundMode.Mailbox &&
+            settings.Mailbox?.Server is { IsConfigured: true } imap &&
+            !EmailOAuthProviders.IsMailHost(connection.Provider, imap.Host))
+        {
+            context.Result.Fail(new ValidationResult(S["The address signs in with its provider, so its mailbox can only be read from the provider's own server, {0}. Enter that server, or sign in to this one with a password.", hosts[0]], ["ImapHost"]));
+        }
     }
 
     private void ValidateInbound(EmailAddressSettings settings, ValidatingContext<OmnichannelChannelEndpoint> context)

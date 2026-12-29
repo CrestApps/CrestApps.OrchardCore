@@ -203,6 +203,13 @@ public static class EmailServerConnection
 
         if (oauthSignIn is not null)
         {
+            // Checked on every connection, not only when the address is saved: the settings also reach the site through the
+            // channel endpoints API, a recipe, an import or a copy.
+            if (!OAuth.EmailOAuthProviders.IsMailHost(oauthSignIn.Provider, server.Host))
+            {
+                throw new EmailOAuthHostNotAllowedException(server.Host.Trim(), oauthSignIn.Provider);
+            }
+
             // The token is asked for before connecting, so a sign-in that stopped working never contacts the server.
             var accessToken = await oauthSignIn.GetAccessTokenAsync(cancellationToken);
 
@@ -266,6 +273,12 @@ public static class EmailServerConnection
 public sealed record EmailOAuthServerSignIn(string UserName, Func<CancellationToken, Task<string>> GetAccessTokenAsync)
 {
     /// <summary>
+    /// Gets the provider the mailbox signed in with, one of <see cref="OAuth.EmailOAuthProviders"/>. The access token is only
+    /// sent to that provider's own mail servers, so a sign-in without one connects to none.
+    /// </summary>
+    public string Provider { get; init; }
+
+    /// <summary>
     /// Makes the OAuth sign-in of one of an address's mail servers, when the address signs in with OAuth for it.
     /// </summary>
     /// <param name="settings">The address's email settings.</param>
@@ -292,6 +305,9 @@ public sealed record EmailOAuthServerSignIn(string UserName, Func<CancellationTo
 
         var userName = !string.IsNullOrWhiteSpace(server?.UserName) ? server.UserName.Trim() : connection.Account;
 
-        return new EmailOAuthServerSignIn(userName, cancellationToken => service.GetAccessTokenAsync(connection, resource, cancellationToken));
+        return new EmailOAuthServerSignIn(userName, cancellationToken => service.GetAccessTokenAsync(connection, resource, cancellationToken))
+        {
+            Provider = connection.Provider,
+        };
     }
 }

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using MailKit.Security;
@@ -104,6 +105,50 @@ public sealed class EmailConnectionTesterTests
         Assert.Equal(failure.Message, Failures.Describe(failure));
         Assert.DoesNotContain("other settings", Failures.Describe(failure), StringComparison.Ordinal);
         client.Verify(value => value.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<SecureSocketOptions>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(EmailOAuthProviders.Google, EmailOAuthResource.Imap, "imap.gmail.com.evil.example", false)]
+    [InlineData(EmailOAuthProviders.Google, EmailOAuthResource.Smtp, "smtp.office365.com", false)]
+    [InlineData(EmailOAuthProviders.Microsoft, EmailOAuthResource.Imap, "mail.evil.example", false)]
+    [InlineData(EmailOAuthProviders.Google, EmailOAuthResource.Imap, "imap.gmail.com", true)]
+    [InlineData(EmailOAuthProviders.Google, EmailOAuthResource.Smtp, " SMTP.gmail.com ", true)]
+    [InlineData(EmailOAuthProviders.Microsoft, EmailOAuthResource.Imap, "outlook.office365.com", true)]
+    [InlineData(EmailOAuthProviders.Microsoft, EmailOAuthResource.Smtp, "smtp.office365.com", true)]
+    public async Task ConnectAsync_AnOAuthToken_IsOnlySentToTheProvidersOwnMailServers(string provider, EmailOAuthResource resource, string host, bool expected)
+    {
+        // Arrange: a mailbox signed in with the provider, whose server someone set to a host with a valid certificate.
+        var settings = new EmailAddressSettings
+        {
+            OAuth = new EmailOAuthConnection { Provider = provider, ConnectionId = "app-1", Account = "support@contoso.com", Status = EmailOAuthStatus.Connected },
+        };
+        var server = new EmailServerSettings { Host = host, Port = 993, Security = EmailConnectionSecurity.SslOnConnect };
+        var tokens = new Mock<IEmailOAuthTokenService>();
+        tokens.Setup(service => service.GetAccessTokenAsync(It.IsAny<EmailOAuthConnection>(), resource, It.IsAny<CancellationToken>())).ReturnsAsync("live-access-token");
+        var client = new Mock<MailKit.IMailService>();
+        client.SetupGet(value => value.IsSecure).Returns(true);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => EmailServerConnection.ConnectAsync(
+            client.Object,
+            server,
+            993,
+            new ReversibleProtector(),
+            EmailOAuthServerSignIn.For(settings, server, resource, [tokens.Object]),
+            TestContext.Current.CancellationToken));
+
+        // Assert: another host is never contacted, and no token is even asked for.
+        var times = expected ? Times.Once() : Times.Never();
+
+        client.Verify(value => value.AuthenticateAsync(It.IsAny<SaslMechanism>(), It.IsAny<CancellationToken>()), times);
+        client.Verify(value => value.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<SecureSocketOptions>(), It.IsAny<CancellationToken>()), times);
+        tokens.Verify(service => service.GetAccessTokenAsync(It.IsAny<EmailOAuthConnection>(), resource, It.IsAny<CancellationToken>()), times);
+        Assert.Equal(expected, failure is null);
+
+        if (failure is not null)
+        {
+            Assert.Contains("not one of the mail servers of the provider", Failures.Describe(failure), StringComparison.Ordinal);
+        }
     }
 
     [Fact]

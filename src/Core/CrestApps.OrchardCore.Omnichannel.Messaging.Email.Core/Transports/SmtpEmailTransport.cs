@@ -112,11 +112,11 @@ public sealed class SmtpEmailTransport : IEmailTransport
 
             return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
         }
-        catch (Exception ex) when (ex is EmailConnectionNotSecureException or EmailPasswordNotStoredException or EmailStoredPasswordUnusableException)
+        catch (Exception ex) when (ex is EmailConnectionNotSecureException or EmailPasswordNotStoredException or EmailStoredPasswordUnusableException or EmailOAuthHostNotAllowedException)
         {
             // A setting to fix, not a send to throw: the email fails with the words that say which setting, and goes
-            // out on a later attempt once it is fixed. The password was not sent.
-            _logger.LogWarning("The address's password was not sent to the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
+            // out on a later attempt once it is fixed. Neither a password nor a token was sent.
+            _logger.LogWarning("The address did not sign in to the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
 
             return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
         }

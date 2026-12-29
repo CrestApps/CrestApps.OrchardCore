@@ -94,6 +94,49 @@ public sealed class EmailInboundSettingsRuleTests
     }
 
     [Theory]
+    [InlineData(EmailOAuthProviders.Google, "smtp.gmail.com", "mail.evil.example", "ImapHost")]
+    [InlineData(EmailOAuthProviders.Google, "mail.evil.example", "imap.gmail.com", "SmtpHost")]
+    [InlineData(EmailOAuthProviders.Microsoft, "smtp.office365.com", "imap.gmail.com", "ImapHost")]
+    [InlineData(EmailOAuthProviders.Google, "smtp.gmail.com", "imap.gmail.com", null)]
+    [InlineData(EmailOAuthProviders.Microsoft, "smtp.office365.com", "outlook.office365.com", null)]
+    public async Task ValidateAsync_AProviderSignIn_OnlyGoesWithTheProvidersOwnServers(string provider, string smtpHost, string imapHost, string member)
+    {
+        // Arrange
+        var context = Validate(new EmailAddressSettings
+        {
+            TransportName = EmailChannelConstants.Transports.Smtp,
+            Smtp = new EmailServerSettings { Host = smtpHost },
+            InboundMode = EmailInboundMode.Mailbox,
+            Mailbox = new EmailMailboxSettings { Server = new EmailServerSettings { Host = imapHost } },
+            OAuth = new EmailOAuthConnection { Provider = provider, ConnectionId = "app-1" },
+        });
+
+        // Act
+        await Rule().ValidateAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(member is null ? [] : [member], context.Result.Errors.SelectMany(error => error.MemberNames));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_AnotherServerThatSignsInWithAPassword_IsAllowed()
+    {
+        // Arrange: the mailbox is read over IMAP with a password; only sending uses the provider's sign-in.
+        var context = Validate(new EmailAddressSettings
+        {
+            InboundMode = EmailInboundMode.Mailbox,
+            Mailbox = new EmailMailboxSettings { Server = new EmailServerSettings { Host = "mail.contoso.com" } },
+            OAuth = new EmailOAuthConnection { Provider = EmailOAuthProviders.Google, ConnectionId = "app-1", UseForImap = false },
+        });
+
+        // Act
+        await Rule().ValidateAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(context.Result.Succeeded);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("support-inbox")]
     [InlineData("projects/my-project/subscriptions/support-inbox")]
