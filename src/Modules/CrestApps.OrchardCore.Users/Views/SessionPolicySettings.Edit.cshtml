@@ -6,7 +6,7 @@
     <div class="ocat-limited">
         <input asp-for="IdleMinutes" type="number" min="0" max="@SessionPolicySettings.MaxIdleMinutes" step="1" class="form-control" />
         <span asp-validation-for="IdleMinutes" class="text-danger"></span>
-        <span class="hint">@T["After this many minutes without a request, people sign in again. 0 for no limit."]</span>
+        <span class="hint">@T["After this many minutes without activity, people sign in again. A phone call counts as activity. 0 for no limit."]</span>
     </div>
 </div>
 

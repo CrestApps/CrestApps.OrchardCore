@@ -5,7 +5,7 @@ WP16-T02. Module: `CrestApps.OrchardCore.Users` (the Session Policy feature and,
 | Requirement | Status | Proof |
 | --- | --- | --- |
 | `v5.0.0-7.1.1` Documented timeouts | Proven | Plan section 16.3; `src/Modules/CrestApps.OrchardCore.Users/Services/SessionPolicy.cs` |
-| `v5.0.0-7.3.1` Inactivity timeout | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.Idle31Minutes_RequiresSignIn` |
+| `v5.0.0-7.3.1` Inactivity timeout | Proven, with a page that polls left open too | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.Idle31Minutes_RequiresSignIn`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.AnOpenBoard_AsksForItsCards_WithoutKeepingAnIdleSessionAlive`, `CrestApps.OrchardCore.Tests.Architecture.PolledEndpointArchitectureTests.EveryPolledEndpoint_IsMarkedNotUserActivity` |
 | `v5.0.0-7.3.2` Absolute lifetime | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.IssuedThirteenHoursAgo_RequiresSignIn` |
 | `v5.0.0-6.3.3` MFA for privileged roles | Proven: Orchard Core's `RoleLoginSettings`, set by the `Psa` recipe; the session policy has no two-factor rule of its own | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.RequiredRoleMemberWithout2fa_RedirectedToEnrolment` |
 | `v5.0.0-8.2.1` Access Review needs View Access Review | Proven | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.NoIsolationWorldUser_ReadsTheAccessReview_ItNeedsViewAccessReview` |

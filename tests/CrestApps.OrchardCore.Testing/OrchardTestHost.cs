@@ -1,18 +1,23 @@
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Recipes.Models;
@@ -509,6 +514,53 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
         return user is User created
             ? created.UserId
             : throw new InvalidOperationException($"The user '{userName}' could not be created: {string.Join(", ", errors)}");
+    }
+
+    /// <summary>
+    /// Creates the sign-in cookie of a user's session as the session policy stamps it, so a test can use a session that
+    /// started or was last used some time ago without waiting.
+    /// </summary>
+    /// <param name="services">The tenant's services.</param>
+    /// <param name="userName">The user name.</param>
+    /// <param name="signedIn">When the person signed in, or <see langword="null"/> for a cookie without the stamp.</param>
+    /// <param name="lastSeen">When the session was last used, or <see langword="null"/> for a cookie without the stamp.</param>
+    /// <param name="issuedUtc">When the cookie was issued; by default when the session was last used.</param>
+    /// <returns>The cookie's name, and its parts as <c>name=value</c>: a large cookie is split as the site splits it.</returns>
+    public static async Task<(string Name, IReadOnlyList<string> Cookies)> CreateSessionCookieAsync(
+        IServiceProvider services,
+        string userName,
+        DateTimeOffset? signedIn,
+        DateTimeOffset? lastSeen,
+        DateTimeOffset? issuedUtc = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(userName);
+
+        var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
+        var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
+        var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
+        var issued = issuedUtc ?? lastSeen ?? DateTimeOffset.UtcNow;
+        var properties = new AuthenticationProperties
+        {
+            IssuedUtc = issued,
+            ExpiresUtc = issued.AddDays(14),
+        };
+
+        if (signedIn is { } signedInUtc)
+        {
+            properties.Items[".crestapps.signedIn"] = signedInUtc.ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        if (lastSeen is { } lastSeenUtc)
+        {
+            properties.Items[".crestapps.lastSeen"] = lastSeenUtc.ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        var value = options.TicketDataFormat.Protect(new AuthenticationTicket(principal, properties, IdentityConstants.ApplicationScheme));
+        var context = new DefaultHttpContext();
+        options.CookieManager.AppendResponseCookie(context, options.Cookie.Name, value, new CookieOptions());
+
+        return (options.Cookie.Name, [.. context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0])]);
     }
 
     /// <summary>

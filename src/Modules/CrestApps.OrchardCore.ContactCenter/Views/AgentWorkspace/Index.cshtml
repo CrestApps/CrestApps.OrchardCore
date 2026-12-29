@@ -67,6 +67,8 @@
             ["connected"] = T["Connected"].Value,
             ["reconnecting"] = T["Connection lost. Reconnecting..."].Value,
             ["disconnected"] = T["Disconnected. Live updates are paused."].Value,
+            ["signedOut"] = T["Signed out. Live updates are paused."].Value,
+            ["offerSignedOut"] = T["Your session ended, so the offer was not answered. Sign in again."].Value,
             ["presenceMenuLabel"] = T["Change your presence"].Value,
             ["securePause"] = T["Pause recording"].Value,
             ["secureResume"] = T["Resume recording"].Value,
@@ -88,6 +90,7 @@
 
 <style asp-name="contact-center-workspace"></style>
 <script asp-name="contact-center-agent-workspace" at="Foot"></script>
+@await Component.InvokeAsync("SessionNotice")
 
 <zone Name="Title">
     <breadcrumb name="ContactCenterAgentWorkspace" title="@T["My workspace"]" />

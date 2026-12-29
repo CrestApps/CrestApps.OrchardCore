@@ -38,6 +38,7 @@
     <script asp-name="signalr" at="Foot"></script>
 }
 <script asp-name="@BoardsResourceConfiguration.BoardScript" at="Foot"></script>
+@await Component.InvokeAsync("SessionNotice")
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">

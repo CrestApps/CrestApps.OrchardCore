@@ -9,6 +9,7 @@
  *
  * An ES module: supervisor-dashboard.js imports it, and it imports the shared action helpers.
  */
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import {
     attributeSelectorValue,
     escapeSupervisorHtml,
@@ -95,7 +96,7 @@ export function createSupervisorInterventions(options) {
             }
         });
 
-        return fetch(url, {
+        return pageSession().fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {

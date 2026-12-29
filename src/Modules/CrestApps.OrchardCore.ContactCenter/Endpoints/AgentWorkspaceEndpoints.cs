@@ -75,6 +75,7 @@ internal static partial class AgentWorkspaceEndpoints
     /// round trips a single poll issues can be asserted directly: the batching this handler relies on lives in
     /// the stores, and a caller that looped over the single-item APIs instead would produce identical output.
     /// </summary>
+    [NotUserActivity]
     internal static async Task<IResult> HandleStateAsync(
         IAuthorizationService authorizationService,
         IAgentProfileManager agentManager,

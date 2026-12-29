@@ -264,14 +264,39 @@ Ends sessions that sit idle or last too long, and sets the password length and t
 
 | Setting | What it does |
 | --- | --- |
-| **Idle minutes** | After this many minutes without a request, people sign in again. 0 for no limit. |
+| **Idle minutes** | After this many minutes without activity, people sign in again. What an open page asks for on its own is not activity. 0 for no limit. |
 | **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
 | **Minimum password length**, **Different characters** | The fewest characters, and different characters, a new password may have. A value below ASP.NET Core Identity's default (6 and 1) keeps the default, as does 0; Identity's digit, case and symbol rules stay on. |
 | **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
 
-Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued.
+Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute, and more often with an idle limit under four minutes). A cookie issued before the policy was turned on counts from when it was issued.
 
-A request a page makes on its own, such as the ticket page's presence check-in every 15 seconds, is not the person's activity: put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on its controller action, or add the attribute to a minimal API endpoint's metadata. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
+A request a page makes on its own is not the person's activity: the check-in of a ticket page, the refresh of a board, the dispatch board, the adherence board, the messaging workspace or the Contact Center dashboards, the calendar reminders, the menu counts, the keep-alive of an activity being completed, and every SignalR connection. Put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on each controller action, minimal API handler and hub your scripts call on a timer. Never put it on the action that opens the page itself. When a request fails or finds nothing and the site runs it again as its error page, that second run is not counted either, so a marked request stays uncounted whatever it answers. In this repository `PolledEndpointArchitectureTests` lists every script that repeats a request, and fails on a new one until its endpoints are marked or the reason why they needn't be is written down. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
+
+Work that sends nothing but such requests counts as idle too: a dispatcher who only watches the board signs in again after the idle limit. Filtering a board or searching the inbox uses the same requests as the refresh, so that alone does not count either. Set **Idle minutes** above the longest such stretch when that matters. A course player's time report does count, because the learner is reading or watching. So does typing on the page that completes an activity, in the messaging workspace and in an AI chat, building a report, and a click or key in the soft phone: the page reports it at most every 15 seconds. Only talking to an AI assistant by voice doesn't.
+
+**A phone call keeps its agent signed in.** While a person is on a connected call, or has one on hold, none of their sessions is idle, and the idle time starts when the call ends. The limit on the whole session still applies. The Telephony module answers this from its own call records, and asks the phone provider about each one, so a record that never got its end keeps nothing open: such a call counts until the provider last confirmed it. A call that is ringing, a call that nobody answered and the wrap-up after a call don't count.
+
+**When the provider can't be reached, an answered call counts for up to four hours after it started** (`ClientRecordedCallMaxAge`), even if it ended in the meantime. After that, or once the provider answers that the call is over, the idle time runs again. A call the browser placed itself, which the provider doesn't list, counts for as long as the soft phone reports it, and then until its last report. So an agent whose site was unreachable during such a call stays signed in when the site is back within the idle time.
+
+Another module can do the same for work that no request shows: register an `ISessionActivitySource` (in `Users.Abstractions`). It is asked only once a session would end as idle. Answer from what the server knows, not from what an open page repeats.
+
+When a session ends while a page is open, the page shows **Your session ended.** with a **Sign in** link that opens a new tab. It stops refreshing, keeps what the person typed, and goes on once they signed in again: at once when they come back to it, and within half a minute in a window nobody touches, such as a wallboard. If somebody else signed in meanwhile, it asks to be loaded again instead. An open page also looks once a minute whether its session goes on, more often while it gets no answer, so one that slept or lost the network finds out too. See [the session notice](resources.md#session-notice) to add it to your own pages.
+
+The server closes the session's SignalR connections when it ends, on every hub:
+
+| Hub | What the person sees |
+| --- | --- |
+| Contact Center and soft phone | The notice. The agent is not offered work until they sign in again. A call that outlasts the whole session's limit keeps its audio, but its controls come back only after signing in. |
+| Dispatch, messaging and boards | The notice. The page refreshes itself again after signing in. |
+| AI chat and chat interactions | The notice. A message sent after the session ended stays in the box. The chat doesn't go on as a visitor's. |
+| Report builder | The notice. Who else has the report open is shown again after signing in. |
+
+A visitor's connection, and one with an access token, has no session of the sign-in cookie and stays open.
+
+Each server knows only its own connections. Signing out, or a changed password, closes those on the server that handles the request at once. Those on another server close when the session would have ended without further activity, or when they next connect. Use sticky sessions, or a short **Idle minutes**, where that matters.
+
+An agent whose session ended by itself keeps their queues and campaigns. They are out of routing as soon as the connections close. Their page then asks about the session, and that request sets them to **Offline** and takes back their soft phone credentials, unless they are still connected on another device. After signing in again they set themselves available in the soft phone and go on in the same queues. Signing out by hand, or a changed password, signs them out of the queues at once.
 
 The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-factor authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User login**, **Two-factor authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
 

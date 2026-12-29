@@ -22,8 +22,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentFields.Drivers;
 using OrchardCore.ContentFields.Fields;
@@ -37,6 +39,7 @@ using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -282,6 +285,16 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddNavigationProvider<SessionPolicyAdminMenu>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
         services.AddTransient<IConfigureOptions<IdentityOptions>, SessionPolicyIdentityOptions>();
+
+        // A live connection ends with the session that opened it, on every hub.
+        services.AddSingleton(serviceProvider => new SessionConnections(
+            TimeProvider.System,
+            SessionActivity.InScopeOf(
+                serviceProvider.GetRequiredService<IShellHost>(),
+                serviceProvider.GetRequiredService<ShellSettings>(),
+                serviceProvider.GetRequiredService<ILogger<SessionConnections>>())));
+        services.AddSingleton<SessionConnectionHubFilter>();
+        services.Configure<HubOptions>(options => options.AddFilter<SessionConnectionHubFilter>());
 
         // ASP.NET Core never marks the antiforgery cookie Secure; mark it Secure whenever the request is HTTPS, as the
         // sign-in cookie is (PSA lane hardening-2, ASVS 3.3.1).

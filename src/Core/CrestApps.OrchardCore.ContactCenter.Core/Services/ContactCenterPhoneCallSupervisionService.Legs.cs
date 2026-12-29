@@ -141,6 +141,7 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : ISupervis
                 ExtensionNumber = agentsCall?.ExtensionNumber,
                 Outcome = CallOutcome.InProgress,
                 StartedUtc = _clock.UtcNow,
+                AnsweredUtc = _clock.UtcNow,
                 AwaitingAnswer = false,
             }, CancellationToken.None);
 

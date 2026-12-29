@@ -209,7 +209,8 @@ public sealed class TicketEmailSendersTests
         // Released again from the other tab, it is still received once.
         await ClickActionAsync(secondTab, release);
         await secondTab.Locator(".modal.show #modalOkButton").ClickAsync();
-        await Assertions.Expect(secondTab.Locator("[role='alert']").First).ToBeVisibleAsync();
+        // Every admin page also holds the region of its session notice, which is empty while the session lasts.
+        await Assertions.Expect(secondTab.Locator("[role='alert']:not([data-session-notice-region])").First).ToBeVisibleAsync();
         Assert.Single(await _mail.EntriesAsync(ticket.Id, "held form"));
 
         await page.GotoAsync($"Admin/ticket/{ticket.Id}");

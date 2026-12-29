@@ -259,3 +259,9 @@
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-chat-interaction-config="@chatInteractionConfigJson"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @await Component.InvokeAsync("SessionNotice")
+    <script asp-name="chat-session" at="Foot"></script>
+}

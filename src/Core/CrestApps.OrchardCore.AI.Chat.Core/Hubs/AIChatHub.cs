@@ -19,6 +19,7 @@ using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Users;
 using Cysharp.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -50,8 +51,12 @@ namespace CrestApps.OrchardCore.AI.Chat.Hubs;
 /// future change that secures hubs globally does not silently re-break anonymous access.
 /// </remarks>
 [AllowAnonymous]
+[NotUserActivity]
 public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
+    // What the address of the hub says when the page was made for a signed-in person.
+    private const string SignedInQueryKey = "signedIn";
+
     private readonly IStringLocalizer S;
 
     // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
@@ -72,6 +77,40 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         : base(services, timeProvider, logger)
     {
         S = stringLocalizer;
+    }
+
+    /// <summary>
+    /// Gets the hub's address for a page. The page of a signed-in person says so, and the hub then refuses the page's
+    /// connection once nobody is signed in any more.
+    /// </summary>
+    /// <param name="httpContext">The HTTP context of the page.</param>
+    /// <returns>The address.</returns>
+    public static string GetUrl(HttpContext httpContext)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+
+        var url = SignalRHubRoutes.GetTenantAwareHubUrl<AIChatHub>(httpContext);
+
+        return httpContext.User.Identity?.IsAuthenticated == true ? $"{url}?{SignedInQueryKey}=true" : url;
+    }
+
+    /// <summary>
+    /// Refuses the connection of a signed-in person's page after their session ended. The page connects again on its own,
+    /// and without this it came back as a visitor: a profile that visitors may use then answered in a new conversation,
+    /// and the person's own was left behind without a word. The page asks about its session when a connection closes, so
+    /// it needs no message, and an exception would log an error for every chat that sat idle.
+    /// </summary>
+    public override Task OnConnectedAsync()
+    {
+        if (Context.User?.Identity?.IsAuthenticated != true &&
+            Context.GetHttpContext()?.Request.Query.ContainsKey(SignedInQueryKey) == true)
+        {
+            Context.Abort();
+
+            return Task.CompletedTask;
+        }
+
+        return base.OnConnectedAsync();
     }
 
     /// <summary>

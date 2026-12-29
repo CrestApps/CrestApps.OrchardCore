@@ -5,6 +5,8 @@
     var agentId = Model.AgentId as string;
 }
 
+@await Component.InvokeAsync("SessionNotice")
+
 <div class="d-none"
      data-messaging-notifications
      data-hub-url="@(Html.SignalRHubUrl<MessagingHub>())"

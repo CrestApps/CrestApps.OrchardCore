@@ -127,6 +127,7 @@ public sealed class DefaultIncomingCallDispatcher : IIncomingCallDispatcher
                 {
                     candidate.Outcome = CallOutcome.InProgress;
                     candidate.AwaitingAnswer = true;
+                    candidate.AnsweredUtc = null;
                 }
 
                 return true;

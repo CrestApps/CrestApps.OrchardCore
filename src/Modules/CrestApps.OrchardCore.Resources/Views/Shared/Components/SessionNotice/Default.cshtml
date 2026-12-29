@@ -1,0 +1,20 @@
+@model CrestApps.OrchardCore.Resources.ViewComponents.SessionNoticeViewModel
+
+<script asp-name="crestapps-session" at="Foot"></script>
+
+<div data-session-notice data-state-url="@Model.StateUrl" data-activity-url="@Model.ActivityUrl" data-user="@Model.UserId">
+    @* The script moves it above the page's content and fills it when the session ends. *@
+    <div class="sticky-top" role="alert" data-session-notice-region></div>
+    <template data-session-notice-text="ended">
+        <div class="alert alert-warning shadow-sm mb-3">
+            <p class="mb-2"><strong>@T["Your session ended."]</strong> @T["This page has stopped updating. Sign in, then come back here to go on. What you typed is still on the page."]</p>
+            <a class="btn btn-sm btn-primary" href="@Model.SignInUrl" target="_blank" rel="noopener">@T["Sign in"]<span class="visually-hidden"> @T["(opens in a new tab)"]</span> <i class="fa-solid fa-arrow-up-right-from-square ms-1" aria-hidden="true"></i></a>
+        </div>
+    </template>
+    <template data-session-notice-text="other">
+        <div class="alert alert-warning shadow-sm mb-3">
+            <p class="mb-2"><strong>@T["Someone else signed in."]</strong> @T["This page was opened by another person, so it has stopped updating. Load it again to go on as the person who is signed in now."]</p>
+            <button type="button" class="btn btn-sm btn-primary" data-session-notice-reload>@T["Load the page again"]</button>
+        </div>
+    </template>
+</div>

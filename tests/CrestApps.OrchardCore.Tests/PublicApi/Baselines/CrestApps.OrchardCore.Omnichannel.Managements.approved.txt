@@ -516,6 +516,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Controllers
         [Microsoft.AspNetCore.Mvc.HttpPost]
         [OrchardCore.Admin.Admin("omnichannel/activities/edit/{id}", null)]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> EditAsync(string id) { }
+        [CrestApps.OrchardCore.Users.NotUserActivity]
         [Microsoft.AspNetCore.Mvc.HttpPost]
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
         [OrchardCore.Admin.Admin("omnichannel/activities/keep-alive/{id}", null)]

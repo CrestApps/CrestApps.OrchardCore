@@ -264,6 +264,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterRealTimeE
             session?.StartedUtc ??
             interaction.StartedUtc ??
             interaction.CreatedUtc;
+        var answeredUtc = session?.AnsweredUtc ?? interaction.AnsweredUtc ?? startedUtc;
         var endedUtc = session?.EndedUtc ?? interaction.EndedUtc;
         var outcome = isVoicemail
             ? CallOutcome.Missed
@@ -286,7 +287,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterRealTimeE
                 IsVoicemail = isVoicemail,
             };
 
-            ApplyAnswerState(existing, call);
+            ApplyAnswerState(existing, call, answeredUtc);
             ApplyTerminalState(existing, call.State, endedUtc);
             await _telephonyInteractionStore.CreateAsync(existing, cancellationToken);
 
@@ -308,22 +309,28 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterRealTimeE
             existing.IsVoicemail = true;
         }
 
-        ApplyAnswerState(existing, call);
+        ApplyAnswerState(existing, call, answeredUtc);
         ApplyTerminalState(existing, call.State, endedUtc);
         await _telephonyInteractionStore.UpdateAsync(existing, cancellationToken);
     }
 
     // The projected state is the agent's own -- ringing while the offer rings, however live the caller's leg is --
     // so it is what says whether the agent has joined the call. An outbound call's ringing is the far end's.
-    private static void ApplyAnswerState(TelephonyInteraction interaction, TelephonyCall call)
+    private static void ApplyAnswerState(TelephonyInteraction interaction, TelephonyCall call, DateTime answeredUtc)
     {
         if (call.State == CallState.Ringing && call.Direction == CallDirection.Inbound)
         {
             interaction.AwaitingAnswer = true;
+            interaction.AnsweredUtc = null;
         }
         else if (call.State is CallState.Connected or CallState.OnHold or CallState.Disconnected or CallState.Failed)
         {
             interaction.AwaitingAnswer = false;
+        }
+
+        if (call.State is CallState.Connected or CallState.OnHold)
+        {
+            interaction.AnsweredUtc ??= answeredUtc;
         }
     }
 
