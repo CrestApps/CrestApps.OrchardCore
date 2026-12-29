@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,11 +24,11 @@ internal static class ExpenseReportFixtureData
     /// <summary>
     /// Creates a user in a role of the Psa recipe.
     /// </summary>
-    public static Task<User> UserAsync(this PsaTestHost host, PsaTenant tenant, string name, string role)
+    public static Task<User> UserAsync(this PsaTestHost host, TestTenant tenant, string name, string role)
         => host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
@@ -44,7 +45,7 @@ internal static class ExpenseReportFixtureData
     /// Creates a draft report with one expense within policy.
     /// </summary>
     /// <returns>The report's id.</returns>
-    public static Task<string> DraftReportAsync(this PsaTestHost host, PsaTenant tenant, User employee)
+    public static Task<string> DraftReportAsync(this PsaTestHost host, TestTenant tenant, User employee)
         => host.InTenantAsync(tenant, async services =>
         {
             var cancellationToken = TestContext.Current.CancellationToken;
@@ -62,7 +63,7 @@ internal static class ExpenseReportFixtureData
     /// <summary>
     /// Submits a report as its person.
     /// </summary>
-    public static Task SubmitReportAsync(this PsaTestHost host, PsaTenant tenant, string reportId, User employee)
+    public static Task SubmitReportAsync(this PsaTestHost host, TestTenant tenant, string reportId, User employee)
         => host.InTenantAsync(tenant, async services =>
         {
             var submitted = await services.GetRequiredService<IExpenseReportService>().SubmitAsync(reportId, await PrincipalAsync(services, employee), TestContext.Current.CancellationToken);
@@ -73,19 +74,19 @@ internal static class ExpenseReportFixtureData
     /// <summary>
     /// Reads a report as the database holds it.
     /// </summary>
-    public static Task<ExpenseReport> ReportAsync(this PsaTestHost host, PsaTenant tenant, string reportId)
+    public static Task<ExpenseReport> ReportAsync(this PsaTestHost host, TestTenant tenant, string reportId)
         => host.InTenantAsync(tenant, services => services.GetRequiredService<IExpenseReportService>().FindAsync(reportId, TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Reads the request that waits for a decision about a report, or <see langword="null"/>.
     /// </summary>
-    public static Task<ApprovalRequest> PendingRequestAsync(this PsaTestHost host, PsaTenant tenant, string reportId)
+    public static Task<ApprovalRequest> PendingRequestAsync(this PsaTestHost host, TestTenant tenant, string reportId)
         => host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, reportId, cancellationToken: TestContext.Current.CancellationToken));
 
     /// <summary>
     /// Turns the Psa recipe's approval policy for expense reports off, so reports are decided on their own page.
     /// </summary>
-    public static Task DecideOnThePageAsync(this PsaTestHost host, PsaTenant tenant)
+    public static Task DecideOnThePageAsync(this PsaTestHost host, TestTenant tenant)
         => host.InTenantAsync(tenant, async services =>
         {
             var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
@@ -98,7 +99,7 @@ internal static class ExpenseReportFixtureData
     /// <summary>
     /// Turns the session policy off, for tests that ask for pages with a password-only cookie.
     /// </summary>
-    public static Task AllowPasswordOnlyAsync(this PsaTestHost host, PsaTenant tenant)
+    public static Task AllowPasswordOnlyAsync(this PsaTestHost host, TestTenant tenant)
         => host.InTenantAsync(tenant, async services =>
         {
             var features = services.GetRequiredService<IShellFeaturesManager>();

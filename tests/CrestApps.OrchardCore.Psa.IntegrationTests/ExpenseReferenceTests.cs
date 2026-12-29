@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
@@ -54,8 +55,8 @@ public sealed class ExpenseReferenceTests
         var technician = await _host.UserAsync(tenant, "refs-technician", "Field Technician");
         var agentReport = await _host.DraftReportAsync(tenant, agent);
         var technicianReport = await _host.DraftReportAsync(tenant, technician);
-        using var asAgent = await PsaAdminSession.SignInAsync(_host, tenant, agent.UserName);
-        using var asTechnician = await PsaAdminSession.SignInAsync(_host, tenant, technician.UserName);
+        using var asAgent = await _host.CreateClientAsync(tenant, agent.UserName);
+        using var asTechnician = await _host.CreateClientAsync(tenant, technician.UserName);
 
         // Act and assert: each record the person can't view is refused, unnamed and unsaved.
         await RefusedAsync(asAgent, agentReport, "NewItem.AccountId", records.NoteId, NoteTitle);
@@ -68,14 +69,14 @@ public sealed class ExpenseReferenceTests
         Assert.Equal(HttpStatusCode.Found, status);
 
         var saved = Assert.Single((await _host.ReportAsync(tenant, agentReport)).Items, item => item.AccountId is not null);
-        var (_, html) = await asAgent.GetAsync($"Admin/expenses/report/{agentReport}");
+        var (_, html) = await GetAsync(asAgent, $"Admin/expenses/report/{agentReport}");
         Assert.Equal(records.AccountId, saved.AccountId);
         Assert.Contains(AccountName, html, StringComparison.Ordinal);
 
-        async Task RefusedAsync(PsaAdminSession session, string reportId, string field, string id, string title)
+        async Task RefusedAsync(HttpClient session, string reportId, string field, string id, string title)
         {
             var (answer, body, _) = await SaveAsync(session, reportId, field, id);
-            var (_, page) = await session.GetAsync($"Admin/expenses/report/{reportId}");
+            var (_, page) = await GetAsync(session, $"Admin/expenses/report/{reportId}");
 
             Assert.True(answer == HttpStatusCode.OK, $"{field} {title}: answered {answer}.");
             Assert.DoesNotContain(title, body, StringComparison.Ordinal);
@@ -86,12 +87,12 @@ public sealed class ExpenseReferenceTests
     }
 
     // Fills the page's own form as a browser posts it, with one reference typed in.
-    private static async Task<(HttpStatusCode Status, string Html, string Location)> SaveAsync(PsaAdminSession session, string reportId, string field, string id)
+    private static async Task<(HttpStatusCode Status, string Html, string Location)> SaveAsync(HttpClient session, string reportId, string field, string id)
     {
-        var (status, html) = await session.GetAsync($"Admin/expenses/report/{reportId}");
+        var (status, html) = await GetAsync(session, $"Admin/expenses/report/{reportId}");
         Assert.Equal(HttpStatusCode.OK, status);
 
-        var (action, fields) = PsaAdminSession.ReadForm(html, "/item");
+        var (action, fields) = TestForm.Read(html, "/item");
         var category = System.Text.RegularExpressions.Regex.Match(html, "<option value=\"(?<id>[^\"]+)\"[^>]*>Travel</option>").Groups["id"].Value;
         var posted = new Dictionary<string, string>
         {
@@ -104,11 +105,21 @@ public sealed class ExpenseReferenceTests
             [field] = id,
         };
 
-        return await session.PostAsync(action, [.. fields.Where(pair => !posted.ContainsKey(pair.Key)), .. posted]);
+        using var content = new FormUrlEncodedContent([.. fields.Where(pair => !posted.ContainsKey(pair.Key)), .. posted]);
+        using var response = await session.PostAsync(action, content, TestContext.Current.CancellationToken);
+
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), response.Headers.Location?.ToString());
+    }
+
+    private static async Task<(HttpStatusCode Status, string Html)> GetAsync(HttpClient session, string path)
+    {
+        using var response = await session.GetAsync(path, TestContext.Current.CancellationToken);
+
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     // Takes View content from the roles everyone has, so only a person's own roles give it.
-    private Task CloseContentAsync(PsaTenant tenant)
+    private Task CloseContentAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var roles = services.GetRequiredService<RoleManager<IRole>>();
@@ -122,7 +133,7 @@ public sealed class ExpenseReferenceTests
             }
         });
 
-    private Task<(string AccountId, string AgreementId, string ProjectId, string NoteId)> RecordsAsync(PsaTenant tenant)
+    private Task<(string AccountId, string AgreementId, string ProjectId, string NoteId)> RecordsAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var token = TestContext.Current.CancellationToken;
