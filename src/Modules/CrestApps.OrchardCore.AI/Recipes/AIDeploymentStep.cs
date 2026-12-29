@@ -4,6 +4,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -26,6 +27,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
     public const string StepKey = "AIDeployment";
 
     private readonly IAIDeploymentManager _manager;
+    private readonly IEnumerable<ICatalogEntryHandler<AIDeployment>> _handlers;
     private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
 
@@ -35,17 +37,20 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
     /// Initializes a new instance of the <see cref="AIDeploymentStep"/> class.
     /// </summary>
     /// <param name="manager">The AI deployment manager.</param>
+    /// <param name="handlers">The handlers an update is applied through before it is validated.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIDeploymentStep(
         IAIDeploymentManager manager,
+        IEnumerable<ICatalogEntryHandler<AIDeployment>> handlers,
         IOptions<AIOptions> aiOptions,
         ILogger<AIDeploymentStep> logger,
         IStringLocalizer<AIDeploymentStep> stringLocalizer)
         : base(StepKey, "Deployments")
     {
         _manager = manager;
+        _handlers = handlers;
         _aiOptions = aiOptions.Value;
         _logger = logger;
         S = stringLocalizer;
@@ -77,11 +82,20 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         return CatalogRecipeLookup<AIDeployment>.Found(await _manager.GetAsync(name, source));
     }
 
-    protected override ValueTask UpdateAsync(AIDeployment entry, JsonObject token)
+    // The update is validated on a copy, so a rejected one leaves the stored entry as it was.
+    protected override ValueTask<AIDeployment> PrepareUpdateAsync(AIDeployment entry, JsonObject token)
     {
         RemoveProtectedSecrets(token);
 
-        return _manager.UpdateAsync(entry, token);
+        return DetachedCatalogUpdate.ApplyAsync(entry, token, _handlers, _logger);
+    }
+
+    protected override async ValueTask CommitUpdateAsync(AIDeployment entry, JsonObject token)
+    {
+        await _manager.UpdateAsync(entry, token);
+
+        // Only the copy was completed before it was validated.
+        Preparing(entry, token);
     }
 
     protected override async ValueTask<AIDeployment> NewAsync(JsonObject token, RecipeExecutionContext context)

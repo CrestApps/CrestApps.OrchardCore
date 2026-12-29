@@ -19,7 +19,8 @@ namespace CrestApps.OrchardCore.TimeTracker.AI.Suggestions;
 
 /// <summary>
 /// Time entry suggestions: a person's day from their own activity (the replies they wrote, and any other activity
-/// source), minus what they already logged. Nothing is logged until they accept; accepting logs the entries as them.
+/// source), minus what they already logged. Nothing is logged until they accept; accepting logs the entries as them, on the
+/// records they may log time on.
 /// </summary>
 public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 {
@@ -40,6 +41,8 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
     private readonly TimeEntryRecordSourceOptions _recordSources;
+    private readonly IEnumerable<ITimeEntryRecordAccess> _recordAccess;
+    private readonly IEnumerable<IExternalTimeClock> _externalClocks;
 
     internal readonly IStringLocalizer S;
 
@@ -56,6 +59,8 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         ILocalClock localClock,
         IClock clock,
         IOptions<TimeEntryRecordSourceOptions> recordSources,
+        IEnumerable<ITimeEntryRecordAccess> recordAccess,
+        IEnumerable<IExternalTimeClock> externalClocks,
         IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
     {
         _sources = sources;
@@ -67,6 +72,8 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         _localClock = localClock;
         _clock = clock;
         _recordSources = recordSources.Value;
+        _recordAccess = recordAccess;
+        _externalClocks = externalClocks;
         S = stringLocalizer;
     }
 
@@ -176,7 +183,24 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             return AISuggestionApplyResult.Fail(S["Only the person whose day it is may log these entries."]);
         }
 
+        // Someone whose time another clock keeps records none here by hand, so none from a suggestion either.
+        foreach (var externalClock in _externalClocks)
+        {
+            if (await externalClock.FindAsync(userId, cancellationToken) is { } keeper)
+            {
+                return AISuggestionApplyResult.Fail(S["Your time is kept by {0}.", keeper.Name]);
+            }
+        }
+
+        // The stages a person may still choose: one may have been turned off since the entries were suggested.
+        var choosable = (await _stages.GetAllAsync(cancellationToken))
+            .Where(stage => stage.Enabled && stage.SelfService)
+            .Select(stage => stage.ItemId)
+            .ToHashSet(StringComparer.Ordinal);
+
         var created = new JsonArray();
+        var refused = 0;
+        var reasons = new List<string>();
 
         foreach (var entry in (suggestion.Result?["entries"] as JsonArray ?? []).OfType<JsonObject>())
         {
@@ -192,11 +216,31 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             // to are worked out the same way.
             var recordSource = _recordSources.SourceOf(subject);
 
+            // Only where the person could log it by hand: the record may have closed since it was suggested, or they may
+            // no longer work on it.
+            if (await FindRefusalAsync(user, subject, cancellationToken) is { } refusal)
+            {
+                refused++;
+                reasons.Add(refusal);
+
+                continue;
+            }
+
+            var stageId = AISuggestionGuards.String(entry, "stage");
+
+            if (stageId is null || !choosable.Contains(stageId))
+            {
+                refused++;
+                reasons.Add(S["The work stage it was suggested with is no longer in use."]);
+
+                continue;
+            }
+
             var result = await _tracker.AddAsync(new TimeEntry
             {
                 UserId = userId,
                 UserName = user.Identity?.Name,
-                StageId = AISuggestionGuards.String(entry, "stage"),
+                StageId = stageId,
                 StartUtc = startUtc,
                 EndUtc = endUtc,
                 Source = recordSource ?? TimeTrackerConstants.Sources.Self,
@@ -209,10 +253,24 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             {
                 created.Add(added.ItemId);
             }
+            else
+            {
+                refused++;
+                reasons.AddRange(result.Errors);
+            }
+        }
+
+        var why = string.Join(" ", reasons.Distinct(StringComparer.Ordinal));
+
+        // When nothing could be logged, the suggestion stays open and says why.
+        if (created.Count == 0 && refused > 0)
+        {
+            return AISuggestionApplyResult.Fail(why);
         }
 
         return new AISuggestionApplyResult
         {
+            Warning = refused == 0 ? null : S.Plural(refused, "1 entry wasn't logged: {1}", "{0} entries weren't logged: {1}", why),
             Route = GetSubjectRoute(suggestion.Subject),
             Result = new JsonObject { ["createdEntries"] = created.Count, ["entryIds"] = created },
         };
@@ -226,6 +284,24 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             ["controller"] = "MyTime",
             ["action"] = "Index",
         };
+
+    private async Task<string> FindRefusalAsync(ClaimsPrincipal user, RecordRef record, CancellationToken cancellationToken)
+    {
+        if (record.IsEmpty)
+        {
+            return null;
+        }
+
+        foreach (var rule in _recordAccess)
+        {
+            if (await rule.FindRefusalAsync(user, record, cancellationToken) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+
+        return null;
+    }
 
     // The record time was logged on: a ticket stays the ticket, also when its time is charged to an agreement.
     private string LoggedOn(TimeEntry entry)

@@ -247,6 +247,8 @@ public sealed class TimeTrackerStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryPartyResolver, ProjectTimeEntryPartyResolver>());
         services.AddTimeEntryRecordSource(ProjectsConstants.RecordKinds.ProjectTask, ProjectsConstants.TimeSource);
         services.AddTimeEntryRecordSource(ProjectsConstants.RecordKinds.Project, ProjectsConstants.TimeSource);
+        services.AddTimeEntryRecordAccess<ProjectTimeEntryRecordAccess>();
+        services.AddTimeEntryDefaultsProvider<ProjectTaskTimeEntryDefaults>();
     }
 }
 

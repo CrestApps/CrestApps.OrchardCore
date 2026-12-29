@@ -43,8 +43,24 @@ internal sealed class ProjectTimeAccess
             && await _authorizationService.AuthorizeAsync(user, TimeTrackerPermissions.TrackOwnTime)
             && await _access.CanViewAsync(user, project, cancellationToken);
 
+    /// <summary>
+    /// Returns whether a person may log time on a project as a whole, on no one task: they manage it or are on its team,
+    /// by the same rules as for its tasks.
+    /// </summary>
+    public async Task<bool> CanLogAsync(ClaimsPrincipal user, Project project, CancellationToken cancellationToken = default)
+        => _stages.Any()
+            && project is not null
+            && project.Status is not (ProjectStatus.Closed or ProjectStatus.Cancelled)
+            && user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+            && IsOn(userId, project)
+            && await _authorizationService.AuthorizeAsync(user, TimeTrackerPermissions.TrackOwnTime)
+            && await _access.CanViewAsync(user, project, cancellationToken);
+
     private static bool WorksOn(string userId, Project project, ProjectTask task)
         => string.Equals(task.AssigneeUserId, userId, StringComparison.Ordinal)
-            || string.Equals(project.ManagerUserId, userId, StringComparison.Ordinal)
+            || IsOn(userId, project);
+
+    private static bool IsOn(string userId, Project project)
+        => string.Equals(project.ManagerUserId, userId, StringComparison.Ordinal)
             || (project.Team ?? []).Any(member => string.Equals(member.UserId, userId, StringComparison.Ordinal));
 }
