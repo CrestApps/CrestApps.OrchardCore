@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Addresses;
+using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Boards;
@@ -29,6 +30,7 @@ public sealed class FeatureDependencyUpgradeTests
     [Theory]
     [InlineData(typeof(CrestApps.OrchardCore.Tickets.Startup), TicketsConstants.Features.Tickets, BoardsConstants.Features.Boards)]
     [InlineData(typeof(CrestApps.OrchardCore.Approvals.Startup), ApprovalsConstants.Features.Approvals, OrchardCoreFeatureIds.RateLimits)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Suggestions.Startup), AISuggestionsConstants.Feature.Area, OrchardCoreFeatureIds.RateLimits)]
     [InlineData(typeof(CrestApps.OrchardCore.Assets.Startup), AssetsConstants.Features.Assets, AddressConstants.Feature.ModuleId)]
     [InlineData(typeof(QueuesStartup), ContactCenterConstants.Feature.Queues, ResourcesConstants.Feature.Area)]
     [InlineData(typeof(AgentEntitlementsStartup), ContactCenterConstants.Feature.AgentEntitlements, ResourcesConstants.Feature.Area)]
