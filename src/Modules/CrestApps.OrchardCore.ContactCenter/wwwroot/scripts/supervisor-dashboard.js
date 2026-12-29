@@ -61,7 +61,7 @@
 		};
 	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
-	var activityIntervalMs = 6e4;
+	var activityIntervalMs = 15e3;
 	var checkTimeoutMs = 1e4;
 	var tickMs = 1e4;
 	var activeIntervalMs = 6e4;

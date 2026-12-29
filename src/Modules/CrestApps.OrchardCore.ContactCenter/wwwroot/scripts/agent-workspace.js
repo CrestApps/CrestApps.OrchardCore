@@ -55,7 +55,7 @@
 		return html;
 	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
-	var activityIntervalMs = 6e4;
+	var activityIntervalMs = 15e3;
 	var checkTimeoutMs = 1e4;
 	var tickMs = 1e4;
 	var activeIntervalMs = 6e4;
@@ -1026,6 +1026,11 @@
 				},
 				onSessionEnded: function() {
 					setConnectionStatus("signedOut", "Signed out. Live updates are paused.", "is-disconnected");
+					if (state) {
+						state.presence = { status: "Offline" };
+						state.pendingDial = null;
+						renderPresence();
+					}
 				},
 				onSnapshot: refresh,
 				onPresenceChanged: refresh,

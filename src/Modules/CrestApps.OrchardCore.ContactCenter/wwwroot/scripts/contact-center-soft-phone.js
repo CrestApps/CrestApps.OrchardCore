@@ -517,6 +517,10 @@
 				},
 				onReconnected: function() {
 					recoverSoftPhoneState(root, api, client);
+				},
+				onSessionEnded: function() {
+					updatePresenceUi({ presenceStatus: "Offline" });
+					syncPredictiveStandby(root, "Offline");
 				}
 			}) : null;
 			api.__contactCenterQueuedVoiceSyncBound = true;

@@ -211,7 +211,7 @@
 		});
 	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
-	var activityIntervalMs = 6e4;
+	var activityIntervalMs = 15e3;
 	var checkTimeoutMs = 1e4;
 	var tickMs = 1e4;
 	var activeIntervalMs = 6e4;
@@ -733,6 +733,16 @@
 				tick();
 				openConnectedDialActivity();
 			}
+			function onSessionEnded() {
+				setConnectionStatus("signedOut", "Signed out", "is-disconnected");
+				if (state) {
+					state.presence = { status: "Offline" };
+					state.pendingDial = null;
+					var presence = inner ? inner.querySelector("[data-cc-presence]") : null;
+					if (presence) presence.outerHTML = renderPresence("Offline");
+					updateHandleDot();
+				}
+			}
 			function wasPopped(activityId) {
 				return Object.prototype.hasOwnProperty.call(poppedActivityIds, String(activityId));
 			}
@@ -1061,9 +1071,7 @@
 				onDisconnected: function() {
 					setConnectionStatus("disconnected", "Disconnected", "is-disconnected");
 				},
-				onSessionEnded: function() {
-					setConnectionStatus("signedOut", "Signed out", "is-disconnected");
-				},
+				onSessionEnded,
 				onError: function() {
 					setConnectionStatus("disconnected", "Disconnected", "is-disconnected");
 				},
