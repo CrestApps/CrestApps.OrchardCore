@@ -26,6 +26,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
     private readonly IClock _clock;
     private readonly IPurchaseRequisitionObserver[] _observers;
     private readonly ISupplierPriceService _prices;
+    private readonly IPurchaseCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -39,7 +40,8 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         IClock clock,
         IEnumerable<IPurchaseRequisitionObserver> observers,
         IStringLocalizer<PurchaseRequisitionService> stringLocalizer,
-        ISupplierPriceService prices = null)
+        ISupplierPriceService prices = null,
+        IPurchaseCurrencyProvider currencies = null)
     {
         _requisitions = requisitions;
         _orders = orders;
@@ -52,6 +54,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
 
         // Registered when the Accounts feature is on: suppliers are then accounts with price lists.
         _prices = prices;
+        _currencies = currencies;
         S = stringLocalizer;
     }
 
@@ -122,6 +125,9 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         var groups = new Dictionary<(string Supplier, string Currency, string LocationId), List<(PurchaseRequisition Requisition, PurchaseRequisitionLine Line)>>();
         var requisitions = new List<PurchaseRequisition>();
 
+        // A requisition without a currency is in the site's, which its page shows, and so is the order made for it.
+        var defaultCurrency = _currencies is null ? null : await _currencies.GetDefaultAsync(cancellationToken);
+
         // Re-read inside the lock, oldest first, so lines land on their purchase order in the order they were asked for.
         foreach (var id in ids)
         {
@@ -141,12 +147,14 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
 
             requisitions.Add(requisition);
 
+            var currency = string.IsNullOrWhiteSpace(requisition.Currency) ? defaultCurrency : requisition.Currency.Trim().ToUpperInvariant();
+
             foreach (var line in requisition.Lines.Where(line => line.ToOrder > 0))
             {
                 // A line without a supplier is bought from the supplier with the lowest valid price, if any prices it.
                 if (string.IsNullOrWhiteSpace(line.SupplierAccountId) && string.IsNullOrWhiteSpace(line.Supplier) && _prices is not null &&
                     await _items.FindByIdAsync(line.StockItemId, cancellationToken) is { } item &&
-                    await _prices.FindCheapestAsync(item, line.ToOrder, requisition.Currency, cancellationToken: cancellationToken) is { } cheapest)
+                    await _prices.FindCheapestAsync(item, line.ToOrder, currency, cancellationToken: cancellationToken) is { } cheapest)
                 {
                     line.SupplierAccountId = cheapest.Supplier.AccountId;
                     line.Supplier = cheapest.Supplier.Name;
@@ -159,7 +167,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
                     continue;
                 }
 
-                var key = (string.IsNullOrWhiteSpace(line.SupplierAccountId) ? line.Supplier.Trim().ToUpperInvariant() : line.SupplierAccountId, requisition.Currency ?? string.Empty, requisition.LocationId ?? InventoryConstants.DefaultLocationId);
+                var key = (string.IsNullOrWhiteSpace(line.SupplierAccountId) ? line.Supplier.Trim().ToUpperInvariant() : line.SupplierAccountId, currency ?? string.Empty, requisition.LocationId ?? InventoryConstants.DefaultLocationId);
 
                 if (!groups.TryGetValue(key, out var lines))
                 {
@@ -173,7 +181,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         var now = _clock.UtcNow;
         var orders = new List<PurchaseOrder>();
 
-        foreach (var ((_, currency, locationId), lines) in groups.OrderBy(group => group.Value[0].Requisition.CreatedUtc))
+        foreach (var ((_, orderCurrency, locationId), lines) in groups.OrderBy(group => group.Value[0].Requisition.CreatedUtc))
         {
             var first = lines[0].Line;
             var order = new PurchaseOrder
@@ -182,7 +190,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
                 Number = await PurchaseOrderNumbers.NewAsync(_numberSequence, now, cancellationToken),
                 Supplier = first.Supplier,
                 SupplierAccountId = first.SupplierAccountId,
-                Currency = string.IsNullOrEmpty(currency) ? null : currency,
+                Currency = string.IsNullOrEmpty(orderCurrency) ? null : orderCurrency,
                 LocationId = locationId,
                 Status = PurchaseOrderStatus.Draft,
                 Note = S["For requisitions {0}.", string.Join(", ", lines.Select(entry => entry.Requisition.Number).Distinct(StringComparer.Ordinal))].Value,

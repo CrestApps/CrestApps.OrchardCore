@@ -73,6 +73,11 @@ internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
         // The same ordering as the page's Mark Ordered button: a purchase order approval policy can hold it first.
         var outcome = await services.GetRequiredService<PurchaseOrderOrdering>().MarkOrderedAsync(order, caller, cancellationToken);
 
+        if (outcome == PurchaseOrderOrderingOutcome.UnknownCurrency)
+        {
+            return $"Nothing was changed: purchase order {order.Number} is in '{order.Currency}', which is not one of the site's currencies. Change its currency with savePurchaseOrder first.";
+        }
+
         if (await CommitAsync(services, null, cancellationToken) is { } commitError)
         {
             return commitError;

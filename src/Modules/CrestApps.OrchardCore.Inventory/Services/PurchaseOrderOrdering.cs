@@ -17,6 +17,7 @@ public sealed class PurchaseOrderOrdering
     private readonly IPurchaseOrderStore _orders;
     private readonly IPurchaseOrderHandler[] _handlers;
     private readonly IClock _clock;
+    private readonly IPurchaseCurrencyProvider _currencies;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PurchaseOrderOrdering"/> class.
@@ -24,11 +25,17 @@ public sealed class PurchaseOrderOrdering
     /// <param name="orders">The purchase order store.</param>
     /// <param name="handlers">The handlers asked before an order is ordered and told when one is closed.</param>
     /// <param name="clock">The clock.</param>
-    public PurchaseOrderOrdering(IPurchaseOrderStore orders, IEnumerable<IPurchaseOrderHandler> handlers, IClock clock)
+    /// <param name="currencies">The currencies the business buys in.</param>
+    public PurchaseOrderOrdering(
+        IPurchaseOrderStore orders,
+        IEnumerable<IPurchaseOrderHandler> handlers,
+        IClock clock,
+        IPurchaseCurrencyProvider currencies = null)
     {
         _orders = orders;
         _handlers = handlers?.ToArray() ?? [];
         _clock = clock;
+        _currencies = currencies;
     }
 
     /// <summary>
@@ -50,6 +57,11 @@ public sealed class PurchaseOrderOrdering
         if (order.Lines.Count == 0)
         {
             return PurchaseOrderOrderingOutcome.NoLines;
+        }
+
+        if (!await SetCurrencyAsync(order, cancellationToken))
+        {
+            return PurchaseOrderOrderingOutcome.UnknownCurrency;
         }
 
         var now = _clock.UtcNow;
@@ -94,6 +106,11 @@ public sealed class PurchaseOrderOrdering
         if (order.Status == PurchaseOrderStatus.PendingApproval)
         {
             return PurchaseOrderOrderingOutcome.RefusedWhilePending;
+        }
+
+        if (!await SetCurrencyAsync(order, cancellationToken))
+        {
+            return PurchaseOrderOrderingOutcome.UnknownCurrency;
         }
 
         if (!await NeedsApprovalAsync(order, user, cancellationToken))
@@ -157,6 +174,25 @@ public sealed class PurchaseOrderOrdering
         return true;
     }
 
+    // An order without a currency is in the site's, which its page shows. A policy "over 1,000 USD" would never match it
+    // otherwise, nor one in a code nobody knows, and it would be ordered without the approval.
+    private async Task<bool> SetCurrencyAsync(PurchaseOrder order, CancellationToken cancellationToken)
+    {
+        if (_currencies is null)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(order.Currency))
+        {
+            order.Currency = await _currencies.GetDefaultAsync(cancellationToken);
+
+            return true;
+        }
+
+        return await _currencies.IsAcceptedAsync(order.Currency, cancellationToken);
+    }
+
     private async Task ClosedAsync(PurchaseOrder order, CancellationToken cancellationToken)
     {
         foreach (var handler in _handlers)
@@ -217,6 +253,11 @@ public enum PurchaseOrderOrderingOutcome
     /// The change needs an approval, but stock has already arrived for the order.
     /// </summary>
     RefusedAfterReceipt,
+
+    /// <summary>
+    /// The order is in a currency the site doesn't manage.
+    /// </summary>
+    UnknownCurrency,
 }
 
 /// <summary>

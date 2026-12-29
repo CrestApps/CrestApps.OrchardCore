@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -222,7 +223,7 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             Supplier = supplier ?? order.Supplier,
             SupplierEmail = ReadString(arguments, "supplierEmail") ?? order.SupplierEmail,
             LocationId = locationId ?? (isNew ? locations[0].LocationId : order.LocationId),
-            Currency = currency ?? order.Currency ?? (currencies.Count > 0 ? currencies[0].CurrencyCode : null),
+            Currency = currency ?? order.Currency ?? await PurchaseCurrencyDefaults.GetAsync(services.GetRequiredService<ISiteService>(), currencies),
             ExpectedDate = expectedDate,
             Note = ReadString(arguments, "note") ?? order.Note,
         }, locations);
@@ -268,6 +269,13 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             MarkSessionClosed(services);
 
             return $"Nothing was changed: the change to purchase order {order.Number} needs an approval, but stock has already arrived for it. Cancel the rest and start another purchase order instead.";
+        }
+
+        if (outcome == PurchaseOrderOrderingOutcome.UnknownCurrency)
+        {
+            MarkSessionClosed(services);
+
+            return $"Nothing was changed: purchase order {order.Number} is in '{order.Currency}', which is not one of the site's currencies. Give it another currency too.";
         }
 
         order.ModifiedUtc = now;

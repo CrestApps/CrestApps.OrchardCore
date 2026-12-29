@@ -305,6 +305,7 @@ public sealed class PurchaseOrdersStartup : StartupBase
         services.AddScoped<IPurchaseOrderStore, PurchaseOrderStore>();
         services.AddScoped<PurchaseOrderReceiver>();
         services.AddScoped<PurchaseOrderOrdering>();
+        services.AddScoped<IPurchaseCurrencyProvider, PurchaseCurrencyProvider>();
         services.AddDisplayDriver<PurchaseOrder, PurchaseOrderDisplayDriver>();
         services.AddDisplayDriver<PurchaseOrderEditViewModel, PurchaseOrderEditDisplayDriver>();
         services.AddNavigationProvider<PurchaseOrdersAdminMenu>();

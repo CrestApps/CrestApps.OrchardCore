@@ -320,6 +320,10 @@ public sealed class PurchaseOrdersAdminController : Controller
         {
             ModelState.AddModelError(string.Empty, S["This change needs an approval, but stock has already arrived for this purchase order. Cancel the rest and start another order instead."]);
         }
+        else if (outcome == PurchaseOrderOrderingOutcome.UnknownCurrency)
+        {
+            ModelState.AddModelError(nameof(PurchaseOrderEditViewModel.Currency), S["{0} is not one of the site's currencies. Choose another one.", order.Currency]);
+        }
 
         if (!ModelState.IsValid)
         {
@@ -370,6 +374,10 @@ public sealed class PurchaseOrdersAdminController : Controller
                 return RedirectToAction(nameof(Edit), new { purchaseOrderId });
             case PurchaseOrderOrderingOutcome.NotDraft:
                 await _notifier.WarningAsync(H["This purchase order was already ordered."]);
+
+                return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+            case PurchaseOrderOrderingOutcome.UnknownCurrency:
+                await _notifier.WarningAsync(H["Purchase order {0} is in {1}, which is not one of the site's currencies. Choose another currency, save it and mark it ordered again.", order.Number, order.Currency]);
 
                 return RedirectToAction(nameof(Edit), new { purchaseOrderId });
             case PurchaseOrderOrderingOutcome.PendingApproval:
