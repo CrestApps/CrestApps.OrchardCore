@@ -268,7 +268,7 @@ public sealed class SharedSkillsTests
 
         foreach (var (userId, inStep) in new[] { ("user-1", true), ("user-2", false), ("user-3", true) })
         {
-            var agent = await harness.RunAsync(services => services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId).AsTask());
+            var agent = await harness.RunAsync(services => services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId));
 
             Assert.Equal(inStep, AgentSkillsSync.IsInStep(agent));
         }

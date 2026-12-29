@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -77,6 +78,7 @@ public sealed class TransactionReminderDurabilityTests : IAsyncLifetime
             .AddScoped<ITransactionManager>(services => new TransactionManager(services.GetRequiredService<ITransactionStore>(), [], services, NullLogger<CrestApps.Core.Services.CatalogManager<Transaction>>.Instance))
             .AddSingleton<ITransactionEventHandler>(_events)
             .AddSingleton(reminders.Object)
+            .AddSingleton(Mock.Of<ITransactionCommandService>())
             .BuildServiceProvider();
     }
 

@@ -86,7 +86,7 @@ public sealed class JobsArchitectureTests
     {
         // Arrange & Act
         var silent = SourceFiles("src", "*.cs")
-            .Where(file => _exclusiveJobRegex.IsMatch(file.Text))
+            .Where(file => (file.Text.Contains("ExclusiveJob", StringComparison.Ordinal) || file.Text.Contains("OneTimeJob", StringComparison.Ordinal)) && _exclusiveJobRegex.IsMatch(file.Text))
             .SelectMany(file => _catchRegex.Matches(file.Text).Select(match => match.Value))
             .Where(body => body.Contains("LogError(", StringComparison.Ordinal) && !body.Contains("ReportError(", StringComparison.Ordinal) && !body.Contains("throw", StringComparison.Ordinal))
             .ToList();

@@ -152,13 +152,13 @@ public sealed class ReportSubscriptionsJob : ExclusiveJob
                     var wasSent = false;
 
                     // In a session of its own, so its next time is saved before the next report goes out: a conflict on one
-                    // never sends the others again. It is read again, as someone may have changed it since.
+                    // never sends the others again. It is read again: one that was turned off or sent since isn't due.
                     await ScopedWork.RunAsync(serviceProvider, async services =>
                     {
-                        if (await services.GetRequiredService<IReportSubscriptionStore>().FindByIdAsync(subscription.ItemId, cancellationToken) is { } current)
+                        if (await services.GetRequiredService<IReportSubscriptionStore>().FindByIdAsync(subscription.ItemId, cancellationToken) is { IsEnabled: true } current && current.NextRunUtc <= now)
                         {
                             // A run is for its scheduled time, so a late one still covers the period it was due for.
-                            wasSent = await services.GetRequiredService<ReportSubscriptionService>().SendAsync(current, current.NextRunUtc ?? now, reschedule: true, cancellationToken);
+                            wasSent = await services.GetRequiredService<ReportSubscriptionService>().SendAsync(current, current.NextRunUtc.Value, reschedule: true, cancellationToken);
                         }
                     });
 

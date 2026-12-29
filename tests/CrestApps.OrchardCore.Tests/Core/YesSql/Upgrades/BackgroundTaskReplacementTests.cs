@@ -62,7 +62,7 @@ public sealed class BackgroundTaskReplacementTests
             .AddScoped(provider => CreateScheduleManager(provider.GetRequiredService<PendingSchedules>().Schedules)));
         await SaveSettingsAsync(services, TaskName, enabled: false, DefaultCron);
         await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ISession>().CancelAsync(TestContext.Current.CancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ISession>().CancelAsync();
 
         // Act
         await Assert.Single(scope.ServiceProvider.GetServices<IModularTenantEvents>()).ActivatedAsync();
@@ -168,7 +168,7 @@ public sealed class BackgroundTaskReplacementTests
         {
             var cancelled = false;
             var session = new Mock<ISession>();
-            session.Setup(value => value.CancelAsync(It.IsAny<CancellationToken>())).Callback(() => cancelled = true).Returns(Task.CompletedTask);
+            session.Setup(value => value.CancelAsync()).Callback(() => cancelled = true).Returns(Task.CompletedTask);
             session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() =>
             {
                 if (!cancelled)

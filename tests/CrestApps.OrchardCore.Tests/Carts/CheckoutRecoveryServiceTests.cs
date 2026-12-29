@@ -31,6 +31,7 @@ public sealed class CheckoutRecoveryServiceTests
     private readonly InMemoryOrderStore _orders = new();
     private readonly Mock<IEmailService> _email = new();
     private readonly Dictionary<string, CheckoutSession> _sessions = [];
+    private readonly HashSet<string> _unreadableSessions = [];
     private readonly List<MailMessage> _sent = [];
     private readonly EphemeralDataProtectionProvider _protection = new();
 
@@ -171,12 +172,8 @@ public sealed class CheckoutRecoveryServiceTests
         // Arrange
         var failing = LeftOrder("order-1", "session-1");
         var other = LeftOrder("order-2", "session-2");
-        AddSession("session-1", "Jordan Guest", "jordan@example.test");
         AddSession("session-2", "Sam Guest", "sam@example.test");
-
-        _email
-            .Setup(email => email.SendAsync(It.Is<MailMessage>(message => message.To == "jordan@example.test"), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("The mail server is down."));
+        _unreadableSessions.Add("session-1");
 
         // Act
         await Assert.ThrowsAnyAsync<Exception>(() => RunJobAsync(CreateService()));
@@ -235,7 +232,9 @@ public sealed class CheckoutRecoveryServiceTests
         var sessions = new Mock<ICheckoutSessionStore>();
         sessions
             .Setup(store => store.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string id, CancellationToken _) => _sessions.GetValueOrDefault(id));
+            .ReturnsAsync((string id, CancellationToken _) => _unreadableSessions.Contains(id)
+                ? throw new InvalidOperationException("The checkout can't be read.")
+                : _sessions.GetValueOrDefault(id));
 
         var siteService = SiteService(enabled, baseUrl);
         var links = new CheckoutRecoveryLinks(SignedLinkDoubles.Tokens(_protection), SignedLinkDoubles.Urls(siteService.Object, new ResumeLinkGenerator()));
