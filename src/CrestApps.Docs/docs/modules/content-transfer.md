@@ -63,6 +63,15 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 - large imports and exports can stream in batches regardless of the enabled transfer format
 - older `.xls` files are not supported
 
+### Number format
+
+Numeric fields use the same number format in every file format:
+
+- **Export** always writes `.` as the decimal separator and no thousands separator, such as `1234.56`, whatever the site's culture is. A file exported from one site imports with the same values on a site with another culture.
+- **Import** reads `.` as the decimal separator first, without thousands separators. A value that does not fit that format is read in the culture the import runs in, normally the site's default culture. For example, `3,14` imports as 3.14 on a German site.
+
+Because `.` is tried first, `1.234` always imports as 1.234, even in a culture that uses `.` to separate thousands. Leave thousands separators out of import files.
+
 ## Import processing
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
