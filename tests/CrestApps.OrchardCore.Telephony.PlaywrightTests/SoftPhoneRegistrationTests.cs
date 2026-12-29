@@ -25,6 +25,27 @@ public sealed class SoftPhoneRegistrationTests : SoftPhoneBrowserTest
             window.registration.accepts++;
             return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ succeeded: true, requiresDeviceAnswer: false }); } });
         };
+
+        // Stands in for the page's session monitor (session.js), and ends and resumes the session when a test says so.
+        (function () {
+            var ended = false;
+            var endedHandlers = [];
+            var resumedHandlers = [];
+            var run = function (handlers) { handlers.forEach(function (handler) { handler(); }); };
+            window.crestAppsSession = {
+                fetch: function (url, init) { return window.fetch(url, init); },
+                check: function () { return Promise.resolve(ended); },
+                isEnded: function () { return ended; },
+                onEnded: function (handler) { endedHandlers.push(handler); },
+                onResumed: function (handler) { resumedHandlers.push(handler); },
+                activity: function () { },
+                trackActivity: function () { }
+            };
+            window.testSession = {
+                end: function () { ended = true; run(endedHandlers); },
+                resume: function () { ended = false; run(resumedHandlers); }
+            };
+        })();
         """;
 
     private const string RegisterAdapterScript =
@@ -168,6 +189,72 @@ public sealed class SoftPhoneRegistrationTests : SoftPhoneBrowserTest
 
         // Assert
         Assert.True(await page.Locator("[data-telephony-incoming]").IsHiddenAsync());
+    }
+
+    // Bug: the server takes an agent's phone credential back when their session ends, but the phone kept its registration
+    // after they signed in again, because the credential wasn't due for renewal. Their status said Available and no call
+    // could reach them.
+    [Fact]
+    public async Task AfterSigningInAgain_ThePhoneRegistersOnAFreshCredential()
+    {
+        // Arrange: a registered phone.
+        var page = await OpenPhoneAsync();
+        await ShowOfferAsync(page, "call-one", "res-one");
+        await page.WaitForFunctionAsync("() => window.registration.adapterCalls === 1");
+        await PublishCallStateAsync(page, "call-one", 5);
+        await page.WaitForTimeoutAsync(300);
+
+        // Act
+        await EndSessionAsync(page);
+        await page.WaitForTimeoutAsync(300);
+        var whileEnded = await page.EvaluateAsync<int>("() => window.registration.adapterCalls");
+        await ResumeSessionAsync(page);
+
+        // Assert: once, and not again for each thing that ensures the registration afterwards.
+        await page.WaitForFunctionAsync("() => window.registration.adapterCalls === 2");
+        await page.EvaluateAsync("() => document.dispatchEvent(new Event('visibilitychange'))");
+        await page.WaitForTimeoutAsync(300);
+        Assert.Equal(1, whileEnded);
+        Assert.Equal(2, await page.EvaluateAsync<int>("() => window.registration.adapterCalls"));
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.registration.disposed"));
+    }
+
+    [Fact]
+    public async Task AfterSigningInAgainDuringACall_ThePhoneRegistersOnceTheCallIsOver()
+    {
+        // Arrange
+        var page = await OpenPhoneAsync();
+        await ShowOfferAsync(page, "call-long", "res-long");
+        await page.ClickAsync("[data-telephony-incoming-answer]");
+        await page.WaitForFunctionAsync("() => window.registration.accepts === 1");
+        await PublishCallStateAsync(page, "call-long", 3);
+
+        // Act
+        await EndSessionAsync(page);
+        await ResumeSessionAsync(page);
+        await page.WaitForTimeoutAsync(500);
+
+        // Assert: registering again would hang the call up.
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.registration.adapterCalls"));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.registration.disposed"));
+
+        // Act
+        await PublishCallStateAsync(page, "call-long", 5);
+
+        // Assert
+        await page.WaitForFunctionAsync("() => window.registration.adapterCalls === 2");
+    }
+
+    private static async Task EndSessionAsync(IPage page)
+    {
+        await page.EvaluateAsync("() => window.testSession.end()");
+        await page.WaitForFunctionAsync("() => window.telephonySoftPhone.getInstance().getConnection().state === 'Disconnected'");
+    }
+
+    private static async Task ResumeSessionAsync(IPage page)
+    {
+        await page.EvaluateAsync("() => window.testSession.resume()");
+        await page.WaitForFunctionAsync("() => window.telephonySoftPhone.getInstance().getConnection().state === 'Connected'");
     }
 
     private async Task<IPage> OpenPhoneAsync(bool holdRegistration = false)

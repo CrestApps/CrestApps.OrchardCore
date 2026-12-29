@@ -4740,6 +4740,10 @@ import {
         // rather than reused, through the same path that revokes the credential it replaces.
         var reregisterOnNextEnsure = false;
 
+        // Whether the server took this phone's credential back, which it does when the session ends. Nothing here shows it:
+        // the registration looks live and isn't due for renewal, but no call reaches it any more.
+        var credentialTakenBack = false;
+
         // The raw capture from the device -- what the device label, mute/ended state and capture settings are
         // read from -- as distinct from localAudioStream, which is the stream the call SENDS. Without processing
         // the two carry the same track; with voice isolation or a boost, localAudioStream carries the graph's
@@ -5378,7 +5382,7 @@ import {
                 var heal = planRegistrationSelfHeal({
                     expiring: isBrowserAudioExpiring(browserAudioSession),
                     captureDead: isLocalAudioTrackDead(),
-                    reregisterRequested: reregisterOnNextEnsure,
+                    reregisterRequested: reregisterOnNextEnsure || credentialTakenBack,
                     liveMedia: hasLiveMedia()
                 });
 
@@ -5394,6 +5398,7 @@ import {
                     // Remember the credential being replaced so it can be revoked once the fresh one is live.
                     supersededCredentialId = browserAudioCredentialId(browserAudioSession);
                     reregisterOnNextEnsure = false;
+                    credentialTakenBack = false;
                     releaseBrowserAudio();
                 } else {
                     return Promise.resolve(browserAudioSession);
@@ -5704,8 +5709,8 @@ import {
                 return;
             }
 
-            // Nothing to do until the credential is near expiry.
-            if (!isBrowserAudioExpiring(browserAudioSession)) {
+            // Nothing to do until the credential is near expiry, or was taken back.
+            if (!credentialTakenBack && !isBrowserAudioExpiring(browserAudioSession)) {
                 credentialExpiryWarned = false;
 
                 return;
@@ -7757,6 +7762,11 @@ import {
 
             if (currentCall && currentCall.callId === callId) {
                 currentCall = visibleConferenceCalls(conferenceMemory, getActiveCalls())[0] || getActiveCalls()[0] || null;
+            }
+
+            // The call that kept a credential the server took back is over. After the caller is done with it.
+            if (credentialTakenBack && !hasLiveMedia()) {
+                window.setTimeout(renewBrowserAudioIfNeeded, 0);
             }
         }
 
@@ -11414,7 +11424,7 @@ import {
             // goes on treating the phone's only credential as a closed window's.
             var keptCredentialId = credentialToReportOnReconnect({
                 credentialId: browserAudioCredentialId(browserAudioSession),
-                registering: !!browserAudioPromise
+                registering: !!browserAudioPromise || credentialTakenBack
             });
 
             if (keptCredentialId) {
@@ -11521,11 +11531,14 @@ import {
         }
 
         // The hub connection ends with the person's session, and is not tried again until they signed in again. A call in
-        // progress goes on: its audio runs between the browser and the provider, and is not released here.
+        // progress goes on: its audio runs between the browser and the provider, and is not released here. The phone then
+        // registers again on a fresh credential, at once or when that call is over.
         function followSession() {
             var session = pageSession();
 
             session.onEnded(function () {
+                credentialTakenBack = !!browserAudioSession || !!browserAudioPromise;
+
                 if (manualReconnectTimer) {
                     window.clearTimeout(manualReconnectTimer);
                     manualReconnectTimer = null;
