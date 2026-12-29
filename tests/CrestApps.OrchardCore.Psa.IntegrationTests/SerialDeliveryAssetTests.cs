@@ -118,6 +118,45 @@ public sealed class SerialDeliveryAssetTests
         Assert.Equal([InventoryConstants.AssetKeySource, RmmConstants.AssetSourceName], asset.ExternalKeys.Select(key => key.Source).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task DeliveredWithAnotherCustomersSerialNumber_LeavesTheirAsset_AndMakesItsOwn()
+    {
+        // Arrange: another customer's device of another maker, entered by hand, has the serial number of a router on the van.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var (stockItemId, assetTypeId) = await ProcurementHost.AddRouterAsync(_host, tenant);
+        await StockAsync(tenant, stockItemId, "van", "12345");
+        var (workOrderId, lineId, accountId) = await WorkOrderAsync(tenant, stockItemId);
+        var theirs = await _host.InTenantAsync(tenant, async services =>
+        {
+            var assets = services.GetRequiredService<AssetManager>();
+            var asset = await assets.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            asset.Name = "Warehouse printer";
+            asset.AssetTypeId = assetTypeId;
+            asset.Manufacturer = "Contoso Printers";
+            asset.SerialNumber = "12345";
+            asset.OwnerKind = AssetOwnerKind.Account;
+            asset.OwnerId = "acc-other";
+            await assets.CreateAsync(asset, TestContext.Current.CancellationToken);
+
+            return asset.ItemId;
+        });
+
+        // Act: the technician fits the router.
+        var used = await _host.InTenantAsync(tenant, services => services.GetRequiredService<WorkOrderService>().UsePartAsync(workOrderId, lineId, 1m, "van", ["12345"], "tech", TestContext.Current.CancellationToken));
+
+        // Assert: the other customer still has their printer, and the router is a new asset of the account.
+        Assert.True(used.Succeeded, string.Join(" ", used.Errors));
+
+        var assets = await AssetsWithSerialAsync(tenant, "12345");
+        var printer = Assert.Single(assets, asset => asset.ItemId == theirs);
+        Assert.Equal((AssetOwnerKind.Account, "acc-other"), (printer.OwnerKind, printer.OwnerId));
+
+        var router = Assert.Single(assets, asset => asset.ItemId != theirs);
+        Assert.Equal((AssetOwnerKind.Account, accountId), (router.OwnerKind, router.OwnerId));
+        Assert.Contains(router.ExternalKeys, key => key.Source == InventoryConstants.AssetKeySource);
+    }
+
     // Receives the serial numbers at a location on a purchase order made for them.
     private Task StockAsync(TestTenant tenant, string stockItemId, string locationId, params string[] serialNumbers)
         => _host.InTenantAsync(tenant, async services =>

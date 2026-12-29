@@ -19,6 +19,9 @@ namespace CrestApps.OrchardCore.Inventory.Tracking;
 /// </summary>
 internal sealed class AssetDeliveryObserver : IStockIssueObserver
 {
+    // A serial number this many assets of one owner share is a placeholder, as in asset discovery.
+    private const int MaxSerialNumberMatches = 50;
+
     private readonly AssetStore _assets;
     private readonly AssetManager _manager;
     private readonly IRecordLinkStore _links;
@@ -58,10 +61,11 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
 
         foreach (var unit in serials)
         {
-            // The unit's own asset; else the one asset that already has its serial number, such as one a monitoring
-            // agent reported or one entered by hand, which takes the unit's key so it never becomes a second asset.
+            // The unit's own asset; else the one asset of its new owner, or of no customer, that already has its serial
+            // number, such as one a monitoring agent reported or one entered by hand, which takes the unit's key so it never
+            // becomes a second asset.
             var asset = await _assets.FindByExternalKeyAsync(InventoryConstants.AssetKeySource, unit.ItemId, cancellationToken)
-                ?? await AdoptBySerialNumberAsync(unit, cancellationToken);
+                ?? await AdoptBySerialNumberAsync(unit, context.Item.ContentItemId, ownerKind, ownerId, cancellationToken);
 
             if (asset is null)
             {
@@ -120,17 +124,27 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
             ? (AssetOwnerKind.Account, issue.AccountId)
             : !string.IsNullOrEmpty(issue.UserId) ? (AssetOwnerKind.Customer, issue.UserId) : (AssetOwnerKind.Account, null);
 
-    private async Task<Asset> AdoptBySerialNumberAsync(TrackedUnit unit, CancellationToken cancellationToken)
+    // Serial numbers are only unique within a maker's own, so another customer's asset with the same one is another device: only
+    // an asset of the unit's new owner, or of no customer, is a match, as in asset discovery. A unit has no maker to compare;
+    // an asset of another product is another device all the same.
+    private async Task<Asset> AdoptBySerialNumberAsync(TrackedUnit unit, string productId, AssetOwnerKind ownerKind, string ownerId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(unit.Number))
         {
             return null;
         }
 
-        var candidates = await _assets.ListBySerialNumberAsync(unit.Number, 2, cancellationToken);
+        var owned = await _assets.ListBySerialNumberAsync(unit.Number, ownerKind, ownerId, MaxSerialNumberMatches, cancellationToken);
+
+        if (owned.Count == MaxSerialNumberMatches)
+        {
+            return null;
+        }
+
+        var candidates = owned.Where(asset => string.IsNullOrEmpty(asset.ProductId) || string.Equals(asset.ProductId, productId, StringComparison.Ordinal)).ToArray();
 
         // With several (a serial number typed twice), or one that is another unit's, the unit makes an asset of its own.
-        if (candidates.Count != 1 || candidates[0].ExternalKeys?.Any(key => string.Equals(key.Source, InventoryConstants.AssetKeySource, StringComparison.Ordinal)) == true)
+        if (candidates.Length != 1 || candidates[0].ExternalKeys?.Any(key => string.Equals(key.Source, InventoryConstants.AssetKeySource, StringComparison.Ordinal)) == true)
         {
             return null;
         }
@@ -166,6 +180,7 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
 
         return [];
     }
+
     // The asset is linked to what it was bought through, or delivered for, once.
     private async Task LinkAsync(Asset asset, StockIssueContext context, CancellationToken cancellationToken)
     {
