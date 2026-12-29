@@ -94,7 +94,7 @@ public sealed class PsaPersonalDataContributorTests
         });
 
         await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().SubmitAsync(created.Value.ItemId, null, TestContext.Current.CancellationToken));
-        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, decidedBy, note, TestContext.Current.CancellationToken));
+        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, null, decidedBy, note, TestContext.Current.CancellationToken));
 
         Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
 

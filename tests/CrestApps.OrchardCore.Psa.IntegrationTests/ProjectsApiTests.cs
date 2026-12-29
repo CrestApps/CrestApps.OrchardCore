@@ -84,7 +84,7 @@ public sealed class ProjectsApiTests
         var memberGetsA = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.GetAsync(a.Number, context, Access(services), Store(services)));
         var memberGetsB = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.GetAsync(b.Id, context, Access(services), Store(services)));
         var memberTasksOfA = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.ListTasksAsync(a.Id, context, Access(services), Store(services), Tasks(services)));
-        var memberRenamesB = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.UpdateAsync(b.Id, new ProjectApiUpdateRequest { Name = "Renamed" }, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>()));
+        var memberRenamesB = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.UpdateAsync(b.Id, new ProjectApiUpdateRequest { Name = "Renamed" }, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>(), services.GetRequiredService<ProjectReferenceCheck>()));
         var memberMovesOwn = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.SetTaskStatusAsync(b.Id, own.Id, new ProjectTaskApiStatusRequest { Status = "InProgress" }, context, Access(services), Store(services), TaskStore(services), Tasks(services)));
         var memberMovesOther = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.SetTaskStatusAsync(b.Id, other.Id, new ProjectTaskApiStatusRequest { Status = "InProgress" }, context, Access(services), Store(services), TaskStore(services), Tasks(services)));
         var memberTime = await CallAsync(tenant, "api-member", (context, services) => ProjectsApiEndpoints.TimeAsync(b.Id, context, Access(services), Store(services), Tasks(services), services));
@@ -138,7 +138,7 @@ public sealed class ProjectsApiTests
         var noName = await AdminAsync(tenant, (context, services) => CreateAsync(context, services, new ProjectApiCreateRequest { Name = " " }));
         var badDate = await AdminAsync(tenant, (context, services) => CreateAsync(context, services, new ProjectApiCreateRequest { Name = "Late", StartDate = "2027-13-01" }));
         var badBilling = await AdminAsync(tenant, (context, services) => CreateAsync(context, services, new ProjectApiCreateRequest { Name = "Hourly", BillingMethod = "Hourly" }));
-        var endBeforeStart = await AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.UpdateAsync(project.Id, new ProjectApiUpdateRequest { Name = "Renamed", TargetEndDate = "2026-12-01" }, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>()));
+        var endBeforeStart = await AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.UpdateAsync(project.Id, new ProjectApiUpdateRequest { Name = "Renamed", TargetEndDate = "2026-12-01" }, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>(), services.GetRequiredService<ProjectReferenceCheck>()));
         var badStatusFilter = await AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.ListAsync(null, "Done", null, null, null, null, context, Access(services), Projects(services)));
         var unknownPredecessor = await AdminAsync(tenant, (context, services) => CreateTaskAsync(context, services, project.Id, new ProjectTaskApiCreateRequest { Title = "Test", Dependencies = [new ProjectTaskApiDependency { PredecessorTaskId = "nope" }] }));
         var badDependencyType = await AdminAsync(tenant, (context, services) => CreateTaskAsync(context, services, project.Id, new ProjectTaskApiCreateRequest { Title = "Test", Dependencies = [new ProjectTaskApiDependency { PredecessorTaskId = first.Id, Type = "Sideways" }] }));
@@ -359,7 +359,7 @@ public sealed class ProjectsApiTests
         {
             await _host.InTenantAsync(tenant, async services =>
             {
-                var approved = await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "sponsor", $"Attempt {attempt}", TestContext.Current.CancellationToken);
+                var approved = await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, null, "sponsor", $"Attempt {attempt}", TestContext.Current.CancellationToken);
 
                 Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
             });
@@ -383,7 +383,7 @@ public sealed class ProjectsApiTests
     }
 
     private Task<Results<Ok<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> PatchAsync(TestTenant tenant, string projectId, ProjectApiUpdateRequest request)
-        => AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.UpdateAsync(projectId, request, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>()));
+        => AdminAsync(tenant, (context, services) => ProjectsApiEndpoints.UpdateAsync(projectId, request, context, Access(services), Store(services), Projects(services), services.GetRequiredService<IProjectScheduleService>(), services.GetRequiredService<ProjectReferenceCheck>()));
 
     private static Task<Results<Created<ProjectApiModel>, ProblemHttpResult, ValidationProblem>> CreateAsync(HttpContext context, IServiceProvider services, ProjectApiCreateRequest request)
         => ProjectsApiEndpoints.CreateAsync(request, context, services.GetRequiredService<IAuthorizationService>(), Access(services), services.GetRequiredService<ICatalogManager<Project>>(), Projects(services), services.GetRequiredService<ILocalClock>(), services);

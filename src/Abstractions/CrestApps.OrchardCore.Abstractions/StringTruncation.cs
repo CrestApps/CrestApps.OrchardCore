@@ -5,8 +5,9 @@ namespace CrestApps.OrchardCore;
 /// <c>using static CrestApps.OrchardCore.StringTruncation;</c>.
 /// </summary>
 /// <remarks>
-/// CrestApps.Core's <c>Str.Truncate</c> turns <see langword="null"/> into an empty string, which changes what an index
-/// stores and what a <c>== null</c> query finds, so index providers use these instead.
+/// Neither method turns <see langword="null"/> into an empty string, which would change what an index stores and what a
+/// <c>== null</c> query finds. <see cref="Truncate"/> cuts as CrestApps.Core's <c>Str.Truncate</c> does;
+/// <see cref="TruncateOrNull"/> also stores an empty value as <see langword="null"/>.
 /// </remarks>
 public static class StringTruncation
 {

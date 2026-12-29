@@ -159,7 +159,7 @@ public sealed class ProjectTemplateTask
 
 /// <summary>
 /// A change of a project's scope, effort and budget, approved before it changes the budget.
-/// Draft → Submitted → Approved or Rejected; Approved → Applied.
+/// Draft → Submitted → Approved or Rejected; Approved → Applied. Submitted → Draft when its approval request is withdrawn.
 /// </summary>
 public sealed class ChangeOrder : CatalogItem, IAuditedModel
 {
@@ -217,6 +217,18 @@ public sealed class ChangeOrder : CatalogItem, IAuditedModel
     /// Gets or sets when it was submitted, in UTC.
     /// </summary>
     public DateTime? SubmittedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the user who submitted it, or <see langword="null"/> while it is a draft or when a workflow
+    /// did. The person never decides it.
+    /// </summary>
+    public string SubmittedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the user who last changed its effort or its amount, or <see langword="null"/> when nobody
+    /// signed in did. The person never decides it.
+    /// </summary>
+    public string FiguresChangedByUserId { get; set; }
 
     /// <summary>
     /// Gets or sets when it was approved or rejected, in UTC.

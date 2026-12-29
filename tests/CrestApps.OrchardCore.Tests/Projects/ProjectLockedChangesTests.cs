@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Projects;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Projects.ResourcePlanning;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
 using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -51,11 +53,11 @@ public sealed class ProjectLockedChangesTests
         {
             Assert.NotNull(await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
-            var other = await kit.RunAsync(others => others.GetRequiredService<IChangeOrderService>().ApproveAsync(first, "sponsor", null, TestContext.Current.CancellationToken));
+            var other = await kit.RunAsync(others => others.GetRequiredService<IChangeOrderService>().ApproveAsync(first, null, "sponsor", null, TestContext.Current.CancellationToken));
 
             Assert.True(other.Succeeded, string.Join(" ", other.Errors));
 
-            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(second, "sponsor", null, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(second, null, "sponsor", null, TestContext.Current.CancellationToken);
         });
         var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
@@ -83,7 +85,7 @@ public sealed class ProjectLockedChangesTests
         {
             await services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken);
 
-            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, "sponsor", null, TestContext.Current.CancellationToken);
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(id, null, "sponsor", null, TestContext.Current.CancellationToken);
         }), TestContext.Current.CancellationToken)));
         var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
@@ -337,6 +339,7 @@ public sealed class ProjectLockedChangesTests
             authorization.Object,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = ProjectsKit.User("pm", ProjectsPermissions.ViewProjectFinancials) } },
             Array.Empty<IProductCurrencyProvider>(),
+            new ProjectReferenceCheck(Mock.Of<IRecordDirectory>(), Mock.Of<IContentManager>(), Mock.Of<IAccountContentTypeProvider>(), RecipeRoundTrip.Localizer<ProjectReferenceCheck>()),
             RecipeRoundTrip.Localizer<ProjectDisplayDriver>());
     }
 

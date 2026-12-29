@@ -10,7 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
+using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Security.Services;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -35,6 +37,41 @@ public sealed class ApproverDirectoryTests
         Assert.True(await directory.IsNamedAsync(rule, new ApprovalRequest(), TestSecurity.User("pat"), TestContext.Current.CancellationToken));
         Assert.False(await directory.IsNamedAsync(unknown, new ApprovalRequest(), TestSecurity.User("pat"), TestContext.Current.CancellationToken));
         Assert.False(await directory.IsNamedAsync(rule, new ApprovalRequest(), new ClaimsPrincipal(), TestContext.Current.CancellationToken));
+    }
+
+    // Authorization follows a chain of implied permissions, so the people asked to approve must too.
+    [Fact]
+    public async Task PermissionRule_ListsTheRolesGrantedItThroughAChainOfPermissions()
+    {
+        // Arrange: a top permission implies a middle one, which implies the rule's own.
+        var top = new Permission("ManageEverything", _finance.Description);
+        var middle = new Permission("ManageFinance", _finance.Description, [top]);
+        var own = new Permission("ApproveFinance", _finance.Description, [middle]);
+        var permissions = new Mock<IPermissionProvider>();
+        permissions.Setup(entry => entry.GetPermissionsAsync()).ReturnsAsync([own]);
+        var roles = new Mock<IRoleService>();
+        roles.Setup(service => service.GetRolesAsync()).ReturnsAsync(
+        [
+            new Role { RoleName = "Directors", RoleClaims = [RoleClaim.Create(top.Name)] },
+            new Role { RoleName = "Visitors", RoleClaims = [RoleClaim.Create("ViewContent")] },
+        ]);
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        users.Setup(manager => manager.GetUsersInRoleAsync(It.IsAny<string>()))
+            .ReturnsAsync((string role) => role switch
+            {
+                "Directors" => [new User { UserId = "director", IsEnabled = true }],
+                "Visitors" => [new User { UserId = "visitor", IsEnabled = true }],
+                _ => [],
+            });
+        users.Setup(manager => manager.GetUserIdAsync(It.IsAny<IUser>())).ReturnsAsync((IUser user) => ((User)user).UserId);
+        var services = new ServiceCollection().AddSingleton(roles.Object).AddSingleton(users.Object).BuildServiceProvider();
+        var provider = new PermissionApproverRuleProvider(TestSecurity.Granting(), [permissions.Object], services);
+
+        // Act
+        var ids = await provider.GetUserIdsAsync(new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = own.Name }, new ApprovalRequest(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["director"], ids);
     }
 
     [Fact]

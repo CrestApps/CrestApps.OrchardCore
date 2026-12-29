@@ -50,13 +50,13 @@ Contact Center depends on the headless **Omnichannel Activities** feature (`Cres
 
 The commercial release is not yet approved. See [Production support](production-support.md) for the finite candidate GA profiles, initial capacity tier, and explicitly unsupported combinations.
 
-The CRM **Activity** remains the universal unit of work. Activities can be created before an owner exists, then later reserved and assigned by a dialer, queue, or agent workflow. An **Interaction** is communication history for a single attempt on that activity - for example a busy call attempt, a no-answer attempt, or a connected call - and it never owns workflow or disposition.
+The CRM **Activity** is the unit of contact work. Activities can be created before an owner exists, then later reserved and assigned by a dialer, queue, or agent workflow. An **Interaction** is communication history for a single attempt on that activity - for example a busy call attempt, a no-answer attempt, or a connected call - and it never owns workflow or disposition.
 
 ## Layer boundaries
 
 ```text
 Omnichannel CRM        Contacts, activities, campaigns, subjects, dispositions, subject actions
-        │              universal work item, business context, disposition, workflow
+        │              contact work item, business context, disposition, workflow
         ▼
 Contact Center         Activity queues/reservations, routing, presence, dialer, wrap-up, interactions, metrics
         │              call-control intents, assignment changes, normalized call/session events

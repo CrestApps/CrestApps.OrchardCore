@@ -88,12 +88,21 @@ public class ValidationOwnershipArchitectureTests
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Editor inputs that exist only in the editor, keyed by the driver that reads them. A problem with such an input is
-    /// reported where it is read, because no other write path ever carries it, so there is no rule for a recipe to skip.
-    /// Each entry names the input and why no other write path has it.
+    /// Editor inputs a rule of the entry can't cover, keyed by the driver that reads them. A problem with such an input is
+    /// reported where it is read, either because no other write path ever carries it, or because it is about the person who
+    /// saves the entry and not about the entry, and a recipe has no such person. Each entry names the input and says why
+    /// there is no rule for a recipe to skip.
     /// </summary>
     private static readonly (string DriverPath, string InputMarker, string Justification)[] _editorOnlyInputs =
     [
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AccountId)",
+            "Whether the signed-in person may view the account they name. The API runs the same ProjectReferenceCheck; a recipe has no such person."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AgreementId)",
+            "Whether the signed-in person may view the agreement they name. The API runs the same ProjectReferenceCheck; a recipe has no such person. That the agreement is of the project's account is in ProjectAgreementHandler, for every write path."),
         (
             "src/Modules/CrestApps.OrchardCore.BusinessHours/Drivers/BusinessHoursScheduleDisplayDriver.cs",
             "nameof(BusinessHoursScheduleViewModel.Days)",
