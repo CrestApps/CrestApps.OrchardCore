@@ -76,7 +76,7 @@ public class InvoiceUnbilledWorkViewModel
     public IReadOnlyList<BillableCandidate> Time { get; set; }
 
     public BillableQuery TimeQuery
-        => new() { UserId = TimeUser, From = TimeFrom, Through = TimeThrough, HourlyRate = TimeRate, Currency = Invoice?.Currency };
+        => new() { Party = Invoice?.BillTo?.Party ?? default, UserId = TimeUser, From = TimeFrom, Through = TimeThrough, HourlyRate = TimeRate, Currency = Invoice?.Currency };
 }
 
 /// <summary>

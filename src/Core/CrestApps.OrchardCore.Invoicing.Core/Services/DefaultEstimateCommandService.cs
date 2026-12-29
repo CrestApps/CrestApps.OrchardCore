@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Signatures.Services;
@@ -311,10 +312,17 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             Invoice invoice = null;
 
+            // The sections that become an order right after this are paid with it, so the invoice made now leaves them out.
+            var toOrder = EstimateOrders.GetOrderedOnAcceptance(estimate);
+
             // An offer of recurring lines alone has nothing to invoice once.
-            if (estimate.OnAcceptance == EstimateConversion.Deposit || estimate.OnAcceptance == EstimateConversion.Full && HasOneTimeAmount(estimate))
+            if (estimate.OnAcceptance == EstimateConversion.Deposit || estimate.OnAcceptance == EstimateConversion.Full && HasOneTimeAmount(estimate, toOrder))
             {
-                invoice = await ConvertCoreAsync(estimate, estimate.OnAcceptance, result, cancellationToken);
+                invoice = await ConvertCoreAsync(estimate, estimate.OnAcceptance, toOrder, result, cancellationToken);
+            }
+            else if (estimate.OnAcceptance == EstimateConversion.Full && toOrder.Count > 0)
+            {
+                AddHistory(estimate, DocumentEventKinds.Note, S["No invoice was made, because all that is billed once becomes an order: {0}.", string.Join(", ", toOrder.Select(TitleOf))].Value + DescribeFeesOutsideOrders(estimate));
             }
 
             result.Invoice = invoice;
@@ -541,9 +549,13 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            if (conversion == EstimateConversion.Full && !HasOneTimeAmount(estimate))
+            var ordered = EstimateOrders.GetOrdered(estimate);
+
+            if (conversion == EstimateConversion.Full && !HasOneTimeAmount(estimate, ordered))
             {
-                result.Fail(S["This estimate has only recurring lines, so there is nothing to invoice once."]);
+                result.Fail(ordered.Count == 0
+                    ? S["This estimate has only recurring lines, so there is nothing to invoice once."].Value
+                    : S["Nothing is left to invoice, because all that is billed once is on an order already: {0}.", await DescribeOrdersAsync(estimate, ordered, cancellationToken)].Value + DescribeFeesOutsideOrders(estimate));
 
                 return null;
             }
@@ -557,7 +569,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            var invoice = await ConvertCoreAsync(estimate, conversion, result, cancellationToken);
+            var invoice = await ConvertCoreAsync(estimate, conversion, ordered, result, cancellationToken);
 
             if (invoice is null)
             {
@@ -597,6 +609,15 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             }
 
             var invoiced = await GetInvoicedPercentsAsync(estimate, cancellationToken);
+            var ordered = EstimateOrders.GetOrdered(estimate);
+
+            if (ordered.Any(section => section.Lines.Any(line => chosen.ContainsKey(line.Id))))
+            {
+                result.Fail(S["What is on an order already isn't invoiced too: {0}.", await DescribeOrdersAsync(estimate, ordered, cancellationToken)]);
+
+                return null;
+            }
+
             var settings = await GetSettingsAsync();
             var invoice = await _invoices.NewAsync(cancellationToken: cancellationToken);
 
@@ -649,6 +670,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
+            invoice.Charges = [.. EstimateOrders.GetCharges(estimate, line => (invoiced.GetValueOrDefault(line.Id), invoiced.GetValueOrDefault(line.Id) + chosen.GetValueOrDefault(line.Id)), withFees: false)];
+
             await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
 
             var validation = await _invoices.ValidateAsync(invoice, cancellationToken);
@@ -668,7 +691,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             estimate.InvoiceIds.Add(invoice.ItemId);
 
             // Fully invoiced once every billable line reaches 100%.
-            var billable = EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount).ToList();
+            var billable = EstimateOrders.GetLinesToInvoice(estimate, ordered).Where(line => line.HasAmount).ToList();
 
             if (billable.All(line => invoiced.GetValueOrDefault(line.Id) + chosen.GetValueOrDefault(line.Id) >= 100m))
             {
@@ -904,8 +927,9 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 estimate.Conversions.Add(record);
             }
 
-            var title = section.Title ?? S["the main section"].Value;
-            var canConvert = target.CanConvert(estimate, section);
+            var title = TitleOf(section);
+            var refusal = EstimateOrders.IsOrder(target.Name) ? await RefuseOrderAsync(estimate, section, cancellationToken) : null;
+            var canConvert = refusal is null && target.CanConvert(estimate, section);
             var made = canConvert ? await target.ConvertAsync(estimate, section, cancellationToken) : null;
 
             record.Target = target.Name;
@@ -921,7 +945,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                     : S["A {0} can't be made from this section.", target.Name].Value;
 
                 // The target's own words say what to change, such as the lines an order can't hold.
-                record.Error = target.ExplainRefusal(estimate, section) is { Length: > 0 } reason ? reason : general;
+                record.Error = refusal ?? (target.ExplainRefusal(estimate, section) is { Length: > 0 } reason ? reason : general);
 
                 AddHistory(estimate, DocumentEventKinds.Note, S["Section {0}: {1}", title, record.Error].Value);
 
@@ -932,7 +956,15 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             record.TargetRef = made;
             record.Error = null;
 
-            AddHistory(estimate, DocumentEventKinds.Converted, S["Section {0} was turned into {1} {2}.", title, target.Name, made].Value);
+            // With the order made, all of the estimate can be on an order or an invoice.
+            if (EstimateOrders.IsOrder(target.Name) && await IsFullyInvoicedAsync(estimate, cancellationToken))
+            {
+                estimate.Status = EstimateStatus.Invoiced;
+            }
+
+            AddHistory(estimate, DocumentEventKinds.Converted, EstimateOrders.IsOrder(target.Name)
+                ? S["Section {0} became an order, so no invoice of this estimate bills it.", await DescribeOrdersAsync(estimate, [section], cancellationToken)].Value
+                : S["Section {0} was turned into {1} {2}.", title, target.Name, made].Value);
 
             return observer => observer.SectionConvertedAsync(estimate, record, cancellationToken);
         }, cancellationToken);
@@ -942,8 +974,9 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         => estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval &&
             string.Equals(approval.OfferHash, EstimateOfferHash.Compute(estimate), StringComparison.Ordinal);
 
-    // Makes the draft invoice of an estimate, or returns the one made already.
-    private async Task<Invoice> ConvertCoreAsync(Estimate estimate, EstimateConversion conversion, EstimateCommandResult result, CancellationToken cancellationToken)
+    // Makes the draft invoice of an estimate without the sections left out, which are paid with their order, or returns the
+    // one made already.
+    private async Task<Invoice> ConvertCoreAsync(Estimate estimate, EstimateConversion conversion, IReadOnlyList<EstimateSection> leftOut, EstimateCommandResult result, CancellationToken cancellationToken)
     {
         var kind = conversion == EstimateConversion.Deposit ? InvoiceKind.Prepayment : InvoiceKind.Standard;
 
@@ -998,8 +1031,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }
         else
         {
-            invoice.Lines = [.. EstimateSections.OneTimeLines(estimate).Select(line => CopyLine(line, keepId: false))];
-            invoice.Charges = [.. estimate.Charges.Select(CopyCharge)];
+            EstimateOrders.Fill(invoice, estimate, leftOut);
             invoice.Notes = estimate.Notes;
             invoice.Terms = estimate.Terms;
             invoice.Footer = estimate.Footer;
@@ -1052,16 +1084,74 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         estimate.InvoiceIds.Add(invoice.ItemId);
 
-        if (kind == InvoiceKind.Standard)
+        // While a section left out isn't on its order yet, the estimate isn't fully invoiced: if the order can't be made,
+        // the section can still be.
+        if (kind == InvoiceKind.Standard && leftOut.All(section => EstimateOrders.GetOrdered(estimate).Any(ordered => ordered.Id == section.Id)))
         {
             estimate.Status = EstimateStatus.Invoiced;
         }
 
         AddHistory(estimate, DocumentEventKinds.Converted, kind == InvoiceKind.Prepayment
             ? S["Its deposit was put on a draft prepayment invoice."].Value
-            : S["Put on a draft invoice."].Value);
+            : leftOut.Count == 0
+                ? S["Put on a draft invoice."].Value
+                : S["Put on a draft invoice, without what is paid with its order: {0}.", await DescribeOrdersAsync(estimate, leftOut, cancellationToken)].Value);
 
         return invoice;
+    }
+
+    private string TitleOf(EstimateSection section)
+        => section.Title ?? S["the main section"].Value;
+
+    // The sections with the order each is on, such as "Hardware (order 1001)"; one that isn't on its order yet by its name.
+    private async Task<string> DescribeOrdersAsync(Estimate estimate, IReadOnlyList<EstimateSection> sections, CancellationToken cancellationToken)
+    {
+        var orders = estimate.Conversions
+            .Where(conversion => conversion.Status == EstimateConversionStatus.Done && EstimateOrders.IsOrder(conversion.Target))
+            .Select(conversion => (conversion.SectionId, Order: RecordRef.TryParse(conversion.TargetRef, out var order) ? order : default))
+            .Where(conversion => !conversion.Order.IsEmpty)
+            .ToDictionary(conversion => conversion.SectionId, conversion => conversion.Order, StringComparer.Ordinal);
+        var summaries = orders.Count > 0 && _serviceProvider.GetService<IRecordDirectory>() is { } records
+            ? await records.GetSummariesAsync([.. orders.Values], cancellationToken)
+            : new Dictionary<RecordRef, RecordSummary>();
+
+        return string.Join(", ", sections.Select(section => orders.TryGetValue(section.Id, out var order)
+            ? S["{0} (order {1})", TitleOf(section), summaries.TryGetValue(order, out var summary) && !string.IsNullOrWhiteSpace(summary.Title) ? summary.Title : order.Id].Value
+            : TitleOf(section)));
+    }
+
+    // Shipping and surcharges are the estimate's, not a section's, so an order of its sections doesn't have them.
+    private string DescribeFeesOutsideOrders(Estimate estimate)
+        => estimate.Charges.Where(charge => charge is { Kind: not DocumentChargeKind.Discount, Amount: not null and not 0m }).Select(charge => charge.Name).ToList() is { Count: > 0 } fees
+            ? " " + S["These charges are on no order, so bill them yourself: {0}.", string.Join(", ", fees)].Value
+            : string.Empty;
+
+    // Why a section can't become an order: an invoice of the estimate that isn't void bills it already.
+    private async Task<string> RefuseOrderAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken)
+    {
+        var lineIds = section.Lines.Where(line => line.HasAmount).Select(line => line.Id).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var invoiceId in estimate.InvoiceIds)
+        {
+            if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Standard } invoice &&
+                invoice.Status != InvoiceStatus.Void &&
+                invoice.Lines.Any(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal) && line.SourceId is not null && lineIds.Contains(line.SourceId)))
+            {
+                return string.IsNullOrEmpty(invoice.Number)
+                    ? S["This section is on a draft invoice of the estimate already, so it can't become an order too. Take its lines off the draft, or delete the draft, first."].Value
+                    : S["This section is on invoice {0} already, so it can't become an order too. Void that invoice first.", invoice.Number].Value;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<bool> IsFullyInvoicedAsync(Estimate estimate, CancellationToken cancellationToken)
+    {
+        var lines = EstimateOrders.GetLinesToInvoice(estimate, EstimateOrders.GetOrdered(estimate)).Where(line => line.HasAmount).ToList();
+        var invoiced = lines.Count == 0 ? null : await GetInvoicedPercentsAsync(estimate, cancellationToken);
+
+        return invoiced is not null && lines.TrueForAll(line => invoiced.GetValueOrDefault(line.Id) >= 100m);
     }
 
     // Deducts the paid prepayments the offer promised, each at the amount the customer was shown. One that is no longer
@@ -1093,8 +1183,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }
     }
 
-    private static bool HasOneTimeAmount(Estimate estimate)
-        => EstimateSections.OneTimeLines(estimate).Any(line => line.HasAmount);
+    private static bool HasOneTimeAmount(Estimate estimate, IReadOnlyList<EstimateSection> leftOut)
+        => EstimateOrders.GetLinesToInvoice(estimate, leftOut).Any(line => line.HasAmount);
 
     private bool NeedsSignature(Estimate estimate, EstimateCommandResult result)
     {
@@ -1122,14 +1212,17 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         return result.Succeeded;
     }
 
-    // Whether the whole estimate was put on an invoice that is not void (converting again returns it).
+    // Whether the whole estimate, without what is on an order, was put on an invoice that is not void (converting again
+    // returns it).
     private async Task<bool> HasFullInvoiceAsync(Estimate estimate, CancellationToken cancellationToken)
     {
+        var lines = EstimateOrders.GetLinesToInvoice(estimate, EstimateOrders.GetOrdered(estimate));
+
         foreach (var invoiceId in estimate.InvoiceIds)
         {
             if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Standard } invoice &&
                 invoice.Status != InvoiceStatus.Void &&
-                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == EstimateSections.OneTimeLines(estimate).Count() &&
+                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == lines.Count &&
                 invoice.Lines.Where(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal))
                     .All(line => estimate.Lines.FirstOrDefault(source => source.Id == line.SourceId) is { } source && source.Quantity == line.Quantity))
             {
@@ -1305,7 +1398,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             CopyTo = [.. party.CopyTo ?? []],
         };
 
-    private static DocumentLine CopyLine(DocumentLine line, bool keepId)
+    internal static DocumentLine CopyLine(DocumentLine line, bool keepId)
         => new()
         {
             Id = keepId ? line.Id : IdGenerator.GenerateId(),
@@ -1333,7 +1426,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         };
 
     // The calculator writes on the charges it is given, so an invoice and its estimate never share one.
-    private static DocumentCharge CopyCharge(DocumentCharge charge)
+    internal static DocumentCharge CopyCharge(DocumentCharge charge)
         => charge is null ? null : new()
         {
             Id = charge.Id,

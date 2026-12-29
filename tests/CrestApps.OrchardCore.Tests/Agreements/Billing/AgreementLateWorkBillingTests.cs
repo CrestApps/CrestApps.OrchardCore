@@ -453,6 +453,50 @@ public sealed class AgreementLateWorkBillingTests
         Assert.Equal(AgreementBillingSkipReason.BeforeBillFrom, Assert.Single((await kit.FindAsync(agreement.ItemId)).Skipped).Reason);
     }
 
+    // Hours of a period that ended before the site had the agreement are never billed, and the agreement says so: neither an
+    // overage rate nor an earlier first day billed changes that. Free hours aren't owed, so they aren't shown.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(120, true)]
+    [InlineData(0, false)]
+    public async Task HoursPastTheAllowance_OfAPeriodBeforeTheAgreementWasKept_AreShownAndNeverBilled(int? rate, bool shown)
+    {
+        // Arrange: the history starts before the first day billed, as it does when an agreement moves from another system.
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
+        {
+            item.StartDate = new DateOnly(2026, 10, 1);
+            item.Entitlements = [Hours()];
+            item.Entitlements[0].OverageRate = null;
+            item.Put(new AgreementBillingTerms { BillFrom = new DateOnly(2026, 11, 1) });
+        });
+        await kit.ChangeAsync(agreement.ItemId, item => item.ClosedPeriods =
+        [
+            Closed(agreement.ItemId, new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 30), 60, rate, isHistory: true),
+            Closed(agreement.ItemId, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), 90, rate, isHistory: true),
+        ]);
+
+        // Act
+        await kit.SyncAsync(agreement.ItemId);
+        await kit.SyncAsync(agreement.ItemId);
+
+        // Assert
+        var skipped = (await kit.FindAsync(agreement.ItemId)).Skipped;
+        Assert.Empty(await kit.InvoicesAsync());
+
+        if (!shown)
+        {
+            Assert.Empty(skipped);
+
+            return;
+        }
+
+        var history = Assert.Single(skipped);
+        Assert.Equal(
+            ("Support hours", AgreementBillingSkipReason.History, 2.5m, 2, new DateOnly(2026, 10, 31)),
+            (history.Description, history.Reason, history.Hours, history.Count, history.LastDueDate));
+    }
+
     // Closes the periods that are over, tells of it, and runs the billing twice.
     private static async Task RunOnAsync(AgreementBillingKit kit, string agreementId, DateOnly day)
     {

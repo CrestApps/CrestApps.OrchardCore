@@ -14,4 +14,10 @@ public enum AgreementBillingSkipReason
     /// The hours past what is included have no overage rate.
     /// </summary>
     NoOverageRate,
+
+    /// <summary>
+    /// The hours past what is included are of a period that ended before the site had the agreement, or before it closed
+    /// periods: they count as settled elsewhere.
+    /// </summary>
+    History,
 }

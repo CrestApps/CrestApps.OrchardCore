@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce;
@@ -260,7 +259,7 @@ public sealed class TransactionController : Controller
             // Such as a payment of the same balance that is still being processed.
             foreach (var error in ex.Errors)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
 
             return RedirectToAction(nameof(Detail), new { itemId });

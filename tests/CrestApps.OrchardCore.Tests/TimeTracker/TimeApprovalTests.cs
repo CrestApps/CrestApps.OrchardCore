@@ -47,6 +47,31 @@ public sealed class TimeApprovalTests
         Assert.Equal((submitted.Approval.ItemId, TimeEntryApprovalState.Submitted), (entry.ApprovalId, entry.ApprovalState));
     }
 
+    // Time on a record that isn't billed, such as a fixed-price project or a ticket marked no charge, isn't billable, as
+    // when it is posted: on My Week, on the approval's page and in what the approver is asked.
+    [Fact]
+    public async Task BillableHours_LeaveOutTimeOnARecordThatIsNotBilled()
+    {
+        // Arrange
+        var rule = new Mock<ITimeEntryBillingRule>();
+        rule.Setup(value => value.IsBillableAsync(It.IsAny<TimeEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync((TimeEntry entry, CancellationToken _) => entry.ItemId != "fixed");
+        await using var kit = await TimeApprovalKit.CreateAsync(configure: services => services.AddSingleton(rule.Object));
+        await kit.AddAsync("hourly", _nine, 60);
+        await kit.AddAsync("fixed", _nine.AddHours(2), 120);
+        await kit.AddAsync("internal", _nine.AddHours(5), 30, billable: false);
+
+        // Act
+        var (days, total, billable) = await kit.Harness.RunAsync(services => services.GetRequiredService<TimeApprovalPeriodReader>()
+            .ReadAsync(TimeApprovalKit.UserId, _monday, _monday.AddDays(6), "America/New_York", cancellationToken: TestContext.Current.CancellationToken));
+        var submitted = await kit.SubmitAsync(_tuesday);
+
+        // Assert
+        Assert.Equal((210, 60), (total, billable));
+        Assert.Equal(["hourly"], days.SelectMany(day => day.Entries).Where(row => row.Billable).Select(row => row.Entry.ItemId));
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+        Assert.Equal((210, 60), (submitted.Approval.TotalMinutes, submitted.Approval.BillableMinutes));
+    }
+
     [Fact]
     public async Task Recall_Unlocks()
     {

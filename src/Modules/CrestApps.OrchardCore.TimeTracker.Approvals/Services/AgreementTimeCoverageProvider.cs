@@ -64,7 +64,6 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
         {
             RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0,
             Party = string.IsNullOrEmpty(agreement.AccountId) ? default : new RecordRef(PartyKinds.Account, agreement.AccountId),
-            PartyName = agreement.Name,
         };
 
         // A fixed price is billed by its milestones; the time spent on it is not billed again.

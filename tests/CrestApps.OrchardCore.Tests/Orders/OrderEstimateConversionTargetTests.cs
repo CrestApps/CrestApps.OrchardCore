@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Tests.Orders;
 
 /// <summary>
 /// What the order conversion target takes (plan M10 F): a section of products only, in whole units, for a customer
-/// with an e-mail address. It refuses recurring lines (they become an agreement), lines without a product, and an
+/// with an e-mail address. It refuses recurring lines, lines without a product, and an
 /// estimate sent for an order's quote, saying why in words the estimate's page shows.
 /// </summary>
 public sealed class OrderEstimateConversionTargetTests

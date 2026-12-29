@@ -90,16 +90,16 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> ReviseAsync(string estimateId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns a sent or accepted estimate into a draft invoice: the whole of it, or its deposit as a prepayment invoice.
-    /// Converting again returns the invoice made the first time.
+    /// Turns a sent or accepted estimate into a draft invoice: the whole of it, without the sections that became an order,
+    /// or its deposit as a prepayment invoice. Converting again returns the invoice made the first time.
     /// </summary>
     Task<EstimateCommandResult> ConvertAsync(string estimateId, EstimateConversion conversion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Invoices part of a sent or accepted estimate (progress invoicing): a percent of each line chosen, on a draft
     /// invoice whose lines bill that share of the line's quantity. A line is never invoiced past 100% across the
-    /// estimate's invoices that are not void; the estimate is <see cref="EstimateStatus.Invoiced"/> once every line is
-    /// fully invoiced.
+    /// estimate's invoices that are not void, and one that is on an order not at all; the estimate is
+    /// <see cref="EstimateStatus.Invoiced"/> once every other line is fully invoiced.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>
     /// <param name="percentByLine">The percent of each line to invoice now, by the line's id; lines left out are not invoiced.</param>
@@ -141,8 +141,8 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an agreement, in its own
-    /// unit of work under the estimate's lock, once: a section already converted returns what it made.
+    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an order or a project, in
+    /// its own unit of work under the estimate's lock, once: a section already converted returns what it made.
     /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>

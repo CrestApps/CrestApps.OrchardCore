@@ -98,7 +98,8 @@ public interface IProjectService
 
     /// <summary>
     /// Deletes a project still in planning, or cancelled, with its tasks and change orders, under the project's lock. A
-    /// project whose tasks have costs, such as approved time, is kept.
+    /// project whose tasks have costs, such as approved time, or that is in use itself or by a task
+    /// (<see cref="IProjectUsage"/>), such as by time logged on it, is kept.
     /// </summary>
     /// <param name="projectId">The project.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -163,7 +164,8 @@ public interface IProjectTaskService
     Task<ProjectResult<ProjectTask>> AchieveMilestoneAsync(string taskId, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes a task, and the dependencies on it.
+    /// Deletes a task, and the dependencies on it. A task with costs, or in use (<see cref="IProjectUsage"/>), such as by
+    /// time logged on it, is kept: it is cancelled instead.
     /// </summary>
     /// <param name="taskId">The task.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

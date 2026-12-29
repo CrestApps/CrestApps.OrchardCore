@@ -106,8 +106,8 @@ public sealed class Estimate : InvoicingDocument
     public EstimateMarginApproval MarginApproval { get; set; }
 
     /// <summary>
-    /// Gets or sets what the sections of the accepted estimate were turned into, such as an agreement: one record per
-    /// section, made once.
+    /// Gets or sets what the sections of the accepted estimate were turned into, such as an order or a project: one
+    /// record per section, made once.
     /// </summary>
     public IList<EstimateConversionRecord> Conversions { get; set; } = [];
 

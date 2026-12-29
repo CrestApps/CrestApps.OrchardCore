@@ -46,7 +46,7 @@ internal sealed class TimeApprovalPeriodReader
         foreach (var entry in entries)
         {
             var stage = await _billing.FindAsync(entry.StageId, cancellationToken);
-            var isBillable = await _billing.IsBillableAsync(entry.StageId, cancellationToken);
+            var isBillable = await _billing.IsBillableAsync(entry, cancellationToken);
             var minutes = (int)Math.Round(((entry.EndUtc ?? now) - entry.StartUtc).TotalMinutes);
             var date = TimeApprovalDays.DayOf(entry.StartUtc, timeZoneId);
 

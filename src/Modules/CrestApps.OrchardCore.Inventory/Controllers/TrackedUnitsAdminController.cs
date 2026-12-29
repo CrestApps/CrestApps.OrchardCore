@@ -242,7 +242,7 @@ public sealed class TrackedUnitsAdminController : Controller
 
             foreach (var error in result.Errors)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
         }
         else if (await CommitAsync())

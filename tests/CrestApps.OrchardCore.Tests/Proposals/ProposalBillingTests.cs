@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.AI;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -180,6 +181,33 @@ public sealed class ProposalBillingTests
         }
 
         await kit.AssertBilledAsSignedAsync(estimate);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatBecomesAnOrder_IsNotInTheFirstInvoiceTheClientSigns(bool hasSetup)
+    {
+        // Arrange: the switches are paid with the order they become when the proposal is accepted.
+        await using var kit = await CreateAsync();
+        kit.GoTo(_midJuly);
+        decimal? expected = hasSetup ? 300m : null;
+        var hardware = Heading("Hardware");
+        hardware.EstimateOptions = new EstimateLineOptions { ConversionTarget = InvoicingConstants.OrderReferenceType };
+        DocumentLine[] lines = [Line(), .. hasSetup ? new[] { OneTime("Setup", 300m) } : [], hardware, OneTime("Switches", 360m)];
+
+        // Act
+        var estimate = await kit.SendAsync(Terms(12), lines);
+        await kit.SignAsync(estimate);
+        var accepted = await kit.Billing.RunAsync(services => services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Evidence = new AssentEvidence { SignerName = "Pat Doe", SignedUtc = kit.Billing.Now, DocumentSha256 = "hash" },
+        }, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Equal(expected, estimate.GetProposalOffer().FirstInvoiceTotal);
+        Assert.Equal(expected, accepted.Invoice?.Totals.Total);
     }
 
     [Fact]

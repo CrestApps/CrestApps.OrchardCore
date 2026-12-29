@@ -31,6 +31,7 @@ internal sealed class ProposalOfferBuilder
     private readonly IAgreementRenewalService _renewals;
     private readonly IAgreementBillingForecaster _forecaster;
     private readonly IInvoicePrepaymentService _prepayments;
+    private readonly IDocumentCalculator _calculator;
     private readonly IInvoiceDocumentBuilder _documents;
     private readonly IEstimateStore _estimates;
     private readonly ProposalSigners _signers;
@@ -51,6 +52,7 @@ internal sealed class ProposalOfferBuilder
         IAgreementRenewalService renewals,
         IAgreementBillingForecaster forecaster,
         IInvoicePrepaymentService prepayments,
+        IDocumentCalculator calculator,
         IInvoiceDocumentBuilder documents,
         IEstimateStore estimates,
         ProposalSigners signers,
@@ -70,6 +72,7 @@ internal sealed class ProposalOfferBuilder
         _renewals = renewals;
         _forecaster = forecaster;
         _prepayments = prepayments;
+        _calculator = calculator;
         _documents = documents;
         _estimates = estimates;
         _signers = signers;
@@ -565,6 +568,18 @@ internal sealed class ProposalOfferBuilder
 
             return offer.FirstInvoiceTotal > 0m ? null : S["Say how much the deposit is, or choose what accepting does without one."].Value;
         }
+
+        // What becomes an order when it is accepted is paid with the order, not on this invoice.
+        var toOrder = EstimateOrders.GetOrderedOnAcceptance(estimate);
+
+        if (!EstimateOrders.GetLinesToInvoice(estimate, toOrder).Any(line => line.HasAmount))
+        {
+            estimate.OnAcceptance = EstimateConversion.None;
+
+            return null;
+        }
+
+        total = await EstimateOrders.GetTotalToInvoiceAsync(_calculator, estimate, toOrder, await _siteService.GetSettingsAsync<InvoicingSettings>(), cancellationToken);
 
         if (terms.DeductPrepayments && estimate.BillTo?.Party is { IsEmpty: false } party)
         {
