@@ -58,19 +58,15 @@ public sealed class ThemePagePreview
     public IReadOnlyList<string> Scripts { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the templates that rendered the page, inner parts first: the name a template must take to replace
-    /// each part, and the file or template used now.
+    /// Gets or sets every template that rendered the page, outer parts first: the name a template must take to replace
+    /// each part, the file, template or code used now, and the number that marks its part in <see cref="BodyMarkup"/>.
     /// </summary>
     public IReadOnlyList<ThemeRenderedTemplate> RenderedTemplates { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the markup of the page's body, without scripts, styles and extra white space, cut to a length a
-    /// model can read.
+    /// Gets or sets the whole markup of the page's body, without scripts, styles and extra white space. What a template
+    /// drew is between two comments with its <see cref="ThemeRenderedTemplate.Id"/>: <c>&lt;!--3--&gt;</c> and
+    /// <c>&lt;!--/3--&gt;</c>.
     /// </summary>
     public string BodyMarkup { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether <see cref="BodyMarkup"/> was cut.
-    /// </summary>
-    public bool Truncated { get; set; }
 }

@@ -1,10 +1,8 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -20,24 +18,18 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
     /// </summary>
     public const string HttpClientName = "ThemeDesignerPagePreview";
 
-    // What the model reads of a page's body, so a long page can't fill its context.
-    private const int MaxBodyLength = 20_000;
-
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ThemeProfileStore _store;
-    private readonly IMemoryCache _memoryCache;
 
     public ThemePagePreviewer(
         IHttpContextAccessor httpContextAccessor,
         IHttpClientFactory httpClientFactory,
-        ThemeProfileStore store,
-        IMemoryCache memoryCache)
+        ThemeProfileStore store)
     {
         _httpContextAccessor = httpContextAccessor;
         _httpClientFactory = httpClientFactory;
         _store = store;
-        _memoryCache = memoryCache;
     }
 
     public async Task<ThemePagePreview> RenderAsync(string path, CancellationToken cancellationToken = default)
@@ -64,9 +56,9 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
 
         message.Headers.TryAddWithoutValidation(HeaderNames.Accept, "text/html");
 
-        // The page records which template rendered each of its parts under this id (see ThemeShapeTraceEvents).
+        // The page comes back with marks that start with this id around what each template drew (see ThemeShapeMarkers).
         var traceId = Guid.NewGuid().ToString("N");
-        message.Headers.TryAddWithoutValidation(ThemeShapeTraceEvents.TraceHeader, traceId);
+        message.Headers.TryAddWithoutValidation(ThemeShapeTrace.Header, traceId);
 
         var client = _httpClientFactory.CreateClient(HttpClientName);
 
@@ -76,26 +68,18 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
         var state = await _store.GetStateAsync(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier));
         var previewed = await _store.FindAsync(state?.PreviewProfileId);
 
-        var preview = Parse(html);
+        var preview = Parse(html, traceId);
         preview.Path = path;
         preview.StatusCode = (int)response.StatusCode;
         preview.RedirectedTo = response.Headers.Location?.ToString();
         preview.Profile = previewed?.Name ?? (await _store.GetPublishedAsync()).ProfileName;
         preview.IsPreview = previewed is not null;
 
-        var traceKey = ThemeShapeTraceEvents.GetCacheKey(traceId);
-
-        if (_memoryCache.TryGetValue<ConcurrentQueue<ThemeRenderedTemplate>>(traceKey, out var rendered))
-        {
-            preview.RenderedTemplates = rendered.ToArray();
-            _memoryCache.Remove(traceKey);
-        }
-
         preview.StylesheetSizes = await MeasureStylesheetsAsync(client, request, cookies.ToString(), preview.Stylesheets, cancellationToken);
 
         if (preview.StatusCode >= 500)
         {
-            preview.Error = ExtractError(html) ?? response.ReasonPhrase;
+            preview.Error = ExtractError(ThemeShapeMarkers.Read(html, traceId).Html) ?? response.ReasonPhrase;
         }
 
         return preview;
@@ -169,12 +153,15 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
             !path.Contains("://", StringComparison.Ordinal);
 
     /// <summary>
-    /// Reads the title, the stylesheets, the scripts and a compact copy of the body of a page.
+    /// Reads the title, the stylesheets, the scripts, the templates and a compact copy of the body of a page.
     /// </summary>
     /// <param name="html">The page's HTML.</param>
-    internal static ThemePagePreview Parse(string html)
+    /// <param name="traceId">The id the marks of the templates start with, or <see langword="null"/> without them.</param>
+    internal static ThemePagePreview Parse(string html, string traceId = null)
     {
-        html ??= string.Empty;
+        var page = ThemeShapeMarkers.Read(html, traceId);
+
+        html = page.Html;
 
         var preview = new ThemePagePreview
         {
@@ -187,10 +174,11 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
             Scripts = ScriptSourcePattern().Matches(html)
                 .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value))
                 .ToArray(),
+            RenderedTemplates = page.Templates,
         };
 
-        var body = BodyPattern().Match(html);
-        var markup = body.Success ? body.Groups[1].Value : html;
+        var body = BodyPattern().Match(page.Marked);
+        var markup = body.Success ? body.Groups[1].Value : page.Marked;
 
         markup = PreviewBarPattern().Replace(markup, string.Empty);
         markup = ScriptBlockPattern().Replace(markup, string.Empty);
@@ -199,8 +187,7 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
         markup = SvgPattern().Replace(markup, "<svg/>");
         markup = WhiteSpacePattern().Replace(markup, " ").Trim();
 
-        preview.Truncated = markup.Length > MaxBodyLength;
-        preview.BodyMarkup = preview.Truncated ? markup[..MaxBodyLength] : markup;
+        preview.BodyMarkup = ThemeShapeMarkers.WriteBody(body.Success ? page.Marked[..body.Groups[1].Index] : string.Empty, markup);
 
         return preview;
     }

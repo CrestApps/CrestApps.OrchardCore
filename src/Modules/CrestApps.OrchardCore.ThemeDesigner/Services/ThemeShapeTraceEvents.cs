@@ -1,177 +1,183 @@
-using System.Collections.Concurrent;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Caching.Memory;
-using OrchardCore.Admin;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Html;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Descriptors;
 using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.DisplayManagement.Theming;
-using OrchardCore.Documents;
-using OrchardCore.Templates.Models;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// Records, for a page the previewer requests with a trace id, which template rendered each shape, so the designer
-/// learns the name a template must take to replace a part of the page. Other requests are left alone.
+/// Marks, on the copy of a page the previewer reads, what each template draws, so the designer learns the name a template
+/// must take to replace a part of the page. Other pages are left alone.
 /// </summary>
 internal sealed class ThemeShapeTraceEvents : IShapeDisplayEvents
 {
-    /// <summary>
-    /// The request header that carries the trace id.
-    /// </summary>
-    public const string TraceHeader = "X-Theme-Designer-Trace";
-
-    /// <summary>
-    /// The most templates recorded for one page.
-    /// </summary>
-    public const int MaxEntries = 80;
-
-    private static readonly TimeSpan _traceLifetime = TimeSpan.FromMinutes(1);
-
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IMemoryCache _memoryCache;
-    private readonly IThemeProfileContext _profileContext;
+    private readonly ThemeShapeTrace _trace;
     private readonly IThemeManager _themeManager;
     private readonly IShapeTableManager _shapeTableManager;
-    private readonly IDocumentManager<TemplatesDocument> _templatesManager;
-    private readonly IDocumentManager<AdminTemplatesDocument> _adminTemplatesManager;
+    private readonly HtmlEncoder _htmlEncoder;
 
-    private bool _resolved;
-    private string _traceKey;
-    private ShapeTable _shapeTable;
-    private TemplatesDocument _siteTemplates;
-    private ThemeProfileContent _profile;
-    private ThemeDesignScope _scope;
+    // One for each shape being rendered, the innermost last. Code can render the shape it draws again under another name,
+    // as Orchard Core's pager does, so a shape alone doesn't tell which rendering it is.
+    private readonly Stack<Rendering> _renderings = [];
+    private readonly List<ThemeRenderedTemplate> _silent = [];
+
+    private int _count;
 
     public ThemeShapeTraceEvents(
-        IHttpContextAccessor httpContextAccessor,
-        IMemoryCache memoryCache,
-        IThemeProfileContext profileContext,
+        ThemeShapeTrace trace,
         IThemeManager themeManager,
         IShapeTableManager shapeTableManager,
-        IDocumentManager<TemplatesDocument> templatesManager,
-        IDocumentManager<AdminTemplatesDocument> adminTemplatesManager)
+        HtmlEncoder htmlEncoder)
     {
-        _httpContextAccessor = httpContextAccessor;
-        _memoryCache = memoryCache;
-        _profileContext = profileContext;
+        _trace = trace;
         _themeManager = themeManager;
         _shapeTableManager = shapeTableManager;
-        _templatesManager = templatesManager;
-        _adminTemplatesManager = adminTemplatesManager;
+        _htmlEncoder = htmlEncoder;
     }
 
-    /// <summary>
-    /// Gets the cache key the templates of a traced page are kept under.
-    /// </summary>
-    /// <param name="traceId">The trace id.</param>
-    public static string GetCacheKey(string traceId)
-        => "theme-designer-trace:" + traceId;
+    public async Task DisplayingAsync(ShapeDisplayContext context)
+    {
+        if (await _trace.GetIdAsync() is null)
+        {
+            return;
+        }
 
-    public Task DisplayingAsync(ShapeDisplayContext context)
-        => Task.CompletedTask;
+        _renderings.Push(new Rendering());
+
+        // Orchard Core calls this once it has chosen the template, before it renders it. By the time the shape is
+        // displayed its wrappers are gone, and its template may have added alternates.
+        context.Shape.Metadata.OnProcessing(async shape =>
+        {
+            if (_renderings.TryPeek(out var rendering))
+            {
+                rendering.Template ??= await FindAsync(shape, context.ServiceProvider);
+            }
+        });
+    }
 
     public async Task DisplayedAsync(ShapeDisplayContext context)
     {
-        if (!await EnsureTracingAsync())
+        // A shape that is shown again, or that had its content already, holds the marks of the first time.
+        if (await _trace.GetIdAsync() is not { } traceId || !_renderings.TryPeek(out var rendering) || rendering.Template is not { } template)
         {
             return;
         }
 
-        var metadata = context.Shape.Metadata;
+        // The content may be a buffer that can be read only once, so it is replaced by what was read.
+        using var writer = new StringWriter();
+        context.ChildContent?.WriteTo(writer, _htmlEncoder);
+        var content = writer.ToString();
 
-        if (string.IsNullOrEmpty(metadata.Type))
+        // Templates ask whether a part is empty, and must get the answer they get on the real page.
+        if (string.IsNullOrWhiteSpace(content))
         {
+            _silent.Add(template);
+            context.ChildContent = new HtmlString(content);
+
             return;
         }
 
-        // Orchard Core tries the most specific alternate first: the last one added, down to the shape type.
-        var candidates = metadata.Alternates.Reverse().Append(metadata.Type).ToArray();
+        context.ChildContent = new HtmlString(ThemeShapeMarkers.Wrap(traceId, ++_count, template, content, _silent));
+        _silent.Clear();
+    }
 
-        for (var i = 0; i < candidates.Length; i++)
+    public Task DisplayingFinalizedAsync(ShapeDisplayContext context)
+    {
+        _renderings.TryPop(out _);
+
+        return Task.CompletedTask;
+    }
+
+    private async Task<ThemeRenderedTemplate> FindAsync(IShape shape, IServiceProvider serviceProvider)
+    {
+        var resolvers = serviceProvider.GetServices<IShapeBindingResolver>().ToArray();
+        var shapeTable = await _shapeTableManager.GetShapeTableAsync((await _themeManager.GetThemeAsync())?.Id);
+        var names = ThemeProfileShapeBindingResolver.GetTemplateNames(shape.Metadata);
+
+        for (var i = 0; i < names.Count; i++)
         {
-            var source = GetTemplateSource(candidates[i]);
-
-            if (source is null)
+            if (await FindSourceAsync(names[i], resolvers, shapeTable) is not { } source)
             {
                 continue;
             }
 
-            var entries = _memoryCache.GetOrCreate(_traceKey, entry =>
+            var isDrawnByCode = IsCode(source);
+
+            return new ThemeRenderedTemplate
             {
-                entry.AbsoluteExpirationRelativeToNow = _traceLifetime;
-
-                return new ConcurrentQueue<ThemeRenderedTemplate>();
-            });
-
-            if (entries.Count < MaxEntries && !entries.Any(existing => string.Equals(existing.Name, candidates[i], StringComparison.OrdinalIgnoreCase)))
-            {
-                entries.Enqueue(new ThemeRenderedTemplate
-                {
-                    Name = candidates[i],
-                    Source = source,
-                    MoreSpecificNames = candidates[..i].Take(4).ToArray(),
-                });
-            }
-
-            return;
-        }
-    }
-
-    public Task DisplayingFinalizedAsync(ShapeDisplayContext context)
-        => Task.CompletedTask;
-
-    // Only templates (files, the site's own templates and the profile's) are reported; shapes rendered by code, such as zones,
-    // can't be replaced by a template of the same kind and would only add noise.
-    private string GetTemplateSource(string name)
-    {
-        if (_profile?.FindTemplate(_scope, name) is { Hidden: false })
-        {
-            return "template of the profile";
-        }
-
-        if (_siteTemplates.Templates.ContainsKey(name))
-        {
-            return "template of the site";
-        }
-
-        if (_shapeTable.Bindings.TryGetValue(name, out var binding) &&
-            binding.BindingSource is { } bindingSource &&
-            (bindingSource.EndsWith(".liquid", StringComparison.OrdinalIgnoreCase) || bindingSource.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase)))
-        {
-            return bindingSource;
+                Name = names[i],
+                Source = source,
+                IsDrawnByCode = isDrawnByCode,
+                MoreSpecificNames = names.Take(i).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                ModelProperties = isDrawnByCode ? shape.Properties.Keys.Order(StringComparer.Ordinal).ToArray() : [],
+                Wrappers = await FindWrappersAsync(shape, resolvers, shapeTable),
+            };
         }
 
         return null;
     }
 
-    private async Task<bool> EnsureTracingAsync()
+    private static async Task<IReadOnlyList<ThemeRenderedWrapper>> FindWrappersAsync(IShape shape, IShapeBindingResolver[] resolvers, ShapeTable shapeTable)
     {
-        if (_resolved)
+        var wrappers = new List<ThemeRenderedWrapper>();
+
+        foreach (var wrapper in shape.Metadata.Wrappers)
         {
-            return _traceKey is not null;
+            foreach (var name in ThemeProfileShapeBindingResolver.GetTemplateNames(wrapper))
+            {
+                if (await FindSourceAsync(name, resolvers, shapeTable) is { } source)
+                {
+                    wrappers.Add(new ThemeRenderedWrapper { Name = name, Source = source });
+
+                    break;
+                }
+            }
         }
 
-        _resolved = true;
+        return wrappers;
+    }
 
-        var httpContext = _httpContextAccessor.HttpContext;
-
-        if (httpContext?.User.Identity?.IsAuthenticated != true ||
-            !httpContext.Request.Headers.TryGetValue(TraceHeader, out var traceId) ||
-            !Guid.TryParse(traceId, out var parsedId))
+    // As Orchard Core does for each name: the templates people made first, then those of the theme and the modules.
+    private static async Task<string> FindSourceAsync(string name, IShapeBindingResolver[] resolvers, ShapeTable shapeTable)
+    {
+        foreach (var resolver in resolvers)
         {
-            return false;
+            if (await resolver.GetShapeBindingAsync(name) is not { } binding)
+            {
+                continue;
+            }
+
+            // The profile leaves this one out, and the theme has none: the next name draws it.
+            if (binding.BindingSource == ThemeProfileShapeBindingResolver.HiddenBindingSource)
+            {
+                return null;
+            }
+
+            return Describe(binding.BindingSource);
         }
 
-        _scope = ThemeProfileShapeBindingResolver.GetScope(httpContext);
-        _profile = (await _profileContext.GetActiveAsync())?.Content;
-        _siteTemplates = _scope == ThemeDesignScope.Admin
-            ? await _adminTemplatesManager.GetOrCreateImmutableAsync()
-            : await _templatesManager.GetOrCreateImmutableAsync();
-        _shapeTable = await _shapeTableManager.GetShapeTableAsync((await _themeManager.GetThemeAsync())?.Id);
-        _traceKey = GetCacheKey(parsedId.ToString("N"));
+        return shapeTable.Bindings.TryGetValue(name, out var themeBinding) ? Describe(themeBinding.BindingSource) : null;
+    }
 
-        return true;
+    private static string Describe(string source)
+        => source switch
+        {
+            null or "" => "unknown",
+            _ when source.StartsWith(ThemeProfileShapeBindingResolver.BindingSourcePrefix, StringComparison.Ordinal) => ThemeRenderedTemplate.ProfileSource,
+            _ when source.StartsWith("Templates/", StringComparison.Ordinal) || source.StartsWith("AdminTemplates/", StringComparison.Ordinal) => ThemeRenderedTemplate.SiteSource,
+            _ => source,
+        };
+
+    private static bool IsCode(string source)
+        => source is not (ThemeRenderedTemplate.ProfileSource or ThemeRenderedTemplate.SiteSource) &&
+            !source.EndsWith(".liquid", StringComparison.OrdinalIgnoreCase) &&
+            !source.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase);
+
+    private sealed class Rendering
+    {
+        public ThemeRenderedTemplate Template { get; set; }
     }
 }

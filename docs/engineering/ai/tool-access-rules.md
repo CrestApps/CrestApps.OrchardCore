@@ -262,6 +262,7 @@
 | `findCalendarEvents` | Calendars | Read | Permission `AccessCalendars` |
 | `findFreeTime` | Calendars | Read | Permission `AccessCalendars` |
 | `findInvoices` | Invoicing | Read | Permission `ViewInvoices` |
+| `findPageTemplates` | AI.Agent | Read | Policy `DesignThemePolicy` |
 | `findParty` | Users | Read | Policy `FindPartyPolicy` |
 | `findSeoPages` | Seo | Read | Permission `ViewSeoReports` |
 | `findServiceTerritory` | Geo | External | Policy `FindServiceTerritoryPolicy` |

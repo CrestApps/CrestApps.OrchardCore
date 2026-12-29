@@ -24,7 +24,7 @@ The `AppearanceProfiles` recipe step and the **Appearance profiles** deployment 
 
 ## AI
 
-With Orchard Core AI Agent on, the **Theme design** tools read the active themes' shapes and sources and change the profile the user works on, and the **Theme Designer Agent** profile template bundles the design tools for the admin chat widget. An agent made from it can't publish or discard; the user publishes the profile, or uses the **Theme designer agent** the feature adds, which asks for approval.
+With Orchard Core AI Agent on, the **Theme design** tools read the active themes' shapes and sources, see which template drew each part of a page, and change the profile the user works on, and the **Theme Designer Agent** profile template bundles the design tools for the admin chat widget. An agent made from it can't publish or discard; the user publishes the profile, or uses the **Theme designer agent** the feature adds, which asks for approval.
 
 ## Extending
 

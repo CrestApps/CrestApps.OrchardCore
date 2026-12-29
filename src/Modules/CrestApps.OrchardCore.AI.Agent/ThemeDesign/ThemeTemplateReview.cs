@@ -132,7 +132,7 @@ internal static partial class ThemeTemplateReview
         var advice = new List<string>();
 
         var themeDrawn = rendered
-            .Where(template => template.Source is not ("template of the profile" or "template of the site"))
+            .Where(template => template.Source is not (ThemeRenderedTemplate.ProfileSource or ThemeRenderedTemplate.SiteSource))
             .Where(template => !IsLayout(template.Name))
             .Select(template => $"{template.Name} ({template.Source})")
             .Distinct(StringComparer.OrdinalIgnoreCase)

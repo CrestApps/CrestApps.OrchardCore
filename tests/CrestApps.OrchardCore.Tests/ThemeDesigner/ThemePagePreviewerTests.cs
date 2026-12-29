@@ -43,6 +43,6 @@ public sealed class ThemePagePreviewerTests
         Assert.Equal(["/site-resources/site-theme.css?v=1", "/TheBlogTheme/css/styles.css"], preview.Stylesheets);
         Assert.Equal(["/scripts/app.js"], preview.Scripts);
         Assert.Equal("<header class=\"site-header\"> <h1>Bakery</h1> </header> <svg/>", preview.BodyMarkup);
-        Assert.False(preview.Truncated);
+        Assert.Empty(preview.RenderedTemplates);
     }
 }

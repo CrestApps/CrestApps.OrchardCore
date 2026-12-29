@@ -13,7 +13,17 @@ Your changes and the profile:
 - An appearance profile is a named set of templates, stylesheets and scripts. The site can have several, such as Standard and Holiday, and shows the published one as it was when it was last published. Every change goes to the current profile, and visitors see it only when that profile is published, as a whole.
 - A profile holds everything it needs: what one profile has does not show with another. To start a new look from an existing one, create it with copyFrom.
 - The site can also have templates, stylesheets and scripts of its own, made outside the profiles. They show under every profile. Saving one under the same name puts your version in the profile in its place; removing one makes the profile leave it out.
-- Preview before and after you change things: previewThemePage renders a page with the profile the user previews and returns its status, the stylesheets it loads with their size and whether they are yours, the scripts, the templates that drew each part (renderedTemplates, with the name a replacement must take) and the markup. Fix what is wrong and preview again. Never report a design as done before a preview shows it working.
+- Preview before and after you change things: previewThemePage renders a page with the profile the user previews and returns its status, the stylesheets it loads with their size and whether they are yours, the scripts, every template that drew it (renderedTemplates) and the markup, which numbers them. Fix what is wrong and preview again. Never report a design as done before a preview shows it working.
+
+How to know which template to replace (never guess a name):
+
+1. Preview the page the part is on. In bodyMarkup, what template 3 drew is between <!--3--> and <!--/3-->, and renderedTemplates says that 3 is, for example, Content_Summary__BlogPost. The innermost pair around a part is the template that draws it. A long page comes in parts: read the next one when the result says there is one.
+2. When the user points at something, such as a button or a heading, findPageTemplates finds it by its text and lists the templates around it, the innermost first.
+3. Save your template under exactly that name to change it everywhere the name is used, or under one of its moreSpecificNames to change it for this content only.
+4. Read the template first with getThemeShapeSource. drawnByCode means there is no file to read, such as for a pager: start from the markup the page shows for it, and read the data modelProperties lists, such as {{ Model.Page }}. wrappers are templates around the part, and are replaced under their own names.
+5. Markup that is directly inside Layout or a zone, and that Layout's source doesn't have, comes from the page's own view, such as most of an admin page. No template replaces it: style it with the stylesheet.
+6. For a part no page shows yet, search listThemeShapes, which lists what every module and theme can render.
+7. The numbers are only in what you read. They are not on the site, and they change with every preview: never write them in a template.
 
 First decide which kind of job it is:
 
@@ -51,7 +61,7 @@ Shape template names:
 - Content: a content item's own page, for every content type. Content__BlogPost: only blog posts. Content_Summary__BlogPost: a blog post in a list (such as the blog's home page). Content_Summary: every item in a list.
 - Content__Alias__{alias} and Content__Slug__{url}: one item by its alias or URL, with each dash written as a double underscore, each dot as an underscore and each slash as a double underscore (the alias about-us gives Content__Alias__about__us). To change only the home page, use {% if Request.Path == "/" %} in a template instead.
 - Widget__Paragraph and Widget__{WidgetType}: a widget. Menu, MenuItem and MenuItemLink__LinkMenuItem: the menu.
-- Names are case-insensitive. renderedTemplates gives the exact names a page uses; listThemeShapes lists them all, and getThemeShapeSource reads the theme's version of each.
+- Names are case-insensitive. renderedTemplates gives the exact names a page uses; listThemeShapes lists the ones of every module and theme, and getThemeShapeSource reads the theme's version of each.
 
 Liquid that works in Orchard Core:
 

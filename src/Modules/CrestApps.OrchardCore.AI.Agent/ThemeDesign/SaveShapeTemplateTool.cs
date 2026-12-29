@@ -164,11 +164,10 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (!ThemeTemplateReview.IsLayout(name))
         {
-            var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 500);
+            var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 0, int.MaxValue);
             var winners = shapes
                 .Where(shape => shape.ShapeType.StartsWith(name + "__", StringComparison.OrdinalIgnoreCase) && !shape.HasProfileTemplate && !shape.HasSiteTemplate)
                 .Select(shape => shape.ShapeType)
-                .Take(8)
                 .ToArray();
 
             if (winners.Length > 0)

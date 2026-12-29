@@ -36,6 +36,11 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
           "minimum": 1,
           "maximum": 500,
           "description": "The most shapes to return. 100 by default."
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many shapes to leave out, to read on after a call that said more are left."
         }
       },
       "additionalProperties": false
@@ -46,7 +51,7 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the shape types and alternates the active front-end or admin theme can render, with the file that renders each one today, and whether a template of the current profile or of the site replaces it. A template named after one of these shapes replaces it. Filter with search, such as Layout, Content, Menu or a content type name.";
+    public override string Description => "Lists the shape types and alternates the active front-end or admin theme can render, with the file that renders each one today, and whether a template of the current profile or of the site replaces it. A template named after one of these shapes replaces it. To change something you see on a page, previewThemePage and findPageTemplates give the name directly, with the names for one content item only, which this list leaves out; use this one for parts no page shows yet. Filter with search, such as Layout, Content, Menu or a content type name.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -63,8 +68,14 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
             take = 100;
         }
 
-        var (shapes, total) = await services.GetRequiredService<IThemeShapeExplorer>().ListShapesAsync(scope, search, take);
+        if (!arguments.TryGetFirst<int>("skip", out var skip) || skip < 0)
+        {
+            skip = 0;
+        }
 
-        return Serialize(new { scope, total, returned = shapes.Count, shapes });
+        var (shapes, total) = await services.GetRequiredService<IThemeShapeExplorer>().ListShapesAsync(scope, search, skip, Math.Min(take, 500));
+        var left = Math.Max(0, total - skip - shapes.Count);
+
+        return Serialize(new { scope, total, returned = shapes.Count, left, next = left > 0 ? $"Call again with skip {skip + shapes.Count} for the rest." : null, shapes });
     }
 }

@@ -14,9 +14,6 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// </summary>
 internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
 {
-    // The longest template source returned, so one large file can't fill the AI's context.
-    private const int MaxSourceLength = 64 * 1024;
-
     private readonly ISiteService _siteService;
     private readonly IAdminThemeService _adminThemeService;
     private readonly IExtensionManager _extensionManager;
@@ -60,7 +57,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         };
     }
 
-    public async Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int take)
+    public async Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int skip, int take)
     {
         var shapeTable = await _shapeTableManager.GetShapeTableAsync(await GetThemeIdAsync(scope));
         var published = scope == ThemeDesignScope.Admin
@@ -76,7 +73,8 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
             .ToArray();
 
         var shapes = matches
-            .Take(Math.Clamp(take, 1, 500))
+            .Skip(skip)
+            .Take(take)
             .Select(binding => new ThemeShapeInfo
             {
                 ShapeType = binding.Key,
@@ -98,7 +96,12 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
 
         var shapeTable = await _shapeTableManager.GetShapeTableAsync(await GetThemeIdAsync(scope));
 
-        if (!shapeTable.Bindings.TryGetValue(shapeType, out var binding))
+        ShapeBinding binding = null;
+
+        shapeType = ThemeProfileShapeBindingResolver.GetTemplateNames(shapeType.Trim())
+            .Find(name => shapeTable.Bindings.TryGetValue(name, out binding));
+
+        if (shapeType is null)
         {
             return null;
         }
@@ -136,11 +139,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         {
             await using var stream = file.CreateReadStream();
             using var reader = new StreamReader(stream);
-            var content = await reader.ReadToEndAsync();
-
-            source.Content = content.Length > MaxSourceLength
-                ? content[..MaxSourceLength]
-                : content;
+            source.Content = await reader.ReadToEndAsync();
         }
 
         return source;

@@ -7,6 +7,7 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Descriptors;
 using OrchardCore.DisplayManagement.Implementation;
+using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Theming;
 using OrchardCore.Liquid;
 
@@ -126,18 +127,7 @@ internal sealed class ThemeProfileShapeBindingResolver : IShapeBindingResolver
     /// <param name="shape">The shape that is rendered.</param>
     internal static List<string> GetNextTemplates(string hidden, IShape shape)
     {
-        var names = new List<string>();
-
-        if (shape?.Metadata is { } metadata)
-        {
-            for (var i = metadata.Alternates.Count - 1; i >= 0; i--)
-            {
-                names.Add(metadata.Alternates[i]);
-            }
-
-            AddWithShorterForms(names, metadata.Type);
-        }
-
+        var names = shape?.Metadata is { } metadata ? GetTemplateNames(metadata) : [];
         var index = names.FindIndex(name => string.Equals(name, hidden, StringComparison.OrdinalIgnoreCase));
 
         // Not a template of the shape itself, such as a wrapper around it: only its own shorter forms come after it.
@@ -152,6 +142,38 @@ internal sealed class ThemeProfileShapeBindingResolver : IShapeBindingResolver
             .Skip(index + 1)
             .Where(name => !string.Equals(name, hidden, StringComparison.OrdinalIgnoreCase))
             .ToList();
+    }
+
+    /// <summary>
+    /// Gets the templates Orchard Core tries for a shape, in its order: the shape's alternates, the last one first, then
+    /// its type and the shorter forms of the type.
+    /// </summary>
+    /// <param name="metadata">The shape's metadata.</param>
+    internal static List<string> GetTemplateNames(ShapeMetadata metadata)
+    {
+        var names = new List<string>();
+
+        for (var i = metadata.Alternates.Count - 1; i >= 0; i--)
+        {
+            names.Add(metadata.Alternates[i]);
+        }
+
+        AddWithShorterForms(names, metadata.Type);
+
+        return names;
+    }
+
+    /// <summary>
+    /// Gets a name and its shorter forms, which Orchard Core tries after it: <c>Content__Blog</c>, then <c>Content</c>.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    internal static List<string> GetTemplateNames(string name)
+    {
+        var names = new List<string>();
+
+        AddWithShorterForms(names, name);
+
+        return names;
     }
 
     private static void AddWithShorterForms(List<string> names, string shapeType)

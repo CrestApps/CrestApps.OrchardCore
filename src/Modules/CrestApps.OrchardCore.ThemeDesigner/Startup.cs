@@ -74,6 +74,7 @@ public sealed class Startup : StartupBase
         // profile's cache events before Dynamic Cache's.
         InsertFirst<IShapeBindingResolver, ThemeProfileShapeBindingResolver>(services);
         InsertFirst<IShapeDisplayEvents, ThemeProfileCacheEvents>(services);
+        services.AddScoped<ThemeShapeTrace>();
         services.AddScoped<IShapeDisplayEvents, ThemeShapeTraceEvents>();
 
         services.AddDisplayDriver<ThemeProfileSummary, ThemeProfileSummaryDisplayDriver>();

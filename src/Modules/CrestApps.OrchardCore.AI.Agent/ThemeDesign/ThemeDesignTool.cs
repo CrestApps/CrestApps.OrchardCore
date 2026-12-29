@@ -155,6 +155,38 @@ public abstract class ThemeDesignTool : AIFunction
         => services.GetRequiredService<IThemeProfileItemManager>();
 
     /// <summary>
+    /// Renders the page the <c>path</c> argument names, or the home page, as the user sees it.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="arguments">The arguments the model gave.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The page, or why there is none.</returns>
+    protected static async Task<(ThemePagePreview Preview, string Error)> RenderPageAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!arguments.TryGetFirstString("path", out var path))
+        {
+            path = "/";
+        }
+
+        try
+        {
+            var preview = await services.GetRequiredService<IThemePagePreviewer>().RenderAsync(path.Trim(), cancellationToken);
+
+            return (preview, preview is null
+                ? "Give the path of a page on this site, starting with a slash, such as /. The user must be signed in."
+                : null);
+        }
+        catch (HttpRequestException ex)
+        {
+            return (null, $"The page could not be requested: {ex.Message}");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return (null, "The page took too long to render.");
+        }
+    }
+
+    /// <summary>
     /// Finds a profile by its name or identifier.
     /// </summary>
     /// <param name="services">The request's services.</param>

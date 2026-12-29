@@ -123,7 +123,26 @@ The admin pages of the Theme Designer render without the profile's admin templat
 
 **Add > From a theme** lists the template files of the themes and of the features that are on (`IThemeFileTemplates`, on Orchard Core's `SourceTemplatesService`). A Liquid file can start a template, also one of a theme that isn't active. A Razor file can only be read. A template remembers the file it started from (`ThemeTemplateFile`), and the list says when that file changes later.
 
-`IThemePagePreviewer` renders a page of the site as the signed-in designer, with their own cookies, and returns its status, error, stylesheets, scripts, body markup, and the template that rendered each part with the name a replacement must take. Redirects are reported rather than followed.
+`IThemePagePreviewer` renders a page of the site as the signed-in designer, with their own cookies, and returns its status, error, stylesheets, scripts, body markup, and every template that rendered it. Redirects are reported rather than followed.
+
+### Which template drew what
+
+No list says which template to replace for a part of a page: a module can bring templates nobody documented, and a page can use a name that only one content item has. So the previewer asks for a copy of the page in which each shape's output is marked, and `ThemePagePreview` returns:
+
+- `BodyMarkup`: the whole body, in which what template 3 drew is between `<!--3-->` and `<!--/3-->`.
+- `RenderedTemplates`: each template with its number, the name a replacement must take, where the one used comes from, every more specific name for that content only, the templates that wrap it, and whether its output went to the body, the head, an attribute, title or script, or nowhere. Parts that code draws, such as pagers, are in it too, with the names of what a template can read from `Model`.
+
+The names are the ones Orchard Core itself used: they are read when it has chosen the template, with the same resolvers and the same shorter forms of a name (`Widget__Notice`, then `Widget`).
+
+- Only a request with the previewer's header, by someone who may change a kind of item, is marked. Visitors never get marks, whatever they send.
+- A marked page neither reads nor fills Dynamic Cache, and is sent with `Cache-Control: no-store`.
+- A mark is letters and digits that start with an id made up for that page. It breaks nothing in an attribute, a title or a script, and text on the page can't pass for one. The previewer takes the marks out before anyone reads the page.
+- Each mark holds what there is to know about its template, so it doesn't matter which server of a site renders the page.
+- A shape that draws nothing stays empty, because templates ask whether a part is empty.
+
+What a page's own view draws, such as most of an admin page, isn't a shape: no template replaces it.
+
+Orchard Core's own **Write shape debug information** setting stays off. It applies to every request of the site, and its comments also end up in attributes and titles.
 
 ## Recipes and deployment
 
@@ -211,6 +230,7 @@ The tools are built to keep a model's theme working, not only valid:
 - `getThemeDesignOverview` returns a design guide (the `theme-design-guide` prompt template in AI Agent, which a site can override like any prompt template). It tells the model to decide first between a **restyle** (keep the theme and its stylesheets, override on top) and a **new theme** (own Layout and class names, the theme's stylesheets dropped for Bootstrap and the icons, every content template on the home and item pages replaced, and a complete stylesheet), and covers the shape names to use and the Liquid that works in Orchard Core.
 - `saveShapeTemplate` refuses a Layout that stops loading the stylesheets and scripts the theme's own Layout loads, and quotes the lines to add back; a Layout that loads Bootstrap itself counts as a new theme and is saved with a warning naming what it left out, and a model can also name resources in `dropThemeResources`. It warns about heavy inline styling.
 - A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
-- `previewThemePage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
+- `previewThemePage` lets the model check each change on the real page, and shows it [which template drew what](#which-template-drew-what), so it replaces the right one. `findPageTemplates` finds the templates around a text on the page, such as a button the user mentions. The agents look there first, and search `listThemeShapes` only for a part no page shows yet.
+- Nothing is left out without a word: a long page, a long template and a long list come in parts, and each result says what is left.
 
 The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance and styling**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.

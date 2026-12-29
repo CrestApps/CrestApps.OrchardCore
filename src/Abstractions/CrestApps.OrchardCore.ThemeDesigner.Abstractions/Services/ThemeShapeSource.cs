@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 public sealed class ThemeShapeSource
 {
     /// <summary>
-    /// Gets or sets the shape type or alternate.
+    /// Gets or sets the shape type or alternate the template is for. It can be a shorter form of the one asked for.
     /// </summary>
     public string ShapeType { get; set; }
 

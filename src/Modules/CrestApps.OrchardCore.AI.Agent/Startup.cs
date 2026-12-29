@@ -974,7 +974,15 @@ public sealed class ThemeDesignToolsStartup : StartupBase
 
         services.AddCoreAITool<PreviewThemePageTool>(PreviewThemePageTool.TheName)
             .WithTitle(S["Preview page with profile"])
-            .WithDescription(S["Renders a page as the user sees it, with the profile they preview: status, errors, stylesheets, scripts and markup."])
+            .WithDescription(S["Renders a page as the user sees it, with the profile they preview: status, errors, stylesheets, scripts, and markup that shows which template drew each part."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<FindPageTemplatesTool>(FindPageTemplatesTool.TheName)
+            .WithTitle(S["Find page templates"])
+            .WithDescription(S["Finds which templates drew a part of a page, by its text or markup, with the name a template must take to replace each."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePolicy<DesignThemePolicy>()

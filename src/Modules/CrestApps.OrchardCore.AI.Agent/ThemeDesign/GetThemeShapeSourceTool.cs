@@ -17,6 +17,9 @@ public sealed class GetThemeShapeSourceTool : ThemeDesignTool
     /// </summary>
     public const string TheName = "getThemeShapeSource";
 
+    // The characters of source one call returns, so a large file can't fill the model's context.
+    private const int PartLength = 60_000;
+
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
     {
@@ -29,7 +32,12 @@ public sealed class GetThemeShapeSourceTool : ThemeDesignTool
         },
         "shapeType": {
           "type": "string",
-          "description": "The shape type or alternate, as listThemeShapes returns it, such as Layout or Content__BlogPost."
+          "description": "The shape type or alternate, as previewThemePage, findPageTemplates or listThemeShapes returns it, such as Layout or Content__BlogPost."
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Which part of a very long template to return. 1 by default; the result says how many there are."
         }
       },
       "additionalProperties": false,
@@ -58,8 +66,42 @@ public sealed class GetThemeShapeSourceTool : ThemeDesignTool
 
         var source = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, shapeType);
 
-        return source is null
-            ? $"The active theme renders no shape named '{shapeType}'. Use listThemeShapes to find the name."
-            : Serialize(source);
+        if (source is null)
+        {
+            return $"The active theme renders no shape named '{shapeType}'. Preview the page it is on with previewThemePage to see its name, or search with listThemeShapes.";
+        }
+
+        if (!arguments.TryGetFirst<int>("part", out var part) || part < 1)
+        {
+            part = 1;
+        }
+
+        var parts = ThemePageMarkup.Split(source.Content, PartLength, '\n');
+
+        if (part > parts.Count)
+        {
+            return $"The template has {parts.Count} part(s), so there is no part {part}.";
+        }
+
+        var note = string.Equals(source.ShapeType, shapeType.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : $"The theme has no template named '{shapeType}'. This is the one for the shorter name '{source.ShapeType}'. Start from it, or from the one previewThemePage names for that part of the page, and save yours as '{shapeType}'.";
+
+        if (source.Language == "code")
+        {
+            note = $"{note} Code draws this shape, so there is no source to read. A template with its name replaces it: start from the markup previewThemePage shows for it, and from the modelProperties it lists.".Trim();
+        }
+
+        return Serialize(new
+        {
+            source.ShapeType,
+            source.BindingSource,
+            source.Language,
+            note,
+            part,
+            parts = parts.Count,
+            next = part < parts.Count ? $"This is part {part} of {parts.Count}. Call again with part {part + 1} for the rest." : null,
+            Content = source.Content is null ? null : parts[part - 1],
+        });
     }
 }

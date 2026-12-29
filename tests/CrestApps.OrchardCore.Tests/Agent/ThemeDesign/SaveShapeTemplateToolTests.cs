@@ -143,7 +143,7 @@ public sealed class SaveShapeTemplateToolTests
             .Setup(service => service.GetShapeSourceAsync(It.IsAny<ThemeDesignScope>(), "Layout"))
             .ReturnsAsync(new ThemeShapeSource { Content = themeLayout });
         explorer
-            .Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>()))
+            .Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
             .ReturnsAsync(([], 0));
 
         // Modules register these; the theme's own stylesheets are not registered anywhere.
