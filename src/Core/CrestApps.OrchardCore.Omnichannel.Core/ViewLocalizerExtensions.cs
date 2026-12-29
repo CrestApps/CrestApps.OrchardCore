@@ -19,7 +19,7 @@ public static class ViewLocalizerExtensions
         {
             var numStr = number.ToString();
 
-            return new LocalizedHtmlString(numStr, numStr);
+            return new LocalizedHtmlString(numStr, "{0}", false, numStr);
         }
 
         var lastTwoDigits = number % 100;
