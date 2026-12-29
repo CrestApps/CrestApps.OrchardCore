@@ -115,6 +115,21 @@ public sealed class JobsArchitectureTests
     }
 
     [Fact]
+    public void EveryStartupWithAJob_LimitsHowManyRunAtOnce()
+    {
+        // Arrange & Act
+        var unlimited = SourceFiles("src", "*.cs")
+            .Where(file => file.Text.Contains(".AddJob<", StringComparison.Ordinal) &&
+                !file.Text.Contains(".ReplaceBackgroundTask(", StringComparison.Ordinal) &&
+                !file.Text.Contains(".AddJobRunLimit(", StringComparison.Ordinal))
+            .Select(file => file.Path)
+            .ToList();
+
+        // Assert
+        Assert.True(unlimited.Count == 0, $"These register a job and don't call services.AddJobRunLimit(), so a site with only that feature starts every job at once: {string.Join(", ", unlimited)}.");
+    }
+
+    [Fact]
     public void EveryJobSchedule_IsOneOrchardCoreCanRead()
     {
         // Arrange & Act

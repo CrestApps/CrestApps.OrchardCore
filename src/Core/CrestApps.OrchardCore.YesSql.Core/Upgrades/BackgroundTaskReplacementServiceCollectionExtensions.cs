@@ -11,7 +11,8 @@ public static class BackgroundTaskReplacementServiceCollectionExtensions
 {
     /// <summary>
     /// Tells which background task a job replaced, so the job starts with the schedule the task had, or turned off as the
-    /// task was. A job that never was a background task doesn't need it.
+    /// task was. A job that never was a background task
+    /// calls <see cref="JobRunLimitServiceCollectionExtensions.AddJobRunLimit"/> instead.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="jobName">The name of the job.</param>
@@ -24,6 +25,9 @@ public static class BackgroundTaskReplacementServiceCollectionExtensions
 
         services.Configure<BackgroundTaskReplacementOptions>(options => options.Tasks[jobName] = taskName);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IModularTenantEvents, BackgroundTaskReplacementTenantEvents>());
+
+        // Background tasks of a site ran one after the other; as jobs, those due in the same minute start together.
+        services.AddJobRunLimit();
 
         return services;
     }
