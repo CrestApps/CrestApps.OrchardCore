@@ -57,7 +57,7 @@ A country pack adds that country's election forms and withholding formulas, and 
 
 ### United States
 
-1. Turn on **United States Income Tax** and run **United States Income Tax: federal rules for 2026** from **Tools** → **Recipes**. It adds the federal income tax, Social Security, Medicare, Additional Medicare and federal unemployment rules, backup withholding on contractors, and the six withholding tables for pay dates in 2026.
+1. Turn on **United States Income Tax** and run **United States Income Tax: federal rules for 2027** from **Tools** → **Recipes**. It adds the federal income tax, Social Security, Medicare, Additional Medicare and federal unemployment rules, backup withholding on contractors, and the six withholding tables for pay dates in 2027. The **2026** recipe does the same for pay dates in 2026, and both can be on a site at once: each rule applies only to pay dates in its year.
 2. On each employer, add a registration for the jurisdiction **US**.
 3. On each pay profile, add a **Tax Election** for **US** from the person's Form W-4: the form's year, the filing status, the Step 2 box, the amounts of Steps 3 and 4 (a year, except extra withholding, which is each pay period), or for a form from 2019 or earlier the allowances. A person with no election is withheld as single with no adjustments.
 
@@ -81,7 +81,7 @@ State and local taxes are added as income tax rules. For a state that withholds 
 
 ### Canada
 
-Turn on **Canada Income Tax** and run **Canada Income Tax: 2026 rules**. It adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
+Turn on **Canada Income Tax** and run **Canada Income Tax: 2026 rules**. There is no 2027 Canada recipe yet, so add the 2027 rules yourself before paying anyone in Canada with a 2027 pay date: the 2026 rules stop on December 31, 2026. It adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
 
 ## Choose the provider and the least net pay
 
