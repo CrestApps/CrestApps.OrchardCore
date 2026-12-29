@@ -7,7 +7,7 @@ using OrchardCore.DisplayManagement.Views;
 namespace CrestApps.OrchardCore.ThemeDesigner.Drivers;
 
 /// <summary>
-/// The row of a template or site resource in the list of appearance customizations.
+/// The row of a template or site resource in the list of customizations.
 /// </summary>
 internal sealed class ThemeDesignItemDisplayDriver : DisplayDriver<ThemeDesignItem>
 {
@@ -21,6 +21,9 @@ internal sealed class ThemeDesignItemDisplayDriver : DisplayDriver<ThemeDesignIt
         }
 
         return CombineAsync(
+            View("ThemeDesignItem_Checkbox_SummaryAdmin", item)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Checkbox:1")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Select:1"),
             View("ThemeDesignItem_Fields_SummaryAdmin", item)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),

@@ -1,0 +1,37 @@
+@* Whether the file is what the site renders, and what takes its place. *@
+@model ShapeViewModel<ThemeFileTemplate>
+
+@{
+    var file = Model.Value;
+}
+
+@if (file.IsLive)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A live template takes the place of this file."]">
+        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Customized"]
+    </span>
+}
+@if (file.IsInDraft)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Only you see it, while you preview. Publishing makes it live."]">
+        <i class="fa-solid fa-pen text-primary me-1" aria-hidden="true"></i>@T["In your draft"]
+    </span>
+}
+@if (file.HasChanged)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The file changed since the live template was started from it. Compare them to see whether to bring the change over."]">
+        <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["File changed since"]
+    </span>
+}
+@if (file.OverriddenBy is not null)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Another file renders this shape."]">
+        <i class="fa-regular fa-circle text-secondary me-1" aria-hidden="true"></i>@T["Replaced by {0}", file.OverriddenBy]
+    </span>
+}
+else if (!file.IsInUse)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The theme isn't active."]">
+        <i class="fa-regular fa-circle text-secondary me-1" aria-hidden="true"></i>@T["Not in use"]
+    </span>
+}

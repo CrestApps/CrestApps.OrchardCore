@@ -8,11 +8,11 @@ Theme drafts over Orchard Core's front-end templates, admin templates and the si
 | --- | --- | --- |
 | Theme Designer | `CrestApps.OrchardCore.ThemeDesigner` | A per-user draft of template and site resource changes, previewed by its designer on the front end and the admin (kept out of Dynamic Cache for everyone else), and one list of everything live or drafted, to add, edit, compare, publish, restore and remove. |
 
-The feature depends on `OrchardCore.Templates` and `CrestApps.OrchardCore.SiteResources.Core`, not on the Site Resources admin pages. Admin templates also need `OrchardCore.AdminTemplates`.
+The feature depends on `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core` and `CrestApps.OrchardCore.SiteResources.Core`, which have no admin pages, so it adds no other template or resource menu. Orchard Core has the three core template features since OrchardCMS/OrchardCore#20563.
 
 ## Admin
 
-- **Design > Appearance customizations**: every live template, stylesheet and script with what the signed-in user's draft does to it. Add and edit by hand, publish one change (with what it needs) or the whole draft, and restore an earlier version from the history. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
+- **Design > Customizations**: every live template, stylesheet and script with what the signed-in user's draft does to it. Add, edit and rename by hand, start a template from a theme's or feature's own file, publish one change (with what it needs), several or the whole draft, and restore an earlier version from the history. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
 
 ## AI
 
@@ -20,7 +20,7 @@ With Orchard Core AI Agent on, the **Theme design** tools read the active themes
 
 ## Extending
 
-Inject `IThemeDesignDraftService` to read or change the signed-in user's draft (every call checks the owning module's permission), `IThemeDesignPublisher` to publish it, `IThemeDesignHistory` for earlier versions, `IThemeDesignOverview` for the merged list, and `IThemeShapeExplorer` for the active themes, their shape bindings and template sources.
+Inject `IThemeDesignDraftService` to read or change the signed-in user's draft (every call checks the owning module's permission), `IThemeDesignPublisher` to publish it, `IThemeDesignHistory` for earlier versions, `IThemeDesignOverview` for the merged list, `IThemeShapeExplorer` for the active themes, their shape bindings and template sources, and `IThemeFileTemplates` for the template files of every theme and feature.
 
 ## Documentation
 

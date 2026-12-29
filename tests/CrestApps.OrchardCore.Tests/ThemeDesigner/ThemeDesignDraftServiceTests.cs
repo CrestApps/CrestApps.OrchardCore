@@ -71,16 +71,78 @@ public sealed class ThemeDesignDraftServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveTemplateAsync_AnAdminTemplateWhileAdminTemplatesAreOff_IsRefused()
+    public async Task RenameTemplateAsync_ALiveTemplate_AddsTheNewNameAndRemovesTheOldOne()
     {
         // Arrange
-        var service = CreateService(adminTemplatesEnabled: false, ThemeDesignerPermissions.ManageAdminTemplates);
+        await PublishTemplateAsync("Menu", "<ul></ul>");
 
         // Act
-        var result = await service.SaveTemplateAsync(ThemeDesignScope.Admin, "Layout", "x", null);
+        var result = await _harness.Drafts.RenameTemplateAsync(ThemeDesignScope.Site, "Menu", " Menu__Main ", "<ol></ol>", "The main menu");
+        var changes = await _harness.Drafts.GetChangesAsync();
+        await _harness.PublishAsync("SiteTemplate:Menu", "SiteTemplate:Menu__Main");
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(
+            [("Menu", ThemeDesignChangeStatus.Removed), ("Menu__Main", ThemeDesignChangeStatus.Added)],
+            changes.Select(change => (change.Name, change.Status)));
+        Assert.Null(_harness.GetLiveTemplate("Menu"));
+        Assert.Equal("<ol></ol>", _harness.GetLiveTemplate("Menu__Main"));
+    }
+
+    [Fact]
+    public async Task RenameTemplateAsync_BackToTheOldName_LeavesOneChange()
+    {
+        // Arrange
+        await PublishTemplateAsync("Menu", "<ul></ul>");
+        await _harness.Drafts.RenameTemplateAsync(ThemeDesignScope.Site, "Menu", "Menu__Main", "<ol></ol>", null);
+
+        // Act
+        var result = await _harness.Drafts.RenameTemplateAsync(ThemeDesignScope.Site, "Menu__Main", "Menu", "<ol></ol>", null);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        var change = Assert.Single(await _harness.Drafts.GetChangesAsync());
+        Assert.Equal(("Menu", ThemeDesignChangeStatus.Changed), (change.Name, change.Status));
+    }
+
+    [Theory]
+    [InlineData("Footer")]
+    [InlineData("Header")]
+    [InlineData("")]
+    [InlineData("Not a name")]
+    public async Task RenameTemplateAsync_ToANameThatIsTakenOrWrong_LeavesTheDraftAsItWas(string newName)
+    {
+        // Arrange: one name is taken by a live template and the other by the draft.
+        await PublishTemplateAsync("Menu", "<ul></ul>");
+        await PublishTemplateAsync("Footer", "<footer></footer>");
+        await _harness.SaveTemplateAsync("Header", "<header></header>");
+
+        // Act
+        var result = await _harness.Drafts.RenameTemplateAsync(ThemeDesignScope.Site, "Menu", newName, "<ol></ol>", null);
 
         // Assert
         Assert.False(result.Succeeded);
+        Assert.Equal("Header", Assert.Single(await _harness.Drafts.GetChangesAsync()).Name);
+    }
+
+    [Fact]
+    public async Task RenameTemplateAsync_WhenTheDraftHasRoomForOneChangeOnly_IsRefusedWhole()
+    {
+        // Arrange
+        await PublishTemplateAsync("Menu", "<ul></ul>");
+
+        for (var i = 0; i < ThemeDesignDraftService.MaxChanges - 1; i++)
+        {
+            await _harness.SaveTemplateAsync($"Content__Type{i}", "x");
+        }
+
+        // Act
+        var result = await _harness.Drafts.RenameTemplateAsync(ThemeDesignScope.Site, "Menu", "Menu__Main", "<ol></ol>", null);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Null((await _harness.Drafts.GetDraftAsync()).FindTemplate(ThemeDesignScope.Site, "Menu__Main"));
     }
 
     [Fact]
@@ -365,13 +427,10 @@ public sealed class ThemeDesignDraftServiceTests : IAsyncLifetime
     private Task PublishTemplateAsync(string name, string content)
         => _harness.SetLiveTemplateAsync(name, content);
 
-    private ThemeDesignDraftService CreateService(params Permission[] permissions)
-        => CreateService(adminTemplatesEnabled: true, permissions);
-
     // The template permissions are given with the one for Liquid templates, which Orchard Core asks for as well.
-    private ThemeDesignDraftService CreateService(bool adminTemplatesEnabled, params Permission[] permissions)
+    private ThemeDesignDraftService CreateService(params Permission[] permissions)
     {
-        _harness.SignInWith([.. permissions, LiquidPermissions.ManageLiquidTemplates], adminTemplatesEnabled);
+        _harness.SignInWith([.. permissions, LiquidPermissions.ManageLiquidTemplates]);
 
         return _harness.Drafts;
     }

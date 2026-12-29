@@ -57,12 +57,12 @@ internal sealed class ThemeDesignItemSet
     /// <summary>
     /// Gets the templates that ask for a stylesheet or script nothing defines.
     /// </summary>
-    public IReadOnlyList<ThemeDesignBrokenTemplate> GetBrokenTemplates(IResourceManager resourceManager, bool includeAdminTemplates)
+    public IReadOnlyList<ThemeDesignBrokenTemplate> GetBrokenTemplates(IResourceManager resourceManager)
     {
         var isDefined = ThemeResourceTags.CreateLookup(resourceManager, Resources);
 
         return _items.Values
-            .Where(item => item.Kind == ThemeDesignChangeKind.SiteTemplate || (includeAdminTemplates && item.Kind == ThemeDesignChangeKind.AdminTemplate))
+            .Where(item => item.Kind != ThemeDesignChangeKind.SiteResource)
             .SelectMany(item => ThemeResourceTags.GetUndefined(item.Content, isDefined).Select(tag => new ThemeDesignBrokenTemplate(item, tag)))
             .ToArray();
     }
@@ -71,16 +71,16 @@ internal sealed class ThemeDesignItemSet
     /// Gets the templates that would fail because of <paramref name="changes"/>: the changed ones that ask for something
     /// nothing defines, and the others that would start to. A template that fails already isn't blamed on them.
     /// </summary>
-    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenBy(IReadOnlyCollection<ThemeDesignSnapshot> changes, IResourceManager resourceManager, bool includeAdminTemplates)
+    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenBy(IReadOnlyCollection<ThemeDesignSnapshot> changes, IResourceManager resourceManager)
     {
-        var broken = With(changes).GetBrokenTemplates(resourceManager, includeAdminTemplates);
+        var broken = With(changes).GetBrokenTemplates(resourceManager);
 
         if (broken.Count == 0)
         {
             return broken;
         }
 
-        var before = GetBrokenTemplates(resourceManager, includeAdminTemplates);
+        var before = GetBrokenTemplates(resourceManager);
 
         return broken
             .Where(entry => changes.Any(change => string.Equals(change.Key, entry.Template.Key, StringComparison.OrdinalIgnoreCase)) || !before.Any(entry.IsSameAs))

@@ -116,12 +116,31 @@ internal sealed class ThemeDesignLiveItems
 
         await documentManager.UpdateAsync(document);
 
-        // Orchard Core remembers which templates were cloned from a theme's file, and forgets it when they are deleted.
+        // Orchard Core remembers which theme or module file a template was cloned from, and forgets it when it is deleted.
         var removed = changes.Where(change => change.Removed).Select(change => change.Name).ToArray();
 
         if (removed.Length > 0)
         {
             await _overridesManager.ForgetClonesAsync(removed, adminTemplates);
+        }
+
+        var cloned = changes.Where(change => change.ClonedFrom is not null).ToArray();
+
+        if (cloned.Length > 0)
+        {
+            var overrides = await _overridesManager.LoadOverridesDocumentAsync(adminTemplates);
+
+            foreach (var change in cloned)
+            {
+                overrides.Overrides[change.Name] = new TemplateOverride
+                {
+                    ExtensionId = change.ClonedFrom.ExtensionId,
+                    RelativePath = change.ClonedFrom.RelativePath,
+                    Hash = change.ClonedFrom.Hash,
+                };
+            }
+
+            await _overridesManager.UpdateOverridesDocumentAsync(overrides, adminTemplates);
         }
     }
 

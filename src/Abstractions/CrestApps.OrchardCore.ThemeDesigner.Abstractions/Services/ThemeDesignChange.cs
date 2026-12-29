@@ -41,6 +41,25 @@ public sealed class ThemeDesignChange
         => $"{kind}:{name}";
 
     /// <summary>
+    /// Reads a key made by <see cref="GetKey"/>.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="kind">What it is.</param>
+    /// <param name="name">The template or resource name.</param>
+    /// <returns><see langword="true"/> when it is a key.</returns>
+    public static bool TryParseKey(string key, out ThemeDesignChangeKind kind, out string name)
+    {
+        var separator = key?.IndexOf(':') ?? -1;
+
+        kind = default;
+        name = separator < 0 ? null : key[(separator + 1)..];
+
+        return !string.IsNullOrEmpty(name) &&
+            Enum.TryParse(key[..separator], out kind) &&
+            Enum.IsDefined(kind);
+    }
+
+    /// <summary>
     /// Gets the kind of the templates of a side of the site.
     /// </summary>
     /// <param name="scope">The side of the site.</param>

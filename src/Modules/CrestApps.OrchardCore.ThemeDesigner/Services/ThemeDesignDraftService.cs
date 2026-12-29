@@ -176,7 +176,7 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> SaveTemplateAsync(ThemeDesignScope scope, string name, string content, string description)
+    public async Task<ThemeDesignResult> SaveTemplateAsync(ThemeDesignScope scope, string name, string content, string description, ThemeTemplateFile clonedFrom = null)
     {
         name = name?.Trim();
 
@@ -222,12 +222,60 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
 
         change.Content = content;
         change.Description = description;
+        change.ClonedFrom = clonedFrom ?? change.ClonedFrom;
         change.Removed = false;
         change.ModifiedUtc = _clock.UtcNow;
 
         await SaveDraftAsync(draft);
 
         return ThemeDesignResult.Success();
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> RenameTemplateAsync(ThemeDesignScope scope, string name, string newName, string content, string description)
+    {
+        newName = newName?.Trim() ?? string.Empty;
+
+        if (string.Equals(name, newName, StringComparison.OrdinalIgnoreCase))
+        {
+            return await SaveTemplateAsync(scope, name, content, description);
+        }
+
+        if (await _access.GetRefusalAsync(ThemeDesignChange.GetKind(scope)) is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        var published = await GetPublishedTemplatesAsync(scope);
+        var draft = await GetDraftAsync();
+        var change = draft?.FindTemplate(scope, name);
+        var target = draft?.FindTemplate(scope, newName);
+        var isLive = published.Templates.ContainsKey(name ?? string.Empty);
+
+        if (!isLive && change is null)
+        {
+            return ThemeDesignResult.Failed(S["There is no template named '{0}' to rename.", name]);
+        }
+
+        // A name the draft removes is free again, so a rename can be taken back.
+        if (target is null ? published.Templates.ContainsKey(newName) : !target.Removed)
+        {
+            return ThemeDesignResult.Failed(S["There is a template named '{0}' already. Edit that one, or choose another name.", newName]);
+        }
+
+        // Both halves must fit, so the template isn't left live under two names.
+        var added = (target is null ? 1 : 0) + (isLive && change is null ? 1 : 0);
+
+        if ((draft?.ChangeCount ?? 0) + added > MaxChanges)
+        {
+            return ThemeDesignResult.Failed(S["A draft can hold up to {0} changes. Publish or discard it first.", MaxChanges]);
+        }
+
+        var result = await SaveTemplateAsync(scope, newName, content, description);
+
+        return result.Succeeded
+            ? await RemoveTemplateAsync(scope, name)
+            : result;
     }
 
     /// <inheritdoc />
@@ -273,6 +321,7 @@ internal sealed class ThemeDesignDraftService : IThemeDesignDraftService
             change.Removed = true;
             change.Content = null;
             change.Description = null;
+            change.ClonedFrom = null;
             change.ModifiedUtc = _clock.UtcNow;
         }
 

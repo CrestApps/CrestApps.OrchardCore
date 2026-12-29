@@ -42,6 +42,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IThemeDesignHistory, ThemeDesignHistory>();
         services.AddScoped<IThemeDesignOverview, ThemeDesignOverview>();
         services.AddScoped<IThemeShapeExplorer, ThemeShapeExplorer>();
+        services.AddScoped<IThemeFileTemplates, ThemeFileTemplates>();
         services.AddScoped<IThemeDraftPagePreviewer, ThemeDraftPagePreviewer>();
 
         // Previews request the site's own pages; a redirect (to the login page, say) is reported, not followed.
@@ -58,6 +59,7 @@ public sealed class Startup : StartupBase
 
         services.AddDisplayDriver<ThemeDesignItem, ThemeDesignItemDisplayDriver>();
         services.AddDisplayDriver<ThemeDesignVersionSummary, ThemeDesignVersionSummaryDisplayDriver>();
+        services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();
         services.AddDisplayDriver<ThemeTemplateEditViewModel, ThemeTemplateEditDisplayDriver>();
         services.Configure<MvcOptions>(options => options.Filters.Add<ThemeDesignPreviewFilter>());
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();

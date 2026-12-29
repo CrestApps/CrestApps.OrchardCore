@@ -11,11 +11,6 @@ public enum ThemeDesignItemNotice
     None,
 
     /// <summary>
-    /// The Admin Templates feature is off, so no admin template is used.
-    /// </summary>
-    AdminTemplatesOff,
-
-    /// <summary>
     /// The resource is turned off.
     /// </summary>
     TurnedOff,

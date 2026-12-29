@@ -119,7 +119,7 @@ internal sealed class ThemeDesignOverview : IThemeDesignOverview
         }
     }
 
-    private ThemeDesignItem ToItem(ThemeDesignSnapshot snapshot, ThemeDesignItemSet live, ActiveThemes themes, bool canManage)
+    private static ThemeDesignItem ToItem(ThemeDesignSnapshot snapshot, ThemeDesignItemSet live, ActiveThemes themes, bool canManage)
     {
         var current = live.Get(snapshot.Kind, snapshot.Name);
 
@@ -137,7 +137,7 @@ internal sealed class ThemeDesignOverview : IThemeDesignOverview
         };
     }
 
-    private ThemeDesignItemNotice GetNotice(ThemeDesignSnapshot live, ActiveThemes themes)
+    private static ThemeDesignItemNotice GetNotice(ThemeDesignSnapshot live, ActiveThemes themes)
     {
         if (live.Removed)
         {
@@ -146,9 +146,7 @@ internal sealed class ThemeDesignOverview : IThemeDesignOverview
 
         if (live.Resource is not { } resource)
         {
-            return live.Kind == ThemeDesignChangeKind.AdminTemplate && !_access.IsAdminTemplatesEnabled
-                ? ThemeDesignItemNotice.AdminTemplatesOff
-                : ThemeDesignItemNotice.None;
+            return ThemeDesignItemNotice.None;
         }
 
         if (!resource.Enabled)

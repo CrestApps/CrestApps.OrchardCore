@@ -1,0 +1,49 @@
+@model ThemeFileTemplatesViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsFiles" title="@T["Theme and feature templates"]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
+<form asp-action="Files" method="get" id="theme-file-templates-filter" class="no-multisubmit">
+    @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
+    {
+        <input type="hidden" name="pageSize" value="@pageSize" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="input-group">
+                <input id="search-box" name="search" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search"]" type="search" autocomplete="off" />
+                <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-body-secondary">
+    @T["The files the themes and features render the site with. Start a template from one to change it in your draft: the file itself stays as it is. Razor files can be read as a reference."]
+</p>
+
+<admin-list name="ThemeFileTemplates" context="Model.List"
+            show-select-all="false"
+            empty-message="@T["<strong>Nothing here!</strong> No template file matches."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Name"]" />
+        <admin-list-column name="Language" position="30" title="@T["Language"]" width="auto" />
+        <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<script at="Foot" asp-name="appearance-customizations-filters">
+    document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            select.form.requestSubmit();
+        });
+    });
+</script>

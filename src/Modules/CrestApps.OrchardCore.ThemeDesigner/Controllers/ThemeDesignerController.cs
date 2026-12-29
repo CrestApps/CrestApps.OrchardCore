@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -14,11 +15,12 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
+using OrchardCore.Routing;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 
 /// <summary>
-/// Design › Appearance customizations: every live template and site resource with the signed-in designer's draft
+/// Design › Customizations: every live template and site resource with the signed-in designer's draft
 /// changes, to edit, compare, publish, restore or drop. The pages always show the published admin, so a draft that
 /// breaks the admin can still be discarded here.
 /// </summary>
@@ -32,6 +34,7 @@ public sealed class ThemeDesignerController : Controller
     private readonly IThemeDesignPublisher _publisher;
     private readonly IThemeDesignHistory _history;
     private readonly IThemeShapeExplorer _shapeExplorer;
+    private readonly IThemeFileTemplates _fileTemplates;
     private readonly INamedCatalogManager<SiteResource> _resourceManager;
     private readonly IDisplayManager<ThemeTemplateEditViewModel> _templateDisplayManager;
     private readonly IDisplayManager<SiteResource> _resourceDisplayManager;
@@ -47,6 +50,7 @@ public sealed class ThemeDesignerController : Controller
         IThemeDesignPublisher publisher,
         IThemeDesignHistory history,
         IThemeShapeExplorer shapeExplorer,
+        IThemeFileTemplates fileTemplates,
         INamedCatalogManager<SiteResource> resourceManager,
         IDisplayManager<ThemeTemplateEditViewModel> templateDisplayManager,
         IDisplayManager<SiteResource> resourceDisplayManager,
@@ -60,6 +64,7 @@ public sealed class ThemeDesignerController : Controller
         _publisher = publisher;
         _history = history;
         _shapeExplorer = shapeExplorer;
+        _fileTemplates = fileTemplates;
         _resourceManager = resourceManager;
         _templateDisplayManager = templateDisplayManager;
         _resourceDisplayManager = resourceDisplayManager;
@@ -115,33 +120,211 @@ public sealed class ThemeDesignerController : Controller
                 Source = items.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
                 Pager = await shapeFactory.PagerAsync(pager, items.Count, routeData),
                 ToolbarActions = await shapeFactory.CreateAsync("ThemeDesignerListFilters", Arguments.From(new { Type = type, Show = show })),
+                BulkActions =
+                [
+                    new SelectListItem(S["Publish"], nameof(ThemeDesignBulkAction.Publish)),
+                    new SelectListItem(S["Remove"], nameof(ThemeDesignBulkAction.Remove)),
+                    new SelectListItem(S["Drop from draft"], nameof(ThemeDesignBulkAction.Drop)),
+                ],
             },
         });
     }
 
-    [Admin("appearance-customizations/create", "ThemeDesignerCreate")]
-    public async Task<IActionResult> Create(ThemeDesignItemType type)
+    [HttpPost]
+    [ActionName(nameof(Index))]
+    [FormValueRequired("submit.BulkAction")]
+    [Admin("appearance-customizations", "ThemeDesignerIndex")]
+    public async Task<IActionResult> IndexBulkPost(ThemeDesignBulkAction bulkAction, string[] itemIds)
     {
-        if (!await CanAddAsync(GetKind(type)))
+        if (!await _overview.CanDesignAsync())
         {
             return Forbid();
         }
 
-        return View(nameof(Edit), new ThemeDesignEditViewModel
+        var chosen = new List<(ThemeDesignChangeKind Kind, string Name)>();
+
+        foreach (var key in itemIds?.Distinct(StringComparer.OrdinalIgnoreCase) ?? [])
+        {
+            if (ThemeDesignChange.TryParseKey(key, out var kind, out var name))
+            {
+                chosen.Add((kind, name));
+            }
+        }
+
+        if (bulkAction == ThemeDesignBulkAction.Publish)
+        {
+            var draftKeys = (await _draftService.GetChangesAsync()).Select(change => change.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var keys = chosen.Select(item => ThemeDesignChange.GetKey(item.Kind, item.Name)).Where(draftKeys.Contains).ToArray();
+
+            if (keys.Length > 0)
+            {
+                return RedirectToAction(nameof(Publish), new { keys });
+            }
+
+            await _notifier.WarningAsync(H["Your draft has no change to any of them, so there is nothing to publish."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var changed = 0;
+
+        // Templates first: a stylesheet or script can only go once no template asks for it.
+        foreach (var (kind, name) in chosen.OrderBy(item => item.Kind == ThemeDesignChangeKind.SiteResource))
+        {
+            var result = bulkAction switch
+            {
+                ThemeDesignBulkAction.Remove => await RemoveInDraftAsync(kind, name),
+                ThemeDesignBulkAction.Drop when await IsInDraftAsync(kind, name) => await _draftService.RevertAsync(kind, name),
+                _ => null,
+            };
+
+            if (result is null)
+            {
+                continue;
+            }
+
+            if (result.Succeeded)
+            {
+                changed++;
+
+                continue;
+            }
+
+            await NotifyErrorsAsync(result);
+        }
+
+        if (changed > 0)
+        {
+            await _notifier.SuccessAsync(bulkAction == ThemeDesignBulkAction.Remove
+                ? H.Plural(changed, "1 item is removed in your draft. What is live stays until you publish.", "{0} items are removed in your draft. What is live stays until you publish.")
+                : H.Plural(changed, "1 change has been dropped from your draft.", "{0} changes have been dropped from your draft."));
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Admin("appearance-customizations/files", "ThemeDesignerFiles")]
+    public async Task<IActionResult> Files(
+        ThemeDesignChangeKind? kind,
+        string place,
+        string search,
+        ThemeFileTemplateShow show,
+        PagerParameters pagerParameters,
+        [FromServices] IOptions<PagerOptions> pagerOptions,
+        [FromServices] IShapeFactory shapeFactory)
+    {
+        var kinds = (await _overview.GetAddableKindsAsync()).Where(candidate => candidate != ThemeDesignChangeKind.SiteResource).ToArray();
+
+        if (kinds.Length == 0 || (kind is not null && !kinds.Contains(kind.Value)))
+        {
+            return Forbid();
+        }
+
+        kind ??= kinds[0];
+
+        // The themes of the front end and of the admin differ, so the place may not go with the kind that was chosen.
+        var places = await _fileTemplates.ListPlacesAsync(kind.Value);
+        var chosen = places.FirstOrDefault(candidate => string.Equals(candidate.Value, place, StringComparison.OrdinalIgnoreCase));
+        place = (chosen ?? (places.Count > 0 ? places[0] : null))?.Value;
+
+        var files = await _fileTemplates.ListAsync(kind.Value, place, search, show);
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var routeData = new RouteData();
+
+        routeData.Values.TryAdd(nameof(kind), kind.ToString());
+        routeData.Values.TryAdd(nameof(place), place);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            routeData.Values.TryAdd(nameof(search), search);
+        }
+
+        if (show != ThemeFileTemplateShow.All)
+        {
+            routeData.Values.TryAdd(nameof(show), show.ToString());
+        }
+
+        return View(new ThemeFileTemplatesViewModel
+        {
+            Search = search,
+            List = new AdminListContext<ThemeFileTemplate>
+            {
+                Source = files.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
+                Pager = await shapeFactory.PagerAsync(pager, files.Count, routeData),
+                ToolbarActions = await shapeFactory.CreateAsync("ThemeFileTemplatesFilters", Arguments.From(new { Kinds = kinds, Kind = kind.Value, Places = places, Place = place, Show = show })),
+            },
+        });
+    }
+
+    [Admin("appearance-customizations/files/view", "ThemeDesignerViewFile")]
+    public async Task<IActionResult> ViewFile(ThemeDesignChangeKind kind, string place, string name)
+    {
+        if (!await CanAddAsync(kind))
+        {
+            return Forbid();
+        }
+
+        var file = await _fileTemplates.FindAsync(kind, place, name);
+
+        if (file is null)
+        {
+            return NotFound();
+        }
+
+        var template = await _draftService.GetTemplateAsync(GetScope(kind), file.Name);
+
+        return View(new ThemeFileTemplateViewModel
+        {
+            File = file,
+            Live = ToSource(template?.PublishedContent),
+        });
+    }
+
+    [Admin("appearance-customizations/create", "ThemeDesignerCreate")]
+    public async Task<IActionResult> Create(ThemeDesignItemType type, string place, string file)
+    {
+        var kind = GetKind(type);
+
+        if (!await CanAddAsync(kind))
+        {
+            return Forbid();
+        }
+
+        var viewModel = new ThemeDesignEditViewModel
         {
             Type = type,
-            Kind = GetKind(type),
+            Kind = kind,
             IsNew = true,
-            Editor = GetKind(type) == ThemeDesignChangeKind.SiteResource
-                ? await _resourceDisplayManager.BuildEditorAsync(NewResource(type), _updateModelAccessor.ModelUpdater, isNew: true)
-                : await _templateDisplayManager.BuildEditorAsync(new ThemeTemplateEditViewModel { Kind = GetKind(type), IsNew = true }, _updateModelAccessor.ModelUpdater, isNew: true),
-        });
+        };
+
+        if (kind == ThemeDesignChangeKind.SiteResource)
+        {
+            viewModel.Editor = await _resourceDisplayManager.BuildEditorAsync(NewResource(type), _updateModelAccessor.ModelUpdater, isNew: true);
+
+            return View(nameof(Edit), viewModel);
+        }
+
+        var template = new ThemeTemplateEditViewModel { Kind = kind, IsNew = true };
+
+        viewModel.File = await _fileTemplates.FindAsync(kind, place, file);
+
+        if (viewModel.File is { } source)
+        {
+            // Another template can start from the file when its own name is taken.
+            template.Name = source.IsLive || source.IsInDraft ? null : source.Name;
+            template.Description = GetFileDescription(source);
+            template.Content = source.IsLiquid ? source.Content : null;
+        }
+
+        viewModel.Editor = await _templateDisplayManager.BuildEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: true);
+
+        return View(nameof(Edit), viewModel);
     }
 
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("appearance-customizations/create", "ThemeDesignerCreate")]
-    public async Task<IActionResult> CreatePost(ThemeDesignItemType type, [FromForm(Name = "submit")] string submit)
+    public async Task<IActionResult> CreatePost(ThemeDesignItemType type, [FromQuery] string place, [FromQuery] string file, [FromForm(Name = "submit")] string submit)
     {
         var kind = GetKind(type);
 
@@ -174,6 +357,7 @@ public sealed class ThemeDesignerController : Controller
 
         var template = new ThemeTemplateEditViewModel { Kind = kind, IsNew = true };
 
+        viewModel.File = await _fileTemplates.FindAsync(kind, place, file);
         viewModel.Editor = await _templateDisplayManager.UpdateEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: true);
         template.Name = template.Name?.Trim();
 
@@ -186,7 +370,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [Admin("appearance-customizations/edit", "ThemeDesignerEdit")]
-    public async Task<IActionResult> Edit(ThemeDesignChangeKind kind, string name)
+    public async Task<IActionResult> Edit(ThemeDesignChangeKind kind, string name, string place, string file)
     {
         if (!await _overview.CanDesignAsync())
         {
@@ -208,11 +392,24 @@ public sealed class ThemeDesignerController : Controller
 
         var template = await GetTemplateToEditAsync(kind, name);
 
-        return template is null ? NotFound() : View(new ThemeDesignEditViewModel
+        if (template is null)
+        {
+            return NotFound();
+        }
+
+        var source = await _fileTemplates.FindAsync(kind, place, file);
+
+        if (source is { IsLiquid: true, Content: not null })
+        {
+            template.Content = source.Content;
+        }
+
+        return View(new ThemeDesignEditViewModel
         {
             Type = GetType(kind),
             Kind = kind,
             Name = template.Name,
+            File = source,
             Editor = await _templateDisplayManager.BuildEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: false),
         });
     }
@@ -220,7 +417,12 @@ public sealed class ThemeDesignerController : Controller
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("appearance-customizations/edit", "ThemeDesignerEdit")]
-    public async Task<IActionResult> EditPost([FromQuery] ThemeDesignChangeKind kind, [FromQuery] string name, [FromForm(Name = "submit")] string submit)
+    public async Task<IActionResult> EditPost(
+        [FromQuery] ThemeDesignChangeKind kind,
+        [FromQuery] string name,
+        [FromQuery] string place,
+        [FromQuery] string file,
+        [FromForm(Name = "submit")] string submit)
     {
         if (!await _overview.CanDesignAsync())
         {
@@ -260,10 +462,15 @@ public sealed class ThemeDesignerController : Controller
 
         viewModel.Name = template.Name;
         viewModel.Type = GetType(kind);
+        viewModel.File = await _fileTemplates.FindAsync(kind, place, file);
         viewModel.Editor = await _templateDisplayManager.UpdateEditorAsync(template, _updateModelAccessor.ModelUpdater, isNew: false);
+        template.Name = template.Name?.Trim();
 
-        // The name is shown read-only; whatever is posted, the template that was opened is the one saved.
-        template.Name = viewModel.Name;
+        // Names don't tell upper from lower case, so another case isn't another name.
+        if (string.Equals(template.Name, viewModel.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            template.Name = viewModel.Name;
+        }
 
         return await SaveTemplateAsync(viewModel, template, submit);
     }
@@ -319,9 +526,7 @@ public sealed class ThemeDesignerController : Controller
             return Forbid();
         }
 
-        var result = kind == ThemeDesignChangeKind.SiteResource
-            ? await _draftService.RemoveResourceAsync(name)
-            : await _draftService.RemoveTemplateAsync(GetScope(kind), name);
+        var result = await RemoveInDraftAsync(kind, name);
 
         await NotifyAsync(result, H["'{0}' is removed in your draft. It stays live until you publish.", name]);
 
@@ -534,7 +739,9 @@ public sealed class ThemeDesignerController : Controller
 
         if (ModelState.IsValid)
         {
-            AddErrors(await _draftService.SaveTemplateAsync(scope, template.Name, template.Content, template.Description));
+            AddErrors(viewModel.Name is not null && !string.Equals(viewModel.Name, template.Name, StringComparison.Ordinal)
+                ? await _draftService.RenameTemplateAsync(scope, viewModel.Name, template.Name, template.Content, template.Description)
+                : await _draftService.SaveTemplateAsync(scope, template.Name, template.Content, template.Description, GetOrigin(viewModel.File, template.Name)));
         }
 
         if (!ModelState.IsValid)
@@ -619,6 +826,18 @@ public sealed class ThemeDesignerController : Controller
             : draft?.FindTemplate(GetScope(kind), name) is not null;
     }
 
+    private Task<ThemeDesignResult> RemoveInDraftAsync(ThemeDesignChangeKind kind, string name)
+        => kind == ThemeDesignChangeKind.SiteResource
+            ? _draftService.RemoveResourceAsync(name)
+            : _draftService.RemoveTemplateAsync(GetScope(kind), name);
+
+    private string GetFileDescription(ThemeFileTemplate file)
+        => file.IsLiquid ? S["Started from {0} ({1})", file.ExtensionName, file.RelativePath].Value : null;
+
+    // A template by another name doesn't replace the file, so it isn't compared with it later.
+    private static ThemeTemplateFile GetOrigin(ThemeFileTemplate file, string name)
+        => string.Equals(file?.Name, name, StringComparison.OrdinalIgnoreCase) ? file.Origin : null;
+
     private async Task<bool> CanAddAsync(ThemeDesignChangeKind kind)
         => (await _overview.GetAddableKindsAsync()).Contains(kind);
 
@@ -680,6 +899,11 @@ public sealed class ThemeDesignerController : Controller
             return;
         }
 
+        await NotifyErrorsAsync(result);
+    }
+
+    private async Task NotifyErrorsAsync(ThemeDesignResult result)
+    {
         foreach (var error in result.Errors)
         {
             await _notifier.ErrorAsync(H["{0}", error]);

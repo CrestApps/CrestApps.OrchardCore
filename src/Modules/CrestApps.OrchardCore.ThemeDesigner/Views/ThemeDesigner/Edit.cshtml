@@ -14,13 +14,30 @@
 
 <zone Name="Title">
     <breadcrumb name="AppearanceCustomizationsEdit" title="@title">
-        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customizations"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 <p class="text-body-secondary">
     @T["This saves to your draft. Only you see it, while you preview, until you publish it."]
 </p>
+
+@if (Model.File is { } file)
+{
+    <div class="alert alert-info" role="status">
+        @if (file.IsLiquid)
+        {
+            @(Model.IsNew
+                ? T["The template starts from the file {0} of {1}. Give it another name to change only an alternate of the shape.", file.RelativePath, file.ExtensionName]
+                : T["The Liquid below is the file {0} of {1} as it is now, not what the template had. Saving replaces the template in your draft with it.", file.RelativePath, file.ExtensionName])
+        }
+        else
+        {
+            @T["{0} renders this shape with a Razor file, which can't be copied into a template.", file.ExtensionName]
+            <a href="@Url.Action("ViewFile", new { kind = file.Kind, place = file.Place, name = file.Name })" target="_blank" rel="noopener">@T["Read it in a new tab"]</a>
+        }
+    </div>
+}
 
 <form method="post" enctype="multipart/form-data" class="no-multisubmit">
     @Html.ValidationSummary()

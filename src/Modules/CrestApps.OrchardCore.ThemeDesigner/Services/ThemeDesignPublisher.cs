@@ -53,7 +53,7 @@ internal sealed class ThemeDesignPublisher : IThemeDesignPublisher
         {
             return ThemeDesignResult.Failed(work.Plan.Items
                 .Where(item => item.HasConflict)
-                .Select(item => S["'{0}' was changed on the site after you started your draft change, so publishing would overwrite that newer version. Review it under Design > Appearance customizations and publish it there.", item.Change.Name].Value));
+                .Select(item => S["'{0}' was changed on the site after you started your draft change, so publishing would overwrite that newer version. Review it under Design > Customizations and publish it there.", item.Change.Name].Value));
         }
 
         return await PublishAsync(draft, work);

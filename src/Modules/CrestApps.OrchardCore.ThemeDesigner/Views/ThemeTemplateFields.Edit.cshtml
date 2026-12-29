@@ -1,25 +1,17 @@
 @model ThemeTemplateEditViewModel
 
-@if (Model.IsNew)
-{
-    <div class="ocat-wrapper" asp-validation-class-for="Name">
-        <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
-        <div class="ocat-end">
-            <input asp-for="Name" class="form-control" maxlength="255" autocomplete="off" />
-            <span asp-validation-for="Name" class="text-danger"></span>
-            <span class="hint">@T["The shape the template renders, such as <code>Layout</code>, <code>Content__BlogPost</code> or <code>Content_Summary__Article</code>. It replaces the theme's own template for that shape."]</span>
-        </div>
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The shape the template renders, such as <code>Layout</code>, <code>Content__BlogPost</code> or <code>Content_Summary__Article</code>. It replaces the theme's own template for that shape."]</span>
+        @if (!Model.IsNew)
+        {
+            <span class="hint">@T["Another name renames the template: your draft adds it under the new name and removes the old one."]</span>
+        }
     </div>
-}
-else
-{
-    <div class="ocat-wrapper">
-        <label asp-for="Name" class="ocat-label">@T["Name"]</label>
-        <div class="ocat-end">
-            <input asp-for="Name" class="form-control" readonly />
-        </div>
-    </div>
-}
+</div>
 <div class="ocat-wrapper" asp-validation-class-for="Description">
     <label asp-for="Description" class="ocat-label">@T["Description"]</label>
     <div class="ocat-end">

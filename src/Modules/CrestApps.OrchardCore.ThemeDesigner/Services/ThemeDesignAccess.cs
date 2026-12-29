@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Environment.Shell.Descriptor.Models;
 using OrchardCore.Security.Permissions;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
@@ -12,25 +11,22 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
 /// What the signed-in user may change. A template needs the permission of its side of the site and the one to manage
-/// Liquid templates, as on Orchard Core's own templates pages, so nobody can publish what they couldn't change by hand.
+/// Liquid templates, as on Orchard Core's own template pages, so nobody can publish what they couldn't change by hand.
 /// </summary>
 internal sealed class ThemeDesignAccess
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly ShellDescriptor _shellDescriptor;
 
     internal readonly IStringLocalizer S;
 
     public ThemeDesignAccess(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        ShellDescriptor shellDescriptor,
         IStringLocalizer<ThemeDesignAccess> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _shellDescriptor = shellDescriptor;
         S = stringLocalizer;
     }
 
@@ -48,12 +44,6 @@ internal sealed class ThemeDesignAccess
     /// </summary>
     public string UserName
         => User?.Identity?.Name;
-
-    /// <summary>
-    /// Gets whether the Admin Templates feature is on. Without it, no admin template is used.
-    /// </summary>
-    public bool IsAdminTemplatesEnabled
-        => _shellDescriptor.Features.Any(feature => feature.Id == OrchardCoreFeatureIds.AdminTemplates);
 
     /// <summary>
     /// Gets whether the user may change items of a kind.
@@ -84,11 +74,6 @@ internal sealed class ThemeDesignAccess
         if (string.IsNullOrEmpty(UserId))
         {
             return S["Sign in to change how the site looks."];
-        }
-
-        if (kind == ThemeDesignChangeKind.AdminTemplate && !IsAdminTemplatesEnabled)
-        {
-            return S["Admin templates are off. Enable the Admin Templates feature first."];
         }
 
         if (await CanManageAsync(kind))

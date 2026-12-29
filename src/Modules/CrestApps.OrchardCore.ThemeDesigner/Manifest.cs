@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.ThemeDesigner;
 using OrchardCore.Modules.Manifest;
@@ -17,7 +18,10 @@ using OrchardCore.Modules.Manifest;
     Category = "Theming",
     Dependencies =
     [
-        OrchardCoreFeatureIds.Templates,
+        OrchardCoreFeatureIds.TemplatesCore,
+        OrchardCoreFeatureIds.AdminTemplatesCore,
+        OrchardCoreFeatureIds.TemplatesAssistedCore,
+        ResourcesConstants.Feature.Area,
         SiteResourcesConstants.Features.Core,
     ]
 )]

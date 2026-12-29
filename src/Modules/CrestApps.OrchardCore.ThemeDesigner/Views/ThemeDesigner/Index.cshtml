@@ -7,7 +7,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizations" title="@T["Appearance customizations"]" />
+    <breadcrumb name="AppearanceCustomizations" title="@T["Appearance customization"]" />
 </zone>
 
 @* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
@@ -43,6 +43,11 @@
                                 {
                                     <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.Stylesheet">@T["Stylesheet"]</a>
                                     <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.Script">@T["Script"]</a>
+                                }
+                                @if (Model.AddableKinds.Any(kind => kind != ThemeDesignChangeKind.SiteResource))
+                                {
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" asp-action="Files">@T["From a theme or feature"]</a>
                                 }
                             </div>
                         </div>
@@ -88,13 +93,15 @@
     </div>
 }
 
-@* The form is necessary to generate an antiforgery token for the row actions. *@
-<form method="post" class="no-multisubmit">
+@* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
+<form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
+    <input type="hidden" name="bulkAction" value="@ThemeDesignBulkAction.None" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
     <admin-list name="ThemeDesignItems" context="Model.List"
-                show-select-all="false"
                 empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No template, stylesheet or script matches."] : T["<strong>Nothing here!</strong> The themes' own files are used as they are. Add a template, stylesheet or script to change how the site looks."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
+            <admin-list-column type="Select" />
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
             <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
             <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
@@ -104,6 +111,7 @@
     </admin-list>
 </form>
 
+<script asp-name="list-management-ui" at="Foot"></script>
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 <script at="Foot" asp-name="appearance-customizations-filters">

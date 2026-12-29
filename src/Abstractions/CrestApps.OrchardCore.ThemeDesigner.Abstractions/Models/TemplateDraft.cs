@@ -42,4 +42,10 @@ public sealed class TemplateDraft
     /// not recorded. A different live version at publish time is a newer edit the change would overwrite.
     /// </summary>
     public string BaseFingerprint { get; set; }
+
+    /// <summary>
+    /// Gets or sets the theme or module file the change was started from, or <see langword="null"/> when it was written
+    /// by hand.
+    /// </summary>
+    public ThemeTemplateFile ClonedFrom { get; set; }
 }

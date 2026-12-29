@@ -31,7 +31,7 @@ public sealed class SaveShapeTemplateToolTests
         Assert.Contains("creates 'CrestAppsThemeSchemes' in code", result);
         Assert.DoesNotContain("{% style name: \"CrestApps", result);
         Assert.DoesNotContain("{% style name: \"TheTheme", result);
-        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ThemeTemplateFile>()), Times.Never);
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class SaveShapeTemplateToolTests
 
         // Assert
         Assert.StartsWith("The change was not made: this template asks for 'CrestAppsTheme' by name", result);
-        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ThemeTemplateFile>()), Times.Never);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class SaveShapeTemplateToolTests
                 Resources = [new SiteResourceDraft { Name = "site-card", Resource = new SiteResource { Name = "site-card" } }],
             });
         drafts
-            .Setup(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Setup(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ThemeTemplateFile>()))
             .ReturnsAsync(ThemeDesignResult.Success());
 
         // Act
@@ -91,7 +91,7 @@ public sealed class SaveShapeTemplateToolTests
 
         // Assert
         Assert.StartsWith("The change was not made", result);
-        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        drafts.Verify(service => service.SaveTemplateAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ThemeTemplateFile>()), Times.Never);
     }
 
     private static readonly string[] _registered = ["bootstrap", "bootstrap-rtl", "font-awesome", "theme-head", "theme-manager"];

@@ -39,6 +39,24 @@ public sealed class ThemeDesignPublisherTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PublishAsync_ATemplateStartedFromAThemesFile_RemembersTheFileUntilTheTemplateIsRemoved()
+    {
+        // Arrange
+        var file = new ThemeTemplateFile { ExtensionId = "TheBlogTheme", RelativePath = "Views/Menu.liquid", Hash = "ABC" };
+        await _harness.Drafts.SaveTemplateAsync(ThemeDesignScope.Site, "Menu", "<ul></ul>", null, file);
+
+        // Act: a later edit by hand keeps where it came from.
+        await _harness.SaveTemplateAsync("Menu", "<ol></ol>");
+        await _harness.PublishAsync("SiteTemplate:Menu");
+        var kept = _harness.Overrides.Stored.Overrides["Menu"];
+        await _harness.History.RemoveAsync(ThemeDesignChangeKind.SiteTemplate, "Menu");
+
+        // Assert
+        Assert.Equal((file.ExtensionId, file.RelativePath, file.Hash), (kept.ExtensionId, kept.RelativePath, kept.Hash));
+        Assert.Empty(_harness.Overrides.Stored.Overrides);
+    }
+
+    [Fact]
     public async Task PublishAsync_ATemplateAskingForADraftStylesheet_TakesTheStylesheetAndWhatItDependsOnAlong()
     {
         // Arrange

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.SiteResources;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
-using OrchardCore.Environment.Shell.Descriptor.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -39,7 +38,7 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Call this first when designing the theme. Returns the active front-end and admin themes, whether admin templates are on, what the user may change, the changes in their unpublished theme draft, the address of the page where they review it, and a guide to designing an Orchard Core theme with these tools. Read the guide before you change anything.";
+    public override string Description => "Call this first when designing the theme. Returns the active front-end and admin themes, what the user may change, the changes in their unpublished theme draft, the address of the page where they review it, and a guide to designing an Orchard Core theme with these tools. Read the guide before you change anything.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -50,14 +49,12 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
         var draftService = GetDraftService(services);
         var draft = await draftService.GetDraftAsync();
         var themes = await services.GetRequiredService<IThemeShapeExplorer>().GetActiveThemesAsync();
-        var shellDescriptor = services.GetRequiredService<ShellDescriptor>();
         var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
         var adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
 
         return Serialize(new
         {
             themes,
-            adminTemplatesEnabled = shellDescriptor.Features.Any(feature => feature.Id == OrchardCoreFeatureIds.AdminTemplates),
             canManageSiteTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Site)),
             canManageAdminTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Admin)),
             canManageSiteResources = await CanAsync(services, SiteResourcesPermissions.ManageSiteResources),

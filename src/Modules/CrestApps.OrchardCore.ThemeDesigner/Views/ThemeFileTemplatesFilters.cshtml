@@ -1,0 +1,44 @@
+@*
+    The filters of the theme and feature templates, passed to the admin list as its 'ToolbarActions' so they render at
+    the end of the list's toolbar. The list sits outside the filter form, so the selects name that form.
+*@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var kinds = (IReadOnlyList<ThemeDesignChangeKind>)Model.Kinds;
+    var kind = (ThemeDesignChangeKind)Model.Kind;
+    var place = (string)Model.Place;
+    var show = (ThemeFileTemplateShow)Model.Show;
+    var kindItems = kinds.Select(candidate => new SelectListItem(
+        candidate == ThemeDesignChangeKind.AdminTemplate ? T["For the admin"].Value : T["For the front end"].Value,
+        candidate.ToString(),
+        candidate == kind)).ToList();
+    var groups = new Dictionary<string, SelectListGroup>(StringComparer.Ordinal);
+    var placeItems = new List<SelectListItem>();
+
+    foreach (var candidate in (IReadOnlyList<ThemeFileTemplatePlace>)Model.Places)
+    {
+        if (!groups.TryGetValue(candidate.Group, out var group))
+        {
+            groups[candidate.Group] = group = new SelectListGroup { Name = candidate.Group };
+        }
+
+        placeItems.Add(new SelectListItem(candidate.Name, candidate.Value, candidate.Value == place) { Group = group });
+    }
+
+    var shows = new List<SelectListItem>
+    {
+        new(T["All files"].Value, nameof(ThemeFileTemplateShow.All), show == ThemeFileTemplateShow.All),
+        new(T["Written in Liquid"].Value, nameof(ThemeFileTemplateShow.Liquid), show == ThemeFileTemplateShow.Liquid),
+        new(T["Customized"].Value, nameof(ThemeFileTemplateShow.Customized), show == ThemeFileTemplateShow.Customized),
+        new(T["Changed since"].Value, nameof(ThemeFileTemplateShow.Changed), show == ThemeFileTemplateShow.Changed),
+    };
+}
+
+<div class="d-flex flex-wrap gap-2 filter">
+    @if (kindItems.Count > 1)
+    {
+        <select name="kind" asp-items="kindItems" form="theme-file-templates-filter" class="selectpicker show-tick" data-appearance-filter data-style="btn-sm" data-width="fit" data-header="@T["Filter by side of the site"]" data-dropdown-align-right="auto" aria-label="@T["Side of the site"]"></select>
+    }
+    <select name="place" asp-items="placeItems" form="theme-file-templates-filter" class="selectpicker show-tick" data-appearance-filter data-live-search="true" data-size="12" data-style="btn-sm" data-width="fit" data-header="@T["Filter by theme or feature"]" data-dropdown-align-right="auto" aria-label="@T["Theme or feature"]"></select>
+    <select name="show" asp-items="shows" form="theme-file-templates-filter" class="selectpicker show-tick" data-appearance-filter data-style="btn-sm" data-width="fit" data-header="@T["Filter by state"]" data-dropdown-align-right="auto" aria-label="@T["State"]"></select>
+</div>

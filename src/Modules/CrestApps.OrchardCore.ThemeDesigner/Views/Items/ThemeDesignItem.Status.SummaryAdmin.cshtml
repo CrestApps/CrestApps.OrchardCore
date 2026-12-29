@@ -10,11 +10,6 @@
 {
     @switch (item.Notice)
     {
-        case ThemeDesignItemNotice.AdminTemplatesOff:
-            <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Enable the Admin Templates feature to use it."]">
-                <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: admin templates are off"]
-            </span>
-            break;
         case ThemeDesignItemNotice.TurnedOff:
             <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["No page gets it until it is enabled."]">
                 <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Turned off"]

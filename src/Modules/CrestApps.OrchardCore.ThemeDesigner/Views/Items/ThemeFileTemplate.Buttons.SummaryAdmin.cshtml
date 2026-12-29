@@ -1,0 +1,16 @@
+@model ShapeViewModel<ThemeFileTemplate>
+
+@{
+    var file = Model.Value;
+    var type = file.Kind == ThemeDesignChangeKind.AdminTemplate ? ThemeDesignItemType.AdminTemplate : ThemeDesignItemType.SiteTemplate;
+}
+
+@if (file.IsLive || file.IsInDraft)
+{
+    <a asp-action="Edit" asp-route-kind="@file.Kind" asp-route-name="@file.Name" class="btn btn-primary btn-sm">@T["Edit"]</a>
+}
+else if (file.IsLiquid)
+{
+    <a asp-action="Create" asp-route-type="@type" asp-route-place="@file.Place" asp-route-file="@file.Name" class="btn btn-primary btn-sm">@T["Customize"]</a>
+}
+<a asp-action="ViewFile" asp-route-kind="@file.Kind" asp-route-place="@file.Place" asp-route-name="@file.Name" class="btn btn-secondary btn-sm">@T["View"]</a>

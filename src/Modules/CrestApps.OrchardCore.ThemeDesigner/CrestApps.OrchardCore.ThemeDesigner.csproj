@@ -45,7 +45,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Carries the Site Resources feature dependency, so a site that installs this package gets it too. -->
+    <!-- Carries the feature dependencies, so a site that installs this package gets them too. -->
+    <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.SiteResources\CrestApps.OrchardCore.SiteResources.csproj" PrivateAssets="none" />
   </ItemGroup>
 

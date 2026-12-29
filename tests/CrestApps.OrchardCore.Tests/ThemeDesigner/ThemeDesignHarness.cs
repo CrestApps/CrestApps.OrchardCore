@@ -22,7 +22,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Environment.Cache;
-using OrchardCore.Environment.Shell.Descriptor.Models;
 using OrchardCore.Liquid;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Security.Permissions;
@@ -151,9 +150,9 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     }
 
     /// <summary>
-    /// Signs the designer in with other permissions, or with admin templates turned off.
+    /// Signs the designer in with other permissions.
     /// </summary>
-    public void SignInWith(Permission[] permissions, bool adminTemplatesEnabled = true)
+    public void SignInWith(Permission[] permissions)
     {
         var identity = new ClaimsIdentity(
             permissions.Select(permission => new Claim(Permission.ClaimType, permission.Name))
@@ -163,20 +162,13 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         _httpContextAccessor.HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
 
-        var shellDescriptor = new ShellDescriptor();
-
-        if (adminTemplatesEnabled)
-        {
-            shellDescriptor.Features.Add(new ShellFeature(OrchardCoreFeatureIds.AdminTemplates));
-        }
-
         var clock = new FixedClock();
-        var access = new ThemeDesignAccess(_httpContextAccessor, new PermissionClaimsAuthorizationService(), shellDescriptor, Localizer<ThemeDesignAccess>());
+        var access = new ThemeDesignAccess(_httpContextAccessor, new PermissionClaimsAuthorizationService(), Localizer<ThemeDesignAccess>());
         var draftStore = new ThemeDesignDraftStore(_drafts, Mock.Of<ITagCache>());
         var overrides = new TemplateOverridesManager(Overrides, new InMemoryDocumentManager<AdminTemplateOverridesDocument>());
         var live = new ThemeDesignLiveItems(Templates, AdminTemplates, Resources, _resourceManager.Object, overrides);
         var validator = new SiteResourceValidator(Resources, Options.Create(new ResourceManagementOptions()), Localizer<SiteResourceValidator>());
-        var checks = new ThemeDesignChecks(access, Liquid.Object, validator, _resourceManager.Object, _orchardResources.Object, Localizer<ThemeDesignChecks>());
+        var checks = new ThemeDesignChecks(Liquid.Object, validator, _resourceManager.Object, _orchardResources.Object, Localizer<ThemeDesignChecks>());
 
         // The catalog runs its own rules, then the rules other modules add.
         _resourceManager.Setup(manager => manager.ValidateAsync(It.IsAny<SiteResource>(), It.IsAny<CancellationToken>()))

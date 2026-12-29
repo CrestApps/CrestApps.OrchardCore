@@ -12,9 +12,9 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 | | |
 | --- | --- |
-| **Menu** | Design > Appearance customizations |
+| **Menu** | Design > Customizations |
 | **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts (site resources) |
-| **Feature** | Theme Designer (and Admin Templates to restyle the admin). It turns on what else it needs. |
+| **Feature** | Theme Designer. It turns on what else it needs. |
 
 <AskYourAdmin />
 
@@ -24,11 +24,11 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change.
 3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your draft, then tells you what it did. Your own pages run what is in your draft, so read what it is about to save.
 4. Open the site in another tab. A small dark bar at the bottom left says you are previewing your draft.
-5. Ask for more changes until you like it, then publish the draft on **Design > Appearance customizations**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+5. Ask for more changes until you like it, then publish the draft on **Design > Customizations**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 
 ## See everything that changes the look
 
-Open **Design > Appearance customizations**. The list has one row for each template, stylesheet and script that is live or in your draft, wherever it was added. Use the search box and the two filters to narrow it down, for example to **Stylesheets** or to **In my draft**.
+Open **Design > Customizations**. The list has one row for each template, stylesheet and script that is live or in your draft, wherever it was added. Use the search box and the two filters to narrow it down, for example to **Stylesheets** or to **In my draft**.
 
 The labels on a row say what is going on:
 
@@ -39,11 +39,28 @@ The labels on a row say what is going on:
 
 ## Add or change something by hand
 
-1. On **Design > Appearance customizations**, click **Add** and choose **Front-end template**, **Admin template**, **Stylesheet** or **Script**. To change something that is there, click **Edit** on its row.
+1. On **Design > Customizations**, click **Add** and choose **Front-end template**, **Admin template**, **Stylesheet** or **Script**. To change something that is there, click **Edit** on its row.
 2. Fill in the form and click **Save to draft**. Nothing changes for your visitors yet.
 3. Click **Open the site** to look at it. A bar at the bottom left says you are previewing your draft.
 
+To rename a template, change its **Name**. Your draft then adds it under the new name and removes the old one.
+
 A template that would break the site is not saved. The message says what is wrong, for example that it asks for a stylesheet that doesn't exist. Add the stylesheet first, then save the template.
+
+## Start from the theme's own template
+
+You don't have to write a template from scratch.
+
+1. Click **Add** and choose **From a theme or feature**.
+2. Pick the front end or the admin, and the theme or feature. Search for the part you want to change, such as `Layout` or `Content`.
+3. Click a name to read the file, or click **Customize** to open it in the editor.
+4. Change it and click **Save to draft**. The theme's file itself stays as it is.
+
+Files marked **Razor** can only be read. When a theme update changes a file you customized, its row says **File changed since**. Open it to see the file beside your live template, and choose **Start again from this file** to take the new one.
+
+## Change several at once
+
+Select the rows, open **Actions** and choose **Publish**, **Remove** or **Drop from draft**. **Publish** shows what goes live before anything changes, and **Remove** only changes your draft.
 
 ## Publish
 
@@ -54,7 +71,7 @@ A template that would break the site is not saved. The message says what is wron
 
 To leave something out for good, choose **Drop from draft** on its row. **Discard draft** throws the whole draft away. **Stop preview** shows you the published site again and keeps your draft.
 
-These pages always show the published admin. If a change breaks how the admin looks, open **Design > Appearance customizations** and discard it.
+These pages always show the published admin. If a change breaks how the admin looks, open **Design > Customizations** and discard it.
 
 ## Go back to an earlier version
 

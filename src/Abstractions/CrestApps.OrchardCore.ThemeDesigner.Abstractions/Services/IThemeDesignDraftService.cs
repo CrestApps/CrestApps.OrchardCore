@@ -40,7 +40,19 @@ public interface IThemeDesignDraftService
     /// <param name="name">The template name: the shape type or alternate it renders.</param>
     /// <param name="content">The Liquid template.</param>
     /// <param name="description">What the template is for.</param>
-    Task<ThemeDesignResult> SaveTemplateAsync(ThemeDesignScope scope, string name, string content, string description);
+    /// <param name="clonedFrom">The theme or module file the content was started from, or <see langword="null"/> to keep
+    /// what the draft has.</param>
+    Task<ThemeDesignResult> SaveTemplateAsync(ThemeDesignScope scope, string name, string content, string description, ThemeTemplateFile clonedFrom = null);
+
+    /// <summary>
+    /// Gives a template another name in the draft: publishing adds it under the new name and removes the old one.
+    /// </summary>
+    /// <param name="scope">The side of the site.</param>
+    /// <param name="name">The template's name now.</param>
+    /// <param name="newName">The name to give it: the shape type or alternate it renders.</param>
+    /// <param name="content">The Liquid template.</param>
+    /// <param name="description">What the template is for.</param>
+    Task<ThemeDesignResult> RenameTemplateAsync(ThemeDesignScope scope, string name, string newName, string content, string description);
 
     /// <summary>
     /// Marks a published template for removal in the draft, or drops a template the draft added.

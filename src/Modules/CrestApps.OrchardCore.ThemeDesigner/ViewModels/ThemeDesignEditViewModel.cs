@@ -17,5 +17,10 @@ public class ThemeDesignEditViewModel
 
     public bool IsNew { get; set; }
 
+    /// <summary>
+    /// Gets or sets the theme or module file the template is started from, or <see langword="null"/>.
+    /// </summary>
+    public ThemeFileTemplate File { get; set; }
+
     public IShape Editor { get; set; }
 }

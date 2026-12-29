@@ -14,7 +14,7 @@ public enum ThemeDesignScope
     Site,
 
     /// <summary>
-    /// The admin, through Orchard Core's Admin Templates feature.
+    /// The admin, through Orchard Core's admin templates.
     /// </summary>
     Admin,
 }

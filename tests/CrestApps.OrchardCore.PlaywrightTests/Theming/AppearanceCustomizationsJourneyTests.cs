@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
@@ -26,6 +28,13 @@ public sealed class AppearanceCustomizationsJourneyTests
         "focus-visible: button \"In my draft\":",
     ];
 
+    private static readonly string[] _fileFilters =
+    [
+        "focus-visible: button \"For the front end\":",
+        "focus-visible: button \"All files\":",
+        "focus-visible: button \"CrestApps Theme (active)\":",
+    ];
+
     // Monaco draws the caret itself, on top of the text area it types in.
     private static readonly string[] _codeEditor = ["focus-visible: textarea \"{% style name:"];
 
@@ -52,8 +61,15 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         var tenant = await _site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner, OrchardCoreFeatureIds.AdminTemplates]);
+            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+
+        // Orchard Core's setup recipes turn its own template pages on, which the Theme Designer doesn't need.
+        await _site.Host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "WithoutTemplatePages",
+            ["steps"] = new JsonArray(new JsonObject { ["name"] = "feature", ["disable"] = new JsonArray("OrchardCore.Templates") }),
+        });
 
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await using var visitor = await _site.OpenAsync(tenant.BaseAddress, viewport);
@@ -62,6 +78,18 @@ public sealed class AppearanceCustomizationsJourneyTests
         // Act: add a stylesheet from the empty list.
         await admin.GotoAsync("Admin/appearance-customizations");
         await Expect(admin.Page.GetByText("Nothing here!")).ToBeVisibleAsync();
+
+        // Assert: the menu has one entry for templates, which stays on one line while it is selected.
+        var menuItem = admin.Page.Locator("#ta-left-sidebar a[href$='/Admin/appearance-customizations']");
+        await Expect(menuItem).ToContainTextAsync("Customizations");
+        await Expect(admin.Page.Locator("#ta-left-sidebar a[href*='/Admin/Templates']")).ToHaveCountAsync(0);
+
+        if (await menuItem.IsVisibleAsync())
+        {
+            Assert.Equal(1, await menuItem.Locator(".title").EvaluateAsync<int>(
+                "title => { const range = document.createRange(); range.selectNodeContents(title); return new Set([...range.getClientRects()].map(line => Math.round(line.top))).size; }"));
+        }
+
         await CheckAsync(admin, "appearance-empty", _filters);
         await AddAsync(admin, "Stylesheet");
         await admin.Page.Locator("input[name$='Name']").First.FillAsync("site-colors");
@@ -161,6 +189,81 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
         await Expect(visitor.Page.GetByText("Find your next trail")).ToBeVisibleAsync();
         Assert.Empty(visitor.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Designer_StartsFromAThemesFileRenamesAndActsOnSeveral(string viewportName)
+    {
+        // Arrange
+        var viewport = Viewport.Named(viewportName);
+
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
+        await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+
+        // Act: find a Liquid file of a theme that isn't active.
+        await admin.GotoAsync("Admin/appearance-customizations");
+        await AddAsync(admin, "From a theme or feature");
+        await CheckAsync(admin, "appearance-files", _fileFilters);
+        await admin.GotoAsync("Admin/appearance-customizations/files?kind=SiteTemplate&place=Theme:TheBlogTheme&show=Liquid&search=Content__Article");
+        await Expect(Row(admin, "Content__Article")).ToContainTextAsync("Not in use");
+        await Row(admin, "Content__Article").GetByRole(AriaRole.Link, new() { Name = "Content__Article", Exact = true }).ClickAsync();
+        await Expect(admin.Page.Locator("pre code")).ToContainTextAsync("Model.ContentItem");
+        await CheckAsync(admin, "appearance-file");
+
+        // Act: start a template from it, under the shape's own name.
+        await ClickAsync(admin, ".action-bar-bottom a.btn-primary");
+        await Expect(admin.Page.Locator("#Name")).ToHaveValueAsync("Content__Article");
+        await Expect(admin.Page.Locator("#Content")).ToHaveValueAsync(new Regex("Model.ContentItem"));
+        await Expect(admin.Page.Locator(".monaco-editor").First).ToBeVisibleAsync();
+        await SaveAsync(admin);
+        await Expect(Row(admin, "Content__Article")).ToContainTextAsync("Added in your draft");
+
+        // Act: give it another name, and add a second one.
+        await ActAsync(admin, "Content__Article", "Edit");
+        await admin.Page.Locator("#Name").FillAsync("Content__Story");
+        await SaveAsync(admin);
+        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Added in your draft");
+        await Expect(Row(admin, "Content__Article")).ToHaveCountAsync(0);
+        await AddAsync(admin, "Front-end template");
+        await admin.Page.Locator("#Name").FillAsync("Content__News");
+        await TypeAsync(admin, "<p>News</p>");
+        await SaveAsync(admin);
+
+        // Act: publish both together.
+        await ActOnAllAsync(admin, "Publish");
+        await Expect(admin.Page.Locator("main")).ToContainTextAsync("Content__Story");
+        await Expect(admin.Page.Locator("main")).ToContainTextAsync("Content__News");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Live");
+        await Expect(Row(admin, "Content__News")).ToContainTextAsync("Live");
+
+        // Act: remove both in the draft, then think again.
+        await ActOnAllAsync(admin, "Remove");
+        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Removed in your draft");
+        await Expect(Row(admin, "Content__News")).ToContainTextAsync("Removed in your draft");
+        await ActOnAllAsync(admin, "Drop from draft");
+
+        // Assert
+        await Expect(Row(admin, "Content__Story")).Not.ToContainTextAsync("Removed in your draft");
+        await Expect(admin.Page.Locator("[data-appearance-draft-summary]")).ToHaveCountAsync(0);
+    }
+
+    private static async Task ActOnAllAsync(SitePage admin, string action)
+    {
+        await CloseMessagesAsync(admin);
+        await admin.Page.Locator("#select-all").CheckAsync();
+        await admin.Page.Locator("#actions [data-bs-toggle='dropdown']").ClickAsync();
+        await admin.Page.Locator(".dropdown-menu.show").GetByText(action, new() { Exact = true }).ClickAsync();
+        await ConfirmAsync(admin);
     }
 
     // A notification covers the buttons at the top of the page until it is closed.

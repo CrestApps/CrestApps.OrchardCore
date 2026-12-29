@@ -27,7 +27,6 @@ internal sealed partial class ThemeDesignChecks
 
     private static readonly string[] _layoutResourceTypes = ["Meta", "HeadLink", "Stylesheet", "HeadScript", "FootScript"];
 
-    private readonly ThemeDesignAccess _access;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly SiteResourceValidator _resourceValidator;
     private readonly INamedCatalogManager<SiteResource> _siteResourceManager;
@@ -36,14 +35,12 @@ internal sealed partial class ThemeDesignChecks
     internal readonly IStringLocalizer S;
 
     public ThemeDesignChecks(
-        ThemeDesignAccess access,
         ILiquidTemplateManager liquidTemplateManager,
         SiteResourceValidator resourceValidator,
         INamedCatalogManager<SiteResource> siteResourceManager,
         IResourceManager resourceManager,
         IStringLocalizer<ThemeDesignChecks> stringLocalizer)
     {
-        _access = access;
         _liquidTemplateManager = liquidTemplateManager;
         _resourceValidator = resourceValidator;
         _siteResourceManager = siteResourceManager;
@@ -65,7 +62,7 @@ internal sealed partial class ThemeDesignChecks
 
         if (string.IsNullOrWhiteSpace(content))
         {
-            errors.Add(S["Enter the template's Liquid."]);
+            errors.Add(S["Enter the template's Liquid. To hide a shape, leave its template alone and set its placement to '-', for example with Orchard Core's Placements feature."]);
         }
         else if (content.Length > MaxTemplateLength)
         {
@@ -118,7 +115,7 @@ internal sealed partial class ThemeDesignChecks
     /// Gets the templates <paramref name="changes"/> would make fail because they ask for something nothing defines.
     /// </summary>
     public IReadOnlyList<ThemeDesignBrokenTemplate> GetBrokenTemplates(ThemeDesignItemSet before, IReadOnlyCollection<ThemeDesignSnapshot> changes)
-        => before.GetTemplatesBrokenBy(changes, _resourceManager, _access.IsAdminTemplatesEnabled);
+        => before.GetTemplatesBrokenBy(changes, _resourceManager);
 
     /// <summary>
     /// Gets whether something defines the name of a tag among <paramref name="items"/>, a module or a theme.

@@ -37,6 +37,11 @@ internal sealed class ThemeDesignSnapshot
 
     public SiteResource Resource { get; private init; }
 
+    /// <summary>
+    /// Gets the theme or module file a template of a draft was started from. It doesn't count as a difference.
+    /// </summary>
+    public ThemeTemplateFile ClonedFrom { get; private init; }
+
     public string Key => ThemeDesignChange.GetKey(Kind, Name);
 
     /// <summary>
@@ -65,7 +70,12 @@ internal sealed class ThemeDesignSnapshot
     public static ThemeDesignSnapshot From(TemplateDraft change)
         => change.Removed
             ? Nothing(ThemeDesignChange.GetKind(change.Scope), change.Name)
-            : From(change.Scope, change.Name, change.Content, change.Description);
+            : new(ThemeDesignChange.GetKind(change.Scope), change.Name)
+            {
+                Content = change.Content,
+                Description = change.Description,
+                ClonedFrom = change.ClonedFrom,
+            };
 
     public static ThemeDesignSnapshot From(SiteResourceDraft change)
         => change.Removed || change.Resource is null
