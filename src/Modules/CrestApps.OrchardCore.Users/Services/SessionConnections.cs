@@ -36,6 +36,9 @@ internal sealed class SessionConnections : IDisposable
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
+
+    // The connections of each session that were told to close and whose hub didn't finish with them yet.
+    private readonly Dictionary<string, HashSet<string>> _closing = new(StringComparer.Ordinal);
     private readonly TimeProvider _timeProvider;
     private readonly Func<SignedInSession, Task<DateTimeOffset?>> _findLastActivity;
     private bool _disposed;
@@ -91,7 +94,7 @@ internal sealed class SessionConnections : IDisposable
     }
 
     /// <summary>
-    /// Forgets a connection that closed.
+    /// Forgets a connection that closed, once its hub finished with it.
     /// </summary>
     /// <param name="session">The session the connection was opened with.</param>
     /// <param name="connectionId">The connection identifier.</param>
@@ -101,6 +104,11 @@ internal sealed class SessionConnections : IDisposable
 
         lock (_lock)
         {
+            if (_closing.TryGetValue(session.Key, out var closing) && closing.Remove(connectionId) && closing.Count == 0)
+            {
+                _closing.Remove(session.Key);
+            }
+
             if (_entries.TryGetValue(session.Key, out var entry) && entry.Connections.Remove(connectionId) && entry.Connections.Count == 0)
             {
                 Forget(entry);
@@ -130,23 +138,30 @@ internal sealed class SessionConnections : IDisposable
     /// Closes the connections of a session that ended.
     /// </summary>
     /// <param name="session">The session.</param>
-    public void End(SignedInSession session)
+    /// <returns>The identifiers of its connections on this server, those that are still closing included.</returns>
+    public IReadOnlyCollection<string> End(SignedInSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         Entry entry;
+        string[] connectionIds;
 
         lock (_lock)
         {
-            if (!_entries.TryGetValue(session.Key, out entry))
+            if (_entries.TryGetValue(session.Key, out entry))
             {
-                return;
+                Forget(entry);
             }
 
-            Forget(entry);
+            connectionIds = _closing.TryGetValue(session.Key, out var closing) ? [.. closing] : [];
         }
 
-        Close(entry);
+        if (entry is not null)
+        {
+            Close(entry);
+        }
+
+        return connectionIds;
     }
 
     /// <inheritdoc/>
@@ -162,6 +177,7 @@ internal sealed class SessionConnections : IDisposable
             }
 
             _entries.Clear();
+            _closing.Clear();
         }
     }
 
@@ -250,10 +266,24 @@ internal sealed class SessionConnections : IDisposable
         entry.Timer.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
     }
 
+    // Its connections, none when the last one just closed, count as closing until their hub finished with them.
     private void Forget(Entry entry)
     {
         _entries.Remove(entry.Session.Key);
         entry.Timer.Dispose();
+
+        if (entry.Connections.Count == 0)
+        {
+            return;
+        }
+
+        if (!_closing.TryGetValue(entry.Session.Key, out var closing))
+        {
+            closing = new HashSet<string>(StringComparer.Ordinal);
+            _closing[entry.Session.Key] = closing;
+        }
+
+        closing.UnionWith(entry.Connections.Keys);
     }
 
     // Only once the entry is forgotten, so nothing adds a connection to it any more.

@@ -39,7 +39,8 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
 
     // What the server tells the board about, from when it joined; null while it isn't told.
     let membership = null;
-    let setLive = (/** @type {boolean} */ _) => { };
+    /** @type {(isLive: boolean) => void} */
+    let setLive = () => { };
 
     const format = (text, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), text || '');
 

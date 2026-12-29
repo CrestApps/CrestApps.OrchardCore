@@ -284,7 +284,7 @@ public sealed partial class SessionPolicyTests
         var now = DateTimeOffset.UtcNow;
         await using var connection = await ConnectAgentAsync(tenant, "agent", now.AddMinutes(-10), now, HttpTransportType.WebSockets);
 
-        // Act: idle, then found by the cleanup that runs each minute, once the agent wasn't heard from for a while.
+        // Act
         using var idle = await SendAsync(tenant, HttpMethod.Get, "/Admin", now.AddMinutes(-10), now.AddMinutes(-31), "agent");
 
         for (var attempt = 0; attempt < 50 && await IsOnlineAsync(tenant, userId); attempt++)
@@ -294,19 +294,13 @@ public sealed partial class SessionPolicyTests
 
         var isOnline = await IsOnlineAsync(tenant, userId);
         var atTheEnd = await FindAgentAsync(tenant, userId);
-        var revokedAtTheEnd = await CountRevokedAsync(tenant, userId);
-        await ExpireAsync(tenant, userId);
-        var later = await FindAgentAsync(tenant, userId);
-        var revokedLater = await CountRevokedAsync(tenant, userId);
 
-        // Assert: out of routing at once, offline with no phone credentials a little later, and still in the queue.
+        // Assert: out of routing, offline with no phone credentials, and still in the queue.
         AssertSignIn(idle.Response);
         Assert.False(isOnline);
+        Assert.Equal(AgentPresenceStatus.Offline, atTheEnd.PresenceStatus);
         Assert.Equal([queueId], atTheEnd.QueueIds);
-        Assert.Equal(0, revokedAtTheEnd);
-        Assert.Equal(AgentPresenceStatus.Offline, later.PresenceStatus);
-        Assert.Equal([queueId], later.QueueIds);
-        Assert.Equal(1, revokedLater);
+        Assert.Equal(1, await CountRevokedAsync(tenant, userId));
 
         // Act: the agent comes back and signs out by hand.
         await SignInToQueueAsync(tenant, userId, queueId);
@@ -636,20 +630,6 @@ public sealed partial class SessionPolicyTests
 
     private Task<int> CountRevokedAsync(TestTenant tenant, string userId)
         => _host.InTenantAsync(tenant, services => Task.FromResult(services.GetServices<ISoftPhoneCredentialRevoker>().OfType<RecordingCredentialRevoker>().Single().UserIds.Count(id => id == userId)));
-
-    // As the background cleanup does, two minutes after the agent was last heard from.
-    private async Task ExpireAsync(TestTenant tenant, string userId)
-    {
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var sessions = services.GetRequiredService<IAgentSessionManager>();
-            var session = await sessions.FindByUserIdAsync(userId, TestContext.Current.CancellationToken);
-            session.LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-2);
-            await sessions.UpdateAsync(session, cancellationToken: TestContext.Current.CancellationToken);
-        });
-
-        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgentSessionService>().ExpireStaleAsync(TestContext.Current.CancellationToken));
-    }
 
     private Task<bool> IsOnlineAsync(TestTenant tenant, string userId)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IAgentSessionService>().BuildSnapshotAsync(userId, TestContext.Current.CancellationToken)).IsOnline);

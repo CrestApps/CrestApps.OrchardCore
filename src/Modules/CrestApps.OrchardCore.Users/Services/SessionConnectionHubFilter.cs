@@ -44,14 +44,19 @@ internal sealed class SessionConnectionHubFilter : IHubFilter
     }
 
     /// <inheritdoc/>
-    public Task OnDisconnectedAsync(HubLifetimeContext context, Exception exception, Func<HubLifetimeContext, Exception, Task> next)
+    public async Task OnDisconnectedAsync(HubLifetimeContext context, Exception exception, Func<HubLifetimeContext, Exception, Task> next)
     {
-        if (context.Context.Items.Remove(_sessionKey, out var session))
+        try
         {
-            _connections.Remove((SignedInSession)session, context.Context.ConnectionId);
+            await next(context, exception);
         }
-
-        return next(context, exception);
+        finally
+        {
+            if (context.Context.Items.Remove(_sessionKey, out var session))
+            {
+                _connections.Remove((SignedInSession)session, context.Context.ConnectionId);
+            }
+        }
     }
 
     // A client told to stop with Abort doesn't connect again on its own. This one may: when the session ended it is

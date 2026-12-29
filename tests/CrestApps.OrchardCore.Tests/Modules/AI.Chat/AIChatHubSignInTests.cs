@@ -73,17 +73,10 @@ public sealed class AIChatHubSignInTests
         var hub = new TestAIChatHub { Context = Connect(request) };
 
         // Act
-        var refusal = await Record.ExceptionAsync(hub.OnConnectedAsync);
+        await hub.OnConnectedAsync();
 
-        // Assert
-        if (isRefused)
-        {
-            Assert.Contains("Sign in again", Assert.IsType<HubException>(refusal).Message, StringComparison.Ordinal);
-        }
-        else
-        {
-            Assert.Null(refusal);
-        }
+        // Assert: closed without an exception, which SignalR logs as an error of the site.
+        Mock.Get(hub.Context).Verify(context => context.Abort(), isRefused ? Times.Once : Times.Never);
     }
 
     // Every method of the hub asks this first. The hub is sealed, and its methods run in a scope of the site.

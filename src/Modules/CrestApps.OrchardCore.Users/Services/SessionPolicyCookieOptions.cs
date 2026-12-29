@@ -133,7 +133,9 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                     }
 
                     // Nobody chose to sign out: whoever hands work to the person keeps their place for when they are back.
-                    context.HttpContext.SetSessionLapsed();
+                    context.HttpContext.SetLapsedSession(new LapsedSession(
+                        session.UserId,
+                        services.GetRequiredService<SessionConnections>().End(session)));
                     context.RejectPrincipal();
                     await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
                     context.HttpContext.Items.Remove(typeof(SignedInSession));

@@ -9,8 +9,9 @@
  * tests import this file directly.
  */
 
-// How often a person's input is reported while they keep typing or clicking.
-export const activityIntervalMs = 60000;
+// How often a person's input is reported while they keep typing or clicking. Often enough for the shortest idle limit
+// there is, a minute.
+export const activityIntervalMs = 15000;
 
 const checkTimeoutMs = 10000;
 
@@ -202,8 +203,8 @@ export function createSessionMonitor(options) {
         }).catch(() => { /* the next input tries again */ });
     };
 
-    // The person did something that makes no request, such as typing: their session goes on. Reported at once, or a
-    // minute after the last report, so the last input before a pause counts too.
+    // The person did something that makes no request, such as typing: their session goes on. Reported at once, or some
+    // seconds after the last report, so the last input before a pause counts too.
     const activity = () => {
         if (activityTimer !== null || isEnded() || !activityUrl) {
             return;

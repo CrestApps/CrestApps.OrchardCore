@@ -97,14 +97,17 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     /// <summary>
     /// Refuses the connection of a signed-in person's page after their session ended. The page connects again on its own,
     /// and without this it came back as a visitor: a profile that visitors may use then answered in a new conversation,
-    /// and the person's own was left behind without a word.
+    /// and the person's own was left behind without a word. The page asks about its session when a connection closes, so
+    /// it needs no message, and an exception would log an error for every chat that sat idle.
     /// </summary>
     public override Task OnConnectedAsync()
     {
         if (Context.User?.Identity?.IsAuthenticated != true &&
             Context.GetHttpContext()?.Request.Query.ContainsKey(SignedInQueryKey) == true)
         {
-            throw new HubException(S["Your session ended. Sign in again to go on with this chat."].Value);
+            Context.Abort();
+
+            return Task.CompletedTask;
         }
 
         return base.OnConnectedAsync();

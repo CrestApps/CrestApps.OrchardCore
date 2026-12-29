@@ -39,7 +39,7 @@ internal static class SessionPolicy
     public const string LastSeenKey = ".crestapps.lastSeen";
 
     // The last activity is written at most once a minute, so the cookie is not re-issued on every request.
-    private static readonly TimeSpan _touchInterval = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan _maxTouchInterval = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Decides what happens to a session.
@@ -62,7 +62,12 @@ internal static class SessionPolicy
             return SessionPolicyDecision.Idle;
         }
 
-        return now - lastSeen >= _touchInterval ? SessionPolicyDecision.Touch : SessionPolicyDecision.Continue;
+        // More often with a short idle limit: what a person did since the last activity that was written would otherwise
+        // be lost, and their session would end although they never stopped.
+        var idleQuarter = TimeSpan.FromMinutes(settings.IdleMinutes) / 4;
+        var touchInterval = idleQuarter > TimeSpan.Zero && idleQuarter < _maxTouchInterval ? idleQuarter : _maxTouchInterval;
+
+        return now - lastSeen >= touchInterval ? SessionPolicyDecision.Touch : SessionPolicyDecision.Continue;
     }
 
     /// <summary>

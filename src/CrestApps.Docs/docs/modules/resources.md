@@ -72,7 +72,7 @@ The script exposes `window.crestAppsSession`:
 | `isEnded()` | Whether the session ended. |
 | `onEnded(handler)`, `onResumed(handler)` | Stop and start what the page repeats. |
 | `followConnection(connection, start)` | Stops a SignalR connection with the session and calls `start` after the person signed in. Also calls it, every 30 seconds until it connects, when the connection closed for good while the session goes on. Returns the function that starts it the first time. |
-| `trackActivity(element, events)` | Counts the person's typing in an element as activity, reported at most once a minute. |
+| `trackActivity(element, events)` | Counts the person's typing in an element as activity, reported at most every 15 seconds. |
 | `guardForm(form)` | Keeps a form on the page when it is sent after the session ended. |
 | `guardSend(input, button)` | The same for a box whose text a script sends on Enter or a click, such as a chat's. |
 

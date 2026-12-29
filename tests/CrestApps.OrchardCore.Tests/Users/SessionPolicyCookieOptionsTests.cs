@@ -55,9 +55,28 @@ public sealed class SessionPolicyCookieOptionsTests
         // Act
         await kit.ValidateAsync(lastSeen: _now.AddMinutes(-31));
 
-        // Assert: their connections close, which takes them out of routing. The cleanup of agent sessions does the rest.
+        // Assert: offline since they were last heard from, though the hub still knows the connection that is closing.
         Assert.Equal(1, kit.Closed);
         kit.Presence.Verify(manager => manager.SignOutAsync(It.IsAny<string>(), It.IsAny<AgentStateChangeContext>(), It.IsAny<CancellationToken>()), Times.Never);
+        kit.Presence.Verify(manager => manager.MarkOfflineAsync(UserId, "session-expired", It.Is<AgentStateChangeContext>(change => change.ChangedUtc == kit.Agent.LastHeartbeatUtc), It.IsAny<CancellationToken>()), Times.Once);
+        kit.Credentials.Verify(revoker => revoker.RevokeForUserAsync(UserId, "session-expired", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAgentAtWorkOnAnotherDevice_StaysAvailable_WhenAForgottenBrowserRunsOut(bool policyFirst)
+    {
+        // Arrange
+        using var kit = new Kit(_now, rejects: false, policyFirst);
+        kit.Agent.ConnectionIds.Add("phone");
+
+        // Act
+        await kit.ValidateAsync(lastSeen: _now.AddMinutes(-31));
+
+        // Assert
+        Assert.Equal(1, kit.Closed);
+        kit.Presence.VerifyNoOtherCalls();
         kit.Credentials.Verify(revoker => revoker.RevokeForUserAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -172,6 +191,9 @@ public sealed class SessionPolicyCookieOptionsTests
             site.Put(settings);
             var sites = new Mock<ISiteService>();
             sites.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
+            Agent = new AgentSession { ItemId = "agent-session", UserId = UserId, ConnectionIds = ["page"], IsOnline = true, LastHeartbeatUtc = now.AddMinutes(-5) };
+            var agents = new Mock<IAgentSessionManager>();
+            agents.Setup(manager => manager.FindByUserIdAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(Agent);
             var authentication = new Mock<IAuthenticationService>();
             authentication
                 .Setup(service => service.SignOutAsync(It.IsAny<HttpContext>(), IdentityConstants.ApplicationScheme, It.IsAny<AuthenticationProperties>()))
@@ -184,6 +206,7 @@ public sealed class SessionPolicyCookieOptionsTests
                 .AddSingleton(authentication.Object)
                 .AddSingleton(TimeProvider.System)
                 .AddSingleton<SessionConnections>()
+                .AddSingleton(agents.Object)
                 .AddSingleton(Presence.Object)
                 .AddSingleton(Credentials.Object)
                 .AddSingleton(Calls.Object)
@@ -210,6 +233,8 @@ public sealed class SessionPolicyCookieOptionsTests
             // Connected a moment ago, so its own timer isn't due.
             _services.GetRequiredService<SessionConnections>().Add(new SignedInSession(UserId, _signedIn, DateTimeOffset.UtcNow, new SessionPolicySettings()), "page", () => Closed++);
         }
+
+        public AgentSession Agent { get; }
 
         public Mock<IAgentPresenceManager> Presence { get; } = new();
 

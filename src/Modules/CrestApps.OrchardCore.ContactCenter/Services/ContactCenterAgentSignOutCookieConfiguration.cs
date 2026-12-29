@@ -23,10 +23,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Services;
 /// for pure cookie expiry, which never calls sign-out.
 /// </summary>
 /// <remarks>
-/// A session that ended by itself, because it sat idle or lasted too long, is not a sign-out. Its live connections close
-/// with it, which takes the agent out of routing, and the cleanup task then sets them offline and revokes their
-/// credentials, but keeps their queues, as after any other lost connection. Signing them out here would empty their
-/// queues, so an agent who signs in again would look available and get no calls; it would also sign out an agent who is
+/// A session that ended by itself, because it sat idle or lasted too long, is not a sign-out. The agent is set offline and
+/// their credentials are revoked, but they keep their queues, as after a lost connection. Signing them out here would empty
+/// their queues, so an agent who signs in again would look available and get no calls. Nothing changes for an agent who is
 /// at work on another device while a forgotten browser runs out.
 /// </remarks>
 internal sealed class ContactCenterAgentSignOutCookieConfiguration
@@ -57,8 +56,10 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
                 await priorOnSigningOut(context);
             }
 
-            if (context.HttpContext.HasSessionLapsed())
+            if (context.HttpContext.GetLapsedSession() is { } lapsed)
             {
+                await SynchronizeLapsedSessionAsync(context.HttpContext, lapsed);
+
                 return;
             }
 
@@ -82,14 +83,49 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
             // That rejection happens inside cookie authentication, before HttpContext.User is populated, so the
             // OnSigningOut it triggers cannot see the user. Synchronize here using the id captured from the
             // principal before rejection, and only when the principal was actually rejected.
-            if (!string.IsNullOrEmpty(userId) && context.Principal is null && !context.HttpContext.HasSessionLapsed())
+            if (!string.IsNullOrEmpty(userId) && context.Principal is null && context.HttpContext.GetLapsedSession() is null)
             {
                 await SynchronizeAgentSignOutAsync(context.HttpContext, userId);
             }
         };
     }
 
-    private static async Task SynchronizeAgentSignOutAsync(HttpContext httpContext, string userId)
+    private static Task SynchronizeAgentSignOutAsync(HttpContext httpContext, string userId)
+        => SynchronizeAsync(httpContext, userId, async (services, logger, cancellationToken) =>
+        {
+            // Leaving the site signs the agent out of the contact center too; the reason tells that apart from
+            // choosing to sign out of the queues.
+            await services.GetRequiredService<IAgentPresenceManager>().SignOutAsync(userId, new AgentStateChangeContext { ReasonName = "site-sign-out" }, cancellationToken);
+
+            await SoftPhoneCredentialRevocation.RevokeForUserAsync(services.GetServices<ISoftPhoneCredentialRevoker>(), userId, "signed-out", logger, cancellationToken);
+        });
+
+    private static Task SynchronizeLapsedSessionAsync(HttpContext httpContext, LapsedSession lapsed)
+        => SynchronizeAsync(httpContext, lapsed.UserId, async (services, logger, cancellationToken) =>
+        {
+            var session = await services.GetRequiredService<IAgentSessionManager>().FindByUserIdAsync(lapsed.UserId, cancellationToken);
+
+            // The hub may still be on its way to forgetting the connections of the session that ended. Any other one is
+            // of another device, where the agent goes on working.
+            if (session?.ConnectionIds.Except(lapsed.ConnectionIds, StringComparer.Ordinal).Any() == true)
+            {
+                return;
+            }
+
+            await services.GetRequiredService<IAgentPresenceManager>().MarkOfflineAsync(lapsed.UserId, "session-expired", new AgentStateChangeContext
+            {
+                Actor = ContactCenterActor.System,
+                Source = AgentStateChangeSources.SessionExpired,
+                AgentSessionId = session?.ItemId,
+
+                // The time since they were last heard from, such as a night with the laptop closed, is not time worked.
+                ChangedUtc = session?.LastHeartbeatUtc,
+            }, cancellationToken);
+
+            await SoftPhoneCredentialRevocation.RevokeForUserAsync(services.GetServices<ISoftPhoneCredentialRevoker>(), lapsed.UserId, "session-expired", logger, cancellationToken);
+        });
+
+    private static async Task SynchronizeAsync(HttpContext httpContext, string userId, Func<IServiceProvider, ILogger, CancellationToken, Task> synchronize)
     {
         if (string.IsNullOrEmpty(userId))
         {
@@ -114,13 +150,7 @@ internal sealed class ContactCenterAgentSignOutCookieConfiguration
                     userId.SanitizeLogValue());
             }
 
-            var presenceManager = services.GetRequiredService<IAgentPresenceManager>();
-            // Leaving the site signs the agent out of the contact center too; the reason tells that apart from
-            // choosing to sign out of the queues.
-            await presenceManager.SignOutAsync(userId, new AgentStateChangeContext { ReasonName = "site-sign-out" }, timeout.Token);
-
-            var revokers = services.GetServices<ISoftPhoneCredentialRevoker>();
-            await SoftPhoneCredentialRevocation.RevokeForUserAsync(revokers, userId, "signed-out", logger, timeout.Token);
+            await synchronize(services, logger, timeout.Token);
         }
         catch (Exception ex)
         {

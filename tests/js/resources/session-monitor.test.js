@@ -164,21 +164,22 @@ describe('activity', () => {
         return element;
     }
 
-    it('is reported once a minute while the person types, and not when they stop', async () => {
+    it('is reported now and then while the person types, and not when they stop', async () => {
         const site = createSite();
         const monitor = createMonitor(site);
         const form = createElement();
 
         monitor.trackActivity(form);
 
-        for (let second = 0; second < 150; second++) {
+        // Two and a half intervals.
+        for (let second = 0; second * 1000 < activityIntervalMs * 2.5; second++) {
             typed(form);
             await vi.advanceTimersByTimeAsync(1000);
         }
 
         await vi.advanceTimersByTimeAsync(activityIntervalMs * 30);
 
-        // After one and two minutes of typing, and once for what was typed after that.
+        // After one and two intervals of typing, and once for what was typed after that.
         expect(site.requests).toEqual([activityUrl, activityUrl, activityUrl]);
     });
 

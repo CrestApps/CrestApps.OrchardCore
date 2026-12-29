@@ -63,7 +63,7 @@ public sealed class SessionEndJourneyTests
     [MemberData(nameof(Viewports))]
     public async Task IdleAgent_IsToldTheSessionEnded_TakesNoWork_AndGoesOnAfterSigningIn(string viewportName)
     {
-        // Arrange: an agent with a page open. The session has half a minute left, which opening the page doesn't change.
+        // Arrange: an agent with a page open, whose session ends a minute after that.
         var tenant = await CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice, TelephonyConstants.Feature.SoftPhone);
         await using var page = await OpenAsync(tenant, viewportName);
         await page.GotoAsync("Admin/Settings/general", LoadState.Load);
@@ -80,7 +80,16 @@ public sealed class SessionEndJourneyTests
 
         // Assert: they are no longer offered calls, the notice covers nothing, and what they typed is still there.
         await WaitForOnlineAsync(tenant, false);
-        Assert.Equal([queueId], (await FindAgentAsync(tenant)).QueueIds);
+        var agent = await FindAgentAsync(tenant);
+
+        for (var attempt = 0; attempt < 20 && agent.PresenceStatus != AgentPresenceStatus.Offline; attempt++)
+        {
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            agent = await FindAgentAsync(tenant);
+        }
+
+        Assert.Equal(AgentPresenceStatus.Offline, agent.PresenceStatus);
+        Assert.Equal([queueId], agent.QueueIds);
         await Assertions.Expect(typed).ToHaveValueAsync("Typed before the session ended");
         await AssertCoversNothingAsync(page);
         await CheckAsync(page, "session-ended-agent", before);

@@ -156,6 +156,52 @@ public sealed class SessionConnectionsTests
         Assert.Equal(0, time.PendingTimers);
     }
 
+    [Fact]
+    public void End_NamesTheConnections_UntilTheirHubFinishedWithThem()
+    {
+        // Arrange: idle, so both were told to close, and the hub finished with one of them.
+        var time = new TestTime(_start);
+        using var connections = new SessionConnections(time);
+        connections.Add(Session("ana", _start), "page", () => { });
+        connections.Add(Session("ana", _start), "phone", () => { });
+        time.Advance(TimeSpan.FromMinutes(31));
+        connections.Remove(Session("ana", _start), "phone");
+
+        // Act
+        var closing = connections.End(Session("ana", _start));
+        connections.Remove(Session("ana", _start), "page");
+        var closed = connections.End(Session("ana", _start));
+
+        // Assert
+        Assert.Equal(["page"], closing);
+        Assert.Empty(closed);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(30)]
+    public void Evaluate_KeepsSomebodyWhoIsReportedActiveEvery15Seconds(int idleMinutes)
+    {
+        // Arrange
+        var settings = new SessionPolicySettings { IdleMinutes = idleMinutes };
+        var lastSeen = _start;
+
+        // Act & Assert: for twice the limit, each report a second late.
+        for (var now = _start; now < _start.AddMinutes(2 * idleMinutes); now = now.AddSeconds(16))
+        {
+            var decision = SessionPolicy.Evaluate(settings, now, _start, lastSeen);
+
+            Assert.NotEqual(SessionPolicyDecision.Idle, decision);
+
+            if (decision == SessionPolicyDecision.Touch)
+            {
+                lastSeen = now;
+            }
+        }
+    }
+
     [Theory]
     [InlineData(30, 12, 0, 30)]
     [InlineData(30, 1, 45, 60)]
