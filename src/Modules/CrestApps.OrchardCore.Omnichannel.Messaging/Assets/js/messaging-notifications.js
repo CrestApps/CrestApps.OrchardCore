@@ -195,12 +195,6 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
         return;
     }
 
-    // Tried again a few times when the first connect fails (a restart, a proxy hiccup); once connected, the client's
-    // own automatic reconnect takes over. The menu count keeps refreshing on its own either way.
-    var startAttempts = 0;
-    var maxStartAttempts = 5;
-    var startRetryMs = 15000;
-
     try {
         var connection = new root.signalR.HubConnectionBuilder()
             .withUrl(hubUrl + (hubUrl.indexOf('?') >= 0 ? '&' : '?') + 'passive=1')
@@ -221,26 +215,13 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
             badge.refresh(true);
         });
 
-        var start = function () {
-            if (pageSession().isEnded()) { return; }
-
-            startAttempts++;
-
-            connection.start().catch(function () {
-                pageSession().check();
-
-                if (startAttempts < maxStartAttempts) {
-                    setTimeout(start, startRetryMs);
-                }
-            });
-        };
-
+        // Started again for as long as it takes, after a failed first connect (a restart, a proxy hiccup) as after an
+        // outage longer than the client's own reconnect. The menu count keeps refreshing on its own either way.
         pageSession().followConnection(connection, function () {
-            startAttempts = 0;
-            start();
-        });
-
-        start();
+            return connection.start().catch(function () {
+                pageSession().check();
+            });
+        })();
     } catch (e) {
         // SignalR unavailable; the menu count still refreshes on its own.
     }
