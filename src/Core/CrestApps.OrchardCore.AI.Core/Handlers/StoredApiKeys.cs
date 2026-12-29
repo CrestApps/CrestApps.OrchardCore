@@ -79,7 +79,7 @@ public sealed class StoredApiKeys<T>
             return stored.ApiKey;
         }
 
-        logger.LogWarning("The {RecordType} '{RecordName}' moved to another server and no API key was given for it. Its stored key was removed, because it is not sent to a new server. Enter the key of the new server.", typeof(T).Name, entry.Name.SanitizeLogValue());
+        logger.LogWarning("The {RecordType} '{RecordName}' moved to another server and no API key was given for it. Its stored key stays with the old server, so the update has no key. Enter the key of the new server.", typeof(T).Name, entry.Name.SanitizeLogValue());
 
         return null;
     }
@@ -119,7 +119,7 @@ public sealed class StoredApiKeys<T>
 
         if (entry.RemoveMovedSecretNames(data).Count > 0)
         {
-            logger.LogWarning("The {RecordType} '{RecordName}' moved to another server and no API key was given for it. It no longer uses the secret it named, because a key is not sent to a new server. Enter the key of the new server, or choose its secret.", typeof(T).Name, entry.Name.SanitizeLogValue());
+            logger.LogWarning("The {RecordType} '{RecordName}' moved to another server and no API key was given for it. The secret it named stays with the old server, so the update has no key. Enter the key of the new server, or choose its secret.", typeof(T).Name, entry.Name.SanitizeLogValue());
         }
     }
 
