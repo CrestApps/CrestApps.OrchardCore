@@ -242,12 +242,48 @@ internal sealed class DialerInventoryFixture : IAsyncDisposable
     }
 
     public DialerQueueInventoryService CreateService(ISession session)
+        => new(
+            session,
+            CreateQueueItemManager(session),
+            new DialerRecordClassifier(CreateProfileReader(), CreateActivityManager(), CreateWorkStateStore(), CreateEventStore(), session),
+            new StubClock(Now));
+
+    /// <summary>
+    /// Creates the dispatch diagnostics the live dashboard and the AI tools read, over the same store.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    public DialerDispatchDiagnosticsService CreateDiagnosticsService(ISession session)
+    {
+        var decisionLog = new Mock<IDialerDecisionLog>();
+        decisionLog
+            .Setup(log => log.GetRoutingDecisionsSeenSinceAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<InteractionEvent>());
+
+        return new DialerDispatchDiagnosticsService(
+            Mock.Of<IActivityQueueManager>(),
+            CreateQueueItemManager(session),
+            Mock.Of<IBusinessHoursService>(),
+            CreateProfileReader(),
+            CreateActivityManager(),
+            CreateWorkStateStore(),
+            CreateEventStore(),
+            decisionLog.Object,
+            session,
+            new StubClock(Now));
+    }
+
+    private IDialerProfileReader CreateProfileReader()
     {
         var profileReader = new Mock<IDialerProfileReader>();
         profileReader
             .Setup(reader => reader.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(_profiles.GetValueOrDefault(id)));
 
+        return profileReader.Object;
+    }
+
+    private IOmnichannelActivityManager CreateActivityManager()
+    {
         var activityManager = new Mock<IOmnichannelActivityManager>();
         activityManager
             .Setup(manager => manager.GetByIdsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
@@ -256,11 +292,21 @@ internal sealed class DialerInventoryFixture : IAsyncDisposable
                 .Select(id => _activities[id])
                 .ToArray());
 
+        return activityManager.Object;
+    }
+
+    private static IContactCenterWorkStateStore CreateWorkStateStore()
+    {
         var workStates = new Mock<IContactCenterWorkStateStore>();
         workStates
             .Setup(store => store.GetByActivityIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<ContactCenterWorkState>());
 
+        return workStates.Object;
+    }
+
+    private static IInteractionEventStore CreateEventStore()
+    {
         var events = new Mock<IInteractionEventStore>();
         events
             .Setup(store => store.GetByAggregateWindowAsync(
@@ -272,17 +318,21 @@ internal sealed class DialerInventoryFixture : IAsyncDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<InteractionEvent>());
 
+        return events.Object;
+    }
+
+    private static IQueueItemManager CreateQueueItemManager(ISession session)
+    {
         var queueItems = new Mock<IQueueItemManager>();
         queueItems
             .Setup(manager => manager.FindNextWaitingAsync(It.IsAny<ActivityQueue>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns((ActivityQueue queue, DateTime _, CancellationToken cancellationToken) =>
                 new QueueItemStore(session).FindNextWaitingAsync(queue.ItemId, cancellationToken));
+        queueItems
+            .Setup(manager => manager.GetWaitingAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string queueId, CancellationToken cancellationToken) => new QueueItemStore(session).GetWaitingAsync(queueId, cancellationToken));
 
-        return new DialerQueueInventoryService(
-            session,
-            queueItems.Object,
-            new DialerRecordClassifier(profileReader.Object, activityManager.Object, workStates.Object, events.Object, session),
-            new StubClock(Now));
+        return queueItems.Object;
     }
 
     public ValueTask DisposeAsync()
