@@ -180,7 +180,7 @@ export function createSessionMonitor(options) {
                 // The address may answer with errors for good, such as behind a proxy that blocks it: what the person sends
                 // then goes out, and its own answer says whether it was taken.
                 if (answers !== before || errors >= errorsBeforeSending) {
-                    return 'active';
+                    return changed ? 'changed' : 'active';
                 }
 
                 await new Promise((resolve) => {

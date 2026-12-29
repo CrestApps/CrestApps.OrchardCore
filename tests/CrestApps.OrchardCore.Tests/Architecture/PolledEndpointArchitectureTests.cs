@@ -40,7 +40,7 @@ public sealed partial class PolledEndpointArchitectureTests
         // The same timer sends the technician's own commands (SyncAsync), only when they made some: those are activity.
         ["Dispatch/Assets/js/field-app.js"] = Calls(1, "Dispatch:Mobile.FieldEndpoints.PackAsync", "Dispatch:Mobile.FieldEndpoints.Token", "Dispatch:Mobile.FieldEndpoints.PingsAsync"),
         ["Omnichannel.Managements/Views/Activities/Complete.cshtml"] = Calls(1, "Omnichannel.Managements:Controllers.ActivitiesController.KeepAlive"),
-        ["Omnichannel.Messaging/Assets/js/messaging-notifications.js"] = Calls(2, "Omnichannel.Messaging:Hubs.MessagingHub"),
+        ["Omnichannel.Messaging/Assets/js/messaging-notifications.js"] = Calls(1, "Omnichannel.Messaging:Hubs.MessagingHub"),
         ["Omnichannel.Messaging/Assets/js/messaging-workspace.js"] = Calls(4, "Omnichannel.Messaging:Controllers.AdminController.InboxList", "Omnichannel.Messaging:Controllers.AdminController.ThreadMessages", "Omnichannel.Messaging:Hubs.MessagingHub"),
         ["Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js"] = Calls(1, "Omnichannel.Messaging:Controllers.AdminController.Attention"),
         ["Reports/Assets/js/report-designer/designer-history.js"] = Calls(1, "Reports:Designer.RealTime.ReportsHub"),

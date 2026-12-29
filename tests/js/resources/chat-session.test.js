@@ -155,6 +155,23 @@ describe('a message in a chat', () => {
         expect(input().value).toBe('Hello, where is');
     });
 
+    it('is not sent with what the person typed while the answer was on its way', async () => {
+        await render('data-coreai-chat-config', chatConfig);
+        await vi.advanceTimersByTimeAsync(20000);
+        input().value = 'Hello';
+        press('Enter');
+        input().value = 'Hello, wh';
+        input().dispatchEvent(new Event('input', { bubbles: true }));
+        await settle();
+
+        expect(sentTexts).toEqual([]);
+        expect(input().value).toBe('Hello, wh');
+
+        press('Enter');
+        await settle();
+        expect(sentTexts).toEqual(['Hello, wh']);
+    });
+
     it('is not held for a new line', async () => {
         await render('data-coreai-chat-config', chatConfig);
         await vi.advanceTimersByTimeAsync(20000);

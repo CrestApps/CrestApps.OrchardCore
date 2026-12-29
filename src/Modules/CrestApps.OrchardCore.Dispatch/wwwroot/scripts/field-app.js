@@ -113,7 +113,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before || errors >= errorsBeforeSending) return "active";
+					if (answers !== before || errors >= errorsBeforeSending) return changed ? "changed" : "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
