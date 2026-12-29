@@ -28,6 +28,9 @@ const lookAgainMs = 5000;
 // What a person sent while nobody answered waits this long before the session is checked again.
 const askAgainMs = 3000;
 
+// After this many answers in a row that are errors, what a person sends goes out without waiting for the session state.
+const errorsBeforeSending = 3;
+
 // How long a dropped connection waits before it is started again.
 const restartMs = 30000;
 
@@ -63,6 +66,8 @@ export function createSessionMonitor(options) {
     let lastCheck = now();
     let lastAnswer = now();
     let answers = 0;
+    let errors = 0;
+    let someoneElse = false;
     let nextCheck = now() + activeIntervalMs;
     let lastActivity = now();
     let activityTimer = null;
@@ -78,6 +83,11 @@ export function createSessionMonitor(options) {
     });
 
     const setState = (/** @type {'active' | 'ended' | 'other'} */ next) => {
+        // The other person's session ending doesn't make the page theirs who opened it again.
+        if (next !== 'ended') {
+            someoneElse = next === 'other';
+        }
+
         if (next === state) {
             return;
         }
@@ -111,16 +121,33 @@ export function createSessionMonitor(options) {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             signal: AbortSignal.timeout(checkTimeoutMs),
         })
-            .then((response) => (response.ok ? response.json() : null))
+            .then((response) => {
+                if (response.ok) {
+                    return response.json();
+                }
+
+                // A gateway's answer while the site restarts is waited out: what is sent then would be lost.
+                if (![502, 503, 504].includes(response.status)) {
+                    errors++;
+                } else {
+                    errors = 0;
+                }
+
+                return null;
+            })
             .then((answer) => {
                 if (answer && typeof answer.signedIn === 'boolean') {
                     answered = true;
                     answers++;
+                    errors = 0;
                     lastAnswer = now();
                     setState(!answer.signedIn ? 'ended' : answer.user === user ? 'active' : 'other');
                 }
             })
-            .catch(() => { /* no answer: nothing is known */ })
+            .catch(() => {
+                // No answer: nothing is known, and errors before and after it did not come one after another.
+                errors = 0;
+            })
             .then(() => {
                 checking = null;
                 nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
@@ -150,7 +177,9 @@ export function createSessionMonitor(options) {
                     return 'ended';
                 }
 
-                if (answers !== before) {
+                // The address may answer with errors for good, such as behind a proxy that blocks it: what the person sends
+                // then goes out, and its own answer says whether it was taken.
+                if (answers !== before || errors >= errorsBeforeSending) {
                     return 'active';
                 }
 
@@ -241,6 +270,7 @@ export function createSessionMonitor(options) {
     return {
         check,
         isEnded,
+        isSomeoneElse: () => someoneElse,
         watch,
         lookAgain,
         fetch: sessionFetch,

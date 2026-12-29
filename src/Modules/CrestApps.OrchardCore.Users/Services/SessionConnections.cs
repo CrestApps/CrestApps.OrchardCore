@@ -34,6 +34,8 @@ internal sealed class SessionConnections : IDisposable
     // The policy ends a session once it is past the limit, not at it.
     private static readonly TimeSpan _margin = TimeSpan.FromSeconds(1);
 
+    private static readonly TimeSpan _longestWait = TimeSpan.FromDays(30);
+
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
 
@@ -262,6 +264,13 @@ internal sealed class SessionConnections : IDisposable
         }
 
         var wait = end + _margin - _timeProvider.GetUtcNow();
+
+        // A timer can't wait much longer than 49 days, and a limit set outside the settings form may be longer. A timer
+        // that fires early is scheduled again.
+        if (wait > _longestWait)
+        {
+            wait = _longestWait;
+        }
 
         entry.Timer.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
     }

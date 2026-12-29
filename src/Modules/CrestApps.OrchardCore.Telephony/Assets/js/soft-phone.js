@@ -169,6 +169,7 @@ import {
     isAnswerInProgress,
     planMicrophoneLossRecovery,
     planRegistrationSelfHeal,
+    planSessionEndRelease,
     registrationRetryDelay,
     shouldReportRegistrationFailure,
     shouldStartRegistration,
@@ -489,6 +490,7 @@ import {
         var remoteSink = createRemoteStreamSink(context.setRemoteStream);
         var peerConnection = null;
         var activeSession = null;
+        var sessions = [];
         var registerer = null;
         var disposed = false;
 
@@ -532,8 +534,14 @@ import {
             });
         }
 
+        function isUp(session) {
+            return session.state !== 'Terminated';
+        }
+
         function wireSession(session) {
             activeSession = session;
+            // A call that arrives during another becomes the active one, and the first goes on.
+            sessions = sessions.filter(isUp).concat(session);
             attachPeerConnection(session);
 
             if (session.stateChange && typeof session.stateChange.addListener === 'function') {
@@ -730,6 +738,10 @@ import {
                     }
 
                     return Promise.resolve();
+                },
+                // Whether a call is up or being set up: tearing the registration down would hang it up.
+                hasLiveCalls: function () {
+                    return !disposed && sessions.some(isUp);
                 },
                 dispose: function () {
                     if (disposed) {
@@ -11521,9 +11533,35 @@ import {
         }
 
         // The hub connection ends with the person's session, and is not tried again until they signed in again. A call in
-        // progress goes on: its audio runs between the browser and the provider, and is not released here.
+        // progress goes on: its audio runs between the browser and the provider. Without one, the phone also leaves the
+        // provider, so nothing rings on a page that says it stopped.
         function followSession() {
             var session = pageSession();
+            var releaseTimer = null;
+
+            var releaseWhenIdle = function () {
+                releaseTimer = null;
+
+                // The person may have signed in again while a registration or a call was waited for.
+                if (!session.isEnded()) {
+                    return;
+                }
+
+                // The provider is asked first: with the hub stopped, the phone's own list of calls no longer changes.
+                var plan = planSessionEndRelease({
+                    registering: !!browserAudioPromise,
+                    session: browserAudioSession,
+                    liveCall: hasLiveCall()
+                });
+
+                if (plan === 'after-registration') {
+                    browserAudioPromise.then(releaseWhenIdle, releaseWhenIdle);
+                } else if (plan === 'later') {
+                    releaseTimer = window.setTimeout(releaseWhenIdle, 5000);
+                } else if (plan === 'release') {
+                    releaseBrowserAudio();
+                }
+            };
 
             session.onEnded(function () {
                 if (manualReconnectTimer) {
@@ -11534,15 +11572,26 @@ import {
                 clearActiveCallsRefresh();
                 stopBrowserAudioHeartbeat();
 
+                if (registrationRetryTimer) {
+                    window.clearTimeout(registrationRetryTimer);
+                    registrationRetryTimer = null;
+                }
+
                 if (connection) {
                     connection.stop().catch(function () { });
                 }
 
+                releaseWhenIdle();
                 setHubReconnecting(true);
                 render();
             });
 
             session.onResumed(function () {
+                if (releaseTimer) {
+                    window.clearTimeout(releaseTimer);
+                    releaseTimer = null;
+                }
+
                 manualReconnectAttempt = 0;
                 scheduleManualReconnect();
                 render();

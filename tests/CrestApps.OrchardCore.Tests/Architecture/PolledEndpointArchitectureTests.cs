@@ -46,7 +46,7 @@ public sealed partial class PolledEndpointArchitectureTests
         ["Reports/Assets/js/report-designer/designer-history.js"] = Calls(1, "Reports:Designer.RealTime.ReportsHub"),
         ["Resources/Assets/js/board.js"] = Calls(2, "Boards:Controllers.BoardsController.Data", "Tickets:RealTime.TicketBoardHub"),
         ["Resources/Assets/js/session/session-monitor.js"] = Calls(2, "Resources:Endpoints.SessionEndpoints.HandleState"),
-        ["Telephony/Assets/js/soft-phone.js"] = Calls(12, "Telephony:Hubs.TelephonyHub", "ContactCenter:Endpoints.AgentSoftPhoneEndpoints.HandleRegistrationConfigAsync", "Resources:Endpoints.SessionEndpoints.HandleState"),
+        ["Telephony/Assets/js/soft-phone.js"] = Calls(13, "Telephony:Hubs.TelephonyHub", "ContactCenter:Endpoints.AgentSoftPhoneEndpoints.HandleRegistrationConfigAsync", "Resources:Endpoints.SessionEndpoints.HandleState"),
         ["Telephony/Assets/js/soft-phone/transfer-panel.js"] = Calls(1, "Telephony:Hubs.TelephonyHub"),
         ["TenantHierarchy/Views/ChildTenants/Index.cshtml"] = Calls(1, "TenantHierarchy:Controllers.ChildTenantsController.Status"),
         ["Tickets/Views/Tickets/Display.cshtml"] = Calls(1, "Tickets:Controllers.TicketsController.Presence"),

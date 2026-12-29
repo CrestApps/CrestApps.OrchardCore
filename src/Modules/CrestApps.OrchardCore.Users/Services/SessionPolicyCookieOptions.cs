@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Users.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -142,8 +143,9 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
                     break;
 
                 // A request the page made on its own, such as a presence check-in, is not the person's activity: it
-                // must not keep an idle session open, so it leaves the last activity as it is.
-                case SessionPolicyDecision.Touch when context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<NotUserActivityAttribute>() is not null:
+                // must not keep an idle session open, so it leaves the last activity as it is. Nor is the second run of
+                // a request as the site's error page, which would count a check-in that found nothing as the person.
+                case SessionPolicyDecision.Touch when IsNotUserActivity(context.HttpContext):
                     break;
 
                 case SessionPolicyDecision.Touch:
@@ -162,4 +164,9 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
             }
         };
     }
+
+    private static bool IsNotUserActivity(HttpContext httpContext)
+        => httpContext.GetEndpoint()?.Metadata.GetMetadata<NotUserActivityAttribute>() is not null ||
+            httpContext.Features.Get<IStatusCodeReExecuteFeature>() is not null ||
+            httpContext.Features.Get<IExceptionHandlerFeature>() is not null;
 }

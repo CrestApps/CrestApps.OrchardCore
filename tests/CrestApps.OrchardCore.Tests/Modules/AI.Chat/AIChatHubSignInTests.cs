@@ -101,7 +101,7 @@ public sealed class AIChatHubSignInTests
         return Connect(new DefaultHttpContext { User = user });
     }
 
-    private static HubCallerContext Connect(HttpContext httpContext)
+    private static HubCallerContext Connect(DefaultHttpContext httpContext)
     {
         var features = new FeatureCollection();
         features.Set<IHttpContextFeature>(new ConnectionHttpContext { HttpContext = httpContext });

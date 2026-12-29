@@ -151,6 +151,21 @@ public sealed partial class SessionPolicyTests
         Assert.Empty(activity);
     }
 
+    [Fact]
+    public async Task ARequestAPageMakesOnItsOwn_ThatFindsNothing_DoesNotCountAsActivity()
+    {
+        // Arrange: a phone whose provider issues no credentials, on a site that shows its own error pages.
+        var tenant = await _host.CreateTenantAsync(TelephonyConstants.Feature.SoftPhone, ContactCenterConstants.Feature.InboundVoice, "OrchardCore.Diagnostics");
+        var now = DateTimeOffset.UtcNow;
+
+        // Act
+        using var poll = await SendAsync(tenant, HttpMethod.Get, "/Admin/contact-center/agent/soft-phone/registration-config", now.AddMinutes(-60), now.AddMinutes(-20));
+
+        // Assert: the request is run again as the error page, which is not something the person did.
+        Assert.Equal(HttpStatusCode.NotFound, poll.Response.StatusCode);
+        Assert.False(poll.CountsAsActivity);
+    }
+
     [Theory]
     [InlineData(HttpTransportType.WebSockets)]
     [InlineData(HttpTransportType.LongPolling)]
@@ -425,7 +440,7 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
-    public async Task TheTestTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns()
+    public async Task ThePsaTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync();
@@ -486,7 +501,7 @@ public sealed partial class SessionPolicyTests
     }
 
     [Fact]
-    public async Task TheTestTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting()
+    public async Task ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync();
@@ -620,7 +635,7 @@ public sealed partial class SessionPolicyTests
         return callId;
     }
 
-    private Task SetCallAsync(TestTenant tenant, string callId, Action<TelephonyInteraction> change)
+    private Task<TelephonyInteraction> SetCallAsync(TestTenant tenant, string callId, Action<TelephonyInteraction> change)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<ITelephonyInteractionStore>().UpdateByIdAsync(callId, call =>
         {
             change(call);

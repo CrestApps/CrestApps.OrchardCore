@@ -11,6 +11,7 @@
 	var endedIntervalMs = 3e4;
 	var lookAgainMs = 5e3;
 	var askAgainMs = 3e3;
+	var errorsBeforeSending = 3;
 	var restartMs = 3e4;
 	function isRefused(response) {
 		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
@@ -39,6 +40,8 @@
 		let lastCheck = now();
 		let lastAnswer = now();
 		let answers = 0;
+		let errors = 0;
+		let someoneElse = false;
 		let nextCheck = now() + activeIntervalMs;
 		let lastActivity = now();
 		let activityTimer = null;
@@ -51,6 +54,7 @@
 			}
 		});
 		const setState = (next) => {
+			if (next !== "ended") someoneElse = next === "other";
 			if (next === state) return;
 			const wasEnded = isEnded();
 			state = next;
@@ -73,14 +77,26 @@
 					"X-Requested-With": "XMLHttpRequest"
 				},
 				signal: AbortSignal.timeout(checkTimeoutMs)
-			}).then((response) => response.ok ? response.json() : null).then((answer) => {
+			}).then((response) => {
+				if (response.ok) return response.json();
+				if (![
+					502,
+					503,
+					504
+				].includes(response.status)) errors++;
+				else errors = 0;
+				return null;
+			}).then((answer) => {
 				if (answer && typeof answer.signedIn === "boolean") {
 					answered = true;
 					answers++;
+					errors = 0;
 					lastAnswer = now();
 					setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
 				}
-			}).catch(() => {}).then(() => {
+			}).catch(() => {
+				errors = 0;
+			}).then(() => {
 				checking = null;
 				nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
 				return isEnded();
@@ -97,7 +113,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before) return "active";
+					if (answers !== before || errors >= errorsBeforeSending) return "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
@@ -145,6 +161,7 @@
 		return {
 			check,
 			isEnded,
+			isSomeoneElse: () => someoneElse,
 			watch,
 			lookAgain,
 			fetch: sessionFetch,
@@ -424,6 +441,10 @@
 			}
 		};
 		const queue = async (command) => {
+			if (session.isSomeoneElse()) {
+				notice(texts.signInFirst);
+				return;
+			}
 			command.key = newKey();
 			command.utc = (/* @__PURE__ */ new Date()).toISOString();
 			applyCommand(pack, command);
@@ -495,14 +516,20 @@
 				let token = null;
 				if (outbox.length > 0) {
 					token = await tokenAsync();
-					const { results } = await post("sync", { commands: outbox.map((item) => item.command) }, token);
+					const { results } = await post("sync", {
+						workerId,
+						commands: outbox.map((item) => item.command)
+					}, token);
 					const done = new Set(results.map((result) => result.key));
 					await remove("outbox", outbox.filter((item) => done.has(item.command.key)).map((item) => item.seq));
 					[...new Set(results.filter((result) => result.outcome === "Rejected").map((result) => result.reason))].forEach((reason) => notice(format(texts.notKept, reason)));
 				}
 				if (pings.length > 0 && pack && pack.location.consented) {
 					token = token || await tokenAsync();
-					await post("pings", { pings: pings.map((item) => item.ping) }, token);
+					await post("pings", {
+						workerId,
+						pings: pings.map((item) => item.ping)
+					}, token);
 					await remove("pings", pings.map((item) => item.seq));
 				}
 				const response = await session.fetch(apiUrl + "/pack", {
@@ -511,6 +538,7 @@
 				});
 				if (!response.ok) throw new Error("pack");
 				const fresh = await response.json();
+				if (fresh.workerId && fresh.workerId !== workerId) throw new Error("worker");
 				const left = (await mine("outbox")).sort((a, b) => a.seq - b.seq);
 				left.forEach((item) => applyCommand(fresh, item.command));
 				pack = fresh;
@@ -1062,7 +1090,10 @@
 		const setConsent = async (given) => {
 			try {
 				const token = await tokenAsync();
-				const result = await post("consent", { given }, token);
+				const result = await post("consent", {
+					workerId,
+					given
+				}, token);
 				pack.location.consented = result.consented;
 				await savePack(pack);
 			} catch {
@@ -1075,7 +1106,7 @@
 			const shouldTrack = pack && pack.location.consented && isWorking() && "geolocation" in navigator;
 			if (shouldTrack && watchId === null) watchId = navigator.geolocation.watchPosition(async (position) => {
 				const now = Date.now();
-				if (now - lastPingMs < pack.location.intervalSeconds * 1e3) return;
+				if (session.isSomeoneElse() || now - lastPingMs < pack.location.intervalSeconds * 1e3) return;
 				lastPingMs = now;
 				await store("pings", "readwrite", (objects) => objects.add({
 					workerId,
@@ -1128,6 +1159,12 @@
 		window.addEventListener("online", () => scheduleSync(0));
 		window.addEventListener("offline", updateBadge);
 		session.onEnded(updateBadge);
+		session.trackActivity(root, [
+			"input",
+			"change",
+			"pointerdown",
+			"keydown"
+		]);
 		session.onResumed(() => scheduleSync(0));
 		(async () => {
 			try {

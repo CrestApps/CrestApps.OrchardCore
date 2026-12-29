@@ -53,6 +53,85 @@ describe('isRefused', () => {
     });
 });
 
+describe('something a person sends', () => {
+    it.each([
+        [500, 1],
+        [503, 0],
+    ])('while the session state keeps answering %i is sent %i times', async (status, sent) => {
+        const site = createSite();
+        site.fetch = vi.fn(async () => new Response(null, { status }));
+        const monitor = createMonitor(site);
+        let submit = null;
+        const form = {
+            addEventListener: (name, handler) => {
+                if (name === 'submit') {
+                    submit = handler;
+                }
+            },
+            removeEventListener: () => { },
+            requestSubmit: vi.fn(),
+        };
+
+        monitor.guardForm(form);
+        submit({ preventDefault: () => { }, stopImmediatePropagation: () => { } });
+        await vi.advanceTimersByTimeAsync(10000);
+
+        expect(form.requestSubmit).toHaveBeenCalledTimes(sent);
+    });
+});
+
+describe('errors that did not come one after another', () => {
+    it('do not let what a person sends out while the site restarts', async () => {
+        const site = createSite();
+        let status = 500;
+        site.fetch = vi.fn(async () => new Response(null, { status }));
+        const monitor = createMonitor(site);
+        let submit = null;
+        const form = {
+            addEventListener: (name, handler) => {
+                if (name === 'submit') {
+                    submit = handler;
+                }
+            },
+            removeEventListener: () => { },
+            requestSubmit: vi.fn(),
+        };
+
+        monitor.guardForm(form);
+
+        for (let answer = 0; answer < 3; answer++) {
+            await monitor.check();
+        }
+
+        status = 503;
+        await monitor.check();
+        submit({ preventDefault: () => { }, stopImmediatePropagation: () => { } });
+        await vi.advanceTimersByTimeAsync(10000);
+
+        expect(form.requestSubmit).not.toHaveBeenCalled();
+    });
+});
+
+describe('a page someone else signed in under', () => {
+    it('stays theirs until its own person is back, also once the other session ended', async () => {
+        const site = createSite();
+        const monitor = createMonitor(site);
+
+        site.user = 'ben';
+        await monitor.check();
+        expect(monitor.isSomeoneElse()).toBe(true);
+
+        site.signedIn = false;
+        await monitor.check();
+        expect(monitor.isSomeoneElse()).toBe(true);
+
+        site.signedIn = true;
+        site.user = 'ana';
+        await monitor.check();
+        expect(monitor.isSomeoneElse()).toBe(false);
+    });
+});
+
 describe('a request of a page', () => {
     it.each([401, 403, 400])('that is refused with %i after the session ended says so, and stops the ones after it', async (status) => {
         const site = createSite();

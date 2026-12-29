@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
@@ -240,7 +241,11 @@ public sealed class SessionEndJourneyTests
             var input = page.Page.Locator("textarea.chat-user-prompt-input");
             var isConnected = $"() => document.querySelector('{box}')?.{app}?.connection?.state === 'Connected'";
             await page.Page.WaitForFunctionAsync(isConnected);
+
+            // A finding names a box with what it holds, so the page is checked first with the message it holds at the end.
+            await input.FillAsync(Message);
             var before = await FindingsAsync(page);
+            await input.FillAsync(string.Empty);
 
             // Act: they write for longer than the idle minute, and nothing else asks the server for anything.
             await input.ClickAsync();
@@ -294,6 +299,19 @@ public sealed class SessionEndJourneyTests
         await page.Page.GetByText("The boiler bangs").First.ClickAsync();
         var onMyWay = page.Page.GetByRole(AriaRole.Button, new() { Name = "On my way", Exact = true });
         await onMyWay.WaitForAsync();
+
+        // A page made for another technician, such as one left open when someone else signed in, sends nothing as this one.
+        var refused = await page.Page.EvaluateAsync<int>(
+            """
+            async () => {
+                const api = document.querySelector('[data-api-url]').dataset.apiUrl;
+                const token = await (await fetch(api + '/token')).json();
+                const response = await fetch(api + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', [token.header]: token.token }, body: JSON.stringify({ workerId: 'another-technician', commands: [] }) });
+
+                return response.status;
+            }
+            """);
+        Assert.Equal(409, refused);
         var before = await FindingsAsync(page);
 
         // Without a network the badge says so: that isn't a reason to sign in.
@@ -595,6 +613,9 @@ public sealed class SessionEndJourneyTests
     private static async Task CheckAsync(SitePage page, string name, string[] before)
     {
         await page.ScreenshotAsync(name);
+
+        // A full-page screenshot resizes a narrow page for a moment, and a color still changing back is read half way.
+        await page.Page.WaitForTimeoutAsync(500);
         var findings = (await FindingsAsync(page)).Except(before, StringComparer.Ordinal).ToArray();
         Assert.True(findings.Length == 0, $"{name} ({page.Viewport}):{Environment.NewLine}{string.Join(Environment.NewLine, findings)}");
 

@@ -68,6 +68,7 @@
 	var endedIntervalMs = 3e4;
 	var lookAgainMs = 5e3;
 	var askAgainMs = 3e3;
+	var errorsBeforeSending = 3;
 	var restartMs = 3e4;
 	function isRefused(response) {
 		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
@@ -96,6 +97,8 @@
 		let lastCheck = now();
 		let lastAnswer = now();
 		let answers = 0;
+		let errors = 0;
+		let someoneElse = false;
 		let nextCheck = now() + activeIntervalMs;
 		let lastActivity = now();
 		let activityTimer = null;
@@ -108,6 +111,7 @@
 			}
 		});
 		const setState = (next) => {
+			if (next !== "ended") someoneElse = next === "other";
 			if (next === state) return;
 			const wasEnded = isEnded();
 			state = next;
@@ -130,14 +134,26 @@
 					"X-Requested-With": "XMLHttpRequest"
 				},
 				signal: AbortSignal.timeout(checkTimeoutMs)
-			}).then((response) => response.ok ? response.json() : null).then((answer) => {
+			}).then((response) => {
+				if (response.ok) return response.json();
+				if (![
+					502,
+					503,
+					504
+				].includes(response.status)) errors++;
+				else errors = 0;
+				return null;
+			}).then((answer) => {
 				if (answer && typeof answer.signedIn === "boolean") {
 					answered = true;
 					answers++;
+					errors = 0;
 					lastAnswer = now();
 					setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
 				}
-			}).catch(() => {}).then(() => {
+			}).catch(() => {
+				errors = 0;
+			}).then(() => {
 				checking = null;
 				nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
 				return isEnded();
@@ -154,7 +170,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before) return "active";
+					if (answers !== before || errors >= errorsBeforeSending) return "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
@@ -202,6 +218,7 @@
 		return {
 			check,
 			isEnded,
+			isSomeoneElse: () => someoneElse,
 			watch,
 			lookAgain,
 			fetch: sessionFetch,

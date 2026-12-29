@@ -200,6 +200,13 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
 
     // A change is applied to the pack at once, so the page shows it offline, and kept in the outbox to send.
     const queue = async (command) => {
+        // Someone else signed in: what is tapped now is not this technician's to record.
+        if (session.isSomeoneElse()) {
+            notice(texts.signInFirst);
+
+            return;
+        }
+
         command.key = newKey();
         command.utc = new Date().toISOString();
         applyCommand(pack, command);
@@ -287,7 +294,7 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
             if (outbox.length > 0) {
                 token = await tokenAsync();
 
-                const { results } = await post('sync', { commands: outbox.map((item) => item.command) }, token);
+                const { results } = await post('sync', { workerId, commands: outbox.map((item) => item.command) }, token);
                 const done = new Set(results.map((result) => result.key));
 
                 await remove('outbox', outbox.filter((item) => done.has(item.command.key)).map((item) => item.seq));
@@ -296,7 +303,7 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
 
             if (pings.length > 0 && pack && pack.location.consented) {
                 token = token || await tokenAsync();
-                await post('pings', { pings: pings.map((item) => item.ping) }, token);
+                await post('pings', { workerId, pings: pings.map((item) => item.ping) }, token);
                 await remove('pings', pings.map((item) => item.seq));
             }
 
@@ -308,6 +315,12 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
 
             // Changes made while this sync ran are still in the outbox: they show on the new pack and go next.
             const fresh = await response.json();
+
+            // Another technician signed in since the page was made: their visits are not drawn into it.
+            if (fresh.workerId && fresh.workerId !== workerId) {
+                throw new Error('worker');
+            }
+
             const left = (await mine('outbox')).sort((a, b) => a.seq - b.seq);
 
             left.forEach((item) => applyCommand(fresh, item.command));
@@ -1027,7 +1040,7 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
     const setConsent = async (given) => {
         try {
             const token = await tokenAsync();
-            const result = await post('consent', { given }, token);
+            const result = await post('consent', { workerId, given }, token);
 
             pack.location.consented = result.consented;
             await savePack(pack);
@@ -1049,7 +1062,8 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
             watchId = navigator.geolocation.watchPosition(async (position) => {
                 const now = Date.now();
 
-                if (now - lastPingMs < pack.location.intervalSeconds * 1000) {
+                // Once someone else signed in, where the device goes is not this technician's position.
+                if (session.isSomeoneElse() || now - lastPingMs < pack.location.intervalSeconds * 1000) {
                     return;
                 }
 
@@ -1117,6 +1131,9 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
     window.addEventListener('online', () => scheduleSync(0));
     window.addEventListener('offline', updateBadge);
     session.onEnded(updateBadge);
+
+    // Much of a visit is writing and signing, which sends nothing until it is done.
+    session.trackActivity(root, ['input', 'change', 'pointerdown', 'keydown']);
     session.onResumed(() => scheduleSync(0));
 
     // The pack on the device shows at once; the server's comes next, when online.

@@ -96,6 +96,11 @@ internal static class FieldEndpoints
             return Results.BadRequest();
         }
 
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
+        }
+
         var services = httpContext.RequestServices;
         var results = await services.GetRequiredService<IFieldSyncService>().ApplyAsync(worker.ItemId, request.Commands, httpContext.User.Identity?.Name ?? worker.DisplayName, httpContext.RequestAborted);
 
@@ -118,6 +123,11 @@ internal static class FieldEndpoints
         if (request is null)
         {
             return Results.BadRequest();
+        }
+
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
         }
 
         var services = httpContext.RequestServices;
@@ -143,6 +153,11 @@ internal static class FieldEndpoints
         if (request?.Pings is null)
         {
             return Results.BadRequest();
+        }
+
+        if (IsAnothersOutbox(request.WorkerId, worker))
+        {
+            return Results.Conflict();
         }
 
         var services = httpContext.RequestServices;
@@ -175,6 +190,11 @@ internal static class FieldEndpoints
 
         return await next(context);
     }
+
+    // A page kept open names the technician it was made for. When someone else signed in on the device since, its changes
+    // and positions are not theirs: they are refused, and stay on the device for the technician who made them.
+    private static bool IsAnothersOutbox(string workerId, StaffMember caller)
+        => !string.IsNullOrEmpty(workerId) && !string.Equals(workerId, caller.ItemId, StringComparison.Ordinal);
 
     private static async Task<(StaffMember Worker, IResult Denied)> WorkerAsync(HttpContext httpContext)
     {
@@ -210,6 +230,8 @@ internal static class FieldEndpoints
 /// </summary>
 internal sealed class FieldSyncRequest
 {
+    public string WorkerId { get; set; }
+
     public List<FieldCommand> Commands { get; set; }
 }
 
@@ -218,6 +240,8 @@ internal sealed class FieldSyncRequest
 /// </summary>
 internal sealed class FieldConsentRequest
 {
+    public string WorkerId { get; set; }
+
     public bool Given { get; set; }
 }
 
@@ -226,5 +250,7 @@ internal sealed class FieldConsentRequest
 /// </summary>
 internal sealed class FieldPingsRequest
 {
+    public string WorkerId { get; set; }
+
     public List<LocationPingInput> Pings { get; set; }
 }
