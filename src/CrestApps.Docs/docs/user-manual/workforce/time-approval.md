@@ -34,6 +34,8 @@ When a timesheet of the Workforce time clock is approved, the same period of the
 
 Open the period from **Time approvals** and select **Recall**, with a reason. A submitted period goes back to open and its request is withdrawn. If someone approves it before you recall it, nothing changes and you are asked to reload the page. An approved period goes back to open too, and its charges are withdrawn, unless one of them is already on an invoice: correct it instead.
 
+When another period that was submitted later also covers this time, such as two weeks submitted after the first week was approved, recall that one first. Until then, correct approved time by a reversal.
+
 ## Correct approved time
 
 On **Time tracker** → **Time entries**, open the entry and change it, with a reason. Approved time is changed by a reversal: the change is kept with the entry and in the period's history, and its charge follows. A charge already on an invoice stays; more minutes become a new charge, and fewer minutes are noted for a credit on that invoice.

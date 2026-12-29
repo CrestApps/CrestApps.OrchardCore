@@ -74,6 +74,26 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
     }
 
     /// <summary>
+    /// Lists the locked approvals of a person whose period overlaps a span.
+    /// </summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="startUtc">The start of the span, in UTC.</param>
+    /// <param name="endUtc">The end of the span, in UTC.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approvals.</returns>
+    public async Task<IReadOnlyList<TimeApproval>> ListLockedAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId == userId && index.IsLocked && index.PeriodStartUtc < endUtc && index.PeriodEndUtc > startUtc, collection: CollectionName)
+            .OrderBy(index => index.PeriodStart)
+            .ListAsync(cancellationToken)];
+    }
+
+    /// <summary>
     /// Lists the submitted approvals of a person whose period overlaps a span.
     /// </summary>
     /// <param name="userId">The person.</param>

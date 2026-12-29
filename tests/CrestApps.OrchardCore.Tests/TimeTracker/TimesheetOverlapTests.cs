@@ -86,7 +86,7 @@ public sealed class TimesheetOverlapTests
 
         // The second approval's page lists its own time.
         var (_, minutes, _) = await kit.Harness.RunAsync(services => services.GetRequiredService<TimeApprovalPeriodReader>()
-            .ReadAsync(TimeApprovalKit.UserId, _monday1, _sunday2, second.Approval.TimeZoneId, second.Approval.ItemId, TestContext.Current.CancellationToken));
+            .ReadAsync(TimeApprovalKit.UserId, _monday1, _sunday2, second.Approval.TimeZoneId, second.Approval, TestContext.Current.CancellationToken));
         Assert.Equal(30, minutes);
 
         // Act: the second approval is taken back.
@@ -178,6 +178,66 @@ public sealed class TimesheetOverlapTests
         await AssertHeldAsync(kit, "e1", result.Approval.ItemId, TimeEntryApprovalState.Posted);
     }
 
+    [Fact]
+    public async Task FirstWeek_IsNotRecalled_WhileTheTwoWeeksSubmittedAfterItCoverIt()
+    {
+        // Arrange: the first week is approved and billed, then the two weeks are submitted with the second week only.
+        await using var kit = await CreateAsync(twoWeeks: true);
+        await AddBothAsync(kit);
+        var first = await ApprovePeriodAsync(kit, _monday1, _sunday1);
+        var both = await kit.SubmitAsync(new DateOnly(2026, 12, 1));
+
+        // Act
+        var refused = await kit.RecallAsync(first.Approval.ItemId);
+
+        // Assert: the first week's time stays approved, so it can still be corrected by a reversal.
+        Assert.Equal(TimeApprovalErrors.CoveredByLaterPeriod, refused.Code);
+        await AssertHeldAsync(kit, "e1", first.Approval.ItemId, TimeEntryApprovalState.Posted);
+        Assert.Single(await kit.ItemsAsync());
+
+        // Act: the later period is taken back first.
+        var later = await kit.RecallAsync(both.Approval.ItemId);
+        var earlier = await kit.RecallAsync(first.Approval.ItemId);
+
+        // Assert
+        Assert.True(later.Succeeded, string.Join(" ", later.Errors));
+        Assert.True(earlier.Succeeded, string.Join(" ", earlier.Errors));
+        await AssertHeldAsync(kit, "e1", null, TimeEntryApprovalState.Open);
+        Assert.Empty(await kit.ItemsAsync());
+    }
+
+    [Fact]
+    public async Task TwoWeeks_ApproveOnlyWhatTheyWereSubmittedWith_WhenTheFirstWeekIsSentBackMeanwhile()
+    {
+        // Arrange: the first week waits for its approvers, then the two weeks are submitted with the second week only.
+        var schedule = new SwitchedTwoWeeks();
+        await using var kit = await CreateAsync(schedule: schedule);
+        await AddBothAsync(kit);
+        var first = await kit.SubmitAsync(new DateOnly(2026, 12, 1));
+        schedule.Enabled = true;
+        var both = await kit.SubmitAsync(new DateOnly(2026, 12, 1));
+
+        // Act: the first week is sent back, then the two weeks are approved.
+        var rejected = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeApprovalService>()
+            .RejectAsync(first.Approval.ItemId, "manager", "Wrong ticket.", TestContext.Current.CancellationToken));
+        var approved = await kit.ApproveAsync(both.Approval.ItemId);
+
+        // Assert: the time sent back is neither approved nor billed by the other period.
+        Assert.True(rejected.Succeeded, string.Join(" ", rejected.Errors));
+        Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
+        Assert.Equal((30, 30), (approved.Approval.TotalMinutes, approved.Approval.BillableMinutes));
+        await AssertHeldAsync(kit, "e1", null, TimeEntryApprovalState.Open);
+        await AssertHeldAsync(kit, "e2", both.Approval.ItemId, TimeEntryApprovalState.Posted);
+        Assert.Equal("e2", Assert.Single(await kit.ItemsAsync()).SourceId);
+
+        // Its page lists what it approved only.
+        var stored = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeApprovalService>()
+            .FindByIdAsync(both.Approval.ItemId, TestContext.Current.CancellationToken), commit: false);
+        var (_, minutes, _) = await kit.Harness.RunAsync(services => services.GetRequiredService<TimeApprovalPeriodReader>()
+            .ReadAsync(TimeApprovalKit.UserId, _monday1, _sunday2, stored.TimeZoneId, stored, TestContext.Current.CancellationToken));
+        Assert.Equal(30, minutes);
+    }
+
     private static async Task AddBothAsync(TimeApprovalKit kit)
     {
         await kit.AddAsync("e1", _week1, 60, source: "Ticket:t-1");
@@ -195,14 +255,14 @@ public sealed class TimesheetOverlapTests
         Assert.Equal((approvalId, state), (entry.ApprovalId, entry.ApprovalState));
     }
 
-    private static Task<TimeApprovalKit> CreateAsync(bool twoWeeks = false)
+    private static Task<TimeApprovalKit> CreateAsync(bool twoWeeks = false, ITimeApprovalPeriodProvider schedule = null)
         => TimeApprovalKit.CreateAsync(configure: services =>
         {
             services.RemoveAll<IDistributedLock>().AddSingleton<IDistributedLock, KeyedDistributedLock>();
 
-            if (twoWeeks)
+            if (twoWeeks || schedule is not null)
             {
-                services.AddSingleton<ITimeApprovalPeriodProvider>(new TwoWeeks());
+                services.AddSingleton(schedule ?? new TwoWeeks());
             }
         });
 
@@ -213,5 +273,16 @@ public sealed class TimesheetOverlapTests
 
         public Task<TimeApprovalWindow> GetPeriodAsync(string userId, string staffMemberId, DateOnly date, CancellationToken cancellationToken = default)
             => Task.FromResult(new TimeApprovalWindow(_monday1, _sunday2));
+    }
+
+    // A pay schedule of two weeks the person is put on later.
+    private sealed class SwitchedTwoWeeks : ITimeApprovalPeriodProvider
+    {
+        public bool Enabled { get; set; }
+
+        public int Order => -1;
+
+        public Task<TimeApprovalWindow> GetPeriodAsync(string userId, string staffMemberId, DateOnly date, CancellationToken cancellationToken = default)
+            => Task.FromResult(Enabled ? new TimeApprovalWindow(_monday1, _sunday2) : null);
     }
 }
