@@ -75,17 +75,10 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
         if (widget is null && context.IsNew)
         {
-            // The 'Add' dialog names the type in the address, and the page of the widgets also where it goes.
+            // The 'Add' dialog names the type in the address.
             var model = new ThemeWidgetEditViewModel();
-            await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.WidgetType, m => m.Zone, m => m.Position, m => m.Layer);
+            await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.WidgetType);
             widget = await CreateAsync(model.WidgetType, null);
-
-            if (widget is not null)
-            {
-                widget.Zone = model.Zone;
-                widget.Position = model.Position;
-                widget.Layer = model.Layer;
-            }
         }
 
         if (widget is null || await _widgets.GetTypeAsync(widget.ContentItem.ContentType) is not { } type)
@@ -137,7 +130,10 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         item.Description = model.Description;
         widget.Layer = model.Layer?.Trim();
         widget.Zone = model.Zone?.Trim();
-        widget.Position = model.Position;
+        widget.Position = model.Position ?? _widgets.GetLastPosition(
+            new ThemeProfileContent((await _httpContextAccessor.GetEditedProfileAsync(_profileManager))?.Items),
+            item.ItemId,
+            widget.Zone);
         widget.ShowName = model.ShowName;
 
         if (string.IsNullOrEmpty(item.Name))
@@ -204,7 +200,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
                 model.WidgetId = widget.ContentItem.ContentItemId;
                 model.TypeName = typeName;
                 model.Zone = widget.Zone;
-                model.Position = widget.Position;
+                model.Position = isNew ? null : widget.Position;
                 model.ShowName = widget.ShowName;
                 model.Layer = widget.Layer;
 

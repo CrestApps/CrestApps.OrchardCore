@@ -70,17 +70,19 @@ What you change in a layer applies at once, also to the widgets your visitors se
 
 Then add a widget:
 
-1. Open the profile and click **Widgets**.
-2. Click **Add widget** in the zone you want, and choose the type of widget.
-3. Give it a name, pick its **Layer**, fill in its content and click **Save**.
+1. Open the profile and click **Add**.
+2. On the **Widget** card, choose the type of widget and click **Add**.
+3. Give it a name, pick its **Layer** and its **Zone**, fill in its content and click **Save**. Leave **Order** empty to put it last in the zone.
 
-To move a widget, drag it to another place or zone. On a phone, press it a moment first. You can also click **Edit** and change its **Zone** and **Order**.
+The profile lists its widgets by zone, in the order they show. To see only the widgets, choose **Widgets** in the type filter above the list.
+
+To move a widget, click **Edit** and change its **Zone** or **Order**. The widget with the smallest number comes first. A number between two others, such as 1.5, puts it between them.
 
 You can't delete a layer while a widget is in it. The message names the profiles. Move their widgets to another layer first, and publish the profile again if visitors see it.
 
 If a widget says **Not used: layer deleted**, its layer was deleted on another page. Edit the widget and choose another layer. The publish page also lists such widgets: you can still publish, but no page shows them.
 
-**Edit zones** changes the list of zones. Add a name only if your theme's layout has a zone by that name. A zone with widgets in it can't be taken off the list.
+To change the list of zones, edit a widget and click **Edit zones in a new tab** below its **Zone**. Add a name only if your theme's layout has a zone by that name. A zone with widgets in it can't be taken off the list.
 
 If your site has a **Design > Widgets** page, the widgets there show with every profile. The ones you add here show only with their profile. Both use the layers under **Design > Layers**.
 

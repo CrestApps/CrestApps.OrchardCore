@@ -398,23 +398,20 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.Page.Locator("#Name").FillAsync("Holiday");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
 
-        // Act: a widget needs a layer, so the page of the widgets leads to one, and back.
-        await CloseMessagesAsync(admin);
-        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Widgets", Exact = true }).ClickAsync();
-        await CheckAsync(admin, "appearance-widgets-empty");
+        // Act: a widget needs a layer, so its editor leads to one, and back.
+        await StartWidgetAsync(admin);
+        await CheckAsync(admin, "appearance-widget-without-layers");
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Add a layer first" }).ClickAsync();
         await AddLayerAsync(admin, "Every page", "BooleanCondition", "label:text-is('True')", "appearance-layer");
-        await Expect(Zone(admin, "Footer")).ToBeVisibleAsync();
+        await Expect(admin.Page.Locator("#Layer option")).ToHaveCountAsync(2);
 
         // Act: add one from the page of the layers.
-        await CloseMessagesAsync(admin);
-        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Edit layers" }).ClickAsync();
+        await admin.GotoAsync(Layers);
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Add layer", Exact = true }).ClickAsync();
         await AddLayerAsync(admin, "Home page", "HomepageCondition", "label:text-is('Is homepage')");
         await Expect(Row(admin, "Home page")).ToContainTextAsync("1 condition");
         await admin.GotoAsync(Profiles);
         await OpenAsync(admin, "Holiday");
-        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Widgets", Exact = true }).ClickAsync();
 
         // Act: put a widget in the footer, first without its layer.
         await AddWidgetAsync(admin, "Footer", "Opening hours", "Closed on New Year's Day", layer: null);
@@ -424,8 +421,14 @@ public sealed class AppearanceAndStylingJourneyTests
         await admin.Page.Locator("#Layer").SelectOptionAsync("Every page");
         await CheckAsync(admin, "appearance-widget");
         await SaveAsync(admin);
+
+        // Act: the next ones without an order go after it, and the list has them as a page shows them.
+        await admin.GotoAsync(new Uri(admin.Page.Url).AbsolutePath + "?kind=Widget");
         await AddWidgetAsync(admin, "Footer", "Welcome", "Welcome", layer: "Home page");
-        await Expect(Zone(admin, "Footer").Locator("[data-item-id]")).ToHaveCountAsync(2);
+        await AssertWidgetsAsync(admin, "Opening hours", "Welcome");
+        await Expect(Row(admin, "Opening hours")).ToContainTextAsync("Footer, order 0");
+        await Expect(Row(admin, "Opening hours")).ToContainTextAsync("Every page");
+        await Expect(Row(admin, "Welcome")).ToContainTextAsync("Footer, order 1");
         await AssertNoticesAsync(admin, string.Empty);
 
         await CheckAsync(admin, "appearance-widgets");
@@ -436,27 +439,14 @@ public sealed class AppearanceAndStylingJourneyTests
         await AssertNoticesAsync(admin, "Login", "Closed on New Year's Day");
         await AsVisitorAsync(admin, "Login", () => admin.ScreenshotAsync("appearance-widget-visitor"));
 
-        // Act: drag the second widget before the first. On a phone, the order is a field of the widget.
-        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Widgets", Exact = true }).ClickAsync();
-
-        if (viewport.Name == Viewport.All[0].Name)
-        {
-            await CloseMessagesAsync(admin);
-            await DragBeforeAsync(admin, Zone(admin, "Footer").Locator("[data-item-id]").Nth(1), Zone(admin, "Footer").Locator("[data-item-id]").Nth(0));
-            await Expect(admin.Page.Locator("[data-appearance-moved]")).ToBeVisibleAsync();
-
-            // The row says so without opening the page again.
-            await Expect(Zone(admin, "Footer").Locator("[data-item-id]").First).ToContainTextAsync("Changed since published");
-            await admin.Page.ReloadAsync();
-        }
-        else
-        {
-            await ActAsync(admin, "Welcome", "Edit");
-            await admin.Page.Locator("#Position").FillAsync("-1");
-            await SaveAsync(admin);
-        }
-
-        await Expect(Zone(admin, "Footer").Locator("[data-item-id]").First).ToContainTextAsync("Welcome");
+        // Act: put the second widget before the first. The list stays as it was filtered.
+        await admin.GotoAsync(new Uri(admin.Page.Url).AbsolutePath + "?kind=Widget");
+        await ActAsync(admin, "Welcome", "Edit");
+        await admin.Page.Locator("#Position").FillAsync("-1");
+        await SaveAsync(admin);
+        Assert.EndsWith("?kind=Widget", admin.Page.Url);
+        await AssertWidgetsAsync(admin, "Welcome", "Opening hours");
+        await Expect(Row(admin, "Welcome")).ToContainTextAsync("Changed since published");
         await Expect(Summary(admin)).ToContainTextAsync("It has changes since");
         await AssertNoticesAsync(admin, string.Empty, "Closed on New Year's Day", "Welcome");
         await PublishAsync(admin, "Holiday", contains: "Welcome");
@@ -485,20 +475,34 @@ public sealed class AppearanceAndStylingJourneyTests
         await ConfirmAsync(admin);
         await AssertNoticesAsync(admin, "Login", "Closed on New Year's Day");
 
-        // Act: a zone with widgets has to stay on the list.
-        await admin.GotoAsync(Profiles);
-        await OpenAsync(admin, "Holiday");
-        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Widgets", Exact = true }).ClickAsync();
-        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Edit zones" }).ClickAsync();
+        // Act: a zone with widgets has to stay on the list. The widget editor leads to it, and then offers a new zone.
+        await admin.GotoAsync(Layers);
+        await ActAsync(admin, "Every page", "Edit");
+        await admin.Page.Locator("[data-theme-layer-uses]").GetByRole(AriaRole.Link, new() { Name = "Holiday" }).ClickAsync();
+        await AssertWidgetsAsync(admin, "Welcome", "Opening hours");
+        await ActAsync(admin, "Welcome", "Edit");
+        var editor = admin.Page.Url;
+        var zones = await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Edit zones in a new tab" }).GetAttributeAsync("href");
+        await admin.GotoAsync(zones);
         await admin.Page.Locator("#Zones").FillAsync("Footer, AsideSecond");
         await CheckAsync(admin, "appearance-zones");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
-        await Expect(Zone(admin, "AsideSecond")).ToBeVisibleAsync();
-        await CloseMessagesAsync(admin);
-        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Edit zones" }).ClickAsync();
+        await admin.GotoAsync(editor);
+        await Expect(admin.Page.Locator("#theme-widget-zones option[value='AsideSecond']")).ToHaveCountAsync(1);
+        await admin.GotoAsync(zones);
         await admin.Page.Locator("#Zones").FillAsync("AsideSecond");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.Locator("#Zones ~ .text-danger")).ToContainTextAsync("'Footer' has to stay");
+        await admin.GotoAsync(editor);
+
+        // Act: take a widget out from the list, and find it with its history.
+        await ClickAsync(admin, ".action-bar-bottom a.cancel");
+        await ActAsync(admin, "Welcome", "Take out of the profile");
+        await ConfirmAsync(admin);
+        await AssertWidgetsAsync(admin, "Opening hours");
+        await admin.GotoAsync(new Uri(admin.Page.Url).AbsolutePath + "?kind=Widget&show=TakenOut");
+        await ActAsync(admin, "Welcome", "History");
+        await Expect(admin.Page.GetByText("Roll back", new() { Exact = true }).First).ToBeAttachedAsync();
     }
 
     private static async Task AddLayerAsync(SitePage admin, string name, string condition, string choice, string screenshot = null)
@@ -536,9 +540,8 @@ public sealed class AppearanceAndStylingJourneyTests
 
     private static async Task AddWidgetAsync(SitePage admin, string zone, string name, string message, string layer)
     {
-        await CloseMessagesAsync(admin);
-        await Zone(admin, zone).GetByRole(AriaRole.Button, new() { Name = "Add a widget to " + zone }).ClickAsync();
-        await Zone(admin, zone).Locator(".dropdown-menu.show").GetByText("Notice", new() { Exact = true }).ClickAsync();
+        await StartWidgetAsync(admin);
+        await admin.Page.Locator("#Zone").FillAsync(zone);
         await admin.Page.Locator("#Name").FillAsync(name);
         await admin.Page.Locator("input[name='Widget.Notice.Message.Text']").FillAsync(message);
 
@@ -550,21 +553,24 @@ public sealed class AppearanceAndStylingJourneyTests
         await SaveAsync(admin);
     }
 
-    // Sortable follows the native drag events, which need more than one move to start.
-    private static async Task DragBeforeAsync(SitePage admin, ILocator widget, ILocator target)
+    private static async Task StartWidgetAsync(SitePage admin)
     {
-        await widget.ScrollIntoViewIfNeededAsync();
-        var from = await widget.BoundingBoxAsync();
-        var to = await target.BoundingBoxAsync();
-        await admin.Page.Mouse.MoveAsync(from.X + 8, from.Y + (from.Height / 2));
-        await admin.Page.Mouse.DownAsync();
-        await admin.Page.Mouse.MoveAsync(from.X + 8, from.Y + (from.Height / 2) - 6, new() { Steps = 3 });
-        await admin.Page.Mouse.MoveAsync(to.X + 8, to.Y + 4, new() { Steps = 12 });
-        await admin.Page.Mouse.UpAsync();
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+        await admin.Page.Locator("#modalAddThemeProfileItem.show #theme-widget-type").SelectOptionAsync("Notice");
+        await admin.Page.Locator("#modalAddThemeProfileItem.show").GetByRole(AriaRole.Button, new() { Name = "Add Widget", Exact = true }).ClickAsync();
+        await Expect(admin.Page.Locator("#Zone")).ToBeVisibleAsync();
     }
 
-    private static ILocator Zone(SitePage admin, string name)
-        => admin.Page.Locator($"[data-appearance-zone='{name}']");
+    private static async Task AssertWidgetsAsync(SitePage admin, params string[] names)
+    {
+        await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(names.Length);
+
+        for (var i = 0; i < names.Length; i++)
+        {
+            await Expect(admin.Page.Locator(".item").Nth(i)).ToContainTextAsync(names[i]);
+        }
+    }
 
     private static Task AssertNoticesAsync(SitePage admin, string address, params string[] messages)
         => AsVisitorAsync(admin, address, async () =>
@@ -762,7 +768,7 @@ public sealed class AppearanceAndStylingJourneyTests
     }
 
     private static ILocator Row(SitePage admin, string name)
-        => admin.Page.Locator(".item, [data-item-id]").Filter(new() { Has = admin.Page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }) });
+        => admin.Page.Locator(".item").Filter(new() { Has = admin.Page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }) });
 
     private static async Task AddAsync(SitePage admin, string kind)
     {

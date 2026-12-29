@@ -8,7 +8,7 @@ using OrchardCore.DisplayManagement.Views;
 namespace CrestApps.OrchardCore.ThemeDesigner.Drivers;
 
 /// <summary>
-/// What the row of a widget shows besides that of any item: its type, its zone, its layer, and why no page shows it.
+/// What the row of a widget shows besides that of any item: its type, its zone and order, its layer, and why no page shows it.
 /// </summary>
 internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileItemRow>
 {
@@ -48,6 +48,7 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
             WidgetType = type?.DisplayName ?? widget?.ContentItem.ContentType,
             HasType = type is not null,
             Zone = widget?.Zone,
+            Position = widget?.Position ?? 0,
             HasZone = widget is null || !zones.IsUnknown(widget.Zone),
             Layer = widget?.Layer,
             HasLayer = await _layers.ExistsAsync(widget?.Layer),

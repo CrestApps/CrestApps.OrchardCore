@@ -30,10 +30,6 @@
             <button type="submit" class="btn btn-secondary btn-sm">@(profile.IsPreviewed ? T["Stop preview"] : T["Preview"])</button>
         </form>
         <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
-        @if (Model.LinksToWidgets)
-        {
-            <a class="btn btn-secondary btn-sm" asp-action="Index" asp-controller="ThemeWidgets" asp-route-profileId="@profile.ProfileId">@T["Widgets"]</a>
-        }
         <a class="btn btn-secondary btn-sm" asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Published versions"]</a>
         @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
         {

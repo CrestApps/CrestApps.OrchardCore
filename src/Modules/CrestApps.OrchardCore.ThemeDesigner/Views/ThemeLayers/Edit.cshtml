@@ -77,7 +77,7 @@
                     @foreach (var profile in layer.Profiles)
                     {
                         <li>
-                            <a asp-action="Index" asp-controller="ThemeWidgets" asp-route-profileId="@profile.ProfileId">@profile.ProfileName</a>
+                            <a asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" asp-route-kind="@ThemeProfileItemKinds.Widget">@profile.ProfileName</a>
                             <span class="text-body-secondary">@(!profile.IsSaved
                                 ? T["Visitors see widgets of it in the layer, until you publish the profile again"]
                                 : profile.IsPublished ? T["Visitors see it"] : T["Visitors don't see it"])</span>

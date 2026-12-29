@@ -75,37 +75,6 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Move_WhenOneOfTheWidgetsThatShiftCantBeSaved_MovesNone()
-    {
-        // Arrange: two widgets have the same order, so putting a third one between them gives the last a new order. That one
-        // has no layer, so it can't be saved.
-        await _harness.AddLayerAsync();
-        await _harness.SaveAsync(_harness.CreateWidget("First"));
-        var last = (await _harness.SaveAsync(_harness.CreateWidget("Last"))).Id;
-        var moved = (await _harness.SaveAsync(_harness.CreateWidget("Moved", "Header"))).Id;
-        var profile = await _harness.Store.FindAsync(_harness.ProfileId);
-        var stuck = profile.Items.Find(item => item.ItemId == last);
-        var widget = _harness.Widgets.Read(stuck);
-        widget.Layer = null;
-        _harness.Widgets.Write(stuck, widget);
-        await _harness.Store.SaveAsync(profile);
-        await _harness.CommitAsync();
-
-        using var controller = new ThemeWidgetsController(
-            _harness.Profiles,
-            _harness.Items,
-            new ServiceCollection().AddSingleton(_harness.Widgets).BuildServiceProvider());
-
-        // Act
-        var result = await controller.Move(_harness.ProfileId, moved, "Footer", 1);
-        await _harness.CommitAsync();
-
-        // Assert
-        Assert.IsType<ConflictObjectResult>(result);
-        Assert.Equal("Header", _harness.Widgets.Read((await _harness.GetContentAsync()).FindById(moved)).Zone);
-    }
-
-    [Fact]
     public async Task ZonesPage_ZonesOfTheLayoutThatAreOnTheList_AreNotOfferedAsMissing()
     {
         // Arrange

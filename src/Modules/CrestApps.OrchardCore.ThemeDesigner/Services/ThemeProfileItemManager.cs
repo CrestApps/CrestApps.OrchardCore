@@ -15,6 +15,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     private readonly ThemeDesignChecks _checks;
     private readonly IThemeShapeExplorer _shapeExplorer;
     private readonly IResourceManager _resourceManager;
+    private readonly IEnumerable<IThemeProfileItemHandler> _handlers;
 
     internal readonly IStringLocalizer S;
 
@@ -26,6 +27,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         ThemeDesignChecks checks,
         IThemeShapeExplorer shapeExplorer,
         IResourceManager resourceManager,
+        IEnumerable<IThemeProfileItemHandler> handlers,
         IStringLocalizer<ThemeProfileItemManager> stringLocalizer)
     {
         _access = access;
@@ -35,6 +37,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         _checks = checks;
         _shapeExplorer = shapeExplorer;
         _resourceManager = resourceManager;
+        _handlers = handlers;
         S = stringLocalizer;
     }
 
@@ -72,7 +75,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
                     .Where(item => content.Find(item.Kind, item.Name) is null)
                     .Select(item => CreateRow(item, isInProfile: false, isOnSite: true)));
 
-        return all
+        var rows = all
             .Where(row => kind is null || row.Item.Kind == kind)
             .Where(row => show switch
             {
@@ -84,8 +87,18 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             .Where(row => string.IsNullOrEmpty(search) ||
                 row.Item.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
                 row.Item.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        var listing = new ThemeProfileListingContext(content, rows);
+
+        foreach (var handler in _handlers)
+        {
+            await handler.ListingAsync(listing);
+        }
+
+        return rows
             .OrderByDescending(row => row.IsInProfile)
             .ThenBy(row => row.Source?.Order ?? int.MaxValue)
+            .ThenBy(row => row.Order)
             .ThenBy(row => row.Item.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -152,26 +165,6 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         }
 
         return await _editor.ApplyAsync(profile, [item.Clone()], [], ThemeProfileItemVersionSource.Saved);
-    }
-
-    /// <inheritdoc />
-    public async Task<ThemeDesignResult> SaveAllAsync(string profileId, IReadOnlyCollection<ThemeProfileItem> items)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-
-        if (await _access.GetRefusalAsync() is { } refusal)
-        {
-            return ThemeDesignResult.Failed(refusal);
-        }
-
-        if (await _store.FindAsync(profileId) is not { } profile)
-        {
-            return ProfileNotFound();
-        }
-
-        return items.FirstOrDefault(item => profile.Items.Find(other => other.ItemId == item.ItemId)?.Revision != item.Revision) is { } changed
-            ? ThemeDesignResult.Conflict(S["Someone changed or took out '{0}' in the meantime, so nothing is saved. Open the page again.", changed.Name])
-            : await _editor.ApplyAsync(profile, items.Select(item => item.Clone()).ToArray(), [], ThemeProfileItemVersionSource.Saved);
     }
 
     /// <inheritdoc />

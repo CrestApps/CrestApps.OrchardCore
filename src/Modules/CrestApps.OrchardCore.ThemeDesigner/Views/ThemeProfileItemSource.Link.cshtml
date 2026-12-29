@@ -2,6 +2,7 @@
 @{
     var source = (ThemeProfileItemSource)Model.Source;
     var profileId = (string)Model.ProfileId;
+    var returnUrl = (string)Model.ReturnUrl;
 }
 
 <div class="col">
@@ -24,6 +25,7 @@
                asp-controller="ThemeProfileItems"
                asp-route-profileId="@profileId"
                asp-route-kind="@source.Name"
+               asp-route-returnUrl="@returnUrl"
                aria-label="@T["Add {0}", source.DisplayName.Value]">@T["Add"]</a>
         </div>
     </div>

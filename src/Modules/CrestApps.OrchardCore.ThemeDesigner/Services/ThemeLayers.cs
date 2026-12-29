@@ -203,6 +203,12 @@ internal sealed class ThemeLayers
     }
 
     /// <summary>
+    /// Counts the widgets the site has of its own that visitors see, with every profile.
+    /// </summary>
+    public async Task<int> CountSiteWidgetsAsync()
+        => (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Count();
+
+    /// <summary>
     /// Deletes a layer, unless a widget is in it: one of a profile as it is saved or as it is published, or one of the
     /// site.
     /// </summary>

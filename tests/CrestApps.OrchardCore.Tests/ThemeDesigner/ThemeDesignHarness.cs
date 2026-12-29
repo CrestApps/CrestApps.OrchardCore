@@ -319,7 +319,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         }
 
         Profiles = new ThemeProfileManager(access, Store, clock, services.BuildServiceProvider(), Localizer<ThemeProfileManager>());
-        Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, Localizer<ThemeProfileItemManager>());
+        Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, handlers, Localizer<ThemeProfileItemManager>());
         Publisher = new ThemeProfilePublisher(access, Store, editor, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
         Importer = new ThemeProfileImporter(Store, editor, Publisher, clock, Localizer<ThemeProfileImporter>());
         Context = new ThemeProfileContext(_httpContextAccessor, Store, access, Monitor, TagCache.Object);

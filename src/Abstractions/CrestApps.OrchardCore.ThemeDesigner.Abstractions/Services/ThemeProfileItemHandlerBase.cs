@@ -6,6 +6,10 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 public abstract class ThemeProfileItemHandlerBase : IThemeProfileItemHandler
 {
     /// <inheritdoc />
+    public virtual Task ListingAsync(ThemeProfileListingContext context)
+        => Task.CompletedTask;
+
+    /// <inheritdoc />
     public virtual Task ChangingAsync(ThemeProfileChangingContext context)
         => Task.CompletedTask;
 

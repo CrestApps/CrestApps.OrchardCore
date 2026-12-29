@@ -67,62 +67,17 @@ internal sealed class ThemeWidgets
         => item.Properties = (JsonObject)JsonSerializer.SerializeToNode(widget, _serializerOptions);
 
     /// <summary>
-    /// Puts a widget at a place in a zone, between those that are there. Only the widget itself changes, unless its new
-    /// neighbors have the same order, which leaves no place between them.
+    /// Gets the order that puts a widget after all others in a zone.
     /// </summary>
     /// <param name="content">The items of the profile.</param>
-    /// <param name="itemId">The identifier of the widget.</param>
+    /// <param name="itemId">The identifier of the widget, which may be in the zone already.</param>
     /// <param name="zone">The zone.</param>
-    /// <param name="index">How many widgets of the zone come before it.</param>
-    /// <returns>The items that changed, or none when the profile has no such widget.</returns>
-    public IReadOnlyList<ThemeProfileItem> Place(ThemeProfileContent content, string itemId, string zone, int index)
-    {
-        var widgets = List(content);
-
-        if (widgets.FirstOrDefault(entry => entry.Item.ItemId == itemId) is not { Item: not null } moved)
-        {
-            return [];
-        }
-
-        var inZone = widgets.Where(entry => entry.Item != moved.Item && string.Equals(entry.Widget.Zone, zone, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        index = Math.Clamp(index, 0, inZone.Count);
-
-        double? previous = index > 0 ? inZone[index - 1].Widget.Position : null;
-        double? next = index < inZone.Count ? inZone[index].Widget.Position : null;
-        var position = (previous, next) switch
-        {
-            (null, null) => 0,
-            (null, _) => Math.Ceiling(next.Value) - 1,
-            (_, null) => Math.Floor(previous.Value) + 1,
-            _ => (previous.Value + next.Value) / 2,
-        };
-
-        if ((previous is null || previous < position) && (next is null || position < next))
-        {
-            return [CreateMoved(moved.Item, zone, position)];
-        }
-
-        inZone.Insert(index, moved);
-
-        return inZone
-            .Select((entry, order) => (entry.Item, entry.Widget, Order: order))
-            .Where(entry => entry.Item == moved.Item || entry.Widget.Position != entry.Order)
-            .Select(entry => CreateMoved(entry.Item, zone, entry.Order))
-            .ToArray();
-    }
-
-    private ThemeProfileItem CreateMoved(ThemeProfileItem item, string zone, double position)
-    {
-        var moved = item.Clone();
-        var widget = Read(moved);
-
-        widget.Zone = zone;
-        widget.Position = position;
-        Write(moved, widget);
-
-        return moved;
-    }
+    public double GetLastPosition(ThemeProfileContent content, string itemId, string zone)
+        => List(content)
+            .Where(entry => entry.Item.ItemId != itemId && string.Equals(entry.Widget.Zone, zone, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => Math.Floor(entry.Widget.Position) + 1)
+            .DefaultIfEmpty(0)
+            .Max();
 
     /// <summary>
     /// Lists the widgets of a profile that can be read, in the order they render in their zones.

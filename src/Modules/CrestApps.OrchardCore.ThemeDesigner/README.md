@@ -7,7 +7,7 @@ Several looks for one site: named appearance profiles of templates, stylesheets 
 | Feature | Id | What it adds |
 | --- | --- | --- |
 | Theme Designer | `CrestApps.OrchardCore.ThemeDesigner` | Appearance profiles, such as Standard and Holiday. At most one is published; each person can preview another. Every publish and every save is kept, so a profile or a single item can be taken back. |
-| Theme Designer Layers | `CrestApps.OrchardCore.ThemeDesigner.Layers` | Widgets in a profile, on a page like that of Orchard Core's Layers, a page for the site's layers, which every profile shares, and a page for the site's list of zones. |
+| Theme Designer Layers | `CrestApps.OrchardCore.ThemeDesigner.Layers` | Widgets in a profile, listed with its other items by zone and order, a page for the site's layers, which every profile shares, and a page for the site's list of zones. |
 
 Theme Designer depends on `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core` and `CrestApps.OrchardCore.SiteResources.Core`, which have no admin pages of their own for templates or resources, so it adds no other menu for them. Theme Designer Layers adds `OrchardCore.Layers.Core`, which keeps and renders layers and has no pages either. Orchard Core has the core template features since OrchardCMS/OrchardCore#20563, and the core of Layers and the rule editor used here since OrchardCMS/OrchardCore#20572.
 
@@ -15,7 +15,7 @@ Theme Designer depends on `OrchardCore.Templates.Core`, `OrchardCore.AdminTempla
 
 - **Design > Appearance and styling**: the profiles. Add, duplicate, rename, preview, publish, unpublish and delete them, and restore an earlier published version.
 - A profile's page: its front-end and admin templates, stylesheets and scripts, and what the site has of its own underneath. **Add** opens a dialog of the kinds of items; a template can start from a theme's or feature's own file.
-- A profile's **Widgets** page, with Theme Designer Layers on: its widgets in the zones of the layout, moved by dragging.
+- With Theme Designer Layers on, the profile's page also has its widgets, with their zone, order and layer.
 - **Design > Layers**, with Theme Designer Layers on: the site's layers with their conditions and what uses them. A change applies at once, without publishing.
 
 ## Recipes and deployment

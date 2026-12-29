@@ -44,6 +44,34 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     }
 
     /// <inheritdoc />
+    public override async Task ListingAsync(ThemeProfileListingContext context)
+    {
+        var rows = context.Rows.Where(row => row.Item.Kind == ThemeProfileItemKinds.Widget).ToArray();
+
+        if (rows.Length == 0)
+        {
+            return;
+        }
+
+        // As a page shows them: by zone, then by their order in it. Those nobody can place come last.
+        var zones = (await _zones.ListAsync(context.Profile.Items)).Names;
+        var places = zones.Select((zone, index) => (zone, index)).ToDictionary(entry => entry.zone, entry => entry.index, StringComparer.OrdinalIgnoreCase);
+        var ordered = rows
+            .Select(row => (Row: row, Widget: row.Item.Hidden ? null : _widgets.Read(row.Item)))
+            .OrderBy(entry => entry.Widget?.Zone is null)
+            .ThenBy(entry => places.GetValueOrDefault(entry.Widget?.Zone ?? string.Empty, int.MaxValue))
+            .ThenBy(entry => entry.Widget?.Zone, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Widget?.Position)
+            .ThenBy(entry => entry.Row.Item.Name, StringComparer.OrdinalIgnoreCase);
+        var order = 0;
+
+        foreach (var (row, _) in ordered)
+        {
+            row.Order = order++;
+        }
+    }
+
+    /// <inheritdoc />
     public override async Task ChangingAsync(ThemeProfileChangingContext context)
     {
         IReadOnlyList<string> zones = null;

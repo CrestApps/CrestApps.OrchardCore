@@ -60,6 +60,11 @@ public sealed class ThemeProfileItemRow
     public bool CanTakeOut { get; set; }
 
     /// <summary>
+    /// Gets or sets the place of the row among those of its kind. Rows with the same one are listed by name.
+    /// </summary>
+    public int Order { get; set; }
+
+    /// <summary>
     /// Gets or sets the local address the row's actions lead back to, or <see langword="null"/> for the page of the
     /// profile.
     /// </summary>

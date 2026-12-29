@@ -38,9 +38,9 @@ public class ThemeWidgetEditViewModel
     public string Zone { get; set; }
 
     /// <summary>
-    /// Gets or sets the order in the zone.
+    /// Gets or sets the order in the zone, or <see langword="null"/> to put the widget last.
     /// </summary>
-    public double Position { get; set; }
+    public double? Position { get; set; }
 
     /// <summary>
     /// Gets or sets whether the name renders as a heading.

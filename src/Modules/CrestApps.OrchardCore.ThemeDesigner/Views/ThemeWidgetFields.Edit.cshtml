@@ -2,6 +2,13 @@
 
 <input type="hidden" asp-for="WidgetType" />
 <input type="hidden" asp-for="WidgetId" />
+@if (Model.Layers.Count == 0)
+{
+    <p class="alert alert-warning">
+        @T["A widget is always in a layer, which says when it shows, and the site has none yet."]
+        <a class="alert-link" asp-action="Create" asp-controller="ThemeLayers" asp-route-returnUrl="@($"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")">@T["Add a layer first"]</a>
+    </p>
+}
 <div class="ocat-wrapper" asp-validation-class-for="Name">
     <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
     <div class="ocat-end">
@@ -41,14 +48,7 @@
         {
             <span class="hint" data-theme-widget-layer-gone>@T["The site no longer has the layer '{0}' this widget was in, so no page shows it. Choose another one.", Model.Layer]</span>
         }
-        <span class="hint">
-            @T["The layer says when the widget shows. It is the same one for every profile."]
-            @if (Model.Layers.Count == 0)
-            {
-                @T["The site has no layers yet."]
-                <a asp-action="Create" asp-controller="ThemeLayers">@T["Add a layer first"]</a>
-            }
-        </span>
+        <span class="hint">@T["The layer says when the widget shows. It is the same one for every profile."]</span>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="Zone">
@@ -66,6 +66,7 @@
             @(Model.Zones.Count > 0
                 ? T["The place in the layout the widget goes in: {0}.", string.Join(", ", Model.Zones)]
                 : T["The place in the layout the widget goes in, such as Header, Content or Footer. The zones of this theme's layout can't be read, so enter the name the layout uses."])
+            <a asp-action="Index" asp-controller="ThemeZones" target="_blank" rel="noopener">@T["Edit zones in a new tab"]</a>
         </span>
     </div>
 </div>
@@ -74,6 +75,6 @@
     <div class="ocat-end">
         <input asp-for="Position" class="form-control" type="number" step="any" />
         <span asp-validation-for="Position" class="text-danger"></span>
-        <span class="hint">@T["The widget with the smallest number comes first in the zone."]</span>
+        <span class="hint">@T["The widget with the smallest number comes first in the zone. Leave it empty to put the widget last."]</span>
     </div>
 </div>

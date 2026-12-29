@@ -96,11 +96,11 @@ internal sealed partial class ThemeZones
                 .Distinct()
                 .GroupBy(use => use.Zone, StringComparer.OrdinalIgnoreCase)
                 .Select(zone => S["'{0}' has to stay, because widgets of these profiles are in it: {1}. Move them to another zone first.", zone.Key, string.Join(", ", zone.Select(use => use.Name))].Value)
-                .Concat((await _layerService.GetLayerWidgetsMetadataAsync(index => index.Latest))
+                .Concat((await _layerService.GetLayerWidgetsMetadataAsync(index => index.Latest || index.Published))
                     .Select(widget => widget.Zone)
                     .Where(zone => zone is not null && removed.Contains(zone))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Select(zone => S["'{0}' has to stay, because some of the site's own widgets are in it. Move them to another zone first.", zone].Value))
+                    .Select(zone => S["'{0}' has to stay, because some of the site's own widgets are in it. Move them to another zone and publish them first.", zone].Value))
                 .ToArray();
 
             if (errors.Length > 0)

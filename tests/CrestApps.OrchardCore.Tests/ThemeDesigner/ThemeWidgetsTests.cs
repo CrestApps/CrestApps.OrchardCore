@@ -1,6 +1,11 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Display;
 using OrchardCore.Contents;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -82,44 +87,79 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         Assert.Equal([1, 2], widgets.Select(entry => entry.Widget.Position));
     }
 
-    [Theory]
-    [InlineData(new double[] { 0, 1, 2 }, 2, 1, new double[] { 0, 1, 0.5 }, 1)]
-    [InlineData(new double[] { 0, 1, 2 }, 0, 2, new double[] { 3, 1, 2 }, 1)]
-    [InlineData(new double[] { 0.5, 1, 2 }, 1, 0, new double[] { 0.5, 0, 2 }, 1)]
-    [InlineData(new double[] { 0, 0, 0 }, 2, 1, new double[] { 0, 2, 1 }, 2)]
-    public void Place_AWidgetAmongOthers_ChangesNoMoreThanItNeeds(double[] before, int moved, int index, double[] after, int changes)
-    {
-        // Arrange: names in their order, which decides between widgets of the same order.
-        var items = before.Select((position, i) =>
-        {
-            var item = _harness.CreateWidget($"Widget {i}", position: position);
-            item.ItemId = $"widget-{i}";
-
-            return item;
-        }).ToArray();
-
-        // Act
-        var changed = _harness.Widgets.Place(new ThemeProfileContent(items), items[moved].ItemId, "Footer", index);
-
-        // Assert
-        Assert.Equal(changes, changed.Count);
-        Assert.Equal(after, items.Select(item => _harness.Widgets.Read(changed.FirstOrDefault(other => other.ItemId == item.ItemId) ?? item).Position));
-    }
-
+    /// <summary>
+    /// The list of a profile has the widgets as a page shows them: by zone, in the order of the site's list, then by order.
+    /// </summary>
     [Fact]
-    public void Place_InAnotherZone_GoesAfterItsLastWidget()
+    public async Task ListAsync_Widgets_AreInTheOrderOfTheirZonesAndThenTheirOwn()
     {
         // Arrange
-        var moved = _harness.CreateWidget("Moved", "Header");
-        moved.ItemId = "moved";
-        var content = new ThemeProfileContent([moved, _harness.CreateWidget("Other", "Footer", position: 4)]);
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Content", "Footer"]));
+        await _harness.SaveAsync(_harness.CreateWidget("Address", "Footer", position: 2));
+        await _harness.SaveAsync(_harness.CreateWidget("Hours", "Footer", position: 1.5));
+        await _harness.SaveAsync(_harness.CreateWidget("Banner", "Header", position: 7));
+        await _harness.SaveAsync(_harness.CreateWidget("Attic", "Attic", position: -1));
+        await _harness.SaveAsync(_harness.CreateWidget("Contact", "Footer", position: 1.5));
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        var unreadable = new ThemeProfileItem { Kind = ThemeProfileItemKinds.Widget, Name = "A broken one" };
+        await _harness.SaveAsync(unreadable);
 
         // Act
-        var widget = _harness.Widgets.Read(Assert.Single(_harness.Widgets.Place(content, "moved", "Footer", 9)));
+        var all = await _harness.Items.ListAsync(_harness.ProfileId);
+        var widgets = await _harness.Items.ListAsync(_harness.ProfileId, kind: ThemeProfileItemKinds.Widget);
 
         // Assert
-        Assert.Equal(("Footer", 5d), (widget.Zone, widget.Position));
-        Assert.Empty(_harness.Widgets.Place(content, "gone", "Footer", 0));
+        Assert.Equal(["Banner", "Contact", "Hours", "Address", "Attic", "A broken one"], widgets.Select(row => row.Item.Name));
+        Assert.Equal(["Menu", .. widgets.Select(row => row.Item.Name)], all.Select(row => row.Item.Name));
+    }
+
+    [Theory]
+    [InlineData("Footer", 5)]
+    [InlineData("footer ", 5)]
+    [InlineData("Header", 0)]
+    public async Task UpdateAsync_WithoutAnOrder_PutsTheWidgetLastInItsZone(string zone, double expected)
+    {
+        // Arrange: its own order doesn't count.
+        var edited = _harness.CreateWidget("Edited", "Footer", position: 9);
+        edited.ItemId = (await _harness.SaveAsync(edited)).Id;
+        await _harness.SaveAsync(_harness.CreateWidget("Other", "Footer", position: 4.5));
+        var updater = new Mock<IUpdateModel>();
+        updater.Setup(model => model.ModelState).Returns(new ModelStateDictionary());
+        updater
+            .Setup(model => model.TryUpdateModelAsync(It.IsAny<ThemeWidgetEditViewModel>(), It.IsAny<string>()))
+            .Callback<ThemeWidgetEditViewModel, string>((model, _) => (model.Name, model.Zone, model.Layer) = ("Edited", zone, ThemeDesignHarness.LayerName))
+            .ReturnsAsync(true);
+        var contentEditor = new Mock<IContentItemDisplayManager>();
+        contentEditor
+            .Setup(manager => manager.UpdateEditorAsync(It.IsAny<ContentItem>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(new Shape());
+        var driver = _harness.CreateWidgetDriver(new ServiceCollection().AddSingleton(contentEditor.Object).BuildServiceProvider());
+
+        // Act
+        await driver.UpdateAsync(
+            edited,
+            new UpdateEditorContext(new Shape(), string.Empty, isNew: false, string.Empty, Mock.Of<IShapeFactory>(), new ZoneHolding(() => new ValueTask<IShape>(new Shape())), updater.Object));
+
+        // Assert
+        Assert.Equal(expected, _harness.Widgets.Read(edited).Position);
+    }
+
+    /// <summary>
+    /// Visitors see the published version of a widget of the site, also while its draft is in another zone.
+    /// </summary>
+    [Fact]
+    public async Task SaveSiteListAsync_WithoutTheZoneOfAPublishedSiteWidgetWhoseDraftMoved_IsRefused()
+    {
+        // Arrange
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Footer", "Aside"]));
+        _harness.SiteWidgets.Add(new() { Zone = "Aside", ContentItem = new() { ContentItemId = "moved", Published = true } });
+        _harness.SiteWidgets.Add(new() { Zone = "Footer", ContentItem = new() { ContentItemId = "moved", Latest = true } });
+
+        // Act
+        var errors = await _harness.Zones.SaveSiteListAsync(["Footer"]);
+
+        // Assert
+        Assert.Contains("'Aside' has to stay", Assert.Single(errors));
     }
 
     [Theory]

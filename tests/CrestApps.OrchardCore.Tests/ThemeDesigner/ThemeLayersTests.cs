@@ -219,9 +219,10 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         Assert.Empty((await _harness.PublishAsync()).Errors);
         await _harness.SiteLayers.UpdateAsync(new LayersDocument());
 
-        // Act
-        var dragged = await _harness.Items.SaveAllAsync(_harness.ProfileId, _harness.Widgets.Place(await _harness.GetContentAsync(), banner.ItemId, "Header", 0));
-        await _harness.CommitAsync();
+        // Act: another zone, still in the layer that is gone.
+        var inAnotherZone = _harness.CreateWidget("Banner", "Header", layer: "Home page");
+        inAnotherZone.ItemId = banner.ItemId;
+        var saved = await _harness.SaveAsync(inAnotherZone);
         var published = await _harness.PublishAsync();
         var itemVersions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, banner.ItemId, 0, 10);
         var rolledBack = await _harness.Items.RollBackAsync(itemVersions.Versions[^1].VersionId);
@@ -231,7 +232,7 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         await _harness.CommitAsync();
 
         // Assert
-        Assert.Empty(dragged.Errors.Concat(published.Errors).Concat(rolledBack.Errors).Concat(restored.Errors));
+        Assert.Empty(saved.Errors.Concat(published.Errors).Concat(rolledBack.Errors).Concat(restored.Errors));
         Assert.Equal(ThemeDesignHarness.LayerName, Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content)).Widget.Layer);
         Assert.False(await _harness.Layers.ExistsAsync(ThemeDesignHarness.LayerName));
         Assert.Empty(await _harness.Layers.GetRulesAsync());

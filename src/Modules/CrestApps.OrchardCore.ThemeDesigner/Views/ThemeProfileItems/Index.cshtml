@@ -2,10 +2,7 @@
 
 @{
     var profile = Model.Profile;
-    var summary = new ThemeProfileSummaryCardViewModel(
-        profile,
-        Url.Action("Index", new { profileId = profile.ProfileId }),
-        Model.Sources.Any(source => source.Name == ThemeProfileItemKinds.Widget));
+    var summary = new ThemeProfileSummaryCardViewModel(profile, Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }));
     var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Kind is not null || Model.Show != ThemeProfileItemShow.All;
 }
 
@@ -48,6 +45,17 @@
 
 <partial name="_ProfileSummary" model="summary" />
 
+@if (Model.SiteWidgetCount > 0)
+{
+    <p class="text-body-secondary" data-appearance-site-widgets>
+        @T.Plural(Model.SiteWidgetCount, "The site also has 1 widget of its own, outside the profiles. It shows with every profile.", "The site also has {0} widgets of its own, outside the profiles. They show with every profile.")
+        @if (Model.HasSiteWidgetsPage)
+        {
+            @T["The 'Widgets' page in the 'Design' menu manages those."]
+        }
+    </p>
+}
+
 @* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
 <form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
     <input type="hidden" name="bulkAction" value="@ThemeProfileItemsBulkAction.None" />
@@ -77,7 +85,7 @@
                 <div class="row row-cols-1 row-cols-md-2 g-2">
                     @foreach (var source in Model.Sources)
                     {
-                        IShape shape = await New.ThemeProfileItemSource_Link(Source: source, ProfileId: profile.ProfileId);
+                        IShape shape = await New.ThemeProfileItemSource_Link(Source: source, ProfileId: profile.ProfileId, ReturnUrl: Model.ReturnUrl);
                         shape.Metadata.Alternates.Add("ThemeProfileItemSource_Link__" + source.Name);
 
                         @await DisplayAsync(shape)

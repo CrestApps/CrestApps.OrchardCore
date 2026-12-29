@@ -7,6 +7,12 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 public interface IThemeProfileItemHandler
 {
     /// <summary>
+    /// Puts the items of a list in an order that says more than their names do.
+    /// </summary>
+    /// <param name="context">The items.</param>
+    Task ListingAsync(ThemeProfileListingContext context);
+
+    /// <summary>
     /// Checks a change to a profile before it is saved, and completes the changed items, such as minifying them.
     /// </summary>
     /// <param name="context">The change.</param>

@@ -1,8 +1,0 @@
-[
-  {
-    "action": "vite",
-    "name": "appearance-widgets.js",
-    "source": "Assets/js/appearance-widgets.js",
-    "dest": "wwwroot/Scripts/appearance-widgets.js"
-  }
-]

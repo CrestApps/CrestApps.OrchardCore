@@ -7,11 +7,16 @@
 @{
     var source = (ThemeProfileItemSource)Model.Source;
     var profileId = (string)Model.ProfileId;
+    var returnUrl = (string)Model.ReturnUrl;
     var types = await ContentDefinitionManager.ListWidgetTypesAsync(AuthorizationService, User);
 }
 
 <div class="col">
     <form class="card h-100 no-multisubmit" method="get" asp-action="Create" asp-controller="ThemeProfileItems" asp-route-profileId="@profileId" asp-route-kind="@source.Name" data-appearance-source="@source.Name">
+        @if (returnUrl is not null)
+        {
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+        }
         <div class="card-body">
             <h3 class="h4"><i class="@source.Icon text-secondary me-1" aria-hidden="true"></i>@source.DisplayName</h3>
             <p class="hint">@source.Description</p>

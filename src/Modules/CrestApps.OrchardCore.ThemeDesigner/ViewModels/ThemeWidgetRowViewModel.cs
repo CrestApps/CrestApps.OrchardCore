@@ -26,6 +26,11 @@ public class ThemeWidgetRowViewModel
     public string Zone { get; set; }
 
     /// <summary>
+    /// Gets or sets the order in the zone.
+    /// </summary>
+    public double Position { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the site has the zone, as far as is known.
     /// </summary>
     public bool HasZone { get; set; }

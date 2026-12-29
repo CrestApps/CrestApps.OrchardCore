@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -66,7 +67,9 @@ public sealed class ThemeProfileItemsController : Controller
         ThemeProfileItemShow show,
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
-        [FromServices] IShapeFactory shapeFactory)
+        [FromServices] IShapeFactory shapeFactory,
+        [FromServices] IOptions<ThemeSiteWidgetsOptions> siteWidgetsOptions,
+        [FromServices] IServiceProvider serviceProvider)
     {
         if (!await _profileManager.CanDesignAsync())
         {
@@ -103,9 +106,29 @@ public sealed class ThemeProfileItemsController : Controller
             routeData.Values.TryAdd(nameof(show), show.ToString());
         }
 
+        // Taking out the last item of the last page leaves that page empty.
+        if (rows.Count > 0 && pager.GetStartIndex() >= rows.Count)
+        {
+            pager.Page = (rows.Count - 1) / pager.PageSize + 1;
+        }
+
+        // An edited or taken out item leads back to the list as it was filtered.
+        var returnUrl = Request.QueryString.HasValue ? Request.PathBase + Request.Path + Request.QueryString : null;
+
+        foreach (var row in rows)
+        {
+            row.ReturnUrl = returnUrl;
+        }
+
+        // The site's own widgets show with every profile, so they aren't items of this one.
+        var showsWidgets = (kind is null or ThemeProfileItemKinds.Widget) && sources.Any(source => source.Name == ThemeProfileItemKinds.Widget);
+
         return View(new ThemeProfileItemsViewModel
         {
             Profile = profile,
+            ReturnUrl = returnUrl,
+            SiteWidgetCount = showsWidgets && serviceProvider.GetService<ThemeLayers>() is { } layers ? await layers.CountSiteWidgetsAsync() : 0,
+            HasSiteWidgetsPage = siteWidgetsOptions.Value.HasSiteWidgetsPage,
             Search = search,
             Kind = kind,
             Show = show,
