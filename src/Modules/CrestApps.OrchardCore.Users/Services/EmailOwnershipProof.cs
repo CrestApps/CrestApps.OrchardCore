@@ -43,6 +43,11 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
 
     private const string StepPurpose = "CrestApps.Users.EmailOwnershipProof.Step";
 
+    // How Orchard Core's user store names what two-factor sign-in keeps on an account. Its own names are private.
+    private const string UserStoreTokenProvider = "[OrchardCoreUserStore]";
+    private const string AuthenticatorKeyTokenName = "AuthenticatorKey";
+    private const string RecoveryCodesTokenName = "RecoveryCodes";
+
     private static readonly TimeSpan _stepLifetime = TimeSpan.FromMinutes(15);
 
     private readonly UserManager<IUser> _userManager;
@@ -335,7 +340,8 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
     /// The security stamp is rotated, sessions issued before now are refused from the next request
     /// (<see cref="UserCredentialsResets"/>), and what an OpenID server issued is revoked. Nothing is removed, proved or
     /// recorded as a reset: the credentials stay until the owner confirms the address is theirs, held so they sign nobody in
-    /// until then (<see cref="UserCredentialsProof.HoldUnprovedCredentials"/>).
+    /// until then (<see cref="UserCredentialsProof.HoldUnprovedCredentials"/>). Only a second factor left from before goes,
+    /// so the owner who turns on two-factor sign-in gets a key and recovery codes nobody else has seen.
     /// </summary>
     /// <param name="account">The account a code just signed in to.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -349,6 +355,7 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
         // The credentials stay, but sign nobody in until the owner confirms the address (EmailOwnershipLoginFormEvent):
         // otherwise whoever registered with it signs straight back in, and could keep the owner from ever confirming.
         UserCredentialsProof.HoldUnprovedCredentials(account, now);
+        RemoveUnusedSecondFactors(account);
 
         if (!(await _userManager.UpdateSecurityStampAsync(account)).Succeeded)
         {
@@ -361,6 +368,25 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
         await EndEarlierSignInsAsync(account, now, cancellationToken);
 
         return true;
+    }
+
+    // Orchard Core makes the authenticator key when its setup page is first opened, shows the same key each time and keeps
+    // earlier recovery codes, so whoever opened that page before the owner knows what the owner would enroll. A code never
+    // signs in to an account that uses two-factor sign-in, so nothing removed here is in use.
+    private static void RemoveUnusedSecondFactors(User account)
+    {
+        if (account.UserTokens is not { Count: > 0 } tokens)
+        {
+            return;
+        }
+
+        for (var i = tokens.Count - 1; i >= 0; i--)
+        {
+            if (tokens[i].LoginProvider == UserStoreTokenProvider && tokens[i].Name is AuthenticatorKeyTokenName or RecoveryCodesTokenName)
+            {
+                tokens.RemoveAt(i);
+            }
+        }
     }
 
     // Keeps the password only when it was shown, and an external login only when the flow signed in through it again at

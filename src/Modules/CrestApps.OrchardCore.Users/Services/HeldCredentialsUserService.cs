@@ -11,9 +11,7 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// <summary>
 /// Refuses a held password (<see cref="UserCredentialsProof.AreUnprovedCredentialsHeld"/>) where Orchard Core checks one
 /// without the sign-in page and so without its login events: the OpenID server's password grant calls
-/// <see cref="AuthenticateAsync"/> and issues a token for the user it returns. It has no exception, unlike the sign-in page
-/// (<see cref="HeldCredentials"/>), which lets a held account with two-factor sign-in go on to its second factor: nothing
-/// asks for one here. Everything else goes to the service it wraps.
+/// <see cref="AuthenticateAsync"/> and issues a token for the user it returns. Everything else goes to the service it wraps.
 /// </summary>
 internal sealed class HeldCredentialsUserService : IUserService
 {

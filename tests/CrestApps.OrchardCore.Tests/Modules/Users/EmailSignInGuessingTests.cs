@@ -262,27 +262,77 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Round 3: the hold refused every password sign-in until the owner confirmed with a code, even once a code could no
-    /// longer sign in to the account because it turned on two-factor sign-in (which only the code session could do while
-    /// the hold was on), so the account was locked out for good. That account signs in with its credentials.
+    /// Turning on two-factor sign-in ended the hold, on the idea that a second factor was still asked for. Orchard Core asks
+    /// for none after an external login, so whoever registered with the owner's address got back in with the login they had
+    /// linked. The hold stays, and the owner gets back in from the mailbox, with the second factor kept.
     /// </summary>
     [Fact]
-    public async Task AHeldAccount_ThatTurnedOnTwoFactorSignIn_SignsInWithItsCredentials()
+    public async Task AHeldAccount_ThatTurnedOnTwoFactorSignIn_IsStillRefused_UntilThePasswordIsResetFromTheMailbox()
     {
-        // Arrange: the owner signed in with a code, so the unproved password is held.
+        // Arrange: the owner signed in with a code, so the unproved password and login are held, then turned it on.
         await CreateUserAsync();
         await PostCodeAsync(await RequestCodeAsync());
+        await _harness.InRequestAsync(async services =>
+        {
+            var manager = services.GetRequiredService<UserManager<IUser>>();
 
-        var account = await FindAsync();
-        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(account));
-        account.TwoFactorEnabled = true;
+            return await manager.SetTwoFactorEnabledAsync(await manager.FindByIdAsync("user-1"), true);
+        });
+
+        var held = await FindAsync();
+        Assert.True(held.TwoFactorEnabled);
 
         // Act
-        var result = await ValidateLoginAsync(account, new DefaultHttpContext());
+        var whileHeld = await ValidateLoginAsync(held, new DefaultHttpContext());
+        await ResetPasswordAsync(fromEmailedLink: true);
+        var reset = await FindAsync();
+        var onceReset = await ValidateLoginAsync(reset, new DefaultHttpContext());
 
         // Assert
-        Assert.Null(result);
+        Assert.Equal("Login", Assert.IsType<RedirectToRouteResult>(whileHeld).RouteName);
+        Assert.Null(onceReset);
+        Assert.False(UserCredentialsProof.AreUnprovedCredentialsHeld(reset));
+        Assert.True(reset.TwoFactorEnabled);
+        Assert.Empty(reset.LoginInfos);
     }
+
+    /// <summary>
+    /// Orchard Core shows the authenticator key it made when the setup page was first opened, and keeps earlier recovery
+    /// codes, so whoever opened that page before the owner knew the second factor the owner then turned on.
+    /// </summary>
+    [Fact]
+    public async Task ACodeSignIn_ThatHoldsTheCredentials_ForgetsTheAuthenticatorKeyAndRecoveryCodesFromBefore()
+    {
+        // Arrange
+        await CreateUserAsync();
+        await _harness.InRequestAsync(async services =>
+        {
+            var manager = services.GetRequiredService<UserManager<IUser>>();
+            var user = await manager.FindByIdAsync("user-1");
+
+            Assert.True((await manager.ResetAuthenticatorKeyAsync(user)).Succeeded);
+            Assert.Equal(3, (await manager.GenerateNewTwoFactorRecoveryCodesAsync(user, 3)).Count());
+
+            return true;
+        });
+        Assert.Equal((true, 3), await SecondFactorsAsync());
+
+        // Act
+        await PostCodeAsync(await RequestCodeAsync());
+
+        // Assert
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
+        Assert.Equal((false, 0), await SecondFactorsAsync());
+    }
+
+    private Task<(bool HasKey, int RecoveryCodes)> SecondFactorsAsync()
+        => _harness.InRequestAsync(async services =>
+        {
+            var manager = services.GetRequiredService<UserManager<IUser>>();
+            var user = await manager.FindByIdAsync("user-1");
+
+            return (await manager.GetAuthenticatorKeyAsync(user) is not null, await manager.CountRecoveryCodesAsync(user));
+        });
 
     /// <summary>
     /// Review 4, Medium 4: round 3 lifted the hold whenever a code could no longer sign in to the account. Whoever

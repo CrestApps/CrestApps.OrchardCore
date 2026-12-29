@@ -141,7 +141,7 @@ Your site's email must be set up in Orchard Core's email settings for the codes 
 
 ### Let a person's sign-ins work again
 
-After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. If they can't do that, for example because they no longer reach the mailbox, their page under **Access Control** → **Users** shows **Sign-ins paused**.
+After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. Turning on two-factor authentication doesn't resume them: that person uses **Forgot password** to set a new password from the mailbox, and keeps two-factor authentication. If they can't do that, for example because they no longer reach the mailbox, their page under **Access Control** → **Users** shows **Sign-ins paused**.
 
 1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
 2. Select **Resume sign-ins**, then **Resume**.

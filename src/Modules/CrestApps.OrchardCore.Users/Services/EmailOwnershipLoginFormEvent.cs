@@ -63,17 +63,16 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// e-mailed code goes ahead; confirming the address, with the password typed on that page if it is the owner's, ends
     /// the hold, and so does resetting the password from a link e-mailed to the address
     /// (<see cref="EmailOwnershipPasswordResetEvents"/>). The same gate stops an external login and a passkey, which Orchard
-    /// Core sends through it too. A password checked without the sign-in page, as the OpenID password grant does, is held by
+    /// Core sends through it too, and, through <see cref="Filters.LinkExternalLoginPolicyFilter"/>, the password typed to link
+    /// an external login. A password checked without the sign-in page, as the OpenID password grant does, is held by
     /// <see cref="HeldCredentialsUserService"/>.
     /// <para>
-    /// When a code can't sign in to the account, the hold still refuses if the reason is one that makes the held
-    /// credentials more dangerous, not less: the account gained a role a mailbox never signs in to (an admin-panel role, or
-    /// one kept to password sign-in), or the site turned local sign-in off, which leaves a linked external login as the
-    /// only way in. It refuses the same way once the "Sign in with an email code" feature is off, which leaves no page to
-    /// ask for a code on. The user is sent to reset the password from the mailbox, which ends the hold, or to an
-    /// administrator, who can end it from the user's page (<see cref="Controllers.HeldCredentialsController"/>; review 4,
-    /// Medium 4). Otherwise (the account turned on two-factor sign-in, which only the code session could do
-    /// while the hold was on) it signs in with its credentials rather than not at all.
+    /// The hold still refuses when a code can't sign in to the account: it turned on two-factor sign-in, it gained a role a
+    /// mailbox never signs in to (an admin-panel role, or one kept to password sign-in), the site turned local sign-in off,
+    /// or the "Sign in with an email code" feature is off, which leaves no page to ask for a code on. The user is sent to
+    /// reset the password from the mailbox, which ends the hold and keeps the second factor, or to an administrator, who
+    /// can end it from the user's page (<see cref="Controllers.HeldCredentialsController"/>; review 4, Medium 4). A second
+    /// factor doesn't stand in for the hold: Orchard Core's external sign-in asks for none.
     /// </para>
     /// </summary>
     /// <param name="user">The user signing in.</param>
@@ -95,18 +94,11 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
             return new RedirectToRouteResult("EmailSignIn", null);
         }
 
-        if (refusal == HeldCredentialsRefusal.ResetPassword)
-        {
-            _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, because a code can't sign in to it: the account holds a protected role, or signing in with a code or local sign-in is off.");
+        _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, and a code can't sign in to it: the account uses two-factor sign-in or holds a protected role, or signing in with a code or local sign-in is off.");
 
-            await _notifier.ErrorAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Reset the password with the link e-mailed to the account, or ask an administrator."]);
+        await _notifier.ErrorAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Reset the password with the link e-mailed to the account, or ask an administrator."]);
 
-            return new RedirectToRouteResult("Login", null);
-        }
-
-        _logger.LogWarning("An account whose credentials are held until its email address is confirmed was not sent to sign in with a code, because a code can't sign in to it.");
-
-        return null;
+        return new RedirectToRouteResult("Login", null);
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public sealed class HeldCredentialsUserServiceTests
         Assert.Contains("paused until its owner confirms the email address", Assert.Single(errors), StringComparison.Ordinal);
     }
 
-    // The sign-in page lets this account in, because it asks for the second factor next. The password grant never does.
+    // A second factor is no reason to let a held password in: the password grant never asks for one.
     [Fact]
     public async Task AHeldPasswordOfAnAccountWithTwoFactorSignIn_IsRefused()
     {

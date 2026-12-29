@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Settings;
 using OrchardCore.Users;
@@ -29,30 +28,18 @@ internal static class HeldCredentials
             await authorizationService.AuthorizeAsync(principal, UsersPermissions.EditUsers, account);
 
     /// <summary>
-    /// Gets whether the account's credentials may sign in.
+    /// Gets what the owner of an account whose credentials are held does instead of signing in with them. Held credentials
+    /// never sign in, whatever else changed on the account: a second factor is no reason to let them, since Orchard Core
+    /// asks for none after an external login.
     /// </summary>
-    /// <param name="account">The account.</param>
+    /// <param name="account">The account, whose credentials are held.</param>
     /// <param name="siteService">The site's settings, which can turn local sign-in off.</param>
     /// <param name="eligibility">Who may sign in with a code.</param>
     /// <param name="hasCodePages">Whether the "Sign in with an email code" feature is on (<see cref="EmailCodeSignInPages"/>).
     /// Without it, an account a code would sign in to has to reset its password, or ask an administrator.</param>
-    /// <returns>The refusal, or <see cref="HeldCredentialsRefusal.None"/>.</returns>
+    /// <returns>The refusal.</returns>
     public static async Task<HeldCredentialsRefusal> GetRefusalAsync(User account, ISiteService siteService, EmailSignInEligibility eligibility, bool hasCodePages)
-    {
-        if (!UserCredentialsProof.AreUnprovedCredentialsHeld(account))
-        {
-            return HeldCredentialsRefusal.None;
-        }
-
-        var codeSignInAvailable = await EmailSignInAvailability.IsAvailableAsync(siteService);
-
-        if (codeSignInAvailable && await eligibility.AllowsAsync(account))
-        {
-            return hasCodePages ? HeldCredentialsRefusal.SignInWithCode : HeldCredentialsRefusal.ResetPassword;
-        }
-
-        return !codeSignInAvailable || await eligibility.HoldsARoleKeptFromCodeSignInAsync(account)
-            ? HeldCredentialsRefusal.ResetPassword
-            : HeldCredentialsRefusal.None;
-    }
+        => hasCodePages && await EmailSignInAvailability.IsAvailableAsync(siteService) && await eligibility.AllowsAsync(account)
+            ? HeldCredentialsRefusal.SignInWithCode
+            : HeldCredentialsRefusal.ResetPassword;
 }

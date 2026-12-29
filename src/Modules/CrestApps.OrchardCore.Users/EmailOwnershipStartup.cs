@@ -80,7 +80,14 @@ public sealed class EmailOwnershipStartup : StartupBase
         // An external sign-in whose provider asserted the account's own address as verified proves it, when nothing else
         // signs in to the account, so a code never takes a genuine passwordless account back.
         services.AddScoped<IExternalLoginEventHandler, EmailOwnershipExternalLoginHandler>();
-        services.Configure<MvcOptions>(options => options.Filters.Add<EmailOwnershipNoticeFilter>());
+        services.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add<EmailOwnershipNoticeFilter>();
+
+            // Orchard Core's form that links an external login signs in without asking the login policies, the hold on
+            // unproved credentials among them.
+            options.Conventions.Add(new LinkExternalLoginPolicyConvention());
+        });
 
         // Counted on the shared attempt limiter, across nodes, whether or not Rate Limits is on.
         services
