@@ -78,7 +78,7 @@ policy off.
 | `payment-begin-network` | 30 per 10 minutes | Payments begun from one network, or on one checkout behind a private proxy no one applied |
 | `payment-begin-site` | 120 per 10 minutes | Payments begun from one IPv6 site (the /48), so a holder rotating through its /64 networks gets no fresh budget; an IPv4 caller counts against `payment-begin-network` only |
 | `payment-begin-proxy` | 120 per 10 minutes | Checkouts that begin a card payment behind a private proxy whose forwarded address no one applied, across the store. A checkout counts once, and a signed-in customer who paid by card before isn't counted or stopped |
-| `payment-begin-checkout` | 8 per 24 hours | Card payments begun on one checkout |
+| `payment-begin-checkout` | 8 per 24 hours | Card payments begun on one checkout. A press refused because the store pauses card payments, or because `payment-begin-proxy` is used up, doesn't count |
 | `payment-decline-network` | 5 per 30 minutes, then blocked 30 minutes | Declined card payments from one network |
 | `payment-decline-site` | 15 per 30 minutes, then blocked 30 minutes | Declined card payments from one IPv6 site (the /48), so a holder rotating through its /64 networks gets no fresh budget; an IPv4 caller counts against `payment-decline-network` only |
 | `payment-decline-customer` | 5 per hour, then blocked an hour | Declined card payments of one signed-in customer |

@@ -449,7 +449,6 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         order = await _orderStore.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
 
         var wasPaid = order.Status == OrderStatus.Paid;
-        var sessionId = order.CheckoutSessionId;
 
         order.CancelNote = note;
 
@@ -460,11 +459,23 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return result;
         }
 
-        // An unpaid order's checkout is let go too, so what it holds, such as a promotion code's use, goes back. The
-        // order is canceled first, so the checkout's own cancellation finds nothing left to do to it.
-        if (!wasPaid && !string.IsNullOrEmpty(sessionId))
+        // Every checkout of the order that isn't finished is let go too, so none of them can still be paid and what they
+        // hold, such as a promotion code's use, goes back. The order is canceled first, so the checkout's own cancellation
+        // finds nothing left to do to it. One that can't be let go just now is refused by the payment gate, and money
+        // already on its way is recorded for a refund when it arrives.
+        foreach (var checkoutId in await _payments.GetOpenCheckoutsAsync(order, cancellationToken))
         {
-            await _checkoutEngine.CancelAsync(sessionId, S["The store canceled the order."], cancellationToken);
+            if (wasPaid && string.Equals(checkoutId, order.CheckoutSessionId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var closed = await _checkoutEngine.CancelAsync(checkoutId, S["The store canceled the order."], cancellationToken);
+
+            if (closed is { Status: not CheckoutCompletionStatus.Canceled })
+            {
+                _logger.LogWarning("Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled: {Status}.", checkoutId, order.OrderNumber, closed.Status);
+            }
         }
 
         await _orderService.AddNoteAsync(

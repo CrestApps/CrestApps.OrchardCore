@@ -888,6 +888,10 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public System.Collections.Generic.IReadOnlyList<string> Oversold { get; }
         public void ReportOversold(string description) { }
     }
+    public static class OrderPayability
+    {
+        public static bool IsClosed(CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
+    }
     public sealed class OrderQuery
     {
         public OrderQuery() { }

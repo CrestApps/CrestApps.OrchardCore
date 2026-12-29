@@ -78,6 +78,33 @@ public sealed class PaidLaterRewardsTests
 
         // Assert
         Assert.Equal(25, Points("buyer"));
+
+        // Act: the other half is given back after the order was paid, in two refunds.
+        await RefundAsync(order, 10m);
+        var afterPart = Points("buyer");
+        await RefundAsync(order, 15m);
+
+        // Assert: a fully refunded order leaves no points.
+        Assert.Equal((15, 0), (afterPart, Points("buyer")));
+    }
+
+    [Fact]
+    public async Task AnOrderRefundedInParts_LosesAMatchingShareEachTime_AndEveryPointInTheEnd()
+    {
+        // Arrange
+        var order = AddOrder("order-1", _now, paidLater: false);
+        await RaiseAsync((handler, context) => handler.PaidAsync(context, TestContext.Current.CancellationToken), order);
+        var points = new List<int>();
+
+        // Act
+        foreach (var amount in new[] { 12.5m, 12.5m, 25m })
+        {
+            await RefundAsync(order, amount);
+            points.Add(Points("buyer"));
+        }
+
+        // Assert
+        Assert.Equal([37, 25, 0], points);
     }
 
     [Theory]
@@ -95,6 +122,15 @@ public sealed class PaidLaterRewardsTests
 
         // Assert
         Assert.Equal(reward, Points("referrer"));
+    }
+
+    // Refunds as the order service does: the refund is on the order when the handlers hear of it.
+    private Task RefundAsync(Order order, decimal amount)
+    {
+        var refund = new OrderRefund { RefundId = "refund-" + (order.Refunds?.Count ?? 0), Amount = amount };
+        order.Refunds = [.. order.Refunds ?? [], refund];
+
+        return RunAsync(services => services.GetRequiredService<LoyaltyOrderEventHandler>().RefundedAsync(new OrderRefundedContext(order, refund), TestContext.Current.CancellationToken));
     }
 
     private int Points(string customerId)
@@ -125,7 +161,14 @@ public sealed class PaidLaterRewardsTests
     }
 
     // Raises an order event as a request does: what the handlers defer runs once the request's scope ended.
-    private async Task RaiseAsync(Func<IOrderEventHandler, OrderPaidContext, Task> raise, Order order)
+    private Task RaiseAsync(Func<IOrderEventHandler, OrderPaidContext, Task> raise, Order order)
+        => RunAsync(async services =>
+        {
+            await raise(services.GetRequiredService<LoyaltyOrderEventHandler>(), new OrderPaidContext(order));
+            await raise(services.GetRequiredService<ReferralOrderEventHandler>(), new OrderPaidContext(order));
+        });
+
+    private async Task RunAsync(Func<IServiceProvider, Task> run)
     {
         ShellContext shellContext = null;
         var shellHost = new Mock<IShellHost>();
@@ -134,11 +177,7 @@ public sealed class PaidLaterRewardsTests
         await using var services = BuildServices(shellHost.Object);
         shellContext = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = services, IsActivated = true };
 
-        await new ShellScope(shellContext).UsingAsync(async scope =>
-        {
-            await raise(scope.ServiceProvider.GetRequiredService<LoyaltyOrderEventHandler>(), new OrderPaidContext(order));
-            await raise(scope.ServiceProvider.GetRequiredService<ReferralOrderEventHandler>(), new OrderPaidContext(order));
-        }, activateShell: false);
+        await new ShellScope(shellContext).UsingAsync(scope => run(scope.ServiceProvider), activateShell: false);
     }
 
     private ServiceProvider BuildServices(IShellHost shellHost)
@@ -152,6 +191,8 @@ public sealed class PaidLaterRewardsTests
         var accounts = new Mock<ILoyaltyStore>();
         accounts.Setup(store => store.FindByCustomerAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string customerId, CancellationToken _) => _accounts.FirstOrDefault(account => account.CustomerId == customerId));
+        accounts.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => _accounts.FirstOrDefault(account => account.ItemId == id));
         accounts.Setup(store => store.CreateAsync(It.IsAny<LoyaltyAccount>(), It.IsAny<CancellationToken>()))
             .Callback((LoyaltyAccount account, CancellationToken _) => _accounts.Add(account))
             .Returns(ValueTask.CompletedTask);

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -21,9 +22,12 @@ namespace CrestApps.OrchardCore.Orders.Services;
 /// </summary>
 public sealed class OrderPayments
 {
+    private const int CheckoutPageSize = 50;
+
     private readonly IPaymentAttemptStore _attemptStore;
     private readonly IPaymentRefundStore _refundStore;
     private readonly ICheckoutPaymentProviderResolver _paymentProviders;
+    private readonly ICheckoutSessionStore _checkouts;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderPayments"/> class.
@@ -31,14 +35,17 @@ public sealed class OrderPayments
     /// <param name="attemptStore">The payment attempts, for what each payment confirmed.</param>
     /// <param name="refundStore">The refunds recorded against each payment.</param>
     /// <param name="paymentProviders">The payment providers, for which of them only promise a payment for later.</param>
+    /// <param name="checkouts">The checkouts, for every one an order was opened in.</param>
     public OrderPayments(
         IPaymentAttemptStore attemptStore,
         IPaymentRefundStore refundStore,
-        ICheckoutPaymentProviderResolver paymentProviders)
+        ICheckoutPaymentProviderResolver paymentProviders,
+        ICheckoutSessionStore checkouts)
     {
         _attemptStore = attemptStore;
         _refundStore = refundStore;
         _paymentProviders = paymentProviders;
+        _checkouts = checkouts;
     }
 
     /// <summary>
@@ -49,13 +56,55 @@ public sealed class OrderPayments
         => _paymentProviders.GetProvider(providerKey);
 
     /// <summary>
-    /// Returns whether the order's checkout has a payment on its way: taken, but not cleared or failed yet.
+    /// Returns whether a checkout of the order has a payment on its way: taken, but not cleared or failed yet.
     /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<bool> HasPaymentInFlightAsync(Order order, CancellationToken cancellationToken)
-        => !string.IsNullOrEmpty(order.CheckoutSessionId) &&
-            (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight());
+    {
+        foreach (var checkout in await GetCheckoutsAsync(order, cancellationToken))
+        {
+            if ((await _attemptStore.GetBySessionAsync(checkout.SessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns the checkouts of the order that aren't finished. Each time its pay link is opened on another device starts one,
+    /// and the order names only the newest.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ids of the checkouts.</returns>
+    public async Task<IReadOnlyList<string>> GetOpenCheckoutsAsync(Order order, CancellationToken cancellationToken)
+        => [.. (await GetCheckoutsAsync(order, cancellationToken))
+            .Where(checkout => checkout.Status is null or CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
+            .Select(checkout => checkout.SessionId)];
+
+    private async Task<List<(string SessionId, CheckoutSessionStatus? Status)>> GetCheckoutsAsync(Order order, CancellationToken cancellationToken)
+    {
+        var checkouts = new List<(string SessionId, CheckoutSessionStatus? Status)>();
+        IReadOnlyList<CheckoutSession> page;
+
+        do
+        {
+            page = await _checkouts.ListByReferenceAsync(CheckoutReferenceTypes.Order, order.ItemId, checkouts.Count, CheckoutPageSize, cancellationToken);
+            checkouts.AddRange(page.Select(checkout => (checkout.SessionId, (CheckoutSessionStatus?)checkout.Status)));
+        }
+        while (page.Count == CheckoutPageSize);
+
+        // The one the order names counts even when it isn't stored as the order's.
+        if (!string.IsNullOrEmpty(order.CheckoutSessionId) && !checkouts.Exists(checkout => checkout.SessionId == order.CheckoutSessionId))
+        {
+            checkouts.Add((order.CheckoutSessionId, null));
+        }
+
+        return checkouts;
+    }
 
     /// <summary>
     /// Returns the refunds recorded against a payment.

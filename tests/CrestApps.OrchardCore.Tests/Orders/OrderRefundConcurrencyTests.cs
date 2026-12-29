@@ -354,7 +354,7 @@ public sealed class OrderRefundConcurrencyTests : IAsyncLifetime
             Mock.Of<ICheckoutEngine>(),
             tenders,
             refundService ?? Mock.Of<ICheckoutRefundService>(),
-            new OrderPayments(attempts.Object, refundStore.Object, Mock.Of<ICheckoutPaymentProviderResolver>()),
+            new OrderPayments(attempts.Object, refundStore.Object, Mock.Of<ICheckoutPaymentProviderResolver>(), new CrestApps.OrchardCore.Tests.Checkout.Fakes.InMemoryCheckoutSessionStore()),
             _locks,
             session,
             clock,

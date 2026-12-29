@@ -70,10 +70,10 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
 
         var order = await _orderStore.FindByIdAsync(session.ReferenceId);
 
-        if (order is null || order.Status == OrderStatus.Paid)
+        if (order is null || order.Status == OrderStatus.Paid || OrderPayability.IsClosed(order))
         {
-            // Nothing is billed, and completing refuses the checkout.
-            _logger.LogWarning("Checkout session '{SessionId}' was started for order '{OrderId}', which is missing or already paid.", session.SessionId, session.ReferenceId);
+            // Nothing is billed, and completing leaves the order as it is.
+            _logger.LogWarning("Checkout session '{SessionId}' was started for order '{OrderId}', which is missing, already paid or canceled.", session.SessionId, session.ReferenceId);
 
             return;
         }
@@ -143,8 +143,17 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
             // payment hold: this money paid for nothing the order still owed, so it is put in front of the store to refund.
             if (!string.Equals(order.CheckoutSessionId, session.SessionId, StringComparison.Ordinal))
             {
-                await RecordSecondPaymentAsync(session, order);
+                await RecordNotAppliedAsync(session, order, "had already been paid through another checkout");
             }
+
+            return;
+        }
+
+        // The store canceled the order while this payment was on its way. The order stays canceled, since what it sold was
+        // let go, and the money is put in front of the store to refund.
+        if (OrderPayability.IsClosed(order))
+        {
+            await RecordNotAppliedAsync(session, order, "had been canceled");
 
             return;
         }
@@ -382,13 +391,14 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         await _cartStore.UpdateAsync(cart);
     }
 
-    // Money a second checkout of an already paid order collected: never kept silently, it is recorded for the store to
-    // refund or apply by hand. A promise to pay later collected nothing, so it is not counted.
-    private async Task RecordSecondPaymentAsync(CheckoutSession session, Order order)
+    // Money a checkout collected for an order that takes none, already paid through another one or canceled: never kept
+    // silently, it is recorded for the store to refund or apply by hand. A promise to pay later collected nothing, so it is
+    // not counted.
+    private async Task RecordNotAppliedAsync(CheckoutSession session, Order order, string why)
     {
         if (_paymentAttempts is null || _paymentIssues is null)
         {
-            _logger.LogWarning("Checkout session '{SessionId}' paid for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; the payment may need to be refunded.", session.SessionId, order.ItemId, order.CheckoutSessionId);
+            _logger.LogWarning("Checkout session '{SessionId}' paid for order '{OrderId}', which {Reason}; the payment may need to be refunded.", session.SessionId, order.ItemId, why);
 
             return;
         }
@@ -408,12 +418,12 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
                 continue;
             }
 
-            _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; it was recorded for a refund.", session.SessionId, amount, order.ItemId, order.CheckoutSessionId);
+            _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} for order '{OrderId}', which {Reason}; it was recorded for a refund.", session.SessionId, amount, order.ItemId, why);
 
             await _paymentIssues.RecordAsync(new PaymentIssue
             {
                 Kind = PaymentIssueKinds.PaymentNotApplied,
-                Message = $"Refund this payment, or apply it by hand: order {order.OrderNumber} had already been paid through another checkout, so this payment was not applied to it.",
+                Message = $"Refund this payment, or apply it by hand: order {order.OrderNumber} {why}, so this payment was not applied to it.",
                 ReferenceType = "CheckoutSession",
                 ReferenceId = session.SessionId,
                 ProviderKey = attempt.ProviderKey,

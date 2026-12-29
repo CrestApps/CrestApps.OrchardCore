@@ -364,7 +364,8 @@ public sealed class SimultaneousRefundsSqliteTests : IAsyncLifetime
             new OrderPayments(
                 provider.GetRequiredService<IPaymentAttemptStore>(),
                 provider.GetRequiredService<IPaymentRefundStore>(),
-                provider.GetRequiredService<ICheckoutPaymentProviderResolver>()),
+                provider.GetRequiredService<ICheckoutPaymentProviderResolver>(),
+                new CrestApps.OrchardCore.Tests.Checkout.Fakes.InMemoryCheckoutSessionStore()),
             provider.GetRequiredService<IDistributedLock>(),
             provider.GetRequiredService<ISession>(),
             provider.GetRequiredService<IClock>(),

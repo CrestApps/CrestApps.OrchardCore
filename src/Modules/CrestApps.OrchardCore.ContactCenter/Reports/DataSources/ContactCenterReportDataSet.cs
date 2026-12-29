@@ -77,15 +77,17 @@ public abstract class ContactCenterReportDataSet<TRecord, TIndex> : RecordDataSe
 
     /// <summary>
     /// Gets a value indicating whether the data set can group and aggregate itself in the database. Data sets that
-    /// restrict which records a principal reads (<see cref="RestrictAsync"/>) cannot, since the grouping statement
-    /// reads the whole index.
+    /// restrict which records a principal reads (<see cref="RestrictAsync"/>) never do, whatever this returns, since the
+    /// grouping statement reads the whole index.
     /// </summary>
     protected virtual bool CanAggregate => true;
+
+    private bool RestrictsRows => _restrictsRows.GetOrAdd(GetType(), static type => ReportRowScope.Overrides(type, nameof(RestrictAsync)));
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<object[]>> AggregateAsync(DataAggregateQuery query, CancellationToken cancellationToken = default)
     {
-        if (!CanAggregate)
+        if (!CanAggregate || RestrictsRows)
         {
             return Task.FromResult<IReadOnlyList<object[]>>(null);
         }
@@ -132,7 +134,7 @@ public abstract class ContactCenterReportDataSet<TRecord, TIndex> : RecordDataSe
     {
         var restrict = await RestrictAsync(query.Context, cancellationToken);
 
-        if (_restrictsRows.GetOrAdd(GetType(), static type => ReportRowScope.Overrides(type, nameof(RestrictAsync))))
+        if (RestrictsRows)
         {
             // The rows depend on the reader (shared voicemails are narrowed to the reader's queues), so a stored result
             // of this read belongs to this reader only. An all-queues reader is marked too: the stored rows would

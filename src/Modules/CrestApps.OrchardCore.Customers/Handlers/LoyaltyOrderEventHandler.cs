@@ -104,14 +104,22 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
     public override Task RefundedAsync(OrderRefundedContext context, CancellationToken cancellationToken = default)
     {
         var order = context.Order;
-        var total = order.Total ?? order.Subtotal;
 
-        // What's taken back follows how much of the order was refunded.
-        return total <= 0m || context.Refund is null
+        if (context.Refund is not { } refund)
+        {
+            return Task.CompletedTask;
+        }
+
+        // The points still held are for what wasn't refunded before, some of it perhaps before the points were given. So
+        // this refund takes its part of what was left, and the one that gives the rest back takes every point.
+        var left = (order.Total ?? order.Subtotal) - Math.Max(0m, order.RefundedAmount - refund.Amount);
+
+        return (order.Total ?? order.Subtotal) <= 0m
             ? Task.CompletedTask
-            : TakeBackAsync(order, Math.Min(1m, context.Refund.Amount / total), cancellationToken);
+            : TakeBackAsync(order, left <= 0m ? 1m : Math.Min(1m, refund.Amount / left), cancellationToken);
     }
 
+    // Takes back a part of the points the order still holds.
     private async Task TakeBackAsync(Order order, decimal fraction, CancellationToken cancellationToken)
     {
         if (await FindCustomerIdAsync(order, cancellationToken) is not { } customerId ||
@@ -121,8 +129,7 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
         }
 
         var earned = account.GetEarnedFor(order.ItemId);
-        var originally = (account.Activity ?? []).Where(activity => activity.OrderId == order.ItemId && activity.Kind == LoyaltyActivityKind.Earned).Sum(activity => activity.Points);
-        var points = Math.Min(earned, fraction >= 1m ? earned : (int)Math.Round(originally * fraction, MidpointRounding.AwayFromZero));
+        var points = Math.Min(earned, fraction >= 1m ? earned : (int)Math.Round(earned * fraction, MidpointRounding.AwayFromZero));
 
         if (points <= 0)
         {

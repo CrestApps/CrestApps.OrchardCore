@@ -117,6 +117,9 @@ public sealed class ApprovalRequestStoreTests : IAsyncLifetime
         var row = Assert.Single(table.Rows);
         Assert.Equal("expense", row[ids]);
         Assert.Equal(120.5m, Convert.ToDecimal(row[amounts], System.Globalization.CultureInfo.InvariantCulture));
+
+        // Grouping in the database reads every row, so a data set that gives each reader their own leaves it to the reader's rows.
+        Assert.Null(await dataSet.AggregateAsync(new DataAggregateQuery { DataSet = ApprovalRequestsReportDataSet.DataSetName }, TestContext.Current.CancellationToken));
     }
 
     [Fact]

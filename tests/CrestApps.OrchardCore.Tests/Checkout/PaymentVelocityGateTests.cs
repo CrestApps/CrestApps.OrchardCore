@@ -180,6 +180,39 @@ public sealed class PaymentVelocityGateTests
     }
 
     /// <summary>
+    /// While card payments are paused, a buyer who kept pressing Pay used up their own checkout's payments and stayed refused
+    /// for a day after the pause ended. A press the pause refuses counts against nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PressesRefusedWhileTheStorePausesCards_DoNotUseUpTheCheckout(bool behindAProxy)
+    {
+        // Arrange: the store pauses guests' cards after a run of declines.
+        var (gate, recorder) = Create(DeclineSpikeAction.PauseGuestCards);
+
+        for (var i = 0; i < 30; i++)
+        {
+            await recorder.RecordAsync(Session("tester-" + i, $"198.51.{i}.1"), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        var buyer = Session("buyer", behindAProxy ? "10.0.0.4" : "203.0.113.7", networkIsProxy: behindAProxy);
+
+        // Act
+        for (var press = 0; press < 12; press++)
+        {
+            var context = Context(buyer, CardProvider);
+            await gate.BeginningAsync(context, TestContext.Current.CancellationToken);
+            Assert.True(context.IsRefused);
+        }
+
+        // Assert
+        var limiter = CreateLimiter();
+        Assert.Equal(8, (await limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, "buyer", TestContext.Current.CancellationToken)).Remaining);
+        Assert.Equal(120, (await limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, "store", TestContext.Current.CancellationToken)).Remaining);
+    }
+
+    /// <summary>
     /// Behind a proxy whose forwarded address no one applied, every press of Pay counted against one limit for the store, so
     /// one visitor with a few checkouts could stop everybody's payments, Pay Later included. Now a checkout counts once, only
     /// for a card, and a customer who bought before is neither counted nor stopped.

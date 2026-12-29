@@ -597,6 +597,52 @@ public sealed class OrderCheckoutTests
         Assert.Contains(issues, issue => issue.ProviderKey == "card" && issue.ProviderReference == "txn-card" && issue.Amount == 25m);
     }
 
+    /// <summary>
+    /// A payment on its way when the store canceled the order arrived later and made the order paid again, though what it
+    /// sold was let go. The order stays canceled and the payment is put in front of the store to refund.
+    /// </summary>
+    [Fact]
+    public async Task APaymentThatArrivesAfterTheStoreCanceledTheOrder_IsRecordedForARefund_AndTheOrderStaysCanceled()
+    {
+        // Arrange
+        var order = new Order { ItemId = "order-1", OrderNumber = "261013-AAAAAA", Status = OrderStatus.Canceled, CancelReason = OrderCancelReason.CanceledByStore, CheckoutSessionId = "session-b", Currency = "USD", Total = 40m };
+        _orders.Orders.Add(order);
+
+        var attempts = new CrestApps.OrchardCore.Tests.Checkout.InMemoryPaymentAttemptStore(new CrestApps.OrchardCore.Transactions.Models.PaymentAttempt
+        {
+            ItemId = "attempt-b",
+            SessionId = "session-b",
+            ProviderKey = "card",
+            State = CrestApps.OrchardCore.Transactions.Models.PaymentAttemptState.Succeeded,
+            ConfirmedAmount = 40m,
+            TransactionId = "txn-b",
+            Currency = "USD",
+        });
+
+        var issues = new List<CrestApps.OrchardCore.Transactions.Models.PaymentIssue>();
+        var recorder = new Mock<CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>();
+        recorder
+            .Setup(value => value.RecordAsync(It.IsAny<CrestApps.OrchardCore.Transactions.Models.PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback<CrestApps.OrchardCore.Transactions.Models.PaymentIssue, CancellationToken>((issue, _) => issues.Add(issue))
+            .ReturnsAsync(true);
+
+        var paid = new Mock<IOrderEventHandler>(MockBehavior.Strict);
+        var handler = new OrderCheckoutHandler(_orders, CreateService(), [paid.Object], _carts, Mock.Of<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver>(), Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>(), attempts, recorder.Object);
+        var session = new CheckoutSession { SessionId = "session-b", ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = "order-1", Currency = "USD" };
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 40m, LineItems = [new CheckoutLineItem { ItemId = "mug", Quantity = 1, UnitPrice = 40m }] });
+
+        // Act
+        await handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        // Assert
+        Assert.Equal(OrderStatus.Canceled, order.Status);
+        var issue = Assert.Single(issues);
+        Assert.Equal(CrestApps.OrchardCore.Transactions.Models.PaymentIssueKinds.PaymentNotApplied, issue.Kind);
+        Assert.Equal("txn-b", issue.ProviderReference);
+        Assert.Equal(40m, issue.Amount);
+        Assert.Contains("canceled", issue.Message, StringComparison.Ordinal);
+    }
+
     private OrderCheckoutHandler CreateHandler()
         => new(_orders, CreateService(), [], _carts, Mock.Of<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver>(), Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>());
 

@@ -113,6 +113,24 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
             return;
         }
 
+        // Everything that can refuse without counting comes first: a press refused while the store pauses card payments, or
+        // while its proxied budget is used up, must not use up the buyer's own checkout, which would stay refused long after.
+        if (await GetStorePauseAsync(ownerId, cancellationToken) is { } pause)
+        {
+            context.Refuse(pause);
+
+            return;
+        }
+
+        var countsForTheStore = client?.NetworkIsProxy == true && await CountsBehindAProxyAsync(session.SessionId, ownerId, cancellationToken);
+
+        if (countsForTheStore && !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, ProxiedStoreKey, cancellationToken)).Allowed)
+        {
+            context.Refuse(GetPausedMessage(ownerId));
+
+            return;
+        }
+
         if (!(await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, session.SessionId, cancellationToken)).Allowed)
         {
             context.Refuse(S["We can't take another payment attempt right now. Please try again later or use another way to pay."]);
@@ -120,70 +138,57 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
             return;
         }
 
-        if (client?.NetworkIsProxy == true && !await AcquireProxiedCheckoutAsync(session.SessionId, ownerId, cancellationToken))
+        if (countsForTheStore && !(await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, ProxiedStoreKey, cancellationToken)).Allowed)
         {
-            context.Refuse(string.IsNullOrEmpty(ownerId)
-                ? S["Card payments are paused for a little while. Please use another way to pay, or try again later."]
-                : S["Card payments are paused for new accounts for a little while. Please use another way to pay, or try again later."]);
-
-            return;
+            context.Refuse(GetPausedMessage(ownerId));
         }
+    }
 
-        // A store-wide run of declines is testers rotating networks, so no single network is stopped. The store's choice
-        // applies to guests and to accounts that never completed a checkout, which a tester can open for free.
+    private LocalizedString GetPausedMessage(string ownerId)
+        => string.IsNullOrEmpty(ownerId)
+            ? S["Card payments are paused for a little while. Please use another way to pay, or try again later."]
+            : S["Card payments are paused for new accounts for a little while. Please use another way to pay, or try again later."];
+
+    // A store-wide run of declines is testers rotating networks, so no single network is stopped. The store's choice applies
+    // to guests and to accounts that never completed a checkout, which a tester can open for free. Returns what to tell the
+    // buyer, or null when they may pay.
+    private async Task<LocalizedString> GetStorePauseAsync(string ownerId, CancellationToken cancellationToken)
+    {
         if ((await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, PaymentDeclineRecorder.StoreKey, cancellationToken)).Allowed)
         {
-            return;
+            return null;
         }
 
         var settings = (await _siteService.GetSiteSettingsAsync()).GetOrCreate<PaymentProtectionSettings>();
 
         if (settings.OnDeclineSpike == DeclineSpikeAction.Notify)
         {
-            return;
+            return null;
         }
 
         if (!string.IsNullOrEmpty(ownerId))
         {
-            if (!await HasCompletedCheckoutAsync(ownerId, cancellationToken))
-            {
-                context.Refuse(S["Card payments are paused for new accounts for a little while. Please use another way to pay, or try again later."]);
-            }
-
-            return;
+            return await HasCompletedCheckoutAsync(ownerId, cancellationToken) ? null : GetPausedMessage(ownerId);
         }
 
-        switch (settings.OnDeclineSpike)
+        return settings.OnDeclineSpike switch
         {
-            case DeclineSpikeAction.RequireSignIn:
-                context.Refuse(S["Please sign in to pay by card, or use another way to pay."]);
-                break;
-
-            case DeclineSpikeAction.PauseGuestCards:
-                context.Refuse(S["Card payments are paused for a little while. Please use another way to pay, or try again later."]);
-                break;
-        }
+            DeclineSpikeAction.RequireSignIn => S["Please sign in to pay by card, or use another way to pay."],
+            DeclineSpikeAction.PauseGuestCards => GetPausedMessage(ownerId),
+            _ => null,
+        };
     }
 
     // Behind a proxy whose forwarded address no one applied, visitors can't be told apart by network, and a card tester starts
     // a checkout for each card. So the checkouts there that begin a card payment share a much higher budget. Everybody shares
     // it, so it takes as little as it can: a checkout counts once however often its buyer presses Pay, a payment that takes
     // no card online never gets here, and a customer who has bought before is neither counted nor stopped.
-    private async Task<bool> AcquireProxiedCheckoutAsync(string checkoutId, string ownerId, CancellationToken cancellationToken)
+    private async Task<bool> CountsBehindAProxyAsync(string checkoutId, string ownerId, CancellationToken cancellationToken)
     {
         var attempts = await _attemptStore.GetBySessionAsync(checkoutId, cancellationToken);
 
-        if (attempts.Any(attempt => _providerResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.IsCardNotPresent == true))
-        {
-            return true;
-        }
-
-        if (!string.IsNullOrEmpty(ownerId) && await HasCompletedCheckoutAsync(ownerId, cancellationToken))
-        {
-            return true;
-        }
-
-        return (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, ProxiedStoreKey, cancellationToken)).Allowed;
+        return !attempts.Any(attempt => _providerResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.IsCardNotPresent == true) &&
+            (string.IsNullOrEmpty(ownerId) || !await HasCompletedCheckoutAsync(ownerId, cancellationToken));
     }
 
     // A completed checkout proves a buyer only when money moved: a payment the provider captured, for more than nothing,

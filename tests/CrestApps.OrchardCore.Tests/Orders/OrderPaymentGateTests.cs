@@ -78,6 +78,30 @@ public sealed class OrderPaymentGateTests
         Assert.True(context.IsRefused);
     }
 
+    /// <summary>
+    /// A payment page opened before the store canceled the order stays open in the buyer's browser. A payment there made the
+    /// canceled order paid. One that only its checkout ended, or a newer order of the cart replaced, may still be paid.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderCancelReason.CanceledByStore, true)]
+    [InlineData(OrderCancelReason.Declined, true)]
+    [InlineData(OrderCancelReason.Rejected, true)]
+    [InlineData(OrderCancelReason.Replaced, false)]
+    [InlineData(OrderCancelReason.CheckoutExpired, false)]
+    public async Task AnOlderCheckoutOfACanceledOrder_IsRefused_WhenSomebodyEndedTheOrder(OrderCancelReason reason, bool isRefused)
+    {
+        // Arrange
+        _order.Status = OrderStatus.Canceled;
+        _order.CancelReason = reason;
+        var context = await ContextAsync("session-a");
+
+        // Act
+        await CreateGate().BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(isRefused, context.IsRefused);
+    }
+
     [Fact]
     public async Task TheSameCheckout_MayBeginAgain()
     {

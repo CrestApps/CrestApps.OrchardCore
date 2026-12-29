@@ -153,6 +153,56 @@ public sealed class OrderOperationsTests
         Assert.Empty(_handler.Cancels);
     }
 
+    /// <summary>
+    /// An order opened to pay on two devices has two checkouts and names the newest. Canceling looked at that one alone, so
+    /// the older one could still take the money.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelingAnUnpaidOrder_LooksAtEveryCheckoutOfIt(bool olderIsBeingPaid)
+    {
+        // Arrange
+        var order = PaidOrder();
+        order.Status = OrderStatus.AwaitingPayment;
+        order.CheckoutSessionId = "session-2";
+
+        var sessions = new CrestApps.OrchardCore.Tests.Checkout.Fakes.InMemoryCheckoutSessionStore();
+
+        foreach (var (id, status) in new[] { ("session-0", CheckoutSessionStatus.Expired), ("session-1", CheckoutSessionStatus.PaymentPending), ("session-2", CheckoutSessionStatus.Pending) })
+        {
+            sessions.Seed(new CheckoutSession { SessionId = id, ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = "order-1", Status = status, Currency = "USD" });
+        }
+
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts
+            .Setup(value => value.GetBySessionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => olderIsBeingPaid && id == "session-1"
+                ? [new PaymentAttempt { ItemId = "a1", SessionId = id, State = PaymentAttemptState.Pending, IsOffSession = true, ProviderKey = "test", Currency = "USD" }]
+                : []);
+
+        var canceled = new List<string>();
+        var engine = new Mock<ICheckoutEngine>();
+        engine
+            .Setup(value => value.CancelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((string id, string _, CancellationToken _) => canceled.Add(id))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled });
+
+        var services = new ServiceCollection()
+            .AddSingleton<ICheckoutSessionStore>(sessions)
+            .AddSingleton(attempts.Object)
+            .AddSingleton(engine.Object)
+            .BuildServiceProvider();
+
+        // Act
+        var result = await Operations(services).CancelAsync(order, "Out of stock", refund: false, restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(!olderIsBeingPaid, result.Succeeded);
+        Assert.Equal(olderIsBeingPaid ? OrderStatus.AwaitingPayment : OrderStatus.Canceled, order.Status);
+        Assert.Equal(olderIsBeingPaid ? [] : ["session-1", "session-2"], canceled);
+    }
+
     [Fact]
     public async Task TwoRefundsOfTheSameOrderAtOnce_GiveTheCreditOnce()
     {
@@ -687,7 +737,8 @@ public sealed class OrderOperationsTests
             new OrderPayments(
                 services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
                 services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
-                services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>()),
+                services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>(),
+                services.GetService<ICheckoutSessionStore>() ?? new CrestApps.OrchardCore.Tests.Checkout.Fakes.InMemoryCheckoutSessionStore()),
             _locks,
             Mock.Of<ISession>(),
             Clock(),

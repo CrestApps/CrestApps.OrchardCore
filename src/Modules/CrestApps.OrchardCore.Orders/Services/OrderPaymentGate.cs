@@ -115,7 +115,7 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
         }
     }
 
-    // Reads the order, and refuses the payment when it is gone or already paid.
+    // Reads the order, and refuses the payment when it is gone, already paid, or canceled for good.
     private async Task<Order> FindUnpaidAsync(CheckoutPaymentBeginningContext context, string orderId, CancellationToken cancellationToken)
     {
         var order = await _orderStore.FindByIdAsync(orderId, cancellationToken);
@@ -123,6 +123,14 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
         if (order is null || order.Status == OrderStatus.Paid)
         {
             context.Refuse(S["This order was already paid. Open the order to see where it stands."]);
+
+            return null;
+        }
+
+        // A payment page opened before the order was canceled stays open in the buyer's browser.
+        if (OrderPayability.IsClosed(order))
+        {
+            context.Refuse(S["This order was canceled, so it can't be paid."]);
 
             return null;
         }

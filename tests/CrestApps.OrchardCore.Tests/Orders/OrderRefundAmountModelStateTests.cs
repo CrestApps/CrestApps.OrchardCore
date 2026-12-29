@@ -108,7 +108,7 @@ public sealed class OrderRefundAmountModelStateTests
             checkoutEngine: null,
             tenderLedger: null,
             refundService: null,
-            new OrderPayments(attemptStore: null, refundStore: null, paymentProviders: null),
+            new OrderPayments(attemptStore: null, refundStore: null, paymentProviders: null, checkouts: null),
             distributedLock.Object,
             session: null,
             Mock.Of<IClock>(),
