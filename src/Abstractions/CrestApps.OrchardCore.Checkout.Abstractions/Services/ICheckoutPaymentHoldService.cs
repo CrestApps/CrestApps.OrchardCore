@@ -19,6 +19,10 @@ public interface ICheckoutPaymentHoldService
     /// <summary>
     /// Returns whether another checkout's payment for the record may still take the money.
     /// </summary>
+    /// <remarks>
+    /// Answering may cancel the holder's abandoned payment, which commits the current session. A caller that goes on to
+    /// save the record reads it again first: the copy it loaded before may be out of date and is no longer tracked.
+    /// </remarks>
     /// <param name="hold">The hold kept on the record, or <see langword="null"/> when there is none.</param>
     /// <param name="sessionId">The checkout asking to pay.</param>
     /// <param name="isApplied">

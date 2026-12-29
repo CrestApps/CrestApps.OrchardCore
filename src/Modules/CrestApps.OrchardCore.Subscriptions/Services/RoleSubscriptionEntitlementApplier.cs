@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.Logging;
 
@@ -56,7 +57,7 @@ public sealed class RoleSubscriptionEntitlementApplier : ISubscriptionEntitlemen
             return;
         }
 
-        if (!await _roleGrantPolicy.IsGrantableAsync(roleName) || await _roleGrantPolicy.IsSecurityCriticalAsync(roleName))
+        if (!await SubscriptionRoles.CanGrantAsync(_roleGrantPolicy, roleName))
         {
             _logger.LogWarning("The subscription '{SubscriptionId}' names a role a purchase may not grant, so its subscriber was not put in it. Choose another role on the plan.", context.Subscription.ItemId);
 

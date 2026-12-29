@@ -75,14 +75,19 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
         // A one-time balance is what the order bought outright: it releases the order only once paid. One that failed, was
         // abandoned or canceled leaves the purchase unpaid, so a plan's paid first period never delivers it. One replaced by
         // an installment plan counts as paid once the plan is.
-        if ((transaction.Recurrence is null && !paid) ||
-            others.Any(balance => balance.Recurrence is null && !IsPaid(order, balance)))
+        if (transaction.Recurrence is null && !paid)
         {
             return;
         }
 
-        if (others.Any(IsOwedNow) || (!paid && !others.Any(other => IsPaid(order, other))))
+        if (others.Any(balance => balance.Recurrence is null && !IsPaid(order, balance)) ||
+            others.Any(IsOwedNow) ||
+            (!paid && !others.Any(other => IsPaid(order, other))))
         {
+            // Another balance paid at this same moment isn't committed yet, so each payment sees the other one owed and
+            // neither releases the order. It is looked at again once this one is committed.
+            OrderSettlementRecheck.Schedule(order.ItemId, transaction.CheckoutSessionId);
+
             return;
         }
 
@@ -146,6 +151,7 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
         if (others.Any(balance => balance.Recurrence is null && !IsPaid(order, balance)) || others.Any(IsOwedNow))
         {
             await _orderStore.UpdateAsync(order, cancellationToken);
+            OrderSettlementRecheck.Schedule(order.ItemId, source.CheckoutSessionId);
 
             return;
         }
@@ -156,6 +162,41 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
         {
             throw new AggregateException($"Order '{order.ItemId}' is paid by its installment plan, but not everything it held back could be delivered.", failures);
         }
+    }
+
+    /// <summary>
+    /// Releases an order whose balances are all paid, as they are stored now. Called after a payment is committed, for
+    /// balances paid at the same moment (<see cref="OrderSettlementRecheck"/>).
+    /// </summary>
+    /// <param name="order">The order, read after the payment was committed.</param>
+    /// <param name="checkoutSessionId">The checkout the balances are owed from.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the order was released.</returns>
+    public async Task<bool> ReleaseIfPaidAsync(Order order, string checkoutSessionId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (order.IsPaymentCollected || order.Status == OrderStatus.Canceled)
+        {
+            return false;
+        }
+
+        var balances = await GetBalancesAsync(checkoutSessionId, CheckoutReferenceTypes.Order, order.ItemId, cancellationToken);
+
+        if (!balances.Any(balance => IsPaid(order, balance)) ||
+            balances.Any(balance => !IsPaid(order, balance) && (balance.Recurrence is null || IsOwedNow(balance))))
+        {
+            return false;
+        }
+
+        var failures = await SettleAsync(order, cancellationToken);
+
+        if (failures.Count > 0)
+        {
+            await RecordNotDeliveredAsync(order, failures, cancellationToken);
+        }
+
+        return true;
     }
 
     // The money is in: what the order's handlers held back, such as downloads and memberships, is delivered. Once only:
@@ -218,18 +259,21 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     // bought with it. What the order held back is delivered only once none of them is still owed, so paying the plan's
     // small balance doesn't release the large purchase. Later cycles of a plan bill new periods and don't hold the order.
     private async Task<Transaction[]> GetOtherBalancesAsync(Transaction changed, CancellationToken cancellationToken)
+        => [.. (await GetBalancesAsync(changed.CheckoutSessionId, changed.ReferenceType, changed.ReferenceId, cancellationToken))
+            .Where(candidate => !string.Equals(candidate.ItemId, changed.ItemId, StringComparison.Ordinal))];
+
+    private async Task<Transaction[]> GetBalancesAsync(string checkoutSessionId, string referenceType, string referenceId, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(changed.CheckoutSessionId))
+        if (string.IsNullOrEmpty(checkoutSessionId))
         {
             return [];
         }
 
-        var transactions = await _transactionStore.GetByCheckoutSessionAsync(changed.CheckoutSessionId, cancellationToken) ?? [];
+        var transactions = await _transactionStore.GetByCheckoutSessionAsync(checkoutSessionId, cancellationToken) ?? [];
 
         return [.. transactions.Where(candidate =>
-            !string.Equals(candidate.ItemId, changed.ItemId, StringComparison.Ordinal) &&
-            string.Equals(candidate.ReferenceType, changed.ReferenceType, StringComparison.Ordinal) &&
-            string.Equals(candidate.ReferenceId, changed.ReferenceId, StringComparison.Ordinal) &&
+            string.Equals(candidate.ReferenceType, referenceType, StringComparison.Ordinal) &&
+            string.Equals(candidate.ReferenceId, referenceId, StringComparison.Ordinal) &&
             (candidate.Recurrence?.CycleNumber ?? 1) <= 1)];
     }
 

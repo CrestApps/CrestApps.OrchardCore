@@ -176,6 +176,8 @@ public sealed class CheckoutStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Signing up asks which roles a purchase may give, also on a site without the Roles feature.
+        services.AddRoleGrants();
         services.AddScoped<ICheckoutHandler, SubscriptionPlanCheckoutHandler>();
 
         // A subscription checkout's reference reads as the plan it bought.

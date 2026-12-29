@@ -135,21 +135,10 @@ public sealed class TransactionSettlementPaymentGate : ICheckoutPaymentGate
             ? requestedAmount.Amount
             : (decimal?)null;
 
-        var transactions = new List<Transaction>();
-
         foreach (var item in billed)
         {
-            var transaction = await _transactions.FindByIdAsync(item.ItemId, cancellationToken);
-
-            // The amount is worked out again the way the checkout did when it started: the whole balance, or the part the
-            // payer asked for when the transaction takes part payments. Anything else means it was paid or changed since.
-            if (transaction is null ||
-                transaction.Status is TransactionStatus.Paid or TransactionStatus.Canceled ||
-                !TransactionStateMachine.TryGetPaymentAmount(transaction, requested, out var owed) ||
-                owed != item.Amount)
+            if (await FindOwedAsync(context, item, requested, cancellationToken) is not { } transaction)
             {
-                context.Refuse(S["What's owed changed since this payment page was opened: it was paid or changed. Open the pay link again to see what's owed now."]);
-
                 return;
             }
 
@@ -157,6 +146,19 @@ public sealed class TransactionSettlementPaymentGate : ICheckoutPaymentGate
             {
                 context.Refuse(S["A payment for this was already started on another page and may still go through. Finish it there, or open the pay link again in a few minutes to see what's owed."]);
 
+                return;
+            }
+        }
+
+        // Asking may have canceled a holder's abandoned payment, which takes a moment at the provider and commits: the
+        // session then forgets the transactions it loaded, and saving those copies would overwrite a payment recorded
+        // meanwhile. They are read again, so what is held is what is stored now.
+        var transactions = new List<Transaction>();
+
+        foreach (var item in billed)
+        {
+            if (await FindOwedAsync(context, item, requested, cancellationToken) is not { } transaction)
+            {
                 return;
             }
 
@@ -178,6 +180,26 @@ public sealed class TransactionSettlementPaymentGate : ICheckoutPaymentGate
 
         // Committed while the locks are held, so the next checkout of these transactions sees the hold.
         await _session.SaveChangesAsync(cancellationToken);
+    }
+
+    // Reads a billed transaction, and refuses the payment when it no longer owes what the checkout bills. The amount is
+    // worked out again the way the checkout did when it started: the whole balance, or the part the payer asked for when
+    // the transaction takes part payments. Anything else means it was paid or changed since.
+    private async Task<Transaction> FindOwedAsync(CheckoutPaymentBeginningContext context, BillingItem item, decimal? requested, CancellationToken cancellationToken)
+    {
+        var transaction = await _transactions.FindByIdAsync(item.ItemId, cancellationToken);
+
+        if (transaction is null ||
+            transaction.Status is TransactionStatus.Paid or TransactionStatus.Canceled ||
+            !TransactionStateMachine.TryGetPaymentAmount(transaction, requested, out var owed) ||
+            owed != item.Amount)
+        {
+            context.Refuse(S["What's owed changed since this payment page was opened: it was paid or changed. Open the pay link again to see what's owed now."]);
+
+            return null;
+        }
+
+        return transaction;
     }
 
     // Whether another checkout's payment for the transaction may still take the money. A succeeded payment the transaction

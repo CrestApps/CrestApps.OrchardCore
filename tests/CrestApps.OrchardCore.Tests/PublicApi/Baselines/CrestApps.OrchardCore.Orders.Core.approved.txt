@@ -16,6 +16,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers
     {
         public OrderPaymentSettledTransactionHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Transactions.Services.ITransactionStore transactionStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler> stringLocalizer, CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder paymentIssues = null) { }
         public System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Subscriptions.Services.InstallmentPlanCompletedContext context, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<bool> ReleaseIfPaidAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, string checkoutSessionId, System.Threading.CancellationToken cancellationToken = default) { }
         public override System.Threading.Tasks.Task StatusChangedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionStatus previous, CrestApps.OrchardCore.Transactions.Models.TransactionStatus current, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }
@@ -985,6 +986,12 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Orders.Core.Services.OrderCreationResult> CreateFromCartAsync(CrestApps.OrchardCore.Carts.Core.Models.CartPricing pricing, System.Action<CrestApps.OrchardCore.Orders.Core.Models.Order> configure, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<bool> RecordRefundAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderRefund refund, bool restock, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ReplaceLinesAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Carts.Core.Models.CartPricing pricing, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class OrderSettlementRecheck
+    {
+        public OrderSettlementRecheck(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler settlement, OrchardCore.Locking.Distributed.IDistributedLock distributedLock, YesSql.ISession session, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Services.OrderSettlementRecheck> logger) { }
+        public System.Threading.Tasks.Task<bool> CheckAsync(string orderId, string checkoutSessionId, System.Threading.CancellationToken cancellationToken = default) { }
+        public static void Schedule(string orderId, string checkoutSessionId) { }
     }
     public sealed class OrderStore : CrestApps.OrchardCore.YesSql.Core.Services.DocumentCatalog<CrestApps.OrchardCore.Orders.Core.Models.Order, CrestApps.OrchardCore.Orders.Core.Indexes.OrderIndex>, CrestApps.OrchardCore.Orders.Core.Services.IOrderStore
     {

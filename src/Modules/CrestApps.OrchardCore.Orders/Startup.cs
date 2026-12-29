@@ -106,6 +106,10 @@ public sealed class Startup : StartupBase
         // replaced it is.
         services.AddScoped<ITransactionEventHandler, OrderPaymentSettledTransactionHandler>();
         services.AddScoped<IInstallmentPlanEventHandler, OrderPaymentSettledTransactionHandler>();
+
+        // Two balances of one order paid at the same moment: the order is looked at again after each is committed.
+        services.AddScoped<OrderPaymentSettledTransactionHandler>();
+        services.AddScoped<OrderSettlementRecheck>();
         services.AddScoped<ICheckoutHandler, OrderConfirmationCheckoutHandler>();
         services.AddScoped<OrderConfirmationEmailBuilder>();
         services.AddScoped<OrderLinksEmailBuilder>();

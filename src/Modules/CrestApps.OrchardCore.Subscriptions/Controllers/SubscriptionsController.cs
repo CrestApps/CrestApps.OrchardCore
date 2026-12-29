@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using CrestApps.OrchardCore.Throttling;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,7 @@ public sealed class SubscriptionsController : Controller
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ICheckoutEngine _engine;
     private readonly IPriceResolver _priceResolver;
+    private readonly IRoleGrantPolicy _roleGrantPolicy;
     private readonly IShapeFactory _shapeFactory;
     private readonly IAttemptLimiter _limiter;
     private readonly ILogger _logger;
@@ -44,6 +46,7 @@ public sealed class SubscriptionsController : Controller
     /// <param name="contentDefinitionManager">The content definition manager used to check the plan is a subscription.</param>
     /// <param name="engine">The checkout engine that owns the purchase.</param>
     /// <param name="priceResolver">The pricing seam that decides whether the plan can be sold.</param>
+    /// <param name="roleGrantPolicy">The policy that says which roles a purchase may give.</param>
     /// <param name="shapeFactory">The shape factory that builds the page shown when the plan can't be bought.</param>
     /// <param name="limiter">The attempt limiter that limits the checkouts one network starts.</param>
     /// <param name="logger">The logger.</param>
@@ -52,6 +55,7 @@ public sealed class SubscriptionsController : Controller
         IContentDefinitionManager contentDefinitionManager,
         ICheckoutEngine engine,
         IPriceResolver priceResolver,
+        IRoleGrantPolicy roleGrantPolicy,
         IShapeFactory shapeFactory,
         IAttemptLimiter limiter,
         ILogger<SubscriptionsController> logger)
@@ -60,6 +64,7 @@ public sealed class SubscriptionsController : Controller
         _contentDefinitionManager = contentDefinitionManager;
         _engine = engine;
         _priceResolver = priceResolver;
+        _roleGrantPolicy = roleGrantPolicy;
         _shapeFactory = shapeFactory;
         _limiter = limiter;
         _logger = logger;
@@ -196,11 +201,21 @@ public sealed class SubscriptionsController : Controller
 
         // A plan that can't be priced as a subscription would start a checkout that bills nothing. Refusing it
         // here keeps the buyer from walking through the steps for something they can't buy.
-        return (plan, selection, await SubscriptionPlanPricing.ResolveAsync(_priceResolver, plan, selection));
+        return (plan, selection, await SubscriptionPlanPricing.ResolveAsync(_priceResolver, _roleGrantPolicy, plan, selection));
     }
 
     private async Task<IActionResult> UnavailableAsync(ContentItem plan, SubscriptionPlanPrice pricing)
     {
+        if (pricing.Problem == SubscriptionPlanPriceProblem.NoGrantableRole)
+        {
+            _logger.LogWarning(
+                "Subscription plan '{ContentItemId}' ({Title}) can't be bought: a purchase may give none of the roles it names, so its buyer would pay for a role they never get. Choose other roles on the plan.",
+                plan.ContentItemId,
+                plan.DisplayText);
+
+            return View("Unavailable", await _shapeFactory.CreateAsync("SubscriptionUnavailable"));
+        }
+
         _logger.LogWarning(
             "Subscription plan '{ContentItemId}' ({Title}) can't be bought: {Problem}. Give it a price in a currency (or set a default currency on its content type), and a price that recurs.",
             plan.ContentItemId,

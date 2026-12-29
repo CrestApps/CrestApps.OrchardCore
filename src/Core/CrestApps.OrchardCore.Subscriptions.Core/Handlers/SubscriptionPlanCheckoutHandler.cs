@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -34,6 +35,7 @@ public sealed class SubscriptionPlanCheckoutHandler : CheckoutHandlerBase
 
     private readonly IContentManager _contentManager;
     private readonly IPriceResolver _priceResolver;
+    private readonly IRoleGrantPolicy _roleGrantPolicy;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -43,16 +45,19 @@ public sealed class SubscriptionPlanCheckoutHandler : CheckoutHandlerBase
     /// </summary>
     /// <param name="contentManager">The content manager used to load the plan being bought.</param>
     /// <param name="priceResolver">The pricing seam that decides what the plan costs.</param>
+    /// <param name="roleGrantPolicy">The policy that says which roles a purchase may give.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SubscriptionPlanCheckoutHandler(
         IContentManager contentManager,
         IPriceResolver priceResolver,
+        IRoleGrantPolicy roleGrantPolicy,
         ILogger<SubscriptionPlanCheckoutHandler> logger,
         IStringLocalizer<SubscriptionPlanCheckoutHandler> stringLocalizer)
     {
         _contentManager = contentManager;
         _priceResolver = priceResolver;
+        _roleGrantPolicy = roleGrantPolicy;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -117,7 +122,7 @@ public sealed class SubscriptionPlanCheckoutHandler : CheckoutHandlerBase
 
         global::OrchardCore.Entities.EntityExtensions.TryGet<CheckoutPriceSelection>(session, out var selection);
 
-        var pricing = await SubscriptionPlanPricing.ResolveAsync(_priceResolver, contentItem, selection);
+        var pricing = await SubscriptionPlanPricing.ResolveAsync(_priceResolver, _roleGrantPolicy, contentItem, selection);
 
         if (!pricing.CanBeBought)
         {

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Controllers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -82,13 +83,38 @@ public sealed class SubscriptionSignupLinkTests
         Assert.Equal(StatusCodes.Status429TooManyRequests, controller.HttpContext.Response.StatusCode);
     }
 
+    /// <summary>
+    /// A plan whose only role a purchase may not give isn't sold: neither its page nor its button starts a checkout.
+    /// </summary>
+    [Fact]
+    public async Task APlanWhoseOnlyRoleAPurchaseMayNotGive_StartsNoCheckout()
+    {
+        // Arrange
+        var starts = 0;
+        var controller = CreateController(_ => starts++, roleName: SubscriptionRoleGrantPolicies.SecurityCriticalRole);
+
+        // Act
+        var page = await controller.Signup("plan-1");
+        var pressed = await controller.SignupPost("plan-1");
+
+        // Assert
+        Assert.Equal("Unavailable", Assert.IsType<ViewResult>(page).ViewName);
+        Assert.Equal("Unavailable", Assert.IsType<ViewResult>(pressed).ViewName);
+        Assert.Equal(0, starts);
+    }
+
     private static SubscriptionsController CreateController(Action started, AttemptLimitResult? limit = null)
         => CreateController(_ => started(), limit);
 
-    internal static SubscriptionsController CreateController(Action<StartCheckoutRequest> started, AttemptLimitResult? limit = null)
+    internal static SubscriptionsController CreateController(Action<StartCheckoutRequest> started, AttemptLimitResult? limit = null, string roleName = null)
     {
         var plan = new ContentItem { ContentType = "Plan", ContentItemId = "plan-1", ContentItemVersionId = "plan-1-v1", DisplayText = "Starter plan" };
         plan.Apply(nameof(SubscriptionPart), new SubscriptionPart { BillingDuration = 1, DurationType = DurationType.Month });
+
+        if (roleName is not null)
+        {
+            plan.Apply(nameof(SubscriptionEntitlementPart), new SubscriptionEntitlementPart { RoleNames = [roleName] });
+        }
 
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync("plan-1", It.IsAny<VersionOptions>())).ReturnsAsync(plan);
@@ -115,6 +141,7 @@ public sealed class SubscriptionSignupLinkTests
             .AddSingleton(Mock.Of<IContentDefinitionManager>())
             .AddSingleton(engine.Object)
             .AddSingleton(priceResolver.Object)
+            .AddSingleton(SubscriptionRoleGrantPolicies.Create())
             .AddSingleton(Mock.Of<IShapeFactory>())
             .AddSingleton(limiter.Object)
             .AddSingleton<ILogger<SubscriptionsController>>(NullLogger<SubscriptionsController>.Instance)

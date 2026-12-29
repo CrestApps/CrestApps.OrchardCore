@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using CrestApps.OrchardCore.Users;
@@ -97,7 +98,7 @@ public sealed class SubscriptionEntitlementPartDisplayDriver : ContentPartDispla
 
         foreach (var role in (await _roleService.GetRolesAsync()).Select(role => role.RoleName).Where(roleName => !string.IsNullOrEmpty(roleName)))
         {
-            if (await _roleGrantPolicy.IsGrantableAsync(role) && !await _roleGrantPolicy.IsSecurityCriticalAsync(role))
+            if (await SubscriptionRoles.CanGrantAsync(_roleGrantPolicy, role))
             {
                 roles.Add(role);
             }

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -155,8 +156,7 @@ public sealed class UserRegistrationCheckoutHandler : CheckoutHandlerBase
         foreach (var roleName in roleSettings.RoleNames ?? [])
         {
             if (!string.IsNullOrWhiteSpace(roleName) &&
-                await _roleGrantPolicy.IsGrantableAsync(roleName) &&
-                !await _roleGrantPolicy.IsSecurityCriticalAsync(roleName))
+                await SubscriptionRoles.CanGrantAsync(_roleGrantPolicy, roleName))
             {
                 step.User.RoleNames.Add(roleName);
             }

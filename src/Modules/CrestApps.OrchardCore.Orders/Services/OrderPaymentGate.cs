@@ -84,25 +84,29 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
 
         await using (locker)
         {
-            var order = await _orderStore.FindByIdAsync(session.ReferenceId, cancellationToken);
-
-            if (order is null || order.Status == OrderStatus.Paid)
+            if (await FindUnpaidAsync(context, session.ReferenceId, cancellationToken) is not { } order)
             {
-                context.Refuse(S["This order was already paid. Open the order to see where it stands."]);
-
                 return;
             }
 
-            var current = order.TryGet<CheckoutPaymentHold>(out var hold) ? hold : null;
-
-            if (await _holds.IsHeldByAnotherAsync(current, session.SessionId, cancellationToken: cancellationToken))
+            if (await _holds.IsHeldByAnotherAsync(GetHold(order), session.SessionId, cancellationToken: cancellationToken))
             {
                 context.Refuse(S["A payment for this order was already started on another page and may still go through. Finish it there, or open the order again in a few minutes."]);
 
                 return;
             }
 
-            order.Put(_holds.Take(current, session.SessionId));
+            // Asking may have canceled the holder's abandoned payment, which takes a moment at the provider and commits:
+            // the session then forgets the order it loaded, and saving that copy would overwrite a payment or an edit
+            // recorded meanwhile. The order is read again, so what is held is the order as it is stored now.
+            order = await FindUnpaidAsync(context, session.ReferenceId, cancellationToken);
+
+            if (order is null)
+            {
+                return;
+            }
+
+            order.Put(_holds.Take(GetHold(order), session.SessionId));
 
             await _orderStore.UpdateAsync(order, cancellationToken);
 
@@ -110,4 +114,22 @@ public sealed class OrderPaymentGate : ICheckoutPaymentGate
             await _session.SaveChangesAsync(cancellationToken);
         }
     }
+
+    // Reads the order, and refuses the payment when it is gone or already paid.
+    private async Task<Order> FindUnpaidAsync(CheckoutPaymentBeginningContext context, string orderId, CancellationToken cancellationToken)
+    {
+        var order = await _orderStore.FindByIdAsync(orderId, cancellationToken);
+
+        if (order is null || order.Status == OrderStatus.Paid)
+        {
+            context.Refuse(S["This order was already paid. Open the order to see where it stands."]);
+
+            return null;
+        }
+
+        return order;
+    }
+
+    private static CheckoutPaymentHold GetHold(Order order)
+        => order.TryGet<CheckoutPaymentHold>(out var hold) ? hold : null;
 }

@@ -90,6 +90,8 @@ The **Commerce starter** recipe sets all of this up, with a **Plans** page at */
 
 Add the **Subscription Entitlements** part to a plan type, then on each plan tick the roles under **Member access**. A subscriber holds these roles for as long as their subscription is current. They keep them through the period they have paid for, even after cancelling, and lose them once it lapses. Because roles control what people can see and do across the site, this is how you make content or features members-only.
 
+A subscription can't give the Administrator role, or a role that can manage users, roles, settings or other security-related areas of the site. If none of the roles ticked on a plan can be given, nobody can sign up for it until you tick another role: its sign-up page says that the plan is unavailable.
+
 What a plan grants is copied onto each subscription when it is bought, so changing a plan later does not change what existing subscribers were sold.
 
 ### Subscription settings
