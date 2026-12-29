@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -391,7 +392,8 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         }, (observer, report) => reimbursed ? observer.OnReimbursedAsync(report, cancellationToken) : Task.CompletedTask, cancellationToken);
     }
 
-    // Each change runs under the report's lock, reads the report again, and saves it once; observers hear after.
+    // Each change runs under the report's lock, reads the report as the database holds it now (not the copy this session
+    // may have read before the lock), and is committed before the lock is released; observers hear after.
     private async Task<ExpenseResult> ChangeAsync(
         string reportId,
         ExpenseReportStatus[] from,
@@ -406,16 +408,9 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             return result.Fail(S["The expense report wasn't found."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(LockPrefix + reportId, _lockTimeout, _lockExpiration);
-
-        if (!locked)
+        var changed = await _session.ChangeLockedAsync(_locks, [LockPrefix + reportId], _lockTimeout, _lockExpiration, async work =>
         {
-            return result.Fail(S["The expense report is being changed by someone else. Try again in a moment."]);
-        }
-
-        await using (locker)
-        {
-            if (await _reports.FindByIdAsync(reportId, cancellationToken) is not { } report)
+            if (await work.ReadFreshAsync(() => _reports.FindByIdAsync(reportId, cancellationToken).AsTask(), ExpensesConstants.CollectionName) is not { } report)
             {
                 return result.Fail(S["The expense report wasn't found."]);
             }
@@ -447,9 +442,20 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             }
 
             await _manager.UpdateAsync(report, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
 
             result.Report = report;
+
+            return result;
+        }, cancellationToken);
+
+        if (!changed.Locked)
+        {
+            return result.Fail(S["The expense report is being changed by someone else. Try again in a moment."]);
+        }
+
+        if (!result.Succeeded)
+        {
+            return result;
         }
 
         foreach (var observer in _observers)
