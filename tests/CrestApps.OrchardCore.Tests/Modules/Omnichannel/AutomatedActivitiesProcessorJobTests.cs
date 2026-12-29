@@ -123,7 +123,15 @@ public sealed class AutomatedActivitiesProcessorJobTests
                 var serviceProvider = BuildServiceProvider(workSession, processor);
                 var task = new AutomatedActivitiesProcessorJob();
 
-                await task.RunAsync(serviceProvider, TestContext.Current.CancellationToken);
+                if (invocation == 0)
+                {
+                    // The activities that fail are logged, and fail the run once the others are done.
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => task.RunAsync(serviceProvider, TestContext.Current.CancellationToken));
+                }
+                else
+                {
+                    await task.RunAsync(serviceProvider, TestContext.Current.CancellationToken);
+                }
             }
 
             // Assert

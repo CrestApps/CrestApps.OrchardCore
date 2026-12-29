@@ -379,6 +379,7 @@ public sealed class SharedSkillsTests
                 services.AddSingleton<IContactCenterConfigurationCache, PassThroughConfigurationCache>();
                 ContactCenterSharedSkills.AddCatalog(services);
                 ContactCenterSharedSkills.AddAgentSync(services);
+                services.AddScoped<IContactCenterScopeExecutor, ContactCenterScopeExecutor>();
 
                 // No shell scope runs deferred tasks here, so the syncs are collected and run by the test.
                 services.AddSingleton(pending);

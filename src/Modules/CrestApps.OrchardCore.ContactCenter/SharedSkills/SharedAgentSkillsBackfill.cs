@@ -1,9 +1,9 @@
 using CrestApps.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
-using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using YesSql;
 
 namespace CrestApps.OrchardCore.ContactCenter.SharedSkills;
 
@@ -17,16 +17,16 @@ internal sealed class SharedAgentSkillsBackfill
     private const int MaxScanned = 100_000;
 
     private readonly IAgentProfileStore _agentProfileStore;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IContactCenterScopeExecutor _scopeExecutor;
     private readonly ILogger _logger;
 
     public SharedAgentSkillsBackfill(
         IAgentProfileStore agentProfileStore,
-        IServiceProvider serviceProvider,
+        IContactCenterScopeExecutor scopeExecutor,
         ILogger<SharedAgentSkillsBackfill> logger)
     {
         _agentProfileStore = agentProfileStore;
-        _serviceProvider = serviceProvider;
+        _scopeExecutor = scopeExecutor;
         _logger = logger;
     }
 
@@ -63,9 +63,13 @@ internal sealed class SharedAgentSkillsBackfill
 
                 try
                 {
-                    // The runner reads the agent again, pushes the profile's skills and saves it marked as synced.
-                    await ScopedWork.RunAsync(_serviceProvider, services =>
-                        services.GetRequiredService<AgentSkillsSyncRunner>().RunAsync(profile.ItemId, cancellationToken));
+                    // The runner reads the agent again, pushes the profile's skills and saves it marked as synced. That is
+                    // committed here, so a conflict is this agent's failure.
+                    await _scopeExecutor.ExecuteAsync(async services =>
+                    {
+                        await services.GetRequiredService<AgentSkillsSyncRunner>().RunAsync(profile.ItemId, cancellationToken);
+                        await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+                    });
 
                     pushed++;
                 }

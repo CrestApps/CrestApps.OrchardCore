@@ -38,7 +38,8 @@ public sealed class SurveyInvitationReminderTaskTests
         harness.Clock.UtcNow = RuntimeTestHarness.Now.AddDays(2);
         await harness.RunInShellAsync(async services =>
         {
-            await new SurveyInvitationReminderJob().RunAsync(services, TestContext.Current.CancellationToken);
+            // The one that fails is logged, and fails the run once the others are done.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => new SurveyInvitationReminderJob().RunAsync(services, TestContext.Current.CancellationToken));
 
             return true;
         });

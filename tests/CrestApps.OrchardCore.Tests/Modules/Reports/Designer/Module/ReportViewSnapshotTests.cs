@@ -203,8 +203,8 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         _flaky.Fail = true;
         _now = _start.AddMinutes(15);
 
-        // Act
-        await RunBackgroundAsync(services);
+        // Act (the run fails once the other views are done, so the admin sees it)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunBackgroundAsync(services));
 
         // Assert
         var statuses = await StatusesAsync(services);

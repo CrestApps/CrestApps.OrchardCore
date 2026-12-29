@@ -45,7 +45,8 @@ public sealed class SurveyDeadlineJobTests
         // Act
         await harness.RunInShellAsync(async services =>
         {
-            await new SurveyDeadlineJob().RunAsync(services, TestContext.Current.CancellationToken);
+            // The one that fails is logged, and fails the run once the others are done.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => new SurveyDeadlineJob().RunAsync(services, TestContext.Current.CancellationToken));
 
             return true;
         });
