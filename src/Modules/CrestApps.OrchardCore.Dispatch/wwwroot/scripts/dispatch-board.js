@@ -6,6 +6,12 @@
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
 	var activityIntervalMs = 6e4;
 	var checkTimeoutMs = 1e4;
+	var tickMs = 1e4;
+	var activeIntervalMs = 6e4;
+	var endedIntervalMs = 3e4;
+	var lookAgainMs = 5e3;
+	var askAgainMs = 3e3;
+	var restartMs = 3e4;
 	function isRefused(response) {
 		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
 			400,
@@ -30,6 +36,10 @@
 		/** @type {'active' | 'ended' | 'other'} */
 		let state = "active";
 		let checking = null;
+		let lastCheck = now();
+		let lastAnswer = now();
+		let answers = 0;
+		let nextCheck = now() + activeIntervalMs;
 		let lastActivity = now();
 		let activityTimer = null;
 		const isEnded = () => state !== "active";
@@ -53,6 +63,8 @@
 		};
 		const check = () => {
 			if (!stateUrl) return Promise.resolve(false);
+			let answered = false;
+			lastCheck = now();
 			checking ??= fetch(stateUrl, {
 				credentials: "same-origin",
 				cache: "no-store",
@@ -62,12 +74,38 @@
 				},
 				signal: AbortSignal.timeout(checkTimeoutMs)
 			}).then((response) => response.ok ? response.json() : null).then((answer) => {
-				if (answer && typeof answer.signedIn === "boolean") setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+				if (answer && typeof answer.signedIn === "boolean") {
+					answered = true;
+					answers++;
+					lastAnswer = now();
+					setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+				}
 			}).catch(() => {}).then(() => {
 				checking = null;
+				nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
 				return isEnded();
 			});
 			return checking;
+		};
+		const checkBeforeSending = async (area) => {
+			let changed = false;
+			const onInput = () => {
+				changed = true;
+			};
+			area?.addEventListener("input", onInput, true);
+			try {
+				for (;;) {
+					const before = answers;
+					if (await check()) return "ended";
+					if (answers !== before) return "active";
+					await new Promise((resolve) => {
+						setTimeout(resolve, askAgainMs);
+					});
+					if (changed) return "changed";
+				}
+			} finally {
+				area?.removeEventListener("input", onInput, true);
+			}
 		};
 		const sessionFetch = async (url, init = {}) => {
 			if (!stateUrl) return fetch(url, init);
@@ -86,7 +124,9 @@
 			activityTimer = null;
 			if (isEnded() || !activityUrl) return;
 			lastActivity = now();
-			sessionFetch(activityUrl, { method: "POST" }).catch(() => {});
+			sessionFetch(activityUrl, { method: "POST" }).then((response) => {
+				if (response.ok) lastAnswer = now();
+			}).catch(() => {});
 		};
 		const activity = () => {
 			if (activityTimer !== null || isEnded() || !activityUrl) return;
@@ -94,9 +134,19 @@
 			if (wait <= 0) reportActivity();
 			else activityTimer = setTimeout(reportActivity, wait);
 		};
+		const watch = () => {
+			if (stateUrl) setInterval(() => {
+				if (now() >= nextCheck) check();
+			}, tickMs);
+		};
+		const lookAgain = () => {
+			if (isEnded() || now() - lastCheck >= lookAgainMs) check();
+		};
 		return {
 			check,
 			isEnded,
+			watch,
+			lookAgain,
 			fetch: sessionFetch,
 			activity,
 			onEnded: (handler) => {
@@ -114,10 +164,57 @@
 				}));
 			},
 			followConnection: (connection, start) => {
+				let restartTimer = null;
+				const isDown = () => connection.state === "Disconnected" || connection.state === "Disconnecting";
+				const restartLater = () => {
+					restartTimer ??= setTimeout(async () => {
+						restartTimer = null;
+						if (!isEnded() && isDown()) await connect();
+					}, restartMs);
+				};
+				const connect = async () => {
+					await start();
+					if (!isEnded() && isDown()) restartLater();
+				};
 				connection.onreconnecting(check);
-				connection.onclose(check);
-				endedHandlers.push(() => Promise.resolve(connection.stop()).catch(() => {}));
-				resumedHandlers.push(start);
+				connection.onclose(() => check().then((ended) => {
+					if (!ended) restartLater();
+				}));
+				endedHandlers.push(() => {
+					clearTimeout(restartTimer);
+					restartTimer = null;
+					Promise.resolve(connection.stop()).catch(() => {});
+				});
+				resumedHandlers.push(connect);
+				return connect;
+			},
+			guardSend: (input, button, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				const hold = (event, replay) => {
+					if (passing || !stateUrl || !isEnded() && now() - lastAnswer < lookAgainMs) return;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					checkBeforeSending(input).then((answer) => {
+						waiting = false;
+						if (answer === "ended") onRefused?.();
+						if (answer !== "active") return;
+						passing = true;
+						replay();
+						passing = false;
+					});
+				};
+				input?.addEventListener("keydown", (event) => {
+					if (event.key === "Enter" && !event.shiftKey && !event.isComposing) hold(event, () => input.dispatchEvent(new KeyboardEvent("keydown", {
+						key: "Enter",
+						code: "Enter",
+						bubbles: true,
+						cancelable: true
+					})));
+				}, true);
+				button?.addEventListener("click", (event) => hold(event, () => button.click()), true);
 			},
 			guardForm: (form, onRefused) => {
 				let passing = false;
@@ -131,12 +228,10 @@
 					event.stopImmediatePropagation();
 					if (waiting) return;
 					waiting = true;
-					check().then((ended) => {
+					checkBeforeSending(form).then((answer) => {
 						waiting = false;
-						if (ended) {
-							onRefused?.();
-							return;
-						}
+						if (answer === "ended") onRefused?.();
+						if (answer !== "active") return;
 						passing = true;
 						form.requestSubmit(event.submitter);
 						passing = false;
@@ -177,6 +272,9 @@
 		let markerLayer = null;
 		let positionLayer = null;
 		let reloadTimer = null;
+		let readVersion = 0;
+		let membership = null;
+		let setLive = (_) => {};
 		const format = (text, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), text || "");
 		const element = (tag, className, text) => {
 			const node = document.createElement(tag);
@@ -207,7 +305,8 @@
 			errorBox.textContent = messages.join(" ");
 			errorBox.classList.remove("d-none");
 		};
-		const load = async () => {
+		const read = async () => {
+			const version = ++readVersion;
 			const url = new URL(root.dataset.dataUrl, window.location.origin);
 			url.searchParams.set("day", root.dataset.day);
 			if (root.dataset.teamId) url.searchParams.set("teamId", root.dataset.teamId);
@@ -217,12 +316,20 @@
 					headers: { Accept: "application/json" },
 					credentials: "same-origin"
 				});
-				if (!response.ok) return;
-				data = await response.json();
+				const next = response.ok ? await response.json() : null;
+				if (version !== readVersion) return null;
+				if (!next) return false;
+				data = next;
 			} catch {
-				return;
+				return version === readVersion ? false : null;
 			}
 			render();
+			return true;
+		};
+		const load = async () => {
+			const joined = membership;
+			const isRead = await read();
+			if (isRead !== null) setLive(isRead && joined !== null && joined === membership);
 		};
 		const scheduleReload = () => {
 			window.clearTimeout(reloadTimer);
@@ -597,21 +704,35 @@
 				return;
 			}
 			const connection = new signalR.HubConnectionBuilder().withUrl(hubUrl).withAutomaticReconnect().build();
-			connection.on("VisitChanged", scheduleReload);
-			connection.onreconnected(() => connection.invoke("Subscribe").then(scheduleReload));
 			let refreshTimer = null;
-			const start = async () => {
+			setLive = (isLive) => {
+				if (isLive) {
+					window.clearInterval(refreshTimer);
+					refreshTimer = null;
+				} else refreshTimer ??= window.setInterval(load, 6e4);
+				if (!session.isEnded()) live.textContent = isLive ? texts.live : texts.refreshing;
+			};
+			const leave = () => {
+				membership = null;
+				setLive(false);
+			};
+			const join = async () => {
+				membership = await connection.invoke("Subscribe") ? {} : null;
+				await load();
+			};
+			connection.on("VisitChanged", scheduleReload);
+			connection.onreconnecting(leave);
+			connection.onreconnected(() => join().catch(leave));
+			connection.onclose(leave);
+			await session.followConnection(connection, async () => {
 				try {
 					await connection.start();
-					if (await connection.invoke("Subscribe")) live.textContent = texts.live;
+					await join();
 				} catch {
 					await session.check();
-					if (!session.isEnded()) live.textContent = texts.refreshing;
-					refreshTimer ??= window.setInterval(load, 6e4);
+					leave();
 				}
-			};
-			session.followConnection(connection, start);
-			await start();
+			})();
 		};
 		load();
 		connect();
