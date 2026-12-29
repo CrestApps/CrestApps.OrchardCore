@@ -257,5 +257,8 @@ public sealed class DisplayNameRecipesSchemaStartup : StartupBase
 public sealed class EmailCodeSignInStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDisplayDriver<LoginForm, EmailCodeLoginFormDisplayDriver>();
+    {
+        services.AddDisplayDriver<LoginForm, EmailCodeLoginFormDisplayDriver>();
+        services.AddSingleton<EmailCodeSignInPages>();
+    }
 }

@@ -3,16 +3,19 @@ using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Users.Core;
 using CrestApps.OrchardCore.Users.Core.Services;
+using CrestApps.OrchardCore.Users.Drivers;
 using CrestApps.OrchardCore.Users.Filters;
 using CrestApps.OrchardCore.Users.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Handlers;
+using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
 
 namespace CrestApps.OrchardCore.Users;
@@ -67,6 +70,9 @@ public sealed class EmailOwnershipStartup : StartupBase
         services.AddScoped<IUserEventHandler, EmailOwnershipUserEventHandler>();
         services.AddScoped<ILoginFormEvent, EmailOwnershipLoginFormEvent>();
         services.AddScoped<IUserClaimsProvider, EmailOwnershipClaimsProvider>();
+
+        // Staff who may edit the user can end the hold from the user's page, for an owner no code or reset link can reach.
+        services.AddDisplayDriver<User, HeldCredentialsDisplayDriver>();
 
         // A password reset from a link e-mailed to the address proves it, ending the hold on held credentials.
         services.AddScoped<IPasswordRecoveryFormEvents, EmailOwnershipPasswordResetEvents>();

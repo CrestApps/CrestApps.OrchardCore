@@ -144,7 +144,7 @@ internal static class OrderAccountApiEndpoints
         }
 
         // Every request makes a record, so it is held to the store's limit on checkouts started per client.
-        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, ClientNetworkKey.From(httpContext), httpContext.RequestAborted) is { Allowed: false } refused)
+        if (await limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, httpContext, signedInByUser: true, httpContext.RequestAborted) is { Allowed: false } refused)
         {
             httpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(refused.RetryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
 

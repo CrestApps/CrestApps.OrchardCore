@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Throttling;
@@ -71,7 +72,7 @@ public sealed class CartCheckoutService
 
         // Placing the order holds its stock, so a network may start only so many checkouts, as every other checkout start
         // counts, whether or not the Rate Limits feature is on: guest carts can't hold the whole stock.
-        if (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, clientNetworkKey, cancellationToken) is { Allowed: false } refused)
+        if (await _limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, clientNetworkKey, cancellationToken) is { Allowed: false } refused)
         {
             return CartCheckoutResult.Fail(CartCheckoutFailure.TooManyRequests, refused.RetryAfter, S["Too many checkouts were started from your network. Please wait a moment and try again."]);
         }

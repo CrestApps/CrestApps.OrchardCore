@@ -31,7 +31,7 @@ public sealed class RoleGrantServiceTests
     {
         // Arrange
         var service = CreateService();
-        var applier = new RoleSubscriptionEntitlementApplier(service, Policy());
+        var applier = new RoleSubscriptionEntitlementApplier(service, Policy(), NullLogger<RoleSubscriptionEntitlementApplier>.Instance);
         var subscription = new Subscription { ItemId = "s1", OwnerId = "u1" };
         var context = new SubscriptionEntitlementContext(subscription, new SubscriptionEntitlement { Kind = SubscriptionConstants.EntitlementKinds.Role, Value = "Gold" });
 
@@ -87,7 +87,7 @@ public sealed class RoleGrantServiceTests
             .ReturnsAsync([new Membership { ItemId = "m1", UserId = "u1", Status = MembershipStatus.Active, RoleNames = ["Gold"], AddedRoleNames = ["Gold"] }]);
 
         var service = CreateService(new MembershipRoleGrantSource(memberships.Object));
-        var applier = new RoleSubscriptionEntitlementApplier(service, Policy());
+        var applier = new RoleSubscriptionEntitlementApplier(service, Policy(), NullLogger<RoleSubscriptionEntitlementApplier>.Instance);
         var context = new SubscriptionEntitlementContext(
             new Subscription { ItemId = "s1", OwnerId = "u1" },
             new SubscriptionEntitlement { Kind = SubscriptionConstants.EntitlementKinds.Role, Value = "Gold" });
@@ -109,7 +109,7 @@ public sealed class RoleGrantServiceTests
         _user.RoleNames.Add("Gold");
 
         var service = CreateService();
-        var applier = new RoleSubscriptionEntitlementApplier(service, Policy());
+        var applier = new RoleSubscriptionEntitlementApplier(service, Policy(), NullLogger<RoleSubscriptionEntitlementApplier>.Instance);
         var context = new SubscriptionEntitlementContext(
             new Subscription { ItemId = "s1", OwnerId = "u1" },
             new SubscriptionEntitlement { Kind = SubscriptionConstants.EntitlementKinds.Role, Value = "Gold" });

@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Controllers;
 using CrestApps.OrchardCore.Users.Core.Services;
 using CrestApps.OrchardCore.Users.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -316,6 +318,89 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         Assert.Equal("Login", redirect.RouteName);
     }
 
+    /// <summary>
+    /// The hold belongs to the "Confirm email ownership" feature, which stays on for the Customers feature when signing in
+    /// with a code is turned off. The refusal then sent the user to the code page's route, which no longer exists, so every
+    /// sign-in of a held account ended in an error page.
+    /// </summary>
+    [Fact]
+    public async Task AHeldAccount_OnceCodeSignInIsTurnedOff_IsSentToTheLoginPage()
+    {
+        // Arrange
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+
+        var account = await FindAsync();
+
+        // Act
+        var result = await ValidateLoginAsync(account, new DefaultHttpContext(), hasCodePages: false);
+
+        // Assert
+        Assert.Equal("Login", Assert.IsType<RedirectToRouteResult>(result).RouteName);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StaffWhoMayEditTheUser_EndTheHold_WithoutProvingTheAddress(bool mayEditUser)
+    {
+        // Arrange
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+
+        // Act
+        var result = await ReleaseAsync("staff-1", mayEditUser);
+
+        // Assert
+        var account = await FindAsync();
+        Assert.Equal(!mayEditUser, UserCredentialsProof.AreUnprovedCredentialsHeld(account));
+        Assert.False(UserEmailOwnership.IsVerified(account.Properties, account.Email));
+        Assert.IsType(mayEditUser ? typeof(RedirectToActionResult) : typeof(ForbidResult), result);
+        Assert.Equal(mayEditUser, await ValidateLoginAsync(account, new DefaultHttpContext()) is null);
+    }
+
+    [Fact]
+    public async Task ACodeSession_CannotEndTheHoldOnItsOwnAccount()
+    {
+        // Arrange
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+
+        // Act
+        var result = await ReleaseAsync("user-1", mayEditUser: true);
+
+        // Assert
+        Assert.IsType<ForbidResult>(result);
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
+    }
+
+    private Task<IActionResult> ReleaseAsync(string staffUserId, bool mayEditUser)
+        => _harness.InRequestAsync(services =>
+        {
+            var authorization = new Mock<IAuthorizationService>();
+            authorization
+                .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+                .ReturnsAsync(mayEditUser ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+
+            var controller = new HeldCredentialsController(
+                services.GetRequiredService<UserManager<IUser>>(),
+                authorization.Object,
+                Mock.Of<INotifier>(),
+                Mock.Of<IHtmlLocalizer<HeldCredentialsController>>(localizer => localizer[It.IsAny<string>()] == new LocalizedHtmlString("x", "x")),
+                NullLogger<HeldCredentialsController>.Instance)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext
+                    {
+                        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, staffUserId)], "Test")),
+                    },
+                },
+            };
+
+            return controller.Release("user-1");
+        });
+
     [Fact]
     public async Task APasswordResetFromTheMailbox_EndsTheHold_AndRemovesTheUnprovedLogin()
     {
@@ -371,10 +456,10 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
             return true;
         });
 
-    private Task<IActionResult> ValidateLoginAsync(User account, HttpContext httpContext, bool localLoginOff = false, IRoleGrantPolicy roleGrantPolicy = null)
-        => _harness.InRequestAsync(services => CreateOwnershipLoginEvent(services, httpContext, localLoginOff, roleGrantPolicy).ValidatingLoginAsync(account));
+    private Task<IActionResult> ValidateLoginAsync(User account, HttpContext httpContext, bool localLoginOff = false, IRoleGrantPolicy roleGrantPolicy = null, bool hasCodePages = true)
+        => _harness.InRequestAsync(services => CreateOwnershipLoginEvent(services, httpContext, localLoginOff, roleGrantPolicy, hasCodePages).ValidatingLoginAsync(account));
 
-    private static EmailOwnershipLoginFormEvent CreateOwnershipLoginEvent(IServiceProvider services, HttpContext httpContext, bool localLoginOff, IRoleGrantPolicy roleGrantPolicy = null)
+    private static EmailOwnershipLoginFormEvent CreateOwnershipLoginEvent(IServiceProvider services, HttpContext httpContext, bool localLoginOff, IRoleGrantPolicy roleGrantPolicy = null, bool hasCodePages = true)
     {
         var site = new SiteSettings { SiteName = "Test site" };
         site.Put(new LoginSettings { DisableLocalLogin = localLoginOff });
@@ -388,7 +473,8 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
             Mock.Of<INotifier>(),
             new HttpContextAccessor { HttpContext = httpContext },
             Mock.Of<IHtmlLocalizer<EmailOwnershipLoginFormEvent>>(localizer => localizer[It.IsAny<string>()] == new LocalizedHtmlString("x", "x")),
-            NullLogger<EmailOwnershipLoginFormEvent>.Instance);
+            NullLogger<EmailOwnershipLoginFormEvent>.Instance,
+            hasCodePages ? new EmailCodeSignInPages() : null);
     }
 
     private Task<string> CreateUserAsync()

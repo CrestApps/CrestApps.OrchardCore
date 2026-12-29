@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Settings;
 
@@ -27,6 +28,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     private readonly StoreRouteSegments _storeRoutes;
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly IShellSettingsManager _shellSettingsManager;
+    private readonly IContentManager _contentManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantPurchaseRulesProvider"/> class.
@@ -41,6 +43,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     /// <param name="jobStore">The provisioning jobs, which tell which sites a buyer owns.</param>
     /// <param name="shellSettingsManager">The host's default tenant settings, which tell whether a sold site shares a
     /// database; without them a shared database is assumed.</param>
+    /// <param name="contentManager">The plans, for a site bought before its plan named a feature profile.</param>
     public TenantPurchaseRulesProvider(
         ISiteService siteService,
         IShellHost shellHost,
@@ -50,8 +53,10 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         ICheckoutSessionStore sessionStore,
         StoreRouteSegments storeRoutes,
         ITenantProvisioningJobStore jobStore,
-        IShellSettingsManager shellSettingsManager = null)
+        IShellSettingsManager shellSettingsManager = null,
+        IContentManager contentManager = null)
     {
+        _contentManager = contentManager;
         _siteService = siteService;
         _shellHost = shellHost;
         _httpContextAccessor = httpContextAccessor;
@@ -204,6 +209,26 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     public Task<string> GetPlanFeatureProfileAsync(string checkoutSessionId, CancellationToken cancellationToken = default)
         => GetPlanStepValueAsync(checkoutSessionId, "FeatureProfile", cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task<string> GetFeatureProfileNamedSinceAsync(string checkoutSessionId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(checkoutSessionId) ||
+            await _sessionStore.GetAsync(checkoutSessionId, cancellationToken) is not { } session ||
+            GetPlanStep(session) is not { } step ||
+            !string.IsNullOrWhiteSpace(GetStepValue(step, "FeatureProfile")))
+        {
+            return null;
+        }
+
+        return _contentManager is not null &&
+            !string.IsNullOrEmpty(session.ReferenceId) &&
+            await _contentManager.GetAsync(session.ReferenceId) is { } plan &&
+            plan.TryGet<TenantOnboardingPart>(out var onboarding) &&
+            !string.IsNullOrWhiteSpace(onboarding.FeatureProfile)
+                ? onboarding.FeatureProfile
+                : null;
+    }
+
     // The new-site step's data is written by the server from the plan, never by the buyer.
     private async Task<string> GetPlanStepValueAsync(string checkoutSessionId, string key, CancellationToken cancellationToken)
     {
@@ -213,9 +238,14 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
             return null;
         }
 
-        var step = session.Steps?.FirstOrDefault(candidate => candidate.Key == SubscriptionConstants.StepKey.TenantProvisioning);
+        return GetPlanStep(session) is { } step ? GetStepValue(step, key) : null;
+    }
 
-        return step is not null && step.Data.TryGetValue(key, out var value)
+    private static CheckoutFlowStep GetPlanStep(CheckoutSession session)
+        => session.Steps?.FirstOrDefault(candidate => candidate.Key == SubscriptionConstants.StepKey.TenantProvisioning);
+
+    private static string GetStepValue(CheckoutFlowStep step, string key)
+        => step.Data.TryGetValue(key, out var value)
             ? value switch
             {
                 string text => text,
@@ -223,7 +253,6 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
                 _ => value?.ToString(),
             }
             : null;
-    }
 
     // Whether a sold site gets a prefix derived from its name, decided as provisioning decides it: the host's default
     // settings first, then the onboarding settings' provider. Unknown means yes, so a collision is never let through.

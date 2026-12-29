@@ -21,7 +21,8 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// the address proved, the owner's sign-ins ended and the owner's guest orders merged into their account. Orchard Core
 /// raises <see cref="ResettingPasswordAsync"/> only from its anonymous reset page, before the token is checked, so that
 /// request is marked there and the proof is recorded only for a reset the marked request made. An administrator's reset
-/// leaves the hold in place.
+/// leaves the hold in place; staff end it knowingly, from the user's page
+/// (<see cref="Controllers.HeldCredentialsController"/>).
 /// </para>
 /// </summary>
 public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEvents

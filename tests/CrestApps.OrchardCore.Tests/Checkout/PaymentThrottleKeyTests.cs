@@ -156,6 +156,57 @@ public sealed class PaymentThrottleKeyTests
         Assert.Equal(StatusCodes.Status429TooManyRequests, statuses[^1]);
     }
 
+    /// <summary>
+    /// Behind a proxy whose forwarded address no one applied every buyer has the proxy's address, so the network's budget
+    /// was the whole store's: 30 begins, or 600 status polls, of made-up checkouts stopped every buyer's payment.
+    /// </summary>
+    [Theory]
+    [InlineData("BeginAsync", 30)]
+    [InlineData("StatusAsync", 600)]
+    public async Task BehindAProxyNoOneApplied_ACheckoutSpendsOnlyItsOwnBudget(string endpoint, int limit)
+    {
+        // Arrange
+        var options = new AttemptLimitOptions();
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5));
+
+        var limiter = new DistributedAttemptLimiter(
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            new ShellSettings { Name = "Default" },
+            Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow),
+            Options.Create(options),
+            NullLogger<DistributedAttemptLimiter>.Instance);
+
+        var method = typeof(PaymentEndpoints).GetMethod(endpoint, BindingFlags.NonPublic | BindingFlags.Static);
+        var sameCheckout = new List<int>();
+
+        // Act
+        for (var i = 0; i <= limit; i++)
+        {
+            sameCheckout.Add(await CallAsync("session-a"));
+        }
+
+        var otherCheckout = await CallAsync("session-b");
+
+        // Assert: no checkout is found, so a call that gets past the limit answers 404.
+        Assert.All(sameCheckout.Take(limit), status => Assert.Equal(StatusCodes.Status404NotFound, status));
+        Assert.Equal(StatusCodes.Status429TooManyRequests, sameCheckout[^1]);
+        Assert.Equal(StatusCodes.Status404NotFound, otherCheckout);
+
+        async Task<int> CallAsync(string sessionId)
+        {
+            var httpContext = CreateContext("10.0.0.4");
+            httpContext.RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider();
+
+            object[] arguments = endpoint == "BeginAsync"
+                ? [sessionId, new PaymentEndpoints.BeginPaymentRequest { ProviderKey = "card" }, httpContext, Mock.Of<ICheckoutSessionStore>(), Mock.Of<ICheckoutEngine>(), limiter, CancellationToken.None]
+                : [sessionId, httpContext, Mock.Of<ICheckoutEngine>(), Mock.Of<ICheckoutSessionStore>(), limiter, CancellationToken.None];
+
+            return ((IStatusCodeHttpResult)await (Task<IResult>)method.Invoke(null, arguments)).StatusCode ?? 0;
+        }
+    }
+
     [Fact]
     public void StatusKey_StillSeparatesCheckouts()
     {

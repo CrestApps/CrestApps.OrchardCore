@@ -204,11 +204,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
             job.LastError = failure;
 
-            if (IsBlockedByLeftover(job))
+            if (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))
             {
                 // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
                 // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
-                // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile.
+                // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile. A plan that
+                // names no feature profile, or one that doesn't exist, is a person's to fix the same way.
                 job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
                 job.NextAttemptUtc = now + _leftoverRecheck;
                 job.Status = TenantProvisioningStatus.Failed;
@@ -298,10 +299,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
 
         // A sold site without a feature profile lets its buyer enable any feature the host has, including the ones
-        // that reach the host itself, so it is never created.
-        if (string.IsNullOrWhiteSpace(job.FeatureProfile))
+        // that reach the host itself, so it is never created. One whose checkout recorded none, because it was bought before
+        // plans had to name one, takes the profile its plan has been given since, read again on every attempt.
+        var profileNamedSince = await _rulesProvider.GetFeatureProfileNamedSinceAsync(job.CheckoutSessionId, cancellationToken);
+        var requestedProfile = profileNamedSince ?? job.FeatureProfile;
+
+        if (string.IsNullOrWhiteSpace(requestedProfile))
         {
-            return "The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding, then retry.";
+            return "The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.";
         }
 
         var recipes = await _setupService.GetSetupRecipesAsync();
@@ -338,7 +343,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 Prefix = job.Prefix,
                 Domains = job.Domains ?? [],
                 RecipeName = job.RecipeName,
-                FeatureProfile = job.FeatureProfile,
+                FeatureProfile = requestedProfile,
                 OwnerId = job.OwnerId,
             },
             rules,
@@ -353,12 +358,15 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 "), so it was not created. Correct the job, or the onboarding settings, then retry.";
         }
 
-        var featureProfile = await ResolvePlanFeatureProfileAsync(job, rules, cancellationToken);
+        var featureProfile = await ResolvePlanFeatureProfileAsync(job, profileNamedSince, rules, cancellationToken);
 
         if (featureProfile is null)
         {
             return "The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.";
         }
+
+        // Recorded only now that it is known to exist: a job without one waits for a person and is never abandoned.
+        job.FeatureProfile = requestedProfile;
 
         var adminPassword = UnprotectAdminPassword(job);
 
@@ -405,12 +413,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
     // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is
     // written as the catalog's own key, which is how Orchard Core finds it. Null when the job's and the plan's differ.
-    private async Task<string> ResolvePlanFeatureProfileAsync(TenantProvisioningJob job, TenantPurchaseRules rules, CancellationToken cancellationToken)
+    private async Task<string> ResolvePlanFeatureProfileAsync(TenantProvisioningJob job, string profileNamedSince, TenantPurchaseRules rules, CancellationToken cancellationToken)
     {
         var planProfile = TenantPurchaseValidator.ResolveFeatureProfile(
-            await _rulesProvider.GetPlanFeatureProfileAsync(job.CheckoutSessionId, cancellationToken),
+            profileNamedSince ?? await _rulesProvider.GetPlanFeatureProfileAsync(job.CheckoutSessionId, cancellationToken),
             rules.KnownFeatureProfiles);
-        var jobProfile = TenantPurchaseValidator.ResolveFeatureProfile(job.FeatureProfile, rules.KnownFeatureProfiles);
+        var jobProfile = TenantPurchaseValidator.ResolveFeatureProfile(profileNamedSince ?? job.FeatureProfile, rules.KnownFeatureProfiles);
 
         return planProfile is not null && string.Equals(planProfile, jobProfile, StringComparison.Ordinal) ? planProfile : null;
     }

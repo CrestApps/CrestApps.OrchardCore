@@ -95,8 +95,21 @@ public sealed class MembershipService
         // would give its buyer nothing.
         var roleNames = await GetGrantableRolesAsync(part?.RoleNames);
 
-        if (part is null ||
-            (part.RoleNames is { Length: > 0 } && roleNames.Length == 0 && part.Visits <= 0) ||
+        if (part is null)
+        {
+            return false;
+        }
+
+        var namedCount = (part.RoleNames ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Select(role => role.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+        if (roleNames.Length < namedCount)
+        {
+            _logger.LogWarning(
+                "Order '{OrderId}' bought the membership '{ContentItemId}', which names roles a purchase may not grant, so its buyer gets only {GrantedCount} of {NamedCount}. Choose other roles on the product, or allow them in the membership settings.",
+                order.ItemId, line.ContentItemId, roleNames.Length, namedCount);
+        }
+
+        if (GivesNothing(part, roleNames) ||
             string.IsNullOrEmpty(order.UserId) ||
             await _userService.GetUserByUniqueIdAsync(order.UserId) is not { } user)
         {
@@ -168,6 +181,14 @@ public sealed class MembershipService
 
         return true;
     }
+
+    /// <summary>
+    /// Whether a membership would give its buyer nothing: it names roles, a purchase may grant none of them
+    /// (<see cref="GetGrantableRolesAsync"/>), and it counts no visits. Such a product must not be sold.
+    /// </summary>
+    /// <param name="part">The membership part of the product.</param>
+    public async Task<bool> GivesNothingAsync(MembershipPart part)
+        => part?.RoleNames is { Length: > 0 } && GivesNothing(part, await GetGrantableRolesAsync(part.RoleNames));
 
     /// <summary>
     /// Returns the roles of <paramref name="roleNames"/> a membership purchase may grant: never a system role or the
@@ -473,6 +494,9 @@ public sealed class MembershipService
 
         return membership.Members?.Any(member => member.Party == party) == true;
     }
+
+    private static bool GivesNothing(MembershipPart part, string[] grantableRoles)
+        => part.RoleNames is { Length: > 0 } && grantableRoles.Length == 0 && part.Visits <= 0;
 
     private static string GetUserId(MembershipMember member)
         => member.Party.Kind == PartyKinds.User && !string.IsNullOrEmpty(member.Party.Id) ? member.Party.Id : null;

@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Memberships;
 using CrestApps.OrchardCore.Memberships.Drivers;
+using CrestApps.OrchardCore.Memberships.Handlers;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Memberships.ViewModels;
@@ -12,7 +14,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
@@ -62,6 +66,38 @@ public sealed class MembershipRoleGrantTests
         // Assert
         grants.Verify(g => g.GrantAsync("buyer-1", "Editor", It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         grants.Verify(g => g.GrantAsync("buyer-1", "Member", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+
+    /// <summary>
+    /// A product whose only roles a purchase may no longer grant was still sold, and its buyer paid for nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("Administrator", 0, false)]
+    [InlineData("Editor", 0, false)]
+    [InlineData("Administrator", 5, true)]
+    [InlineData("Member", 0, true)]
+    public async Task Cart_AMembershipThatWouldGiveItsBuyerNothing_IsNotSold(string roleName, int visits, bool sold)
+    {
+        // Arrange
+        var item = new ContentItem { ContentItemId = "plan", DisplayText = "Annual Membership" };
+        item.Weld(new MembershipPart { RoleNames = [roleName], Visits = visits });
+
+        var handler = new MembershipCartLineHandler(
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("Test")) } },
+            CreateService(new Mock<IRoleGrantService>(), new MembershipSettings { GrantableRoles = ["Member"] }),
+            new PassThroughStringLocalizer<MembershipCartLineHandler>(),
+            NullLogger<MembershipCartLineHandler>.Instance);
+
+        var added = new CartLinePrepareContext { ContentItem = item, Title = item.DisplayText };
+        var kept = new CartLineEvaluateContext { ContentItem = item, Title = item.DisplayText };
+
+        // Act
+        await handler.PrepareAsync(added, TestContext.Current.CancellationToken);
+        await handler.EvaluateAsync(kept, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(sold, added.Problem is null);
+        Assert.Equal(sold, kept.Problem is null);
     }
 
     [Fact]
@@ -114,7 +150,7 @@ public sealed class MembershipRoleGrantTests
         Assert.Equal(["Editor"], part.RoleNames);
     }
 
-    private static MembershipService CreateService(Mock<IRoleGrantService> grants, MembershipSettings settings = null)
+    internal static MembershipService CreateService(Mock<IRoleGrantService> grants, MembershipSettings settings = null)
     {
         var memberships = new Mock<IMembershipStore>();
         var users = new Mock<IUserService>();

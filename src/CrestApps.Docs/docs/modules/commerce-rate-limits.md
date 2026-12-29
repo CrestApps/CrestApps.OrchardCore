@@ -34,11 +34,13 @@ card online (Stripe, and the Test payments provider); a card reader, cash, a che
 A stopped buyer reads *We can't take another payment attempt right now. Please try again later or use another way to pay.*
 The provider is never asked to charge the card.
 
-A payment begun from a loopback or private address (IPv4 10/8, 172.16/12, 192.168/16, 127/8; IPv6 ::1, fc00::/7,
-fe80::/10) is never counted or blocked per network: that address is a proxy or load balancer whose forwarded address no
+A payment begun from a loopback or private address (IPv4 10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 100.64/10; IPv6
+::1, fc00::/7, fe80::/10) is never counted or blocked per network: that address is a proxy or load balancer whose forwarded address no
 one applied, whether or not it adds `X-Forwarded-For`, so every buyer behind it shares it. The checkout remembers this
 from the begin, so a decline reported later is judged the same way. The customer, per-payment, agent platform and
-store-wide limits still apply, and so does `payment-begin-network`. It is decided from the connection's own address
+store-wide limits still apply. `payment-begin-network` and `payment-status-network` then count each checkout by itself, and
+`checkout-start-network` counts only signed-in shoppers, each by their account
+(see [behind a proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). It is decided from the connection's own address
 alone: a request from a public address is counted as usual whatever headers it sends, and no header can switch the
 per-network block on or off.
 
@@ -72,7 +74,7 @@ policy off.
 
 | Policy | Default | Counts |
 | --- | --- | --- |
-| `payment-begin-network` | 30 per 10 minutes | Payments begun from one network |
+| `payment-begin-network` | 30 per 10 minutes | Payments begun from one network, or on one checkout behind a private proxy no one applied |
 | `payment-begin-site` | 120 per 10 minutes | Payments begun from one IPv6 site (the /48), so a holder rotating through its /64 networks gets no fresh budget; an IPv4 caller counts against `payment-begin-network` only |
 | `payment-begin-checkout` | 8 per 24 hours | Card payments begun on one checkout |
 | `payment-decline-network` | 5 per 30 minutes, then blocked 30 minutes | Declined card payments from one network |
@@ -83,8 +85,8 @@ policy off.
 | `payment-decline-attempt` | 3 per payment, then the payment is canceled | Failed card confirmations of one payment (Stripe) |
 | `payment-decline-event` | 1 per event within 3 days | Stripe failure events counted, so a redelivery counts nothing |
 | `payment-status` | 120 per 5 minutes | Status polls per network of a checkout the caller owns |
-| `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up |
-| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request |
+| `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up; per checkout behind a private proxy no one applied |
+| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request. Behind a private proxy no one applied, only signed-in shoppers are counted, each by their account |
 | `booking-waitlist-join-network` | 60 per hour | Places asked for on a booking waitlist from one network (Bookings), apart from its checkouts |
 | `bank-account-add` | 20 per 5 minutes | Bank accounts added for one party on the storefront (Checkout for Bank Debits) |
 | `bank-account-check` | 20 per 5 minutes | Checks with small deposits asked for by one party (Checkout for Bank Debits) |
@@ -154,10 +156,18 @@ The setup guide's **Protect payments** step is done once the feature is on.
 
 Every limit counts by the client's address, the always-on attempt policies included. Behind a proxy, every request comes
 from the proxy's address unless the **Reverse Proxy** feature is on, forwards `X-Forwarded-For` (it forwards nothing by
-default) and trusts the proxy; otherwise the whole store shares one limit: 30 payments begun per 10 minutes. A proxy with a
-loopback or private address is never blocked after declines (see [the card-testing protection](#the-card-testing-protection)),
-which leaves card testing to the per-checkout, customer and store-wide limits; one with a public address, such as a CDN's,
-is, and then 5 declines block card payments for every buyer. The same goes for a headless storefront whose server calls
+default) and trusts the proxy; otherwise the whole store shares one limit. What that means depends on the proxy's address:
+
+- **A loopback or private address**, such as a reverse proxy on the same server or network: starting a checkout, beginning a
+  payment and asking for its status never stop one buyer for what others do. A payment and its status are counted per
+  checkout, a signed-in shopper's checkouts by their account, and a guest's checkouts not at all. It is never blocked after
+  declines either (see [the card-testing protection](#the-card-testing-protection)), which leaves card testing to the
+  per-checkout, customer and store-wide limits. Other limits per network, such as gift card and coupon guesses, order
+  lookups and self-service bookings, are still shared by everyone.
+- **A public address**, such as a CDN's: it can't be told from a buyer's, so the whole store shares 60 checkouts started per
+  hour and 30 payments begun per 10 minutes, and 5 declines block card payments for every buyer.
+
+ The same goes for a headless storefront whose server calls
 the commerce API for its buyers. Turn on Reverse Proxy, forward `X-Forwarded-For` and list only your own proxies before
 upgrading; the **Protect payments** step warns whenever a request still carries `X-Forwarded-For`, which means no one
 applied it.

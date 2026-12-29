@@ -61,7 +61,7 @@ internal static class OrderCheckoutApiEndpoints
         HttpContext httpContext,
         CartCheckoutService cartCheckout)
     {
-        var result = await cartCheckout.StartAsync(httpContext.User, ClientNetworkKey.NetworkOnly(httpContext), httpContext.RequestAborted);
+        var result = await cartCheckout.StartAsync(httpContext.User, ClientNetworkKey.ForShopper(httpContext), httpContext.RequestAborted);
 
         if (result.Failure == CartCheckoutFailure.TooManyRequests)
         {

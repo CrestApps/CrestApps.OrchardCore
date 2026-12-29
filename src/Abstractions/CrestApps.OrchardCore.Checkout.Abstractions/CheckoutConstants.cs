@@ -18,7 +18,8 @@ public static class CheckoutConstants
     public static class AttemptPolicies
     {
         /// <summary>
-        /// Begin-payment calls per network across every checkout: 30 per 10 minutes.
+        /// Begin-payment calls per network across every checkout: 30 per 10 minutes. Behind a private proxy whose forwarded
+        /// address no one applied, which every buyer shares, it counts each checkout by itself.
         /// </summary>
         public const string PaymentBeginNetwork = "payment-begin-network";
 
@@ -84,12 +85,14 @@ public static class CheckoutConstants
 
         /// <summary>
         /// Status polls per network, whatever checkout they name: 600 per 5 minutes. Counted before the checkout is looked
-        /// up, so made-up checkout ids don't each get a budget of their own.
+        /// up, so made-up checkout ids don't each get a budget of their own. Behind a private proxy whose forwarded address no one
+        /// applied, which every buyer shares, it counts each checkout by itself.
         /// </summary>
         public const string PaymentStatusNetwork = "payment-status-network";
 
         /// <summary>
-        /// Checkouts started per network: 60 per hour.
+        /// Checkouts started per network: 60 per hour. Behind a private proxy whose forwarded address no one applied, which every
+        /// buyer shares, only signed-in shoppers are counted, each by their account.
         /// </summary>
         public const string CheckoutStartNetwork = "checkout-start-network";
 

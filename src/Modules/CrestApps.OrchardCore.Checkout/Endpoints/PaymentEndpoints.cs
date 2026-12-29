@@ -67,7 +67,7 @@ public static class PaymentEndpoints
             return Error("The payment request was incomplete.", StatusCodes.Status400BadRequest);
         }
 
-        if (await AcquireBeginPaymentAsync(limiter, httpContext, cancellationToken) is { Allowed: false } begun)
+        if (await AcquireBeginPaymentAsync(limiter, httpContext, sessionId, cancellationToken) is { Allowed: false } begun)
         {
             SetRetryAfter(httpContext, begun.RetryAfter);
 
@@ -139,8 +139,8 @@ public static class PaymentEndpoints
         }
 
         // Every poll counts against the caller's network first, whatever checkout it names, so made-up ids get no budget
-        // of their own.
-        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, GetBeginPaymentKey(httpContext), cancellationToken) is { Allowed: false } fromNetwork)
+        // of their own. Behind a proxy no one applied, where every buyer shares the network, it counts against the checkout.
+        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, ClientNetworkKey.ForCheckout(httpContext, sessionId), cancellationToken) is { Allowed: false } fromNetwork)
         {
             return TooManyStatusChecks(httpContext, fromNetwork.RetryAfter);
         }
@@ -228,9 +228,16 @@ public static class PaymentEndpoints
         => ClientNetworkKey.NetworkOnly(httpContext);
 
     // Beginning a payment is counted per network and, for IPv6, per site too: one holder of a /48 has 65,536 /64 networks,
-    // and rotating through them gave a fresh network budget with each.
-    internal static async Task<AttemptLimitResult> AcquireBeginPaymentAsync(IAttemptLimiter limiter, HttpContext httpContext, CancellationToken cancellationToken)
+    // and rotating through them gave a fresh network budget with each. Behind a proxy whose forwarded address no one applied,
+    // every buyer shares the network, so one visitor could stop the store's payments: it is counted per checkout there, and
+    // the per-checkout, customer and store-wide card limits stop a card tester.
+    internal static async Task<AttemptLimitResult> AcquireBeginPaymentAsync(IAttemptLimiter limiter, HttpContext httpContext, string checkoutId, CancellationToken cancellationToken)
     {
+        if (ClientNetworkKey.IsUnappliedPrivateProxy(httpContext))
+        {
+            return await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, ClientNetworkKey.ForCheckout(httpContext, checkoutId), cancellationToken);
+        }
+
         var network = GetBeginPaymentKey(httpContext);
         var result = await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, network, cancellationToken);
         var site = ClientNetworkKey.Site(httpContext);

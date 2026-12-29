@@ -32,6 +32,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     private readonly INotifier _notifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
+    private readonly EmailCodeSignInPages _codePages;
 
     internal readonly IHtmlLocalizer H;
 
@@ -42,8 +43,10 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         INotifier notifier,
         IHttpContextAccessor httpContextAccessor,
         IHtmlLocalizer<EmailOwnershipLoginFormEvent> htmlLocalizer,
-        ILogger<EmailOwnershipLoginFormEvent> logger)
+        ILogger<EmailOwnershipLoginFormEvent> logger,
+        EmailCodeSignInPages codePages = null)
     {
+        _codePages = codePages;
         _confirmationPage = confirmationPage;
         _eligibility = eligibility;
         _siteService = siteService;
@@ -66,8 +69,10 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// When a code can't sign in to the account, the hold still refuses if the reason is one that makes the held
     /// credentials more dangerous, not less: the account gained a role a mailbox never signs in to (an admin-panel role, or
     /// one kept to password sign-in), or the site turned local sign-in off, which leaves a linked external login as the
-    /// only way in. The user is sent to reset the password from the mailbox, which ends the hold, or to an administrator
-    /// (review 4, Medium 4). Otherwise (the account turned on two-factor sign-in, which only the code session could do
+    /// only way in. It refuses the same way once the "Sign in with an email code" feature is off, which leaves no page to
+    /// ask for a code on. The user is sent to reset the password from the mailbox, which ends the hold, or to an
+    /// administrator, who can end it from the user's page (<see cref="Controllers.HeldCredentialsController"/>; review 4,
+    /// Medium 4). Otherwise (the account turned on two-factor sign-in, which only the code session could do
     /// while the hold was on) it signs in with its credentials rather than not at all.
     /// </para>
     /// </summary>
@@ -81,7 +86,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
             return null;
         }
 
-        var refusal = await HeldCredentials.GetRefusalAsync(account, _siteService, _eligibility);
+        var refusal = await HeldCredentials.GetRefusalAsync(account, _siteService, _eligibility, _codePages is not null);
 
         if (refusal == HeldCredentialsRefusal.SignInWithCode)
         {
@@ -92,7 +97,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
 
         if (refusal == HeldCredentialsRefusal.ResetPassword)
         {
-            _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, because a code can't sign in to it and the account holds a protected role or local sign-in is off.");
+            _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, because a code can't sign in to it: the account holds a protected role, or signing in with a code or local sign-in is off.");
 
             await _notifier.ErrorAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Reset the password with the link e-mailed to the account, or ask an administrator."]);
 

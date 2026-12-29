@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Throttling;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -33,6 +35,51 @@ public sealed class CartCheckoutStartLimitTests
     public async Task CheckingOutCartsFromOneNetwork_IsRefusedOnceItsBudgetIsSpent_BeforeAnyStockIsHeld()
     {
         // Arrange
+        var (service, orders) = CreateService();
+        var network = ClientNetworkKey.FromAddress("203.0.113.7");
+        var results = new List<CartCheckoutResult>();
+
+        // Act
+        for (var i = 0; i < 61; i++)
+        {
+            results.Add(await service.StartAsync(new ClaimsPrincipal(), network, TestContext.Current.CancellationToken));
+        }
+
+        var otherNetwork = await service.StartAsync(new ClaimsPrincipal(), ClientNetworkKey.FromAddress("198.51.100.9"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.All(results.Take(60), result => Assert.Equal(CartCheckoutFailure.OutOfStock, result.Failure));
+        Assert.Equal(CartCheckoutFailure.TooManyRequests, results[^1].Failure);
+        Assert.True(results[^1].RetryAfter > TimeSpan.Zero);
+        Assert.Equal(CartCheckoutFailure.OutOfStock, otherNetwork.Failure);
+        orders.Verify(service => service.CreateFromCartAsync(It.IsAny<CartPricing>(), It.IsAny<CancellationToken>()), Times.Exactly(61));
+    }
+
+    /// <summary>
+    /// Behind a proxy whose forwarded address no one applied every guest has the proxy's address. Counted by it, the 61st
+    /// checkout started in an hour was refused for the whole store.
+    /// </summary>
+    [Fact]
+    public async Task GuestsBehindAProxyNoOneApplied_AreNotCountedAsOne()
+    {
+        // Arrange
+        var (service, _) = CreateService();
+        var httpContext = new DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = IPAddress.Parse("10.0.0.4");
+        var results = new List<CartCheckoutResult>();
+
+        // Act
+        for (var i = 0; i < 61; i++)
+        {
+            results.Add(await service.StartAsync(new ClaimsPrincipal(), ClientNetworkKey.ForShopper(httpContext), TestContext.Current.CancellationToken));
+        }
+
+        // Assert
+        Assert.All(results, result => Assert.Equal(CartCheckoutFailure.OutOfStock, result.Failure));
+    }
+
+    private static (CartCheckoutService Service, Mock<IOrderService> Orders) CreateService()
+    {
         var options = new AttemptLimitOptions();
         options.AddPolicy(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, 60, TimeSpan.FromHours(1));
 
@@ -69,22 +116,6 @@ public sealed class CartCheckoutStartLimitTests
             limiter,
             new PassThroughStringLocalizer<CartCheckoutService>());
 
-        var network = ClientNetworkKey.FromAddress("203.0.113.7");
-        var results = new List<CartCheckoutResult>();
-
-        // Act
-        for (var i = 0; i < 61; i++)
-        {
-            results.Add(await service.StartAsync(new ClaimsPrincipal(), network, TestContext.Current.CancellationToken));
-        }
-
-        var otherNetwork = await service.StartAsync(new ClaimsPrincipal(), ClientNetworkKey.FromAddress("198.51.100.9"), TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.All(results.Take(60), result => Assert.Equal(CartCheckoutFailure.OutOfStock, result.Failure));
-        Assert.Equal(CartCheckoutFailure.TooManyRequests, results[^1].Failure);
-        Assert.True(results[^1].RetryAfter > TimeSpan.Zero);
-        Assert.Equal(CartCheckoutFailure.OutOfStock, otherNetwork.Failure);
-        orders.Verify(service => service.CreateFromCartAsync(It.IsAny<CartPricing>(), It.IsAny<CancellationToken>()), Times.Exactly(61));
+        return (service, orders);
     }
 }

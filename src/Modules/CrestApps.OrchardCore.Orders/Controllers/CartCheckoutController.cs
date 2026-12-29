@@ -34,7 +34,7 @@ public sealed class CartCheckoutController : Controller
     [RateLimitGroup(CheckoutConstants.RateLimitGroups.Start)]
     public async Task<IActionResult> Checkout()
     {
-        var result = await _cartCheckout.StartAsync(User, ClientNetworkKey.NetworkOnly(HttpContext), HttpContext.RequestAborted);
+        var result = await _cartCheckout.StartAsync(User, ClientNetworkKey.ForShopper(HttpContext), HttpContext.RequestAborted);
 
         if (result.Failure == CartCheckoutFailure.TooManyRequests)
         {

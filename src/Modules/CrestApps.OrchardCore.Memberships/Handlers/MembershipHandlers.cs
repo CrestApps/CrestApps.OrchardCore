@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.Users;
 using OrchardCore.Users.Services;
@@ -85,38 +86,60 @@ internal sealed class MembershipOrderEventHandler : OrderLineGrantHandlerBase<Me
 }
 
 /// <summary>
-/// A membership is bought signed in: it puts an account in roles, and a guest has none.
+/// A membership is bought signed in: it puts an account in roles, and a guest has none. One whose roles a purchase may not
+/// grant would give its buyer nothing, so it isn't sold.
 /// </summary>
 internal sealed class MembershipCartLineHandler : ICartLineHandler
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly MembershipService _memberships;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
-    public MembershipCartLineHandler(IHttpContextAccessor httpContextAccessor, IStringLocalizer<MembershipCartLineHandler> stringLocalizer)
+    public MembershipCartLineHandler(
+        IHttpContextAccessor httpContextAccessor,
+        MembershipService memberships,
+        IStringLocalizer<MembershipCartLineHandler> stringLocalizer,
+        ILogger<MembershipCartLineHandler> logger)
     {
         _httpContextAccessor = httpContextAccessor;
+        _memberships = memberships;
         S = stringLocalizer;
+        _logger = logger;
     }
 
-    public Task PrepareAsync(CartLinePrepareContext context, CancellationToken cancellationToken = default)
+    public async Task PrepareAsync(CartLinePrepareContext context, CancellationToken cancellationToken = default)
     {
-        if (context.ContentItem?.Has<MembershipPart>() == true && !IsSignedIn())
+        if (await GetProblemAsync(context.ContentItem, context.Title) is { } problem)
         {
-            context.Refuse(S["Sign in to buy {0}: a membership is for your account.", context.Title]);
+            context.Refuse(problem);
         }
-
-        return Task.CompletedTask;
     }
 
-    public Task EvaluateAsync(CartLineEvaluateContext context, CancellationToken cancellationToken = default)
+    public async Task EvaluateAsync(CartLineEvaluateContext context, CancellationToken cancellationToken = default)
+        => context.Problem ??= await GetProblemAsync(context.ContentItem, context.Title);
+
+    private async Task<LocalizedString> GetProblemAsync(ContentItem contentItem, string title)
     {
-        if (context.ContentItem?.Has<MembershipPart>() == true && !IsSignedIn())
+        if (contentItem?.TryGet<MembershipPart>(out var part) != true)
         {
-            context.Problem ??= S["Sign in to buy {0}: a membership is for your account.", context.Title];
+            return null;
         }
 
-        return Task.CompletedTask;
+        if (!IsSignedIn())
+        {
+            return S["Sign in to buy {0}: a membership is for your account.", title];
+        }
+
+        if (!await _memberships.GivesNothingAsync(part))
+        {
+            return null;
+        }
+
+        _logger.LogWarning("The membership '{ContentItemId}' can't be bought: a purchase may grant none of the roles it names, so its buyer would get nothing. Choose other roles on the product, or allow them in the membership settings.", contentItem.ContentItemId);
+
+        return S["{0} can't be bought right now.", title];
     }
 
     private bool IsSignedIn()

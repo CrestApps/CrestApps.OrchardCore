@@ -201,7 +201,7 @@ internal static class CheckoutApiEndpoints
             return ApiProblems.Validation("paymentMethod", "Choose how to pay.");
         }
 
-        if (await PaymentEndpoints.AcquireBeginPaymentAsync(limiter, httpContext, httpContext.RequestAborted) is { Allowed: false } begun)
+        if (await PaymentEndpoints.AcquireBeginPaymentAsync(limiter, httpContext, id, httpContext.RequestAborted) is { Allowed: false } begun)
         {
             PaymentEndpoints.SetRetryAfter(httpContext, begun.RetryAfter);
 
@@ -245,8 +245,8 @@ internal static class CheckoutApiEndpoints
         IAttemptLimiter limiter)
     {
         // Every call counts against the caller's network first, whatever checkout it names, so made-up ids get no budget
-        // of their own.
-        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, GetClientAddress(httpContext), httpContext.RequestAborted) is { Allowed: false } fromNetwork)
+        // of their own. Behind a proxy no one applied, where every buyer shares the network, it counts against the checkout.
+        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, ClientNetworkKey.ForCheckout(httpContext, id), httpContext.RequestAborted) is { Allowed: false } fromNetwork)
         {
             PaymentEndpoints.SetRetryAfter(httpContext, fromNetwork.RetryAfter);
 

@@ -138,3 +138,12 @@ With the **Sign in with an email code** feature on, the login page offers **Emai
 - Users who are disabled, locked out or use two-factor authentication sign in with their password as before.
 
 Your site's email must be set up in Orchard Core's email settings for the codes to be sent.
+
+### Let a person's sign-ins work again
+
+After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. If they can't do that, for example because they no longer reach the mailbox, their page under **Access Control** → **Users** shows **Sign-ins paused**.
+
+1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
+2. Select **Resume sign-ins**, then **Resume**.
+
+You need permission to edit the user, and you can't do this for your own account.

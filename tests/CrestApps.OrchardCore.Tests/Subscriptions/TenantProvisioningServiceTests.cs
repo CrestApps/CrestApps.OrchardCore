@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Abstractions.Setup;
+using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking;
 using OrchardCore.Modules;
@@ -269,6 +270,45 @@ public sealed class TenantProvisioningServiceTests
     }
 
     /// <summary>
+    /// A site paid for before plans had to name a feature profile has none on its checkout or its job. The error told staff
+    /// to choose one on the plan and retry, but only the checkout was read, so the retry failed the same way until the job
+    /// was abandoned with its password gone.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_BoughtBeforeItsPlanNamedAFeatureProfile_IsCreatedOnceThePlanNamesOne()
+    {
+        // Arrange
+        var plan = new ContentItem { ContentItemId = "plan-1" };
+        plan.Weld(new TenantOnboardingPart());
+
+        var (service, setup, store) = CreateService(new SubscriptionOnboardingSettings(), featureProfile: null, planFeatureProfile: null, plan: plan);
+
+        for (var i = 0; i < 10; i++)
+        {
+            await service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+        }
+
+        var waiting = store.Jobs.First();
+        var waitingStatus = waiting.Status;
+        var keptPassword = waiting.ProtectedAdminPassword;
+
+        // A profile that doesn't exist is asked for again, not kept on the job.
+        plan.Alter<TenantOnboardingPart>(part => part.FeatureProfile = "misspelled");
+        await service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+
+        // Act
+        plan.Alter<TenantOnboardingPart>(part => part.FeatureProfile = "sold-tenant");
+        var status = await service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Failed, waitingStatus);
+        Assert.NotNull(keptPassword);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal("sold-tenant", setup.Captured.ShellSettings["FeatureProfile"]);
+        Assert.Equal("sold-tenant", store.Jobs.First().FeatureProfile);
+    }
+
+    /// <summary>
     /// SEC-C18: Orchard treats a profile it can't find as "everything allowed", so a job naming a profile that was renamed
     /// or deleted since the purchase is refused, not created unrestricted.
     /// </summary>
@@ -451,7 +491,8 @@ public sealed class TenantProvisioningServiceTests
         string planRecipe = null,
         TenantProvisioningStatus status = TenantProvisioningStatus.Pending,
         string planFeatureProfile = "sold-tenant",
-        IServiceProvider services = null)
+        IServiceProvider services = null,
+        ContentItem plan = null)
     {
         knownProfiles ??= ["sold-tenant"];
         planRecipe ??= recipeName;
@@ -483,6 +524,8 @@ public sealed class TenantProvisioningServiceTests
         settingsManager.Setup(m => m.CreateDefaultSettings()).Returns(() => new ShellSettings());
 
         var setup = new RecordingSetupService();
+        var contents = new Mock<IContentManager>();
+        contents.Setup(manager => manager.GetAsync("plan-1", It.IsAny<VersionOptions>())).ReturnsAsync(plan);
 
         // These sites answer on a prefix of the store's address, which the operator chooses explicitly.
         onboarding.AllowPrefixOnStoreHost = true;
@@ -501,7 +544,7 @@ public sealed class TenantProvisioningServiceTests
             CreateSession(),
             new ProvisioningClock(_now),
             NullLogger<TenantProvisioningService>.Instance,
-            new TenantPurchaseRulesProvider(siteService, shellHost.Object, new HttpContextAccessor(), Options.Create(new AdminOptions()), new FixedFeatureProfileCatalog(knownProfiles), CreateSessionStore(planRecipe, planFeatureProfile),StoreRoutes.Create(), new CrestApps.OrchardCore.Tests.Subscriptions.Fakes.InMemoryTenantProvisioningJobStore()),
+            new TenantPurchaseRulesProvider(siteService, shellHost.Object, new HttpContextAccessor(), Options.Create(new AdminOptions()), new FixedFeatureProfileCatalog(knownProfiles), CreateSessionStore(planRecipe, planFeatureProfile), StoreRoutes.Create(), new CrestApps.OrchardCore.Tests.Subscriptions.Fakes.InMemoryTenantProvisioningJobStore(), contentManager: contents.Object),
             new TenantProvisioningFollowUp(
                 CreateSubscriptionManager(subscription),
                 store,
@@ -555,7 +598,7 @@ public sealed class TenantProvisioningServiceTests
 
     private static global::CrestApps.OrchardCore.Checkout.ICheckoutSessionStore CreateSessionStore(string planRecipe, string planFeatureProfile)
     {
-        var session = new global::CrestApps.OrchardCore.Checkout.CheckoutSession { SessionId = "session-1" };
+        var session = new global::CrestApps.OrchardCore.Checkout.CheckoutSession { SessionId = "session-1", ReferenceId = "plan-1" };
         var step = new global::CrestApps.OrchardCore.Checkout.CheckoutFlowStep { Key = SubscriptionConstants.StepKey.TenantProvisioning };
         step.Data["RecipeName"] = planRecipe;
         step.Data["FeatureProfile"] = planFeatureProfile;

@@ -95,7 +95,7 @@ public sealed class OrderPayController : Controller
         }
 
         // Every other open starts a checkout, so what keeps scanners from piling them up is a limit per network.
-        if (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, ClientNetworkKey.NetworkOnly(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
+        if (await _limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, cancellationToken: HttpContext.RequestAborted) is { Allowed: false } refused)
         {
             await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
 

@@ -27,6 +27,8 @@ public static class ClientNetworkKey
 
     private const string AgentBuyerSeparator = "#buyer:";
 
+    private const string CheckoutPrefix = "checkout:";
+
     /// <summary>
     /// The key of an agent platform's requests, for limits where the request names no client of its own: every buyer an
     /// agent platform brings comes from the platform's servers, or (over MCP or A2A) from no known address at all. Keyed
@@ -105,8 +107,40 @@ public static class ClientNetworkKey
         => IsPrivateOrLoopback(httpContext?.Connection.RemoteIpAddress);
 
     /// <summary>
-    /// Whether an address is loopback or in a private range: IPv4 10/8, 172.16/12, 192.168/16 and 127/8, IPv6 ::1,
-    /// fc00::/7 and fe80::/10, and an IPv4 address mapped to IPv6 as its IPv4 address.
+    /// The key a limit on what shoppers start (a checkout, a quote, a booking request) counts a request under, or
+    /// <see langword="null"/> when nobody can be told apart: a guest behind a proxy whose forwarded address no one applied
+    /// (<see cref="IsUnappliedPrivateProxy(HttpContext)"/>). Counted by that address, every shopper of the store would share
+    /// one budget, and one visitor could stop its sales. A signed-in shopper behind such a proxy counts on their own.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    /// <param name="signedInByUser">Whether a signed-in shopper counts on their own whatever their network, as
+    /// <see cref="From(HttpContext)"/> does.</param>
+    public static string ForShopper(HttpContext httpContext, bool signedInByUser = false)
+    {
+        var isShared = IsUnappliedPrivateProxy(httpContext);
+
+        if (isShared && httpContext.User?.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
+        return isShared || signedInByUser ? From(httpContext) : NetworkOnly(httpContext);
+    }
+
+    /// <summary>
+    /// The key a limit on paying for one checkout counts a request under: the network, or the checkout itself behind a
+    /// proxy whose forwarded address no one applied (<see cref="IsUnappliedPrivateProxy(HttpContext)"/>), where every
+    /// buyer shares the network.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    /// <param name="checkoutId">The checkout the request names.</param>
+    public static string ForCheckout(HttpContext httpContext, string checkoutId)
+        => IsUnappliedPrivateProxy(httpContext) ? CheckoutPrefix + checkoutId : NetworkOnly(httpContext);
+
+    /// <summary>
+    /// Whether an address is loopback or in a range no client on the internet has: IPv4 10/8, 172.16/12, 192.168/16, 127/8,
+    /// 169.254/16 (link-local) and 100.64/10 (shared, which cloud load balancers use), IPv6 ::1, fc00::/7 and fe80::/10,
+    /// and an IPv4 address mapped to IPv6 as its IPv4 address.
     /// </summary>
     /// <param name="address">The address.</param>
     public static bool IsPrivateOrLoopback(IPAddress address)
@@ -133,7 +167,9 @@ public static class ClientNetworkKey
             return bytes[0] == 10 ||
                 bytes[0] == 127 ||
                 (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-                (bytes[0] == 192 && bytes[1] == 168);
+                (bytes[0] == 192 && bytes[1] == 168) ||
+                (bytes[0] == 169 && bytes[1] == 254) ||
+                (bytes[0] == 100 && (bytes[1] & 0xC0) == 64);
         }
 
         return address.AddressFamily == AddressFamily.InterNetworkV6 &&
