@@ -76,6 +76,11 @@
   padding: 0.25rem;
 }
 
+/* An estimate's line has a button more: its buttons go below the description when both don't fit. */
+.document-lines .input-group:has([data-line-quote]) > .form-control {
+  min-width: 9rem;
+}
+
 /* A text line or section heading has no amount. */
 .document-line-no-amount [data-line-amount-cell] > * {
   visibility: hidden;
