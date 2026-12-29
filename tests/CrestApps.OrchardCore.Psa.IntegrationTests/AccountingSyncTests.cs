@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AccountingSync.Core.Services;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -114,6 +115,75 @@ public sealed class AccountingSyncTests
         Assert.Equal(900m, payment.Amount);
         Assert.Equal(AccountingSyncKeys.PaymentReference(IntegrationAccountingProvider.TechnicalName, "pay-1"), payment.Reference);
         Assert.All(await EntriesAsync(tenant), entry => Assert.Equal(LeasedWorkItemStatus.Completed, entry.Status));
+    }
+
+    [Fact]
+    public async Task DocumentsIssuedBeforeTheSyncWasOn_AreAllQueued_CreditNotesAndVoidsToo()
+    {
+        // Arrange: 130 invoices, a voided one, one from before the first day to send, and two credit notes, all issued while
+        // no package was chosen.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tenant = await _host.CreateTenantAsync(AccountingSyncConstants.Features.AccountingSync);
+        IntegrationAccountingProvider.For(tenant.Name);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var invoices = services.GetRequiredService<IInvoiceStore>();
+
+            for (var number = 1; number <= 132; number++)
+            {
+                var day = number == 132 ? new DateOnly(2025, 12, 31) : new DateOnly(2026, 1, 1).AddDays(number / 2);
+
+                await invoices.CreateAsync(new Invoice
+                {
+                    ItemId = $"inv-{number:000}",
+                    Number = $"INV-{number:000}",
+                    Status = number == 131 ? InvoiceStatus.Void : InvoiceStatus.Open,
+                    Currency = "USD",
+                    IssueDate = day,
+                    IssuedUtc = day.ToDateTime(new TimeOnly(15, 0), DateTimeKind.Utc),
+                    BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, "acme"), Contact = ContactInfo.From("Acme Corporation", "billing@acme.test", null) },
+                    Lines = [new DocumentLine { Id = "line-1", Kind = DocumentLineKind.Service, Name = "Managed services", Quantity = 1m, UnitPrice = 100m }],
+                }, cancellationToken);
+            }
+
+            var creditNotes = services.GetRequiredService<ICreditNoteStore>();
+
+            foreach (var id in new[] { "cn-1", "cn-2" })
+            {
+                await creditNotes.CreateAsync(new CreditNote
+                {
+                    ItemId = id,
+                    Number = id.ToUpperInvariant(),
+                    InvoiceId = "inv-001",
+                    Status = CreditNoteStatus.Issued,
+                    Currency = "USD",
+                    IssueDate = new DateOnly(2026, 2, 1),
+                    IssuedUtc = new DateTime(2026, 2, 1, 15, 0, 0, DateTimeKind.Utc),
+                }, cancellationToken);
+            }
+        });
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.Put(new AccountingSyncSettings { ProviderName = IntegrationAccountingProvider.TechnicalName, DefaultItemId = "item-services", ExportFrom = new DateOnly(2026, 1, 1) });
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+
+        // Act: what the background task does, three times.
+        for (var run = 0; run < 3; run++)
+        {
+            await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAccountingSyncService>().QueueMissedDocumentsAsync(cancellationToken));
+        }
+
+        // Assert: each document in range is queued once.
+        var entries = await EntriesAsync(tenant);
+
+        Assert.Equal(131, entries.Count(entry => entry.Kind == AccountingSyncConstants.EntryKinds.Invoice));
+        Assert.Equal("inv-131", Assert.Single(entries, entry => entry.Kind == AccountingSyncConstants.EntryKinds.InvoiceVoid).LocalId);
+        Assert.Equal(["cn-1", "cn-2"], entries.Where(entry => entry.Kind == AccountingSyncConstants.EntryKinds.CreditNote).Select(entry => entry.LocalId).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(entries, entry => entry.LocalId == "inv-132");
+        Assert.Equal(entries.Count, entries.Select(entry => entry.Key).Distinct(StringComparer.Ordinal).Count());
     }
 
     private Task<(int Done, int Failed)> RunDueAsync(TestTenant tenant)

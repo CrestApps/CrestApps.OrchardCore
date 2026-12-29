@@ -27,6 +27,8 @@ Every document, payment check and prepaid release is an `AccountingSyncEntry` of
 
 `AccountingInvoiceObserver` queues an invoice or credit note when it is issued (on or after **Send documents issued from**), and an `InvoiceVoid` entry when an invoice is voided or replaced by another invoice. The void waits while the invoice's own entry is pending, does nothing for an invoice that was never sent, and otherwise voids the package's copy once (with the void entry's id as its idempotency key), so the package no longer counts it in receivables and revenue. The background task runs due entries every five minutes and queues issued invoices that were missed.
 
+`IAccountingSyncService.QueueMissedDocumentsAsync` queues what has no entry yet: every invoice, credit note and void in range, oldest first, at most 500 at once (`AccountingSyncConstants.MaxMissedDocumentsPerRun`). The background task calls it every five minutes and goes on with the rest on its next runs, so moving **Send documents issued from** back sends all the earlier documents. Once everything in range was checked, the runs look only at the documents issued in the last seven days, and at all of them again once a day, after a restart or when the settings change.
+
 ## Payments that need a person
 
 The ledger is never corrected behind anyone's back. When [Checkout](checkout.md) is on, these become a payment issue (`IPaymentIssueRecorder`, **Commerce** → **Payment issues**), which points at the invoice's transaction and names the package's payment; without Checkout only the sync log tells:

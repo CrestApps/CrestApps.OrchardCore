@@ -47,6 +47,7 @@ public static class AccountingSyncCoreServiceCollectionExtensions
         services.TryAddScoped<IAccountingMappingManager, AccountingMappingManager>();
         services.TryAddScoped<ICatalogManager<AccountingMapping>>(serviceProvider => serviceProvider.GetRequiredService<IAccountingMappingManager>());
         services.TryAddScoped<IAccountingSyncService, DefaultAccountingSyncService>();
+        services.TryAddSingleton<AccountingBackfillState>();
         services.TryAddScoped<AccountingDocumentExporter>();
         services.TryAddScoped<AccountingPaymentImporter>();
         services.TryAddScoped<AccountingPaymentIssueReporter>();

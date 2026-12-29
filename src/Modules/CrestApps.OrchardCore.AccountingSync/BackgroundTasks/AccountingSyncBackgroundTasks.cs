@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AccountingSync.BackgroundTasks;
 [BackgroundTask(
     Title = "Send the accounting sync",
     Schedule = "*/5 * * * *",
-    Description = "Queues issued invoices the accounting sync has not queued yet, sends the entries that are due to the accounting package, and tries again the ones that failed for a reason that may pass.",
+    Description = "Queues issued invoices, credit notes and voids the accounting sync has not queued yet, sends the entries that are due to the accounting package, and tries again the ones that failed for a reason that may pass.",
     LockTimeout = 1_000,
     LockExpiration = 600_000)]
 public sealed class AccountingSyncBackgroundTask : IBackgroundTask
@@ -21,7 +21,7 @@ public sealed class AccountingSyncBackgroundTask : IBackgroundTask
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => this.RunAsync(async run =>
         {
-            var queued = await serviceProvider.GetRequiredService<IAccountingSyncService>().QueueMissedInvoicesAsync(cancellationToken);
+            var queued = await serviceProvider.GetRequiredService<IAccountingSyncService>().QueueMissedDocumentsAsync(cancellationToken);
             var runner = serviceProvider.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>();
             var sent = 0;
             var notSent = 0;

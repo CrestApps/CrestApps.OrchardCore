@@ -172,10 +172,15 @@ public sealed class AccountingSyncLogController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var queued = await _syncService.QueueMissedInvoicesAsync(HttpContext.RequestAborted);
+        var queued = await _syncService.QueueMissedDocumentsAsync(HttpContext.RequestAborted);
         var (sent, _) = await _runner.RunDueAsync(HttpContext.RequestAborted);
 
-        await _notifier.SuccessAsync(H["{0} invoice(s) queued and {1} entry(ies) sent. Entries that failed stay in the log with the reason.", queued, sent]);
+        await _notifier.SuccessAsync(H["{0} document(s) queued and {1} entry(ies) sent. Entries that failed stay in the log with the reason.", queued, sent]);
+
+        if (queued >= AccountingSyncConstants.MaxMissedDocumentsPerRun)
+        {
+            await _notifier.InformationAsync(H["More documents are waiting to be queued. The next ones follow every few minutes, or click 'Sync now' again."]);
+        }
 
         return RedirectToAction(nameof(Index));
     }

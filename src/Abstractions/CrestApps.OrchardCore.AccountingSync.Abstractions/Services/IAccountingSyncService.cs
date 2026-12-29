@@ -53,12 +53,14 @@ public interface IAccountingSyncService
     Task<int> ExportPrepaidUsageAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Queues the most recently issued invoices that have no entry yet, such as those issued while the sync was off or
-    /// whose request stopped before it queued them.
+    /// Queues the issued invoices, credit notes and voids in range that have no entry yet, such as those issued while the
+    /// sync was off, before the day documents are sent from was moved back, or whose request stopped before it queued them.
+    /// At most <see cref="AccountingSyncConstants.MaxMissedDocumentsPerRun"/> are queued at once, oldest first; the next call
+    /// goes on with the rest.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>How many invoices were queued.</returns>
-    Task<int> QueueMissedInvoicesAsync(CancellationToken cancellationToken = default);
+    /// <returns>How many documents were queued.</returns>
+    Task<int> QueueMissedDocumentsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Makes a failed or waiting entry due now, with its attempts counted again from zero.

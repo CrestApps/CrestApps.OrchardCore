@@ -24,7 +24,7 @@ The accounting sync sends each invoice and credit note to your accounting packag
 4. Go to **Settings** → **Integrations** → **Accounting**, choose the **Accounting package**, the **Connection**, the **Company**, the **Refresh token secret** and the **Webhook key** (the key your package signs its webhooks with: type it, or choose a secret that holds it), and save.
 5. Give your package the webhook address shown on the page, so payments come back.
 
-**Send documents issued from** is set to the day you choose the package: earlier invoices are not sent. Move it back to send them.
+**Send documents issued from** is set to the day you choose the package: earlier invoices and credit notes are not sent. Move it back to send them: up to 500 documents are queued every few minutes until all of them are.
 
 ## What is sent and what comes back
 

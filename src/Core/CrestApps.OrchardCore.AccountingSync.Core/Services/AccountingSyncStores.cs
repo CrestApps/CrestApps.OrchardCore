@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.WorkQueues;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.AccountingSync.Core.Services;
 
@@ -124,6 +125,26 @@ public sealed class AccountingSyncEntryStore : DocumentCatalog<AccountingSyncEnt
             .FirstOrDefaultAsync(cancellationToken);
 
         return entry is null ? null : await LoadedAsync(entry);
+    }
+
+    /// <summary>
+    /// Tells which of the keys have an entry.
+    /// </summary>
+    /// <param name="keys">The keys.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The keys that have one.</returns>
+    public async Task<IReadOnlySet<string>> ListExistingKeysAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+
+        if (keys.Count == 0)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        var entries = await Session.QueryIndex<AccountingSyncEntryIndex>(index => index.Key.IsIn(keys), collection: CollectionName).ListAsync(cancellationToken);
+
+        return entries.Select(index => index.Key).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>

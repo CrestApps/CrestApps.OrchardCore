@@ -28,12 +28,20 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
 
+    // Documents issued this recently are looked at on every run, for one whose request stopped before it queued it.
+    private static readonly TimeSpan _recentlyIssued = TimeSpan.FromDays(7);
+
+    // How many issued documents are checked at once.
+    private const int MissedBatchSize = 200;
+
     private readonly ILeasedWorkQueue<AccountingSyncEntry> _queue;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
     private readonly IInvoiceManager _invoices;
+    private readonly IInvoiceStore _issuedInvoices;
     private readonly ICreditNoteStore _creditNotes;
+    private readonly AccountingBackfillState _backfill;
     private readonly IEnumerable<IPrepaidRevenueSource> _prepaidSources;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
@@ -48,7 +56,9 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
         IDistributedLock distributedLock,
         ISiteService siteService,
         IInvoiceManager invoices,
+        IInvoiceStore issuedInvoices,
         ICreditNoteStore creditNotes,
+        AccountingBackfillState backfill,
         IEnumerable<IPrepaidRevenueSource> prepaidSources,
         ILocalClock localClock,
         IClock clock,
@@ -59,7 +69,9 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
         _distributedLock = distributedLock;
         _siteService = siteService;
         _invoices = invoices;
+        _issuedInvoices = issuedInvoices;
         _creditNotes = creditNotes;
+        _backfill = backfill;
         _prepaidSources = prepaidSources;
         _localClock = localClock;
         _clock = clock;
@@ -239,34 +251,95 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
     }
 
     /// <inheritdoc/>
-    public async Task<int> QueueMissedInvoicesAsync(CancellationToken cancellationToken = default)
+    public async Task<int> QueueMissedDocumentsAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _siteService.GetSettingsAsync<AccountingSyncSettings>();
 
-        if (!settings.HasProvider() || !settings.ExportInvoices)
+        if (!settings.HasProvider() || !(settings.ExportInvoices || settings.ExportCreditNotes))
         {
             return 0;
         }
 
+        var now = _clock.UtcNow;
+        var checksAll = _backfill.NeedsFullCheck(settings, now);
+        var fromUtc = checksAll ? IssuedFromUtc(settings) : now - _recentlyIssued;
         var queued = 0;
-        var page = await _invoices.PageAsync(1, 100, new InvoiceQuery { IssuedOnly = true }, cancellationToken);
 
-        foreach (var invoice in page.Entries)
+        if (settings.ExportInvoices)
         {
-            var key = AccountingSyncKeys.Export(settings.ProviderName, AccountingSyncConstants.EntryKinds.Invoice, invoice.ItemId);
+            queued += await QueueMissedAsync(
+                (skip, take) => _issuedInvoices.ListIssuedAsync(fromUtc, skip, take, cancellationToken),
+                invoice => invoice.IsVoid
+                    ? [(AccountingSyncConstants.EntryKinds.Invoice, ExportInvoiceAsync), (AccountingSyncConstants.EntryKinds.InvoiceVoid, ExportInvoiceVoidAsync)]
+                    : [(AccountingSyncConstants.EntryKinds.Invoice, ExportInvoiceAsync)],
+                settings,
+                AccountingSyncConstants.MaxMissedDocumentsPerRun,
+                cancellationToken);
+        }
 
-            if (!IsInRange(settings, invoice.IssueDate) || await ExistsAsync(key, cancellationToken))
+        if (settings.ExportCreditNotes)
+        {
+            queued += await QueueMissedAsync(
+                (skip, take) => _creditNotes.ListIssuedAsync(fromUtc, skip, take, cancellationToken),
+                _ => [(AccountingSyncConstants.EntryKinds.CreditNote, ExportCreditNoteAsync)],
+                settings,
+                AccountingSyncConstants.MaxMissedDocumentsPerRun - queued,
+                cancellationToken);
+        }
+
+        if (checksAll && queued < AccountingSyncConstants.MaxMissedDocumentsPerRun)
+        {
+            _backfill.Checked(settings, now);
+        }
+
+        return queued;
+    }
+
+    // Goes through every issued document from the first, batch by batch, and queues the exports the log has no entry of.
+    private async Task<int> QueueMissedAsync(
+        Func<int, int, Task<IReadOnlyList<IssuedDocument>>> listAsync,
+        Func<IssuedDocument, IReadOnlyList<(string Kind, Func<string, CancellationToken, Task<AccountingSyncEntry>> ExportAsync)>> exportsOf,
+        AccountingSyncSettings settings,
+        int max,
+        CancellationToken cancellationToken)
+    {
+        var queued = 0;
+
+        for (var skip = 0; queued < max; skip += MissedBatchSize)
+        {
+            var documents = await listAsync(skip, MissedBatchSize);
+            var exports = documents
+                .SelectMany(document => exportsOf(document).Select(export => (document.ItemId, export.ExportAsync, Key: AccountingSyncKeys.Export(settings.ProviderName, export.Kind, document.ItemId))))
+                .ToList();
+            var existing = await ExistingKeysAsync([.. exports.Select(export => export.Key)], cancellationToken);
+
+            foreach (var export in exports.Where(export => !existing.Contains(export.Key)))
             {
-                continue;
+                // Null for a document out of range, by the day on it.
+                if (await export.ExportAsync(export.ItemId, cancellationToken) is not null && ++queued >= max)
+                {
+                    break;
+                }
             }
 
-            if (await ExportInvoiceAsync(invoice.ItemId, cancellationToken) is not null)
+            if (documents.Count < MissedBatchSize)
             {
-                queued++;
+                break;
             }
         }
 
         return queued;
+    }
+
+    // The day on a document can be after the day it was issued, but not by more than a year; the export checks it exactly.
+    private static DateTime? IssuedFromUtc(AccountingSyncSettings settings)
+        => settings.ExportFrom is { } from && from > DateOnly.MinValue.AddYears(1) ? from.AddYears(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) : null;
+
+    private async Task<IReadOnlySet<string>> ExistingKeysAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<AccountingSyncEntryStore>().ListExistingKeysAsync(keys, cancellationToken);
     }
 
     /// <inheritdoc/>

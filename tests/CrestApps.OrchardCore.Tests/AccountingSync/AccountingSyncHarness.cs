@@ -205,6 +205,24 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         creditNotes.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(id is not null && CreditNotes.TryGetValue(id, out var note) ? note : null));
 
+        creditNotes.Setup(store => store.ListIssuedAsync(It.IsAny<DateTime?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DateTime? _, int skip, int take, CancellationToken _) => [.. CreditNotes.Values
+                .Where(note => note.Status != CreditNoteStatus.Draft)
+                .OrderBy(note => note.ItemId, StringComparer.Ordinal)
+                .Skip(skip)
+                .Take(take)
+                .Select(note => new IssuedDocument(note.ItemId, note.Status == CreditNoteStatus.Void))]);
+
+        var invoiceStore = new Mock<IInvoiceStore>();
+
+        invoiceStore.Setup(store => store.ListIssuedAsync(It.IsAny<DateTime?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DateTime? _, int skip, int take, CancellationToken _) => [.. Invoices.Values
+                .Where(invoice => invoice.Status != InvoiceStatus.Draft)
+                .OrderBy(invoice => invoice.ItemId, StringComparer.Ordinal)
+                .Skip(skip)
+                .Take(take)
+                .Select(invoice => new IssuedDocument(invoice.ItemId, invoice.Status == InvoiceStatus.Void))]);
+
         var transactions = new Mock<ITransactionManager>();
 
         transactions.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -221,6 +239,7 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         services.AddSingleton<IDistributedLock>(Locks);
         services.AddSingleton(siteService.Object);
         services.AddSingleton(invoices.Object);
+        services.AddSingleton(invoiceStore.Object);
         services.AddSingleton(creditNotes.Object);
         services.AddSingleton(transactions.Object);
         var commands = new Mock<ITransactionCommandService>();

@@ -46,6 +46,11 @@ public static class AccountingSyncConstants
     public const string PaymentReferencePrefix = "accounting:";
 
     /// <summary>
+    /// The most issued documents without an entry that are queued at once; the next run goes on with the rest.
+    /// </summary>
+    public const int MaxMissedDocumentsPerRun = 500;
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features
