@@ -906,6 +906,13 @@ import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './
                 },
                 onSessionEnded: function () {
                     setConnectionStatus('signedOut', 'Signed out. Live updates are paused.', 'is-disconnected');
+
+                    // Nothing reaches the agent any more, whatever the last state said.
+                    if (state) {
+                        state.presence = { status: 'Offline' };
+                        state.pendingDial = null;
+                        renderPresence();
+                    }
                 },
                 onSnapshot: refresh,
                 onPresenceChanged: refresh,

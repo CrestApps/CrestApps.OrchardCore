@@ -416,6 +416,26 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
             openConnectedDialActivity();
         }
 
+        // Nothing reaches the agent once their session ended, whatever the last state said. The next one comes with the
+        // snapshot after they signed in again.
+        function onSessionEnded() {
+            setConnectionStatus('signedOut', 'Signed out', 'is-disconnected');
+
+            if (state) {
+                state.presence = { status: 'Offline' };
+                state.pendingDial = null;
+
+                // Only the presence, so notes the agent is typing in the bar stay.
+                var presence = inner ? inner.querySelector('[data-cc-presence]') : null;
+
+                if (presence) {
+                    presence.outerHTML = renderPresence('Offline');
+                }
+
+                updateHandleDot();
+            }
+        }
+
         function wasPopped(activityId) {
             return Object.prototype.hasOwnProperty.call(poppedActivityIds, String(activityId));
         }
@@ -1041,7 +1061,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
                 onConnected: function () { setConnectionStatus('connected', 'Connected', 'is-connected'); },
                 onReconnecting: function () { setConnectionStatus('reconnecting', 'Reconnecting…', 'is-reconnecting'); },
                 onDisconnected: function () { setConnectionStatus('disconnected', 'Disconnected', 'is-disconnected'); },
-                onSessionEnded: function () { setConnectionStatus('signedOut', 'Signed out', 'is-disconnected'); },
+                onSessionEnded: onSessionEnded,
                 onError: function () { setConnectionStatus('disconnected', 'Disconnected', 'is-disconnected'); },
                 onSnapshot: refresh,
                 onPresenceChanged: refresh,

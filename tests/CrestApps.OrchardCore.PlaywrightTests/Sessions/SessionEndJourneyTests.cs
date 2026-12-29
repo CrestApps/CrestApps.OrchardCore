@@ -73,12 +73,15 @@ public sealed class SessionEndJourneyTests
         await typed.FillAsync("Typed before the session ended");
         await WaitForOnlineAsync(tenant, true);
         var queueId = await SignInToQueueAsync(tenant);
+        var presence = page.Page.Locator("[data-cc-handle-label]");
+        await Assertions.Expect(presence).ToHaveTextAsync("Available", new() { Timeout = 30_000 });
         var before = await FindingsAsync(page);
 
         // Act: the agent does nothing until the session ends.
         await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Your session ended.", new() { Timeout = 90_000 });
 
         // Assert: they are no longer offered calls, the notice covers nothing, and what they typed is still there.
+        await Assertions.Expect(presence).ToHaveTextAsync("Offline");
         await WaitForOnlineAsync(tenant, false);
         var agent = await FindAgentAsync(tenant);
 
@@ -101,7 +104,17 @@ public sealed class SessionEndJourneyTests
         await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
         await Assertions.Expect(typed).ToHaveValueAsync("Typed before the session ended");
         await WaitForOnlineAsync(tenant, true);
-        Assert.Equal([queueId], (await FindAgentAsync(tenant)).QueueIds);
+
+        // Act: they say on the phone that they are available again.
+        await page.Page.Locator("[data-telephony-toggle]").ClickAsync();
+        await page.Page.Locator("[data-contact-center-presence-toggle]").ClickAsync();
+        await page.Page.Locator("[data-contact-center-presence-form] [data-presence-status='Available']").ClickAsync();
+
+        // Assert: in the queue they were in.
+        await Assertions.Expect(presence).ToHaveTextAsync("Available");
+        agent = await FindAgentAsync(tenant);
+        Assert.Equal(AgentPresenceStatus.Available, agent.PresenceStatus);
+        Assert.Equal([queueId], agent.QueueIds);
         await page.ScreenshotAsync("session-ended-agent-signed-in");
     }
 
