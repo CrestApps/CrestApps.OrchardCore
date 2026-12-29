@@ -61,7 +61,8 @@ public interface IExpenseReportService
 
     /// <summary>
     /// Approves a submitted report, with the items not named in <paramref name="rejectedItemIds"/>: its outputs (billable
-    /// items, project costs, reimbursement) follow from it, once.
+    /// items, project costs, reimbursement) follow from it, once. Refused while the report's approval request is pending:
+    /// Approvals decides it then.
     /// </summary>
     /// <param name="reportId">The report.</param>
     /// <param name="decidedBy">Who approved.</param>
@@ -71,7 +72,8 @@ public interface IExpenseReportService
     Task<ExpenseResult> ApproveAsync(string reportId, string decidedBy, IReadOnlyCollection<string> rejectedItemIds = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Rejects a submitted report; its person may change and submit it again.
+    /// Rejects a submitted report; its person may change and submit it again. Refused while the report's approval request
+    /// is pending: Approvals decides it then.
     /// </summary>
     /// <param name="reportId">The report.</param>
     /// <param name="decidedBy">Who rejected.</param>

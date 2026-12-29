@@ -46,6 +46,37 @@ public sealed class ExpenseReportDecisionTests
         Assert.Equal((ExpenseReportStatus.Rejected, "first", "Not agreed."), (stored.Status, stored.DecidedBy, stored.RejectionReason));
     }
 
+    [Fact]
+    public async Task WorkflowTasks_WhileARequestIsPending_AreRefused_AndDecideNothing()
+    {
+        // Arrange
+        var pending = true;
+        var requests = new Mock<IApprovalRequestManager>();
+        requests
+            .Setup(manager => manager.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => pending ? new ApprovalRequest { ItemId = "request-1", Status = ApprovalStatus.Pending } : null);
+        await using var harness = await ExpensesTestHarness.CreateAsync(configureServices: services => services.AddSingleton(requests.Object));
+        var report = await SubmittedAsync(harness);
+
+        // Act
+        var approve = await ExecuteAsync(harness, (service, expressions) => new ApproveExpenseReportTask(service, expressions, new PassThroughStringLocalizer<ApproveExpenseReportTask>()) { Report = report.ItemId });
+        var reject = await ExecuteAsync(harness, (service, expressions) => new RejectExpenseReportTask(service, expressions, new PassThroughStringLocalizer<RejectExpenseReportTask>()) { Report = report.ItemId, Reason = "No." });
+        var stored = await harness.FindReportAsync(report.ItemId);
+
+        // Assert
+        Assert.Equal(["Refused"], approve.Outcomes);
+        Assert.Equal(["Refused"], reject.Outcomes);
+        Assert.Contains("Approvals", approve.LastResult, StringComparison.Ordinal);
+        Assert.Equal(ExpenseReportStatus.Submitted, stored.Status);
+
+        // Once the request is decided or there is none, the task decides.
+        pending = false;
+        var decided = await ExecuteAsync(harness, (service, expressions) => new ApproveExpenseReportTask(service, expressions, new PassThroughStringLocalizer<ApproveExpenseReportTask>()) { Report = report.ItemId });
+
+        Assert.Equal(["Done"], decided.Outcomes);
+        Assert.Equal(ExpenseReportStatus.Approved, (await harness.FindReportAsync(report.ItemId)).Status);
+    }
+
     private static async Task<(string[] Outcomes, string LastResult)> ExecuteAsync(ExpensesTestHarness harness, Func<IExpenseReportService, IWorkflowExpressionEvaluator, global::OrchardCore.Workflows.Activities.IActivity> create)
     {
         var expressions = new Mock<IWorkflowExpressionEvaluator>();

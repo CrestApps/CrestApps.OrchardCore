@@ -23,6 +23,26 @@ public sealed class ExpenseDecisionTests
     }
 
     [Fact]
+    public async Task PendingRequest_IsNotDecidedPast()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Expenses);
+        var employee = await _host.UserAsync(tenant, "pending-employee", "Field Technician");
+        var reportId = await _host.DraftReportAsync(tenant, employee);
+        await _host.SubmitReportAsync(tenant, reportId, employee);
+
+        // Act: code that is not the approval, such as a workflow task, decides the report.
+        var approved = await ApproveAsync(tenant, reportId);
+        var rejected = await RejectAsync(tenant, reportId);
+
+        // Assert: refused, and the request still waits.
+        Assert.False(approved.Succeeded);
+        Assert.False(rejected.Succeeded);
+        Assert.Equal(ExpenseReportStatus.Submitted, (await _host.ReportAsync(tenant, reportId)).Status);
+        Assert.NotNull(await _host.PendingRequestAsync(tenant, reportId));
+    }
+
+    [Fact]
     public async Task ApproveAndRejectAtOnce_LeaveOneResult()
     {
         // Arrange: no approval policy, so the report is decided on its page.

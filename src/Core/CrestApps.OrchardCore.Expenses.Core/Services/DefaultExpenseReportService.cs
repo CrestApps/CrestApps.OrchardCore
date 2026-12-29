@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
@@ -41,6 +42,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
     private readonly IEnumerable<IExpenseObserver> _observers;
+    private readonly IApprovalRequestManager _approvalRequests;
 
     internal readonly IStringLocalizer S;
 
@@ -61,6 +63,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IEnumerable<IExpenseObserver> observers,
+        IEnumerable<IApprovalRequestManager> approvalRequests,
         IStringLocalizer<DefaultExpenseReportService> stringLocalizer)
     {
         _reports = reports;
@@ -76,6 +79,9 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         _httpContextAccessor = httpContextAccessor;
         _clock = clock;
         _observers = observers;
+
+        // Registered only when Approvals is on.
+        _approvalRequests = approvalRequests.LastOrDefault();
         S = stringLocalizer;
     }
 
@@ -275,8 +281,15 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         var rejected = new HashSet<string>(rejectedItemIds ?? [], StringComparer.Ordinal);
         var allRejected = false;
 
-        return ChangeAsync(reportId, [ExpenseReportStatus.Submitted], (report, result) =>
+        return ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
         {
+            if (await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The report is waiting in Approvals. Decide it on its approval request."]);
+
+                return;
+            }
+
             foreach (var item in report.Items)
             {
                 item.Status = rejected.Contains(item.Id) ? ExpenseItemStatus.Rejected : ExpenseItemStatus.Approved;
@@ -295,15 +308,20 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             {
                 report.Status = ExpenseReportStatus.Approved;
             }
-
-            return Task.CompletedTask;
         }, (observer, report) => allRejected ? observer.OnRejectedAsync(report, cancellationToken) : observer.OnApprovedAsync(report, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc/>
     public Task<ExpenseResult> RejectAsync(string reportId, string decidedBy, string reason, CancellationToken cancellationToken = default)
-        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], (report, result) =>
+        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
         {
+            if (await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The report is waiting in Approvals. Decide it on its approval request."]);
+
+                return;
+            }
+
             report.Status = ExpenseReportStatus.Rejected;
             report.DecidedUtc = _clock.UtcNow;
             report.DecidedBy = decidedBy;
@@ -313,8 +331,6 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             {
                 item.Status = ExpenseItemStatus.Pending;
             }
-
-            return Task.CompletedTask;
         }, (observer, report) => observer.OnRejectedAsync(report, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
@@ -470,6 +486,12 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
 
         return result;
     }
+
+    // A report waiting in Approvals is decided there, stage by stage: the page, a workflow or other code that decided it
+    // here would skip the stages left. An approval that is decided is no longer pending when it moves the report.
+    private async Task<bool> WaitsInApprovalsAsync(ExpenseReport report, CancellationToken cancellationToken)
+        => _approvalRequests is not null
+            && await _approvalRequests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: cancellationToken) is not null;
 
     // Policies for a role apply when the report's own person is the one signed in; the roles of someone else, such
     // as an administrator entering on their behalf, never widen or narrow them.

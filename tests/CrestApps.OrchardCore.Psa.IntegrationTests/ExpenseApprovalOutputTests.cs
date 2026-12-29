@@ -43,6 +43,10 @@ public sealed class ExpenseApprovalOutputTests
         // Arrange: a person on staff, a category, and a submitted report with four expenses. The Psa recipe's policy wants
         // a receipt above 25, so those without one carry a reason.
         var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Billing, PayrollConstants.Features.Payroll);
+
+        // Decided through the report service, as on the report's page: no approval policy asks for it.
+        await _host.DecideOnThePageAsync(tenant);
+
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var categoryId = await _host.InTenantAsync(tenant, async services =>
