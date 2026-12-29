@@ -159,7 +159,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before) return "active";
+					if (answers !== before) return changed ? "changed" : "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
@@ -507,9 +507,6 @@
 		}
 		badge.start();
 		if (!root.signalR || !hubUrl) return;
-		var startAttempts = 0;
-		var maxStartAttempts = 5;
-		var startRetryMs = 15e3;
 		try {
 			var connection = new root.signalR.HubConnectionBuilder().withUrl(hubUrl + (hubUrl.indexOf("?") >= 0 ? "&" : "?") + "passive=1").withAutomaticReconnect().configureLogging(root.signalR.LogLevel ? root.signalR.LogLevel.Error : 4).build();
 			connection.on("NewInboundMessage", onInbound);
@@ -519,19 +516,11 @@
 			connection.onreconnected(function() {
 				badge.refresh(true);
 			});
-			var start = function() {
-				if (pageSession().isEnded()) return;
-				startAttempts++;
-				connection.start().catch(function() {
-					pageSession().check();
-					if (startAttempts < maxStartAttempts) setTimeout(start, startRetryMs);
-				});
-			};
 			pageSession().followConnection(connection, function() {
-				startAttempts = 0;
-				start();
-			});
-			start();
+				return connection.start().catch(function() {
+					pageSession().check();
+				});
+			})();
 		} catch (e) {}
 	})(typeof globalThis !== "undefined" ? globalThis : window);
 })();

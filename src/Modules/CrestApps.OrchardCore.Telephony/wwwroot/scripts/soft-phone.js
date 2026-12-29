@@ -97,7 +97,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before) return "active";
+					if (answers !== before) return changed ? "changed" : "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
@@ -7392,6 +7392,7 @@
 			var playoutDelaySeconds = -1;
 			var signalingRegion = "";
 			var reregisterOnNextEnsure = false;
+			var credentialTakenBack = false;
 			var sourceAudioStream = null;
 			var sendPipeline = null;
 			function getSourceAudioTrack() {
@@ -7703,7 +7704,7 @@
 					var heal = planRegistrationSelfHeal({
 						expiring: isBrowserAudioExpiring(browserAudioSession),
 						captureDead: isLocalAudioTrackDead(),
-						reregisterRequested: reregisterOnNextEnsure,
+						reregisterRequested: reregisterOnNextEnsure || credentialTakenBack,
 						liveMedia: hasLiveMedia()
 					});
 					if (heal === "replace-capture") {
@@ -7715,6 +7716,7 @@
 					if (heal === "reregister") {
 						supersededCredentialId = browserAudioCredentialId(browserAudioSession);
 						reregisterOnNextEnsure = false;
+						credentialTakenBack = false;
 						releaseBrowserAudio();
 					} else return Promise.resolve(browserAudioSession);
 				}
@@ -7869,7 +7871,7 @@
 					registerIfUnregistered();
 					return;
 				}
-				if (!isBrowserAudioExpiring(browserAudioSession)) {
+				if (!credentialTakenBack && !isBrowserAudioExpiring(browserAudioSession)) {
 					credentialExpiryWarned = false;
 					return;
 				}
@@ -9003,6 +9005,7 @@
 				forgetCallParty(callParties, callId);
 				forgetCallContext(callContexts, callId);
 				if (currentCall && currentCall.callId === callId) currentCall = visibleConferenceCalls(conferenceMemory, getActiveCalls())[0] || getActiveCalls()[0] || null;
+				if (credentialTakenBack && !hasLiveMedia()) window.setTimeout(renewBrowserAudioIfNeeded, 0);
 			}
 			function conferenceCallsOf(callId) {
 				return conferenceMembers(conferenceMemory, callId).map(function(id) {
@@ -11078,7 +11081,7 @@
 				startBrowserAudioHeartbeat();
 				var keptCredentialId = credentialToReportOnReconnect({
 					credentialId: browserAudioCredentialId(browserAudioSession),
-					registering: !!browserAudioPromise
+					registering: !!browserAudioPromise || credentialTakenBack
 				});
 				if (keptCredentialId) {
 					reportCredentialRegistered(keptCredentialId);
@@ -11137,6 +11140,7 @@
 			function followSession() {
 				var session = pageSession();
 				session.onEnded(function() {
+					credentialTakenBack = !!browserAudioSession || !!browserAudioPromise;
 					if (manualReconnectTimer) {
 						window.clearTimeout(manualReconnectTimer);
 						manualReconnectTimer = null;

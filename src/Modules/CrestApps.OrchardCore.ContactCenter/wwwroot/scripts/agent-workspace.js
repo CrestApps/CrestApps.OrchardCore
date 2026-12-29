@@ -148,7 +148,7 @@
 				for (;;) {
 					const before = answers;
 					if (await check()) return "ended";
-					if (answers !== before) return "active";
+					if (answers !== before) return changed ? "changed" : "active";
 					await new Promise((resolve) => {
 						setTimeout(resolve, askAgainMs);
 					});
