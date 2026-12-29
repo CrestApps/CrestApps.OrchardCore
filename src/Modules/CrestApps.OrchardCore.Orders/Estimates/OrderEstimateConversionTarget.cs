@@ -32,9 +32,8 @@ public sealed class EstimatesStartup : StartupBase
 /// order the store made, as from the draft order page, with one line per product line at the price the customer
 /// accepted (less the line's and the estimate's discounts), in the estimate's currency, for its account, sent to its
 /// contact. Making it runs the order's own events, so stock is held, webhooks are sent and workflows start as for any
-/// order. Invoicing runs it once per estimate and section. It refuses a section with recurring lines (they become an
-/// agreement), lines that sell no product, quantities that aren't whole units, and an estimate made from an order's
-/// quote, which is that order already.
+/// order. Invoicing runs it once per estimate and section. It refuses a section with recurring lines, lines that sell no
+/// product, quantities that aren't whole units, and an estimate made from an order's quote, which is that order already.
 /// </summary>
 internal sealed class OrderEstimateConversionTarget : IEstimateConversionTarget
 {
@@ -203,7 +202,7 @@ internal sealed class OrderEstimateConversionTarget : IEstimateConversionTarget
 
         if (lines.Any(EstimateSections.IsRecurring))
         {
-            return S["The section has recurring lines, which become an agreement. Put the products in a section of their own to order them."].Value;
+            return S["The section has recurring lines, which an order can't have. Put the products in a section of their own to order them."].Value;
         }
 
         if (lines.Where(line => string.IsNullOrWhiteSpace(line.ProductId)).Select(line => line.Name).ToList() is { Count: > 0 } free)

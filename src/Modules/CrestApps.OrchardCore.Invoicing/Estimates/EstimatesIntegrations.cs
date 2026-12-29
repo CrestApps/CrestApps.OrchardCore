@@ -181,7 +181,7 @@ public sealed class EstimateApprovalDecidedEvent : InvoiceEventActivity
 }
 
 /// <summary>
-/// Starts when a section of an accepted estimate is turned into another record, such as an agreement:
+/// Starts when a section of an accepted estimate is turned into another record, such as an order or a project:
 /// <c>Workflow.Input.SectionId</c>, <c>Target</c> and <c>TargetRef</c> say which and into what.
 /// </summary>
 public sealed class EstimateSectionConvertedEvent : InvoiceEventActivity
@@ -490,7 +490,7 @@ internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySche
 
     protected override string DisplayText => "Estimate Section Converted";
 
-    protected override string Description => "Starts when a section of an accepted estimate is turned into another record, such as an agreement";
+    protected override string Description => "Starts when a section of an accepted estimate is turned into another record, such as an order or a project";
 
     protected override IEnumerable<string> Outcomes => ["Done"];
 
@@ -506,7 +506,7 @@ internal sealed class ConvertEstimateSectionTaskSchema : WorkflowActivitySchemaD
 
     protected override string DisplayText => "Convert Estimate Section";
 
-    protected override string Description => "Turns a section of an accepted estimate into another record, such as an agreement, once";
+    protected override string Description => "Turns a section of an accepted estimate into another record, such as an order or a project, once";
 
     protected override IEnumerable<string> Outcomes => ["Done", "NotFound", "Failed"];
 
@@ -515,7 +515,7 @@ internal sealed class ConvertEstimateSectionTaskSchema : WorkflowActivitySchemaD
         [
             ("EstimateId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the estimate, a Liquid expression such as {{ Workflow.Input.EstimateId }}.")),
             ("SectionId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the section: its heading line's id, or main for the lines before the first heading. Liquid.")),
-            ("Target", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("What to make, such as Agreement; empty for the one the section names. Liquid.")),
+            ("Target", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("What to make, such as Order or Project; empty for the one the section names. Liquid.")),
             ("OutputName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name the estimate is written under in the workflow output; empty for Estimate.")),
         ];
 }

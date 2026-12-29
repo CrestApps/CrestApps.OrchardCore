@@ -84,7 +84,7 @@ internal static class InvoicingDocumentSchema
                         (nameof(EstimateRecurrence.Frequency), Choice<EstimateRecurringFrequency>("How often it is billed.")),
                         (nameof(EstimateRecurrence.TermMonths), WholeNumber("How many months it runs, or null until it is stopped.", optional: true)),
                         (nameof(EstimateRecurrence.IsCounted), Flag("Whether its quantity is counted for each period, such as the contacts of an account; the line's own quantity is what it was when the estimate was made or sent.")))),
-                    (nameof(EstimateLineOptions.ConversionTarget), Text("On a section heading, the name of the conversion target accepting turns the section into, such as Agreement; empty for none.")))),
+                    (nameof(EstimateLineOptions.ConversionTarget), Text("On a section heading, the name of the conversion target accepting turns the section into, such as Order or Project; empty for none.")))),
                 (nameof(DocumentLine.Net), DecimalNumber("The line's net amount: the quantity times the unit price less the line discount, rounded to the currency, without tax. Computed.")),
                 (nameof(DocumentLine.DocumentDiscount), DecimalNumber("The line's share of the document's discounts, net of tax. Computed.")),
                 (nameof(DocumentLine.TaxAmount), DecimalNumber("The tax of the line, its share of the breakdown. Computed.")),
@@ -264,12 +264,12 @@ internal static class InvoicingDocumentSchema
             (nameof(Estimate.Conversions), ListOf(Record(
                 "What a section of an accepted estimate was turned into by a conversion target, or why it could not be.",
                 (nameof(EstimateConversionRecord.SectionId), Text("The section's id (Id); one record per section.")),
-                (nameof(EstimateConversionRecord.Target), Text("The name of the conversion target, such as Agreement.")),
+                (nameof(EstimateConversionRecord.Target), Text("The name of the conversion target, such as Order or Project.")),
                 (nameof(EstimateConversionRecord.TargetRef), Text("The record made, as Kind:Id, once it is made.")),
                 (nameof(EstimateConversionRecord.Status), Choice<EstimateConversionStatus>("Where the conversion stands.")),
                 (nameof(EstimateConversionRecord.Error), Text("Why the last attempt made nothing.")),
                 (nameof(EstimateConversionRecord.Attempts), WholeNumber("How many times it was tried.")),
-                (nameof(EstimateConversionRecord.CreatedUtc), UtcDateTime("When the record was made, or the last attempt failed, in UTC."))), "What the sections of the accepted estimate were turned into, such as an agreement: one record per section, made once.")),
+                (nameof(EstimateConversionRecord.CreatedUtc), UtcDateTime("When the record was made, or the last attempt failed, in UTC."))), "What the sections of the accepted estimate were turned into, such as an order or a project: one record per section, made once.")),
             (nameof(Estimate.MarginApproval), Record(
                 "The approval of an estimate whose margin or discount crosses a threshold, or null when none was asked.",
                 (nameof(EstimateMarginApproval.Status), Choice<EstimateApprovalStatus>("Where the approval stands.")),

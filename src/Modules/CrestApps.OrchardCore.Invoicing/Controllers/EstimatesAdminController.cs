@@ -415,7 +415,7 @@ public sealed class EstimatesAdminController : Controller
     }
 
     /// <summary>
-    /// Turns a section of an accepted estimate into another record, such as an agreement, once.
+    /// Turns a section of an accepted estimate into another record, such as an order or a project, once.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> ConvertSection(string itemId, string sectionId, string target)

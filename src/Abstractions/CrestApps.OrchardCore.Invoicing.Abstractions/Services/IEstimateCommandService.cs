@@ -141,8 +141,8 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an agreement, in its own
-    /// unit of work under the estimate's lock, once: a section already converted returns what it made.
+    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an order or a project, in
+    /// its own unit of work under the estimate's lock, once: a section already converted returns what it made.
     /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
     /// </summary>
     /// <param name="estimateId">The estimate.</param>
