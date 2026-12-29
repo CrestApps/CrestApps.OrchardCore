@@ -10,7 +10,12 @@ import { describe, expect, it } from 'vitest';
 const modulesDirectory = join('src', 'Modules');
 
 // Views whose own script asks the question with the button's data-title/data-message.
-const ownScript = ['CrestApps.OrchardCore.Omnichannel.Managements/Views/ActivityBatches/_SaveAndLoadButton.cshtml'];
+const ownScript = [
+    'CrestApps.OrchardCore.Omnichannel.Managements/Views/ActivityBatches/_SaveAndLoadButton.cshtml',
+
+    // Not a question: Orchard Core's Rules script shows it when moving a condition fails.
+    'CrestApps.OrchardCore.ThemeDesigner/Views/ThemeWidgetConditions/Index.cshtml',
+];
 
 // The opening tags of a view. A '>' inside a quoted attribute value (a lambda in a Razor expression) does not end one.
 function* tags(text) {

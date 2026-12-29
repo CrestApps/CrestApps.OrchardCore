@@ -1,5 +1,7 @@
+using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.SiteResources.Services;
+using CrestApps.OrchardCore.ThemeDesigner.Deployments;
 using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Endpoints;
 using CrestApps.OrchardCore.ThemeDesigner.Filters;
@@ -7,6 +9,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Indexes;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Navigation;
+using CrestApps.OrchardCore.ThemeDesigner.Recipes;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using Microsoft.AspNetCore.Builder;
@@ -16,12 +19,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.DynamicCache;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Recipes;
+using OrchardCore.Security.Permissions;
 using YesSql.Indexes;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
@@ -46,8 +52,13 @@ public sealed class Startup : StartupBase
         services.AddScoped<IThemeProfileContext, ThemeProfileContext>();
         services.AddScoped<IThemeProfileManager, ThemeProfileManager>();
         services.AddScoped<IThemeProfileItemManager, ThemeProfileItemManager>();
-        services.AddScoped<IThemeProfilePublisher, ThemeProfilePublisher>();
+        services.AddScoped<ThemeProfilePublisher>();
+        services.AddScoped<IThemeProfilePublisher>(serviceProvider => serviceProvider.GetRequiredService<ThemeProfilePublisher>());
         services.AddScoped<IThemeProfileItemHandler, ThemeTemplateAndResourceHandler>();
+        services.AddScoped<IThemeProfileItemHandler, ThemeWidgetHandler>();
+        services.AddScoped<ThemeWidgets>();
+        services.AddScoped<ThemeZones>();
+        services.AddPermissionProvider<ThemeDesignerPermissionsProvider>();
         services.AddScoped<IThemeShapeExplorer, ThemeShapeExplorer>();
         services.AddScoped<IThemeFileTemplates, ThemeFileTemplates>();
         services.AddScoped<IThemePagePreviewer, ThemePagePreviewer>();
@@ -75,7 +86,13 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeTemplateItemDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeResourceItemDisplayDriver>();
-        services.Configure<MvcOptions>(options => options.Filters.Add<ThemeProfilePreviewFilter>());
+        services.AddDisplayDriver<ThemeProfileItem, ThemeWidgetItemDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileItemRow, ThemeWidgetRowDisplayDriver>();
+        services.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add<ThemeProfilePreviewFilter>();
+            options.Filters.Add<ThemeProfileWidgetFilter>();
+        });
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
     }
 
@@ -126,6 +143,16 @@ public sealed class Startup : StartupBase
             source.Order = 40;
             source.Permissions = [SiteResourcesPermissions.ManageSiteResources];
         });
+        options.AddSource(ThemeProfileItemKinds.Widget, source =>
+        {
+            source.DisplayName = S["Widget"];
+            source.PluralName = S["Widgets"];
+            source.Description = S["A piece of content, such as a banner or a list of links, in a zone of the layout. It can show on every page, or only when its conditions are met."];
+            source.Icon = "fa-solid fa-shapes";
+            source.Order = 50;
+            source.HasUniqueNames = false;
+            source.Permissions = [ThemeDesignerPermissions.ManageWidgets];
+        });
     }
 
     private static void InsertFirst<TService, TImplementation>(IServiceCollection services)
@@ -146,6 +173,50 @@ public sealed class Startup : StartupBase
         }
 
         services.Insert(index, descriptor);
+    }
+}
+
+/// <summary>
+/// Lets the pages say that the widgets of the site's layers show with every profile.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Layers)]
+public sealed class LayersStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<ThemeWidgetOptions>(options => options.HasLayers = true);
+    }
+}
+
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
+public sealed class RecipesStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ThemeProfileImporter>();
+        services.AddRecipeExecutionStep<AppearanceProfilesStep>();
+    }
+}
+
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
+public sealed class DeploymentStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDeployment<AppearanceProfilesDeploymentSource, AppearanceProfilesDeploymentStep, AppearanceProfilesDeploymentStepDriver>();
+    }
+}
+
+/// <summary>
+/// Describes the recipe and deployment steps to CrestApps Recipes, so the recipe editor and the AI can validate them.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class RecipeSchemasStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, AppearanceProfilesRecipeStepSchema>();
+        services.AddDeploymentStepSchema<AppearanceProfilesDeploymentStepSchema>();
     }
 }
 

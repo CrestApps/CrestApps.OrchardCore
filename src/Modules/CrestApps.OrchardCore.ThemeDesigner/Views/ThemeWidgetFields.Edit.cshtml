@@ -1,0 +1,72 @@
+@model ThemeWidgetEditViewModel
+
+<input type="hidden" asp-for="WidgetType" />
+<input type="hidden" asp-for="WidgetId" />
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["What you call this widget in the profile. Its type is {0}.", Model.TypeName]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="ShowName" />
+            <label class="form-check-label" asp-for="ShowName">@T["Show the name as a heading"]</label>
+            <span class="hint dashed">@T["Visitors see the name above the widget."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Description">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <input asp-for="Description" class="form-control" autocomplete="off" />
+        <span class="hint">@T["What the widget is for."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Zone">
+    <label asp-for="Zone" class="ocat-label ocat-label-required">@T["Zone"]</label>
+    <div class="ocat-end">
+        <input asp-for="Zone" class="form-control" list="theme-widget-zones" maxlength="100" autocomplete="off" />
+        <datalist id="theme-widget-zones">
+            @foreach (var zone in Model.Zones)
+            {
+                <option value="@zone"></option>
+            }
+        </datalist>
+        <span asp-validation-for="Zone" class="text-danger"></span>
+        <span class="hint">
+            @(Model.Zones.Count > 0
+                ? T["The place in the layout the widget goes in. The site's layout has these: {0}.", string.Join(", ", Model.Zones)]
+                : T["The place in the layout the widget goes in, such as Header, Content or Footer. The zones of this theme's layout can't be read, so enter the name the layout uses."])
+        </span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Position">
+    <label asp-for="Position" class="ocat-label">@T["Order"]</label>
+    <div class="ocat-end">
+        <input asp-for="Position" class="form-control" type="number" step="1" />
+        <span asp-validation-for="Position" class="text-danger"></span>
+        <span class="hint">@T["The widget with the smallest number comes first in the zone."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <span class="hint">
+            @if (Model.IsNew)
+            {
+                @T["The widget shows on every page of the front end. Once it is saved, use 'When it shows' in the list to show it only on some pages or to some people."]
+            }
+            else if (Model.ConditionCount == 0)
+            {
+                @T["The widget shows on every page of the front end. Use 'When it shows' in the list to change that."]
+            }
+            else
+            {
+                @T.Plural(Model.ConditionCount, "The widget shows when its condition is met. Use 'When it shows' in the list to change that.", "The widget shows when all its {0} conditions are met. Use 'When it shows' in the list to change that.")
+            }
+        </span>
+    </div>
+</div>

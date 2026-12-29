@@ -1,0 +1,39 @@
+@* A widget to read, on the pages that compare versions. *@
+@using System.Text.Encodings.Web
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using OrchardCore.ContentManagement.Metadata
+@inject IContentDefinitionManager ContentDefinitionManager
+
+@{
+    var item = (ThemeProfileItem)Model.Item;
+    var contentItem = item.Properties?["ContentItem"] as JsonObject;
+    var contentType = contentItem?["ContentType"]?.ToString();
+    var type = string.IsNullOrEmpty(contentType) ? null : await ContentDefinitionManager.GetTypeDefinitionAsync(contentType);
+    var conditions = item.Properties?["Rule"]?["Conditions"] as JsonArray;
+
+    // Razor encodes the text again, so the JSON keeps its tags readable.
+    var written = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    // Only the parts that hold content: who made it, and when, is in the history.
+    var content = new JsonObject((contentItem ?? []).Where(property => property.Value is JsonObject).Select(property => KeyValuePair.Create(property.Key, property.Value.DeepClone())));
+}
+
+<dl class="row small mb-3">
+    <dt class="col-sm-4">@T["Type of widget"]</dt>
+    <dd class="col-sm-8 mb-1">@(type?.DisplayName ?? contentType)</dd>
+    <dt class="col-sm-4">@T["Zone"]</dt>
+    <dd class="col-sm-8 mb-1">@item.Properties?["Zone"]</dd>
+    <dt class="col-sm-4">@T["Order"]</dt>
+    <dd class="col-sm-8 mb-1">@item.Properties?["Position"]</dd>
+    <dt class="col-sm-4">@T["Name as a heading"]</dt>
+    <dd class="col-sm-8 mb-1">@(item.Properties?["ShowName"]?.GetValue<bool>() == true ? T["Yes"] : T["No"])</dd>
+    <dt class="col-sm-4">@T["When it shows"]</dt>
+    <dd class="col-sm-8 mb-1">@(conditions is { Count: > 0 } ? T.Plural(conditions.Count, "When its condition is met", "When all its {0} conditions are met") : T["On every page"])</dd>
+</dl>
+<pre class="mb-0" style="max-height: 70vh; overflow: auto;" tabindex="0"><code>@content.ToJsonString(written)</code></pre>
+@if (conditions is { Count: > 0 })
+{
+    <h6 class="mt-3">@T["Conditions"]</h6>
+    <pre class="mb-0" style="max-height: 40vh; overflow: auto;" tabindex="0"><code>@conditions.ToJsonString(written)</code></pre>
+}

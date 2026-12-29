@@ -24,7 +24,7 @@ Site resources are stylesheets and scripts you keep in the site instead of in a 
 4. Under **Where it goes**, choose the pages that get it.
 5. Click **Save**.
 
-Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Customizations** of the [Theme Designer](theme-designer.md) when it is on. It lists the same stylesheets and scripts, with the same fields.
+Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Customizations** of the [Theme Designer](theme-designer.md) when it is on. Its profiles hold stylesheets and scripts with the same fields, and you can copy the site's own into one.
 
 If you don't see **Design > Site resources**, its feature is off. With the Theme Designer on you don't need it.
 

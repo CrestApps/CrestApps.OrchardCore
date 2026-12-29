@@ -35,10 +35,6 @@ public sealed class AppearanceCustomizationsJourneyTests
         "focus-visible: button \"CrestApps Theme (active)\":",
     ];
 
-    // The check clicks beside the dialog before it presses Tab, so Bootstrap gives the focus to this link by script, for which
-    // browsers show no outline. Someone who only uses the keyboard sees it.
-    private static readonly string[] _dialog = [.. _filters, "focus-visible: a \"From a theme\":"];
-
     // Monaco draws the caret itself, on top of the text area it types in.
     private static readonly string[] _codeEditor = ["focus-visible: textarea \"{% style name:"];
 
@@ -101,9 +97,9 @@ public sealed class AppearanceCustomizationsJourneyTests
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await CloseMessagesAsync(admin);
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await Expect(admin.Page.Locator("#modalAddThemeProfileItem.show [data-appearance-source]")).ToHaveCountAsync(4);
+        await Expect(admin.Page.Locator("#modalAddThemeProfileItem.show [data-appearance-source]")).ToHaveCountAsync(5);
         await WaitForDialogAsync(admin);
-        await CheckAsync(admin, "appearance-add-dialog", _dialog);
+        await CheckAsync(admin, "appearance-add-dialog", isDialog: true);
         await admin.Page.Locator("#modalAddThemeProfileItem").GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Expect(admin.Page.Locator("#modalAddThemeProfileItem")).ToBeHiddenAsync();
         await AddAsync(admin, "Stylesheet");
@@ -305,6 +301,95 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(Summary(admin)).Not.ToContainTextAsync("It has changes since");
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Designer_PutsAWidgetInTheProfileForSomePages(string viewportName)
+    {
+        // Arrange
+        var viewport = Viewport.Named(viewportName);
+
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync(
+            OrchardTestHost.BlankRecipe,
+            [.. SampleSite.Features, "OrchardCore.ContentFields", ThemeDesignerConstants.Features.ThemeDesigner]);
+        await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+        await _site.Host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "WidgetType",
+            ["steps"] = new JsonArray(JsonNode.Parse("""
+                {
+                  "name": "ContentDefinition",
+                  "ContentTypes": [{
+                    "Name": "Notice", "DisplayName": "Notice", "Settings": { "ContentTypeSettings": { "Stereotype": "Widget" } },
+                    "ContentTypePartDefinitionRecords": [{ "PartName": "Notice", "Name": "Notice", "Settings": {} }]
+                  }],
+                  "ContentParts": [{
+                    "Name": "Notice", "Settings": {},
+                    "ContentPartFieldDefinitionRecords": [{ "FieldName": "TextField", "Name": "Message", "Settings": { "ContentPartFieldSettings": { "DisplayName": "Message" } } }]
+                  }]
+                }
+                """)),
+        });
+
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await using var visitor = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+        await admin.GotoAsync(Profiles + "/add-profile");
+        await admin.Page.Locator("#Name").FillAsync("Holiday");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+
+        // Act: add a widget, first without saying where it goes.
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+        await admin.Page.GetByLabel("Type of widget").SelectOptionAsync("Notice");
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add Widget", Exact = true }).ClickAsync();
+        await admin.Page.Locator("#Name").FillAsync("Opening hours");
+        await admin.Page.Locator("input[name='Widget.Notice.Message.Text']").FillAsync("Closed on New Year's Day");
+        await SaveAsync(admin);
+        await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync("Choose the zone the widget goes in.");
+        await Expect(admin.Page.Locator("#theme-widget-zones option[value='Footer']")).ToHaveCountAsync(1);
+        await Expect(admin.Page.GetByText("Save draft")).ToHaveCountAsync(0);
+        await admin.Page.Locator("#Zone").FillAsync("Footer");
+        await CheckAsync(admin, "appearance-widget");
+        await SaveAsync(admin);
+        await Expect(Row(admin, "Opening hours")).ToContainTextAsync("Every page");
+        await AssertNoticeAsync(visitor, string.Empty, isShown: false);
+
+        // Act: publish it with the profile.
+        await PublishAsync(admin, contains: "Opening hours");
+        await AssertNoticeAsync(visitor, string.Empty, isShown: true);
+        await AssertNoticeAsync(visitor, "Login", isShown: true);
+        await visitor.ScreenshotAsync("appearance-widget-visitor");
+
+        // Act: show it on the home page only.
+        await ActAsync(admin, "Opening hours", "When it shows");
+        await CheckAsync(admin, "appearance-widget-conditions");
+        await admin.Page.Locator("[data-theme-widget-conditions] button").ClickAsync();
+        await Expect(admin.Page.Locator("#modalConditions.show")).ToBeVisibleAsync();
+        await admin.Page.Locator("#modalConditions.show [data-target-url*='HomepageCondition']").ClickAsync();
+        await ClickAsync(admin, "label[for$='ValueTrue'], label[for$='Value_True'], label:text-is('Is homepage')");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(admin.Page.Locator("[data-theme-widget-conditions]")).ToContainTextAsync("homepage");
+        await CheckAsync(admin, "appearance-widget-condition");
+        await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
+        await PublishAsync(admin, contains: "Opening hours");
+
+        // Assert
+        await AssertNoticeAsync(visitor, string.Empty, isShown: true);
+        await AssertNoticeAsync(visitor, "Login", isShown: false);
+        Assert.Empty(visitor.Problems);
+    }
+
+    private static async Task AssertNoticeAsync(SitePage visitor, string address, bool isShown)
+    {
+        await visitor.GotoAsync(address);
+        await Expect(visitor.Page.Locator(".widget-notice")).ToHaveCountAsync(isShown ? 1 : 0);
+    }
+
     private static ILocator Summary(SitePage admin)
         => admin.Page.Locator("[data-appearance-profile-summary]");
 
@@ -321,11 +406,11 @@ public sealed class AppearanceCustomizationsJourneyTests
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
-    private static async Task PublishAsync(SitePage admin, string screenshot = null)
+    private static async Task PublishAsync(SitePage admin, string screenshot = null, string contains = "Content__")
     {
         await CloseMessagesAsync(admin);
         await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Publish profile" }).ClickAsync();
-        await Expect(admin.Page.Locator("[data-appearance-publish-changes]")).ToContainTextAsync("Content__");
+        await Expect(admin.Page.Locator("[data-appearance-publish-changes]")).ToContainTextAsync(contains);
 
         if (screenshot is not null)
         {
@@ -426,10 +511,11 @@ public sealed class AppearanceCustomizationsJourneyTests
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
-    private static async Task CheckAsync(SitePage page, string screenshot, string[] upstream = null)
+    // The check of the focus clicks in the corner of the page first, which closes a dialog.
+    private static async Task CheckAsync(SitePage page, string screenshot, string[] upstream = null, bool isDialog = false)
     {
         await page.ScreenshotAsync(screenshot);
-        PageAssert.NoFindings(screenshot, page, await page.CheckAccessibilityAsync(), await page.CheckUxAsync(), upstream);
+        PageAssert.NoFindings(screenshot, page, await (isDialog ? AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0) : page.CheckAccessibilityAsync()), await page.CheckUxAsync(), upstream);
     }
 
     private static ILocatorAssertions Expect(ILocator locator)

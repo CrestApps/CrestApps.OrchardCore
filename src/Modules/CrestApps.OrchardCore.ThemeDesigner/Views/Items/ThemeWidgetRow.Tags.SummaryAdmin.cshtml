@@ -1,0 +1,36 @@
+@model ShapeViewModel<ThemeWidgetRowViewModel>
+
+@{
+    var widget = Model.Value;
+}
+
+@if (!widget.IsReadable)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A feature the widget needs is off, so no page shows it."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: can't be read"]
+    </span>
+
+    return;
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Type of widget"]">
+    <i class="fa-solid fa-shapes text-secondary me-1" aria-hidden="true"></i>@widget.WidgetType
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Zone"]">
+    <i class="fa-solid fa-table-columns text-secondary me-1" aria-hidden="true"></i>@widget.Zone
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["When it shows"]">
+    <i class="fa-solid fa-filter text-secondary me-1" aria-hidden="true"></i>@(widget.ConditionCount == 0 ? T["Every page"] : T.Plural(widget.ConditionCount, "1 condition", "{0} conditions"))
+</span>
+@if (!widget.HasType)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site no longer has this type of widget, so no page shows it. It shows again when the type is back."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: type deleted"]
+    </span>
+}
+@if (!widget.HasZone)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site's layout has no zone by this name, so the widget may not show. Edit it to choose another zone."]">
+        <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Zone not found"]
+    </span>
+}

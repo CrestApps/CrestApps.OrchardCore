@@ -1,0 +1,24 @@
+@model ThemeWidgetConditionsViewModel
+
+@{
+    var profile = Model.Profile;
+    var item = Model.Item;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsConditionCreate" title="@T["Add condition"]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsConditions" action="Index" controller="ThemeWidgetConditions" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId" route-itemId="@item.ItemId">@T["When {0} shows", item.Name]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Add"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@item.ItemId">@T["Cancel"]</a>
+    </div>
+</form>

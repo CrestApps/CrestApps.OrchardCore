@@ -27,7 +27,7 @@
 </form>
 
 <p class="text-body-secondary">
-    @T["A profile is one way the site can look: its templates, stylesheets and scripts. Keep several, such as one for the holidays, and publish the one visitors should see. Front-end theme: <strong>{0}</strong>. Admin theme: <strong>{1}</strong>.", Model.Themes?.SiteThemeName ?? T["none"].Value, Model.Themes?.AdminThemeName ?? T["none"].Value]
+    @T["A profile is one way the site can look: its templates, stylesheets, scripts and widgets. Keep several, such as one for the holidays, and publish the one visitors should see. Front-end theme: <strong>{0}</strong>. Admin theme: <strong>{1}</strong>.", Model.Themes?.SiteThemeName ?? T["none"].Value, Model.Themes?.AdminThemeName ?? T["none"].Value]
 </p>
 
 @if (Model.Published is null && Model.List.Source.Any())

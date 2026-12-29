@@ -16,6 +16,11 @@ public static class ThemeDesignerConstants
     public const string PublishedResourcesRoutePrefix = "appearance-customizations/published";
 
     /// <summary>
+    /// The name of the recipe step that brings profiles, and of the deployment step that exports them.
+    /// </summary>
+    public const string RecipeStepName = "AppearanceProfiles";
+
+    /// <summary>
     /// The feature identifiers of the Theme Designer module.
     /// </summary>
     public static class Features

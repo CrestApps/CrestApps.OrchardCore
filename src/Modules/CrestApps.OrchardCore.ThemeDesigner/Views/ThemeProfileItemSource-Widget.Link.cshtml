@@ -1,0 +1,50 @@
+@* The 'Widget' card of the 'Add' dialog, which asks for the type of widget. *@
+@using Microsoft.AspNetCore.Authorization
+@using OrchardCore.ContentManagement.Metadata
+@using OrchardCore.ContentManagement.Metadata.Models
+@using OrchardCore.Contents
+@inject IContentDefinitionManager ContentDefinitionManager
+@inject IAuthorizationService AuthorizationService
+
+@{
+    var source = (ThemeProfileItemSource)Model.Source;
+    var profileId = (string)Model.ProfileId;
+    var types = new List<ContentTypeDefinition>();
+
+    foreach (var type in await ContentDefinitionManager.ListTypeDefinitionsAsync())
+    {
+        if (type.StereotypeEquals("Widget") && await AuthorizationService.AuthorizeContentTypeAsync(User, CommonPermissions.EditContent, type))
+        {
+            types.Add(type);
+        }
+    }
+}
+
+<div class="col">
+    <form class="card h-100 no-multisubmit" method="get" asp-action="Create" asp-controller="ThemeProfileItems" asp-route-profileId="@profileId" asp-route-kind="@source.Name" data-appearance-source="@source.Name">
+        <div class="card-body">
+            <h3 class="h4"><i class="@source.Icon text-secondary me-1" aria-hidden="true"></i>@source.DisplayName</h3>
+            <p class="hint">@source.Description</p>
+            @if (types.Count == 0)
+            {
+                <p class="mb-0">@T["The site has no type of widget you can use. A type of content is one when its stereotype is 'Widget'."]</p>
+            }
+            else
+            {
+                <label for="theme-widget-type" class="form-label">@T["Type of widget"]</label>
+                <select id="theme-widget-type" name="WidgetType" class="form-select form-select-sm">
+                    @foreach (var type in types.OrderBy(type => type.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+                    {
+                        <option value="@type.Name">@type.DisplayName</option>
+                    }
+                </select>
+            }
+        </div>
+        @if (types.Count > 0)
+        {
+            <div class="card-footer text-muted text-sm-end">
+                <button type="submit" class="btn btn-primary btn-sm" aria-label="@T["Add {0}", source.DisplayName.Value]">@T["Add"]</button>
+            </div>
+        }
+    </form>
+</div>

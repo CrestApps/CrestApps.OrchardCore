@@ -1,90 +1,99 @@
 ---
 sidebar_label: Theme Designer
-title: "Theme Designer: Restyle Your Site in a Draft"
-description: Change how the site and the admin look, by hand or by asking the AI chat widget, in a draft only you see until you publish it.
+title: "Theme Designer: Several Looks for One Site"
+description: Keep several looks for your site, such as a standard and a holiday one, change them by hand or by asking the AI chat widget, and publish the one visitors should see.
 technical_manual:
   - modules/theme-designer
 ---
 
-The Theme Designer lets you change how your site looks, its colors, fonts, header, footer and page layouts, without anyone else seeing the changes until you are happy with them. Your changes go to your own **theme draft**. You see the draft while you browse the site and the admin, everyone else sees the published site, and you publish changes one at a time or all together. Every version you replace is kept, so you can go back.
+The Theme Designer lets you change how your site looks, its colors, fonts, header, footer and page layouts, without anyone else seeing the changes until you are happy with them. You keep your changes in a **profile**. You can have several, for example **Standard** and **Holiday**, and publish the one visitors should see. When the holidays are over, publish **Standard** again.
 
 You can ask the AI chat widget to do the work for you, for example "make the site look like a modern bakery, with warm colors and rounded cards", or "put the menu in a dark header with the logo on the left".
 
 | | |
 | --- | --- |
 | **Menu** | Design > Customizations |
-| **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts (site resources) |
+| **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts; Manage the widgets of appearance profiles (widgets) |
 | **Feature** | Theme Designer. It turns on what else it needs. |
 
 <AskYourAdmin />
 
-## Ask the AI to restyle the site
+## Add a profile
 
-1. Ask your administrator to give the assistant the admin widget uses the **Theme Designer Agent** on its **Capabilities** tab.
-2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change.
-3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your draft, then tells you what it did. Your own pages run what is in your draft, so read what it is about to save.
-4. Open the site in another tab. A small dark bar at the bottom left says you are previewing your draft.
-5. Ask for more changes until you like it, then publish the draft on **Design > Customizations**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+1. Open **Design > Customizations** and click **Add profile**.
+2. Give it a name you will recognize, such as `Holiday`, and click **Save**.
 
-## See everything that changes the look
+To start from a look you already have, open the actions of its row and choose **Duplicate**.
 
-Open **Design > Customizations**. The list has one row for each template, stylesheet and script that is live or in your draft, wherever it was added. Use the search box and the two filters to narrow it down, for example to **Stylesheets** or to **In my draft**.
+## Add something to a profile
 
-The labels on a row say what is going on:
+1. Click the profile's name, then **Add**. A dialog shows what you can add:
+   - **Front-end template**: replaces a part of your site's pages, such as the menu.
+   - **Admin template**: replaces a part of the admin's pages.
+   - **Stylesheet** and **Script**: CSS and JavaScript for your pages.
+   - **Widget**: a piece of content, such as a banner, in a place of the layout.
+2. Click **Add** on the one you want, fill in the form and click **Save**.
 
-- **Live**: everyone gets it. **Not live**: only your draft has it.
-- **Added**, **Changed** or **Removed in your draft**: what publishing will do.
-- **Newer version live**: someone changed the live version after you started your draft change.
-- **Not used** or **Turned off**: it is there, but no page gets it. Point at the label to see why.
-
-## Add or change something by hand
-
-1. On **Design > Customizations**, click **Add** and choose **Front-end template**, **Admin template**, **Stylesheet** or **Script**. To change something that is there, click **Edit** on its row.
-2. Fill in the form and click **Save to draft**. Nothing changes for your visitors yet.
-3. Click **Open the site** to look at it. A bar at the bottom left says you are previewing your draft.
-
-To rename a template, change its **Name**. Your draft then adds it under the new name and removes the old one.
+To change something later, click **Edit** on its row. Nothing changes for your visitors until you publish the profile.
 
 A template that would break the site is not saved. The message says what is wrong, for example that it asks for a stylesheet that doesn't exist. Add the stylesheet first, then save the template.
 
+If someone else changed the same item while you had it open, the page tells you before it replaces their change. Their version stays in the item's history.
+
 ## Start from the theme's own template
 
-You don't have to write a template from scratch.
+1. Click **Add**, and **From a theme** under **Front-end template** or **Admin template**.
+2. Pick the theme or feature, and search for the part you want to change, such as `Layout` or `Content`.
+3. Click a name to read the file, then open it in the editor and change it. The theme's file itself stays as it is.
 
-1. Click **Add** and choose **From a theme or feature**.
-2. Pick the front end or the admin, and the theme or feature. Search for the part you want to change, such as `Layout` or `Content`.
-3. Click a name to read the file, or click **Customize** to open it in the editor.
-4. Change it and click **Save to draft**. The theme's file itself stays as it is.
+Files marked **Razor** can only be read.
 
-Files marked **Razor** can only be read. When a theme update changes a file you customized, its row says **File changed since**. Open it to see the file beside your live template, and choose **Start again from this file** to take the new one.
+## Add a widget
 
-## Change several at once
+1. Click **Add**, choose the **Type of widget**, and click **Add** under it.
+2. Give it a name and pick its **Zone**, the place in the layout it goes in, such as `Header` or `Footer`. The form lists the zones your site has.
+3. Fill in the widget and click **Save**.
 
-Select the rows, open **Actions** and choose **Publish**, **Remove** or **Drop from draft**. **Publish** shows what goes live before anything changes, and **Remove** only changes your draft.
+The widget shows on every page. To show it on some pages only, or to some people, choose **When it shows** in its row's actions and add a condition, such as **Homepage condition**. All the conditions must be met.
+
+If your site uses Orchard Core's layers, the widgets under **Design > Widgets** show with every profile. Widgets you add here show only with their profile.
+
+## Look before you publish
+
+Click **Preview** on a profile, then **Open the site**. Only you see it. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see.
 
 ## Publish
 
-1. Click **Publish** on a row to publish that change alone, or **Publish draft** to publish everything.
-2. Read what goes live. When a change needs another one to work, such as a template and its stylesheet, both are listed and go live together.
-3. If someone changed the live version in the meantime, the page says so. Click **Compare** to see both versions before you choose **Overwrite and publish**.
-4. Click **Publish**.
+1. Open the profile and click **Publish profile**, or choose **Publish** on its row.
+2. Read what changes for visitors.
+3. Click **Publish**. Everyone sees the profile, in place of the one that was published.
 
-To leave something out for good, choose **Drop from draft** on its row. **Discard draft** throws the whole draft away. **Stop preview** shows you the published site again and keeps your draft.
+A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish** shows visitors the theme as it came.
 
-These pages always show the published admin. If a change breaks how the admin looks, open **Design > Customizations** and discard it.
+## Go back
 
-## Go back to an earlier version
+- **The whole profile:** open the profile, click **Published versions**, and open a version to see how it differs. **Restore the profile** takes your profile back to it. **Restore and publish** also shows it to visitors at once.
+- **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile.
+- **What you changed since the last publish:** **Undo changes** takes back everything, and **Undo unpublished changes** on a row takes back that item.
 
-1. Choose **History** in the row's actions.
-2. Click **View** on a version to see it beside what is live now.
-3. Click **Restore**. It goes live for everyone at once, and the version it replaces stays in the history.
+The 50 newest versions are kept.
 
-To go back to how the theme came, click **Use the theme's own file** on the history page. For a stylesheet or script the button is **Remove**.
+## Things made outside the profiles
 
-The 50 newest versions of each item are kept.
+A recipe, or another page of the admin, can add templates, stylesheets and scripts to the site itself. A profile's list shows them as **The site's own**. They show with every profile, unless the profile has its own by the same name. In a row's actions you can:
 
-## Changes made somewhere else
+- **Copy into the profile**, to change it there,
+- **Leave out of the profile**, so it doesn't show with this profile,
+- **Remove from the site**, which deletes it for everyone at once.
 
-Make your changes here: you try them first, and you can go back. A change someone makes another way, for example with a recipe, is live the moment it is saved. It shows up in this list, and the last one saved or published is what everyone sees. It is not in the history until something here replaces it.
+## Ask the AI to restyle the site
+
+1. Ask your administrator to give the assistant the admin widget uses the **Theme Designer Agent** on its **Capabilities** tab.
+2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change. Ask for a new profile to keep your current look next to it.
+3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your profile, then tells you what it did. Your own pages run what is in the profile you preview, so read what it is about to save.
+4. Open the site in another tab to look at it, and ask for more changes until you like it.
+5. Publish the profile on **Design > Customizations**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+
+The assistant doesn't add or change widgets.
 
 The fields of a stylesheet or script, such as **Themes** and **Depends on**, are explained in [Site Resources](site-resources.md).

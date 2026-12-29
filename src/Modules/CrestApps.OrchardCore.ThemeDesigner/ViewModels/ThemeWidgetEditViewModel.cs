@@ -1,0 +1,68 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
+namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
+
+/// <summary>
+/// The fields of a widget of a profile, besides its content.
+/// </summary>
+public class ThemeWidgetEditViewModel
+{
+    /// <summary>
+    /// Gets or sets the content type.
+    /// </summary>
+    public string WidgetType { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the content.
+    /// </summary>
+    public string WidgetId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name.
+    /// </summary>
+    public string Name { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the widget is for.
+    /// </summary>
+    public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the zone.
+    /// </summary>
+    public string Zone { get; set; }
+
+    /// <summary>
+    /// Gets or sets the order in the zone.
+    /// </summary>
+    public int Position { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the name renders as a heading.
+    /// </summary>
+    public bool ShowName { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the widget is being added.
+    /// </summary>
+    [BindNever]
+    public bool IsNew { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a person calls the content type.
+    /// </summary>
+    [BindNever]
+    public string TypeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of conditions that say when it shows.
+    /// </summary>
+    [BindNever]
+    public int ConditionCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the zones of the layout.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> Zones { get; set; } = [];
+}

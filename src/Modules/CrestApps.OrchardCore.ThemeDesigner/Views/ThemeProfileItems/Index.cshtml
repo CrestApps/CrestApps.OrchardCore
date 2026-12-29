@@ -1,4 +1,8 @@
+@using Microsoft.Extensions.Options
+
 @model ThemeProfileItemsViewModel
+
+@inject IOptions<ThemeWidgetOptions> WidgetOptions
 
 @{
     var profile = Model.Profile;
@@ -82,12 +86,17 @@
     </div>
 </div>
 
+@if (WidgetOptions.Value.HasLayers && Model.Sources.Any(source => source.Name == ThemeProfileItemKinds.Widget))
+{
+    <p class="text-body-secondary" data-appearance-layers>@T["The widgets of the site's layers show with every profile and aren't listed here. They are under Design, Widgets."]</p>
+}
+
 @* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
 <form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
     <input type="hidden" name="bulkAction" value="@ThemeProfileItemsBulkAction.None" />
     <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
     <admin-list name="ThemeProfileItems" context="Model.List"
-                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet or script to change how it looks."])">
+                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet, script or widget to change how it looks."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column type="Select" />

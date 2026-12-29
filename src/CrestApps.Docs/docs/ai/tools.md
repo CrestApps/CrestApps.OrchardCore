@@ -1344,26 +1344,28 @@ Its caller needs **Ask the site questions with NLWeb**, which visitors hold by d
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.ThemeDesigner`
 
-The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates** and admin templates need **Manage admin templates**, both with **Manage Liquid templates**, and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts in their draft. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
+The tools act as the signed-in user and change the [appearance profile](../modules/theme-designer.md) that user works on. Visitors see nothing of it until the profile is published. Front-end templates need **Manage templates** and admin templates need **Manage admin templates**, both with **Manage Liquid templates**, and site stylesheets and scripts need **Manage site stylesheets and scripts**. `saveShapeTemplate` and `saveSiteResource` ask for approval, because the designer's own pages, the admin included, run the templates and scripts of the profile they preview. `publishThemeDesign` and `discardThemeDesign` ask for approval too. The **Theme designer agent** carries all eighteen; the **Theme Designer Agent** profile template bundles the sixteen that don't publish or discard. The tools don't edit the widgets of a profile. See [Theme Designer](../modules/theme-designer.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
-| `getThemeDesignOverview` | Returns the active front-end and admin themes, what the user may change, the changes in their draft, the review page address and the theme design guide (the `theme-design-guide` prompt template, which a site can override). |
+| `getThemeDesignOverview` | Returns the active front-end and admin themes, what the user may change, the profiles with the one the tools change and what it holds, the address of its page and the theme design guide (the `theme-design-guide` prompt template, which a site can override). |
+| `createThemeProfile` | Creates a profile, makes it the one the other tools change and shows it to the user. |
+| `selectThemeProfile` | Makes a profile the one the other tools change, and shows it to the user while they browse. |
 | `listThemeShapes` | Lists the shape types and alternates the active front-end or admin theme renders, with the file that renders each and whether a template replaces it (`scope`, `search`, `take`). |
 | `getThemeShapeSource` | Returns the Liquid or Razor source the theme renders a shape with, so a template can keep its markup. |
-| `listShapeTemplates` | Lists the published front-end or admin templates merged with the draft's changes. |
-| `getShapeTemplate` | Returns a template's Liquid as published and as the draft has it. |
-| `saveShapeTemplate` | Adds or replaces a Liquid template in the draft after checking that it parses. A Layout must keep the resource tags and `render_body`, and must keep loading the stylesheets and scripts the theme's own Layout loads, unless it loads Bootstrap itself (a new theme) or names them in `dropThemeResources`. Warns about heavy inline styling. Requires approval. |
-| `removeShapeTemplate` | Removes a published template in the draft, or drops one the draft added. |
-| `listSiteResources` | Lists the published site stylesheets and scripts merged with the draft's changes. |
-| `getSiteResource` | Returns a site resource with its content as published and as the draft has it. |
-| `saveSiteResource` | Adds or changes a stylesheet or script in the draft, matched by name; only the given arguments change an existing one. It is validated and minified. Requires approval. |
-| `removeSiteResource` | Removes a published site resource in the draft, or drops one the draft added. |
-| `previewThemeDraftPage` | Renders a page of the site as the user, with their draft, and returns its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, the templates that rendered each part (with the name a replacement must take) and its body markup. |
-| `revertThemeDesignChange` | Drops one change from the draft. |
-| `setThemeDesignPreview` | Turns on or off whether the user sees their draft while browsing. |
-| `publishThemeDesign` | Publishes every change in the draft for everyone, all or nothing. It is refused when it would overwrite something changed on the site after the draft was started; the user confirms that on the review page. Requires approval. |
-| `discardThemeDesign` | Deletes the draft. Requires approval. |
+| `listShapeTemplates` | Lists the front-end or admin templates of the profile, with how each changed since it was last published, and those the site has of its own. |
+| `getShapeTemplate` | Returns a template's Liquid as the profile has it, as it was last published, and as the site has it of its own. |
+| `saveShapeTemplate` | Adds or replaces a Liquid template in the profile after checking that it parses. When the site has no profile, one is created. A Layout must keep the resource tags and `render_body`, and must keep loading the stylesheets and scripts the theme's own Layout loads, unless it loads Bootstrap itself (a new theme) or names them in `dropThemeResources`. Warns about heavy inline styling. Requires approval. |
+| `removeShapeTemplate` | Takes a template out of the profile, or leaves the site's own out of it. |
+| `listSiteResources` | Lists the stylesheets and scripts of the profile, with how each changed since it was last published, and those the site has of its own. |
+| `getSiteResource` | Returns a stylesheet or script with its content as the profile has it, as it was last published, and as the site has it of its own. |
+| `saveSiteResource` | Adds or changes a stylesheet or script in the profile, matched by name; only the given arguments change an existing one. It is validated and minified. Requires approval. |
+| `removeSiteResource` | Takes a stylesheet or script out of the profile, or leaves the site's own out of it. |
+| `previewThemePage` | Renders a page of the site as the user, with the profile they preview, and returns that profile's name, its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, the templates that rendered each part (with the name a replacement must take) and its body markup. |
+| `revertThemeDesignChange` | Takes one item back to how it was when the profile was last published. |
+| `setThemeDesignPreview` | Turns on or off whether the user sees the profile while browsing. |
+| `publishThemeDesign` | Publishes a profile as a whole, in place of the one that was published. Nothing is published when anything in it would break the site. Requires approval. |
+| `discardThemeDesign` | Takes a profile back to how it was last published, or deletes one that was never published. Requires approval. |
 
 ### Search Engine Optimization tools
 

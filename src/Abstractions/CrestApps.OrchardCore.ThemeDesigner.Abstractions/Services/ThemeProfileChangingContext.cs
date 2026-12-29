@@ -39,4 +39,9 @@ public sealed class ThemeProfileChangingContext
     /// Gets why the change can't be made. The change is only saved when it stays empty.
     /// </summary>
     public List<string> Errors { get; } = [];
+
+    /// <summary>
+    /// Gets whether the change is made for the signed-in user, whose permissions count. It isn't when a recipe makes it.
+    /// </summary>
+    public bool ChecksPermissions { get; init; } = true;
 }

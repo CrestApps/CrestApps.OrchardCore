@@ -21,9 +21,18 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Builders;
+using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.ContentManagement.Metadata.Settings;
+using OrchardCore.Contents;
 using OrchardCore.Environment.Cache;
+using OrchardCore.Json;
 using OrchardCore.Liquid;
 using OrchardCore.ResourceManagement;
+using OrchardCore.Rules;
+using OrchardCore.Rules.Services;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Templates.Models;
 using YesSql;
@@ -58,7 +67,15 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         ThemeDesignerPermissions.ManageAdminTemplates,
         LiquidPermissions.ManageLiquidTemplates,
         SiteResourcesPermissions.ManageSiteResources,
+        ThemeDesignerPermissions.ManageWidgets,
+        CommonPermissions.EditContent,
+        CommonPermissions.PublishContent,
     ];
+
+    /// <summary>
+    /// The one type of widget the site has.
+    /// </summary>
+    public const string WidgetType = "Notice";
 
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"theme-designer-{Guid.NewGuid():N}.db");
     private readonly InMemoryDocumentManager<ThemePublishedProfileDocument> _published = new();
@@ -125,6 +142,18 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     public ThemeProfileItemManager Items { get; private set; }
 
     public ThemeProfilePublisher Publisher { get; private set; }
+
+    public ThemeProfileImporter Importer { get; private set; }
+
+    public ThemeWidgets Widgets { get; private set; }
+
+    /// <summary>
+    /// The site's content types, by name.
+    /// </summary>
+    public Dictionary<string, ContentTypeDefinition> ContentTypes { get; } = new()
+    {
+        [WidgetType] = new ContentTypeDefinitionBuilder().WithName(WidgetType).WithDisplayName("Notice").Stereotype("Widget").Build(),
+    };
 
     /// <summary>
     /// The profile the tests change, unless they name another one.
@@ -208,13 +237,28 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         var handler = new ThemeTemplateAndResourceHandler(siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
 
+        var definitions = new Mock<IContentDefinitionManager>();
+        definitions.Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>())).Returns<string>(name => Task.FromResult(ContentTypes.GetValueOrDefault(name)));
+
+        var conditionIds = new Mock<IConditionIdGenerator>();
+        conditionIds.Setup(generator => generator.GenerateUniqueId(It.IsAny<Condition>())).Callback<Condition>(condition => condition.ConditionId = "rule");
+
+        Widgets = new ThemeWidgets(definitions.Object, conditionIds.Object, Options.Create(new DocumentJsonSerializerOptions()), NullLogger<ThemeWidgets>.Instance);
+
+        IThemeProfileItemHandler[] handlers =
+        [
+            handler,
+            new ThemeWidgetHandler(Widgets, new PermissionClaimsAuthorizationService(), _httpContextAccessor, Localizer<ThemeWidgetHandler>()),
+        ];
+
         Store = new ThemeProfileStore(Session, _published, _states, clock);
 
-        var editor = new ThemeProfileEditor(access, Store, [handler], clock, Localizer<ThemeProfileEditor>());
+        var editor = new ThemeProfileEditor(access, Store, handlers, clock, Localizer<ThemeProfileEditor>());
 
         Profiles = new ThemeProfileManager(access, Store, clock, Localizer<ThemeProfileManager>());
         Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, Localizer<ThemeProfileItemManager>());
-        Publisher = new ThemeProfilePublisher(access, Store, editor, [handler], TagCache.Object, Localizer<ThemeProfilePublisher>());
+        Publisher = new ThemeProfilePublisher(access, Store, editor, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
+        Importer = new ThemeProfileImporter(Store, editor, Publisher, clock, Localizer<ThemeProfileImporter>());
         Context = new ThemeProfileContext(_httpContextAccessor, Store, access, new ThemePublishedProfileMonitor(), TagCache.Object);
     }
 
@@ -269,12 +313,40 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         => SaveAsync(new ThemeProfileItem { Kind = ThemeProfileItemKinds.GetResourceKind(resource.Type), Name = resource.Name, Resource = resource }, profileId);
 
     /// <summary>
+    /// Makes a widget as its editor does.
+    /// </summary>
+    public ThemeProfileItem CreateWidget(string name, string zone = "Footer", int position = 0, string contentType = WidgetType)
+    {
+        var item = new ThemeProfileItem { Kind = ThemeProfileItemKinds.Widget, Name = name };
+
+        Widgets.Write(item, new ThemeWidget
+        {
+            Zone = zone,
+            Position = position,
+            ContentItem = new ContentItem { ContentItemId = $"content-{name}", ContentType = contentType, DisplayText = name },
+        });
+
+        return item;
+    }
+
+    /// <summary>
+    /// Signs everyone out, as when a recipe runs.
+    /// </summary>
+    public void SignOut()
+        => _httpContextAccessor.HttpContext = null;
+
+    /// <summary>
     /// Saves an item the way the editor does: over the profile's own by that name, if it has one.
     /// </summary>
     public async Task<ThemeDesignResult> SaveAsync(ThemeProfileItem item, string profileId = null)
     {
         profileId ??= ProfileId;
-        item.ItemId ??= (await GetContentAsync(profileId)).Find(item.Kind, item.Name)?.ItemId;
+
+        // Two widgets can have the same name.
+        if (item.Kind != ThemeProfileItemKinds.Widget)
+        {
+            item.ItemId ??= (await GetContentAsync(profileId)).Find(item.Kind, item.Name)?.ItemId;
+        }
 
         var result = await Items.SaveAsync(profileId, item);
 

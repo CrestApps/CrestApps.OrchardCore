@@ -227,6 +227,12 @@ internal sealed class ThemeProfileStore
     /// </summary>
     public async Task SetStateAsync(string userId, string currentProfileId, string previewProfileId)
     {
+        // A recipe has no user.
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
         var state = await GetStateAsync(userId);
 
         if (state?.CurrentProfileId == currentProfileId && state?.PreviewProfileId == previewProfileId)

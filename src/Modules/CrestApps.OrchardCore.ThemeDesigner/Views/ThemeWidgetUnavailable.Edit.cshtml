@@ -1,0 +1,16 @@
+@model ThemeWidgetEditViewModel
+
+<div class="alert alert-warning" role="alert">
+    @if (Model.IsNew)
+    {
+        @T["Choose the type of widget to add first, in the 'Add' dialog of the profile."]
+    }
+    else if (string.IsNullOrEmpty(Model.WidgetType))
+    {
+        @T["This widget can't be read, because a feature it needs is off. No page shows it. Turn the feature on again, or take the widget out of the profile."]
+    }
+    else
+    {
+        @T["There is no widget type named '{0}' any more, so no page shows this widget. It shows again when the type is back. You can also take it out of the profile.", Model.WidgetType]
+    }
+</div>

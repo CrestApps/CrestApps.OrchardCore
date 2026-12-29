@@ -29,6 +29,11 @@ public static class ThemeProfileItemKinds
     public const string Script = "Script";
 
     /// <summary>
+    /// A widget: content of a widget type, with the zone it goes in and the conditions it shows under.
+    /// </summary>
+    public const string Widget = "Widget";
+
+    /// <summary>
     /// Gets the kind of the templates of a side of the site.
     /// </summary>
     /// <param name="scope">The side of the site.</param>

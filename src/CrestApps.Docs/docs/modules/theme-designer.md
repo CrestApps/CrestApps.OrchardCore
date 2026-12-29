@@ -1,7 +1,7 @@
 ---
 sidebar_label: Theme Designer
 title: Theme Designer
-description: Per-user theme drafts over Orchard Core's front-end and admin templates and the site resources, previewed by their designer, published one by one or together with a history to restore from, with AI tools that design through the admin chat widget.
+description: Named appearance profiles of front-end and admin templates, stylesheets, scripts and widgets, previewed before anyone else sees them, published as a whole, restored as a whole or item by item, with AI tools that design through the admin chat widget.
 user_manual: user-manual/administration/theme-designer
 ---
 
@@ -9,107 +9,155 @@ user_manual: user-manual/administration/theme-designer
 | --- | --- |
 | **Feature Name** | Theme Designer |
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
-| **Dependencies** | `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core`, `CrestApps.OrchardCore.Resources`, `CrestApps.OrchardCore.SiteResources.Core` |
-| **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**, and **Manage site stylesheets and scripts** |
+| **Dependencies** | `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core`, `OrchardCore.Widgets`, `OrchardCore.Rules`, `CrestApps.OrchardCore.Resources`, `CrestApps.OrchardCore.SiteResources.Core` |
+| **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**; **Manage site stylesheets and scripts**; **Manage the widgets of appearance profiles** |
 | **Admin menu** | Design > Customizations |
 
-The Theme Designer gives each designer a draft of changes to three things Orchard Core and CrestApps already own:
+The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets, scripts and widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
 
-- front-end shape templates (`TemplatesDocument`, rendered by Orchard Core's **Templates Core Services**),
-- admin shape templates (`AdminTemplatesDocument`, rendered by its **Admin Templates Core Services**),
-- [site resources](site-resources.md) (stylesheets and scripts).
+- A profile is published as a whole. Switching from one profile to another, such as from Standard to Holiday and back, is one step and leaves nothing of the first behind.
+- Changing a profile, the published one included, changes nothing for visitors until it is published again.
+- Everyone who may design works on the same profiles. Each person chooses which profile they preview while they browse.
+- Every publish keeps the whole profile as it was, and every save keeps the item as it was, so either can be taken back.
 
-The designer sees the draft while browsing the site and the admin; nobody else does. Changes are published one by one, with what they need to work, or all at once, and every publish keeps what it replaced. The [AI tools](#ai-tools) write to the same draft, so a user can ask the admin chat widget to restyle the site and look at the result before anyone else sees it.
+## What a page is rendered with
 
-## Which version wins, and changes made elsewhere
+A page takes each template, stylesheet and script from the first of these that has one by its name:
 
-**Design > Customizations** is the one list of everything that changes how the site looks: one row per name, with what is live, wherever it was added, and what the signed-in designer's draft does to it. It has its own editors, because they save to the draft; Orchard Core's template editors and the Site Resources pages save straight to the live site, so the list doesn't send anyone there. Other ways to change the same items keep working:
-
-| Way to change it | What it is for | When a change goes live |
-| --- | --- | --- |
-| **Design > Customizations** | See everything in one place; add, edit and rename front-end templates and admin templates, start one from a theme's or feature's own file, add and edit stylesheets and scripts; compare, publish, restore and remove them, one or several at a time. The AI tools' changes land here too. | When it is published |
-| The `Templates` and `AdminTemplates` recipe and deployment steps | Move templates between sites. They come with Orchard Core's core template features. | At once, for everyone |
-| The pages of Orchard Core's **Templates**, **Admin Templates** and **Assisted Templates** features | Not needed for a designer's work. The module depends on their core features only, which have no pages, so enabling the Theme Designer adds no other template menu. A site that already has those features on keeps them. | At once, for everyone |
-| The Site Resources feature's pages (**Design > Site resources**), and the `SiteResources` recipe and deployment steps | Not needed for a designer's work. The pages are optional: the module depends on Site Resources Core only, which keeps and serves the resources. | At once, for everyone |
-
-**Which one wins.** There is only ever one live template or resource per name, and all of these change that one. There is no hidden second copy: whoever saves or publishes last wins. A page is rendered with, in this order:
-
-1. the draft of the designer who looks at the page, while their preview is on,
-2. the live template,
+1. the profile the person previews, or otherwise the published profile,
+2. the site's own: Orchard Core's templates (`TemplatesDocument`, `AdminTemplatesDocument`) and the [site resources](site-resources.md), made outside the profiles, for example by a recipe,
 3. the theme's own file.
 
-**Edits made elsewhere.** A draft change remembers what was live when it was started (a fingerprint of the content and settings, without line endings). When the live version is no longer that one, the row says **Newer version live**, and publishing first shows which newer versions it would overwrite and asks for a second confirmation. An edit saved anywhere else isn't recorded in the history when it is saved. The history page says that what is live was changed somewhere else, and keeps that version the next time a publish, restore or removal here replaces it. So nothing these pages overwrite is lost, but an edit made elsewhere that is overwritten by another one made elsewhere is.
+The site's own items stay under every profile. A profile's page lists them, and lets a designer copy one into the profile, leave one out of the profile, or remove one from the site. Nothing a profile does writes to Orchard Core's template documents or to the site resource catalog, so publishing another profile never has to clean up after the last one.
 
-The form for a stylesheet or script is the Site Resources editor itself (`IDisplayManager<SiteResource>`), so both pages have the same fields. Two things are stricter here: a name can't change, because templates ask for a resource by its name, and content that can't be minified is refused until it is fixed or **Minify** is turned off.
+| Way to change the look | When visitors see it |
+| --- | --- |
+| **Design > Customizations**, the AI tools, the `AppearanceProfiles` recipe step | When the profile is published |
+| The `Templates`, `AdminTemplates` and `SiteResources` recipe and deployment steps | At once, where the published profile has nothing by that name |
+| The pages of Orchard Core's **Templates**, **Admin Templates** and **Assisted Templates** features, and of the **Site Resources** feature | At once, where the published profile has nothing by that name. The module depends on the core features only, which have no pages, so it adds no other template menu. A site that has these pages keeps them. |
 
-## Drafts
+## Storage
 
-A draft (`ThemeDesignDraft`) belongs to one user and holds up to 200 changes. Each change adds, replaces or removes a template or a resource. The drafts are kept in one cached document (`ThemeDesignDraftsDocument`), so a page finds its viewer's draft without a query.
+| What | Where |
+| --- | --- |
+| Profiles with their working copy (`ThemeProfile`) | YesSql, collection `ThemeDesigner` |
+| The 50 newest published versions of each profile (`ThemeProfileVersion`), and the 50 newest saves of each item (`ThemeProfileItemVersion`) | YesSql, collection `ThemeDesigner` |
+| The published snapshot, and which profile each person works on and previews | Cached documents (`IDocumentManager`), so rendering a page needs no query |
 
-`IThemeDesignDraftService` is the only way to change a draft, and checks the permission of the module that owns what changes: **Manage templates** for front-end templates, **Manage admin templates** for admin templates, both with **Manage Liquid templates**, and **Manage site stylesheets and scripts** for resources. A designer can only draft what they could change by hand.
+Publishing writes one document: the published snapshot with a new version id. Every server sees the new id with its next request, and drops the cached shapes that carry the profile's tag.
 
-- A template's Liquid is validated (`ILiquidTemplateManager.Validate`) before it is saved. Names are shape types or alternates: letters, digits, underscores, dashes and dots.
-- A Layout must keep the resource tags and `render_body`.
-- A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The names modules, the theme, the live site resources and the draft define are accepted; site resources have no version, so asking for one with a version is refused. Text in `{% comment %}` and `{% raw %}` is ignored. The same check refuses removing or dropping a resource that a template asks for. It applies to every way of saving: by hand, by the AI tools, on publish and on restore.
-- A resource is validated with `SiteResourceValidator` against the published resources and the draft's own, and minified; a resource that can't be minified is refused so the draft never holds broken CSS or JavaScript. Rules another module adds to the site resources catalog apply too, on save, publish and restore.
-- The edit page also runs the catalog's own rules against what is live. Turning a dependency between two live resources around by hand therefore takes two publishes: publish the one that stops depending on the other first.
-- `RenameTemplateAsync` gives a template another name: the draft adds the new name and removes the old one, and both go live on publish. A name the draft removes is free again, so a rename can be taken back.
-- `RevertAsync` drops one change, `DiscardAsync` the whole draft, and `SetPreviewAsync` turns the preview off without losing the draft.
+## Working on a profile
 
-## Publishing
+`IThemeProfileManager` creates, duplicates, renames and deletes profiles, and keeps which one a person works on. A published profile can't be deleted. `IThemeProfileItemManager` changes the items. A profile holds up to 200.
 
-`IThemeDesignPublisher` publishes some changes or the whole draft.
+- Each kind of item needs the permissions of whoever owns that kind, so a designer can only do here what they could do by hand elsewhere. Changing a widget also needs **Edit content** for its content type, and publishing it **Publish content**.
+- `SaveAsync` takes the revision the person started from. When someone else saved the item in the meantime, nothing is saved and the page says so; saving again replaces their change, which stays in the item's history.
+- A template's Liquid is validated before it is saved. Names are shape types or alternates: letters, digits, underscores, dashes and dots. A Layout must keep the resource tags and `render_body`.
+- A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The same check refuses taking out a resource a template asks for. It runs on every save, publish, restore and import.
+- A stylesheet or script is validated with `SiteResourceValidator` and minified. One that can't be minified is refused until it is fixed or **Minify** is turned off.
+- A template or resource can be renamed. The item keeps its history.
 
-- `GetPlanAsync` works out what a publish does: the chosen changes, the changes of the draft that have to go along, what is in the way, and which newer live versions it would overwrite. The review page shows that plan.
-- A change goes along when the site would break without it: a stylesheet or script of the draft that a chosen template asks for, a resource that a chosen resource depends on, or, when a resource is removed, the draft's version of a live template that still asks for the old one. A stylesheet can be published without the template that uses it.
-- `PublishAsync` checks the permission of every change and checks the site as it would be afterwards, then writes each templates document once and creates, updates or deletes the resources through the site resources catalog manager, so their handlers run. When anything is in the way, nothing is published. A template that was failing before the publish doesn't stop an unrelated change.
-- The plan has a token. Publishing with the token of a plan that no longer matches, because the draft or a live version changed after the review, is refused, so a designer never publishes something they didn't see. Without a token, as the AI tool calls it, a publish that would overwrite a newer live version is refused.
-- Published changes leave the draft; the others stay.
+## Publishing and going back
 
-## History
+`IThemeProfilePublisher` publishes, unpublishes and restores.
 
-`IThemeDesignHistory` lists, restores and removes. Every publish, restore and removal saves what was live before, including that nothing was, and what is live after it, with who did it and when. The 50 newest versions of each name are kept, in the `ThemeDesigner` collection.
+- `GetPlanAsync` says what a publish changes for visitors, compared with what they see now, and what is in the way. `PublishAsync` with the plan's token is refused when the profile or what is published changed since, so nobody publishes something they didn't review.
+- A publish checks the permission for every item that changes and the site as it would be afterwards. When anything is in the way, nothing is published.
+- `RestoreAsync` takes the profile back to an earlier published version, and publishes it when asked. `RestoreItemAsync` takes back one item of it.
+- `IThemeProfileItemManager.RollBackAsync` takes one item back to an earlier save. It changes the profile only; visitors see it with the next publish.
 
-- **Restore** makes an earlier version live for everyone at once. Restoring a version from when nothing was live removes the item.
-- **Use the theme's own file** (**Remove** for a stylesheet or script) removes the live version at once, so the theme's file is used again.
-- Both go through the same permission and safety checks as a publish, and both are recorded, so they can be undone too. The designer's draft is left as it is.
+## Widgets
+
+A widget of a profile is a content item of any type with the **Widget** stereotype, edited with that type's own editor, plus the zone it goes in, its order there and the conditions under which it shows. It is stored in the profile's item, not as a content item of the site, so it is published, restored and rolled back with the profile. The module needs `OrchardCore.Widgets` and `OrchardCore.Rules`, not `OrchardCore.Layers`.
+
+- `ThemeProfileWidgetFilter` adds the widgets of the published or previewed profile to the zones of the layout, on the front end only. A widget without conditions shows on every page. A condition that fails, for example because of an error in its script, is logged and hides that widget alone.
+- **Zones.** Orchard Core has no list of a theme's zones. The editor suggests the ones the layout renders, read from the source of the layout in use (`render_section` in Liquid, `RenderSectionAsync` in Razor), and the zones in the settings of Layers when the site has it. Any other name can be entered, for a layout whose source can't be read.
+- **Layers.** On a site with Orchard Core's Layers, its widgets show with every profile, next to the profile's. The page says so.
+- **Deleted types.** When the widget type is deleted, no page shows the widget, and the list says **Not used: type deleted**. The profile keeps it, and it shows again when the type is back. The same goes for a widget with a condition of a feature that is off.
+- **Handlers.** The content item gets the handlers of creating, editing and validating, like the items of a Flow or a Bag. It is never saved on its own, so what runs on saving or publishing a content item, such as a route, a title pattern or indexing, doesn't run for it.
+- **Media.** Files picked from the media library work as anywhere. Files uploaded to an attached media field are kept in the folder of the widget, which stays the same in the profile's versions and duplicates. With **Secure Media** on, visitors are refused those attached files, because no content item exists to check them against. Use the media library there.
+- Shapes: `ThemeProfileWidget`, with the alternates `ThemeProfileWidget__[ContentType]` and `ThemeProfileWidget__Zone__[Zone]`.
 
 ## Preview
 
-While a designer with a draft browses (and has not turned the preview off):
+While a designer previews a profile:
 
-- `ThemeDesignPreviewShapeBindingResolver` renders the shapes the draft changes with the draft's Liquid. It is registered before Orchard Core's template resolvers, so a drafted template wins over a published one. A template the draft removes falls back to the theme's own binding, or, when the theme has none for it, to the shape's next template (its other alternates, then its type and the shorter forms of the type), as it will once the draft is published. While a drafted or removed template renders, the resolver adds the `user` cache context and the draft's tag to the open cache block (`ICacheScopeManager`), so a `<dynamic-cache>` block or a `{% cache %}` tag around the shape keeps the result for the designer alone.
-- `ThemeDesignSiteResourcesHandler` (an `ISiteResourcesHandler`) replaces, adds and removes the page's site resources with the draft's, served to the designer only from `/appearance-customizations/resources/{name}.css` or `.js`.
-- `ThemeDesignPreviewCacheEvents` adds the `user` cache context and the draft's tag to every cached shape, before Dynamic Cache looks it up. Shapes rendered with the draft are cached for the designer alone and dropped whenever the draft changes, so a draft never leaks into what other visitors get.
-- A small bar at the bottom left of each page says the draft is shown, with **Review** and **Stop preview**.
+- `ThemeProfileShapeBindingResolver`, registered before Orchard Core's template resolvers, renders the profile's templates. It serves visitors the published profile the same way.
+- `ThemeProfileSiteResourcesHandler` (an `ISiteResourcesHandler`) puts the profile's stylesheets and scripts on the page.
+- Previews bypass Dynamic Cache, so they never reach other visitors.
+- A small bar at the bottom left of each page names the profile, with a link to it and **Stop preview**.
 
-The Theme Designer's own admin page always renders without the draft, so a draft that breaks the admin layout can still be discarded there.
+The admin pages of the Theme Designer render without the profile's admin templates, so a profile that breaks the admin can still be repaired there.
 
-## Theme shapes
+## Theme shapes and files
 
-`IThemeShapeExplorer` tells a designer, or the AI, what can be replaced: the active front-end and admin themes, the shape types and alternates their shape tables bind (with the file that renders each one), and the source of that file (Liquid or Razor, read through `IShapeTemplateFileProviderAccessor`), so a new template can keep the theme's markup.
+`IThemeShapeExplorer` tells a designer, or the AI, what can be replaced: the active themes, the shape types and alternates their shape tables bind, and the source of the file that renders each one.
 
-## Theme and feature templates
+**Add > From a theme** lists the template files of the themes and of the features that are on (`IThemeFileTemplates`, on Orchard Core's `SourceTemplatesService`). A Liquid file can start a template, also one of a theme that isn't active. A Razor file can only be read. A template remembers the file it started from (`ThemeTemplateFile`), and the list says when that file changes later.
 
-**Add > From a theme or feature** lists the template files of the themes and of the features that are on, through Orchard Core's assisted template services (`SourceTemplatesService`, behind `IThemeFileTemplates`).
+`IThemePagePreviewer` renders a page of the site as the signed-in designer, with their own cookies, and returns its status, error, stylesheets, scripts, body markup, and the template that rendered each part with the name a replacement must take. Redirects are reported rather than followed.
 
-- A Liquid file can start a template. It opens in the editor and is saved to the draft like any other, under the shape's own name or under an alternate's. Orchard Core's own page only clones the files that render now, because a clone is live at once; a draft isn't, so here a file of an inactive theme can be used too.
-- A Razor file can only be read. A template that takes its place is written from scratch.
-- A template that takes the place of the file it started from remembers it (`ThemeTemplateFile`), and publishing records it where Orchard Core records its clones (`TemplateOverridesManager`). When the file changes later, for example because the theme was updated, the list says **File changed since**, and the file's page shows both. **Start again from this file** puts the file's current source in the draft.
+## Recipes and deployment
 
-## Page previews
+The `AppearanceProfiles` recipe step adds profiles, or replaces the items of those the site has by the same `ProfileId` or name. It checks what it imports like a designer's save. A profile that would break the site isn't imported, and the recipe reports why.
 
-`IThemeDraftPagePreviewer` renders a page of the site as the signed-in designer by requesting it with their own cookies, so the page has their draft, permissions and theme. It returns the status code, the error of a failed page, the stylesheets it loads with their size and whether they are the site's own resources, the scripts, its body markup (without scripts, styles and SVG paths) and the templates that rendered it. For those, the request carries a one-time trace id, and `ThemeDesignShapeTraceEvents` records each shape's winning template (the draft's, a published template, or a theme or module file) with the name a replacement must take, such as `Content__Blog`. Redirects, such as to the login page, are reported rather than followed.
+```json
+{
+  "name": "AppearanceProfiles",
+  "Profiles": [
+    {
+      "Name": "Holiday",
+      "Description": "From December 1.",
+      "Publish": false,
+      "Items": [
+        {
+          "Kind": "SiteTemplate",
+          "Name": "Content__Article",
+          "Content": "<article>{{ Model.ContentItem.DisplayText }}</article>"
+        },
+        {
+          "Kind": "Stylesheet",
+          "Name": "snow",
+          "Resource": { "Name": "snow", "Type": "Stylesheet", "Content": "body { background: #eef; }" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+`Publish: true` publishes the profile once it is imported. The **Appearance profiles** deployment step exports every profile as it is now, with its unpublished changes, and has an option to publish the published one on import. The easiest way to write a widget into a recipe is to export one.
+
+## Adding a kind of item
+
+The **Add** dialog lists the sources registered in `ThemeProfileItemOptions`. Another module adds one:
+
+```csharp
+services.Configure<ThemeProfileItemOptions>(options => options.AddSource("Icon", source =>
+{
+    source.DisplayName = S["Icon"];
+    source.PluralName = S["Icons"];
+    source.Description = S["The icon browsers show on the tab."];
+    source.Icon = "fa-solid fa-image";
+    source.Order = 60;
+    source.Permissions = [MyPermissions.ManageIcons];
+}));
+```
+
+- The editor is a `DisplayDriver<ThemeProfileItem>` for that kind. It keeps its own data in `ThemeProfileItem.Properties`, which versions, history, recipes and deployment carry along.
+- An `IThemeProfileItemHandler` checks and reacts: `ChangingAsync` before a save, `PublishingAsync` before a publish (both can refuse), and `PublishedAsync` after one.
+- `IThemeProfileContext.GetActiveAsync()` returns the profile the current page is rendered with, to put the items on the page.
+- A `ThemeProfileItemSource-[Kind].Link` view replaces the card in the dialog, and `ThemeProfileItemSourceView-[Kind]` the view that shows the item in comparisons and versions.
 
 ## AI tools
 
-With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user, through `IThemeDesignDraftService`, and everything they save goes to that user's draft. See the [AI function catalog](../ai/tools.md#theme-design-tools).
+With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user and change the profile that user works on: the one they chose, or else the published one, or else the newest. When the site has no profile, the first save creates one and shows it to the user. The tools publish only when asked, and don't edit widgets. See the [AI function catalog](../ai/tools.md#theme-design-tools).
 
 The tools are built to keep a model's theme working, not only valid:
 
 - `getThemeDesignOverview` returns a design guide (the `theme-design-guide` prompt template in AI Agent, which a site can override like any prompt template). It tells the model to decide first between a **restyle** (keep the theme and its stylesheets, override on top) and a **new theme** (own Layout and class names, the theme's stylesheets dropped for Bootstrap and the icons, every content template on the home and item pages replaced, and a complete stylesheet), and covers the shape names to use and the Liquid that works in Orchard Core.
 - `saveShapeTemplate` refuses a Layout that stops loading the stylesheets and scripts the theme's own Layout loads, and quotes the lines to add back; a Layout that loads Bootstrap itself counts as a new theme and is saved with a warning naming what it left out, and a model can also name resources in `dropThemeResources`. It warns about heavy inline styling.
-- `saveShapeTemplate` also refuses a template that asks by name for a stylesheet or script no module, theme or site resource defines, because Orchard Core fails the whole page for such a name. A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
-- `previewThemeDraftPage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
+- A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
+- `previewThemePage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "move the menu into a dark header with the logo on the left". An agent made from this template has no publish or discard tool: the user publishes from **Design > Customizations**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved to the draft: the designer's own pages run the draft, and text on a page the model reads must not be able to save a script that then runs as the designer.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Customizations**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.

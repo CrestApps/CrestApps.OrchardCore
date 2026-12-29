@@ -30,6 +30,12 @@ public sealed class EditorRootViewArchitectureTests
         "LocalDncListOptions",
     };
 
+    // Editors of Orchard Core modules, which bring the root view.
+    private static readonly HashSet<string> _orchardCoreEditors = new(StringComparer.Ordinal)
+    {
+        "Condition",
+    };
+
     [Fact]
     public void EveryEditorBuiltWithADisplayManager_HasARootEditView()
     {
@@ -58,7 +64,7 @@ public sealed class EditorRootViewArchitectureTests
                 var model = match.Groups["model"].Value;
                 var name = match.Groups["name"].Value;
 
-                if (model == "TModel" || _zoneRenderedEditors.Contains(model))
+                if (model == "TModel" || _zoneRenderedEditors.Contains(model) || _orchardCoreEditors.Contains(model))
                 {
                     continue;
                 }

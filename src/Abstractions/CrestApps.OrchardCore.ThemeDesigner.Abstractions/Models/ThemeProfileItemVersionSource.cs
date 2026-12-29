@@ -27,4 +27,9 @@ public enum ThemeProfileItemVersionSource
     /// It was taken back from a published version of the profile.
     /// </summary>
     Restored,
+
+    /// <summary>
+    /// A recipe brought it.
+    /// </summary>
+    Imported,
 }

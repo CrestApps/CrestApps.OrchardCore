@@ -34,17 +34,25 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     /// <inheritdoc />
     public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId)
     {
-        if (!await _access.CanDesignAsync() || await _store.FindAsync(profileId) is not { } profile)
-        {
-            return null;
-        }
+        return await _access.CanDesignAsync() && await _store.FindAsync(profileId) is { } profile
+            ? await CreatePlanAsync(profile, checkPermissions: true)
+            : null;
+    }
 
+    private async Task<ThemeProfilePublishPlan> CreatePlanAsync(ThemeProfile profile, bool checkPermissions)
+    {
         var published = await _store.GetPublishedAsync();
         var after = new ThemeProfileContent(profile.Items);
         var changes = ThemeProfileComparer.Compare(published.Content, after);
-        var context = new ThemeProfilePublishingContext(published.Content, after);
+        var context = new ThemeProfilePublishingContext(published.Content, after)
+        {
+            ChecksPermissions = checkPermissions,
+        };
 
-        context.Errors.AddRange(await _access.GetRefusalsAsync(changes.Select(change => change.Kind)));
+        if (checkPermissions)
+        {
+            context.Errors.AddRange(await _access.GetRefusalsAsync(changes.Select(change => change.Kind)));
+        }
 
         foreach (var handler in _handlers)
         {
@@ -91,7 +99,30 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ThemeDesignResult.Failed(S["The site shows '{0}' as it is already.", plan.Profile.Name]);
         }
 
-        var profile = await _store.FindAsync(profileId);
+        return await PublishAsync(await _store.FindAsync(profileId));
+    }
+
+    /// <summary>
+    /// Publishes a profile a recipe brought, which is checked like any other, but not against the permissions of a user.
+    /// </summary>
+    /// <param name="profile">The stored profile.</param>
+    public async Task<ThemeDesignResult> PublishImportedAsync(ThemeProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        var plan = await CreatePlanAsync(profile, checkPermissions: false);
+
+        if (plan.Errors.Count > 0)
+        {
+            return ThemeDesignResult.Failed(plan.Errors);
+        }
+
+        // Running the same recipe again changes nothing.
+        return plan.CanPublish ? await PublishAsync(profile) : ThemeDesignResult.Success(profile.ProfileId);
+    }
+
+    private async Task<ThemeDesignResult> PublishAsync(ThemeProfile profile)
+    {
         var before = (await _store.GetPublishedAsync()).Content;
         var version = await _store.AddVersionAsync(profile, _access.UserName);
 
@@ -103,7 +134,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         await _store.SetPublishedAsync(profile, version);
         await SwitchedAsync(before, new ThemeProfileContent(version.Items));
 
-        return ThemeDesignResult.Success(profileId);
+        return ThemeDesignResult.Success(profile.ProfileId);
     }
 
     /// <inheritdoc />

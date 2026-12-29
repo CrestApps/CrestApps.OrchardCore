@@ -45,11 +45,13 @@ internal sealed class ThemeProfileEditor
     /// <param name="changed">The new state of items, by their identifier.</param>
     /// <param name="removed">The identifiers of items to take out.</param>
     /// <param name="source">How the items came to be like this.</param>
+    /// <param name="checkPermissions">Whether the signed-in user makes the change, rather than a recipe.</param>
     public async Task<ThemeDesignResult> ApplyAsync(
         ThemeProfile profile,
         IReadOnlyCollection<ThemeProfileItem> changed,
         IReadOnlyCollection<string> removed,
-        ThemeProfileItemVersionSource source)
+        ThemeProfileItemVersionSource source,
+        bool checkPermissions = true)
     {
         var before = new ThemeProfileContent(profile.Items);
 
@@ -68,7 +70,7 @@ internal sealed class ThemeProfileEditor
 
         var replacedKinds = effective.Select(item => before.FindById(item.ItemId)?.Kind).OfType<string>();
 
-        if (await _access.GetRefusalsAsync(effective.Concat(gone).Select(item => item.Kind).Concat(replacedKinds)) is { Count: > 0 } refusals)
+        if (checkPermissions && await _access.GetRefusalsAsync(effective.Concat(gone).Select(item => item.Kind).Concat(replacedKinds)) is { Count: > 0 } refusals)
         {
             return ThemeDesignResult.Failed(refusals);
         }
@@ -92,7 +94,10 @@ internal sealed class ThemeProfileEditor
                 : S["This profile has a '{0}' already. Edit that one, or choose another name.", shared.Name]);
         }
 
-        var context = new ThemeProfileChangingContext(before, new ThemeProfileContent(items), effective);
+        var context = new ThemeProfileChangingContext(before, new ThemeProfileContent(items), effective)
+        {
+            ChecksPermissions = checkPermissions,
+        };
 
         foreach (var handler in _handlers)
         {
@@ -133,12 +138,13 @@ internal sealed class ThemeProfileEditor
     /// <summary>
     /// Makes the items of a profile exactly <paramref name="items"/>.
     /// </summary>
-    public Task<ThemeDesignResult> ReplaceAllAsync(ThemeProfile profile, IReadOnlyCollection<ThemeProfileItem> items, ThemeProfileItemVersionSource source)
+    public Task<ThemeDesignResult> ReplaceAllAsync(ThemeProfile profile, IReadOnlyCollection<ThemeProfileItem> items, ThemeProfileItemVersionSource source, bool checkPermissions = true)
         => ApplyAsync(
             profile,
             items.Select(item => item.Clone()).ToArray(),
             profile.Items.Select(item => item.ItemId).Except(items.Select(item => item.ItemId)).ToArray(),
-            source);
+            source,
+            checkPermissions);
 
     private static ThemeProfileItem Complete(ThemeProfileItem item)
     {

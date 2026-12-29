@@ -115,6 +115,7 @@
 | `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
 | `createShipment` | Shipping | Write | Permission `FulfillOrders` |
 | `createTenant` | AI.Agent | Security | Permission `ManageTenants` |
+| `createThemeProfile` | AI.Agent | Write | Policy `DesignThemePolicy` |
 | `createTicket` | Tickets | Write | Policy `TicketDeskPolicy` |
 | `createVisits` | Dispatch | Write | Permission `ManageDispatch` |
 | `createWorkersForAgents` | Workforce.ContactCenter | Write | Permission `ManageWorkers` |
@@ -605,7 +606,7 @@
 | `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
-| `previewThemeDraftPage` | AI.Agent | Read | Policy `DesignThemePolicy` |
+| `previewThemePage` | AI.Agent | Read | Policy `DesignThemePolicy` |
 | `previewTransactionAction` | Transactions | Read | Permission `ManageTransactions` |
 | `preview_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -781,6 +782,7 @@
 | `search_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `search_user_memories` | CrestApps.Core.AI | - | Anyone |
 | `search_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `selectThemeProfile` | AI.Agent | Write | Policy `DesignThemePolicy` |
 | `sendEmail` | AI.Agent | External | Policy `SendEmailPolicy` |
 | `sendEstimate` | Invoicing | External | Permission `ManageEstimates` |
 | `sendInvoiceReminder` | Invoicing | External | Permission `ManageInvoices` |
