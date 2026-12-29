@@ -170,9 +170,17 @@ public sealed class DialerDispatchDiagnosticsService : IDialerDispatchDiagnostic
 
         var waitingItems = await _queueItemManager.GetWaitingAsync(queueId, cancellationToken);
 
+        // An item an agent is being offered or is working is still in the queue, though it no longer waits.
+        var heldItems = (await _session.QueryIndex<QueueItemIndex>(
+            index => index.QueueId == queueId &&
+                (index.Status == QueueItemStatus.Reserved || index.Status == QueueItemStatus.Assigned),
+            collection: ContactCenterStorage.CollectionName)
+            .ListAsync(cancellationToken))
+            .ToArray();
+
         diagnostics.WaitingItemCount = waitingItems.Count;
-        diagnostics.ReservedItemCount = await CountItemsAsync(queueId, QueueItemStatus.Reserved, cancellationToken);
-        diagnostics.AssignedItemCount = await CountItemsAsync(queueId, QueueItemStatus.Assigned, cancellationToken);
+        diagnostics.ReservedItemCount = heldItems.Count(item => item.Status == QueueItemStatus.Reserved);
+        diagnostics.AssignedItemCount = heldItems.Count(item => item.Status == QueueItemStatus.Assigned);
 
         var stampProfiles = new Dictionary<string, DialerProfile>(StringComparer.Ordinal);
 
@@ -210,12 +218,19 @@ public sealed class DialerDispatchDiagnosticsService : IDialerDispatchDiagnostic
         diagnostics.ActivityMix = DispatchQueueLoadSummary.Mix(pendingRecords);
         (diagnostics.ProfileMismatchCount, diagnostics.ActivitiesWithoutProfileCount) = DispatchQueueLoadSummary.Compare(waiting, pendingRecords);
 
+        var queuedProfiles = waiting.ToDictionary(pair => pair.Key, pair => pair.Value.DialerProfileId, StringComparer.Ordinal);
+
+        foreach (var item in heldItems.Where(item => !string.IsNullOrEmpty(item.ActivityItemId)))
+        {
+            queuedProfiles.TryAdd(item.ActivityItemId, item.DialerProfileId);
+        }
+
         var verdicts = await _classifier.ClassifyAsync(
             pendingRecords
                 .Select(record => new DialerRecordInput(
                     record.ActivityId,
-                    waiting.TryGetValue(record.ActivityId, out var queueItem),
-                    queueItem?.DialerProfileId,
+                    queuedProfiles.TryGetValue(record.ActivityId, out var stampedProfileId),
+                    stampedProfileId,
                     record.DialerProfileId))
                 .ToArray(),
             now,
@@ -257,12 +272,6 @@ public sealed class DialerDispatchDiagnosticsService : IDialerDispatchDiagnostic
 
         return diagnostics;
     }
-
-    private async Task<int> CountItemsAsync(string queueId, QueueItemStatus status, CancellationToken cancellationToken)
-        => await _session.QueryIndex<QueueItemIndex>(
-            index => index.QueueId == queueId && index.Status == status,
-            collection: ContactCenterStorage.CollectionName)
-            .CountAsync(cancellationToken);
 
     internal static (DispatchBlocker Blocker, DateTime? DueUtc) Evaluate(
         QueueItem queueItem,

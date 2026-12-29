@@ -1,10 +1,10 @@
 # 01. Payroll tax for every state, proven against the official tables
 
-Status: plan, not started (2026-12-28). Nothing described under "Work" is on `main`. 01-P0-2 (federal 2027 rules) is in pull request #1731, not merged. Checked against `main` at 159a3d2b, and PR #1711 at 13825ea7. Progress is tracked in [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733).
+Status: plan (2026-12-28). Of the items under "Work", only 01-P0-2 (federal 2027 rules, #1731) is built. Checked against `main` at 159a3d2b, and PR #1711 at 13825ea7. Progress is tracked in [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733).
 
 This project makes the Payroll and Taxation modules calculate the taxes on wages for the 50 states, the District of Columbia and the main territories, keep them current every year, and prepare the returns and files that go with them. It also keeps federal and Canadian payroll correct when the year changes. It is for a business that runs its own payroll on this platform. The maintainer decided: build payroll tax for all 50 states, prove every number against the official tables, and improve or add what the existing Payroll and Taxation modules miss.
 
-**Do first:** the federal and Canadian rules the modules ship end on 2026-12-31. A pay date of 2027-01-01 calculates with no tax and no warning (section 2.2). Phase 0 fixes that in small pull requests: merge the federal 2027 rules (written, 01-P0-2), then the block. It starts now and does not wait for anything else in this plan.
+**Do first:** the federal and Canadian rules the modules ship end on 2026-12-31. A pay date of 2027-01-01 calculates with no tax and no warning (section 2.2). Phase 0 fixes that in small pull requests: the federal 2027 rules (01-P0-2, built in #1731), then the block. It starts now and does not wait for anything else in this plan.
 
 ## Contents
 
@@ -84,7 +84,7 @@ How this was checked: every file below was opened at 159a3d2b. The two US recipe
 
 ### 2.2 What happens on a pay date of 2027-01-01, field by field
 
-The cause: `IncomeTaxRulesProvider.CalculateAsync` keeps only rules where `rule.AppliesOn(request.PayDate)`, and `AppliesOn` is false once `EffectiveTo` has passed. A rule dropped there leaves no trace. The user manual tells people to run a new recipe each year ([`income-tax.md`](../../../src/CrestApps.Docs/docs/user-manual/finance/income-tax.md), "Each new year comes as a new recipe"), but nothing in the software checks that they did, and no 2027 recipe exists on `main` (01-P0-2 is not merged).
+The cause: `IncomeTaxRulesProvider.CalculateAsync` keeps only rules where `rule.AppliesOn(request.PayDate)`, and `AppliesOn` is false once `EffectiveTo` has passed. A rule dropped there leaves no trace. The user manual tells people to run a new recipe each year ([`income-tax.md`](../../../src/CrestApps.Docs/docs/user-manual/finance/income-tax.md), "Each new year comes as a new recipe"), but nothing in the software checks that they did, and a site that has not run the 2027 recipe (01-P0-2) gets no message.
 
 Example: an employee paid 2,000.00 every two weeks, single, no other W-4 entries, employer registered in `US`. The 2027 column uses the 2027 IRS figures in 01-P0-2.
 
@@ -421,7 +421,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
   - Build: the other codes of section 5.2. The four existing warnings (no provider, table not in effect, no payer rate, no place of work) become problems. `AddIncomeTaxCoverage` for US and Canada. "No provider" is a blocker when the employer is registered in a covered jurisdiction. `Employer.TaxExceptions` with its card, handler rules, recipe schema and deployment. The warning for an employer with no registration (G27).
   - Checks: the second column of the site table. An exception turns the blocker into a warning until its last day, and blocks the day after. Tests that change on purpose, to be named in the pull request: the golden case `14-no-tax-provider.json`, and the warning checks in `IncomeTaxTests`, `CanadaIncomeTaxTests` and `PayEngineTests`. Journey: `Payroll/TaxException`.
   - Also: a person with no home address and no work site, whom a rule below the country would match only for that reason (G31), gets `NoPlaceOfWork` and no such line. Check: an employer registered in two states, a person with neither: a blocker and no state tax.
-- **01-P0-2 Federal rules for 2027** (size S; needs nothing). Written in commit c2639865d, not merged.
+- **01-P0-2 Federal rules for 2027** (size S; needs nothing). Built in #1731.
   - Build: `income-tax-united-states-2027.recipe.json`, a copy of the 2026 file with new ids, dates 2027-01-01 to 2027-12-31 and these figures. Source: Publication 15-T (2027), dated December 2, 2026, page 12, and Publication 15 (2027), dated December 8, 2026, "What's New" and "Reminders". Every figure below was read a second time from both publications, downloaded again from `www.irs.gov` on 2026-12-28.
     - The recipe uses only fields that exist today, so a site can import it before it updates.
     - Standard tables, lower limits for 0, 10, 12, 22, 24, 32, 35 and 37%. Married filing jointly: 0; 20,300; 45,900; 124,350; 238,550; 436,950; 549,400; 813,950. Single: 0; 8,000; 20,800; 60,025; 117,125; 216,325; 272,550; 669,375. Head of household: 0; 16,325; 34,575; 85,975; 125,425; 224,625; 280,875; 677,675.

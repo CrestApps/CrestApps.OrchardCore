@@ -132,6 +132,7 @@ const sidebars = {
                 'user-manual/messaging',
                 'user-manual/messaging-routing-rules',
                 'user-manual/live-dashboard',
+                'user-manual/contact-center-ai-assistant',
                 'user-manual/workflows',
             ],
         },
@@ -679,6 +680,7 @@ const sidebars = {
                 'contact-center/live-call-topology',
                 'contact-center/workflows',
                 'contact-center/report-catalog',
+                'contact-center/ai-tools',
                 {
                     type: 'category',
                     label: 'Operations',
