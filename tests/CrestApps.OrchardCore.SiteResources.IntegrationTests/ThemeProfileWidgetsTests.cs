@@ -10,8 +10,8 @@ using OrchardCore.Recipes.Models;
 namespace CrestApps.OrchardCore.SiteResources.IntegrationTests;
 
 /// <summary>
-/// The layers and widgets of the published profile on a site with Orchard Core's Layers Core, and so without its admin
-/// pages: they arrive by recipe, show in the layout of the theme next to those of the site's own layers when the
+/// The widgets of the published profile on a site with Orchard Core's Layers Core, and so without its admin pages: they
+/// arrive by recipe with the layers they are in, show in the layout of the theme next to the site's own widgets when the
 /// conditions of their layer are met, and never take a page down.
 /// </summary>
 public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHost>
@@ -29,19 +29,23 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
         // Arrange
         var tenant = await CreateSiteAsync();
         var profiles = CreateProfiles(
-            CreateLayer("Every page", CreateCondition("Boolean", "Value", true)),
-            CreateLayer("Home page", CreateCondition("Homepage", "Value", true)),
-            CreateLayer("Other pages", CreateCondition("Homepage", "Value", false)),
-            CreateLayer("Broken script", CreateCondition("Javascript", "Script", "return missing.value;")),
-            CreateLayer("No conditions"),
+            [
+                CreateLayer("Every page", CreateCondition("Boolean", "Value", true)),
+                CreateLayer("Home page", CreateCondition("Homepage", "Value", true)),
+                CreateLayer("Other pages", CreateCondition("Homepage", "Value", false)),
+                CreateLayer("Broken script", CreateCondition("Javascript", "Script", "return missing.value;")),
+                CreateLayer("No conditions"),
+            ],
             CreateWidget("Everywhere", "Every page"),
             CreateWidget("Homepage only", "Home page"),
             CreateWidget("Elsewhere", "Other pages"),
             CreateWidget("Broken", "Broken script"),
-            CreateWidget("Never", "No conditions"));
+            CreateWidget("Never", "No conditions"),
+            CreateWidget("With the site's", "Always"),
+            CreateWidget("Without a layer", "Gone"));
 
-        // The site has a layer of its own, with a widget in the same zone.
-        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "SiteLayer", ["steps"] = new JsonArray(CreateSiteLayer(), CreateSiteWidget()) });
+        // The site has a layer already, with a widget of its own in the same zone.
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "SiteLayer", ["steps"] = new JsonArray(CreateSiteLayer("Always", CreateCondition("Boolean", "Value", true)), CreateSiteWidget()) });
 
         // Act
         await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(profiles) });
@@ -51,8 +55,8 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
         var home = await GetAsync(visitor, string.Empty);
         var about = await GetAsync(visitor, "about");
 
-        Assert.Equal(["Everywhere", "Homepage only", "Of the site"], FindWidgets(home).Order());
-        Assert.Equal(["Elsewhere", "Everywhere", "Of the site"], FindWidgets(about).Order());
+        Assert.Equal(["Everywhere", "Homepage only", "Of the site", "With the site's"], FindWidgets(home).Order());
+        Assert.Equal(["Elsewhere", "Everywhere", "Of the site", "With the site's"], FindWidgets(about).Order());
 
         using var admin = await _host.CreateClientAsync(tenant.BaseAddress, TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -60,11 +64,31 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
 
         // Act: export the profile, and import what was exported.
         var exported = await ExportAsync(tenant.Name);
-        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Again", ["steps"] = new JsonArray(exported) });
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Again", ["steps"] = new JsonArray(exported.DeepClone()) });
 
         // Assert
         Assert.DoesNotContain("Of the site", exported.ToJsonString());
-        Assert.Equal(["Everywhere", "Homepage only", "Of the site"], FindWidgets(await GetAsync(visitor, string.Empty)).Order());
+        Assert.Equal(["Everywhere", "Homepage only", "Of the site", "With the site's"], FindWidgets(await GetAsync(visitor, string.Empty)).Order());
+
+        // Act: import it on a site that has none of the layers.
+        var other = await CreateSiteAsync();
+        await _host.RunRecipeAsync(other.Name, new JsonObject { ["name"] = "Moved", ["steps"] = new JsonArray(exported.DeepClone()) });
+
+        // Assert
+        using var otherVisitor = await _host.CreateClientAsync(other.BaseAddress, null, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Everywhere", "Homepage only", "With the site's"], FindWidgets(await GetAsync(otherVisitor, string.Empty)).Order());
+        Assert.Equal(["Elsewhere", "Everywhere", "With the site's"], FindWidgets(await GetAsync(otherVisitor, "about")).Order());
+
+        // Act: Orchard Core's own step changes a layer, which applies without publishing the profile.
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Changed",
+            ["steps"] = new JsonArray(CreateSiteLayer("Every page", CreateCondition("Homepage", "Value", true))),
+        });
+
+        // Assert
+        Assert.Equal(["Elsewhere", "Of the site", "With the site's"], FindWidgets(await GetAsync(visitor, "about")).Order());
     }
 
     [Fact]
@@ -72,7 +96,7 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
     {
         // Arrange
         var tenant = await CreateSiteAsync();
-        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(CreateProfiles(CreateLayer("Every page", CreateCondition("Boolean", "Value", true)), CreateWidget("Everywhere", "Every page"))) });
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(CreateProfiles([CreateLayer("Every page", CreateCondition("Boolean", "Value", true))], CreateWidget("Everywhere", "Every page"))) });
         using var visitor = await _host.CreateClientAsync(tenant.BaseAddress, null, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Single(FindWidgets(await GetAsync(visitor, string.Empty)));
 
@@ -160,19 +184,19 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
             ["AutoroutePart"] = new JsonObject { ["Path"] = path, ["SetHomepage"] = isHomepage },
         };
 
-    private static JsonObject CreateProfiles(params JsonNode[] items)
+    private static JsonObject CreateProfiles(JsonNode[] layers, params JsonNode[] items)
         => new()
         {
             ["name"] = ThemeDesignerConstants.RecipeStepName,
+            ["Layers"] = new JsonArray(layers),
             ["Profiles"] = new JsonArray(new JsonObject { ["Name"] = "Standard", ["Publish"] = true, ["Items"] = new JsonArray(items) }),
         };
 
     private static JsonObject CreateLayer(string name, params JsonNode[] conditions)
         => new()
         {
-            [nameof(ThemeProfileItem.Kind)] = ThemeProfileItemKinds.Layer,
-            [nameof(ThemeProfileItem.Name)] = name,
-            [nameof(ThemeProfileItem.Properties)] = new JsonObject { ["LayerRule"] = new JsonObject { ["Conditions"] = new JsonArray(conditions) } },
+            ["Name"] = name,
+            ["LayerRule"] = new JsonObject { ["Conditions"] = new JsonArray(conditions) },
         };
 
     private static JsonObject CreateCondition(string type, string property, JsonNode value)
@@ -201,15 +225,12 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
             },
         };
 
-    private static JsonObject CreateSiteLayer()
+    // Orchard Core's own step, which adds a layer or replaces the one by the same name.
+    private static JsonObject CreateSiteLayer(string name, JsonNode condition)
         => new()
         {
             ["name"] = "Layers",
-            ["Layers"] = new JsonArray(new JsonObject
-            {
-                ["Name"] = "Always",
-                ["LayerRule"] = new JsonObject { ["Conditions"] = new JsonArray(CreateCondition("Boolean", "Value", true)) },
-            }),
+            ["Layers"] = new JsonArray(CreateLayer(name, condition)),
         };
 
     private static JsonObject CreateSiteWidget()

@@ -13,7 +13,7 @@ internal sealed class AppearanceProfilesDeploymentStepSchema : DeploymentStepSch
 
     protected override string DisplayText => "Appearance profiles";
 
-    protected override string Description => "Exports all the appearance profiles of the site, as they are now.";
+    protected override string Description => "Exports all the appearance profiles of the site, as they are now, with the layers their widgets are in.";
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(DeploymentStepSchemaContext context)
     {

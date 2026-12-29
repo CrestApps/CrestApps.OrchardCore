@@ -68,7 +68,7 @@ internal sealed class ThemeProfileWidgetFilter : IAsyncResultFilter
                 _widgets.List(profile.Content) is { Count: > 0 } widgets &&
                 !await UsesAdminThemeAsync(context.HttpContext.RequestServices))
             {
-                await AddAsync(context, _layers.GetRules(profile.Content), widgets);
+                await AddAsync(context, await _layers.GetRulesAsync(), widgets);
             }
         }
 
@@ -146,7 +146,7 @@ internal sealed class ThemeProfileWidgetFilter : IAsyncResultFilter
         }
         catch (Exception exception) when (!exception.IsFatal() && exception is not OperationCanceledException)
         {
-            _logger.LogError(exception, "A condition of the layer '{Name}' of an appearance profile failed, so the page doesn't show its widgets.", layer.SanitizeLogValue());
+            _logger.LogError(exception, "A condition of the layer '{Name}' failed, so the page doesn't show the widgets of the appearance profile in it.", layer.SanitizeLogValue());
 
             return false;
         }

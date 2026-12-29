@@ -1,7 +1,9 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
@@ -10,28 +12,34 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
 /// The rules of widgets: someone needs the same permissions for the widget's content type as they would to write and
-/// publish such content anywhere else. A widget whose type is gone is kept, and shows again when the type is back.
+/// publish such content anywhere else. A widget whose type or layer is gone is kept, and shows again when that is back.
 /// </summary>
 internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
 {
     private readonly ThemeWidgets _widgets;
     private readonly ThemeZones _zones;
+    private readonly ThemeLayers _layers;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
     public ThemeWidgetHandler(
         ThemeWidgets widgets,
         ThemeZones zones,
+        ThemeLayers layers,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        ILogger<ThemeWidgetHandler> logger,
         IStringLocalizer<ThemeWidgetHandler> stringLocalizer)
     {
         _widgets = widgets;
         _zones = zones;
+        _layers = layers;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -75,6 +83,10 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             {
                 context.Errors.Add(S["Choose the layer '{0}' is in.", item.Name]);
             }
+            else if (!await _layers.ExistsAsync(widget.Layer))
+            {
+                CheckMissingLayer(context, item, widget.Layer);
+            }
         }
 
         if (!context.ChecksPermissions)
@@ -117,6 +129,21 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             GetRemoved(context.Before, context.After),
             CommonPermissions.PublishContent,
             (name, type) => context.Errors.Add(S["You aren't allowed to take '{0}' off the site, because you may not publish content of the type '{1}'.", name, type]));
+    }
+
+    // Only someone who puts a widget in a layer can choose another one. One that was in it before, or is taken back from an
+    // earlier version, stays as it is and shows again when the layer is back.
+    private void CheckMissingLayer(ThemeProfileChangingContext context, ThemeProfileItem item, string layer)
+    {
+        if (context.Source == ThemeProfileItemVersionSource.Imported)
+        {
+            _logger.LogWarning("The widget '{Name}' is in the layer '{Layer}', which the site doesn't have, so no page shows it.", item.Name.SanitizeLogValue(), layer.SanitizeLogValue());
+        }
+        else if (context.Source == ThemeProfileItemVersionSource.Saved &&
+            !string.Equals(context.Before.FindById(item.ItemId) is { } before ? _widgets.Read(before)?.Layer : null, layer, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Errors.Add(S["'{0}' is in the layer '{1}', which the site doesn't have. Add it on the 'Layers' page first, or choose another one.", item.Name, layer]);
+        }
     }
 
     private static IEnumerable<ThemeProfileItem> GetRemoved(ThemeProfileContent before, ThemeProfileContent after)

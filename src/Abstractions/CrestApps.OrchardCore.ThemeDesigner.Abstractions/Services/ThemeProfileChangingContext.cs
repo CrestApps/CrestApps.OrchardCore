@@ -44,4 +44,10 @@ public sealed class ThemeProfileChangingContext
     /// Gets whether the change is made for the signed-in user, whose permissions count. It isn't when a recipe makes it.
     /// </summary>
     public bool ChecksPermissions { get; init; } = true;
+
+    /// <summary>
+    /// Gets where the change comes from. An item that is taken back as it was may name something that is gone since, which a
+    /// handler can let pass, while someone who saves it can choose something else.
+    /// </summary>
+    public ThemeProfileItemVersionSource Source { get; init; }
 }

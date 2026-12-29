@@ -1,16 +1,9 @@
 @model ThemeLayerConditionViewModel
 
-@{
-    var profile = Model.Profile;
-    var item = Model.Item;
-}
-
 <zone Name="Title">
-    <breadcrumb name="AppearanceAndStylingConditionEdit" title="@T["Edit condition"]">
-        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
-        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
-        <breadcrumb-item id="AppearanceAndStylingLayers" action="Index" controller="ThemeLayers" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@T["Layers and widgets"]</breadcrumb-item>
-        <breadcrumb-item id="AppearanceAndStylingEdit" action="Edit" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId" route-itemId="@item.ItemId">@item.Name</breadcrumb-item>
+    <breadcrumb name="ThemeLayersConditionEdit" title="@T["Edit condition"]">
+        <breadcrumb-item id="ThemeLayers" action="Index" controller="ThemeLayers" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Layers"]</breadcrumb-item>
+        <breadcrumb-item id="ThemeLayersEdit" action="Edit" controller="ThemeLayers" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-layer="@Model.Layer">@Model.Layer</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -20,6 +13,6 @@
 
     <div class="action-bar-bottom">
         <button class="btn btn-primary" type="submit">@T["Save"]</button>
-        <a class="btn btn-secondary cancel" role="button" asp-action="Edit" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@item.ItemId" asp-route-returnUrl="@Model.ReturnUrl">@T["Cancel"]</a>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Edit" asp-controller="ThemeLayers" asp-route-layer="@Model.Layer" asp-route-returnUrl="@Model.ReturnUrl">@T["Cancel"]</a>
     </div>
 </form>

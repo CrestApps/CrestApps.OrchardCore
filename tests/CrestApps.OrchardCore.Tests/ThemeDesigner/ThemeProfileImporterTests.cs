@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.SiteResources.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Deployments;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Recipes;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Deployment;
 using OrchardCore.Recipes.Models;
 
@@ -99,11 +101,12 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         await _harness.SaveResourceAsync(new SiteResource { Name = "look", Content = "body { color: red; }", Position = 3 });
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
         await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync("Unused");
         await _harness.SaveAsync(_harness.CreateWidget("Banner"));
         Assert.Empty((await _harness.PublishAsync()).Errors);
 
         var plan = new DeploymentPlanResult(null, new RecipeDescriptor());
-        var source = new AppearanceProfilesDeploymentSource(_harness.Store);
+        var source = new AppearanceProfilesDeploymentSource(_harness.Store, [_harness.Layers]);
 
         // Act
         await source.ProcessDeploymentStepAsync(new AppearanceProfilesDeploymentStep { PublishOnImport = publish }, plan);
@@ -121,6 +124,59 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         var actual = await other.GetContentAsync();
         Assert.Equal(expected.Items.Select(item => item.GetFingerprint()), actual.Items.Select(item => item.GetFingerprint()));
         Assert.Equal(publish, (await other.Store.GetPublishedAsync()).ProfileId is not null);
+
+        // The layer of the widget came along, so it shows there too.
+        Assert.Equal([ThemeDesignHarness.LayerName], await other.Layers.GetNamesAsync());
+        Assert.Equal("*", Assert.IsType<ThemeDesignHarness.PageCondition>(Assert.Single((await other.Layers.GetRulesAsync())[ThemeDesignHarness.LayerName].Conditions)).Path);
+    }
+
+    [Fact]
+    public async Task Recipe_WithALayerTheSiteHas_LeavesItAsItIs()
+    {
+        // Arrange
+        await _harness.AddLayerAsync(ThemeDesignHarness.LayerName, new ThemeDesignHarness.PageCondition { Path = "/here" });
+        var recipe = CreateRecipe("Holiday", publish: false);
+        recipe["Layers"] = new JsonArray(
+            CreateLayer("every page", typeof(ThemeDesignHarness.PageCondition), "/there"),
+            CreateLayer("Home page", typeof(ThemeDesignHarness.PageCondition), "/"),
+            CreateLayer("Unknown", null, "/"));
+
+        // Act
+        var context = await RunAsync(recipe);
+
+        // Assert
+        var rules = await _harness.Layers.GetRulesAsync();
+
+        Assert.Contains("The layer 'Unknown' isn't added", Assert.Single(context.Errors));
+        Assert.Equal(["Every page", "Home page"], rules.Keys.Order());
+        Assert.Equal("/here", Assert.IsType<ThemeDesignHarness.PageCondition>(Assert.Single(rules["Every page"].Conditions)).Path);
+        Assert.All(rules.Values, rule => Assert.False(string.IsNullOrEmpty(Assert.Single(rule.Conditions).ConditionId)));
+        Assert.Contains(await _harness.Store.ListAsync(), profile => profile.Name == "Holiday");
+    }
+
+    /// <summary>
+    /// The layers can also come in Orchard Core's own step, before or after the profiles.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Recipe_WithAWidgetWhoseLayerIsMissing_KeepsTheWidgetForWhenItIsThere(bool hasFeature)
+    {
+        // Arrange
+        var widget = JsonSerializer.SerializeToNode(_harness.CreateWidget("Banner", layer: "Later")).AsObject();
+        widget.Remove(nameof(ThemeProfileItem.ItemId));
+        var recipe = CreateRecipe("Holiday", publish: true, widget);
+        recipe["Layers"] = hasFeature ? null : new JsonArray(CreateLayer("Later", typeof(ThemeDesignHarness.PageCondition), "/"));
+        _harness.HasLayers = hasFeature;
+        _harness.SignInWith(ThemeDesignHarness.Everything);
+
+        // Act
+        var context = await RunAsync(recipe);
+
+        // Assert
+        Assert.Empty(context.Errors);
+        Assert.Single((await _harness.Store.GetPublishedAsync()).Content.OfKind(ThemeProfileItemKinds.Widget));
+        Assert.Empty(await _harness.Layers.GetNamesAsync());
     }
 
     [Fact]
@@ -144,7 +200,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         {
             var plan = new DeploymentPlanResult(null, new RecipeDescriptor());
 
-            await new AppearanceProfilesDeploymentSource(_harness.Store).ProcessDeploymentStepAsync(new AppearanceProfilesDeploymentStep { PublishOnImport = publish }, plan);
+            await new AppearanceProfilesDeploymentSource(_harness.Store, [_harness.Layers]).ProcessDeploymentStepAsync(new AppearanceProfilesDeploymentStep { PublishOnImport = publish }, plan);
             await using var other = await ThemeDesignHarness.CreateAsync();
             Assert.Empty((await RunAsync(Assert.Single(plan.Steps), other)).Errors);
 
@@ -204,6 +260,16 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
             [nameof(ThemeProfileItem.Content)] = content,
         };
 
+    private static JsonObject CreateLayer(string name, Type condition, string path)
+        => new()
+        {
+            ["Name"] = name,
+            ["LayerRule"] = new JsonObject
+            {
+                ["Conditions"] = new JsonArray(new JsonObject { ["$type"] = condition is null ? "Gone.Condition, Gone" : $"{condition.FullName}, {condition.Assembly.GetName().Name}", ["Path"] = path }),
+            },
+        };
+
     private static JsonObject CreateRecipe(string name, bool publish, params JsonObject[] items)
         => new()
         {
@@ -222,7 +288,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         var context = new RecipeExecutionContext { Name = ThemeDesignerConstants.RecipeStepName, Step = step };
 
-        await new AppearanceProfilesStep(harness.Importer).ExecuteAsync(context);
+        await new AppearanceProfilesStep(harness.Importer, harness.HasLayers ? [harness.Layers] : [], NullLogger<AppearanceProfilesStep>.Instance).ExecuteAsync(context);
         await harness.CommitAsync();
 
         return context;

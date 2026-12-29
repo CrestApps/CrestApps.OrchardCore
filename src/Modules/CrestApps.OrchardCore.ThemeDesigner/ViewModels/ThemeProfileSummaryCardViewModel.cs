@@ -7,5 +7,5 @@ namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 /// </summary>
 /// <param name="Profile">The profile.</param>
 /// <param name="ReturnUrl">The local address of the page.</param>
-/// <param name="LinksToLayers">Whether to link to the page of its layers and widgets.</param>
-public sealed record ThemeProfileSummaryCardViewModel(ThemeProfileSummary Profile, string ReturnUrl, bool LinksToLayers);
+/// <param name="LinksToWidgets">Whether to link to the page of its widgets.</param>
+public sealed record ThemeProfileSummaryCardViewModel(ThemeProfileSummary Profile, string ReturnUrl, bool LinksToWidgets);

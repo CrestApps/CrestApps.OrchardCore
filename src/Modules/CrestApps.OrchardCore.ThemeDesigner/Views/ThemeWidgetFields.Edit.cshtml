@@ -37,12 +37,16 @@
             }
         </select>
         <span asp-validation-for="Layer" class="text-danger"></span>
+        @if (!string.IsNullOrEmpty(Model.Layer) && !Model.Layers.Contains(Model.Layer, StringComparer.OrdinalIgnoreCase))
+        {
+            <span class="hint" data-theme-widget-layer-gone>@T["The site no longer has the layer '{0}' this widget was in, so no page shows it. Choose another one.", Model.Layer]</span>
+        }
         <span class="hint">
-            @T["The layer says when the widget shows."]
+            @T["The layer says when the widget shows. It is the same one for every profile."]
             @if (Model.Layers.Count == 0)
             {
-                @T["The profile has no layers yet."]
-                <a asp-action="Create" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.ProfileId" asp-route-kind="@ThemeProfileItemKinds.Layer">@T["Add a layer first"]</a>
+                @T["The site has no layers yet."]
+                <a asp-action="Create" asp-controller="ThemeLayers">@T["Add a layer first"]</a>
             }
         </span>
     </div>

@@ -1,159 +1,213 @@
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore;
 using OrchardCore.Admin;
-using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
-using OrchardCore.DisplayManagement.Shapes;
-using OrchardCore.Layers.Services;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using LayersPermissions = OrchardCore.Layers.Permissions;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 
 /// <summary>
-/// The layers of a profile, and its widgets in the zones of the layout. It is the page Orchard Core's Layers has for the
-/// site's own widgets, over the profile instead: nothing here changes what visitors see until the profile is published.
+/// Design › Layers: the site's layers, which say when the widgets in them show. They are Orchard Core's own, so the widgets of
+/// every profile and those of the site share them, and a change applies at once.
 /// </summary>
 [Feature(ThemeDesignerConstants.Features.Layers)]
 [Admin]
 public sealed class ThemeLayersController : Controller
 {
-    private readonly IThemeProfileManager _profileManager;
-    private readonly IThemeProfileItemManager _itemManager;
+    private readonly IAuthorizationService _authorizationService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly INotifier _notifier;
+
+    internal readonly IHtmlLocalizer H;
 
     public ThemeLayersController(
-        IThemeProfileManager profileManager,
-        IThemeProfileItemManager itemManager,
-        IServiceProvider serviceProvider)
+        IAuthorizationService authorizationService,
+        IServiceProvider serviceProvider,
+        INotifier notifier,
+        IHtmlLocalizer<ThemeLayersController> htmlLocalizer)
     {
-        _profileManager = profileManager;
-        _itemManager = itemManager;
+        _authorizationService = authorizationService;
         _serviceProvider = serviceProvider;
+        _notifier = notifier;
+        H = htmlLocalizer;
     }
 
-    [Admin("appearance-and-styling/{profileId:length(26)}/layers", "ThemeLayersIndex")]
+    [Admin("design/layers", "ThemeLayersIndex")]
     public async Task<IActionResult> Index(
-        string profileId,
-        [FromServices] IDisplayManager<ThemeProfileItemRow> rowDisplayManager,
-        [FromServices] IUpdateModelAccessor updateModelAccessor,
-        [FromServices] IContentDefinitionManager contentDefinitionManager,
-        [FromServices] IAuthorizationService authorizationService,
-        [FromServices] ILayerService layerService,
-        [FromServices] IShapeFactory shapeFactory,
-        [FromServices] IOptions<ThemeLayersOptions> options)
+        string search,
+        PagerParameters pagerParameters,
+        [FromServices] IOptions<PagerOptions> pagerOptions,
+        [FromServices] IShapeFactory shapeFactory)
     {
-        if (!await _itemManager.CanManageAsync(ThemeProfileItemKinds.Widget))
+        if (!await CanManageAsync())
         {
             return Forbid();
         }
 
-        if (await _profileManager.GetSummaryAsync(profileId) is not { } profile || !(await _profileManager.SelectAsync(profileId)).Succeeded)
-        {
-            return NotFound();
-        }
+        search = search?.Trim();
 
-        var returnUrl = Url.Action(nameof(Index), new { profileId });
-        var rows = await _itemManager.ListAsync(profileId, show: ThemeProfileItemShow.Profile);
-        var layers = rows.Where(row => row.Item is { Kind: ThemeProfileItemKinds.Layer, Hidden: false }).ToArray();
-        var layerIds = layers.ToDictionary(row => row.Item.Name, row => row.Item.ItemId, StringComparer.OrdinalIgnoreCase);
-        var widgets = rows.Where(row => row.Item is { Kind: ThemeProfileItemKinds.Widget, Hidden: false })
-            .Select(row => (Row: row, Widget: Widgets.Read(row.Item)))
+        var layers = (await Layers.ListAsync())
+            .Where(layer => string.IsNullOrEmpty(search) ||
+                layer.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                layer.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        var zones = await _serviceProvider.GetRequiredService<ThemeZones>().ListAsync(rows.Select(row => row.Item));
-        var model = new ThemeLayersViewModel
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var routeData = new RouteData();
+
+        if (!string.IsNullOrEmpty(search))
         {
-            Profile = profile,
-            HasLayers = layers.Length > 0,
-            WidgetTypes = await contentDefinitionManager.ListWidgetTypesAsync(authorizationService, User),
-            UnreadableCount = widgets.Count(entry => entry.Widget is null),
-            SiteWidgetCount = (await layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Count(),
-            HasSiteLayersPage = options.Value.HasSiteLayersPage,
-            Layers = new AdminListContext<ThemeProfileItemRow>
+            routeData.Values.TryAdd(nameof(search), search);
+        }
+
+        return View(new ThemeLayersViewModel
+        {
+            Search = search,
+            List = new AdminListContext<ThemeLayer>
             {
-                Source = layers,
-                Actions = await shapeFactory.CreateAsync("ThemeLayersActions", Arguments.From(new { ProfileId = profileId, ReturnUrl = returnUrl })),
+                Source = layers.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
+                Pager = await shapeFactory.PagerAsync(pager, layers.Length, routeData),
             },
-        };
-
-        foreach (var row in rows)
-        {
-            row.ReturnUrl = returnUrl;
-        }
-
-        var shown = new List<ThemeLayersZoneViewModel>();
-
-        foreach (var zone in zones.Names)
-        {
-            var inZone = new List<ThemeLayersWidgetViewModel>();
-            double? last = null;
-
-            foreach (var (row, widget) in widgets
-                .Where(entry => string.Equals(entry.Widget?.Zone, zone, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(entry => entry.Widget.Position)
-                .ThenBy(entry => entry.Row.Item.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                var shape = await rowDisplayManager.BuildDisplayAsync(row, updateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.SummaryAdmin);
-
-                // The card around the row names the zone, also after the widget is dragged to another one, and everything in
-                // it is a widget.
-                shape.Properties["Checkbox"] = null;
-
-                if (shape.TryGetProperty<Shape>("Tags", out var tags))
-                {
-                    tags.Remove("ThemeWidgetRow_Zone_SummaryAdmin");
-                    tags.Remove("ThemeProfileItemRow_DefaultTags_SummaryAdmin");
-                }
-
-                last = widget.Position;
-                inZone.Add(new ThemeLayersWidgetViewModel(row.Item.ItemId, layerIds.GetValueOrDefault(widget.Layer ?? string.Empty), shape));
-            }
-
-            shown.Add(new ThemeLayersZoneViewModel(zone, inZone, last is null ? 0 : Math.Floor(last.Value) + 1));
-        }
-
-        model.Zones = shown;
-
-        return View(model);
+        });
     }
 
-    /// <summary>
-    /// Moves a widget to a place in a zone. The script of the page calls it after one is dragged.
-    /// </summary>
+    [Admin("design/layers/add", "ThemeLayersCreate")]
+    public async Task<IActionResult> Create(string returnUrl)
+        => await CanManageAsync() ? View(new ThemeLayerEditViewModel { ReturnUrl = GetReturnUrl(returnUrl) }) : Forbid();
+
     [HttpPost]
-    [Admin("appearance-and-styling/{profileId:length(26)}/layers/move", "ThemeLayersMove")]
-    public async Task<IActionResult> Move(string profileId, string itemId, string zone, int index)
+    [ActionName(nameof(Create))]
+    [Admin("design/layers/add", "ThemeLayersCreate")]
+    public async Task<IActionResult> CreatePost(ThemeLayerEditViewModel model, [FromQuery] string returnUrl)
     {
-        if (!await _itemManager.CanManageAsync(ThemeProfileItemKinds.Widget))
+        if (!await CanManageAsync())
         {
             return Forbid();
         }
 
-        if (string.IsNullOrWhiteSpace(zone))
+        model.ReturnUrl = GetReturnUrl(returnUrl);
+
+        var result = await Layers.AddAsync(model.Name, model.Description);
+
+        if (!result.Succeeded)
         {
-            return BadRequest();
+            AddErrors(result, nameof(model.Name));
+
+            return View(model);
         }
 
-        var changed = Widgets.Place(new ThemeProfileContent((await _profileManager.GetAsync(profileId))?.Items), itemId, zone.Trim(), index);
+        await _notifier.SuccessAsync(H["The layer '{0}' is added. Add a condition to say when its widgets show.", result.Id]);
 
-        if (changed.Count == 0)
+        return RedirectToAction(nameof(Edit), new { layer = result.Id, returnUrl = model.ReturnUrl });
+    }
+
+    [Admin("design/layers/edit", "ThemeLayersEdit")]
+    public async Task<IActionResult> Edit(string layer, string returnUrl)
+    {
+        if (!await CanManageAsync())
+        {
+            return Forbid();
+        }
+
+        return await Layers.FindToEditAsync(layer) is { } found
+            ? ShowEditor(new ThemeLayerEditViewModel { Description = found.Description }, found, returnUrl)
+            : NotFound();
+    }
+
+    [HttpPost]
+    [ActionName(nameof(Edit))]
+    [Admin("design/layers/edit", "ThemeLayersEdit")]
+    public async Task<IActionResult> EditPost(ThemeLayerEditViewModel model, [FromQuery] string layer, [FromQuery] string returnUrl)
+    {
+        if (!await CanManageAsync())
+        {
+            return Forbid();
+        }
+
+        // Widgets name the layer they are in, so its name stays. Its conditions are saved one by one.
+        var result = await Layers.ChangeAsync(layer, changed =>
+        {
+            changed.Description = model.Description;
+
+            return true;
+        });
+
+        if (result is null)
         {
             return NotFound();
         }
 
-        // Its new neighbors may get another order too. When one of them can't, none does.
-        var result = await _itemManager.SaveAllAsync(profileId, changed);
+        if (!result.Succeeded)
+        {
+            AddErrors(result, string.Empty);
 
-        return result.Succeeded ? Ok() : Conflict(string.Join(' ', result.Errors));
+            return ShowEditor(model, await Layers.FindAsync(layer), returnUrl);
+        }
+
+        await _notifier.SuccessAsync(H["The layer '{0}' is saved.", result.Id]);
+
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    }
+
+    // The confirmation dialog posts the values of the link's address as a form.
+    [HttpPost]
+    [Admin("design/layers/delete", "ThemeLayersDelete")]
+    public async Task<IActionResult> Delete(string layer)
+    {
+        if (!await CanManageAsync())
+        {
+            return Forbid();
+        }
+
+        if (await Layers.DeleteAsync(layer) is not { } result)
+        {
+            return NotFound();
+        }
+
+        await _notifier.NotifyAsync(result, H["The layer '{0}' is deleted.", layer]);
+
+        return RedirectToAction(nameof(Index));
     }
 
     // The type is internal, which the constructor of a public controller can't take.
-    private ThemeWidgets Widgets
-        => _serviceProvider.GetRequiredService<ThemeWidgets>();
+    private ThemeLayers Layers
+        => _serviceProvider.GetRequiredService<ThemeLayers>();
+
+    private Task<bool> CanManageAsync()
+        => _authorizationService.AuthorizeAsync(User, LayersPermissions.ManageLayers);
+
+    private string GetReturnUrl(string returnUrl)
+        => Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+
+    private void AddErrors(ThemeDesignResult result, string key)
+    {
+        foreach (var error in result.Errors)
+        {
+            ModelState.AddModelError(key, error);
+        }
+    }
+
+    private ViewResult ShowEditor(ThemeLayerEditViewModel model, ThemeLayer layer, string returnUrl)
+    {
+        model.Layer = layer;
+        model.ReturnUrl = GetReturnUrl(returnUrl);
+        model.HasSiteWidgetsPage = _serviceProvider.GetRequiredService<IOptions<ThemeSiteWidgetsOptions>>().Value.HasSiteWidgetsPage;
+        model.RouteValues = new RouteValueDictionary
+        {
+            ["area"] = ThemeDesignerConstants.Features.ThemeDesigner,
+            ["controller"] = "ThemeLayerRule",
+            ["layer"] = layer.Name,
+            ["returnUrl"] = model.ReturnUrl,
+        };
+
+        return View(nameof(Edit), model);
+    }
 }

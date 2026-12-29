@@ -1,8 +1,8 @@
-@model ShapeViewModel<ThemeLayerRowViewModel>
+@model ShapeViewModel<ThemeLayer>
 
-@if (Model.Value.ConditionCount is not { } count)
+@if (Model.Value.Rule?.Conditions.Count is not { } count)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A feature that brings one of its conditions is off, so no page shows its widgets."]">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A feature that brings one of its conditions is off, so no page shows the widgets of a profile in it."]">
         <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: can't be read"]
     </span>
 }

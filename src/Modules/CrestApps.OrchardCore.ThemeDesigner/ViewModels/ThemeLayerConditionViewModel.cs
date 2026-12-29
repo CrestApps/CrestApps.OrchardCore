@@ -1,5 +1,3 @@
-using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
@@ -10,14 +8,9 @@ namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 public class ThemeLayerConditionViewModel
 {
     /// <summary>
-    /// Gets or sets the profile.
+    /// Gets or sets the name of the layer.
     /// </summary>
-    public ThemeProfileSummary Profile { get; set; }
-
-    /// <summary>
-    /// Gets or sets the layer.
-    /// </summary>
-    public ThemeProfileItem Item { get; set; }
+    public string Layer { get; set; }
 
     /// <summary>
     /// Gets or sets the editor of the condition.
@@ -25,7 +18,7 @@ public class ThemeLayerConditionViewModel
     public IShape Editor { get; set; }
 
     /// <summary>
-    /// Gets or sets the local address the editor of the layer leads back to.
+    /// Gets or sets the local address the page of the layer leads back to.
     /// </summary>
     public string ReturnUrl { get; set; }
 }

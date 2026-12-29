@@ -23,18 +23,6 @@
                class="dropdown-item"
                data-url-af="UnsafeUrl">@T["Undo unpublished changes"]</a>
         }
-        @if (!row.Item.Hidden)
-        {
-            <a asp-action="Remove"
-               asp-controller="ThemeProfileItems"
-               asp-route-profileId="@row.ProfileId"
-               asp-route-itemId="@row.Item.ItemId"
-               asp-route-returnUrl="@row.ReturnUrl"
-               class="dropdown-item text-danger"
-               data-title="@T["Take it out of the profile"]"
-               data-message="@T["Visitors see nothing until you publish the profile. To take it back, filter the profile's items by 'Taken out' and open its history. Continue?"]"
-               data-url-af="RemoveUrl UnsafeUrl">@T["Take out of the profile"]</a>
-        }
     }
     else
     {
@@ -56,4 +44,16 @@
            data-message="@T["It is deleted for everyone at once, whichever profile is published. This can't be undone. To keep it, copy it into a profile first. Continue?"]"
            data-url-af="RemoveUrl UnsafeUrl">@T["Remove from the site"]</a>
     }
+}
+@if (row.CanTakeOut && !row.Item.Hidden)
+{
+    <a asp-action="Remove"
+       asp-controller="ThemeProfileItems"
+       asp-route-profileId="@row.ProfileId"
+       asp-route-itemId="@row.Item.ItemId"
+       asp-route-returnUrl="@row.ReturnUrl"
+       class="dropdown-item text-danger"
+       data-title="@T["Take it out of the profile"]"
+       data-message="@T["Visitors see nothing until you publish the profile. To take it back, filter the profile's items by 'Taken out' and open its history. Continue?"]"
+       data-url-af="RemoveUrl UnsafeUrl">@T["Take out of the profile"]</a>
 }

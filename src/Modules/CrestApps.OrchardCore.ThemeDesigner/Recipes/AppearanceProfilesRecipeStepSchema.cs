@@ -19,6 +19,17 @@ internal sealed class AppearanceProfilesRecipeStepSchema : IRecipeStep
             .Type(SchemaValueType.Object)
             .Properties(
                 ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const(ThemeDesignerConstants.RecipeStepName).Description("Recipe step discriminator. Must be 'AppearanceProfiles'.")),
+                ("Layers", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Object)
+                        .Properties(
+                            ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name widgets refer to, such as Every page.")),
+                            ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What the layer is for.")),
+                            ("LayerRule", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("The Conditions that must all be met for the widgets of the layer to show, each with its $type, as Orchard Core exports the layers of a site.")))
+                        .Required("Name")
+                        .AdditionalProperties(true))
+                    .Description("The layers the widgets of the profiles are in. Those the site doesn't have are added; one it has by the same name stays as it is. They need the Theme Designer Layers feature.")),
                 ("Profiles", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder()
@@ -47,13 +58,13 @@ internal sealed class AppearanceProfilesRecipeStepSchema : IRecipeStep
             .Type(SchemaValueType.Object)
             .Properties(
                 ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The item's 26-character id; omit it to match by kind and name, or to create a new one.")),
-                ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String).Examples(ThemeProfileItemKinds.SiteTemplate, ThemeProfileItemKinds.AdminTemplate, ThemeProfileItemKinds.Stylesheet, ThemeProfileItemKinds.Script, ThemeProfileItemKinds.Layer, ThemeProfileItemKinds.Widget).Description("What the item is.")),
-                ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The shape a template renders, such as Layout or Content__BlogPost, or the name of a stylesheet, script, layer or widget.")),
+                ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String).Examples(ThemeProfileItemKinds.SiteTemplate, ThemeProfileItemKinds.AdminTemplate, ThemeProfileItemKinds.Stylesheet, ThemeProfileItemKinds.Script, ThemeProfileItemKinds.Widget).Description("What the item is.")),
+                ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The shape a template renders, such as Layout or Content__BlogPost, or the name of a stylesheet, script or widget.")),
                 ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What the item is for.")),
                 ("Hidden", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("True to leave out the template, stylesheet or script of this name that the site has of its own, instead of replacing it.")),
                 ("Content", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The Liquid of a template.")),
                 ("Resource", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("The content and settings of a stylesheet or script, as in the 'SiteResources' step.")),
-                ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("What layers and widgets hold; they need the Theme Designer Layers feature. A layer has LayerRule, with the Conditions that must all be met, each with its $type, as Orchard Core exports the layers of a site. A widget has Layer, the name of a layer of the same profile, Zone, Position, ShowName and ContentItem.")))
+                ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("What a widget holds, which needs the Theme Designer Layers feature: Layer, the name of a layer of the site or of this step's Layers, Zone, Position, ShowName and ContentItem.")))
             .Required("Kind", "Name")
             .AdditionalProperties(true);
 }

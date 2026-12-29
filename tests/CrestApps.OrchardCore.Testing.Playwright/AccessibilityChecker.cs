@@ -190,7 +190,7 @@ public static class AccessibilityChecker
     /// Checks the page as it is now, then presses Tab to check that the first controls show where the focus is.
     /// </summary>
     /// <param name="page">The page, loaded.</param>
-    /// <param name="tabPresses">How many controls to reach with the Tab key.</param>
+    /// <param name="tabPresses">How many controls to reach with the Tab key. Use 0 while a dialog is open.</param>
     /// <returns>The findings, one line each, without duplicates.</returns>
     public static async Task<IReadOnlyList<string>> CheckAsync(IPage page, int tabPresses = 15)
     {
@@ -198,7 +198,12 @@ public static class AccessibilityChecker
 
         var findings = (await page.EvaluateAsync<string[]>(CheckScript)).ToList();
 
-        await page.Locator("body").ClickAsync(new LocatorClickOptions { Position = new Position { X = 1, Y = 1 } });
+        // The Tab key then starts at the top of the page. A click outside an open dialog closes it, so a check without
+        // Tab presses leaves the page alone.
+        if (tabPresses > 0)
+        {
+            await page.Locator("body").ClickAsync(new LocatorClickOptions { Position = new Position { X = 1, Y = 1 } });
+        }
 
         for (var press = 0; press < tabPresses; press++)
         {

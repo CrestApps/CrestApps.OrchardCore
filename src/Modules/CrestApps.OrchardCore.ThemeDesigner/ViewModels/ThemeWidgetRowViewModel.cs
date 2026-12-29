@@ -36,7 +36,7 @@ public class ThemeWidgetRowViewModel
     public string Layer { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the profile has the layer.
+    /// Gets or sets whether the site has the layer.
     /// </summary>
     public bool HasLayer { get; set; }
 }

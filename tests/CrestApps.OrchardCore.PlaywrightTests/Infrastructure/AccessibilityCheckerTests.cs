@@ -45,6 +45,24 @@ public sealed class AccessibilityCheckerTests
         Assert.Equal(["control-name: textarea#nameless: no label"], open);
     }
 
+    /// <summary>
+    /// A click outside an open dialog closes it, and the test that goes on in the dialog then fails now and then.
+    /// </summary>
+    [Fact]
+    public async Task WithoutTabPresses_ThePageIsNotClicked()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync(Folded);
+        await page.Page.EvaluateAsync("() => { window.clicks = 0; document.addEventListener('click', () => window.clicks++); }");
+
+        // Act
+        await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+
+        // Assert
+        Assert.Equal(0, await page.Page.EvaluateAsync<int>("() => window.clicks"));
+    }
+
     [Fact]
     public async Task ASummaryWithoutAName_IsStillChecked_WhileItsDetailsAreClosed()
     {

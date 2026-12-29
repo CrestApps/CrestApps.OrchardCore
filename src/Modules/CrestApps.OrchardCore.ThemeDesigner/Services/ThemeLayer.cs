@@ -3,13 +3,33 @@ using OrchardCore.Rules;
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// What a layer of a profile consists of, besides the name and description of its item. It is written as Orchard
-/// Core exports a layer, so one of the site's own can be copied from an export.
+/// One of the site's layers, with what uses it.
 /// </summary>
-internal sealed class ThemeLayer
+public sealed class ThemeLayer
 {
     /// <summary>
-    /// Gets or sets the conditions that must all be met for the widgets of the layer to show. Without any they never do.
+    /// Gets or sets the name, by which widgets refer to it.
     /// </summary>
-    public Rule LayerRule { get; set; }
+    public string Name { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the layer is for.
+    /// </summary>
+    public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the conditions that must all be met for the widgets of the layer to show, without any they never do. It
+    /// is <see langword="null"/> when they can't be read, because a feature that brings one of them is off.
+    /// </summary>
+    public Rule Rule { get; set; }
+
+    /// <summary>
+    /// Gets or sets the profiles with widgets in the layer.
+    /// </summary>
+    public IReadOnlyList<ThemeLayerProfile> Profiles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how many of the site's own widgets, which show with every profile, are in the layer.
+    /// </summary>
+    public int SiteWidgetCount { get; set; }
 }

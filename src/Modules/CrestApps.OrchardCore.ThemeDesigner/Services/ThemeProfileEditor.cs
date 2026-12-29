@@ -97,6 +97,7 @@ internal sealed class ThemeProfileEditor
         var context = new ThemeProfileChangingContext(before, new ThemeProfileContent(items), effective)
         {
             ChecksPermissions = checkPermissions,
+            Source = source,
         };
 
         foreach (var handler in _handlers)

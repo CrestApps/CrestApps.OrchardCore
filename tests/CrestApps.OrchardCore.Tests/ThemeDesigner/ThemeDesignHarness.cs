@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
@@ -39,6 +40,7 @@ using OrchardCore.Json;
 using OrchardCore.Layers.Models;
 using OrchardCore.Layers.Services;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.ResourceManagement;
 using OrchardCore.Rules;
 using OrchardCore.Rules.Services;
@@ -89,7 +91,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     public const string WidgetType = "Notice";
 
     /// <summary>
-    /// The layer widgets are in, unless a test names another one. The profile doesn't have it until it is added.
+    /// The layer widgets are in, unless a test names another one. The site doesn't have it until it is added.
     /// </summary>
     public const string LayerName = "Every page";
 
@@ -103,10 +105,13 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     private IStore _store;
     private int _nextResourceId;
     private int _nextConditionId;
+    private readonly IOptions<DocumentJsonSerializerOptions> _serializerOptions = CreateSerializerOptions();
     private readonly SiteSettings _site = new() { IsReadOnly = false };
 
     private ThemeDesignHarness()
     {
+        SiteLayers = new InMemoryLayerService(_serializerOptions.Value.SerializerOptions);
+
         IEnumerable<string> noErrors = [];
         Liquid.Setup(liquid => liquid.Validate(It.IsAny<string>(), out noErrors)).Returns(true);
 
@@ -177,9 +182,14 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     public bool HasLayers { get; set; } = true;
 
     /// <summary>
-    /// The widgets in the site's own layers.
+    /// Orchard Core's layers.
     /// </summary>
-    public List<LayerMetadata> SiteWidgets { get; } = [];
+    public InMemoryLayerService SiteLayers { get; }
+
+    /// <summary>
+    /// The widgets the site has of its own.
+    /// </summary>
+    public List<LayerMetadata> SiteWidgets => SiteLayers.Widgets;
 
     /// <summary>
     /// The site's content types, by name.
@@ -284,28 +294,19 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         var conditionIds = new Mock<IConditionIdGenerator>();
         conditionIds.Setup(generator => generator.GenerateUniqueId(It.IsAny<Condition>())).Callback<Condition>(condition => condition.ConditionId = $"condition-{++_nextConditionId}");
 
-        var serializerOptions = CreateSerializerOptions();
-
-        Layers = new ThemeLayers(conditionIds.Object, serializerOptions, NullLogger<ThemeLayers>.Instance);
-        Widgets = new ThemeWidgets(definitions.Object, serializerOptions, NullLogger<ThemeWidgets>.Instance);
-
-        var layerService = new Mock<ILayerService>();
-
-        layerService
-            .Setup(service => service.GetLayerWidgetsMetadataAsync(It.IsAny<Expression<Func<ContentItemIndex, bool>>>()))
-            .ReturnsAsync(() => SiteWidgets);
+        Widgets = new ThemeWidgets(definitions.Object, _serializerOptions, NullLogger<ThemeWidgets>.Instance);
+        Layers = new ThemeLayers(SiteLayers, Widgets, Store, conditionIds.Object, _serializerOptions, NullLogger<ThemeLayers>.Instance, Localizer<ThemeLayers>());
 
         var siteService = new Mock<ISiteService>();
 
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(_site);
         siteService.Setup(service => service.LoadSiteSettingsAsync()).ReturnsAsync(_site);
-        Zones = new ThemeZones(explorer.Object, siteItems, Store, Widgets, siteService.Object, layerService.Object, Localizer<ThemeZones>());
+        Zones = new ThemeZones(explorer.Object, siteItems, Store, Widgets, siteService.Object, SiteLayers, Localizer<ThemeZones>());
 
         IThemeProfileItemHandler[] handlers = !HasLayers ? [handler] :
         [
             handler,
-            new ThemeLayerHandler(Layers, Widgets, Localizer<ThemeLayerHandler>()),
-            new ThemeWidgetHandler(Widgets, Zones, new PermissionClaimsAuthorizationService(), _httpContextAccessor, Localizer<ThemeWidgetHandler>()),
+            new ThemeWidgetHandler(Widgets, Zones, Layers, new PermissionClaimsAuthorizationService(), _httpContextAccessor, NullLogger<ThemeWidgetHandler>.Instance, Localizer<ThemeWidgetHandler>()),
         ];
 
         var editor = new ThemeProfileEditor(access, Store, handlers, clock, Localizer<ThemeProfileEditor>());
@@ -375,28 +376,17 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         => SaveAsync(new ThemeProfileItem { Kind = ThemeProfileItemKinds.GetResourceKind(resource.Type), Name = resource.Name, Resource = resource }, profileId);
 
     /// <summary>
-    /// Saves a layer whose widgets show on every page.
+    /// Adds a layer whose widgets show on every page, or when other conditions are met.
     /// </summary>
-    public async Task<ThemeProfileItem> AddLayerAsync(string name = LayerName, string profileId = null)
+    public async Task AddLayerAsync(string name = LayerName, params Condition[] conditions)
     {
-        var item = CreateLayer(name);
-        var result = await SaveAsync(item, profileId);
+        Assert.Empty((await Layers.AddAsync(name, null)).Errors);
+        Assert.Empty((await Layers.ChangeAsync(name, layer =>
+        {
+            layer.LayerRule.Conditions.AddRange(conditions.DefaultIfEmpty(new PageCondition { Path = "*" }));
 
-        Assert.Empty(result.Errors);
-
-        return (await GetContentAsync(profileId)).FindById(result.Id);
-    }
-
-    /// <summary>
-    /// Makes a layer as its editor does.
-    /// </summary>
-    public ThemeProfileItem CreateLayer(string name = LayerName, params Condition[] conditions)
-    {
-        var item = new ThemeProfileItem { Kind = ThemeProfileItemKinds.Layer, Name = name };
-
-        Layers.Write(item, new ThemeLayer { LayerRule = new Rule { Conditions = [.. conditions.DefaultIfEmpty(new PageCondition { Path = "*" })] } });
-
-        return item;
+            return true;
+        })).Errors);
     }
 
     /// <summary>
@@ -421,7 +411,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     /// Makes the driver of the widget editor.
     /// </summary>
     public ThemeWidgetItemDisplayDriver CreateWidgetDriver(IServiceProvider services)
-        => new(Widgets, Zones, Profiles, Mock.Of<IContentManager>(), new PermissionClaimsAuthorizationService(), _httpContextAccessor, services, Localizer<ThemeWidgetItemDisplayDriver>());
+        => new(Widgets, Zones, Layers, Profiles, Mock.Of<IContentManager>(), new PermissionClaimsAuthorizationService(), _httpContextAccessor, services, Localizer<ThemeWidgetItemDisplayDriver>());
 
     /// <summary>
     /// Signs everyone out, as when a recipe runs.
@@ -515,6 +505,38 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     /// </summary>
     public sealed class GroupCondition : ConditionGroup;
 
+    /// <summary>
+    /// Keeps the layers as Orchard Core stores them, so a condition no feature knows loses its settings here too.
+    /// </summary>
+    public sealed class InMemoryLayerService(JsonSerializerOptions options) : ILayerService
+    {
+        public string Stored { get; set; } = "{}";
+
+        public int Updates { get; private set; }
+
+        public List<LayerMetadata> Widgets { get; } = [];
+
+        public Task<LayersDocument> LoadLayersAsync()
+            => Task.FromResult(JsonSerializer.Deserialize<LayersDocument>(Stored, options));
+
+        public Task<LayersDocument> GetLayersAsync()
+            => LoadLayersAsync();
+
+        public Task<IEnumerable<ContentItem>> GetLayerWidgetsAsync(Expression<Func<ContentItemIndex, bool>> predicate)
+            => throw new NotSupportedException();
+
+        public Task<IEnumerable<LayerMetadata>> GetLayerWidgetsMetadataAsync(Expression<Func<ContentItemIndex, bool>> predicate)
+            => Task.FromResult<IEnumerable<LayerMetadata>>(Widgets);
+
+        public Task UpdateAsync(LayersDocument layers)
+        {
+            Stored = JsonSerializer.Serialize(layers, options);
+            Updates++;
+
+            return Task.CompletedTask;
+        }
+    }
+
     // ASP.NET Core's own accessor keeps the context in an async local, which is lost when an async set-up method returns.
     private sealed class SignedInHttpContextAccessor : IHttpContextAccessor
     {
@@ -525,7 +547,11 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     {
         public LocalizedString this[string name] => new(name, name);
 
-        public LocalizedString this[string name, params object[] arguments] => new(name, string.Format(name, arguments));
+        // Plural texts pass their forms and arguments in one argument, as Orchard Core's own localizer expects.
+        public LocalizedString this[string name, params object[] arguments]
+            => arguments is [PluralizationArgument plural]
+                ? new(name, string.Format(plural.Forms[plural.Count == 1 ? 0 : 1], [plural.Count, .. plural.Arguments]))
+                : new(name, string.Format(name, arguments));
 
         public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
     }

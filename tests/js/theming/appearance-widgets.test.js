@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const script = readFileSync(join('src', 'Modules', 'CrestApps.OrchardCore.ThemeDesigner', 'Assets', 'js', 'appearance-layers.js'), 'utf8');
+const script = readFileSync(join('src', 'Modules', 'CrestApps.OrchardCore.ThemeDesigner', 'Assets', 'js', 'appearance-widgets.js'), 'utf8');
 
 describe('dragging a widget of an appearance profile', () => {
     const settle = () => new Promise(resolve => { setTimeout(resolve, 0); });
@@ -35,10 +35,10 @@ describe('dragging a widget of an appearance profile', () => {
             querySelectorAll: () => [createRow('banner', 'Edit'), createRow('hours', 'Changed since published')],
         };
 
-        responses = { '/move': { ok: true }, '/layers': { ok: true, text: () => Promise.resolve('page') } };
+        responses = { '/move': { ok: true }, '/widgets': { ok: true, text: () => Promise.resolve('page') } };
         vi.stubGlobal('fetch', vi.fn(url => Promise.resolve(responses[url])));
         vi.stubGlobal('DOMParser', class { parseFromString() { return page; } });
-        vi.stubGlobal('window', { location: { href: '/layers' }, Sortable: { create: (_, options) => { drag = options.onEnd; } } });
+        vi.stubGlobal('window', { location: { href: '/widgets' }, Sortable: { create: (_, options) => { drag = options.onEnd; } } });
         vi.stubGlobal('document', {
             adoptNode: node => node,
             querySelector: selector => notices[selector]

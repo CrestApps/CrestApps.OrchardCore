@@ -1,7 +1,7 @@
 ---
 sidebar_label: Theme Designer
 title: Theme Designer
-description: Named appearance profiles of front-end and admin templates, stylesheets and scripts, and optionally layers and widgets, previewed before anyone else sees them, published as a whole, restored as a whole or item by item, with AI tools that design through the admin chat widget.
+description: Named appearance profiles of front-end and admin templates, stylesheets and scripts, and optionally widgets, previewed before anyone else sees them, published as a whole, restored as a whole or item by item, with AI tools that design through the admin chat widget.
 user_manual: user-manual/administration/theme-designer
 ---
 
@@ -13,7 +13,7 @@ user_manual: user-manual/administration/theme-designer
 | **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**; **Manage site stylesheets and scripts** |
 | **Admin menu** | Design > Appearance & styling |
 
-The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets and scripts, and with the [Theme Designer Layers](#layers-and-widgets) feature also of layers and widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
+The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets and scripts, and with the [Theme Designer Layers](#layers-and-widgets) feature also of widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
 
 - A profile is published as a whole. Switching from one profile to another, such as from Standard to Holiday and back, is one step and leaves nothing of the first behind.
 - Changing a profile, the published one included, changes nothing for visitors until it is published again.
@@ -50,7 +50,7 @@ Publishing writes one document: the published snapshot with a new version id. Ev
 
 `IThemeProfileManager` creates, duplicates, renames and deletes profiles, and keeps which one a person works on. A published profile can't be deleted. `IThemeProfileItemManager` changes the items. A profile holds up to 200.
 
-- Each kind of item needs the permissions of whoever owns that kind, so a designer can only do here what they could do by hand elsewhere. Changing a layer or a widget needs **Manage layers**, and a widget also **Edit content** for its content type, also to see its content, to take it out of the profile or to delete a profile that has it. Publishing a widget, or taking a published one off the site, needs **Publish content**.
+- Each kind of item needs the permissions of whoever owns that kind, so a designer can only do here what they could do by hand elsewhere. Changing a widget needs **Manage layers** and **Edit content** for its content type, also to see its content, to take it out of the profile or to delete a profile that has it. Publishing a widget, or taking a published one off the site, needs **Publish content**.
 - `SaveAsync` takes the revision the person started from. When someone else saved the item in the meantime, nothing is saved and the page says so; saving again replaces their change, which stays in the item's history. `SaveAllAsync` saves several items, all or nothing.
 - A template's Liquid is validated before it is saved. Names are shape types or alternates: letters, digits, underscores, dashes and dots. A Layout must keep the resource tags and `render_body`.
 - A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The same check refuses taking out a resource a template asks for. It runs on every save, publish, restore and import.
@@ -76,31 +76,33 @@ Publishing writes one document: the published snapshot with a new version id. Ev
 | **Dependencies** | `CrestApps.OrchardCore.ThemeDesigner`, `OrchardCore.Layers.Core` |
 | **Permission** | Orchard Core's **Manage layers** |
 
-The feature adds two kinds of items to a profile. They work like the layers of Orchard Core's [Layers](https://docs.orchardcore.net/en/latest/reference/modules/Layers/), but belong to one profile, so they are previewed, published, restored and rolled back with it.
+The feature adds widgets to the profiles, and a page for the site's layers.
 
-- A **layer** has a name, a description and a rule: the conditions that must all be met for its widgets to show. A layer without conditions never shows its widgets. For every page, add a **Boolean condition** that is true. The name can't change, because widgets refer to it.
-- A **widget** is a content item of any type with the **Widget** stereotype, edited with that type's own editor. It has a layer, a zone of the layout and an order in that zone.
+- A **layer** has a name, a description and a rule: the conditions that must all be met for its widgets to show. Layers belong to the site, not to a profile. They are the ones of Orchard Core's [Layers](https://docs.orchardcore.net/en/latest/reference/modules/Layers/) (`ILayerService`), so every profile and the site's own widgets share them. **Design > Layers** lists, adds, edits and deletes them.
+- A **widget** is a content item of any type with the **Widget** stereotype, edited with that type's own editor. It has a layer, a zone of the layout and an order in that zone. It belongs to one profile, so it is previewed, published, restored and rolled back with it.
 
-A profile's **Layers and widgets** page shows the zones with the widgets in them, and the layers. Widgets are dragged to another place or zone, or moved with the **Zone** and **Order** fields of their editor.
+A profile's **Widgets** page shows the zones with the widgets in them. Widgets are dragged to another place or zone, or moved with the **Zone** and **Order** fields of their editor.
 
-The feature is separate because it turns Orchard Core's `OrchardCore.Layers.Core` on, and with it Widgets, Rules and Scripting. It doesn't need `OrchardCore.Layers`, the admin pages for the site's own layers.
+The feature is separate because it turns Orchard Core's `OrchardCore.Layers.Core` on, and with it Widgets, Rules and Scripting. It doesn't need `OrchardCore.Layers`. When that feature is on too, its **Design > Widgets** page and **Design > Layers** edit the same layers.
 
 :::note[A site that had Layers turned off]
 
-`OrchardCore.Layers.Core` also renders the site's own layers. If the site has widgets in layers from before Layers was turned off, they show again once this feature is on.
+`OrchardCore.Layers.Core` also renders the widgets the site has of its own, outside the profiles. If the site has some from before Layers was turned off, they show again once this feature is on.
 
 :::
 
-- **Storage.** Layers and widgets are items of the profile. A widget is never a content item of the site, and the profile never writes to the site's own layers. Those keep rendering next to the profile's, whichever profile is published.
-- **Publishing takes a snapshot.** Visitors get the conditions a layer had when the profile was published. Changing a condition changes nothing for them until the next publish.
-- **Removing a layer** that has widgets is refused, and the message names them. So is saving a widget in a layer the profile doesn't have.
-- **Conditions** are edited with the rule editor of `OrchardCore.Rules` and take every condition the site's features add. A condition that fails, for example because of an error in its script, is logged and hides the widgets of that layer alone. When the feature that brings a condition is off, the layer can't be read: its widgets don't show, the list says so, and a recipe with such a layer is refused.
-- **Zones** are the ones on the site's list, the ones the layout in use renders (read from its `render_section` or `RenderSectionAsync` calls), and any other that a widget of the profile is in. **Edit zones** changes the site's list. It is the setting (`LayerSettings`) that Orchard Core's Layers edits under **Settings > Zones**, so both pages show the same list. A zone that a saved or published profile uses, or a widget of the site's own layers, can't be taken off it. A layout finds a zone by its exact name, so a widget saved or imported with other capitals gets the name as the layout writes it, or as the list does when the layout doesn't render it.
+- **Storage.** A widget is an item of the profile, never a content item of the site, and names its layer. The site's own widgets keep rendering next to the profile's, whichever profile is published.
+- **A layer applies at once.** Saving one changes when the widgets in it show, also those visitors see now. It isn't part of what a profile publishes, restores or keeps versions of. The page of a layer says so, and lists the profiles that use it.
+- **A layer without conditions** never shows its widgets. For every page, add a **Boolean condition** that is true. The name can't change, because widgets refer to it.
+- **Deleting a layer** on **Design > Layers** is refused while a widget is in it, and the message names the profiles. It looks at each profile as it is saved and as visitors see it, and at the site's own widgets. Earlier versions of a profile don't count.
+- **A layer that is gone.** Orchard Core's own page looks only at the site's widgets before it deletes a layer, so it can delete one a profile uses. Nothing fails then: no page shows the widget, its row says **Not used: layer deleted**, and publishing, restoring and rolling back still work. The widget shows again when the site has a layer by that name. Putting a widget in a layer the site doesn't have is refused.
+- **Conditions** are edited with the rule editor of `OrchardCore.Rules` and take every condition the site's features add. A condition that fails, for example because of an error in its script, is logged and hides the profile's widgets in that layer alone. When the feature that brings a condition is off, the layer can't be read: the profile's widgets in it don't show, and the list says so. All layers are one document, so none can be saved until that feature is on again or the layer is deleted, because saving would lose the settings of that condition.
+- **Zones** are the ones on the site's list, the ones the layout in use renders (read from its `render_section` or `RenderSectionAsync` calls), and any other that a widget of the profile is in. **Edit zones** changes the site's list. It is the setting (`LayerSettings`) that Orchard Core's Layers edits under **Settings > Zones**, so both pages show the same list. A zone that a saved or published profile uses, or one of the site's own widgets, can't be taken off it. A layout finds a zone by its exact name, so a widget saved or imported with other capitals gets the name as the layout writes it, or as the list does when the layout doesn't render it.
 - **Deleted types.** When the widget type is deleted, no page shows the widget, and the list says **Not used: type deleted**. The profile keeps it, and it shows again when the type is back.
 - **Handlers.** The content item gets the handlers of creating, editing and validating, like the items of a Flow or a Bag. It is never saved on its own, so what runs on saving or publishing a content item, such as a route, a title pattern or indexing, doesn't run for it.
 - **Media.** Files picked from the media library work as anywhere. Files uploaded to an attached media field are kept in the folder of the widget, which stays the same in the profile's versions and duplicates. With **Secure Media** on, visitors are refused those attached files, because no content item exists to check them against. Use the media library there.
-- **Shapes.** Widgets render with Orchard Core's `Widget_Wrapper` and its alternates `Widget_Wrapper__[ContentType]` and `Widget_Wrapper__Zone__[Zone]`, so a theme styles them like those of any layer.
-- **Turning the feature off** keeps the layers and widgets in the profiles. Nothing shows them until it is on again.
+- **Shapes.** Widgets render with Orchard Core's `Widget_Wrapper` and its alternates `Widget_Wrapper__[ContentType]` and `Widget_Wrapper__Zone__[Zone]`, so a theme styles them like the site's own.
+- **Turning the feature off** keeps the widgets in the profiles and the layers in the site. Nothing shows a profile's widgets until it is on again. Until then a profile's page marks them 'Not used: feature off', and only someone who may do everything on the site can take them out or publish that change.
 
 ## Preview
 
@@ -130,6 +132,16 @@ The `AppearanceProfiles` recipe step adds profiles, or replaces the items of tho
 ```json
 {
   "name": "AppearanceProfiles",
+  "Layers": [
+    {
+      "Name": "Home page",
+      "LayerRule": {
+        "Conditions": [
+          { "$type": "OrchardCore.Rules.Models.HomepageCondition, OrchardCore.Rules", "Name": "HomepageCondition", "Value": true }
+        ]
+      }
+    }
+  ],
   "Profiles": [
     {
       "Name": "Holiday",
@@ -147,14 +159,12 @@ The `AppearanceProfiles` recipe step adds profiles, or replaces the items of tho
           "Resource": { "Name": "snow", "Type": "Stylesheet", "Content": "body { background: #eef; }" }
         },
         {
-          "Kind": "Layer",
-          "Name": "Home page",
+          "Kind": "Widget",
+          "Name": "Banner",
           "Properties": {
-            "LayerRule": {
-              "Conditions": [
-                { "$type": "OrchardCore.Rules.Models.HomepageCondition, OrchardCore.Rules", "Name": "HomepageCondition", "Value": true }
-              ]
-            }
+            "Layer": "Home page",
+            "Zone": "Header",
+            "ContentItem": { "ContentType": "Html", "HtmlBodyPart": { "Html": "<p>Happy holidays</p>" } }
           }
         }
       ]
@@ -165,7 +175,11 @@ The `AppearanceProfiles` recipe step adds profiles, or replaces the items of tho
 
 `Publish: true` publishes the profile once it is imported. The **Appearance profiles** deployment step exports every profile as it is now, with its unpublished changes. It has an option to publish the published one on import. That profile is then exported as visitors see it, without its unpublished changes.
 
-A layer's `LayerRule` is written as Orchard Core exports the layers of a site, so one can be copied from there. A widget's `Properties` hold its `Layer`, `Zone`, `Position`, `ShowName` and `ContentItem`; the easiest way to write one is to export it. Both need the **Theme Designer Layers** feature on the site that imports them.
+A widget's `Properties` hold its `Layer`, `Zone`, `Position`, `ShowName` and `ContentItem`; the easiest way to write one is to export it.
+
+`Layers` holds the layers those widgets are in, and the deployment step adds them by itself. A layer the site doesn't have is added; **one it has by the same name stays as it is**, because the site's other widgets use it too. To replace the site's layers, use Orchard Core's `Layers` step, which comes with `OrchardCore.Layers`. A `LayerRule` is written as that step exports it. When a layer can't be read, the recipe reports it and adds the rest. A widget whose layer the site doesn't have is still imported, and shows once the layer is there.
+
+Widgets and layers need the **Theme Designer Layers** feature on the site that imports them.
 
 ## Adding a kind of item
 
@@ -184,14 +198,13 @@ services.Configure<ThemeProfileItemOptions>(options => options.AddSource("Icon",
 ```
 
 - The editor is a `DisplayDriver<ThemeProfileItem>` for that kind. It keeps its own data in `ThemeProfileItem.Properties`, which versions, history, recipes and deployment carry along.
-- Set `IsEditedInSteps` for an item whose editor saves parts of it by themselves, as a layer does its conditions. The editor puts dialogs and other forms in its `Dialogs` zone, outside the form of the item.
 - An `IThemeProfileItemHandler` checks and reacts: `ChangingAsync` before a save, `DeletingAsync` before a profile is deleted, `PublishingAsync` before a publish (all three can refuse), and `PublishedAsync` after one.
 - `IThemeProfileContext.GetActiveAsync()` returns the profile the current page is rendered with, to put the items on the page.
 - A `ThemeProfileItemSource-[Kind].Link` view replaces the card in the dialog, and `ThemeProfileItemSourceView-[Kind]` the view that shows the item in comparisons and versions.
 
 ## AI tools
 
-With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user and change the profile that user works on: the one they chose, or else the published one, or else the newest. When the site has no profile, the first save creates one and shows it to the user. The tools publish only when asked, and don't edit layers or widgets. See the [AI function catalog](../ai/tools.md#theme-design-tools).
+With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user and change the profile that user works on: the one they chose, or else the published one, or else the newest. When the site has no profile, the first save creates one and shows it to the user. The tools publish only when asked, and don't edit widgets or layers. See the [AI function catalog](../ai/tools.md#theme-design-tools).
 
 The tools are built to keep a model's theme working, not only valid:
 

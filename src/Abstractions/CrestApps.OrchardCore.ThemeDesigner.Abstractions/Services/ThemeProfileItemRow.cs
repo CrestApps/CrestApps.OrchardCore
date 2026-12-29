@@ -54,6 +54,12 @@ public sealed class ThemeProfileItemRow
     public bool CanManage { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may take the item out of the profile. That is also so for an item whose feature is
+    /// off, when the user may do everything: nothing else can be done with it.
+    /// </summary>
+    public bool CanTakeOut { get; set; }
+
+    /// <summary>
     /// Gets or sets the local address the row's actions lead back to, or <see langword="null"/> for the page of the
     /// profile.
     /// </summary>

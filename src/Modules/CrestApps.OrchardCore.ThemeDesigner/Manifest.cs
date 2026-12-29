@@ -29,7 +29,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = ThemeDesignerConstants.Features.Layers,
     Name = "Theme Designer Layers",
-    Description = "Adds layers and widgets to appearance profiles, so what shows in the zones of the layout, and when, is previewed, published and taken back with the rest of the profile. The site's own layers keep showing with every profile.",
+    Description = "Adds widgets to appearance profiles, so what shows in the zones of the layout is previewed, published and taken back with the rest of the profile, and a page for the site's layers, which say when widgets show and which every profile shares.",
     Category = "Theming",
     Dependencies =
     [

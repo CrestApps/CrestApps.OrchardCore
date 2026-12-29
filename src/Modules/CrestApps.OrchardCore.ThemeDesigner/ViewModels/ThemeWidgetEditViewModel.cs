@@ -66,13 +66,7 @@ public class ThemeWidgetEditViewModel
     public string TypeName { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the profile.
-    /// </summary>
-    [BindNever]
-    public string ProfileId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the names of the layers of the profile.
+    /// Gets or sets the names of the site's layers.
     /// </summary>
     [BindNever]
     public IReadOnlyList<string> Layers { get; set; } = [];

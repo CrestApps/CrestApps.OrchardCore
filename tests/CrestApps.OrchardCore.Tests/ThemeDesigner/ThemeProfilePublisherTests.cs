@@ -416,6 +416,37 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         Assert.All(published.Errors.Concat(unpublished.Errors), error => Assert.Contains("is off", error));
     }
 
+    /// <summary>
+    /// The page of a profile offers to take such an item out to the same people, as nothing else can be done with it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ListAsync_AnItemOfAFeatureThatIsOff_CanOnlyBeTakenOutByWhoMayDoEverything(bool mayDoEverything)
+    {
+        // Arrange
+        await _harness.AddLayerAsync();
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        _harness.HasLayers = false;
+        _harness.SignInWith(mayDoEverything
+            ? [.. ThemeDesignHarness.Everything, new Permission("ChangeAppearanceItemsOfMissingFeatures")]
+            : ThemeDesignHarness.Everything);
+
+        // Act
+        var rows = await _harness.Items.ListAsync(_harness.ProfileId);
+
+        // Assert
+        var banner = Assert.Single(rows, row => row.Item.Name == "Banner");
+        var menu = Assert.Single(rows, row => row.Item.Name == "Menu");
+        Assert.False(banner.CanManage);
+        Assert.Equal(mayDoEverything, banner.CanTakeOut);
+        Assert.True(menu.CanManage);
+        Assert.True(menu.CanTakeOut);
+        Assert.Equal(mayDoEverything, (await _harness.Items.RemoveAsync(_harness.ProfileId, banner.Item.ItemId)).Succeeded);
+    }
+
     [Fact]
     public async Task PublishAsync_WhenTheItemsOfAFeatureThatIsOffAreTheSame_IsNotInTheWay()
     {

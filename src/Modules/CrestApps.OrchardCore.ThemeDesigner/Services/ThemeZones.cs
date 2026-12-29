@@ -76,7 +76,7 @@ internal sealed partial class ThemeZones
     }
 
     /// <summary>
-    /// Changes the site's list of zones, unless a widget would lose its zone. The widgets of the site's own layers count
+    /// Changes the site's list of zones, unless a widget would lose its zone. The site's own widgets count
     /// too, because Orchard Core's page doesn't show those in a zone that isn't on the list.
     /// </summary>
     /// <param name="zones">The zones.</param>
@@ -100,7 +100,7 @@ internal sealed partial class ThemeZones
                     .Select(widget => widget.Zone)
                     .Where(zone => zone is not null && removed.Contains(zone))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Select(zone => S["'{0}' has to stay, because widgets of the site's own layers are in it.", zone].Value))
+                    .Select(zone => S["'{0}' has to stay, because some of the site's own widgets are in it. Move them to another zone first.", zone].Value))
                 .ToArray();
 
             if (errors.Length > 0)

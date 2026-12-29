@@ -1,6 +1,5 @@
 /*
- * The page with the layers of an appearance profile and its widgets: drag a widget to another place or zone, take the
- * move back, and select layers to see which widgets are in them.
+ * The page with the widgets of an appearance profile: drag a widget to another place or zone, and take the move back.
  */
 (function () {
     'use strict';
@@ -100,15 +99,5 @@
                 window.location.reload();
             }).catch(showFailure);
         }
-    });
-
-    document.querySelector('[data-appearance-layers]').addEventListener('change', function (event) {
-        if (event.target.name !== 'itemIds') {
-            return;
-        }
-
-        zones.querySelectorAll('[data-layer-id="' + event.target.value + '"]').forEach(function (item) {
-            item.classList.toggle('list-group-item-info', event.target.checked);
-        });
     });
 })();

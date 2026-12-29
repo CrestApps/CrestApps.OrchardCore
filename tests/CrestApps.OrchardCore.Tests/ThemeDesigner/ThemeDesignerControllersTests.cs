@@ -56,19 +56,16 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         Assert.Equal((menu, "<ul>typed</ul>"), ((await _harness.FindTemplateAsync("Menu")).ItemId, (await _harness.FindTemplateAsync("Menu")).Content));
     }
 
-    /// <summary>
-    /// The page of a layer sends no revision, because its conditions are saved one by one next to it.
-    /// </summary>
     [Fact]
-    public async Task EditPost_ALayerSomeoneTookOutMeanwhile_IsNotAddedBackWithoutSayingSo()
+    public async Task EditPost_WithoutARevisionOfAnItemSomeoneTookOut_IsNotAddedBackWithoutSayingSo()
     {
         // Arrange
-        var layer = await _harness.AddLayerAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, layer.ItemId);
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
         await _harness.CommitAsync();
 
         // Act
-        var result = await CreateItemsController(item => item.Description = "typed").EditPost(_harness.ProfileId, layer.ItemId, null, null, null, null, "Save");
+        var result = await CreateItemsController(item => item.Description = "typed").EditPost(_harness.ProfileId, menu, null, null, null, null, "Save");
         await _harness.CommitAsync();
 
         // Assert
@@ -80,7 +77,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
     public async Task Move_WhenOneOfTheWidgetsThatShiftCantBeSaved_MovesNone()
     {
         // Arrange: two widgets have the same order, so putting a third one between them gives the last a new order. That one
-        // is in a layer the profile lost, so it can't be saved.
+        // has no layer, so it can't be saved.
         await _harness.AddLayerAsync();
         await _harness.SaveAsync(_harness.CreateWidget("First"));
         var last = (await _harness.SaveAsync(_harness.CreateWidget("Last"))).Id;
@@ -88,12 +85,12 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         var profile = await _harness.Store.FindAsync(_harness.ProfileId);
         var stuck = profile.Items.Find(item => item.ItemId == last);
         var widget = _harness.Widgets.Read(stuck);
-        widget.Layer = "Gone";
+        widget.Layer = null;
         _harness.Widgets.Write(stuck, widget);
         await _harness.Store.SaveAsync(profile);
         await _harness.CommitAsync();
 
-        using var controller = new ThemeLayersController(
+        using var controller = new ThemeWidgetsController(
             _harness.Profiles,
             _harness.Items,
             new ServiceCollection().AddSingleton(_harness.Widgets).BuildServiceProvider());

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 internal sealed class ThemeWidget
 {
     /// <summary>
-    /// Gets or sets the name of the layer of the profile that says when it shows.
+    /// Gets or sets the name of the site's layer that says when it shows.
     /// </summary>
     public string Layer { get; set; }
 

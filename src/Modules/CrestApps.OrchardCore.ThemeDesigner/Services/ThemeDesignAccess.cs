@@ -146,6 +146,12 @@ internal sealed class ThemeDesignAccess
     }
 
     /// <summary>
+    /// Gets whether the user may take out and publish items whose feature is off.
+    /// </summary>
+    public async Task<bool> CanChangeItemsOfMissingFeaturesAsync()
+        => User is { } user && !string.IsNullOrEmpty(UserId) && await _authorizationService.AuthorizeAsync(user, ChangeItemsOfMissingFeatures);
+
+    /// <summary>
     /// Gets why the user can't change items of some kinds. The rules of a kind come with its feature, so while that is off
     /// only someone who may do everything can change such items.
     /// </summary>
@@ -156,7 +162,7 @@ internal sealed class ThemeDesignAccess
 
         foreach (var kind in kinds.Distinct(StringComparer.Ordinal))
         {
-            if (GetSource(kind) is null && User is { } user && await _authorizationService.AuthorizeAsync(user, ChangeItemsOfMissingFeatures))
+            if (GetSource(kind) is null && await CanChangeItemsOfMissingFeaturesAsync())
             {
                 continue;
             }

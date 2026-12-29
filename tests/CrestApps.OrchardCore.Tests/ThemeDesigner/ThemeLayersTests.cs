@@ -1,13 +1,13 @@
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using OrchardCore.Layers.Models;
 using OrchardCore.Rules;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
 /// <summary>
-/// The layers of a profile say when its widgets show. Every widget is in one the profile has, and visitors get the
-/// conditions a layer had when its profile was published.
+/// The layers are the site's, shared by the widgets of every profile and those of the site. They can't go while a widget is
+/// in them, and a widget whose layer is gone anyway stays in its profile.
 /// </summary>
 public sealed class ThemeLayersTests : IAsyncLifetime
 {
@@ -23,50 +23,68 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         => _harness.DisposeAsync();
 
     [Fact]
-    public async Task SaveAsync_AConditionAfterPublishing_ChangesNothingForVisitorsUntilThePublish()
+    public async Task ChangeAsync_ALayerOfAPublishedWidget_AppliesWithoutPublishing()
     {
         // Arrange
-        var layer = await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync();
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
         Assert.Empty((await _harness.PublishAsync()).Errors);
 
         // Act
-        var changed = _harness.CreateLayer(ThemeDesignHarness.LayerName, new ThemeDesignHarness.PageCondition { Path = "/" }, new ThemeDesignHarness.PageCondition { Path = "/about" });
-        changed.ItemId = layer.ItemId;
-        Assert.Empty((await _harness.SaveAsync(changed)).Errors);
+        var result = await _harness.Layers.ChangeAsync("every PAGE", layer =>
+        {
+            layer.LayerRule.Conditions.Add(new ThemeDesignHarness.PageCondition { Path = "/about" });
+
+            return true;
+        });
 
         // Assert
-        Assert.Single((await GetPublishedRulesAsync())[ThemeDesignHarness.LayerName].Conditions);
-        Assert.Empty((await _harness.PublishAsync()).Errors);
-        Assert.Equal(2, (await GetPublishedRulesAsync())[ThemeDesignHarness.LayerName].Conditions.Count);
+        Assert.Empty(result.Errors);
+        Assert.Equal(2, (await _harness.Layers.GetRulesAsync())[ThemeDesignHarness.LayerName].Conditions.Count);
+        Assert.Empty((await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Changes);
     }
 
-    [Fact]
-    public async Task SaveAsync_ConditionsWithoutIdentifiers_GetThem()
+    [Theory]
+    [InlineData(" ", "Enter a name")]
+    [InlineData("every page", "The site has a layer named 'every page' already.")]
+    public async Task AddAsync_WithoutANameOfItsOwn_IsRefused(string name, string error)
     {
-        // Arrange: as a recipe brings them.
-        var item = _harness.CreateLayer();
-        item.Properties = new JsonObject
-        {
-            ["LayerRule"] = new JsonObject
-            {
-                ["Conditions"] = new JsonArray(new JsonObject { ["$type"] = _group, ["Conditions"] = new JsonArray(new JsonObject { ["$type"] = _page, ["Path"] = "/" }) }),
-            },
-        };
+        // Arrange
+        await _harness.AddLayerAsync();
 
         // Act
-        Assert.Empty((await _harness.SaveAsync(item)).Errors);
+        var result = await _harness.Layers.AddAsync(name, null);
 
         // Assert
-        var rule = _harness.Layers.Read(Assert.Single((await _harness.GetContentAsync()).Items)).LayerRule;
-        var group = Assert.IsType<ThemeDesignHarness.GroupCondition>(Assert.Single(rule.Conditions));
-        string[] ids = [rule.ConditionId, group.ConditionId, Assert.IsType<ThemeDesignHarness.PageCondition>(Assert.Single(group.Conditions)).ConditionId];
-        Assert.Equal(3, ids.Where(id => !string.IsNullOrEmpty(id)).Distinct().Count());
+        Assert.Contains(error, Assert.Single(result.Errors));
+        Assert.Single(await _harness.Layers.ListAsync());
+    }
+
+    /// <summary>
+    /// The rule editor finds a condition by its identifier, which one that a recipe brought may lack.
+    /// </summary>
+    [Fact]
+    public async Task FindToEditAsync_ConditionsWithoutIdentifiers_GiveThemOnesThatStay()
+    {
+        // Arrange
+        SetStoredConditions(new JsonObject { ["$type"] = _group, ["Conditions"] = new JsonArray(new JsonObject { ["$type"] = _page, ["Path"] = "/" }) });
+
+        // Act
+        var opened = GetIds((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName)).Rule);
+        var stored = GetIds((await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName)).Rule);
+
+        // Assert
+        Assert.Equal(3, opened.Where(id => !string.IsNullOrEmpty(id)).Distinct().Count());
+        Assert.Equal(opened, stored);
+
+        static string[] GetIds(Condition condition)
+            => [condition.ConditionId, .. (condition as ConditionGroup)?.Conditions.SelectMany(GetIds) ?? []];
     }
 
     [Theory]
     [InlineData("", "Choose the layer")]
-    [InlineData("Nowhere", "'Banner' is in the layer 'Nowhere', which the profile doesn't have.")]
-    public async Task SaveAsync_AWidgetWithoutALayerOfTheProfile_IsRefused(string layer, string error)
+    [InlineData("Nowhere", "'Banner' is in the layer 'Nowhere', which the site doesn't have.")]
+    public async Task SaveAsync_AWidgetWithoutALayerOfTheSite_IsRefused(string layer, string error)
     {
         // Act
         var result = await _harness.SaveAsync(_harness.CreateWidget("Banner", layer: layer));
@@ -76,35 +94,106 @@ public sealed class ThemeLayersTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RemoveAsync_ALayerWithWidgets_IsRefusedUntilTheyAreGone()
+    public async Task DeleteAsync_ALayerOfWidgets_IsRefusedUntilNoneIsLeft()
     {
-        // Arrange
-        var layer = await _harness.AddLayerAsync();
-        var widget = await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        // Arrange: a widget that is only in the published version of one profile, one in another profile, and one of the site.
+        await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync("Home page");
+        var banner = _harness.CreateWidget("Banner");
+        banner.ItemId = (await _harness.SaveAsync(banner)).Id;
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        var moved = _harness.CreateWidget("Banner", layer: "Home page");
+        moved.ItemId = banner.ItemId;
+        Assert.Empty((await _harness.SaveAsync(moved)).Errors);
+        var holiday = await _harness.CreateProfileAsync("Holiday");
+        var greeting = (await _harness.SaveAsync(_harness.CreateWidget("Greeting", layer: "EVERY PAGE"), holiday)).Id;
+        _harness.SiteWidgets.Add(new() { Zone = "Footer", Layer = ThemeDesignHarness.LayerName });
 
         // Act
-        var refused = await _harness.Items.RemoveAsync(_harness.ProfileId, layer.ItemId);
+        var layer = await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName);
+        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName);
 
         // Assert
-        Assert.Contains("because it has these widgets: Banner.", Assert.Single(refused.Errors));
-        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, widget.Id)).Errors);
-        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, layer.ItemId)).Errors);
+        Assert.Equal(
+            [new ThemeLayerProfile(holiday, "Holiday", IsSaved: true, IsPublished: false), new ThemeLayerProfile(_harness.ProfileId, "Standard", IsSaved: false, IsPublished: true)],
+            layer.Profiles);
+        Assert.Equal(1, layer.SiteWidgetCount);
+        Assert.Contains(refused.Errors, error => error.Contains("widgets of these profiles are in it: Holiday, Standard.", StringComparison.Ordinal));
+        Assert.Equal(2, refused.Errors.Count);
+
+        // Act: free it.
+        _harness.SiteWidgets.Clear();
+        Assert.Empty((await _harness.Items.RemoveAsync(holiday, greeting)).Errors);
+        await _harness.CommitAsync();
+        Assert.Contains(": Standard.", Assert.Single((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors));
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+
+        // Assert
+        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors);
+        Assert.Equal(["Home page"], await _harness.Layers.GetNamesAsync());
+        Assert.Null(await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName));
     }
 
+    /// <summary>
+    /// Orchard Core's own page only looks at the site's widgets before it deletes a layer.
+    /// </summary>
     [Fact]
-    public async Task Read_AConditionOfAFeatureThatIsOff_NeverShowsItsWidgetsAndIsRefusedInARecipe()
+    public async Task ALayerThatIsGone_LeavesItsWidgetsInTheProfileAndNothingFails()
     {
-        // Arrange
-        var item = _harness.CreateLayer();
-        item.Properties["LayerRule"]["Conditions"] = new JsonArray(new JsonObject { ["$type"] = "Gone.Condition, Gone" });
+        // Arrange: two published versions, the first with the widget in a layer that is deleted later.
+        await _harness.AddLayerAsync();
+        await _harness.AddLayerAsync("Home page");
+        var banner = _harness.CreateWidget("Banner");
+        banner.ItemId = (await _harness.SaveAsync(banner)).Id;
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        var moved = _harness.CreateWidget("Banner", layer: "Home page");
+        moved.ItemId = banner.ItemId;
+        Assert.Empty((await _harness.SaveAsync(moved)).Errors);
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        await _harness.SiteLayers.UpdateAsync(new LayersDocument());
 
         // Act
-        var result = await _harness.Importer.ImportAsync(new ThemeProfile { Name = "Imported", Items = [item.Clone()] }, publish: false);
+        var dragged = await _harness.Items.SaveAllAsync(_harness.ProfileId, _harness.Widgets.Place(await _harness.GetContentAsync(), banner.ItemId, "Header", 0));
+        await _harness.CommitAsync();
+        var published = await _harness.PublishAsync();
+        var itemVersions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, banner.ItemId, 0, 10);
+        var rolledBack = await _harness.Items.RollBackAsync(itemVersions.Versions[^1].VersionId);
+        await _harness.CommitAsync();
+        var versions = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10);
+        var restored = await _harness.Publisher.RestoreAsync(versions.Versions[^1].VersionId, publish: true);
+        await _harness.CommitAsync();
 
         // Assert
-        Assert.Null(_harness.Layers.Read(item));
-        Assert.Empty(_harness.Layers.GetRules(new ThemeProfileContent([item])));
-        Assert.Contains("can't be read", Assert.Single(result.Errors));
+        Assert.Empty(dragged.Errors.Concat(published.Errors).Concat(rolledBack.Errors).Concat(restored.Errors));
+        Assert.Equal(ThemeDesignHarness.LayerName, Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content)).Widget.Layer);
+        Assert.False(await _harness.Layers.ExistsAsync(ThemeDesignHarness.LayerName));
+        Assert.Empty(await _harness.Layers.GetRulesAsync());
+    }
+
+    /// <summary>
+    /// All layers are one document, and a condition of a feature that is off is read without its settings.
+    /// </summary>
+    [Fact]
+    public async Task SavingALayer_WhileAnotherCantBeRead_IsRefusedSoItsSettingsAreKept()
+    {
+        // Arrange
+        SetStoredConditions(new JsonObject { ["$type"] = "Gone.Condition, Gone", ["Secret"] = "kept" });
+        var before = _harness.SiteLayers.Stored;
+
+        // Act
+        var added = await _harness.Layers.AddAsync("Home page", null);
+        var changed = await _harness.Layers.ChangeAsync(ThemeDesignHarness.LayerName, _ => true);
+
+        // Assert
+        Assert.Contains("would lose its settings", Assert.Single(added.Errors));
+        Assert.Contains("would lose its settings", Assert.Single(changed.Errors));
+        Assert.Equal(before, _harness.SiteLayers.Stored);
+        Assert.Null((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName)).Rule);
+        Assert.Empty(await _harness.Layers.GetRulesAsync());
+
+        // The way out, when nobody needs it.
+        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors);
+        Assert.Empty((await _harness.Layers.AddAsync("Home page", null)).Errors);
     }
 
     [Fact]
@@ -138,7 +227,6 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         Assert.Empty((await _harness.SaveAsync(moved)).Errors);
 
         var holiday = await _harness.CreateProfileAsync("Holiday");
-        await _harness.AddLayerAsync(profileId: holiday);
         Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Saved", "Aside"), holiday)).Errors);
         _harness.SiteWidgets.Add(new() { Zone = "Banner" });
         Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner", "Unused"]));
@@ -150,7 +238,7 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         Assert.Equal(3, errors.Count);
         Assert.Contains(errors, error => error.StartsWith("'Footer' has to stay", StringComparison.Ordinal) && error.Contains("Standard", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.StartsWith("'Aside' has to stay", StringComparison.Ordinal) && error.Contains("Holiday", StringComparison.Ordinal));
-        Assert.Contains(errors, error => error.StartsWith("'Banner' has to stay", StringComparison.Ordinal) && error.Contains("site's own layers", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.StartsWith("'Banner' has to stay", StringComparison.Ordinal) && error.Contains("site's own widgets", StringComparison.Ordinal));
         Assert.Equal(5, (await _harness.Zones.GetSiteListAsync()).Count);
         Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner"]));
     }
@@ -158,6 +246,14 @@ public sealed class ThemeLayersTests : IAsyncLifetime
     private static string GetTypeName(Type type)
         => $"{type.FullName}, {type.Assembly.GetName().Name}";
 
-    private async Task<IReadOnlyDictionary<string, Rule>> GetPublishedRulesAsync()
-        => _harness.Layers.GetRules((await _harness.Store.GetPublishedAsync()).Content);
+    // As a recipe or a feature that is off now left them.
+    private void SetStoredConditions(params JsonNode[] conditions)
+        => _harness.SiteLayers.Stored = new JsonObject
+        {
+            [nameof(LayersDocument.Layers)] = new JsonArray(new JsonObject
+            {
+                [nameof(Layer.Name)] = ThemeDesignHarness.LayerName,
+                [nameof(Layer.LayerRule)] = new JsonObject { ["Conditions"] = new JsonArray(conditions) },
+            }),
+        }.ToJsonString();
 }

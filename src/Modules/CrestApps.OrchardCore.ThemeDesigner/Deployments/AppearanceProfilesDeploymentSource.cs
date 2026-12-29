@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using OrchardCore.Deployment;
 
@@ -10,10 +11,17 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Deployments;
 internal sealed class AppearanceProfilesDeploymentSource : DeploymentSourceBase<AppearanceProfilesDeploymentStep>
 {
     private readonly ThemeProfileStore _store;
+    private readonly ThemeLayers _layers;
 
-    public AppearanceProfilesDeploymentSource(ThemeProfileStore store)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AppearanceProfilesDeploymentSource"/> class.
+    /// </summary>
+    /// <param name="store">The profiles.</param>
+    /// <param name="layers">The site's layers, or none while the feature that puts widgets in them is off.</param>
+    public AppearanceProfilesDeploymentSource(ThemeProfileStore store, IEnumerable<ThemeLayers> layers)
     {
         _store = store;
+        _layers = layers.FirstOrDefault();
     }
 
     protected override async Task ProcessAsync(AppearanceProfilesDeploymentStep step, DeploymentPlanResult result)
@@ -21,22 +29,31 @@ internal sealed class AppearanceProfilesDeploymentSource : DeploymentSourceBase<
         // A site that publishes a profile as it imports it shows visitors what they see here, not work that isn't finished.
         var published = step.PublishOnImport ? await _store.GetPublishedAsync() : null;
 
-        result.Steps.Add(new JsonObject
+        var profiles = (await _store.ListAsync())
+            .Select(profile => (Profile: profile, Items: profile.ProfileId == published?.ProfileId ? published.Content.Items : profile.Items))
+            .ToArray();
+        var exported = new JsonObject
         {
             ["name"] = ThemeDesignerConstants.RecipeStepName,
-            ["Profiles"] = new JsonArray((await _store.ListAsync())
-                .Select(profile => (JsonNode)new JsonObject
+            ["Profiles"] = new JsonArray(profiles
+                .Select(entry => (JsonNode)new JsonObject
                 {
-                    [nameof(ThemeProfile.ProfileId)] = profile.ProfileId,
-                    [nameof(ThemeProfile.Name)] = profile.Name,
-                    [nameof(ThemeProfile.Description)] = profile.Description,
-                    ["Publish"] = profile.ProfileId == published?.ProfileId,
-                    [nameof(ThemeProfile.Items)] = new JsonArray((profile.ProfileId == published?.ProfileId ? published.Content.Items : profile.Items)
-                        .Select(item => (JsonNode)Export(item))
-                        .ToArray()),
+                    [nameof(ThemeProfile.ProfileId)] = entry.Profile.ProfileId,
+                    [nameof(ThemeProfile.Name)] = entry.Profile.Name,
+                    [nameof(ThemeProfile.Description)] = entry.Profile.Description,
+                    ["Publish"] = entry.Profile.ProfileId == published?.ProfileId,
+                    [nameof(ThemeProfile.Items)] = new JsonArray([.. entry.Items.Select(Export)]),
                 })
                 .ToArray()),
-        });
+        };
+
+        // A widget only names its layer, which the receiving site may not have.
+        if (_layers is not null && await _layers.ExportAsync(profiles.SelectMany(entry => entry.Items)) is { Count: > 0 } layers)
+        {
+            exported["Layers"] = layers;
+        }
+
+        result.Steps.Add(exported);
     }
 
     // Who changed an item, and what is served of it, is worked out again on the receiving site.

@@ -29,6 +29,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
     private readonly ThemeWidgets _widgets;
     private readonly ThemeZones _zones;
+    private readonly ThemeLayers _layers;
     private readonly IThemeProfileManager _profileManager;
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
@@ -40,6 +41,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
     public ThemeWidgetItemDisplayDriver(
         ThemeWidgets widgets,
         ThemeZones zones,
+        ThemeLayers layers,
         IThemeProfileManager profileManager,
         IContentManager contentManager,
         IAuthorizationService authorizationService,
@@ -49,6 +51,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
     {
         _widgets = widgets;
         _zones = zones;
+        _layers = layers;
         _profileManager = profileManager;
         _contentManager = contentManager;
         _authorizationService = authorizationService;
@@ -72,7 +75,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
         if (widget is null && context.IsNew)
         {
-            // The 'Add' dialog names the type in the address, and the page of the layers also where it goes.
+            // The 'Add' dialog names the type in the address, and the page of the widgets also where it goes.
             var model = new ThemeWidgetEditViewModel();
             await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.WidgetType, m => m.Zone, m => m.Position, m => m.Layer);
             widget = await CreateAsync(model.WidgetType, null);
@@ -207,14 +210,8 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
                 var profile = await _httpContextAccessor.GetEditedProfileAsync(_profileManager);
 
-                model.ProfileId = profile?.ProfileId;
                 model.Zones = (await _zones.ListAsync(profile?.Items)).Names;
-                model.Layers = new ThemeProfileContent(profile?.Items)
-                    .OfKind(ThemeProfileItemKinds.Layer)
-                    .Where(layer => !layer.Hidden)
-                    .Select(layer => layer.Name)
-                    .Order(StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                model.Layers = await _layers.GetNamesAsync();
             }).Location(l => l.Zone("Content", "1").Card(_widgetSource, "10")),
             Initialize<ThemeNestedEditorViewModel>("ThemeNestedEditor_Edit", model => model.Editor = editor)
                 .Location(l => l.Zone("Content", "2").Card(_contentSource, "20")));

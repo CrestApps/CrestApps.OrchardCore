@@ -63,6 +63,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         var published = await GetLastPublishedAsync(profile);
         var themes = await _shapeExplorer.GetActiveThemesAsync();
         var manageable = (await _access.ListSourcesAsync()).Select(source => source.Name).ToHashSet(StringComparer.Ordinal);
+        var changesMissing = await _access.CanChangeItemsOfMissingFeaturesAsync();
         var all = show == ThemeProfileItemShow.TakenOut
             ? (await _store.ListTakenOutAsync(profile)).Select(version => CreateRow(version.Item, isInProfile: false, isOnSite: false))
             : content.Items
@@ -99,6 +100,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
                 Status = isInProfile && published is not null ? GetStatus(profile, item, published) : null,
                 Notice = GetNotice(item, themes),
                 CanManage = manageable.Contains(item.Kind),
+                CanTakeOut = isInProfile && (manageable.Contains(item.Kind) || (changesMissing && _access.GetSource(item.Kind) is null)),
             };
     }
 

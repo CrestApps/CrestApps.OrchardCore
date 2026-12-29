@@ -1,8 +1,8 @@
 [
   {
     "action": "vite",
-    "name": "appearance-layers.js",
-    "source": "Assets/js/appearance-layers.js",
-    "dest": "wwwroot/Scripts/appearance-layers.js"
+    "name": "appearance-widgets.js",
+    "source": "Assets/js/appearance-widgets.js",
+    "dest": "wwwroot/Scripts/appearance-widgets.js"
   }
 ]

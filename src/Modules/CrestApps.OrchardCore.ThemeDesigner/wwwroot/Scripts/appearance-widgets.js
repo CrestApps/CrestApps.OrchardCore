@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	// src/Modules/CrestApps.OrchardCore.ThemeDesigner/Assets/js/appearance-layers.js
+	// src/Modules/CrestApps.OrchardCore.ThemeDesigner/Assets/js/appearance-widgets.js
 	(function() {
 		"use strict";
 		var zones = document.querySelector("[data-appearance-zones]");
@@ -77,12 +77,6 @@
 			if (undo) save(undo.itemId, undo.zone, undo.index).then(function() {
 				window.location.reload();
 			}).catch(showFailure);
-		});
-		document.querySelector("[data-appearance-layers]").addEventListener("change", function(event) {
-			if (event.target.name !== "itemIds") return;
-			zones.querySelectorAll("[data-layer-id=\"" + event.target.value + "\"]").forEach(function(item) {
-				item.classList.toggle("list-group-item-info", event.target.checked);
-			});
 		});
 	})();
 })();

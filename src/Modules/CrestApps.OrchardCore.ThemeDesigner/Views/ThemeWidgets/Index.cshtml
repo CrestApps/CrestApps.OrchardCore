@@ -1,0 +1,107 @@
+@using System.Globalization
+
+@model ThemeWidgetsViewModel
+
+@{
+    var profile = Model.Profile;
+    var returnUrl = Url.Action("Index", new { profileId = profile.ProfileId });
+    var summary = new ThemeProfileSummaryCardViewModel(profile, returnUrl, LinksToWidgets: false);
+}
+
+<script asp-name="Sortable" at="Foot"></script>
+<script asp-src="~/CrestApps.OrchardCore.ThemeDesigner/Scripts/appearance-widgets.min.js" debug-src="~/CrestApps.OrchardCore.ThemeDesigner/Scripts/appearance-widgets.js" depends-on="Sortable" at="Foot"></script>
+
+<style at="Head">
+    [data-appearance-zones] .list-group-item {
+        cursor: move;
+    }
+</style>
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingWidgets" title="@T["Widgets"]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_ProfileSummary" model="summary" />
+
+@if (Model.SiteWidgetCount > 0)
+{
+    <p class="text-body-secondary" data-appearance-site-widgets>
+        @T.Plural(Model.SiteWidgetCount, "The site also has 1 widget of its own, outside the profiles. It shows with every profile.", "The site also has {0} widgets of its own, outside the profiles. They show with every profile.")
+        @if (Model.HasSiteWidgetsPage)
+        {
+            @T["The 'Widgets' page in the 'Design' menu manages those."]
+        }
+    </p>
+}
+@if (Model.UnreadableCount > 0)
+{
+    <p class="text-body-secondary">@T.Plural(Model.UnreadableCount, "1 widget can't be read, so it isn't in a zone here. The page of the profile lists it.", "{0} widgets can't be read, so they aren't in a zone here. The page of the profile lists them.")</p>
+}
+
+<div class="alert alert-success d-none" role="status" data-appearance-moved>
+    @T["The widget is moved. Visitors see it when you publish the profile."]
+    <button type="button" class="btn btn-link alert-link p-0 align-baseline" data-appearance-undo>@T["Undo"]</button>
+</div>
+<div class="alert alert-danger d-none" role="alert" data-appearance-move-failed>@T["The widget couldn't be moved. Reload the page and try again."]</div>
+
+<div data-appearance-zones data-move-url="@Url.Action("Move", new { profileId = profile.ProfileId })">
+    @Html.AntiForgeryToken()
+    <div class="d-flex align-items-center mb-2">
+        <h2 class="h4 mb-0 me-auto">@T["Zones"]</h2>
+        <a class="btn btn-secondary btn-sm me-2" asp-action="Index" asp-controller="ThemeLayers">@T["Edit layers"]</a>
+        <a class="btn btn-secondary btn-sm" asp-action="Index" asp-controller="ThemeZones" asp-route-returnUrl="@returnUrl">@T["Edit zones"]</a>
+    </div>
+    <p class="hint">@T["Drag a widget to change its order or to move it to another zone, or edit it to do the same. Its layer says when it shows, and is the same one for every profile."]</p>
+    @if (!Model.HasLayers)
+    {
+        <p class="alert alert-warning">
+            @T["A widget is always in a layer, which says when it shows, and the site has none yet."]
+            <a class="alert-link" asp-action="Create" asp-controller="ThemeLayers" asp-route-returnUrl="@returnUrl">@T["Add a layer first"]</a>
+        </p>
+    }
+    @foreach (var zone in Model.Zones)
+    {
+        <div class="card mb-3" data-appearance-zone="@zone.Name">
+            <div class="card-header d-flex align-items-center">
+                <h3 class="h6 mb-0 me-auto">@zone.Name</h3>
+                @if (Model.HasLayers && Model.WidgetTypes.Count > 0)
+                {
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@T["Add a widget to {0}", zone.Name]">@T["Add widget"]</button>
+                        <ul class="dropdown-menu dropdown-menu-end overflow-auto" style="max-height: 15rem;">
+                            @foreach (var type in Model.WidgetTypes)
+                            {
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-action="Create"
+                                       asp-controller="ThemeProfileItems"
+                                       asp-route-profileId="@profile.ProfileId"
+                                       asp-route-kind="@ThemeProfileItemKinds.Widget"
+                                       asp-route-WidgetType="@type.Name"
+                                       asp-route-Zone="@zone.Name"
+                                       asp-route-Position="@zone.NextPosition.ToString(CultureInfo.InvariantCulture)"
+                                       asp-route-returnUrl="@returnUrl">@type.DisplayName</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+            <ul class="list-group list-group-flush" data-appearance-widgets style="min-height: 1rem;">
+                @foreach (var widget in zone.Widgets)
+                {
+                    <li class="list-group-item" data-item-id="@widget.ItemId">
+                        @await DisplayAsync(widget.Row)
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+    @if (Model.WidgetTypes.Count == 0)
+    {
+        <p>@T["The site has no type of widget you can use. A type of content is one when its stereotype is 'Widget'."]</p>
+    }
+</div>

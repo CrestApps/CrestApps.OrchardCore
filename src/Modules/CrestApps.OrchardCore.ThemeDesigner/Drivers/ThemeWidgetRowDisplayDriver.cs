@@ -14,18 +14,21 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
 {
     private readonly ThemeWidgets _widgets;
     private readonly ThemeZones _zones;
+    private readonly ThemeLayers _layers;
     private readonly IThemeProfileManager _profileManager;
 
     // The same for every row of a page.
-    private (ThemeProfileContent Content, ThemeZoneList Zones)? _profile;
+    private ThemeZoneList _zoneList;
 
     public ThemeWidgetRowDisplayDriver(
         ThemeWidgets widgets,
         ThemeZones zones,
+        ThemeLayers layers,
         IThemeProfileManager profileManager)
     {
         _widgets = widgets;
         _zones = zones;
+        _layers = layers;
         _profileManager = profileManager;
     }
 
@@ -38,7 +41,7 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
 
         var widget = _widgets.Read(row.Item);
         var type = widget is null ? null : await _widgets.GetTypeAsync(widget.ContentItem.ContentType);
-        var (content, zones) = _profile ??= await LoadAsync(row.ProfileId);
+        var zones = _zoneList ??= await _zones.ListAsync((await _profileManager.GetAsync(row.ProfileId))?.Items);
         var model = new ThemeWidgetRowViewModel
         {
             IsReadable = widget is not null,
@@ -47,7 +50,7 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
             Zone = widget?.Zone,
             HasZone = widget is null || !zones.IsUnknown(widget.Zone),
             Layer = widget?.Layer,
-            HasLayer = content.Find(ThemeProfileItemKinds.Layer, widget?.Layer) is { Hidden: false },
+            HasLayer = await _layers.ExistsAsync(widget?.Layer),
         };
 
         return Combine(
@@ -57,12 +60,5 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
             View("ThemeWidgetRow_Tags_SummaryAdmin", model)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:6")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Type:6"));
-    }
-
-    private async Task<(ThemeProfileContent Content, ThemeZoneList Zones)> LoadAsync(string profileId)
-    {
-        var items = (await _profileManager.GetAsync(profileId))?.Items;
-
-        return (new ThemeProfileContent(items), await _zones.ListAsync(items));
     }
 }

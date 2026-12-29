@@ -142,11 +142,10 @@ public sealed class ThemeProfileItemsController : Controller
         var keys = (itemIds ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // Taking out: templates first, because a stylesheet or script can only go once no template asks for it. Adding:
-        // the other way around, for the same reason. A layer can only go once it has no widgets.
+        // the other way around, for the same reason.
         var rows = (await _itemManager.ListAsync(profileId))
             .Where(row => keys.Contains(row.Key))
             .OrderBy(row => ThemeProfileItemKinds.IsTemplate(row.Item.Kind) == (bulkAction == ThemeProfileItemsBulkAction.Copy))
-            .ThenBy(row => row.Item.Kind == ThemeProfileItemKinds.Layer)
             .ToArray();
         var changed = 0;
 
@@ -355,7 +354,7 @@ public sealed class ThemeProfileItemsController : Controller
         viewModel.Item = item;
         viewModel.Name = item.Name;
         viewModel.ReturnUrl = GetReturnUrl(returnUrl);
-        viewModel.Revision = viewModel.Source.IsEditedInSteps ? null : item.Revision;
+        viewModel.Revision = item.Revision;
         viewModel.File = await FindFileAsync(profileId, item.Kind, place, file);
 
         if (viewModel.File is { IsLiquid: true, Content: not null } source)
@@ -633,7 +632,7 @@ public sealed class ThemeProfileItemsController : Controller
             ? H["'{0}' is saved. Visitors see the change when you publish the profile again.", item.Name]
             : H["'{0}' is saved. Visitors see it when you publish the profile.", item.Name]);
 
-        return submit == SaveAndContinue || (viewModel.IsNew && viewModel.Source.IsEditedInSteps)
+        return submit == SaveAndContinue
             ? RedirectToAction(nameof(Edit), new { profileId, itemId = result.Id, returnUrl = viewModel.ReturnUrl })
             : RedirectBack(profileId, viewModel.ReturnUrl);
     }

@@ -12,9 +12,9 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 | | |
 | --- | --- |
-| **Menu** | Design > Appearance & styling |
-| **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts; Manage layers (layers and widgets) |
-| **Feature** | Theme Designer, and Theme Designer Layers for layers and widgets. They turn on what else they need. |
+| **Menu** | Design > Appearance & styling, and Design > Layers |
+| **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts; Manage layers (widgets and layers) |
+| **Feature** | Theme Designer, and Theme Designer Layers for widgets and layers. They turn on what else they need. |
 
 <AskYourAdmin />
 
@@ -31,7 +31,7 @@ To start from a look you already have, open the actions of its row and choose **
    - **Front-end template**: replaces a part of your site's pages, such as the menu.
    - **Admin template**: replaces a part of the admin's pages.
    - **Stylesheet** and **Script**: CSS and JavaScript for your pages.
-   - **Layer** and **Widget**: content such as a banner in a place of the layout, and when it shows. See [Add layers and widgets](#add-layers-and-widgets).
+   - **Widget**: content such as a banner in a place of the layout. See [Add widgets](#add-widgets).
 2. Click **Add** on the one you want, fill in the form and click **Save**.
 
 To change something later, click **Edit** on its row. Nothing changes for your visitors until you publish the profile.
@@ -48,32 +48,41 @@ If someone else changed the same item while you had it open, the page tells you 
 
 Files marked **Razor** can only be read.
 
-## Add layers and widgets
+## Add widgets
 
-A **widget** is a piece of content, such as a banner or your opening hours, in a **zone** of the layout, such as `Header` or `Footer`. A **layer** says when its widgets show: on every page, on the home page only, or only to people who are signed in. Every widget is in a layer.
+A **widget** is a piece of content, such as a banner or your opening hours, in a **zone** of the layout, such as `Header` or `Footer`. A **layer** says when its widgets show: on every page, on the home page only, or only to people who are signed in. Every widget is in a layer. A widget belongs to one profile. Layers belong to the site, so every profile can use the same ones.
 
-Open a profile and click **Layers and widgets**. If you don't see it, ask your administrator to turn on **Theme Designer Layers**.
+If you don't see the pages below, ask your administrator to turn on **Theme Designer Layers**.
 
-First add a layer:
+First add a layer, if the site doesn't have the one you need:
 
-1. Click **Add layer**, give it a name, such as `Every page` or `Home page`, and click **Save**. You can't change the name later.
+1. Open **Design > Layers**, click **Add layer**, give it a name, such as `Every page` or `Home page`, and click **Add**. You can't change the name later.
 2. The page now has a card **When its widgets show**. Click **Add** in it and pick a condition. For every page, choose **Boolean condition** and set it to **True**. For the home page only, choose **Homepage condition** and set it to **Is homepage**.
 3. Click **Add**. The condition is saved at once. When a layer has several, all of them must be met.
 
 A layer without conditions never shows its widgets.
 
+:::caution[Layers aren't published]
+
+What you change in a layer applies at once, also to the widgets your visitors see now. The page of the layer lists the profiles that use it.
+
+:::
+
 Then add a widget:
 
-1. Click **Add widget** in the zone you want, and choose the type of widget.
-2. Give it a name, pick its **Layer**, fill in its content and click **Save**.
+1. Open the profile and click **Widgets**.
+2. Click **Add widget** in the zone you want, and choose the type of widget.
+3. Give it a name, pick its **Layer**, fill in its content and click **Save**.
 
-To move a widget, drag it to another place or zone. On a phone, press it a moment first. You can also click **Edit** and change its **Zone** and **Order**. Select a layer to see which widgets are in it.
+To move a widget, drag it to another place or zone. On a phone, press it a moment first. You can also click **Edit** and change its **Zone** and **Order**.
 
-You can't take a layer out of the profile while it has widgets. Move them to another layer first.
+You can't delete a layer while a widget is in it. The message names the profiles. Move their widgets to another layer first, and publish the profile again if visitors see it.
+
+If a widget says **Not used: layer deleted**, its layer was deleted on another page. Edit the widget and choose another layer.
 
 **Edit zones** changes the list of zones. Add a name only if your theme's layout has a zone by that name. A zone with widgets in it can't be taken off the list.
 
-If your site uses Orchard Core's own layers, the widgets under **Design > Widgets** show with every profile. The ones you add here show only with their profile.
+If your site has a **Design > Widgets** page, the widgets there show with every profile. The ones you add here show only with their profile. Both use the layers under **Design > Layers**.
 
 ## Look before you publish
 
@@ -113,6 +122,6 @@ A recipe, or another page of the admin, can add templates, stylesheets and scrip
 4. Open the site in another tab to look at it, and ask for more changes until you like it.
 5. Publish the profile on **Design > Appearance & styling**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 
-The assistant doesn't add or change layers and widgets.
+The assistant doesn't add or change widgets and layers.
 
 The fields of a stylesheet or script, such as **Themes** and **Depends on**, are explained in [Site Resources](site-resources.md).

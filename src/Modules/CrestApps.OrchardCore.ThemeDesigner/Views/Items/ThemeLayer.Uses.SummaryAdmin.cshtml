@@ -1,0 +1,18 @@
+@model ShapeViewModel<ThemeLayer>
+
+@{
+    var layer = Model.Value;
+}
+
+@if (layer.Profiles.Count > 0)
+{
+    <span class="badge ta-badge fw-normal text-wrap text-start" data-bs-toggle="tooltip" title="@T["Profiles with widgets in it"]">
+        <i class="fa-solid fa-palette text-secondary me-1" aria-hidden="true"></i>@string.Join(", ", layer.Profiles.Select(profile => profile.ProfileName))
+    </span>
+}
+@if (layer.SiteWidgetCount > 0)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site's own widgets show with every profile"]">
+        <i class="fa-solid fa-shapes text-secondary me-1" aria-hidden="true"></i>@T.Plural(layer.SiteWidgetCount, "1 widget of the site", "{0} widgets of the site")
+    </span>
+}
