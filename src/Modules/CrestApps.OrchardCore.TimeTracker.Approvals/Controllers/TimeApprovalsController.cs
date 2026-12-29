@@ -82,7 +82,7 @@ public sealed class TimeApprovalsController : Controller
             ? parsed
             : DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         var approval = await ((TimeApprovalService)_approvals).GetOrNewAsync(userId, day, HttpContext.RequestAborted);
-        var (days, total, billable) = await HttpContext.RequestServices.GetRequiredService<TimeApprovalPeriodReader>().ReadAsync(userId, approval.PeriodStart, approval.PeriodEnd, approval.TimeZoneId, HttpContext.RequestAborted);
+        var (days, total, billable) = await HttpContext.RequestServices.GetRequiredService<TimeApprovalPeriodReader>().ReadAsync(userId, approval.PeriodStart, approval.PeriodEnd, approval.TimeZoneId, cancellationToken: HttpContext.RequestAborted);
         var running = days.SelectMany(d => d.Entries).Any(entry => entry.Entry.IsOpen);
         var model = new MyWeekViewModel
         {

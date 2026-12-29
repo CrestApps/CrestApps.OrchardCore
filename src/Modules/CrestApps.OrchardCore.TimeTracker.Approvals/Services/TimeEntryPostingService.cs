@@ -98,6 +98,15 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
     }
 
     /// <summary>
+    /// Gives the name of the lock a period is posted under; a recall takes it too, so the period's charges are never made
+    /// while they are withdrawn.
+    /// </summary>
+    /// <param name="approvalId">The approval.</param>
+    /// <returns>The name.</returns>
+    public static string LockKeyOf(string approvalId)
+        => "TIMETRACKER_POST_" + approvalId;
+
+    /// <summary>
     /// Gives the id of a billable item from its key: the same key always gives the same id.
     /// </summary>
     /// <param name="key">The key, such as <c>time:{entryId}</c>.</param>
@@ -112,7 +121,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             return Failed(TimeApprovalErrors.NotFound, S["The time approval doesn't exist."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("TIMETRACKER_POST_" + approvalId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKeyOf(approvalId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -121,7 +130,8 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
 
         await using (locker)
         {
-            if (await _approvals.FindByIdAsync(approvalId, cancellationToken) is not { } approval)
+            // As it is stored, not the copy read before the lock: the period may be recalled since.
+            if (await _approvals.FindCommittedAsync(approvalId, cancellationToken) is not { } approval)
             {
                 return Failed(TimeApprovalErrors.NotFound, S["The time approval doesn't exist."]);
             }
