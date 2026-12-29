@@ -48,6 +48,13 @@ internal static class ContactCenterLookups
 
         // A name written without spaces or case, as a manager types it, still finds the agent: "oday ayoub" or "OdayAyoub".
         var squashed = Squash(needle);
+
+        // Text with no letter or digit, such as "?", names nobody: every name would contain its empty form.
+        if (squashed.Length == 0)
+        {
+            return (null, []);
+        }
+
         var loose = all
             .Where(agent => Names(agent).Any(name => Squash(name).Contains(squashed, StringComparison.Ordinal)))
             .ToArray();

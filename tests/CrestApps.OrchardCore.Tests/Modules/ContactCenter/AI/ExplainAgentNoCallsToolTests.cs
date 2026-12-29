@@ -240,6 +240,22 @@ public sealed class ExplainAgentNoCallsToolTests
         Assert.Equal("a2", Assert.IsType<AgentProfile>(one.Record).ItemId);
     }
 
+    [Theory]
+    [InlineData("?")]
+    [InlineData(" - ")]
+    [InlineData("...")]
+    public async Task TheRule_WhenTheTextHasNoLetterOrDigit_FindsNoAgent(string text)
+    {
+        // Arrange: with a single agent, a loose match on nothing would pick that agent.
+        var host = new ContactCenterToolHost().WithAgents(ContactCenterToolHost.Agent("a1", "maria"));
+
+        // Act
+        var decision = await host.DecideAsync(ExplainAgentNoCallsTool.ToolName, ("agent", text));
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+    }
+
     [Fact]
     public async Task TheRule_WhenTheAgentIsInNoQueue_AllowsEverySupervisor()
     {
