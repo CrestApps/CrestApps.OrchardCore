@@ -237,6 +237,50 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         Assert.Equal(expected, _harness.Widgets.Read((await _harness.GetContentAsync()).FindById(result.Id)).Zone);
     }
 
+    /// <summary>
+    /// The site's list is typed by hand, so the layout has the last word on how a zone is written.
+    /// </summary>
+    [Theory]
+    [InlineData("Header", "Header")]
+    [InlineData("header", "Header")]
+    [InlineData("aside", "ASIDE")]
+    public async Task SaveAsync_WhenTheSiteListWritesTheZoneInAnotherWay_KeepsTheOneTheLayoutRenders(string zone, string expected)
+    {
+        // Arrange: the layout doesn't render the last one, so there the list counts.
+        await _harness.SetLiveTemplateAsync("Layout", """{% render_section "Header" %}{% render_section "Footer" %}""");
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["footer", "header", "ASIDE"]));
+
+        // Act
+        var result = await _harness.SaveAsync(_harness.CreateWidget("Banner", zone));
+
+        // Assert
+        var content = await _harness.GetContentAsync();
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(expected, _harness.Widgets.Read(content.FindById(result.Id)).Zone);
+        Assert.Equal(["Footer", "Header", "ASIDE", "Content"], (await _harness.Zones.ListAsync(content.Items)).Names);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_AProfileWithAWidget_NeedsThePermissionToEditItsContent()
+    {
+        // Arrange
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        _harness.SignInWith([LayersPermissions.ManageLayers]);
+
+        // Act
+        var refused = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
+        var kept = await _harness.Store.FindAsync(_harness.ProfileId);
+
+        _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
+        var accepted = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
+
+        // Assert
+        Assert.Contains("you may not edit content of the type 'Notice'", Assert.Single(refused.Errors));
+        Assert.NotNull(kept);
+        Assert.Empty(accepted.Errors);
+    }
+
     [Fact]
     public async Task PublishAsync_AWidgetWhoseTypeIsGone_IsKeptForWhenTheTypeIsBack()
     {

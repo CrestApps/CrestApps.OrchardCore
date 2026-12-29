@@ -218,19 +218,24 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(Row(admin, "late-extras")).ToHaveCountAsync(0);
         await AssertVisitorSeesAsync(admin, "Second design");
 
-        // Act: what the restore took out is taken back from its history.
+        // Act: what the restore took out is taken back from its history, also when its name is in use again by then.
+        await AddAsync(admin, "Stylesheet");
+        await admin.Page.Locator("input[name$='Name']").First.FillAsync("late-extras");
+        await TypeAsync(admin, ".late { color: rgb(7, 8, 9); }");
+        await SaveAsync(admin);
+        await Expect(Row(admin, "late-extras")).ToBeVisibleAsync();
         await admin.Page.GotoAsync(admin.Page.Url + "?show=TakenOut");
         await Expect(Row(admin, "late-extras")).ToContainTextAsync("Taken out");
         await Expect(admin.Page.Locator("[data-list-management] input[type='checkbox']")).ToHaveCountAsync(0);
         await CheckAsync(admin, "appearance-taken-out", _takenOutFilters);
         await ActAsync(admin, "late-extras", "History");
-        await Expect(admin.Page.GetByText("The profile doesn't have this item any more.")).ToBeVisibleAsync();
+        await Expect(admin.Page.GetByText("The profile doesn't have this item any more.")).ToContainTextAsync("The profile has another 'late-extras' now");
         await CheckAsync(admin, "appearance-taken-out-history");
         await admin.Page.Locator(".item").First.GetByRole(AriaRole.Link).First.ClickAsync();
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
         await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
-        await Expect(Row(admin, "late-extras")).ToBeVisibleAsync();
+        await Expect(Row(admin, "late-extras")).ToHaveCountAsync(1);
 
         // Act: this time everyone gets the first version at once.
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Published versions" }).ClickAsync();

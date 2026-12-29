@@ -147,7 +147,7 @@ internal sealed class ThemeProfileEditor
             checkPermissions);
 
     /// <summary>
-    /// Puts an item of a published version back. One that was added by its name after it was taken out makes place for it.
+    /// Puts an item back as it was in an earlier version. One that was added by its name after it was taken out makes place for it.
     /// </summary>
     /// <param name="profile">The stored profile.</param>
     /// <param name="item">The item as it was.</param>

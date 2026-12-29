@@ -19,6 +19,10 @@
 {
     <div class="alert alert-info" role="status">
         @T["The profile doesn't have this item any more. Roll back to a version to add it again."]
+        @if (Model.TakesPlace)
+        {
+            @T["The profile has another '{0}' now, which is then taken out.", Model.Item.Name]
+        }
     </div>
 }
 

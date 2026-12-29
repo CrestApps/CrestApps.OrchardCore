@@ -536,6 +536,9 @@ public sealed class ThemeProfileItemsController : Controller
             Profile = profile,
             Item = item,
             IsTakenOut = current is null,
+            TakesPlace = current is null &&
+                (await _itemManager.ListSourcesAsync()).Any(source => source.Name == item.Kind && source.HasUniqueNames) &&
+                new ThemeProfileContent((await _profileManager.GetAsync(profileId))?.Items).Find(item.Kind, item.Name) is not null,
             List = new AdminListContext<ThemeProfileItemVersionSummary>
             {
                 Source = page.Versions,

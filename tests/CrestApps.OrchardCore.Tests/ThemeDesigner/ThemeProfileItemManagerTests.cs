@@ -458,6 +458,31 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RollBackAsync_AnItemThatWasTakenOutAndAddedAgain_TakesThePlaceOfTheNewOne()
+    {
+        // Arrange
+        var first = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
+        await _harness.Items.RemoveAsync(_harness.ProfileId, first);
+        await _harness.CommitAsync();
+        var second = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
+        var version = Assert.Single((await _harness.Items.ListVersionsAsync(_harness.ProfileId, first, 0, 10)).Versions);
+
+        // Act
+        var result = await _harness.Items.RollBackAsync(version.VersionId);
+        await _harness.CommitAsync();
+
+        // Assert: the one it replaces can be taken back in turn.
+        Assert.Empty(result.Errors);
+        Assert.NotEqual(first, second);
+
+        var item = Assert.Single((await _harness.GetContentAsync()).Items);
+        Assert.Equal((first, "<ul>one</ul>"), (item.ItemId, item.Content));
+
+        var takenOut = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut));
+        Assert.Equal((second, "<ul>two</ul>"), (takenOut.Item.ItemId, takenOut.Item.Content));
+    }
+
+    [Fact]
     public async Task RollBackAsync_ChangesTheProfileOnly()
     {
         // Arrange

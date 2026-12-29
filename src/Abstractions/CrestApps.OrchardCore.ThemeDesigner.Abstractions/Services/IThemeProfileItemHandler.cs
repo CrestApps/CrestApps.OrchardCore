@@ -13,6 +13,12 @@ public interface IThemeProfileItemHandler
     Task ChangingAsync(ThemeProfileChangingContext context);
 
     /// <summary>
+    /// Checks a profile before it is deleted with all its items. The site doesn't show it, so nothing visitors see changes.
+    /// </summary>
+    /// <param name="context">The change, which leaves nothing.</param>
+    Task DeletingAsync(ThemeProfileChangingContext context);
+
+    /// <summary>
     /// Checks a profile before it is published, whole.
     /// </summary>
     /// <param name="context">What the site shows and what it is about to show.</param>

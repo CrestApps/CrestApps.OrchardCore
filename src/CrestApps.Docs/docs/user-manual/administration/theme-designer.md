@@ -90,7 +90,7 @@ A profile is always published as a whole. You can keep changing it afterwards; v
 ## Go back
 
 - **The whole profile:** open the profile, click **Published versions**, and open a version to see how it differs. **Restore the profile** takes your profile back to it. **Restore and publish** also shows it to visitors at once.
-- **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile. An item that isn't in the profile any more is there when you filter the list by **Taken out**.
+- **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile. An item that isn't in the profile any more is there when you filter the list by **Taken out**. If another item has its name by now, rolling back takes that one out.
 - **What you changed since the last publish:** **Undo changes** takes back everything, and **Undo unpublished changes** on a row takes back that item.
 
 The 50 newest versions are kept.

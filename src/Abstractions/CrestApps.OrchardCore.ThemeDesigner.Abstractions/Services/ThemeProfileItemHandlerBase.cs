@@ -10,6 +10,10 @@ public abstract class ThemeProfileItemHandlerBase : IThemeProfileItemHandler
         => Task.CompletedTask;
 
     /// <inheritdoc />
+    public virtual Task DeletingAsync(ThemeProfileChangingContext context)
+        => Task.CompletedTask;
+
+    /// <inheritdoc />
     public virtual Task PublishingAsync(ThemeProfilePublishingContext context)
         => Task.CompletedTask;
 

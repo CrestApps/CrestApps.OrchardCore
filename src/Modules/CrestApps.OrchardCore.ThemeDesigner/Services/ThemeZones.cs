@@ -56,7 +56,8 @@ internal sealed partial class ThemeZones
         => (await _siteService.GetSettingsAsync<LayerSettings>()).Zones ?? [];
 
     /// <summary>
-    /// Lists the zones of a profile. A zone one of its widgets is in is always there, so no widget is out of sight.
+    /// Lists the zones of a profile, in the order of the site's list, each written as the layout does, which finds a zone by
+    /// its exact name. A zone one of its widgets is in is always there, so no widget is out of sight.
     /// </summary>
     /// <param name="items">The items of the profile.</param>
     public async Task<ThemeZoneList> ListAsync(IEnumerable<ThemeProfileItem> items)
@@ -64,6 +65,7 @@ internal sealed partial class ThemeZones
         var profile = new ThemeProfileContent(items);
         var layout = await FindInLayoutAsync(profile);
         var known = (await GetSiteListAsync())
+            .Select(zone => layout.FirstOrDefault(name => string.Equals(name, zone, StringComparison.OrdinalIgnoreCase)) ?? zone)
             .Concat(layout.Append(ContentZone).Order(StringComparer.OrdinalIgnoreCase))
             .Where(zone => !string.IsNullOrWhiteSpace(zone))
             .Distinct(StringComparer.OrdinalIgnoreCase)

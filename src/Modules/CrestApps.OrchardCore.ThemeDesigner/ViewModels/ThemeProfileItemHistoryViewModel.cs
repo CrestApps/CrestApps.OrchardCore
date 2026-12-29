@@ -18,5 +18,10 @@ public class ThemeProfileItemHistoryViewModel
     /// </summary>
     public bool IsTakenOut { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the profile has another item by its name now, whose place it takes when it is rolled back.
+    /// </summary>
+    public bool TakesPlace { get; set; }
+
     public AdminListContext<ThemeProfileItemVersionSummary> List { get; set; }
 }

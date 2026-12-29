@@ -93,6 +93,13 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     }
 
     /// <inheritdoc />
+    public override Task DeletingAsync(ThemeProfileChangingContext context)
+        => !context.ChecksPermissions ? Task.CompletedTask : CheckAsync(
+            context.Before.Items,
+            CommonPermissions.EditContent,
+            (name, type) => context.Errors.Add(S["You aren't allowed to delete '{0}', because you may not edit content of the type '{1}'.", name, type]));
+
+    /// <inheritdoc />
     public override async Task PublishingAsync(ThemeProfilePublishingContext context)
     {
         if (!context.ChecksPermissions)

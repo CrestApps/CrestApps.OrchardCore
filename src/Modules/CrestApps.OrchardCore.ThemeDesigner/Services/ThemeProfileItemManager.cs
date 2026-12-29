@@ -369,7 +369,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         }
 
         return await _store.FindAsync(version.ProfileId) is { } profile
-            ? await _editor.ApplyAsync(profile, [version.Item.Clone()], [], ThemeProfileItemVersionSource.RolledBack)
+            ? await _editor.PutBackAsync(profile, version.Item, ThemeProfileItemVersionSource.RolledBack)
             : ProfileNotFound();
     }
 

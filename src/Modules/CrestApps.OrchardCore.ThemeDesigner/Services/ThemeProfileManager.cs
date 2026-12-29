@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
@@ -16,6 +17,7 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
     private readonly ThemeDesignAccess _access;
     private readonly ThemeProfileStore _store;
     private readonly IClock _clock;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -23,11 +25,13 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
         ThemeDesignAccess access,
         ThemeProfileStore store,
         IClock clock,
+        IServiceProvider serviceProvider,
         IStringLocalizer<ThemeProfileManager> stringLocalizer)
     {
         _access = access;
         _store = store;
         _clock = clock;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -164,6 +168,19 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
         if (await _access.GetRefusalsAsync(profile.Items.Select(item => item.Kind)) is { Count: > 0 } refusals)
         {
             return ThemeDesignResult.Failed(refusals);
+        }
+
+        var context = new ThemeProfileChangingContext(new ThemeProfileContent(profile.Items), ThemeProfileContent.Empty, []);
+
+        // Handlers find their way around the profiles with this service, so it can't ask for them up front.
+        foreach (var handler in _serviceProvider.GetServices<IThemeProfileItemHandler>())
+        {
+            await handler.DeletingAsync(context);
+        }
+
+        if (context.Errors.Count > 0)
+        {
+            return ThemeDesignResult.Failed(context.Errors.Distinct(StringComparer.Ordinal));
         }
 
         await _store.DeleteAsync(profile);
