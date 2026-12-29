@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 
@@ -68,6 +69,11 @@ public sealed class AISuggestionTool<TKind> : AIFunction
         if (context.User is null || string.IsNullOrEmpty(context.SubjectId))
         {
             return "Say which record: its id.";
+        }
+
+        if (!arguments.Services.GetRequiredService<AISuggestionToolBudget>().TryTake(context.User))
+        {
+            return "Too many suggestions were asked for. Try again in a few minutes.";
         }
 
         var result = await _kind.SuggestAsync(context, cancellationToken);

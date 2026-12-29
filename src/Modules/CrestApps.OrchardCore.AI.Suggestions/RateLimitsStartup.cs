@@ -18,7 +18,7 @@ public sealed class RateLimitsStartup : StartupBase
     /// <summary>
     /// The suggestions one user may ask for in ten minutes.
     /// </summary>
-    public const int SuggestionsPerTenMinutes = 30;
+    public const int SuggestionsPerTenMinutes = AISuggestionToolBudget.PerTenMinutes;
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)

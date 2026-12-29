@@ -303,8 +303,12 @@ internal sealed class SalesTestReport : IReport
 
     public static ReportDefaultDateRange DefaultDateRange { get; } = ReportDefaultDateRange.LastDays(7);
 
+    public ClaimsPrincipal AskedBy { get; private set; }
+
     public Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
     {
+        AskedBy = context.User;
+
         var range = context.Filter.GetDateRange();
         var rows = new List<ReportRow>();
 

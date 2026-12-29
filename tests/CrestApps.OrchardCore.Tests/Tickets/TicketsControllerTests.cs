@@ -1,15 +1,18 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.TenantHierarchy;
+using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.Controllers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -323,6 +326,43 @@ public sealed class TicketsControllerTests
             service => service.LinkAsync("t1", It.IsAny<RecordRef>(), It.IsAny<string>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()),
             isLinked ? Times.Once() : Times.Never());
     }
+
+    [Fact]
+    public async Task TheAssistantsEarlierRoutes_AreGone_WithAISuggestionsOn()
+    {
+        // Arrange: the suggestions have their own permission and limit, which these routes would go around.
+        var sent = new List<AIModelPrompt>();
+        var kit = new ControllerKit(null, null, services => services
+            .AddSingleton(Assistant(sent))
+            .AddSingleton(Mock.Of<IAISuggestionService>()), TicketOperation.Reply, TicketOperation.Edit);
+
+        // Act
+        var reply = await kit.Controller.SuggestReply("t1");
+        var triage = await kit.Controller.Triage("t1");
+
+        // Assert
+        Assert.IsType<NotFoundResult>(reply);
+        Assert.IsType<NotFoundResult>(triage);
+        Assert.Empty(sent);
+    }
+
+    [Fact]
+    public async Task TheAssistantsEarlierRoutes_Answer_WithoutAISuggestions()
+    {
+        var kit = new ControllerKit(null, null, services => services.AddSingleton(Assistant([])));
+
+        Assert.IsType<ForbidResult>(await kit.Controller.SuggestReply("t1"));
+        Assert.IsType<ForbidResult>(await kit.Controller.Triage("t1"));
+    }
+
+    private static TicketAssistant Assistant(List<AIModelPrompt> sent)
+        => FakeTicketAssistant.Create(
+            Mock.Of<ICatalog<TicketDesk>>(),
+            Mock.Of<ICatalog<TicketPriority>>(),
+            Mock.Of<ITimelineService>(),
+            Mock.Of<ITicketService>(),
+            _ => "A reply.",
+            sent);
 
     // A ticket with one protected item, and a password check that answers as asked.
     private static (ControllerKit Kit, Mock<ITicketProtectedInformation> Information, TicketProtectedReveals Reveals) ProtectedKit(TicketPasswordCheck check, params TicketOperation[] allowed)
