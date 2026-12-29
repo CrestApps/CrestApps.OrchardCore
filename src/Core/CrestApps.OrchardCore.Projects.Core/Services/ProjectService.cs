@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -28,6 +29,7 @@ public sealed class ProjectService : IProjectService
     private readonly ChangeOrderStore _changeOrders;
     private readonly ICatalogManager<ChangeOrder> _changeOrderManager;
     private readonly IEnumerable<IProjectCostSource> _costSources;
+    private readonly IEnumerable<IProjectUsage> _usages;
     private readonly INumberSeries _numbers;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
@@ -48,6 +50,7 @@ public sealed class ProjectService : IProjectService
         ChangeOrderStore changeOrders,
         ICatalogManager<ChangeOrder> changeOrderManager,
         IEnumerable<IProjectCostSource> costSources,
+        IEnumerable<IProjectUsage> usages,
         INumberSeries numbers,
         IDistributedLock locks,
         ISession session,
@@ -63,6 +66,7 @@ public sealed class ProjectService : IProjectService
         _changeOrders = changeOrders;
         _changeOrderManager = changeOrderManager;
         _costSources = costSources;
+        _usages = usages;
         _numbers = numbers;
         _locks = locks;
         _session = session;
@@ -253,6 +257,11 @@ public sealed class ProjectService : IProjectService
                 return [S["Only a project still in planning, or cancelled, can be deleted."].Value];
             }
 
+            if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.Project, projectId), cancellationToken) is { } projectUsage)
+            {
+                return [S["The project is in use and can't be deleted: {0}", projectUsage].Value];
+            }
+
             var tasks = await work.ReadFreshListAsync(() => _tasks.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
 
             foreach (var task in tasks)
@@ -260,6 +269,11 @@ public sealed class ProjectService : IProjectService
                 if (await ProjectTaskService.HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
                 {
                     return [S["The task {0} has costs on the project, such as approved time, so the project can't be deleted.", task.Title].Value];
+                }
+
+                if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
+                {
+                    return [S["The task {0} is in use, so the project can't be deleted: {1}", task.Title, usage].Value];
                 }
             }
 

@@ -32,7 +32,7 @@ On the project's **Tasks** tab, select **Add task** or **Add milestone**. A task
 - **Starts after it finishes**, **Starts after it starts**, **Finishes after it finishes** or **Finishes after it starts**;
 - a **lag** in working hours, or a negative lag to let it overlap.
 
-A milestone takes no time; it marks a point, such as sign-off. Each time a task changes, the schedule is worked out again on the project's working hours. Tasks on the **critical path**, which move the end of the project if they slip, are marked **Critical**. A task can be **pinned** to a start; when its predecessors would have it start later, it keeps its pin and is marked **Pin conflict**. A pin before the project's start, and dependencies that go round in a circle, are refused with a message that names the task. A task with time already approved on it can't be deleted; cancel it instead. A project still in planning, or cancelled, can be deleted with its tasks.
+A milestone takes no time; it marks a point, such as sign-off. Each time a task changes, the schedule is worked out again on the project's working hours. Tasks on the **critical path**, which move the end of the project if they slip, are marked **Critical**. A task can be **pinned** to a start; when its predecessors would have it start later, it keeps its pin and is marked **Pin conflict**. A pin before the project's start, and dependencies that go round in a circle, are refused with a message that names the task. A task with time logged on it can't be deleted; cancel it instead. A project still in planning, or cancelled, can be deleted with its tasks when no time is logged on them.
 
 The **Schedule** tab shows the tasks as a Gantt chart, with critical tasks in red and milestones as diamonds.
 

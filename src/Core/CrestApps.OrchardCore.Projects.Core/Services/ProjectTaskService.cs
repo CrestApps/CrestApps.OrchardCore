@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -31,6 +32,7 @@ public sealed class ProjectTaskService : IProjectTaskService
     private readonly INumberSeries _numbers;
     private readonly ProjectCalendarResolver _calendars;
     private readonly IEnumerable<IProjectCostSource> _costSources;
+    private readonly IEnumerable<IProjectUsage> _usages;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -49,6 +51,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         INumberSeries numbers,
         ProjectCalendarResolver calendars,
         IEnumerable<IProjectCostSource> costSources,
+        IEnumerable<IProjectUsage> usages,
         IDistributedLock locks,
         ISession session,
         IClock clock,
@@ -62,6 +65,7 @@ public sealed class ProjectTaskService : IProjectTaskService
         _numbers = numbers;
         _calendars = calendars;
         _costSources = costSources;
+        _usages = usages;
         _locks = locks;
         _session = session;
         _clock = clock;
@@ -291,6 +295,13 @@ public sealed class ProjectTaskService : IProjectTaskService
                 return [S["The task has costs on the project, such as approved time, so it can't be deleted. Cancel it instead."].Value];
             }
 
+            // Records that point to the task would lose it, such as time not approved yet, which then has no project to be
+            // billed as.
+            if (await FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
+            {
+                return [S["The task is in use and can't be deleted: {0} Cancel it instead.", usage].Value];
+            }
+
             // The tasks that depend on it lose that dependency.
             foreach (var successor in tasks)
             {
@@ -331,6 +342,20 @@ public sealed class ProjectTaskService : IProjectTaskService
         }
 
         return false;
+    }
+
+    // Why another module's records point to a project or a task, or null when none do.
+    internal static async Task<string> FindUsageAsync(IEnumerable<IProjectUsage> usages, RecordRef record, CancellationToken cancellationToken)
+    {
+        foreach (var usage in usages)
+        {
+            if (await usage.GetUsageAsync(record, cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
     }
 
     private async Task<ProjectResult<ProjectTask>> RescheduleAsync(ProjectTask task, CancellationToken cancellationToken)

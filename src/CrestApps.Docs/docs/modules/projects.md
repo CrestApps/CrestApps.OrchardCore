@@ -25,7 +25,7 @@ Projects is the building block for fixed-scope work. Its contracts are in `Crest
 | `ProjectTemplate` | Catalog document | Phases, tasks that name the work role they need (never a person), dependencies and budget lines. |
 | `ChangeOrder` | Catalog document, number `CO-00001` | Draft, Submitted, Approved or Rejected, Applied. |
 
-The project life cycle is Planning → Active ⇄ OnHold → Completed → Closed, with Cancelled from Planning, Active or OnHold (`ProjectLifecycle`). A task is NotStarted, InProgress, Blocked, Completed or Cancelled; tasks of a closed or cancelled project can't be added or changed. A phase can be marked completed only when every task under it is completed or cancelled. A task with costs on the project, such as approved time, can't be deleted (cancel it instead); `IProjectService.DeleteAsync` deletes a project still in Planning, or Cancelled, with its tasks and change orders, unless one of its tasks has costs. A pin before the project's start is refused when the task is saved.
+The project life cycle is Planning → Active ⇄ OnHold → Completed → Closed, with Cancelled from Planning, Active or OnHold (`ProjectLifecycle`). A task is NotStarted, InProgress, Blocked, Completed or Cancelled; tasks of a closed or cancelled project can't be added or changed. A phase can be marked completed only when every task under it is completed or cancelled. A task with costs on the project or time logged on it, approved or not, can't be deleted (cancel it instead); `IProjectService.DeleteAsync` deletes a project still in Planning, or Cancelled, with its tasks and change orders, unless it or one of its tasks has costs or logged time. A pin before the project's start is refused when the task is saved.
 
 ## Who sees what
 
@@ -68,6 +68,7 @@ The calendar is the project's Business Hours schedule (its weekly windows, close
 | --- | --- | --- |
 | `IProjectCostSource` | `services.AddProjectCostSource<T>()` | Actual costs of a project's work. |
 | `IProjectCloseCheck` | `services.AddProjectCloseCheck<T>()` | What keeps a project from closing; closing needs a reason, kept on the project, to pass over the blockers. Built in: open tasks; with Time Tracker, time not approved; with Project Billing, billable milestones not invoiced. |
+| `IProjectUsage` | `services.AddProjectUsage<T>()` | Why a module's records still need a project or a task, which then isn't deleted. Built in, with Time Tracker: time logged on it. |
 | `IChangeOrderDecisionCheck` | `services.AddChangeOrderDecisionCheck<T>()` | What decides a submitted change order before anyone here may. It is asked under the project's lock before each approval and rejection. Built in, with Approvals on: a pending approval request. |
 | `IChangeOrderSubmitCheck` | `services.AddChangeOrderSubmitCheck<T>()` | What keeps a draft change order from being submitted. It is asked under the project's lock, before the change order moves. Built in, with Approvals on: an approval policy that leaves nobody to decide it. |
 | `IProjectObserver` | `services.AddProjectObserver<T>()` | Created, status changed, closed, task status changed, rescheduled, milestone achieved, budget threshold, baseline captured, change order changed. |
