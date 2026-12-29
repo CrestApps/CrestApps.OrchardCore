@@ -268,6 +268,20 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 subscription.CurrentPeriodEndUtc = GetFullPeriodEnd(subscription);
             }
 
+            // Pausing says no payments are taken until it is resumed, and this site invoices an agreement it bills itself
+            // from the end of one period to the next. Left at a period that ended during the pause, resuming only put off the
+            // invoices of every paused period. The next period starts now instead, and the renewal sweep counts and bills it.
+            var skipsPaused = subscription.Status == SubscriptionStatus.Paused &&
+                !subscription.CancelAtPeriodEnd &&
+                !ReachedCycleLimit(subscription) &&
+                subscription.CurrentPeriodEndUtc < now &&
+                OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver);
+
+            if (skipsPaused)
+            {
+                subscription.CurrentPeriodEndUtc = now;
+            }
+
             subscription.Status = SubscriptionStatus.Active;
             subscription.PastDueSinceUtc = null;
             subscription.GraceEndsUtc = null;
@@ -277,7 +291,9 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             {
                 CreatedUtc = now,
                 Type = SubscriptionEventType.Resumed,
-                Message = "The subscription was returned to active.",
+                Message = skipsPaused
+                    ? "The subscription was returned to active. The time it was paused is not billed; its next billing period starts now."
+                    : "The subscription was returned to active.",
             });
 
             return SubscriptionTransition.Changed;

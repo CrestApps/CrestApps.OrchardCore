@@ -2,6 +2,8 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.PayLater.Models;
 using CrestApps.OrchardCore.PayLater.Services;
 using CrestApps.OrchardCore.Payments.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
@@ -190,6 +192,101 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         Assert.Equal(stops, store.Transactions.Single(t => t.ItemId == "transaction-1").Recurrence.Canceled);
     }
 
+    /// <summary>
+    /// A subscription paused for three months and resumed was invoiced for each of those months, one a sweep. Only the period
+    /// that starts when it is resumed is invoiced.
+    /// </summary>
+    [Fact]
+    public async Task DoWorkAsync_AfterAPause_InvoicesOnlyThePeriodThatStartsWhenItIsResumed()
+    {
+        // Arrange
+        var store = new FakeTransactionStore();
+        await store.CreateAsync(CreateRecurringTransaction(periodEndUtc: _now.AddMonths(-3)), TestContext.Current.CancellationToken);
+
+        var manager = await ResumeAsync(store, cyclesBilled: 1, periodEndUtc: _now.AddMonths(-3));
+
+        // The sweep leaves a period a minute, so it runs an hour after the subscription was resumed.
+        var (task, services) = CreateTask(store, filter: new SubscriptionTransactionRenewalFilter(manager), now: _now.AddHours(1));
+
+        // Act
+        for (var sweep = 0; sweep < 5; sweep++)
+        {
+            await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        var next = Assert.Single(store.Transactions, transaction => transaction.ItemId != "transaction-1");
+        Assert.Equal(_now, next.Recurrence.PeriodStartUtc);
+        Assert.Equal(_now.AddMonths(1), next.Recurrence.PeriodEndUtc);
+        Assert.Equal(2, next.Recurrence.CycleNumber);
+    }
+
+    /// <summary>
+    /// A trial's first balance is recorded when it is bought. When the trial ended during the pause, that balance is for the
+    /// period that starts when the subscription is resumed, so nothing more is invoiced yet and it isn't overdue already.
+    /// </summary>
+    [Fact]
+    public async Task DoWorkAsync_AfterAPauseThatOutlastedTheTrial_BillsTheFirstPeriodFromTheDayItIsResumed()
+    {
+        // Arrange
+        var trialEnd = _now.AddMonths(-3);
+        var store = new FakeTransactionStore();
+        var first = CreateRecurringTransaction(periodEndUtc: trialEnd.AddMonths(1));
+        first.Status = TransactionStatus.Outstanding;
+        first.AmountPaid = 0m;
+        first.DueUtc = trialEnd.AddDays(10);
+        first.BecameOverdueUtc = trialEnd.AddDays(11);
+        await store.CreateAsync(first, TestContext.Current.CancellationToken);
+
+        var manager = await ResumeAsync(store, cyclesBilled: 0, periodEndUtc: trialEnd);
+        var (task, services) = CreateTask(store, filter: new SubscriptionTransactionRenewalFilter(manager), now: _now.AddHours(1));
+
+        // Act
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        // Assert
+        var balance = Assert.Single(store.Transactions);
+        Assert.Equal(_now, balance.Recurrence.PeriodStartUtc);
+        Assert.Equal(_now.AddMonths(1), balance.Recurrence.PeriodEndUtc);
+        Assert.Equal(_now.AddDays(10), balance.DueUtc);
+        Assert.Null(balance.BecameOverdueUtc);
+    }
+
+    // Resumes a paused Pay Later subscription through the real lifecycle service and its schedule handler.
+    private static async Task<SubscriptionManager> ResumeAsync(FakeTransactionStore store, int cyclesBilled, DateTime periodEndUtc)
+    {
+        var manager = new SubscriptionManager(
+            new InMemorySubscriptionStore(new Subscription
+            {
+                ItemId = "subscription-1",
+                CheckoutSessionId = "session-1",
+                ObligationId = "ob-1",
+                ProviderKey = PayLaterCheckoutPaymentProvider.ProcessorKey,
+                BilledOffline = true,
+                Status = SubscriptionStatus.Paused,
+                BillingDuration = 1,
+                DurationType = DurationType.Month,
+                CyclesBilled = cyclesBilled,
+                CurrentPeriodStartUtc = periodEndUtc.AddMonths(-1),
+                CurrentPeriodEndUtc = periodEndUtc,
+            }),
+            [],
+            NullLogger<CatalogManager<Subscription>>.Instance);
+        var providers = new FakePaymentProviderResolver(PayLaterCheckoutPaymentProvider.ProcessorKey);
+        var service = new DefaultSubscriptionLifecycleService(
+            manager,
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            SiteServiceFactory.Create(new SubscriptionSettings()),
+            new TestClock(_now),
+            [new SubscriptionRestoredScheduleHandler(store, TransactionManagerFactory.Create(store), providers, new TestClock(_now))],
+            NullLogger<DefaultSubscriptionLifecycleService>.Instance,
+            providers);
+
+        await service.ResumeAsync("subscription-1", TestContext.Current.CancellationToken);
+
+        return manager;
+    }
+
     private static Transaction CreateRecurringTransaction(DateTime periodEndUtc)
         => new()
         {
@@ -222,7 +319,7 @@ public sealed class PayLaterRenewalBackgroundTaskTests
             },
         };
 
-    private static (PayLaterRenewalBackgroundTask Task, IServiceProvider Services) CreateTask(FakeTransactionStore store, int netTermDays = 30, ITransactionRenewalFilter filter = null)
+    private static (PayLaterRenewalBackgroundTask Task, IServiceProvider Services) CreateTask(FakeTransactionStore store, int netTermDays = 30, ITransactionRenewalFilter filter = null, DateTime? now = null)
     {
         var services = new ServiceCollection();
 
@@ -236,7 +333,7 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         services.AddSingleton<ITransactionManager>(TransactionManagerFactory.Create(store));
         services.AddSingleton(SiteServiceFactory.Create(new PayLaterSettings { NetTermDays = netTermDays }));
         services.AddSingleton<IDistributedLock, LocalLock>();
-        services.AddSingleton<IClock>(new TestClock(_now));
+        services.AddSingleton<IClock>(new TestClock(now ?? _now));
         var localClock = new Mock<ILocalClock>();
         localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).Returns<DateTimeOffset>(Task.FromResult);
         services.AddSingleton(localClock.Object);

@@ -170,6 +170,7 @@ What the subscriber keeps:
 
 - To suspend billing without ending the subscription, enter an optional **Reason**, click **Pause billing**, and confirm with **Pause billing**. It is offered on **Active** and **Trial** subscriptions. The status becomes **Paused**.
 - To restart billing on a **Paused** or **Past due** subscription, click **Resume** and confirm with **Resume**. The status becomes **Active** again.
+- A **Paused** subscription paid with Pay Later or a bank transfer is not billed for the time it was paused. If the period it was paid for ended during the pause, a new one starts on the day you resume it.
 - An **Incomplete** subscription bought with Pay Later or a bank transfer can't be paused or resumed: it becomes **Active** when its first payment arrives, and its first period starts on that day.
 
 Each action is written to the subscription's **History**.

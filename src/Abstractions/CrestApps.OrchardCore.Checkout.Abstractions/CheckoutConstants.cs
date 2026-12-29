@@ -41,9 +41,10 @@ public static class CheckoutConstants
         public const string PaymentDeclineNetwork = "payment-decline-network";
 
         /// <summary>
-        /// Payments begun behind a private proxy whose forwarded address no one applied, across the whole store: 120 per 10
-        /// minutes. Every buyer has the proxy's address there, so <see cref="PaymentBeginNetwork"/> counts each checkout by
-        /// itself, and this holds back a card tester who starts a new checkout for each card.
+        /// Checkouts that begin a card payment behind a private proxy whose forwarded address no one applied, across the
+        /// whole store: 120 per 10 minutes. Every buyer has the proxy's address there, so <see cref="PaymentBeginNetwork"/>
+        /// counts each checkout by itself, and this holds back a card tester who starts a new checkout for each card. Each
+        /// checkout counts once, and a customer who has paid for a checkout here before is neither counted nor stopped.
         /// </summary>
         public const string PaymentBeginProxy = "payment-begin-proxy";
 

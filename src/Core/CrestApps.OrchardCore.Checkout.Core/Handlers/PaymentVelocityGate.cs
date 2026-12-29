@@ -27,6 +27,9 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
 {
     private const int MaxCheckoutsRead = 20;
 
+    // One budget for the store, whichever of its proxies a payment came through.
+    private const string ProxiedStoreKey = "store";
+
     private readonly IAttemptLimiter _limiter;
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IPaymentAttemptStore _attemptStore;
@@ -117,6 +120,15 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
             return;
         }
 
+        if (client?.NetworkIsProxy == true && !await AcquireProxiedCheckoutAsync(session.SessionId, ownerId, cancellationToken))
+        {
+            context.Refuse(string.IsNullOrEmpty(ownerId)
+                ? S["Card payments are paused for a little while. Please use another way to pay, or try again later."]
+                : S["Card payments are paused for new accounts for a little while. Please use another way to pay, or try again later."]);
+
+            return;
+        }
+
         // A store-wide run of declines is testers rotating networks, so no single network is stopped. The store's choice
         // applies to guests and to accounts that never completed a checkout, which a tester can open for free.
         if ((await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, PaymentDeclineRecorder.StoreKey, cancellationToken)).Allowed)
@@ -151,6 +163,27 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
                 context.Refuse(S["Card payments are paused for a little while. Please use another way to pay, or try again later."]);
                 break;
         }
+    }
+
+    // Behind a proxy whose forwarded address no one applied, visitors can't be told apart by network, and a card tester starts
+    // a checkout for each card. So the checkouts there that begin a card payment share a much higher budget. Everybody shares
+    // it, so it takes as little as it can: a checkout counts once however often its buyer presses Pay, a payment that takes
+    // no card online never gets here, and a customer who has bought before is neither counted nor stopped.
+    private async Task<bool> AcquireProxiedCheckoutAsync(string checkoutId, string ownerId, CancellationToken cancellationToken)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(checkoutId, cancellationToken);
+
+        if (attempts.Any(attempt => _providerResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.IsCardNotPresent == true))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(ownerId) && await HasCompletedCheckoutAsync(ownerId, cancellationToken))
+        {
+            return true;
+        }
+
+        return (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, ProxiedStoreKey, cancellationToken)).Allowed;
     }
 
     // A completed checkout proves a buyer only when money moved: a payment the provider captured, for more than nothing,

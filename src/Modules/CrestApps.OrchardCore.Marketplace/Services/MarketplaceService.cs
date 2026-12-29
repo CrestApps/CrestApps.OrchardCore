@@ -91,20 +91,22 @@ public sealed partial class MarketplaceService
         => _payoutProviders.Any() && _payoutServices.CanDisburse;
 
     /// <summary>
-    /// Records what each vendor earns on a paid order. Recording an order twice records nothing more.
+    /// Records what each vendor earns on a paid order. An order paid later earns nothing until its money is in: the store
+    /// would otherwise pay vendors for it out of its own. Recording an order twice records nothing more.
     /// </summary>
     public async Task<int> RecordSaleAsync(Order order, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if ((await _earnings.ListByOrderAsync(order.ItemId, cancellationToken)).Any(earning => earning.Kind == VendorEarningKind.Sale))
+        if (!order.IsPaymentCollected ||
+            (await _earnings.ListByOrderAsync(order.ItemId, cancellationToken)).Any(earning => earning.Kind == VendorEarningKind.Sale))
         {
             return 0;
         }
 
         var settings = await _siteService.GetSettingsAsync<MarketplaceSettings>();
         var now = _clock.UtcNow;
-        var paidUtc = order.PaidUtc ?? now;
+        var paidUtc = order.PaymentSettledUtc ?? order.PaidUtc ?? now;
         var recorded = 0;
 
         foreach (var line in order.Lines ?? [])

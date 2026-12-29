@@ -10,7 +10,7 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Customers.Handlers;
 
 /// <summary>
-/// Gives a signed-in buyer points for an order once it's placed, and takes them back when it's canceled or refunded.
+/// Gives a signed-in buyer points for an order once its money is in, and takes them back when it's canceled or refunded.
 /// </summary>
 internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
 {
@@ -40,8 +40,20 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
     }
 
     public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => AwardLater(context.Order);
+
+    // An order paid later earned nothing while it was owed.
+    public override Task PaymentSettledAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => AwardLater(context.Order);
+
+    private static Task AwardLater(Order order)
     {
-        var orderId = context.Order.ItemId;
+        if (!order.IsPaymentCollected)
+        {
+            return Task.CompletedTask;
+        }
+
+        var orderId = order.ItemId;
 
         // Points are given once the order is saved, in a scope of their own: a balance changes under its own lock and
         // commits, which inside a checkout's completion would commit the checkout halfway.
@@ -52,7 +64,7 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
 
     internal async Task AwardAsync(string orderId, CancellationToken cancellationToken = default)
     {
-        if (await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid } order)
+        if (await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid, IsPaymentCollected: true } order)
         {
             return;
         }
@@ -70,6 +82,13 @@ internal sealed class LoyaltyOrderEventHandler : OrderEventHandlerBase
 
         var settings = await _loyalty.GetSettingsAsync();
         var points = LoyaltyService.GetPointsFor(order, settings);
+        var total = order.Total ?? order.Subtotal;
+
+        // What was refunded before the points were given earns none, as a refund after it takes its share back.
+        if (order.RefundedAmount > 0m && total > 0m)
+        {
+            points -= (int)Math.Round(points * Math.Min(1m, order.RefundedAmount / total), MidpointRounding.AwayFromZero);
+        }
 
         if (points <= 0 || await _loyalty.ChangeAsync(customerId, points, LoyaltyActivityKind.Earned, S["Earned with order {0}", order.OrderNumber], orderId: order.ItemId, cancellationToken: cancellationToken) is null)
         {

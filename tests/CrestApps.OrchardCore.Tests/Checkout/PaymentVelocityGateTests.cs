@@ -179,6 +179,77 @@ public sealed class PaymentVelocityGateTests
         }
     }
 
+    /// <summary>
+    /// Behind a proxy whose forwarded address no one applied, every press of Pay counted against one limit for the store, so
+    /// one visitor with a few checkouts could stop everybody's payments, Pay Later included. Now a checkout counts once, only
+    /// for a card, and a customer who bought before is neither counted nor stopped.
+    /// </summary>
+    [Fact]
+    public async Task BehindAProxyNoOneApplied_CheckoutsShareABudgetThatOneCheckoutOrARegularCustomerDoesNotSpend()
+    {
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), $"crestapps-velocity-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(path);
+
+        try
+        {
+            await using var session = store.CreateSession();
+            await session.SaveAsync(new CheckoutSession { SessionId = "bought-before", OwnerId = "customer-3", Status = CheckoutSessionStatus.Completed, CreatedUtc = DateTime.UtcNow, ModifiedUtc = DateTime.UtcNow }, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var attempts = new InMemoryPaymentAttemptStore(
+                new PaymentAttempt { ItemId = "card", SessionId = "bought-before", ProviderKey = CardProvider, State = PaymentAttemptState.Succeeded, ConfirmedAmount = 25m });
+            var (gate, _) = Create(session: session, attempts: attempts);
+
+            // Act: four checkouts press Pay eight times each, a regular customer and Pay Later many times, then other guests.
+            for (var press = 0; press < 8; press++)
+            {
+                for (var checkout = 0; checkout < 4; checkout++)
+                {
+                    Assert.False(await BeginAsync("busy-" + checkout));
+                }
+            }
+
+            for (var i = 0; i < 130; i++)
+            {
+                Assert.False(await BeginAsync("regular-" + i, ownerId: "customer-3"));
+                Assert.False(await BeginAsync("later-" + i, provider: CashProvider));
+            }
+
+            for (var i = 0; i < 116; i++)
+            {
+                Assert.False(await BeginAsync("guest-" + i));
+            }
+
+            // Assert: 120 checkouts began a card payment, so other guests and new accounts wait, and nobody else.
+            Assert.True(await BeginAsync("one-too-many"));
+            Assert.True(await BeginAsync("one-too-many"));
+            Assert.True(await BeginAsync("new-account", ownerId: "customer-2"));
+            Assert.False(await BeginAsync("later", provider: CashProvider));
+            Assert.False(await BeginAsync("regular", ownerId: "customer-3"));
+            Assert.False(await BeginAsync("guest-0"));
+            Assert.False(await BeginAsync("direct", network: "198.51.100.1", networkIsProxy: false));
+
+            // Begins a payment as the engine does: once the gate lets it through, an attempt is recorded.
+            async Task<bool> BeginAsync(string sessionId, string ownerId = null, string provider = CardProvider, string network = "10.0.0.4", bool networkIsProxy = true)
+            {
+                var context = Context(Session(sessionId, network, ownerId, networkIsProxy), provider);
+                await gate.BeginningAsync(context, TestContext.Current.CancellationToken);
+
+                if (!context.IsRefused)
+                {
+                    await attempts.CreateAsync(new PaymentAttempt { SessionId = sessionId, ProviderKey = provider, State = PaymentAttemptState.Pending }, TestContext.Current.CancellationToken);
+                }
+
+                return context.IsRefused;
+            }
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, path);
+        }
+    }
+
     private async Task AssertTheStoresActionAsync((PaymentVelocityGate Gate, PaymentDeclineRecorder Recorder) created, bool guestRefused, bool newAccountRefused)
     {
         var (gate, recorder) = created;
@@ -588,6 +659,7 @@ public sealed class PaymentVelocityGateTests
     {
         var options = new AttemptLimitOptions();
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, 120, TimeSpan.FromMinutes(10));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, 8, TimeSpan.FromHours(24));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, 5, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, 15, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));

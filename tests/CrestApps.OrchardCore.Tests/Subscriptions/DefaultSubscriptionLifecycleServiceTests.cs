@@ -547,6 +547,37 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
         Assert.Equal(SubscriptionStatus.Incomplete, subscription.Status);
     }
 
+    /// <summary>
+    /// Pausing says no payments are taken until the subscription is resumed. One this site bills went back to the period that
+    /// had ended during the pause, and every paused period was then billed after all.
+    /// </summary>
+    [Theory]
+    [InlineData("PayLater", false, -40, 0)]
+    [InlineData("PayLater", false, 20, 20)]
+    [InlineData("PayLater", true, -40, -40)]
+    [InlineData("Stripe", false, -40, -40)]
+    public async Task ResumeAsync_APausedSubscription_StartsItsNextPeriodNowOnlyWhenItsPeriodEndedAndThisSiteBillsIt(string provider, bool finished, int periodEndDays, int expectedDays)
+    {
+        // Arrange
+        var seed = CreateSubscription();
+        seed.ProviderKey = provider;
+        seed.Status = SubscriptionStatus.Paused;
+        seed.CurrentPeriodStartUtc = _now.AddDays(periodEndDays - 30);
+        seed.CurrentPeriodEndUtc = _now.AddDays(periodEndDays);
+        seed.NextBillingUtc = null;
+        seed.BillingCycleLimit = finished ? 1 : null;
+        var (service, _) = CreateService(seed);
+
+        // Act
+        var subscription = await service.ResumeAsync("sub-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Equal(_now.AddDays(expectedDays), subscription.CurrentPeriodEndUtc);
+        Assert.Equal(_now.AddDays(expectedDays), subscription.NextBillingUtc);
+        Assert.Equal(1, subscription.CyclesBilled);
+    }
+
     private static Subscription CreateSubscription()
         => new()
         {

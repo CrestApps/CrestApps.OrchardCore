@@ -1,10 +1,8 @@
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Roles.Core.Indexes;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Migrations;
@@ -29,8 +27,9 @@ internal sealed class ContentAccessControlMigrations : DataMigration
     {
         await CreateRoleIndexTableAsync(SchemaBuilder);
 
-        // Items restricted before the index existed are indexed again once the feature is running, a batch at a time.
-        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<RestrictedItemsIndexer>().IndexItemsAsync());
+        // Items restricted before the index existed, a 2.x site's included, are indexed in the background. A task that ran
+        // once and stopped part way left the rest hidden from everyone but administrators.
+        await _steps.RequestAsync(RestrictedItemsReindexStep.StepName);
 
         return 2;
     }

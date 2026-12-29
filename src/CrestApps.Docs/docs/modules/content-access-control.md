@@ -189,7 +189,7 @@ item to drop the ones its reader can't open. The feature keeps `ContentAccessRol
 `CrestApps.OrchardCore.Roles.Core.Indexes`) for that: a row for each role allowed to read each published item of a
 restricted type (`ContentItemId`, `ContentType`, `RoleName`). A role name longer than the column (255 characters) is kept as its first characters, a `~` and a hash of the whole name (`ContentAccessRoleIndex.ToIndexedRoleName`), so query with the reader's roles in that form (`ContentAccessRoles.GetIndexedReaderRoles`). An item with no role picked is open to everyone, so it
 gets two rows, `Anonymous` and `Authenticated`. Drafts and items of types that are not restricted get no row. When
-the feature is first enabled, a deferred task indexes the published items that were restricted before. The list
+the feature is first enabled, a background step (`RestrictedItemsReindexStep`) indexes the published items that were restricted before. The list
 parts, taxonomy term pages, list Liquid filters, GraphQL lists and the search page above all filter with it.
 
 Keep a query of published items to what its reader may open with a subquery on the index, matched on the content

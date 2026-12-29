@@ -1,5 +1,7 @@
 using System.Net;
 using System.Reflection;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core.Throttling;
@@ -13,6 +15,7 @@ using Moq;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Checkout.Api;
 using CrestApps.OrchardCore.Checkout.Endpoints;
 using Microsoft.AspNetCore.Http;
@@ -209,14 +212,13 @@ public sealed class PaymentThrottleKeyTests
     }
 
     /// <summary>
-    /// Counting each checkout by itself behind such a proxy left guests with no limit across checkouts, so a card tester who
-    /// started a checkout for each card was never held back. The proxy as a whole has a much higher budget, and one
-    /// checkout's repeated begins, or made-up ids, don't spend it: either would let one visitor stop the store's payments.
+    /// Every begin behind such a proxy counted against one limit for the store, so one visitor could stop everybody's
+    /// payments. The endpoints count each checkout by itself; the card-testing gate counts the checkouts that take a card.
     /// </summary>
     [Theory]
     [InlineData(typeof(PaymentEndpoints), "BeginAsync")]
     [InlineData(typeof(CheckoutApiEndpoints), "BeginPaymentAsync")]
-    public async Task BehindAProxyNoOneApplied_BeginningAPaymentInEachOfManyCheckouts_IsRefusedOnceTheStoresBudgetIsSpent(Type endpoints, string endpoint)
+    public async Task BehindAProxyNoOneApplied_OneVisitorsCheckoutsDoNotStopAnotherBuyersPayment(Type endpoints, string endpoint)
     {
         // Arrange
         var options = new AttemptLimitOptions();
@@ -231,44 +233,32 @@ public sealed class PaymentThrottleKeyTests
             Options.Create(options),
             NullLogger<DistributedAttemptLimiter>.Instance);
 
-        // The store returns the caller's own checkouts, and nothing for an id somebody made up.
         var store = new Mock<ICheckoutSessionStore>();
-        store.Setup(value => value.GetAsync(It.Is<string>(id => id.StartsWith("own-", StringComparison.Ordinal)), It.IsAny<CheckoutSessionStatus>(), It.IsAny<CancellationToken>()))
+        store.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<CheckoutSessionStatus>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CheckoutSession());
         var engine = new Mock<ICheckoutEngine>();
         engine.Setup(value => value.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PaymentBeginOutcome { Succeeded = true });
         var method = endpoints.GetMethod(endpoint, BindingFlags.NonPublic | BindingFlags.Static);
-        var madeUp = new List<int>();
-        var others = new List<int>();
 
-        // Act: 150 made-up ids, one checkout begun 50 times, of which 30 are allowed, then 91 others through two proxies.
-        for (var i = 0; i < 150; i++)
+        // Act: one visitor begins a payment 31 times in each of five checkouts.
+        var last = 0;
+
+        for (var checkout = 0; checkout < 5; checkout++)
         {
-            madeUp.Add(await CallAsync("made-up-" + i, "10.0.0.4"));
+            for (var i = 0; i < 31; i++)
+            {
+                last = await CallAsync("busy-" + checkout);
+            }
         }
-
-        for (var i = 0; i < 50; i++)
-        {
-            await CallAsync("own-busy", "10.0.0.4");
-        }
-
-        for (var i = 0; i < 91; i++)
-        {
-            others.Add(await CallAsync("own-" + i, i % 2 == 0 ? "10.0.0.4" : "10.0.0.5"));
-        }
-
-        var direct = await CallAsync("own-direct", "203.0.113.7");
 
         // Assert
-        Assert.All(madeUp, status => Assert.Equal(StatusCodes.Status404NotFound, status));
-        Assert.All(others.Take(90), status => Assert.Equal(StatusCodes.Status200OK, status));
-        Assert.Equal(StatusCodes.Status429TooManyRequests, others[^1]);
-        Assert.Equal(StatusCodes.Status200OK, direct);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, last);
+        Assert.Equal(StatusCodes.Status200OK, await CallAsync("another-buyer"));
 
-        async Task<int> CallAsync(string checkoutId, string address)
+        async Task<int> CallAsync(string checkoutId)
         {
-            var httpContext = CreateContext(address);
+            var httpContext = CreateContext("10.0.0.4");
             object[] arguments = endpoints == typeof(PaymentEndpoints)
                 ? [checkoutId, new PaymentEndpoints.BeginPaymentRequest { ProviderKey = "card" }, httpContext, store.Object, engine.Object, limiter, CancellationToken.None]
                 : [checkoutId, new ApiBeginPaymentRequest { PaymentMethod = "card" }, httpContext, store.Object, engine.Object, limiter];
@@ -277,6 +267,92 @@ public sealed class PaymentThrottleKeyTests
             var result = task.GetType().GetProperty("Result").GetValue(task);
 
             return ((IStatusCodeHttpResult)(result is INestedHttpResult nested ? nested.Result : result)).StatusCode ?? 0;
+        }
+    }
+
+    /// <summary>
+    /// The Payment Rate Limits feature's limits counted by the proxy's address there, so one visitor could use up everybody's
+    /// payments, checkout pages and starts. A guest counts by the checkout, a signed-in buyer by their account.
+    /// </summary>
+    [Theory]
+    [InlineData(CheckoutConstants.RateLimitGroups.Payment, "sessionId", 30)]
+    [InlineData(CheckoutConstants.RateLimitGroups.Payment, "id", 30)]
+    [InlineData(CheckoutConstants.RateLimitGroups.PaymentStatus, "sessionId", 60)]
+    [InlineData(CheckoutConstants.RateLimitGroups.Checkout, "id", 120)]
+    public void TheRateLimitGroups_BehindAProxyNoOneApplied_CountEachBuyerByThemselves(string group, string routeValue, int limit)
+    {
+        // Arrange
+        using var limiter = CreateGroupLimiter(group);
+
+        // Act
+        var busy = Enumerable.Range(0, limit + 1).Select(_ => Try("10.0.0.4", "busy")).ToArray();
+
+        // Assert
+        Assert.All(busy.Take(limit), Assert.True);
+        Assert.False(busy[^1]);
+        Assert.True(Try("10.0.0.4", "another-buyer"));
+        Assert.True(Try("10.0.0.4", "busy", user: "user-1"));
+
+        // Past the proxy that applied the address, a buyer is still counted across checkouts.
+        Assert.All(Enumerable.Range(0, limit), i => Assert.True(Try("203.0.113.7", "checkout-" + i)));
+        Assert.False(Try("203.0.113.7", "one-more"));
+
+        bool Try(string address, string checkoutId, string user = null)
+        {
+            var httpContext = CreateContext(address);
+            httpContext.Request.RouteValues[routeValue] = checkoutId;
+            SignIn(httpContext, user);
+
+            using var lease = limiter.AttemptAcquire(httpContext);
+
+            return lease.IsAcquired;
+        }
+    }
+
+    [Fact]
+    public void StartingACheckout_BehindAProxyNoOneApplied_IsLimitedByAccountOnly()
+    {
+        // Arrange
+        using var limiter = CreateGroupLimiter(CheckoutConstants.RateLimitGroups.Start);
+
+        // Act
+        var guests = Enumerable.Range(0, 60).Select(_ => Try("10.0.0.4")).ToArray();
+        var customer = Enumerable.Range(0, 31).Select(_ => Try("10.0.0.4", "user-1")).ToArray();
+        var direct = Enumerable.Range(0, 31).Select(_ => Try("203.0.113.7")).ToArray();
+
+        // Assert
+        Assert.All(guests, Assert.True);
+        Assert.All(customer.Take(30), Assert.True);
+        Assert.False(customer[^1]);
+        Assert.True(Try("10.0.0.4", "user-2"));
+        Assert.False(direct[^1]);
+
+        bool Try(string address, string user = null)
+        {
+            var httpContext = CreateContext(address);
+            SignIn(httpContext, user);
+
+            using var lease = limiter.AttemptAcquire(httpContext);
+
+            return lease.IsAcquired;
+        }
+    }
+
+    private static PartitionedRateLimiter<HttpContext> CreateGroupLimiter(string group)
+    {
+        var services = new ServiceCollection();
+        new PaymentRateLimitsStartup().ConfigureServices(services);
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<RateLimitsOptions>>().Value;
+        var registered = options.GroupRateLimits.Single(limit => limit.GroupName == group);
+
+        return PartitionedRateLimiter.Create<HttpContext, string>(registered.Partitioner);
+    }
+
+    private static void SignIn(DefaultHttpContext httpContext, string user)
+    {
+        if (user is not null)
+        {
+            httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user), new Claim(ClaimTypes.Name, user)], "Test"));
         }
     }
 

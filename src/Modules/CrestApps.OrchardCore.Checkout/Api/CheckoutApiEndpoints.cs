@@ -213,13 +213,6 @@ internal static class CheckoutApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        if (await PaymentEndpoints.AcquireProxiedStoreAsync(limiter, httpContext, httpContext.RequestAborted) is { Allowed: false } proxied)
-        {
-            PaymentEndpoints.SetRetryAfter(httpContext, proxied.RetryAfter);
-
-            return ApiProblems.TooManyRequests("Too many payment attempts. Wait a moment and try again.");
-        }
-
         var outcome = await engine.BeginPaymentAsync(id, new BeginPaymentOptions
         {
             ProviderKey = request.PaymentMethod,

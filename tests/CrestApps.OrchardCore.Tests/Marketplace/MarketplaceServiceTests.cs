@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Marketplace;
+using CrestApps.OrchardCore.Marketplace.Handlers;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -48,6 +49,31 @@ public sealed partial class MarketplaceServiceTests
         Assert.Equal(VendorEarningStatus.Held, sale.Status);
         Assert.Equal(_now.AddDays(7), sale.HoldUntilUtc);
         Assert.True(sale.AwaitsFulfillment);
+    }
+
+    [Fact]
+    public async Task ASalePaidLater_IsRecordedOnceTheMoneyIsIn_WithItsHoldFromThen_AndWhatWasRefundedMeanwhile()
+    {
+        // Arrange: the buyer owes the order, and was given half of it back before paying the rest.
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 7 });
+        var handler = new MarketplaceOrderEventHandler(service);
+        _order.PaymentDeferred = true;
+        var refund = new OrderRefund { RefundId = "r1", Amount = 45m };
+
+        // Act
+        await handler.PaidAsync(new OrderPaidContext(_order), TestContext.Current.CancellationToken);
+        _order.Refunds = [refund];
+        await handler.RefundedAsync(new OrderRefundedContext(_order, refund), TestContext.Current.CancellationToken);
+        var whileOwed = _earnings.Count;
+
+        _order.PaymentSettledUtc = _now.AddDays(20);
+        await handler.PaymentSettledAsync(new OrderPaidContext(_order), TestContext.Current.CancellationToken);
+        await handler.PaymentSettledAsync(new OrderPaidContext(_order), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(0, whileOwed);
+        Assert.Equal([48.6m, -24.3m], _earnings.Select(earning => earning.Net));
+        Assert.All(_earnings, earning => Assert.Equal(_now.AddDays(27), earning.HoldUntilUtc));
     }
 
     [Fact]

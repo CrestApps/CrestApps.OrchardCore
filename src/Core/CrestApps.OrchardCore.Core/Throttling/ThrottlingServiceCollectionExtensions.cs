@@ -77,9 +77,23 @@ public static class ThrottlingServiceCollectionExtensions
     /// <param name="window">The window.</param>
     /// <param name="networkOnly">Whether to count by network even for a signed-in user.</param>
     public static RateLimitsOptions AddClientGroupRateLimit(this RateLimitsOptions options, string groupName, int permitLimit, TimeSpan window, bool networkOnly = false)
+        => options.AddClientGroupRateLimit(groupName, permitLimit, window, networkOnly ? ClientNetworkKey.NetworkOnly : ClientNetworkKey.From);
+
+    /// <summary>
+    /// Adds a built-in group limit, partitioned by a key of the caller's own, such as
+    /// <see cref="ClientNetworkKey.ForShopper(HttpContext, bool)"/>. It shows read-only under <b>Tools &gt; Rate Limits</b>.
+    /// Call it only from a startup that requires the Rate Limits feature.
+    /// </summary>
+    /// <param name="options">The rate limit options.</param>
+    /// <param name="groupName">The group the endpoints are tagged with.</param>
+    /// <param name="permitLimit">How many requests a key may make in the window.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="getKey">Gets the key a request counts under, or <see langword="null"/> when it isn't limited.</param>
+    public static RateLimitsOptions AddClientGroupRateLimit(this RateLimitsOptions options, string groupName, int permitLimit, TimeSpan window, Func<HttpContext, string> getKey)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(groupName);
+        ArgumentNullException.ThrowIfNull(getKey);
 
         // Two modules may share a group, such as the provider webhooks; the first registration stands.
         if (options.GroupRateLimits.Any(limit => string.Equals(limit.GroupName, groupName, StringComparison.OrdinalIgnoreCase)))
@@ -87,11 +101,11 @@ public static class ThrottlingServiceCollectionExtensions
             return options;
         }
 
-        options.AddGroupRateLimit(groupName, RateLimitPartitionHelpers.CreateFixedWindowPolicy(
-            groupName,
-            permitLimit,
-            window,
-            networkOnly ? ClientNetworkKey.NetworkOnly : ClientNetworkKey.From));
+        var limited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, permitLimit, window, getKey);
+
+        options.AddGroupRateLimit(groupName, httpContext => getKey(httpContext) is null
+            ? RateLimitPartition.GetNoLimiter(groupName + ":unlimited")
+            : limited(httpContext));
 
         return options;
     }

@@ -71,6 +71,68 @@ public sealed class SuspendedSitesUpgradeStepTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The site's settings are saved at once and its job with the batch, so a run that failed after marking a site left it
+    /// half marked: the next run skipped it, and it stayed off after the customer paid.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASiteMarkedByARunThatFailed_RunsAgainOnceItsSubscriptionIsPaid(bool onlyTheSettingsWereSaved)
+    {
+        // Arrange
+        var subscription = CreateSubscription(SubscriptionStatus.Expired);
+        var shells = await CreateSiteAsync(TenantState.Disabled);
+        await SaveJobsAsync(CreateJob("job-1", "sub-1", _now));
+
+        if (onlyTheSettingsWereSaved)
+        {
+            Assert.True(shells.TryGetSettings("Shop1", out var settings));
+            settings[SubscriptionConstants.SuspendedBySubscriptionSetting] = "true";
+            await shells.UpdateShellSettingsAsync(settings);
+            await UpgradeAsync(shells, subscription);
+        }
+        else
+        {
+            await UpgradeAsync(shells, subscription, fails: true);
+        }
+
+        // Act
+        await PayAsync(shells, subscription);
+
+        // Assert
+        Assert.True(shells.TryGetSettings("Shop1", out var site));
+        Assert.Equal(TenantState.Running, site.State);
+    }
+
+    /// <summary>
+    /// Each site is committed as it is marked, which detaches the batch's jobs, so the next ones are saved as themselves
+    /// rather than as copies.
+    /// </summary>
+    [Fact]
+    public async Task SeveralSites_AreEachMarkedOnTheirOwnJob()
+    {
+        // Arrange
+        var shells = await CreateSiteAsync(TenantState.Disabled);
+        await shells.UpdateShellSettingsAsync(new ShellSettings { Name = "Shop2", RequestUrlHost = "shop2.example.net" }.AsDisabled());
+        var second = CreateJob("job-2", "sub-1", _now.AddMinutes(1));
+        second.TenantName = "Shop2";
+        await SaveJobsAsync(CreateJob("job-1", "sub-1", _now), second);
+
+        // Act
+        await UpgradeAsync(shells, CreateSubscription(SubscriptionStatus.Expired));
+
+        // Assert
+        await using var session = _store.CreateSession();
+        var jobs = (await session.Query<TenantProvisioningJob>(SubscriptionConstants.TenantProvisioningCollectionName).ListAsync(TestContext.Current.CancellationToken)).ToArray();
+        Assert.Equal(2, jobs.Length);
+        Assert.All(jobs, job =>
+        {
+            Assert.True(shells.TryGetSettings(job.TenantName, out var site));
+            Assert.Equal(site.VersionId, job.SuspendedTenantVersionId);
+        });
+    }
+
+    /// <summary>
     /// A disabled site whose subscription is current was disabled by a person, and paying doesn't undo that.
     /// </summary>
     [Fact]
@@ -143,7 +205,7 @@ public sealed class SuspendedSitesUpgradeStepTests : IAsyncLifetime
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task UpgradeAsync(ShellHost shells, Subscription subscription)
+    private async Task UpgradeAsync(ShellHost shells, Subscription subscription, bool fails = false)
     {
         await using var session = _store.CreateSession();
         var clock = new TestClock(_now);
@@ -159,6 +221,15 @@ public sealed class SuspendedSitesUpgradeStepTests : IAsyncLifetime
             NullLogger<SuspendedSitesUpgradeStep>.Instance);
 
         Assert.True(await step.RunAsync(new ResumableStepContext(), TestContext.Current.CancellationToken));
+
+        // A run that fails after this site has its scope's session canceled.
+        if (fails)
+        {
+            await session.CancelAsync();
+
+            return;
+        }
+
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
