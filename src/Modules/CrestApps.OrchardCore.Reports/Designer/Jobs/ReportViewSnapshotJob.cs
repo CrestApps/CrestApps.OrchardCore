@@ -106,7 +106,9 @@ public sealed class ReportViewSnapshotJob : ExclusiveJob
                             break;
 
                         case ReportViewRefreshStatus.Failed:
+                            // The refresher logged it, and the view has the reason.
                             failed++;
+                            run.ReportError();
                             break;
 
                         default:
@@ -117,6 +119,7 @@ public sealed class ReportViewSnapshotJob : ExclusiveJob
                 catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     failed++;
+                    run.ReportError(exception);
 
                     if (logger.IsEnabled(LogLevel.Warning))
                     {

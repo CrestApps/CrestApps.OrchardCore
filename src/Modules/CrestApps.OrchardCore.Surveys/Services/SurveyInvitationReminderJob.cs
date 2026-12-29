@@ -87,10 +87,12 @@ public sealed class SurveyInvitationReminderJob : ExclusiveJob
             catch (SurveyAnonymitySecretUnreadableException exception)
             {
                 logger.LogWarning(exception, "The reminders of the invitation list '{CollectorId}' were skipped: the anonymity secret of its survey can't be read on this server.", row.ItemId);
+                run.ReportError(exception);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogError(exception, "The reminders of the invitation list '{CollectorId}' failed.", row.ItemId);
+                run.ReportError(exception);
             }
         }
     }

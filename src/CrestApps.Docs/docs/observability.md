@@ -408,7 +408,7 @@ Spans:
 - `crestapps.contenttransfer.export.run` (linked to the request that queued it), `crestapps.contenttransfer.export.inline`, `crestapps.contenttransfer.export.page`
 - `crestapps.deferred.contenttransfer_import`, `crestapps.deferred.contenttransfer_export`, `crestapps.deferred.contenttransfer_delete` (the jobs started after a request, linked to it)
 
-Also feeds: `crestapps.background_task.*` (`ImportFilesJob`, `ExportFilesJob`), `crestapps.deferred_task.duration`, and `crestapps.retry.attempts` (`area=contenttransfer`, `reason=failed_run`).
+Also feeds: `crestapps.background_task.*` (`ImportFilesJob` and `ExportFilesJob`, which count what they `queued`, and `ImportFileJob` and `ExportFileJob`, one run per entry, no lock utilization), `crestapps.deferred_task.duration`, and `crestapps.retry.attempts` (`area=contenttransfer`, `reason=failed_run`).
 
 EventIds (`ContentTransferLog`, module):
 
@@ -448,7 +448,7 @@ Meter and activity source: `CrestApps.OrchardCore.DncRegistry` (class `DncRegist
 
 Spans: `crestapps.dnc.screening` (numbers checked/listed as span tags), `crestapps.dnc.import.run` (list id, resuming, total rows as span tags), `crestapps.deferred.dnc_local_import`, `crestapps.deferred.dnc_local_delete`.
 
-Also feeds: `crestapps.background_task.*` (`LocalDncImportJob`, no lock utilization), `crestapps.retry.attempts` (`area=dnc`, `reason=failed_import`), `crestapps.deferred_task.duration`.
+Also feeds: `crestapps.background_task.*` (`LocalDncImportJob`, which counts what it `queued`, and `LocalDncListJob`, one run per list, no lock utilization), `crestapps.retry.attempts` (`area=dnc`, `reason=failed_import`), `crestapps.deferred_task.duration`.
 
 EventIds (`DncRegistryLog`): 16400 ImportRunEnded (Information). The import run opens a `DncListId` log scope.
 

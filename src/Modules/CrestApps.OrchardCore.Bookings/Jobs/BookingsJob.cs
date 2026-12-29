@@ -56,6 +56,7 @@ public sealed class BookingsJob : ExclusiveJob
         {
             run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
             logger.LogError(ex, "The booking waitlists couldn't be gone through.");
+            run.ReportError(ex);
         }
 
         foreach (var balance in await balances.ListDueAsync(clock.UtcNow, BatchSize, cancellationToken))
@@ -73,6 +74,7 @@ public sealed class BookingsJob : ExclusiveJob
             {
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 logger.LogError(ex, "The balance of order '{OrderNumber}' couldn't be charged.", balance.OrderNumber);
+                run.ReportError(ex);
             }
         }
     }

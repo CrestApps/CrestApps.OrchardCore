@@ -65,21 +65,19 @@ public sealed class CheckoutRecoveryService
     }
 
     /// <summary>
-    /// Sends the recovery emails that are due, and returns how many were sent.
+    /// Lists the orders whose buyer may be due a recovery email, by id. Each is checked again as its email is sent.
     /// </summary>
-    public async Task<int> SendDueAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListCandidatesAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _siteService.GetSettingsAsync<OrderSettings>();
 
         if (!settings.SendRecoveryEmails || !_emailSender.CanSend)
         {
-            return 0;
+            return [];
         }
 
-        var site = await _siteService.GetSiteSettingsAsync();
         var now = _clock.UtcNow;
-        var leftBefore = now - TimeSpan.FromHours(Math.Max(1, settings.RecoveryDelayHours));
-        var sent = 0;
+        var leftBefore = GetLeftBefore(settings, now);
 
         var (_, orders) = await _orderStore.PageAsync(new OrderQuery
         {
@@ -88,61 +86,86 @@ public sealed class CheckoutRecoveryService
             CreatedBefore = leftBefore,
         }, 0, PageSize, cancellationToken);
 
-        foreach (var order in orders)
+        string[] candidates = [.. orders.Where(order => IsLeft(order, leftBefore)).Select(order => order.ItemId)];
+
+        if (candidates.Length > 0 && string.IsNullOrEmpty(await _links.CreateUrlAsync(candidates[0])))
         {
-            var (email, name) = await GetContactAsync(order);
+            _logger.LogWarning("Recovery emails need the site's base URL to link back to the checkout; none was sent.");
 
-            if (string.IsNullOrWhiteSpace(email) || !await IsDueAsync(order, email, leftBefore, cancellationToken))
-            {
-                continue;
-            }
-
-            var url = await _links.CreateUrlAsync(order.ItemId);
-
-            if (string.IsNullOrEmpty(url))
-            {
-                _logger.LogWarning("Recovery emails need the site's base URL to link back to the checkout; none was sent.");
-
-                return sent;
-            }
-
-            // Written in the language the buyer shopped in.
-            var wasSent = await _emailSender.SendAsync(new CommerceEmail
-            {
-                Kind = OrderEmailKinds.Recovery,
-                To = email,
-                Models = OrderEmailModels.For(order),
-                Culture = order.Culture,
-                Reference = order.OrderNumber,
-            }, _ =>
-            {
-                var (subject, text, html) = Build(order, name, url, site.SiteName);
-
-                return Task.FromResult(new CommerceEmailContent
-                {
-                    Subject = subject,
-                    Text = text,
-                    Html = html,
-                    Values = new Dictionary<string, string>
-                    {
-                        ["RecoveryUrl"] = url,
-                    },
-                });
-            }, cancellationToken);
-
-            if (!wasSent)
-            {
-                continue;
-            }
-
-            // Stamped after sending: a failed send is tried again on the next run.
-            order.RecoveryEmailSentUtc = now;
-            await _orderStore.UpdateAsync(order, cancellationToken);
-            sent++;
+            return [];
         }
 
-        return sent;
+        return candidates;
     }
+
+    /// <summary>
+    /// Sends an order's recovery email when it is due, and returns whether it was sent. The caller records it with
+    /// <see cref="RecordSentAsync"/>, once: a failed send is tried again on the next run.
+    /// </summary>
+    public async Task<bool> SendAsync(string orderId, CancellationToken cancellationToken = default)
+    {
+        var settings = await _siteService.GetSettingsAsync<OrderSettings>();
+
+        if (await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { } order)
+        {
+            return false;
+        }
+
+        var (email, name) = await GetContactAsync(order);
+
+        if (string.IsNullOrWhiteSpace(email) || !await IsDueAsync(order, email, GetLeftBefore(settings, _clock.UtcNow), cancellationToken))
+        {
+            return false;
+        }
+
+        var url = await _links.CreateUrlAsync(order.ItemId);
+
+        if (string.IsNullOrEmpty(url))
+        {
+            return false;
+        }
+
+        var site = await _siteService.GetSiteSettingsAsync();
+
+        // Written in the language the buyer shopped in.
+        return await _emailSender.SendAsync(new CommerceEmail
+        {
+            Kind = OrderEmailKinds.Recovery,
+            To = email,
+            Models = OrderEmailModels.For(order),
+            Culture = order.Culture,
+            Reference = order.OrderNumber,
+        }, _ =>
+        {
+            var (subject, text, html) = Build(order, name, url, site.SiteName);
+
+            return Task.FromResult(new CommerceEmailContent
+            {
+                Subject = subject,
+                Text = text,
+                Html = html,
+                Values = new Dictionary<string, string>
+                {
+                    ["RecoveryUrl"] = url,
+                },
+            });
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records that an order's recovery email was sent, so it is never sent again.
+    /// </summary>
+    public async Task RecordSentAsync(string orderId)
+    {
+        if (await _orderStore.FindByIdAsync(orderId) is { } order)
+        {
+            order.RecoveryEmailSentUtc = _clock.UtcNow;
+            await _orderStore.UpdateAsync(order);
+        }
+    }
+
+    private static DateTime GetLeftBefore(OrderSettings settings, DateTime now)
+        => now - TimeSpan.FromHours(Math.Max(1, settings.RecoveryDelayHours));
 
     // An unpaid order takes its customer's email only when it is paid; until then it is on the checkout's contact step.
     private async Task<(string Email, string Name)> GetContactAsync(Order order)
@@ -165,18 +188,7 @@ public sealed class CheckoutRecoveryService
 
     private async Task<bool> IsDueAsync(Order order, string email, DateTime leftBefore, CancellationToken cancellationToken)
     {
-        if (order.RecoveryEmailSentUtc.HasValue || (order.Lines?.Count ?? 0) == 0)
-        {
-            return false;
-        }
-
-        // Canceled only because the buyer left, failed to pay, or let the checkout expire; and left a while ago.
-        if (order.Status == OrderStatus.Canceled && (order.CancelReason is not { } reason || !_leftReasons.Contains(reason) || order.CanceledUtc > leftBefore))
-        {
-            return false;
-        }
-
-        if (order.Status == OrderStatus.AwaitingPayment && order.ModifiedUtc > leftBefore)
+        if (!IsLeft(order, leftBefore))
         {
             return false;
         }
@@ -190,6 +202,27 @@ public sealed class CheckoutRecoveryService
         }, 0, 1, cancellationToken);
 
         return paidSince == 0;
+    }
+
+    private static bool IsLeft(Order order, DateTime leftBefore)
+    {
+        if (order.Status is not (OrderStatus.AwaitingPayment or OrderStatus.Canceled))
+        {
+            return false;
+        }
+
+        if (order.RecoveryEmailSentUtc.HasValue || (order.Lines?.Count ?? 0) == 0)
+        {
+            return false;
+        }
+
+        // Canceled only because the buyer left, failed to pay, or let the checkout expire; and left a while ago.
+        if (order.Status == OrderStatus.Canceled && (order.CancelReason is not { } reason || !_leftReasons.Contains(reason) || order.CanceledUtc > leftBefore))
+        {
+            return false;
+        }
+
+        return order.Status != OrderStatus.AwaitingPayment || order.ModifiedUtc <= leftBefore;
     }
 
     internal (string Subject, string Text, string Html) Build(Order order, string customerName, string url, string siteName)

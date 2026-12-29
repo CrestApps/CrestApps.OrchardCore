@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.ContactCenter.Jobs;
 using CrestApps.OrchardCore.Jobs;
 using NCrontab;
 using OrchardCore.Modules;
@@ -25,6 +26,13 @@ public sealed class JobsArchitectureTests
     private static readonly Regex _backgroundTaskRegex = new(@"\bclass\s+(?<name>\w+)[^{;]*?:[^{;]*\bIBackgroundTask\b", RegexOptions.Compiled);
 
     private static readonly Regex _replacementRegex = new(@"\.ReplaceBackgroundTask\((?:\w+\.)*(?<job>\w+)\.Name, ""(?<task>[^""]+)""\)", RegexOptions.Compiled);
+
+    private static readonly Regex _exclusiveJobRegex = new(@"\bclass\s+\w+Job\b[^{;]*?:\s*(ExclusiveJob|OneTimeJob)\b", RegexOptions.Compiled);
+
+    // A catch block, up to the brace that closes it at the indentation it starts at.
+    private static readonly Regex _catchRegex = new(@"^(?<indent> +)catch\b.*?^\k<indent>\}", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.Singleline);
+
+    private static readonly PropertyInfo _lockTimeout = typeof(ExclusiveJob).GetProperty("LockTimeout", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly Regex _helperRegex = new(@"^    public static IServiceCollection (?<name>\w+)[^\n]*\([^\n]*this IServiceCollection.*?^    \}", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.Singleline);
 
@@ -68,6 +76,42 @@ public sealed class JobsArchitectureTests
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Job).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(replacements.Count, replacements.Select(replacement => replacement.Task).Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(replacements, replacement => tasks.Contains(replacement.Task));
+    }
+
+    /// <summary>
+    /// A job that logs the error of one record and goes on with the others would otherwise show as succeeded.
+    /// </summary>
+    [Fact]
+    public void EveryErrorAJobLogs_FailsItsRun()
+    {
+        // Arrange & Act
+        var silent = SourceFiles("src", "*.cs")
+            .Where(file => _exclusiveJobRegex.IsMatch(file.Text))
+            .SelectMany(file => _catchRegex.Matches(file.Text).Select(match => match.Value))
+            .Where(body => body.Contains("LogError(", StringComparison.Ordinal) && !body.Contains("ReportError(", StringComparison.Ordinal) && !body.Contains("throw", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        Assert.True(silent.Count == 0, $"These jobs log an error and still show as succeeded. Call run.ReportError with it:\n{string.Join("\n", silent)}");
+    }
+
+    /// <summary>
+    /// The short jobs of a lock, such as the ring timeouts, skipped a minute while a longer one held it.
+    /// </summary>
+    [Fact]
+    public void ContactCenterJobsThatShareALock_WaitForTheOthersToFinish()
+    {
+        // Arrange & Act
+        var sharing = typeof(ContactCenterJobLocks).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(ExclusiveJob)))
+            .Select(type => (ExclusiveJob)Activator.CreateInstance(type))
+            .Where(job => ContactCenterJobLocks.Timeout.Equals(_lockTimeout.GetValue(job)))
+            .ToList();
+
+        // Assert
+        Assert.NotEmpty(sharing);
+        Assert.All(sharing, job => Assert.True(job.LockExpiration <= ContactCenterJobLocks.Expiration));
+        Assert.True(ContactCenterJobLocks.Timeout >= 2 * ContactCenterJobLocks.Expiration);
     }
 
     [Fact]

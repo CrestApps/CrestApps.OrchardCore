@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
 using CrestApps.OrchardCore.Reports.ViewModels;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -132,7 +133,6 @@ public sealed class ReportSubscriptionsJob : ExclusiveJob
         try
         {
             var now = serviceProvider.GetRequiredService<IClock>().UtcNow;
-            var service = serviceProvider.GetRequiredService<ReportSubscriptionService>();
             IReadOnlyCollection<ReportSubscription> due = [.. await serviceProvider.GetRequiredService<IReportSubscriptionStore>().ListDueAsync(now, cancellationToken)];
 
             activity?.SetTag("crestapps.report.subscriptions.due", due.Count);
@@ -149,8 +149,20 @@ public sealed class ReportSubscriptionsJob : ExclusiveJob
                 // One subscription that fails never stops the others; it is tried again when it is next due.
                 try
                 {
-                    // A run is for its scheduled time, so a late one still covers the period it was due for.
-                    if (await service.SendAsync(subscription, subscription.NextRunUtc ?? now, reschedule: true, cancellationToken))
+                    var wasSent = false;
+
+                    // In a session of its own, so its next time is saved before the next report goes out: a conflict on one
+                    // never sends the others again. It is read again, as someone may have changed it since.
+                    await ScopedWork.RunAsync(serviceProvider, async services =>
+                    {
+                        if (await services.GetRequiredService<IReportSubscriptionStore>().FindByIdAsync(subscription.ItemId, cancellationToken) is { } current)
+                        {
+                            // A run is for its scheduled time, so a late one still covers the period it was due for.
+                            wasSent = await services.GetRequiredService<ReportSubscriptionService>().SendAsync(current, current.NextRunUtc ?? now, reschedule: true, cancellationToken);
+                        }
+                    });
+
+                    if (wasSent)
                     {
                         sent++;
                     }
@@ -163,6 +175,7 @@ public sealed class ReportSubscriptionsJob : ExclusiveJob
                 {
                     failed++;
                     logger.LogError(ex, "Report subscription '{SubscriptionId}' couldn't be emailed.", subscription.ItemId);
+                    run.ReportError(ex);
                 }
             }
         }

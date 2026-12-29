@@ -10,6 +10,7 @@ using OrchardCore.Environment.Cache;
 using OrchardCore.Jobs;
 using OrchardCore.Jobs.Models;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Core.YesSql.Upgrades;
 
@@ -45,6 +46,29 @@ public sealed class BackgroundTaskReplacementTests
         Assert.Equal(enabled, job.IsEnabled);
         Assert.True(job.IsDeclared);
         Assert.Equal(_now, job.CreatedUtc);
+    }
+
+    /// <summary>
+    /// A migration that fails cancels the session it ran in, which then drops what is saved in it without an error.
+    /// </summary>
+    [Fact]
+    public async Task ATaskThatWasOff_StaysOff_WhenAMigrationCancelledTheSession()
+    {
+        // Arrange
+        var committed = new List<JobSchedule>();
+        await using var services = CreateServices(null, collection => collection
+            .AddScoped(_ => new PendingSchedules(committed))
+            .AddScoped(provider => provider.GetRequiredService<PendingSchedules>().Session)
+            .AddScoped(provider => CreateScheduleManager(provider.GetRequiredService<PendingSchedules>().Schedules)));
+        await SaveSettingsAsync(services, TaskName, enabled: false, DefaultCron);
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ISession>().CancelAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        await Assert.Single(scope.ServiceProvider.GetServices<IModularTenantEvents>()).ActivatedAsync();
+
+        // Assert
+        Assert.False(Assert.Single(committed).IsEnabled);
     }
 
     [Fact]
@@ -112,21 +136,54 @@ public sealed class BackgroundTaskReplacementTests
         return schedules.Object;
     }
 
-    private static ServiceProvider CreateServices(IJobScheduleManager schedules)
+    private static ServiceProvider CreateServices(IJobScheduleManager schedules, Action<IServiceCollection> configure = null)
     {
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(_now);
 
-        return new ServiceCollection()
+        var services = new ServiceCollection();
+
+        if (schedules is not null)
+        {
+            services.AddSingleton(schedules);
+        }
+
+        configure?.Invoke(services);
+
+        return services
             .AddLogging()
             .AddSingleton(clock.Object)
-            .AddSingleton(schedules)
             .AddSingleton(Mock.Of<ISignal>())
             .AddSingleton<IDocumentManager<BackgroundTaskDocument>, InMemoryDocumentManager<BackgroundTaskDocument>>()
             .AddSingleton<BackgroundTaskManager>()
             .AddJob<ChargeCardsJob>(ChargeCardsJob.Name, job => job.Schedule = DefaultCron)
             .ReplaceBackgroundTask(ChargeCardsJob.Name, TaskName)
             .BuildServiceProvider();
+    }
+
+    // What a scope saved: kept when its session commits, unless the session was cancelled first.
+    private sealed class PendingSchedules
+    {
+        public PendingSchedules(List<JobSchedule> committed)
+        {
+            var cancelled = false;
+            var session = new Mock<ISession>();
+            session.Setup(value => value.CancelAsync(It.IsAny<CancellationToken>())).Callback(() => cancelled = true).Returns(Task.CompletedTask);
+            session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() =>
+            {
+                if (!cancelled)
+                {
+                    committed.AddRange(Schedules);
+                    Schedules.Clear();
+                }
+            }).Returns(Task.CompletedTask);
+
+            Session = session.Object;
+        }
+
+        public List<JobSchedule> Schedules { get; } = [];
+
+        public ISession Session { get; }
     }
 
     private sealed class ChargeCardsJob : IJob

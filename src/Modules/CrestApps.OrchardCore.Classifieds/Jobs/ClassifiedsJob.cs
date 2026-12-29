@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Classifieds.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Jobs;
 using OrchardCore.Localization;
 
@@ -35,7 +37,38 @@ public sealed class ClassifiedsJob : ExclusiveJob
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var expired = await serviceProvider.GetRequiredService<ClassifiedService>().ExpireDueAsync(200, cancellationToken);
+        var logger = serviceProvider.GetRequiredService<ILogger<ClassifiedsJob>>();
+        var expired = 0;
+
+        foreach (var id in await serviceProvider.GetRequiredService<ClassifiedService>().ListExpiredAsync(200, cancellationToken))
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                var wasExpired = false;
+
+                // Saved before its poster is told, so a listing that can't be saved never has them told again and again.
+                await ScopedWork.RunAsync(serviceProvider, async services =>
+                    wasExpired = await services.GetRequiredService<ClassifiedService>().ExpireAsync(id));
+
+                if (wasExpired)
+                {
+                    expired++;
+                    await ScopedWork.RunAsync(serviceProvider, services =>
+                        services.GetRequiredService<ClassifiedService>().NotifyExpiredAsync(id));
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One listing's problem must not keep the others up.
+                logger.LogError(exception, "The listing '{ContentItemId}' couldn't be taken down, or its poster couldn't be told.", id);
+                run.ReportError(exception);
+            }
+        }
 
         run.AddItems(expired, "expired");
     }

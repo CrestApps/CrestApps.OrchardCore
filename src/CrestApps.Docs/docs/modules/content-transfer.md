@@ -67,7 +67,8 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
 **Pending** status, and processing is triggered right away. The **Imported files processor** background job
-(every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones.
+(every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones. It starts a **File import**
+run for each one, so a large file never holds up another. A server runs up to four of them at once.
 
 Large files are supported. When a file exceeds the configured chunk size it is uploaded to the server in chunks, and the import UI reports a clear, specific message when an upload is rejected (for example when a file exceeds the maximum allowed size). See [Large file uploads](#large-file-uploads) to tune the limits.
 

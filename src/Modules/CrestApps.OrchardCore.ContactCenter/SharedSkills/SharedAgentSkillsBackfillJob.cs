@@ -40,7 +40,7 @@ internal sealed class SharedAgentSkillsBackfillJob : ExclusiveJob
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var pushed = await serviceProvider.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(BatchSize, cancellationToken);
+        var pushed = await serviceProvider.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(BatchSize, run.ReportError, cancellationToken);
 
         run.AddItems(pushed, "pushed");
     }

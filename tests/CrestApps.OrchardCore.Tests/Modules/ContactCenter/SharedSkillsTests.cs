@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using OrchardCore.Security;
+using YesSql;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -233,6 +234,44 @@ public sealed class SharedSkillsTests
         Assert.Equal(1, first);
         Assert.Equal(0, second);
         Assert.Equal(spanish.ItemId, Assert.Single(assignments).SkillId);
+    }
+
+    [Fact]
+    public async Task Backfill_AnAgentThatFails_LosesNothingOfTheOthers()
+    {
+        // Arrange: the catalog can't be written for the second of three agents.
+        var changed = new Mock<ISkillAssignmentHandler>();
+        changed
+            .Setup(handler => handler.AssignmentsChangedAsync(It.Is<SkillAssignmentsChangedContext>(context => context.Subject.Id == "user-2"), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException(new Document()));
+        await using var harness = await CreateAsync(services => services.AddSingleton(changed.Object));
+        await harness.AddSkillAsync("Spanish");
+
+        foreach (var userId in new[] { "user-1", "user-2", "user-3" })
+        {
+            await harness.RunAsync(services => services.GetRequiredService<IAgentProfileStore>().CreateAsync(new AgentProfile
+            {
+                Name = userId,
+                UserId = userId,
+                SkillProficiencies = [new AgentSkill { SkillId = "Spanish", Proficiency = 3 }],
+            }).AsTask());
+        }
+
+        var errors = new List<Exception>();
+
+        // Act
+        var pushed = await harness.RunAsync(services => services.GetRequiredService<SharedAgentSkillsBackfill>().RunAsync(100, errors.Add));
+
+        // Assert
+        Assert.Equal(2, pushed);
+        Assert.Single(errors);
+
+        foreach (var (userId, inStep) in new[] { ("user-1", true), ("user-2", false), ("user-3", true) })
+        {
+            var agent = await harness.RunAsync(services => services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId).AsTask());
+
+            Assert.Equal(inStep, AgentSkillsSync.IsInStep(agent));
+        }
     }
 
     [Fact]

@@ -51,6 +51,7 @@ public sealed class AutomatedConversationRecoveryJob : ExclusiveJob
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Recovering owed automated email replies failed.");
+            run.ReportError(ex);
         }
     }
 }

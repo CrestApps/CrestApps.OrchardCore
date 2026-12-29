@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Jobs;
 using OrchardCore.Localization;
 
@@ -33,7 +35,40 @@ public sealed class ReviewRequestJob : ExclusiveJob
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var sent = await serviceProvider.GetRequiredService<ReviewRequestService>().SendDueAsync(cancellationToken);
+        var logger = serviceProvider.GetRequiredService<ILogger<ReviewRequestJob>>();
+        var sent = 0;
+
+        foreach (var orderId in await serviceProvider.GetRequiredService<ReviewRequestService>().ListDueAsync(cancellationToken))
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                var wasSent = false;
+
+                await ScopedWork.RunAsync(serviceProvider, async services =>
+                    wasSent = await services.GetRequiredService<ReviewRequestService>().SendAsync(orderId, cancellationToken));
+
+                // Asked once either way: a buyer who doesn't accept marketing isn't asked later. It is saved before the next
+                // email goes out, and again when something else saved the order in the meantime.
+                await ScopedWork.RunUntilSavedAsync(serviceProvider, services =>
+                    services.GetRequiredService<ReviewRequestService>().RecordAskedAsync(orderId));
+
+                if (wasSent)
+                {
+                    sent++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One order's problem must not keep the others from being emailed.
+                logger.LogError(exception, "The review request of order '{OrderId}' couldn't be sent.", orderId);
+                run.ReportError(exception);
+            }
+        }
 
         run.AddItems(sent, "sent");
     }

@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.BackgroundTasks.Services;
 using OrchardCore.Jobs;
 using OrchardCore.Jobs.Models;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.YesSql.Core.Upgrades;
 
@@ -42,20 +44,39 @@ internal sealed class BackgroundTaskReplacementTenantEvents : ModularTenantEvent
     {
         // Without its feature, the settings of the background tasks weren't applied either.
         var tasks = _serviceProvider.GetService<BackgroundTaskManager>();
-        var schedules = _serviceProvider.GetService<IJobScheduleManager>();
 
-        if (tasks is null || schedules is null)
+        if (tasks is null || _serviceProvider.GetService<IJobScheduleManager>() is null)
         {
             return;
         }
 
         var settings = (await tasks.GetDocumentAsync()).Settings;
 
-        if (settings.Count == 0)
+        if (!_options.Tasks.Any(replacement => settings.ContainsKey(replacement.Value)))
         {
             return;
         }
 
+        // The migrations ran in this session. A migration that fails cancels it, and from then on it drops everything that is
+        // saved in it without an error, so the schedules are saved in a session of their own. Its work is committed first:
+        // on SQLite, the other session couldn't write until this one is done.
+        if (_serviceProvider.GetService<ISession>() is { } migrations)
+        {
+            await migrations.SaveChangesAsync();
+        }
+
+        // Not a tenant scope, which would wait for the tenant to be activated.
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        await CreateSchedulesAsync(scope.ServiceProvider.GetRequiredService<IJobScheduleManager>(), settings);
+
+        if (scope.ServiceProvider.GetService<ISession>() is { } session)
+        {
+            await session.SaveChangesAsync();
+        }
+    }
+
+    private async Task CreateSchedulesAsync(IJobScheduleManager schedules, Dictionary<string, BackgroundTaskSettings> settings)
+    {
         foreach (var (jobName, taskName) in _options.Tasks)
         {
             // A schedule that a job declares has the name of the job.

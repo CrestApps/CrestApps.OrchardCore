@@ -174,7 +174,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
 
             if (chatSession.PostSessionProcessingStatus == PostSessionProcessingStatus.Completed)
             {
-                await TriggerPostProcessedWorkflowAsync(serviceProvider, profile, chatSession, logger);
+                await TriggerPostProcessedWorkflowAsync(run, serviceProvider, profile, chatSession, logger);
             }
         }
     }
@@ -189,6 +189,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
     }
 
     private static async Task TriggerPostProcessedWorkflowAsync(
+        MeasuredTaskRun run,
         IServiceProvider serviceProvider,
         AIProfile profile,
         AIChatSession chatSession,
@@ -224,6 +225,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to trigger AIChatSessionPostProcessedEvent for session '{SessionId}'.", chatSession.SessionId);
+            run.ReportError(ex);
         }
     }
 }

@@ -70,6 +70,7 @@ internal sealed class BankDebitRefundsJob : ExclusiveJob
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogError(exception, "The outcome of the refund '{RefundId}' could not be recorded. It is tried again.", id);
+                run.ReportError(exception);
             }
         }
 

@@ -101,6 +101,7 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
                 // One bad agreement must not stop the sweep; it stays lapsed and is retried next run.
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "Failed to expire lapsed subscription '{SubscriptionId}'.", subscription.ItemId);
+                run.ReportError(exception);
             }
         }
     }
@@ -170,6 +171,7 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
             {
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "Failed to advance due subscription '{SubscriptionId}'.", subscription.ItemId);
+                run.ReportError(exception);
             }
         }
     }

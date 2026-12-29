@@ -178,6 +178,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogError(ex, "Failed to re-engage the automated SMS contact for Activity {ActivityId}.", activity.ItemId.SanitizeLogValue());
+                    run.ReportError(ex);
                     run.AddItems(1, MessagingTelemetry.ResultError);
                 }
             }

@@ -123,6 +123,7 @@ public sealed class StrandedVoiceCallRecoveryJob : ExclusiveJob
             {
                 failed++;
                 logger.LogError(ex, "Failed to recover stranded AI voice activity '{ActivityId}'.", activity.ItemId.SanitizeLogValue());
+                run.ReportError(ex);
             }
         }
 

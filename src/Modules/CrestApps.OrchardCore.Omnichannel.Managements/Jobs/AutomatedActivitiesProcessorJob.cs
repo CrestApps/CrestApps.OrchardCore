@@ -305,6 +305,7 @@ public sealed class AutomatedActivitiesProcessorJob : ExclusiveJob
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogError(ex, "An error occurred while processing the activity with id '{ActivityId}'", activity.ItemId);
+                    run.ReportError(ex);
 
                     // Persist a failure transition so the activity leaves the due set. Without it a permanently
                     // failing activity (for example a misconfigured automated inventory load) would re-match the due

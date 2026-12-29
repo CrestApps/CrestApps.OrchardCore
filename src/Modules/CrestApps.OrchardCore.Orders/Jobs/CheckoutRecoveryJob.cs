@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Jobs;
 using OrchardCore.Localization;
 
@@ -35,7 +37,40 @@ public sealed class CheckoutRecoveryJob : ExclusiveJob
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var sent = await serviceProvider.GetRequiredService<CheckoutRecoveryService>().SendDueAsync(cancellationToken);
+        var logger = serviceProvider.GetRequiredService<ILogger<CheckoutRecoveryJob>>();
+        var sent = 0;
+
+        foreach (var orderId in await serviceProvider.GetRequiredService<CheckoutRecoveryService>().ListCandidatesAsync(cancellationToken))
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                var wasSent = false;
+
+                await ScopedWork.RunAsync(serviceProvider, async services =>
+                    wasSent = await services.GetRequiredService<CheckoutRecoveryService>().SendAsync(orderId, cancellationToken));
+
+                if (wasSent)
+                {
+                    // Saved before the next email goes out, and again when something else saved the order in the meantime:
+                    // an email that isn't recorded is sent again by the next run.
+                    await ScopedWork.RunUntilSavedAsync(serviceProvider, services =>
+                        services.GetRequiredService<CheckoutRecoveryService>().RecordSentAsync(orderId));
+
+                    sent++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One order's problem must not keep the others from being emailed.
+                logger.LogError(exception, "The recovery email of order '{OrderId}' couldn't be sent.", orderId);
+                run.ReportError(exception);
+            }
+        }
 
         run.AddItems(sent, "sent");
     }

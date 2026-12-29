@@ -1,6 +1,5 @@
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -16,23 +15,8 @@ public static class AgreementScopes
     /// <param name="services">The current services.</param>
     /// <param name="work">The work.</param>
     /// <returns>A task.</returns>
-    public static async Task RunAsync(IServiceProvider services, Func<IServiceProvider, Task> work)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(work);
-
-        // A tenant's scope also runs what the work leaves for after its save, such as starting workflows.
-        if (ShellScope.Current is not null)
-        {
-            await ShellScope.UsingChildScopeAsync(scope => work(scope.ServiceProvider));
-
-            return;
-        }
-
-        await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
-        await work(scope.ServiceProvider);
-        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync();
-    }
+    public static Task RunAsync(IServiceProvider services, Func<IServiceProvider, Task> work)
+        => ScopedWork.RunAsync(services, work);
 
     /// <summary>
     /// Runs work in a scope of its own in which the site itself changes agreements, whoever is behind the request. Only for

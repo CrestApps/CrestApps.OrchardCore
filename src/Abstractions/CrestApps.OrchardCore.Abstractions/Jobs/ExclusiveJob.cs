@@ -64,11 +64,18 @@ public abstract class ExclusiveJob : IJob
     /// </summary>
     protected virtual bool MeasuresLockUtilization => true;
 
+    /// <summary>
+    /// Gets the run that executes, for a job whose runs have parameters. It is set before anything else of the job is
+    /// read, so <see cref="LockName"/> can depend on them. A job is created for each run.
+    /// </summary>
+    protected JobExecutionContext Context { get; private set; }
+
     /// <inheritdoc/>
     public async Task ExecuteAsync(JobExecutionContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        Context = context;
         MeasuredTaskRun measured = null;
 
         try

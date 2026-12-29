@@ -50,6 +50,7 @@ public sealed class AutomatedConversationFollowUpJob : ExclusiveJob
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Sending automated email follow-ups failed.");
+            run.ReportError(ex);
         }
     }
 }

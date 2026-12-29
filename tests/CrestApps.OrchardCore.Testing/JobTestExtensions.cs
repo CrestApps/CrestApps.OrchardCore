@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,10 +21,13 @@ public static class JobTestExtensions
     /// <param name="job">The job.</param>
     /// <param name="serviceProvider">The services of the run. A local lock is supplied when it has no distributed lock.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <param name="parameters">The parameters of the run, if the job has any.</param>
     /// <returns>The context the job ran with, which holds what it logged and its result.</returns>
-    public static async Task<TestJobExecutionContext> RunAsync(this IJob job, IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public static async Task<TestJobExecutionContext> RunAsync(this IJob job, IServiceProvider serviceProvider, CancellationToken cancellationToken, object parameters = null)
     {
         var context = new TestJobExecutionContext(serviceProvider);
+        context.Run.Parameters = parameters is null ? null : JObject.FromObject(parameters);
+
         await job.ExecuteAsync(context, cancellationToken);
 
         return context;

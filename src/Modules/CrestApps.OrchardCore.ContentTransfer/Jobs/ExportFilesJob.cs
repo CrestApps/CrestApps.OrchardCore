@@ -33,12 +33,6 @@ public sealed class ExportFilesJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromSeconds(30);
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// Each entry is processed under a lock of its own, which outlives the one of the job by far.
-    /// </remarks>
-    protected override bool MeasuresLockUtilization => false;
-
     private static readonly TimeSpan _exportLockTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _exportLockExpiration = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan _progressLogInterval = TimeSpan.FromMinutes(1);
@@ -50,21 +44,52 @@ public sealed class ExportFilesJob : ExclusiveJob
     public static void Describe(JobDescriptor job)
     {
         job.Title = LocalizationSource.Create<ExportFilesJob>("Export files processor");
-        job.Description = LocalizationSource.Create<ExportFilesJob>("Regularly check for queued export requests and process them.");
+        job.Description = LocalizationSource.Create<ExportFilesJob>("Regularly checks for queued export requests, and starts a run for each one.");
         job.Schedule = "*/5 * * * *";
         job.KeepSucceededRuns = false;
     }
 
     /// <inheritdoc/>
-    protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
-        => ProcessEntriesAsync(serviceProvider, entryId: null, run, cancellationToken);
-
-    internal static Task ProcessEntriesAsync(IServiceProvider serviceProvider, string entryId = null, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Each export gets a run of its own, on any server. Orchard Core queues no run of a schedule while the one before it
+    /// executes, so a large one in this run would hold up every other one until it is done.
+    /// </remarks>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        return ProcessEntriesAsync(serviceProvider, entryId, taskRun: null, cancellationToken);
+        var jobManager = serviceProvider.GetRequiredService<IJobManager>();
+        var entries = (await serviceProvider.GetRequiredService<ISession>().Query<ContentTransferEntry, ContentTransferEntryIndex>(x =>
+                (x.Status == ContentTransferEntryStatus.New || x.Status == ContentTransferEntryStatus.Processing)
+                && x.Direction == ContentTransferDirection.Export)
+            .OrderBy(x => x.CreatedUtc)
+            .ListAsync(cancellationToken)).ToList();
+
+        if (entries.Count == 0)
+        {
+            run.Skip();
+
+            return;
+        }
+
+        foreach (var entry in entries)
+        {
+            // One that already has a run that waits or executes doesn't get another.
+            await jobManager.EnqueueAsync<ExportFileJob>(new ContentTransferEntryJobParameters { EntryId = entry.EntryId }, request =>
+            {
+                request.Title = entry.ContentType;
+                request.DeduplicationKey = entry.EntryId;
+            });
+        }
+
+        run.AddItems(entries.Count, "queued");
     }
 
-    private static async Task ProcessEntriesAsync(
+    internal static Task ProcessEntriesAsync(IServiceProvider serviceProvider, string entryId, CancellationToken cancellationToken = default)
+        => ProcessEntriesAsync(serviceProvider, entryId, taskRun: null, cancellationToken);
+
+    /// <summary>
+    /// Processes an export, unless another worker holds its lock.
+    /// </summary>
+    internal static async Task ProcessEntriesAsync(
         IServiceProvider serviceProvider,
         string entryId,
         MeasuredTaskRun taskRun,
@@ -78,7 +103,7 @@ public sealed class ExportFilesJob : ExclusiveJob
         var entries = await session.Query<ContentTransferEntry, ContentTransferEntryIndex>(x =>
             (x.Status == ContentTransferEntryStatus.New || x.Status == ContentTransferEntryStatus.Processing)
             && x.Direction == ContentTransferDirection.Export
-            && (entryId == null || x.EntryId == entryId))
+            && x.EntryId == entryId)
         .OrderBy(x => x.CreatedUtc)
         .ListAsync(cancellationToken);
 
@@ -129,6 +154,12 @@ public sealed class ExportFilesJob : ExclusiveJob
             var outcome = await ExportEntryAsync(serviceProvider, session, entry, batchSize, logger, cancellationToken);
 
             taskRun?.AddItems(1, outcome);
+
+            if (outcome == CrestAppsOrchardCoreTelemetry.OutcomeError)
+            {
+                // It is logged, and the export has the reason.
+                taskRun?.ReportError();
+            }
         }
     }
 

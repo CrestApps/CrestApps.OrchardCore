@@ -1,11 +1,14 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Jobs;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tests.Customers;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -47,8 +50,8 @@ public sealed class CheckoutRecoveryServiceTests
 
         var service = CreateService();
 
-        Assert.Equal(1, await service.SendDueAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(0, await service.SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunJobAsync(service));
+        Assert.Equal(0, await RunJobAsync(service));
 
         var message = Assert.Single(_sent);
         Assert.Equal("jordan@example.test", message.To);
@@ -69,7 +72,7 @@ public sealed class CheckoutRecoveryServiceTests
 
         var service = CreateService();
 
-        Assert.Equal(0, await service.SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(service));
         Assert.Null(order.RecoveryEmailSentUtc);
     }
 
@@ -79,7 +82,7 @@ public sealed class CheckoutRecoveryServiceTests
         LeftOrder("order-1", "session-1");
         AddSession("session-1", "Jordan Guest", "jordan@example.test");
 
-        await CreateService().SendDueAsync(TestContext.Current.CancellationToken);
+        await RunJobAsync(CreateService());
 
         var url = Assert.Single(_sent).TextBody.Split('\n').Select(line => line.Trim()).First(line => line.Contains("/orders/resume/", StringComparison.Ordinal));
         var token = url[(url.LastIndexOf('/') + 1)..];
@@ -102,7 +105,7 @@ public sealed class CheckoutRecoveryServiceTests
             Lines = [new OrderLine { Title = "Contoso Cap", Quantity = 1, LineTotal = 25m }],
         });
 
-        Assert.Equal(0, await CreateService().SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(CreateService()));
         Assert.Empty(_sent);
     }
 
@@ -116,7 +119,7 @@ public sealed class CheckoutRecoveryServiceTests
         order.CancelReason = reason;
         AddSession("session-1", "Jordan Guest", "jordan@example.test");
 
-        Assert.Equal(0, await CreateService().SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(CreateService()));
     }
 
     [Fact]
@@ -126,7 +129,7 @@ public sealed class CheckoutRecoveryServiceTests
         order.CanceledUtc = _now.AddMinutes(-30);
         AddSession("session-1", "Jordan Guest", "jordan@example.test");
 
-        Assert.Equal(0, await CreateService().SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(CreateService()));
     }
 
     [Fact]
@@ -135,8 +138,8 @@ public sealed class CheckoutRecoveryServiceTests
         LeftOrder("order-1", "session-1");
         AddSession("session-1", "Jordan Guest", "jordan@example.test");
 
-        Assert.Equal(0, await CreateService(enabled: false).SendDueAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(0, await CreateService(baseUrl: null).SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(CreateService(enabled: false)));
+        Assert.Equal(0, await RunJobAsync(CreateService(baseUrl: null)));
         Assert.Empty(_sent);
     }
 
@@ -145,7 +148,7 @@ public sealed class CheckoutRecoveryServiceTests
     {
         LeftOrder("order-1", "session-without-contact");
 
-        Assert.Equal(0, await CreateService().SendDueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunJobAsync(CreateService()));
     }
 
     [Fact]
@@ -160,6 +163,39 @@ public sealed class CheckoutRecoveryServiceTests
         Assert.DoesNotContain("<b>Jordan</b>", html);
         Assert.Contains("&lt;b&gt;Jordan&lt;/b&gt;", html);
         Assert.Contains("t&quot;x", html);
+    }
+
+    [Fact]
+    public async Task AnOrderWhoseEmailFails_DoesNotKeepTheOthersFromTheirs_AndFailsTheRun()
+    {
+        // Arrange
+        var failing = LeftOrder("order-1", "session-1");
+        var other = LeftOrder("order-2", "session-2");
+        AddSession("session-1", "Jordan Guest", "jordan@example.test");
+        AddSession("session-2", "Sam Guest", "sam@example.test");
+
+        _email
+            .Setup(email => email.SendAsync(It.Is<MailMessage>(message => message.To == "jordan@example.test"), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The mail server is down."));
+
+        // Act
+        await Assert.ThrowsAnyAsync<Exception>(() => RunJobAsync(CreateService()));
+
+        // Assert
+        Assert.Equal("sam@example.test", Assert.Single(_sent).To);
+        Assert.Null(failing.RecoveryEmailSentUtc);
+        Assert.Equal(_now, other.RecoveryEmailSentUtc);
+    }
+
+    // Returns how many emails the run sent.
+    private async Task<int> RunJobAsync(CheckoutRecoveryService service)
+    {
+        var before = _sent.Count;
+        await using var services = new ServiceCollection().AddLogging().AddSingleton(service).BuildServiceProvider();
+
+        await new CheckoutRecoveryJob().RunAsync(services, TestContext.Current.CancellationToken);
+
+        return _sent.Count - before;
     }
 
     private Order LeftOrder(string orderId, string sessionId)

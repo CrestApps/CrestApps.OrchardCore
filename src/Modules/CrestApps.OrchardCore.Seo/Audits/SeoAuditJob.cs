@@ -113,6 +113,7 @@ internal sealed class SeoAuditJob : ExclusiveJob
             catch (Exception ex) when (!ex.IsFatal() && ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "The SEO audit of the content item '{ContentItemId}' failed.", id);
+                run.ReportError(ex);
             }
         }
     }

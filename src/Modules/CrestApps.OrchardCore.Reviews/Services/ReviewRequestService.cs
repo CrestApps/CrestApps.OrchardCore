@@ -64,16 +64,16 @@ public sealed class ReviewRequestService
     }
 
     /// <summary>
-    /// Emails the review requests that are due. Returns how many went.
+    /// Lists the orders whose buyer is due a review request, by id, up to a batch.
     /// </summary>
-    public async Task<int> SendDueAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListDueAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _siteService.GetSettingsAsync<ReviewSettings>();
         var site = await _siteService.GetSiteSettingsAsync();
 
         if (!settings.SendReviewRequests || string.IsNullOrWhiteSpace(site.BaseUrl))
         {
-            return 0;
+            return [];
         }
 
         // A server that hasn't served a page of the site yet has no routes, and the links would lead to the home page.
@@ -82,7 +82,7 @@ public sealed class ReviewRequestService
         {
             _logger.LogWarning("The links of the review requests can't be built before this server has served a page of the site, so the requests wait for the next run.");
 
-            return 0;
+            return [];
         }
 
         var now = _clock.UtcNow;
@@ -107,45 +107,58 @@ public sealed class ReviewRequestService
             }
         }
 
-        var sent = 0;
+        return [.. due.Take(BatchSize).Select(order => order.ItemId)];
+    }
+
+    /// <summary>
+    /// Emails an order's review request to a buyer who accepts marketing, and returns whether it went. The caller records
+    /// that the buyer was asked with <see cref="RecordAskedAsync"/>, whether it went or not.
+    /// </summary>
+    public async Task<bool> SendAsync(string orderId, CancellationToken cancellationToken = default)
+    {
+        if (await _orders.FindByIdAsync(orderId, cancellationToken) is not { Status: OrderStatus.Paid, ReviewRequestSentUtc: null } order)
+        {
+            return false;
+        }
 
         // Only a line bought as a content item has a page to review: an amount rung up in a register department
         // names no content type the site has.
         var contentTypes = (await _contentDefinitionManager.ListTypeDefinitionsAsync()).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
 
-        foreach (var order in due.Take(BatchSize))
+        var customer = string.IsNullOrEmpty(order.CustomerId) ? null : await _customers.FindByIdAsync(order.CustomerId, cancellationToken);
+
+        if (customer is not { AcceptsMarketing: true } || string.IsNullOrWhiteSpace(order.CustomerEmail) || !order.Lines.Any(line => IsReviewable(line, contentTypes)))
         {
-            // Asked once either way: a buyer who doesn't accept marketing isn't asked later.
-            order.ReviewRequestSentUtc = now;
-
-            var customer = string.IsNullOrEmpty(order.CustomerId) ? null : await _customers.FindByIdAsync(order.CustomerId, cancellationToken);
-
-            if (customer is { AcceptsMarketing: true } && !string.IsNullOrWhiteSpace(order.CustomerEmail) && order.Lines.Any(line => IsReviewable(line, contentTypes)))
-            {
-                var wasSent = await _emailSender.SendAsync(new CommerceEmail
-                {
-                    Kind = EmailKind,
-                    To = order.CustomerEmail,
-                    Models = OrderEmailModels.For(order),
-                    Culture = order.Culture,
-                    Reference = order.OrderNumber,
-                }, _ =>
-                {
-                    var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName, contentTypes);
-
-                    return Task.FromResult(new CommerceEmailContent { Subject = subject, Text = text, Html = html });
-                }, cancellationToken);
-
-                if (wasSent)
-                {
-                    sent++;
-                }
-            }
-
-            await _orders.UpdateAsync(order, cancellationToken);
+            return false;
         }
 
-        return sent;
+        var site = await _siteService.GetSiteSettingsAsync();
+
+        return await _emailSender.SendAsync(new CommerceEmail
+        {
+            Kind = EmailKind,
+            To = order.CustomerEmail,
+            Models = OrderEmailModels.For(order),
+            Culture = order.Culture,
+            Reference = order.OrderNumber,
+        }, _ =>
+        {
+            var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName, contentTypes);
+
+            return Task.FromResult(new CommerceEmailContent { Subject = subject, Text = text, Html = html });
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records that the buyer of an order was asked for a review, so they are never asked again.
+    /// </summary>
+    public async Task RecordAskedAsync(string orderId)
+    {
+        if (await _orders.FindByIdAsync(orderId) is { } order)
+        {
+            order.ReviewRequestSentUtc = _clock.UtcNow;
+            await _orders.UpdateAsync(order);
+        }
     }
 
     // A line names a product to review when it has a content item of a type the site has; a line without a type kept

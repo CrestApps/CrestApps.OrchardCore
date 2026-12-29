@@ -70,6 +70,7 @@ public sealed class SurveyDeadlineJob : ExclusiveJob
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogWarning(exception, "The survey response '{ResponseId}' could not be submitted at its deadline. It is tried again later.", work.ResponseId);
+                run.ReportError(exception);
 
                 await queue.RetryAsync(work, exception.Message, LeasedWorkBackoff.Exponential(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(10)), cancellationToken: cancellationToken);
 

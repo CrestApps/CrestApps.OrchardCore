@@ -52,11 +52,15 @@ public sealed class MeasuredTaskRun
     }
 
     /// <summary>
-    /// Records that the run did nothing because there was nothing due, or the feature it serves is off.
+    /// Records that the run did nothing because there was nothing due, or the feature it serves is off. A run that
+    /// reported an error stays failed.
     /// </summary>
     public void Skip()
     {
-        Outcome = CrestAppsOrchardCoreTelemetry.OutcomeSkipped;
+        if (Error is null && Outcome != CrestAppsOrchardCoreTelemetry.OutcomeError)
+        {
+            Outcome = CrestAppsOrchardCoreTelemetry.OutcomeSkipped;
+        }
     }
 
     /// <summary>

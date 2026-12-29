@@ -115,6 +115,7 @@ public sealed class LocalDncRegistryStartup : StartupBase
         services.AddScoped<ILocalDncListManager, DefaultLocalDncListManager>();
         services.AddJob<LocalDncImportJob>(LocalDncImportJob.Name, LocalDncImportJob.Describe)
             .ReplaceBackgroundTask(LocalDncImportJob.Name, "CrestApps.OrchardCore.DncRegistry.BackgroundTasks.LocalDncImportBackgroundTask");
+        services.AddJob<LocalDncListJob>(LocalDncListJob.Name, LocalDncListJob.Describe);
         services.AddNavigationProvider<LocalDncRegistryAdminMenu>();
         services.AddDataMigration<LocalDncRegistryMigrations>();
         services.AddSingleton<IIndexProvider, LocalDncListIndexProvider>();

@@ -23,12 +23,6 @@ public sealed class LocalDncImportJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromSeconds(30);
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// Each list is imported under a lock of its own, which outlives the one of the job by far.
-    /// </remarks>
-    protected override bool MeasuresLockUtilization => false;
-
     private static readonly TimeSpan _importLockTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _importLockExpiration = TimeSpan.FromMinutes(30);
 
@@ -39,68 +33,89 @@ public sealed class LocalDncImportJob : ExclusiveJob
     public static void Describe(JobDescriptor job)
     {
         job.Title = LocalizationSource.Create<LocalDncImportJob>("Local DNC import processor");
-        job.Description = LocalizationSource.Create<LocalDncImportJob>("Regularly processes pending Local DNC imports and resumes imports and deletions that stalled or failed.");
+        job.Description = LocalizationSource.Create<LocalDncImportJob>("Regularly checks for pending Local DNC imports, and for imports and deletions that stalled or failed, and starts a run for each one.");
         job.Schedule = "*/10 * * * *";
         job.KeepSucceededRuns = false;
     }
 
     /// <inheritdoc/>
-    protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
-        => ProcessEntriesCoreAsync(serviceProvider, listId: null, run, cancellationToken);
+    /// <remarks>
+    /// Each list gets a run of its own, on any server. Orchard Core queues no run of a schedule while the one before it
+    /// executes, so a large list in this run would hold up every other one until it is done.
+    /// </remarks>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
+    {
+        var jobManager = serviceProvider.GetRequiredService<IJobManager>();
+        var utcNow = serviceProvider.GetRequiredService<IClock>().UtcNow;
+        var lists = await serviceProvider.GetRequiredService<ISession>().Query<LocalDncList, LocalDncListIndex>(x =>
+                x.Status == LocalDncListStatus.Pending
+                || x.Status == LocalDncListStatus.Processing
+                || x.Status == LocalDncListStatus.Failed
+                || x.Status == LocalDncListStatus.Deleting,
+                collection: DncRegistryConstants.CollectionName)
+            .OrderBy(x => x.CreatedUtc)
+            .ListAsync(cancellationToken);
 
-    internal static Task ProcessEntriesAsync(
-        IServiceProvider serviceProvider,
-        string listId = null,
-        CancellationToken cancellationToken = default)
-        => ProcessEntriesCoreAsync(serviceProvider, listId, run: null, cancellationToken);
+        // Deletions go first: they free the space an import might be failing for.
+        var work = lists
+            .Select(list => (List: list, Action: LocalDncListRecoveryPolicy.Evaluate(list, utcNow)))
+            .Where(item => item.Action != LocalDncListRecoveryAction.None)
+            .OrderBy(item => item.Action == LocalDncListRecoveryAction.Delete ? 0 : 1)
+            .Select(item => item.List)
+            .ToList();
 
-    private static async Task ProcessEntriesCoreAsync(
+        if (work.Count == 0)
+        {
+            run.Skip();
+
+            return;
+        }
+
+        foreach (var list in work)
+        {
+            // One that already has a run that waits or executes doesn't get another.
+            await jobManager.EnqueueAsync<LocalDncListJob>(new LocalDncListJobParameters { ListId = list.ListId }, request =>
+            {
+                request.Title = list.Name;
+                request.DeduplicationKey = list.ListId;
+            });
+        }
+
+        run.AddItems(work.Count, "queued");
+    }
+
+    /// <summary>
+    /// Imports a list someone asked for, whatever stopped it before.
+    /// </summary>
+    internal static Task ProcessEntriesAsync(IServiceProvider serviceProvider, string listId, CancellationToken cancellationToken = default)
+        => ProcessListAsync(serviceProvider, listId, recover: false, run: null, cancellationToken);
+
+    /// <summary>
+    /// Does what is due for a list: its import, or an import or a deletion that stopped.
+    /// </summary>
+    internal static Task RecoverAsync(IServiceProvider serviceProvider, string listId, MeasuredTaskRun run = null, CancellationToken cancellationToken = default)
+        => ProcessListAsync(serviceProvider, listId, recover: true, run, cancellationToken);
+
+    private static async Task ProcessListAsync(
         IServiceProvider serviceProvider,
         string listId,
+        bool recover,
         MeasuredTaskRun run,
         CancellationToken cancellationToken)
     {
         var session = serviceProvider.GetRequiredService<ISession>();
         var distributedLock = serviceProvider.GetRequiredService<IDistributedLock>();
-        var clock = serviceProvider.GetRequiredService<IClock>();
+        var utcNow = serviceProvider.GetRequiredService<IClock>().UtcNow;
         var logger = serviceProvider.GetRequiredService<ILogger<LocalDncImportJob>>();
 
-        List<(LocalDncList List, LocalDncListRecoveryAction Action)> work;
+        var lists = await session.Query<LocalDncList, LocalDncListIndex>(x => x.ListId == listId && x.Status != LocalDncListStatus.Completed, collection: DncRegistryConstants.CollectionName)
+            .ListAsync(cancellationToken);
 
-        if (string.IsNullOrEmpty(listId))
-        {
-            var lists = await session.Query<LocalDncList, LocalDncListIndex>(x =>
-                    x.Status == LocalDncListStatus.Pending
-                    || x.Status == LocalDncListStatus.Processing
-                    || x.Status == LocalDncListStatus.Failed
-                    || x.Status == LocalDncListStatus.Deleting,
-                    collection: DncRegistryConstants.CollectionName)
-                .OrderBy(x => x.CreatedUtc)
-                .ListAsync(cancellationToken);
-
-            var utcNow = clock.UtcNow;
-
-            // Deletions go first: they free the space an import might be failing for.
-            work = lists
-                .Select(list => (List: list, Action: LocalDncListRecoveryPolicy.Evaluate(list, utcNow)))
-                .Where(item => item.Action != LocalDncListRecoveryAction.None)
-                .OrderBy(item => item.Action == LocalDncListRecoveryAction.Delete ? 0 : 1)
-                .ToList();
-        }
-        else
-        {
-            var lists = await session.Query<LocalDncList, LocalDncListIndex>(x =>
-                    x.ListId == listId
-                    && x.Status != LocalDncListStatus.Completed
-                    && x.Status != LocalDncListStatus.Deleting,
-                    collection: DncRegistryConstants.CollectionName)
-                .OrderBy(x => x.CreatedUtc)
-                .ListAsync(cancellationToken);
-
-            work = lists
-                .Select(list => (List: list, Action: LocalDncListRecoveryAction.Import))
-                .ToList();
-        }
+        var work = lists
+            .Where(list => recover || list.Status != LocalDncListStatus.Deleting)
+            .Select(list => (List: list, Action: recover ? LocalDncListRecoveryPolicy.Evaluate(list, utcNow) : LocalDncListRecoveryAction.Import))
+            .Where(item => item.Action != LocalDncListRecoveryAction.None)
+            .ToList();
 
         if (work.Count == 0)
         {

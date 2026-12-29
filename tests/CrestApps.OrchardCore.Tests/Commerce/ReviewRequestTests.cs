@@ -49,6 +49,8 @@ public sealed class ReviewRequestTests
         var orders = new Mock<IOrderStore>();
         orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), 0, 500, It.IsAny<CancellationToken>()))
             .ReturnsAsync((3, (IReadOnlyList<Order>)[yes, no, recent]));
+        orders.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, CancellationToken _) => ValueTask.FromResult(new[] { yes, no, recent }.Single(order => order.ItemId == id)));
 
         var customers = new Mock<ICustomerStore>();
         customers.Setup(store => store.FindByIdAsync("yes", It.IsAny<CancellationToken>())).ReturnsAsync(new Customer { ItemId = "yes", AcceptsMarketing = true });
@@ -69,7 +71,7 @@ public sealed class ReviewRequestTests
 
         var service = new ReviewRequestService(orders.Object, customers.Object, CommerceEmailSenders.Create(email.Object), SiteService(), clock.Object, new PassThroughStringLocalizer<ReviewRequestService>(), links.Object, ContentDefinitions("Product"), NullLogger<ReviewRequestService>.Instance);
 
-        Assert.Equal(1, await service.SendDueAsync(TestContext.Current.CancellationToken));
+        await RunJobAsync(service);
 
         var message = Assert.Single(sent);
         Assert.Equal("sam@example.com", message.To);
@@ -101,12 +103,18 @@ public sealed class ReviewRequestTests
         var service = new ReviewRequestService(orders.Object, customers.Object, CommerceEmailSenders.Create(email.Object), SiteService(), clock.Object, new PassThroughStringLocalizer<ReviewRequestService>(), Mock.Of<LinkGenerator>(), ContentDefinitions("Product"), NullLogger<ReviewRequestService>.Instance);
 
         // Act
-        var sent = await service.SendDueAsync(TestContext.Current.CancellationToken);
+        await RunJobAsync(service);
 
         // Assert
-        Assert.Equal(0, sent);
         Assert.Null(order.ReviewRequestSentUtc);
         email.Verify(value => value.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static async Task RunJobAsync(ReviewRequestService service)
+    {
+        await using var services = new ServiceCollection().AddLogging().AddSingleton(service).BuildServiceProvider();
+
+        await new ReviewRequestJob().RunAsync(services, TestContext.Current.CancellationToken);
     }
 
     private static Order Order(string customerId, string email, int paidDaysAgo = 20)

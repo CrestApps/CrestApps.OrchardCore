@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.FileStorage;
+using OrchardCore.Jobs;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -25,7 +28,7 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Tests.Modules.DncRegistry;
 
 /// <summary>
-/// Pins how the local DNC background task recovers lists that stopped. A delete issued while an import held
+/// Pins how the local DNC jobs recover lists that stopped. A delete issued while an import held
 /// the list lock threw once from the after-request job and the scheduled task never looked at Deleting or
 /// Failed lists, so those lists stayed stuck until someone edited the database.
 /// </summary>
@@ -43,10 +46,35 @@ public sealed class LocalDncListRecoveryTests
         await fixture.SeedListAsync(LocalDncListStatus.Deleting, processSaveUtc: _now.AddHours(-1));
         await fixture.SeedEntriesAsync(1_203);
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         Assert.Null(await fixture.GetListAsync());
         Assert.Equal(0, await fixture.CountEntriesAsync());
+    }
+
+    [Theory]
+    [InlineData(LocalDncListStatus.Pending, true)]
+    [InlineData(LocalDncListStatus.Completed, false)]
+    public async Task ScheduledRun_StartsARunForTheList_InsteadOfImportingIt(LocalDncListStatus status, bool queued)
+    {
+        await using var fixture = await Fixture.CreateAsync("2065550100\r\n");
+        await fixture.SeedListAsync(status, processSaveUtc: null);
+
+        await new LocalDncImportJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken);
+
+        Assert.Equal(status, (await fixture.GetListAsync()).Status);
+
+        if (queued)
+        {
+            var (jobName, parameters, request) = Assert.Single(fixture.Jobs.Requests);
+            Assert.Equal(typeof(LocalDncListJob).Name, jobName);
+            Assert.Equal(ListId, Assert.IsType<LocalDncListJobParameters>(parameters).ListId);
+            Assert.Equal(ListId, request.DeduplicationKey);
+        }
+        else
+        {
+            Assert.Empty(fixture.Jobs.Requests);
+        }
     }
 
     [Fact]
@@ -56,7 +84,7 @@ public sealed class LocalDncListRecoveryTests
         await fixture.SeedListAsync(LocalDncListStatus.Deleting, processSaveUtc: _now.AddMinutes(-2));
         await fixture.SeedEntriesAsync(3);
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         Assert.Equal(LocalDncListStatus.Deleting, (await fixture.GetListAsync()).Status);
         Assert.Equal(3, await fixture.CountEntriesAsync());
@@ -86,7 +114,7 @@ public sealed class LocalDncListRecoveryTests
             error: "Execution Timeout Expired.");
         await fixture.SeedEntriesAsync(["+12065550100", "+12065550101", "+12065550102"]);
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         var list = await fixture.GetListAsync();
         Assert.Equal(LocalDncListStatus.Completed, list.Status);
@@ -104,7 +132,7 @@ public sealed class LocalDncListRecoveryTests
             processSaveUtc: _now.AddDays(-1),
             failedAttempts: LocalDncListRecoveryPolicy.MaxAutomaticImportAttempts);
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         Assert.Equal(LocalDncListStatus.Failed, (await fixture.GetListAsync()).Status);
         Assert.Equal(0, await fixture.CountEntriesAsync());
@@ -118,7 +146,7 @@ public sealed class LocalDncListRecoveryTests
         await fixture.SeedListAsync(LocalDncListStatus.Processing, processSaveUtc: _now.AddMinutes(-45), totalProcessed: 1);
         await fixture.SeedEntriesAsync(["+12065550100"]);
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         Assert.Equal(LocalDncListStatus.Completed, (await fixture.GetListAsync()).Status);
         Assert.Equal(2, await fixture.CountEntriesAsync());
@@ -130,7 +158,7 @@ public sealed class LocalDncListRecoveryTests
         await using var fixture = await Fixture.CreateAsync("2065550100\r\n");
         await fixture.SeedListAsync(LocalDncListStatus.Processing, processSaveUtc: _now.AddMinutes(-1));
 
-        await LocalDncImportJob.ProcessEntriesAsync(fixture.Services, cancellationToken: TestContext.Current.CancellationToken);
+        await new LocalDncListJob().RunAsync(fixture.Services, TestContext.Current.CancellationToken, new LocalDncListJobParameters { ListId = ListId });
 
         Assert.Equal(LocalDncListStatus.Processing, (await fixture.GetListAsync()).Status);
         Assert.Equal(0, await fixture.CountEntriesAsync());
@@ -178,6 +206,8 @@ public sealed class LocalDncListRecoveryTests
 
         public IStore Store { get; }
 
+        public RecordingJobManager Jobs => (RecordingJobManager)_provider.GetRequiredService<IJobManager>();
+
         public IServiceProvider Services => _scope.ServiceProvider;
 
         public static async Task<Fixture> CreateAsync(string csv, bool lockAvailable = true)
@@ -195,6 +225,7 @@ public sealed class LocalDncListRecoveryTests
 
             var services = new ServiceCollection();
             services.AddSingleton(store);
+            services.AddSingleton<IJobManager, RecordingJobManager>();
             services.AddScoped(sp => sp.GetRequiredService<IStore>().CreateSession());
             services.AddSingleton(distributedLock.Object);
             services.AddSingleton(clock.Object);

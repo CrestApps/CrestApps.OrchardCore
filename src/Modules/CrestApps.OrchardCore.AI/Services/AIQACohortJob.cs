@@ -92,7 +92,7 @@ public sealed class AIQACohortJob : ExclusiveJob
 
                 foreach (var evaluation in evaluations)
                 {
-                    await TriggerAsync(evaluation, logger);
+                    await TriggerAsync(run, evaluation, logger);
                 }
             }
         }
@@ -105,7 +105,7 @@ public sealed class AIQACohortJob : ExclusiveJob
     }
 
     // The workflows of an evaluation run in a session of their own, so one that fails to save takes nothing else with it.
-    private static async Task TriggerAsync(AIConversationEvaluation evaluation, ILogger logger)
+    private static async Task TriggerAsync(MeasuredTaskRun run, AIConversationEvaluation evaluation, ILogger logger)
     {
         try
         {
@@ -114,6 +114,7 @@ public sealed class AIQACohortJob : ExclusiveJob
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "What the workflows of evaluation '{EvaluationId}' changed could not be saved.", evaluation.ItemId.SanitizeLogValue());
+            run.ReportError(ex);
         }
     }
 

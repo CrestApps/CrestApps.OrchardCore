@@ -165,6 +165,7 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
                 failed++;
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 logger.LogError(exception, "Failed to reconcile checkout session '{SessionId}' during the background sweep.", sessionId);
+                run.ReportError(exception);
             }
         }
 
@@ -222,6 +223,7 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
                 {
                     run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                     logger.LogError(exception, "Failed to expire abandoned checkout session '{SessionId}'.", session.SessionId);
+                    run.ReportError(exception);
                 }
             }
         }

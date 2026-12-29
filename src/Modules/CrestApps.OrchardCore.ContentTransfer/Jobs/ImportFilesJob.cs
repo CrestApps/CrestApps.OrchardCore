@@ -37,12 +37,6 @@ public sealed class ImportFilesJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromSeconds(30);
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// Each entry is processed under a lock of its own, which outlives the one of the job by far.
-    /// </remarks>
-    protected override bool MeasuresLockUtilization => false;
-
     private static readonly TimeSpan _importLockTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _importLockExpiration = TimeSpan.FromMinutes(30);
 
@@ -94,21 +88,54 @@ public sealed class ImportFilesJob : ExclusiveJob
     public static void Describe(JobDescriptor job)
     {
         job.Title = LocalizationSource.Create<ImportFilesJob>("Imported files processor");
-        job.Description = LocalizationSource.Create<ImportFilesJob>("Regularly check for imported files and process them, and resume imports that a restart interrupted.");
+        job.Description = LocalizationSource.Create<ImportFilesJob>("Regularly checks for imported files and imports that a restart interrupted, and starts a run for each one.");
         job.Schedule = "* * * * *";
         job.KeepSucceededRuns = false;
     }
 
     /// <inheritdoc/>
-    protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
-        => ProcessEntriesAsync(serviceProvider, entryId: null, run, cancellationToken);
-
-    internal static Task ProcessEntriesAsync(IServiceProvider serviceProvider, string entryId = null, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Each import gets a run of its own, on any server. Orchard Core queues no run of a schedule while the one before it
+    /// executes, so a large file in this run would hold up every other one until it is done.
+    /// </remarks>
+    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        return ProcessEntriesAsync(serviceProvider, entryId, taskRun: null, cancellationToken);
+        var jobManager = serviceProvider.GetRequiredService<IJobManager>();
+        var entries = (await serviceProvider.GetRequiredService<ISession>().Query<ContentTransferEntry, ContentTransferEntryIndex>(x =>
+                (x.Status == ContentTransferEntryStatus.New
+                    || x.Status == ContentTransferEntryStatus.Pending
+                    || x.Status == ContentTransferEntryStatus.Processing)
+                && x.Direction == ContentTransferDirection.Import)
+            .OrderBy(x => x.CreatedUtc)
+            .ListAsync(cancellationToken)).ToList();
+
+        if (entries.Count == 0)
+        {
+            run.Skip();
+
+            return;
+        }
+
+        foreach (var entry in entries)
+        {
+            // One that already has a run that waits or executes doesn't get another.
+            await jobManager.EnqueueAsync<ImportFileJob>(new ContentTransferEntryJobParameters { EntryId = entry.EntryId }, request =>
+            {
+                request.Title = entry.ContentType;
+                request.DeduplicationKey = entry.EntryId;
+            });
+        }
+
+        run.AddItems(entries.Count, "queued");
     }
 
-    private static async Task ProcessEntriesAsync(
+    internal static Task ProcessEntriesAsync(IServiceProvider serviceProvider, string entryId, CancellationToken cancellationToken = default)
+        => ProcessEntriesAsync(serviceProvider, entryId, taskRun: null, cancellationToken);
+
+    /// <summary>
+    /// Processes an import until it is done, unless another worker holds its lock.
+    /// </summary>
+    internal static async Task ProcessEntriesAsync(
         IServiceProvider serviceProvider,
         string entryId,
         MeasuredTaskRun taskRun,
@@ -132,7 +159,7 @@ public sealed class ImportFilesJob : ExclusiveJob
                     || x.Status == ContentTransferEntryStatus.Pending
                     || x.Status == ContentTransferEntryStatus.Processing)
                 && x.Direction == ContentTransferDirection.Import
-                && (entryId == null || x.EntryId == entryId))
+                && x.EntryId == entryId)
             .OrderBy(x => x.CreatedUtc)
             .ListAsync(cancellationToken);
 
@@ -175,7 +202,15 @@ public sealed class ImportFilesJob : ExclusiveJob
 
                 var run = await SuperviseRunAsync(serviceProvider, entry, logger, cancellationToken);
 
-                taskRun?.AddItems(1, GetRunOutcome(run));
+                var outcome = GetRunOutcome(run);
+
+                taskRun?.AddItems(1, outcome);
+
+                if (outcome is ContentTransferDiagnostics.OutcomeFailed or ContentTransferDiagnostics.OutcomeAbandoned)
+                {
+                    // It is logged, and the import has the reason.
+                    taskRun?.ReportError();
+                }
 
                 if (run.Abandoned)
                 {

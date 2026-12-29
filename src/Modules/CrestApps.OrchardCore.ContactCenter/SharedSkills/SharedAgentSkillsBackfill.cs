@@ -1,5 +1,9 @@
 using CrestApps.Core.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.ContactCenter.SharedSkills;
 
@@ -13,31 +17,39 @@ internal sealed class SharedAgentSkillsBackfill
     private const int MaxScanned = 100_000;
 
     private readonly IAgentProfileStore _agentProfileStore;
-    private readonly AgentSkillsSyncRunner _runner;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger _logger;
 
     public SharedAgentSkillsBackfill(
         IAgentProfileStore agentProfileStore,
-        AgentSkillsSyncRunner runner)
+        IServiceProvider serviceProvider,
+        ILogger<SharedAgentSkillsBackfill> logger)
     {
         _agentProfileStore = agentProfileStore;
-        _runner = runner;
+        _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     /// <summary>
-    /// Pushes up to <paramref name="batchSize"/> agents that aren't in step with the catalog.
+    /// Pushes up to <paramref name="batchSize"/> agents that aren't in step with the catalog. One that fails is left for the
+    /// next run, and keeps nothing of the others from being saved.
     /// </summary>
+    /// <param name="batchSize">The most agents to push.</param>
+    /// <param name="onError">Called with the error of an agent that failed, which is logged here.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>How many agents were pushed; 0 when every agent is done.</returns>
-    public async Task<int> RunAsync(int batchSize, CancellationToken cancellationToken = default)
+    public async Task<int> RunAsync(int batchSize, Action<Exception> onError = null, CancellationToken cancellationToken = default)
     {
         var pushed = 0;
+        var failed = 0;
 
-        for (var page = 1; (page - 1) * PageSize < MaxScanned && pushed < batchSize; page++)
+        for (var page = 1; (page - 1) * PageSize < MaxScanned && pushed < batchSize && failed < batchSize; page++)
         {
             var result = await _agentProfileStore.PageAsync(page, PageSize, new QueryContext(), cancellationToken);
 
             foreach (var profile in result.Entries)
             {
-                if (pushed >= batchSize)
+                if (pushed >= batchSize || failed >= batchSize)
                 {
                     break;
                 }
@@ -47,9 +59,22 @@ internal sealed class SharedAgentSkillsBackfill
                     continue;
                 }
 
-                // The runner pushes the profile's skills and saves it marked as synced.
-                await _runner.RunAsync(profile, cancellationToken);
-                pushed++;
+                cancellationToken.ThrowIfCancellationRequested();
+
+                try
+                {
+                    // The runner reads the agent again, pushes the profile's skills and saves it marked as synced.
+                    await ScopedWork.RunAsync(_serviceProvider, services =>
+                        services.GetRequiredService<AgentSkillsSyncRunner>().RunAsync(profile.ItemId, cancellationToken));
+
+                    pushed++;
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    failed++;
+                    _logger.LogError(exception, "The skills of Contact Center agent '{AgentId}' couldn't be copied to the shared skill catalog. It is tried again.", profile.ItemId.SanitizeLogValue());
+                    onError?.Invoke(exception);
+                }
             }
 
             if (result.Entries.Count < PageSize)

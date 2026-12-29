@@ -47,6 +47,7 @@ public sealed class EmailMailboxJob : ExclusiveJob
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Reading the email mailboxes failed.");
+            run.ReportError(ex);
         }
     }
 }

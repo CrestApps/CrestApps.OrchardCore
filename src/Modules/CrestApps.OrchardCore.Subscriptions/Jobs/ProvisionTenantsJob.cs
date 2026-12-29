@@ -101,6 +101,7 @@ public sealed class ProvisionTenantsJob : ExclusiveJob
                 // One bad job must not stop the sweep; its own back-off brings it round again.
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "The provisioning sweep failed on job '{JobId}'.", job.ItemId);
+                run.ReportError(exception);
             }
         }
     }

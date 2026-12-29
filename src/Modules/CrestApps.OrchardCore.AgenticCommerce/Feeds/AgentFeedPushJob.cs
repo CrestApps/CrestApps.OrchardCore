@@ -61,6 +61,7 @@ public sealed class AgentFeedPushJob : ExclusiveJob
         catch (Exception exception)
         {
             logger.LogError(exception, "The daily push of the agent product feeds failed.");
+            run.ReportError(exception);
         }
     }
 }

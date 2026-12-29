@@ -57,6 +57,7 @@ internal sealed class RequiredLearningJob : ExclusiveJob
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogError(exception, "A required learning rule could not run; it runs again in an hour.");
+                run.ReportError(exception);
             }
         }
 

@@ -69,6 +69,7 @@ public sealed class InstallmentPlanJob : ExclusiveJob
                 // One plan's problem must not stop the others from being collected.
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 logger.LogError(ex, "Failed to process installment plan '{PlanId}'.", plan.ItemId);
+                run.ReportError(ex);
             }
         }
     }

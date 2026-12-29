@@ -59,6 +59,7 @@ internal sealed class BankAccountChecksJob : ExclusiveJob
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogError(exception, "The payment method '{PaymentMethodId}' could not be brought in line with its bank account. It is tried again.", id);
+                run.ReportError(exception);
             }
         }
 

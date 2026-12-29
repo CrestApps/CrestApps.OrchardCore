@@ -148,6 +148,7 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogError(ex, "Failed to recover the owed automated SMS reply for Activity {ActivityId}.", activity.ItemId.SanitizeLogValue());
+                    run.ReportError(ex);
                     run.AddItems(1, MessagingTelemetry.ResultError);
                     failedCount++;
                 }

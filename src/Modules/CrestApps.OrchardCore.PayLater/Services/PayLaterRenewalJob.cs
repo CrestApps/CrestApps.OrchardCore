@@ -109,6 +109,7 @@ public sealed class PayLaterRenewalJob : ExclusiveJob
                 // next run tries it again.
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "Failed to create the next Pay Later billing cycle for transaction '{TransactionId}'.", transaction.ItemId);
+                run.ReportError(exception);
             }
         }
     }
