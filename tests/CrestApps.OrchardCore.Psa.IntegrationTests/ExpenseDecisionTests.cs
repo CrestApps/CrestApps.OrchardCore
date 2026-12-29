@@ -23,6 +23,54 @@ public sealed class ExpenseDecisionTests
     }
 
     [Fact]
+    public async Task WithdrawnRequest_LeavesNothingToApprove_AndTheReportIsSubmittedAgain()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Expenses);
+        var employee = await _host.UserAsync(tenant, "withdraw-employee", "Field Technician");
+        var finance = await _host.UserAsync(tenant, "withdraw-finance", "Finance");
+        var reportId = await _host.DraftReportAsync(tenant, employee);
+        await _host.SubmitReportAsync(tenant, reportId, employee);
+        var request = await _host.PendingRequestAsync(tenant, reportId);
+        Assert.NotNull(request);
+
+        // Act: the request is withdrawn, then someone who approves expenses decides the report past it.
+        var withdrawn = await _host.InTenantAsync(tenant, async services =>
+        {
+            var pending = await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(request.ItemId, TestContext.Current.CancellationToken);
+
+            return await services.GetRequiredService<IApprovalService>().CancelAsync(pending, "A receipt is missing.", TestContext.Current.CancellationToken);
+        });
+        var draft = await _host.ReportAsync(tenant, reportId);
+        var approved = await ApproveAsync(tenant, reportId);
+        var after = await _host.ReportAsync(tenant, reportId);
+
+        // Assert
+        Assert.True(withdrawn);
+        Assert.Equal(ExpenseReportStatus.Draft, draft.Status);
+        Assert.Null(draft.SubmittedUtc);
+        Assert.False(approved.Succeeded);
+        Assert.Equal(ExpenseReportStatus.Draft, after.Status);
+
+        // Submitted again, it asks for a new approval, which decides it.
+        await _host.SubmitReportAsync(tenant, reportId, employee);
+        var second = await _host.PendingRequestAsync(tenant, reportId);
+
+        Assert.NotNull(second);
+        Assert.NotEqual(request.ItemId, second.ItemId);
+
+        var decided = await _host.InTenantAsync(tenant, async services =>
+        {
+            var pending = await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(second.ItemId, TestContext.Current.CancellationToken);
+
+            return await services.GetRequiredService<IApprovalService>().DecideAsync(pending, await ExpenseReportFixtureData.PrincipalAsync(services, finance), ApprovalDecisionKind.Approve, "Fine.", TestContext.Current.CancellationToken);
+        });
+
+        Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
+        Assert.Equal(ExpenseReportStatus.Approved, (await _host.ReportAsync(tenant, reportId)).Status);
+    }
+
+    [Fact]
     public async Task PendingRequest_IsNotDecidedPast()
     {
         // Arrange

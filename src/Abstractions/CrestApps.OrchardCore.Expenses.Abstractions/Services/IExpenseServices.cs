@@ -83,6 +83,16 @@ public interface IExpenseReportService
     Task<ExpenseResult> RejectAsync(string reportId, string decidedBy, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns a submitted report to a draft, so its person can change and submit it again and nobody decides it
+    /// meanwhile. Refused when the report was decided, or submitted again since.
+    /// </summary>
+    /// <param name="reportId">The report.</param>
+    /// <param name="submittedUtc">When the submission that is withdrawn was made (<see cref="ExpenseReport.SubmittedUtc"/>).</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The report, or why it can't be withdrawn.</returns>
+    Task<ExpenseResult> WithdrawAsync(string reportId, DateTime submittedUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records that approved reports were paid back.
     /// </summary>
     /// <param name="reportIds">The reports.</param>

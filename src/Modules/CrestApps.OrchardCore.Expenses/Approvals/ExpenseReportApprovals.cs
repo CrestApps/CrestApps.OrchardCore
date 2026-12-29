@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.Models;
@@ -19,8 +20,8 @@ namespace CrestApps.OrchardCore.Expenses.Approvals;
 /// The <c>ExpenseReport</c> approval type (plan M14 D rule 1): who sees a request is who sees the report; the report's own
 /// person never decides it; a report with an expense outside policy gets a last stage decided by someone with
 /// <see cref="ExpensesPermissions.ApproveExpensePolicyExceptions"/>. Approving the last stage approves the report,
-/// rejecting any stage rejects it; the decision's hooks run in the decision's unit of work, so the report moves after it
-/// is saved, in its own.
+/// rejecting any stage rejects it, and withdrawing the request returns the report to a draft; the hooks run in the
+/// request's unit of work, so the report moves after it is saved, in its own.
 /// </summary>
 internal sealed class ExpenseReportApprovalTypeHandler : ApprovalTypeHandlerBase
 {
@@ -97,6 +98,36 @@ internal sealed class ExpenseReportApprovalTypeHandler : ApprovalTypeHandlerBase
     public override Task RejectedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => DecideLaterAsync(request, approve: false);
 
+    // A request is also canceled when a newer submission replaces it, or after its report was decided: the service only
+    // withdraws the submission this request was about, while it still waits.
+    public override Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
+    {
+        if (ParseVersion(request?.SubjectVersion) is not { } submittedUtc)
+        {
+            return Task.CompletedTask;
+        }
+
+        var reportId = request.SubjectId;
+
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IExpenseReportService>().WithdrawAsync(reportId, submittedUtc));
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The version of a report a request is about: when it was submitted.
+    /// </summary>
+    internal static string VersionOf(ExpenseReport report)
+        => report.SubmittedUtc?.Ticks.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Reads back what <see cref="VersionOf"/> wrote, or <see langword="null"/> when it is something else.
+    /// </summary>
+    internal static DateTime? ParseVersion(string version)
+        => long.TryParse(version, NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) && ticks <= DateTime.MaxValue.Ticks
+            ? new DateTime(ticks, DateTimeKind.Utc)
+            : null;
+
     private static Task DecideLaterAsync(ApprovalRequest request, bool approve)
     {
         var reportId = request.SubjectId;
@@ -154,7 +185,7 @@ internal sealed class ExpenseReportApprovalRequestObserver : IExpenseObserver
             Title = $"{report.Number} {report.Title} ({report.UserName})",
             Amount = report.Total,
             Currency = report.Currency,
-            SubjectVersion = report.SubmittedUtc?.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            SubjectVersion = ExpenseReportApprovalTypeHandler.VersionOf(report),
         }, _httpContextAccessor.HttpContext?.User ?? new ClaimsPrincipal(), cancellationToken);
 
         if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))

@@ -77,6 +77,80 @@ public sealed class ExpenseReportDecisionTests
         Assert.Equal(ExpenseReportStatus.Approved, (await harness.FindReportAsync(report.ItemId)).Status);
     }
 
+    [Fact]
+    public async Task Withdraw_ReturnsTheReportToADraft_WhichNobodyDecides()
+    {
+        // Arrange
+        await using var harness = await ExpensesTestHarness.CreateAsync();
+        var report = await SubmittedAsync(harness);
+
+        // A site stores a report to the whole second; the request keeps the time as the clock gave it.
+        var submitted = report.SubmittedUtc.Value.AddTicks(1234567);
+
+        // Act
+        var withdrawn = await harness.RunAsync(service => service.WithdrawAsync(report.ItemId, submitted, TestContext.Current.CancellationToken));
+        var approved = await harness.RunAsync(service => service.ApproveAsync(report.ItemId, "approver", cancellationToken: TestContext.Current.CancellationToken));
+        var stored = await harness.FindReportAsync(report.ItemId);
+
+        // Assert
+        Assert.True(withdrawn.Succeeded, string.Join(" ", withdrawn.Errors));
+        Assert.False(approved.Succeeded);
+        Assert.Equal((ExpenseReportStatus.Draft, null), (stored.Status, stored.SubmittedUtc));
+    }
+
+    [Fact]
+    public async Task Withdraw_OfAnOlderSubmission_OrOfADecidedReport_ChangesNothing()
+    {
+        // Arrange
+        await using var harness = await ExpensesTestHarness.CreateAsync();
+        var report = await SubmittedAsync(harness);
+        var submitted = report.SubmittedUtc.Value;
+
+        // Act: a request about an older submission is canceled when a newer one replaces it.
+        var older = await harness.RunAsync(service => service.WithdrawAsync(report.ItemId, submitted.AddSeconds(-1), TestContext.Current.CancellationToken));
+        var waiting = await harness.FindReportAsync(report.ItemId);
+
+        // And a request still open when its report was decided is canceled after the decision.
+        Assert.True((await harness.RunAsync(service => service.ApproveAsync(report.ItemId, "approver", cancellationToken: TestContext.Current.CancellationToken))).Succeeded);
+        var decided = await harness.RunAsync(service => service.WithdrawAsync(report.ItemId, submitted, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.False(older.Succeeded);
+        Assert.Equal((ExpenseReportStatus.Submitted, submitted), (waiting.Status, waiting.SubmittedUtc));
+        Assert.False(decided.Succeeded);
+        Assert.Equal(ExpenseReportStatus.Approved, (await harness.FindReportAsync(report.ItemId)).Status);
+    }
+
+    [Fact]
+    public async Task Withdraw_WhileARequestIsPending_ChangesNothing()
+    {
+        // Arrange: the request that is pending now is about this submission, so its withdrawal wasn't saved.
+        var requests = new Mock<IApprovalRequestManager>();
+        requests
+            .Setup(manager => manager.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApprovalRequest { ItemId = "request-1", Status = ApprovalStatus.Pending });
+        await using var harness = await ExpensesTestHarness.CreateAsync(configureServices: services => services.AddSingleton(requests.Object));
+        var report = await SubmittedAsync(harness);
+
+        // Act
+        var withdrawn = await harness.RunAsync(service => service.WithdrawAsync(report.ItemId, report.SubmittedUtc.Value, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.False(withdrawn.Succeeded);
+        Assert.Equal(ExpenseReportStatus.Submitted, (await harness.FindReportAsync(report.ItemId)).Status);
+    }
+
+    [Fact]
+    public void RequestVersion_IsTheSubmission_ToTheTick()
+    {
+        var submitted = new DateTime(2026, 12, 27, 18, 30, 15, DateTimeKind.Utc).AddTicks(1234567);
+
+        Assert.Equal(submitted, ExpenseReportApprovalTypeHandler.ParseVersion(ExpenseReportApprovalTypeHandler.VersionOf(new ExpenseReport { SubmittedUtc = submitted })));
+        Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion(null));
+        Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion("draft"));
+        Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion("9223372036854775807"));
+    }
+
     private static async Task<(string[] Outcomes, string LastResult)> ExecuteAsync(ExpensesTestHarness harness, Func<IExpenseReportService, IWorkflowExpressionEvaluator, global::OrchardCore.Workflows.Activities.IActivity> create)
     {
         var expressions = new Mock<IWorkflowExpressionEvaluator>();

@@ -334,6 +334,24 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         }, (observer, report) => observer.OnRejectedAsync(report, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
+    public Task<ExpenseResult> WithdrawAsync(string reportId, DateTime submittedUtc, CancellationToken cancellationToken = default)
+        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
+        {
+            // A report is stored to the whole second, and the submission may have been read before it was stored. A request
+            // that is pending now is about a newer submission, or its withdrawal wasn't saved.
+            if (report.SubmittedUtc?.Ticks / TimeSpan.TicksPerSecond != submittedUtc.Ticks / TimeSpan.TicksPerSecond
+                || await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The expense report was submitted again since, so it isn't withdrawn."]);
+
+                return;
+            }
+
+            report.Status = ExpenseReportStatus.Draft;
+            report.SubmittedUtc = null;
+        }, null, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<ExpenseReport>> MarkReimbursedAsync(IReadOnlyCollection<string> reportIds, string reference, CancellationToken cancellationToken = default)
     {
         var marked = new List<ExpenseReport>();
