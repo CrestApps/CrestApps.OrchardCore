@@ -81,6 +81,7 @@ internal sealed class TicketPartSchemaDefinition : PartSchemaDefinitionBase
                 (nameof(TicketSatisfaction.Comment), Text("What the requester added, if anything.")),
                 (nameof(TicketSatisfaction.RatedUtc), UtcDateTime("When they rated it.")))),
             (nameof(TicketPart.RatingRequestedUtc), UtcDateTime("When the requester was asked to rate the ticket, so they are asked once.", optional: true)),
+            (nameof(TicketPart.RatingRequestNotSent), Flag("Whether the request to rate the ticket had nowhere to go (no address, or no page to rate it on), so the requester was never asked.")),
             (nameof(TicketPart.RequesterUnverified), Flag("Whether the requester's e-mail address is unconfirmed (a guest typed it): e-mails to it carry only fixed text and the ticket's number, never the subject, name or link the guest's words would fill, so the site can't be used to send someone else's text to any address.")),
             (nameof(TicketPart.AccessVersion), WholeNumber("The version of the ticket's guest and rating links: raising it (on a merge, an erasure) makes every link sent before stop working.")),
             (nameof(TicketPart.Approval), Record(

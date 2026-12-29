@@ -34,7 +34,7 @@ You only see KPIs over the records you may see. A team lead who sees their team'
 | **Utilization** | The share of the team's available time spent on billable work. |
 | **Service level attainment** | The share of first responses and resolutions that met their target. |
 | **First response and resolution times** | The typical (median) time and the time 9 in 10 tickets stay under. |
-| **First contact resolution** | Tickets solved with no more than one reply. |
+| **First contact resolution** | Tickets solved with one reply from an agent and not reopened. A ticket closed without an answer isn't one. |
 | **CSAT** | The average satisfaction rating, and how many surveys were answered. |
 | **Reopen rate** | Solved tickets that were opened again. |
 | **Open tickets** | Tickets still open today, by age. |

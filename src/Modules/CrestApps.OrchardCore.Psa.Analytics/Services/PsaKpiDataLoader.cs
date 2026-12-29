@@ -255,8 +255,8 @@ public sealed class PsaKpiDataLoader
                 : KpiTicket.Open;
             var score = row.Decimal("SatisfactionScore");
 
-            // Approximations of the data set: the solve it shows stands for the first solve, and its public replies for
-            // the agent replies before it.
+            // Approximations of the data set: the solve it shows stands for the first solve, and all of the agents' replies
+            // for those before it.
             data.Tickets.Add(new KpiTicket(
                 id,
                 row.Text("AccountId"),
@@ -264,9 +264,9 @@ public sealed class PsaKpiDataLoader
                 created,
                 row.Utc("SolvedUtc"),
                 (int)row.Long("ReopenCount"),
-                (int)row.Long("ReplyCount"),
+                (int)row.Long("AgentReplyCount"),
                 status,
-                score.HasValue,
+                row.Flag("RatingRequested"),
                 score.HasValue ? (int)Math.Round(score.Value) : null,
                 timers.GetValueOrDefault(id ?? string.Empty) ?? [],
                 row.Text("DeskId"),

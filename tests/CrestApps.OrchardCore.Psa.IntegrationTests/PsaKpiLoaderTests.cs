@@ -17,6 +17,9 @@ using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -104,6 +107,58 @@ public sealed class PsaKpiLoaderTests
         var person = Assert.Single(utilization.Staff, row => row.Staff == records.TechnicianUserId);
         Assert.True(person.CapacityMinutes >= 10 * 480, $"Capacity over the period was {person.CapacityMinutes} minutes.");
     }
+
+    [Fact]
+    public async Task ServiceDeskKpis_CountAgentReplies_AndEverySurveySent()
+    {
+        // Arrange: two tickets solved with one agent reply (the requester's first message is a reply too) and one closed
+        // without any; two requesters were asked for a rating and one answered.
+        var tenant = await _host.CreateTenantAsync();
+        await SolvedTicketAsync(tenant, "Password reset", agentReplies: 1, asked: true, score: 5);
+        await SolvedTicketAsync(tenant, "Printer jam", agentReplies: 1, asked: false, score: null);
+        await SolvedTicketAsync(tenant, "Closed as spam", agentReplies: 0, asked: true, score: null);
+        var today = await _host.InTenantAsync(tenant, services => Task.FromResult(DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow)));
+        var period = new KpiPeriod(today.AddDays(-20), today);
+
+        // Act
+        var data = await _host.InTenantAsync(tenant, async services =>
+            await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(await AdminAsync(services), period, TimeZoneInfo.Utc, "USD", new KpiLoadOptions(period, Projects: false), TestContext.Current.CancellationToken));
+        var calculator = new PsaKpiCalculator(data, TimeZoneInfo.Utc);
+        var firstContact = calculator.FirstContactResolution(period);
+        var csat = calculator.Csat(period);
+
+        // Assert: two of three on first contact; one answer to two surveys.
+        Assert.Equal((2, 3), ((int)firstContact.Numerator, (int)firstContact.Denominator));
+        Assert.Equal((2, 1, 50m), (csat.SurveysSent, csat.Responses, csat.ResponseRatePercent));
+    }
+
+    // A ticket solved an hour ago, with the counts the ticket service would have kept.
+    private Task SolvedTicketAsync(TestTenant tenant, string subject, int agentReplies, bool asked, int? score)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var tickets = services.GetRequiredService<ITicketService>();
+            var created = await tickets.CreateAsync(new TicketCreateRequest { Subject = subject, Body = "It doesn't work." }, TestContext.Current.CancellationToken);
+
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+            var now = services.GetRequiredService<IClock>().UtcNow;
+            var edited = await tickets.EditAsync(created.Ticket.ContentItemId, ticket =>
+            {
+                ticket.Alter<TicketPart>(TicketsConstants.PartName, part =>
+                {
+                    part.StatusCategory = TicketStatusCategory.Solved;
+                    part.SolvedUtc = now;
+                    part.ReplyCount = 1 + agentReplies;
+                    part.AgentReplyCount = agentReplies;
+                    part.RatingRequestedUtc = asked ? now : null;
+                    part.Satisfaction = score is { } given ? new TicketSatisfaction { Score = given, RatedUtc = now } : null;
+                });
+
+                return Task.FromResult(true);
+            }, null, TestContext.Current.CancellationToken);
+
+            Assert.True(edited.Succeeded, string.Join(" ", edited.Errors));
+        });
 
     [Fact]
     public async Task Reports_NamePeopleAndAgreements_AndSayWhatIsLeftOut()

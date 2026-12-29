@@ -142,9 +142,10 @@ public interface ITicketService
     /// Records that the requester was asked to rate the ticket, so they aren't asked again.
     /// </summary>
     /// <param name="ticketId">The ticket.</param>
+    /// <param name="isSent">Whether the request goes out; one with nowhere to go is recorded too, so it isn't tried again.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
-    Task<TicketResult> RecordRatingRequestAsync(string ticketId, CancellationToken cancellationToken = default);
+    Task<TicketResult> RecordRatingRequestAsync(string ticketId, bool isSent, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Makes a ticket wait for approval: the steps, in order, each decided by one of its approvers. The ticket moves to

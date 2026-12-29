@@ -86,10 +86,12 @@ internal sealed class TicketsReportDataSet : IndexedReportDataSet<ContentItem, T
 
         AddField("FirstResponseMinutes", S["Minutes to first response"], DataFieldType.Decimal, record => Minutes(record.CreatedUtc, Part(record).FirstResponseUtc), counts).Description = S["Calendar minutes from creation to the first public reply from an agent."].Value;
         AddField("ResolutionMinutes", S["Minutes to solve"], DataFieldType.Decimal, record => Minutes(record.CreatedUtc, Part(record).SolvedUtc), counts).Description = S["Calendar minutes from creation to the latest time it was solved."].Value;
-        AddField(nameof(TicketPart.ReplyCount), S["Replies"], DataFieldType.Integer, record => Part(record).ReplyCount, counts);
+        AddField(nameof(TicketPart.ReplyCount), S["Replies"], DataFieldType.Integer, record => Part(record).ReplyCount, counts).Description = S["Public replies, the requester's first message included."].Value;
+        AddField(nameof(TicketPart.AgentReplyCount), S["Agent replies"], DataFieldType.Integer, record => Part(record).AgentReplyCount, counts).Description = S["Public replies written by agents."].Value;
         AddField(nameof(TicketPart.ReopenCount), S["Reopened"], DataFieldType.Integer, record => Part(record).ReopenCount, counts);
         AddField(nameof(TicketPart.ReassignmentCount), S["Reassigned"], DataFieldType.Integer, record => Part(record).ReassignmentCount, counts);
         AddField(nameof(TicketPart.EscalationLevel), S["Escalation level"], DataFieldType.Integer, record => Part(record).EscalationLevel, counts);
+        AddField("RatingRequested", S["Asked to rate"], DataFieldType.Boolean, record => IsAskedToRate(Part(record)), counts).Description = S["Whether the requester was asked to rate the ticket, or rated it without being asked."].Value;
         AddField("SatisfactionScore", S["Rating"], DataFieldType.Integer, record => Part(record).Satisfaction?.Score, counts).Description = S["The requester's rating from 1 to 5, once given."].Value;
         AddField("SatisfactionComment", S["Rating comment"], DataFieldType.Text, record => Part(record).Satisfaction?.Comment, counts);
         AddField("LinkCount", S["Links"], DataFieldType.Integer, record => Part(record).Links?.Count ?? 0, counts);
@@ -144,6 +146,10 @@ internal sealed class TicketsReportDataSet : IndexedReportDataSet<ContentItem, T
 
         return _lastPart;
     }
+
+    // A request to rate with nowhere to go asked nobody.
+    private static bool IsAskedToRate(TicketPart part)
+        => part.Satisfaction is not null || (part.RatingRequestedUtc is not null && !part.RatingRequestNotSent);
 
     internal static double? Minutes(DateTime? from, DateTime? to)
         => from is { } start && to is { } end && end >= start ? Math.Round((end - start).TotalMinutes, 1) : null;

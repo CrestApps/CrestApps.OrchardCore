@@ -404,7 +404,7 @@ internal sealed class FakeChangeTicketService : ITicketService
 
     public Task<TicketResult> RateAsync(string ticketId, int score, string comment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, bool isSent, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<TicketResult> StartApprovalAsync(string ticketId, IReadOnlyList<TicketApprovalStep> steps, string waitingStatusId = null, TicketActor actor = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

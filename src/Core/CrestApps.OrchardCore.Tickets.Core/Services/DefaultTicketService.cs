@@ -1391,11 +1391,12 @@ public sealed partial class DefaultTicketService : ITicketService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, CancellationToken cancellationToken = default)
+    public Task<TicketResult> RecordRatingRequestAsync(string ticketId, bool isSent, CancellationToken cancellationToken = default)
         => WithLockAsync(ticketId, async ticket =>
         {
             var part = ticket.GetOrCreate<TicketPart>();
             part.RatingRequestedUtc = _clock.UtcNow;
+            part.RatingRequestNotSent = !isSent;
             await SaveAsync(ticket, part, cancellationToken);
 
             return new TicketResult { Ticket = ticket };
