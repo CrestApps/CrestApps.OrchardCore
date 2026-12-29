@@ -274,7 +274,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             {
                 if (await FindLaterCoverAsync(work, approval, cancellationToken) is { } later)
                 {
-                    return TimeApprovalResult.Fail(TimeApprovalErrors.CoveredByLaterPeriod, S["The period from {0} to {1} was submitted later and also covers this time. Recall that one first.", later.PeriodStart.ToString("d", CultureInfo.CurrentCulture), later.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)], approval);
+                    return TimeApprovalResult.Fail(TimeApprovalErrors.CoveredByLaterPeriod, S["The period from {0} to {1} was submitted later and also covers this time, so recall that one first. Approved time can also be corrected by a reversal.", later.PeriodStart.ToString("d", CultureInfo.CurrentCulture), later.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)], approval);
                 }
 
                 // Listing the periods read this one again, which lets go of the copy read before.
@@ -521,8 +521,14 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             }
 
             approval.UserName ??= (entries.Count > 0 ? entries[0].UserName : null);
-            approval.SubmittedUtc ??= _clock.UtcNow;
-            approval.SubmittedBy ??= actor;
+
+            // A period that wasn't submitted is locked from now on, without what another approval holds now.
+            if (approval.Status != TimeApprovalStatus.Submitted)
+            {
+                approval.SubmittedUtc = _clock.UtcNow;
+                approval.SubmittedBy = actor;
+                approval.LeftOutEntryIds = [.. all.Where(entry => IsHeldByAnother(entry, approval.ItemId)).Select(entry => entry.ItemId)];
+            }
 
             await MarkApprovedAsync(approval, entries, source, actor, null, cancellationToken);
             approved = true;
@@ -848,14 +854,14 @@ internal sealed class TimeApprovalService : ITimeApprovalService
     internal static bool BelongsTo(TimeEntry entry, TimeApproval approval)
         => !IsHeldByAnother(entry, approval.ItemId) && !IsLeftOut(entry, approval);
 
-    // A locked period doesn't take up the time another approval held when it was submitted, or the pieces cut from it.
+    // A locked period doesn't take up the time another approval held when it was submitted.
     private static bool IsLeftOut(TimeEntry entry, TimeApproval approval)
         => approval.IsLocked
             && !string.Equals(entry.ApprovalId, approval.ItemId, StringComparison.Ordinal)
-            && (approval.LeftOutEntryIds.Contains(entry.ItemId) || approval.LeftOutEntryIds.Contains(entry.OriginId));
+            && approval.LeftOutEntryIds.Contains(entry.ItemId);
 
     // A period locked after this one that covers some of its time, so recalling this one would leave that time locked
-    // by a period that doesn't hold it.
+    // by a period that doesn't hold it. Two that lock each other's time at the same instant don't hold each other back.
     private async Task<TimeApproval> FindLaterCoverAsync(LockedChange work, TimeApproval approval, CancellationToken cancellationToken)
     {
         var others = await work.ReadFreshListAsync(() => _approvals.ListLockedAsync(approval.UserId, approval.PeriodStartUtc, approval.PeriodEndUtc, cancellationToken), TimeTrackerConstants.CollectionName);
@@ -868,7 +874,18 @@ internal sealed class TimeApprovalService : ITimeApprovalService
 
         var entries = await ReadFreshEntriesAsync(work, approval, cancellationToken);
 
-        return later.Find(other => entries.Any(entry => entry.StartUtc >= other.PeriodStartUtc && entry.StartUtc < other.PeriodEndUtc));
+        foreach (var other in later.Where(other => Covers(other, entries)))
+        {
+            if (Nullable.Compare(other.SubmittedUtc, approval.SubmittedUtc) > 0 || !Covers(approval, await ReadFreshEntriesAsync(work, other, cancellationToken)))
+            {
+                return other;
+            }
+        }
+
+        return null;
+
+        static bool Covers(TimeApproval period, IReadOnlyList<TimeEntry> time)
+            => time.Any(entry => entry.StartUtc >= period.PeriodStartUtc && entry.StartUtc < period.PeriodEndUtc);
     }
 
     // The minutes of a period's ended time, all and billable.

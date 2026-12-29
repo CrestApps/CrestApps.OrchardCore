@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -236,6 +237,40 @@ public sealed class TimesheetOverlapTests
         var (_, minutes, _) = await kit.Harness.RunAsync(services => services.GetRequiredService<TimeApprovalPeriodReader>()
             .ReadAsync(TimeApprovalKit.UserId, _monday1, _sunday2, stored.TimeZoneId, stored, TestContext.Current.CancellationToken));
         Assert.Equal(30, minutes);
+    }
+
+    [Fact]
+    public async Task TwoWeeks_ApproveAPieceCutFromTheFirstWeeksTime_BeforeTheyWereSubmitted()
+    {
+        // Arrange: the first week's entry is approved; the piece of it that runs into the second week is its own entry.
+        await using var kit = await CreateAsync(twoWeeks: true);
+        await kit.AddAsync("e1", _week1, 60, source: "Ticket:t-1");
+        await ApprovePeriodAsync(kit, _monday1, _sunday1);
+        await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().AddAsync(
+            new TimeEntry
+            {
+                ItemId = "e2",
+                OriginId = "e1",
+                UserId = TimeApprovalKit.UserId,
+                UserName = "Ana",
+                StageId = kit.Billable.ItemId,
+                StartUtc = _week2,
+                EndUtc = _week2.AddMinutes(30),
+                Source = TimeTrackerConstants.Sources.Ticket,
+                SourceRef = "Ticket:t-1",
+            },
+            "manager",
+            "Logged after the fact.",
+            TestContext.Current.CancellationToken));
+        var both = await kit.SubmitAsync(new DateOnly(2026, 12, 1));
+
+        // Act
+        var approved = await kit.ApproveAsync(both.Approval.ItemId);
+
+        // Assert
+        Assert.True(approved.Succeeded, string.Join(" ", approved.Errors));
+        Assert.Equal(30, approved.Approval.TotalMinutes);
+        await AssertHeldAsync(kit, "e2", both.Approval.ItemId, TimeEntryApprovalState.Posted);
     }
 
     private static async Task AddBothAsync(TimeApprovalKit kit)
